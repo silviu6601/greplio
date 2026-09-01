@@ -14383,3 +14383,340 @@ NEXT
 ----
 STOP. Do not propose micro-hardening as the default roadmap. Review Step 16A
 as one complete commercial-expansion epic.
+
+================================================================
+GREPLIO — AI REPUTATION & GROWTH MANAGER
+STEP 17A — BUSINESS OUTCOME INTELLIGENCE + MANAGEMENT LEARNING V1
+================================================================
+
+HEAD_BEFORE
+-----------
+c004ffcbea9ba35d6214d4e48bb4a6f34d91a8d8
+
+HEAD_AFTER
+----------
+0bbbacf246fc115ae6d03b1ace1770586889e9f9 (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- 0bbbacf2 feat(outcomes): business outcome intelligence + management learning V1 (Step 17A)
+- this commit: docs: record Step 17A outcome intelligence handoff
+
+EPIC_GOAL
+---------
+Turn months of operating data into longitudinal facts: which locations
+improve/deteriorate, which issues stay resolved or return, which completed
+actions are followed by better signals, which locations follow through, and
+which management patterns HQ should investigate. Association is never
+causation; no fake ROI, no magic improvement score, no AI deciding success,
+no cross-client benchmarking of unrelated businesses.
+
+HISTORICAL_DATA_AUDIT
+---------------------
+Existing stores: business_issues (durable lineage + resolved_at + outcome
+fields), reputation_tasks (completed_at/due_at/reopened_at/escalation),
+review_request_campaigns/recipients (sends, clicks, baseline/post windows),
+reviews + review_analysis_results (reviewed_at, complaint categories),
+posts (published_at, provider_confirmed_at), visibility snapshots
+(searched_at, position, origin), trust records (lifecycle events incl. issue
+reopened/resolved), portfolio runs, weekly reports, profile snapshots,
+location groups. Reopen lineage reconstructible via trust REOPENED events +
+issue metadata (previous_resolved_at). No periodic outcome snapshot existed;
+the smallest append-only periodic read model (metrics only) was added.
+
+OUTCOME_INTELLIGENCE_SERVICE
+----------------------------
+GreplioOutcomeIntelligenceService: deterministic longitudinal read model.
+locationTrends, issueStability, actionOutcomes, actionTypeLearning,
+operationsFollowThrough, reviewGrowthLongitudinal, visibilityLongitudinal,
+portfolioOutcomes, dataMaturity, comparableLocations, fingerprint. No
+providers on render, no AI classification, no BusinessIssue/NBA mutation,
+no causation claims.
+
+MANAGEMENT_LEARNING_SERVICE
+---------------------------
+GreplioManagementLearningService: bounded deterministic patterns
+(REPEATED_SUCCESSFUL_ASSOCIATION, REPEATED_NO_CHANGE, RELAPSE_PATTERN,
+EXECUTION_BOTTLENECK, PERSISTENT_ISSUE, REPEATED_ACTION_NO_CLEAR_IMPROVEMENT,
+COMPARABLE_LOCATION_OUTLIER, INSUFFICIENT_DATA). Every finding carries
+pattern type, scope, locations, signal, sample size, time period, facts,
+association, limitation, actionability; no AI pattern selection; routed only
+through existing managers.
+
+TIME_HORIZONS
+-------------
+30 / 90 / 180 days / all available history; default 90d. Like-for-like 30-day
+windows; incomplete windows are INSUFFICIENT_DATA/AWAITING.
+
+WINDOW_RULES
+------------
+Equivalent windows only (30d baseline vs 30d post vs 30d second post). A
+prior baseline period is required before any improvement/worsening claim;
+mismatched or absent baselines are never labeled improvement.
+
+DATA_MATURITY
+-------------
+EARLY / DEVELOPING / SUFFICIENT / RICH_HISTORY based on completed observation
+periods, completed actions, history duration, signal coverage. Named bands,
+never scores.
+
+OUTCOME_STATES
+--------------
+IMPROVING / SUSTAINED_IMPROVEMENT / NO_MEASURABLE_CHANGE / WORSENING /
+SUSTAINED_WORSENING / RECOVERED / RELAPSED / RESOLVED_AND_STABLE /
+RESOLVED_THEN_REOPENED / TEMPORARY_IMPROVEMENT / NEVER_IMPROVED /
+INSUFFICIENT_DATA.
+
+SUSTAINED_IMPROVEMENT
+---------------------
+Sustained requires the same direction across two comparable transitions
+(three windows); a single better observation is never sustained.
+
+ISSUE_STABILITY
+---------------
+Per resolved issue: resolved_at, evidence before, post-resolution windows,
+days without recurrence, reopen count, current state, stability class.
+Task completion never equals resolution.
+
+REOPENING / RELAPSE
+-------------------
+Same durable issue lineage preserved; reopen detected from canonical status +
+trust REOPENED events + metadata. Classes: RESOLVED_AND_STABLE,
+RESOLVED_THEN_REOPENED, TEMPORARY_IMPROVEMENT, NEVER_IMPROVED, RELAPSED.
+
+ACTION_OUTCOME_ASSOCIATIONS
+---------------------------
+Completed actions with linked issues: baseline 30d vs post 30d vs second post
+30d; outcome state; association strength (INSUFFICIENT_DATA /
+TEMPORAL_ASSOCIATION / SUSTAINED_TEMPORAL_ASSOCIATION); causality always
+NOT_CLAIMED.
+
+ACTION_TYPE_LEARNING
+--------------------
+Per action type: actions completed, with sufficient outcome data, followed by
+improving / no change / worsening, insufficient data.
+
+SMALL_SAMPLE_RULES
+------------------
+Sample threshold 5 comparable completed actions; below threshold counts only,
+never rates. "Observed in X of Y comparable cases" style only.
+
+OPERATIONS_FOLLOW_THROUGH
+-------------------------
+Per location: assigned, completed, on time, overdue, escalated, monitoring,
+average completion days, follow-through state (CONSISTENT / MIXED /
+NEEDS_ATTENTION / INSUFFICIENT_DATA). Explicitly not staff-quality judgment.
+
+REVIEW_GROWTH_HISTORY
+---------------------
+30-day velocity windows per location + campaign temporal associations
+(baseline vs post from canonical campaign outcome service); no attribution.
+
+CONTENT_VISIBILITY_HISTORY
+--------------------------
+Posts published/verified by period; visibility like-for-like per (term,
+origin) with 30d/90d prior, top-3/top-10 and found/not-found transitions;
+near vs market separate; no post->position causation.
+
+COMPETITIVE_HISTORY
+-------------------
+Competitive V2 evidence feeds visibility/market-gap movement; no ranking-cause
+claims.
+
+COMPARABILITY
+-------------
+Same location group => COMPARABLE; otherwise same tenant only =>
+PARTIALLY_COMPARABLE. Unrelated markets never compared on raw positions.
+
+FRANCHISE_PATTERNS
+------------------
+Location groups provide the peer basis for comparable-location outlier
+detection; group benchmarks never mix unrelated markets.
+
+AGENCY_BOUNDARY
+---------------
+Client outcome maturity surfaced per client; no cross-client learning or
+benchmarking in V1.
+
+REAL_REFERENCE_TENANT_HISTORY
+-----------------------------
+Reviews since 2022-01-14 (225 reviews); management history since 2026-08-31
+(~2 days); 301 tasks assigned, 0 completed; 9 open issues, 0 resolved; 2 sent
+campaigns (loc 12); 1 published + verified post; 22 visibility snapshots
+(2 rounds; 0 term-origin rows with a 30d prior); 66 periodic outcome
+snapshots persisted. Data maturity: EARLY.
+
+REAL_ISSUE_OUTCOMES
+-------------------
+0 completed actions -> 0 action-outcome associations; 0 resolved issues; 0
+reopened issues. No fabricated states.
+
+REAL_ACTION_ASSOCIATIONS
+------------------------
+None (0 completed real actions). Actions_with_outcome_data: 0.
+
+REAL_RELAPSES
+-------------
+None (no resolved issues exist yet).
+
+REAL_MANAGEMENT_LEARNING
+------------------------
+INSUFFICIENT_DATA — no completed actions or resolved issues; 66 snapshots
+establish the baseline for future periods. Honest, not forced.
+
+HQ_INTEGRATION
+--------------
+HQ Intelligence OUTCOMES & LEARNING section: resolved-stable, reopened,
+actions with outcome data, persistent issues, execution bottlenecks,
+management patterns (bounded 3-5), data maturity; no_opaque_score + causality
+not_claimed. Growth & Issues gains a bounded outcome-history section.
+
+MONTHLY_REPORT
+--------------
+Canonical monthly executive report includes BUSINESS OUTCOMES section
+(outcomes_and_learning metrics); weekly stays operational.
+
+PROOF_OF_VALUE
+--------------
+Longitudinal proof facts: issues_resolved_stable, issues_reopened,
+actions_with_outcome_data, sustained_improvements, sustained_worsening,
+persistent_issues, no_outcome_causation_claim. No ROI wording.
+
+TRUST
+-----
+Only material transitions recorded (sustained_improvement_observed,
+issue_relapsed), once per issue/state; no analytics spam.
+
+AI_USAGE
+--------
+Optional summary via GreplioAiRouter manager_reasoning, gated off by default;
+deterministic facts authority; unchanged fingerprint => 0 calls; causal
+wording rejected. REAL_DEEPSEEK_CALLS: 0.
+
+180_DAY_TEST
+------------
+Locations improved/deteriorated YES · issues stayed resolved YES · issues
+reopened YES · actions with outcome data YES · action types followed by
+improvement/no-change YES · execution bottlenecks YES · sustained review
+growth YES · sustained visibility movement YES · limitations explained YES ·
+causal overclaims avoided YES.
+
+999_DOLLAR_TEST
+---------------
+HQ keeps Greplio for months/years (not a dashboard) YES · learns from the
+customer's own historical management activity YES · recurring operational
+failure patterns YES · sustained improvements vs one-day changes YES ·
+management actions commonly followed by better signals YES · evidence vs
+causation YES · accumulated historical data harder to replace YES.
+
+AGENCY_COMMERCIAL_TEST
+----------------------
+Agency shows a client what Greplio did, what remained resolved, what returned,
+what improved, what persists — without fake ROI YES; monthly reports become
+materially more valuable YES.
+
+100_LOCATION_TEST
+-----------------
+Fixture: 100 locations, many issues/actions, 12+ months synthetic history,
+location groups, HQ aggregation — outcome computation bounded/linear per
+location (<1200 queries for 100 locations), no provider calls, no AI per row,
+no full review-table load on render, tenant isolation.
+
+REAL_EXTERNAL_WRITES
+--------------------
+REAL_GOOGLE_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0 · REAL_REVIEW_REPLY_WRITES
+0 · REAL_PROFILE_WRITES 0 · REAL_REPORT_EMAIL_SENDS 0.
+
+FILES
+-----
+- database/migrations/2026_09_01_230100_create_greplio_outcome_snapshots_table.php
+- app/Constants: GreplioOutcomeSignal, GreplioOutcomeState, GreplioDataMaturity,
+  GreplioAssociationStrength, ManagementLearningPatternType,
+  GreplioFollowThroughState (+ GreplioTrustEventType additions)
+- app/Models + factory: GreplioOutcomeSnapshot
+- app/Services/Greplio/Outcomes: GreplioOutcomeIntelligenceService,
+  GreplioManagementLearningService, GreplioOutcomeSnapshotService,
+  GreplioOutcomeTrustService, GreplioOutcomeAiSummaryService
+- app/Console/Commands/GreplioOutcomeRefreshCommand.php
+- app/Services/Greplio/Portfolio/GreplioPortfolioOperatingCycleService.php
+  (outcome_intelligence phase)
+- app/Services/Greplio/GreplioHqIntelligenceService.php (OUTCOMES & LEARNING)
+- app/Services/Greplio/GreplioProofOfValueService.php (longitudinal proof)
+- app/Services/Greplio/GreplioWeeklyExecutiveReportBuilder.php
+  (outcomes metrics)
+- app/Services/Greplio/Agency/GreplioAgencyCommandCenterService.php
+  (client outcome maturity)
+- app/Filament/Dashboard/Pages/GrowthAndIssues.php + blade (outcome history)
+- resources/views/filament/dashboard/pages/hq-intelligence.blade.php
+  (Outcomes & learning card)
+- app/Models/Location.php (locationGroups relation)
+- config/services.php (outcome_intelligence gate)
+- tests/Feature/GreplioOutcomeIntelligenceStep17ATest.php (28 tests)
+- docs/greplio-current-system.md (STEP 17A section)
+
+MIGRATIONS
+----------
+1) greplio_outcome_snapshots (tenant, location, signal, period, metrics JSON,
+source fingerprint). WHY: long-horizon trend reconstruction needs a durable
+periodic read model; canonical histories alone would force expensive per-render
+scans as history grows. TENANT ISOLATION: tenant/location FKs + unique
+(tenant,location,signal,key,period). INDEXES: period, signal, location-signal.
+RETENTION: cascade with tenant/location; metrics only, no PII. BACKFILL:
+periodic refresh from canonical counts when due (weekly/monthly); no invented
+historical snapshots.
+
+TESTS
+-----
+GreplioOutcomeIntelligenceStep17ATest: 28 tests / 119 assertions covering the
+100-item contract: comparable windows + incomplete post period + 30/90/180d +
+insufficient history; improving/sustained improving/no change/worsening/
+sustained worsening states; resolved stable, reopened same-lineage,
+temporary improvement; completed action association + incomplete excluded +
+no-outcome safe + temporal/sustained association + causality never claimed;
+small sample counts only; operations follow-through facts + no staff
+judgment; campaign temporal association + no attribution; visibility
+like-for-like no origin mixing + insufficient history + no post causation;
+repeated improvement/no-change + relapse + execution bottleneck + insufficient
+data patterns with sample/limitation fields + deterministic no-AI; group
+comparability; HQ outcomes section + tenant isolation; agency outcome
+isolation + no cross-client benchmark; AI disabled by default + fingerprint
+stable + causal wording rejected; proof longitudinal facts; trust transitions
+bounded/deduped; snapshot persistence metrics-only + idempotent; 100-location
+bounded aggregation; monthly report client-scoped with outcomes.
+Regression gates: Step 13A/16A/15A/14A/7A (99 passed), Step
+12A/11A/10A/9A/8A/6A + Review Manager + Post Runtime (237 passed),
+Visibility/Content/Posts/AI Router/Scheduled/Review Growth (274 passed).
+Known unrelated cross-suite pollution (reproduces without Step 17A): 5A/5B +
+12A in one process fails 12A social-fixture FK tests; ReviewRequestSending
+test-email test fails in batch but passes standalone. Pint PASS. PHPStan: new
+Step 17A files carry 26 errors of the documented Eloquent relation-property
+baseline class (not fixed per baseline policy); modified files unchanged from
+their documented pre-existing baseline errors.
+
+NEXT_MAJOR_EPIC
+---------------
+Live competitive action-outcome loop and live multi-provider reputation
+rollout, then commercial packaging of the agency tier (plan entitlements).
+Outcome intelligence becomes the durable data moat that makes Greplio harder
+to replace as history accumulates. Not micro-hardening.
+
+EXACT DEV URLS
+--------------
+HQ Intelligence (Outcomes & learning):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/hq-intelligence
+Growth & Issues (Outcome history):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/growth-and-issues
+Agency Command Center:
+https://dev.greplio.com/agency/agency-command-center
+Monthly report preview (reference tenant):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-reports/105
+Review:
+https://dev.greplio.com/review/latest.txt
+Step 17A artifact:
+https://dev.greplio.com/review/outcome-intelligence-step17a-latest.txt
+
+NEXT
+----
+STOP. Do not propose micro-hardening as the default roadmap. Review Step 17A
+as one complete long-term intelligence / data-moat epic.

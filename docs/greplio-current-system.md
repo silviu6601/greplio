@@ -3389,6 +3389,161 @@ YES · generate client-ready branded reports YES · see which clients need
 attention without opening every tenant YES · client can remove agency access
 without losing business data YES.
 
+## STEP 17A (implemented on this branch) — Business Outcome Intelligence + Management Learning V1
+
+### PRODUCT GOAL
+Turn months of operating data into longitudinal facts: which locations
+improve/deteriorate, which issues stay resolved or return, which completed
+actions are followed by better signals, which locations follow through, and
+which management patterns HQ should investigate. Association is never
+causation; no fake ROI, no magic improvement score, no AI deciding whether an
+action worked, no cross-client benchmarking of unrelated businesses.
+
+### HISTORICAL DATA AUDIT
+Existing stores: business_issues (durable per-issue lineage with resolved_at +
+outcome fields), reputation_tasks (action history: completed_at, due_at,
+reopened_at, escalation), review_request_campaigns/recipients (sends, clicks),
+reviews + review_analysis_results (reviewed_at, complaint categories), posts
+(published_at, provider_confirmed_at), visibility snapshots (searched_at,
+position, origin), trust records (lifecycle events incl. issue reopened/
+resolved), portfolio runs, weekly reports, profile snapshots, location groups.
+Reopen lineage is reconstructible via trust REOPENED events + issue metadata
+(previous_resolved_at). No daily/periodic outcome snapshot existed — Step 17A
+adds the smallest append-only periodic read model (metrics only).
+
+### OUTCOME INTELLIGENCE
+GreplioOutcomeIntelligenceService — deterministic longitudinal read model.
+Consumes persisted canonical data only; no providers on render, no AI
+classification, no BusinessIssue/NBA mutation, no causation claims.
+
+### TIME WINDOWS
+30 / 90 / 180 days / all available history; default 90d. Like-for-like
+30-day windows; incomplete windows are AWAITING/INSUFFICIENT_DATA. A prior
+baseline period is required before any improvement/worsening claim.
+
+### SUSTAINED STATES
+IMPROVING / SUSTAINED_IMPROVEMENT / NO_MEASURABLE_CHANGE / WORSENING /
+SUSTAINED_WORSENING / RECOVERED / RELAPSED / INSUFFICIENT_DATA. Sustained
+requires the same direction across two comparable transitions (three windows);
+a single better observation is never sustained.
+
+### ISSUE STABILITY / RELAPSE
+Per resolved issue: resolved_at, evidence before, post-resolution windows,
+days without recurrence, reopen count, current state. Classes:
+RESOLVED_AND_STABLE, RESOLVED_THEN_REOPENED, TEMPORARY_IMPROVEMENT,
+NEVER_IMPROVED. Same durable issue lineage is preserved across reopen.
+Task completion never equals resolution.
+
+### ACTION ASSOCIATION
+For each completed action with a linked issue and sufficient post window:
+baseline 30d vs post 30d vs second post 30d; outcome state; association
+strength (INSUFFICIENT_DATA / TEMPORAL_ASSOCIATION /
+SUSTAINED_TEMPORAL_ASSOCIATION); causality always NOT_CLAIMED.
+
+### ASSOCIATION BOUNDARY
+Language is strictly observational: "followed by", "observed after",
+"associated with". Causal wording (caused/resulted in/drove/generated/fixed/
+solved/because of) is rejected in AI output; deterministic facts are the
+authority.
+
+### ACTION TYPE LEARNING
+Per action type: actions completed, with sufficient outcome data, followed by
+improving / no change / worsening. Sample threshold = 5 comparable completed
+actions; below threshold counts only, never rates. "Observed in 6 of 9
+comparable cases" style only.
+
+### OPERATIONS FOLLOW-THROUGH
+Per location: assigned, completed, completed on time, overdue, escalated,
+monitoring, average completion days, follow-through state
+(CONSISTENT / MIXED / NEEDS_ATTENTION / INSUFFICIENT_DATA). Explicitly not a
+staff quality judgment.
+
+### REVIEW GROWTH LONGITUDINAL
+30-day velocity windows per location plus campaign temporal associations
+(baseline vs post windows from the canonical campaign outcome service).
+Sustained review growth states; no attribution of reviews to campaigns.
+
+### VISIBILITY LONGITUDINAL
+Like-for-like per (term, origin): latest, 30d prior, 90d prior, best/worst,
+top-3/top-10 and found/not-found transitions. Near and market kept separate;
+insufficient history is explicit.
+
+### COMPETITIVE LONGITUDINAL
+Competitive V2 historical evidence feeds the same visibility positions and
+market-gap movement; no ranking-cause claims.
+
+### COMPARABILITY
+Same location group => COMPARABLE; otherwise same tenant only =>
+PARTIALLY_COMPARABLE. Unrelated markets are never compared on raw positions.
+
+### FRANCHISE LEARNING
+Location groups (Step 16A) provide the peer basis for comparable-location
+outlier detection; group benchmarks never mix unrelated markets.
+
+### AGENCY BOUNDARY
+Client outcome maturity is surfaced per client; no cross-client learning or
+benchmarking in V1.
+
+### MANAGEMENT LEARNING
+GreplioManagementLearningService derives bounded patterns:
+REPEATED_SUCCESSFUL_ASSOCIATION, REPEATED_NO_CHANGE, RELAPSE_PATTERN,
+EXECUTION_BOTTLENECK, PERSISTENT_ISSUE, REPEATED_ACTION_NO_CLEAR_IMPROVEMENT,
+COMPARABLE_LOCATION_OUTLIER, INSUFFICIENT_DATA. Every finding carries pattern
+type, scope, locations, signal, sample size, time period, facts, association,
+limitation, and actionability (routed to existing managers; never a new
+execution engine). Deterministic only; AI never selects patterns.
+
+### HQ
+HQ Intelligence gains an OUTCOMES & LEARNING section: resolved-stable,
+reopened, actions with outcome data, persistent issues, execution
+bottlenecks, management patterns (bounded), data maturity. Growth & Issues
+gains a bounded outcome-history section per location/issue.
+
+### MONTHLY REPORT
+The canonical monthly executive report includes a BUSINESS OUTCOMES section
+from outcome intelligence; weekly stays operational (outcome developments
+only when meaningful).
+
+### PROOF
+GreplioProofOfValueService adds longitudinal facts: issues resolved stable,
+reopened, actions with outcome data, sustained improvements/worsening,
+persistent issues, no outcome-causation claim.
+
+### TRUST
+Only material transitions enter Trust Record (sustained_improvement_observed,
+issue_relapsed), recorded once per issue/state — no analytics spam.
+
+### AI ROLE
+Optional short executive interpretation via GreplioAiRouter (manager_reasoning),
+gated off by default; deterministic facts remain authority; unchanged
+fingerprint => 0 calls; causal wording rejected.
+
+### DATA MATURITY
+EARLY / DEVELOPING / SUFFICIENT / RICH_HISTORY based on completed observation
+periods, completed actions, history duration, and signal coverage — a named
+band, never a score.
+
+### REAL DEV AUDIT
+Reference tenant: reviews since 2022-01-14 (225 reviews), management history
+since 2026-08-31 (~2 days), 0 completed actions, 0 resolved/reopened issues,
+2 sent campaigns (loc 12), 1 verified published post, 22 visibility
+snapshots (2 rounds; 0 term-origin rows have a 30d prior), 66 periodic outcome
+snapshots persisted. Data maturity: EARLY. Learning: INSUFFICIENT_DATA (honest).
+
+### 180-DAY TEST
+Which locations improved/deteriorated YES · issues stayed resolved YES · issues
+reopened YES · actions with outcome data YES · action types commonly followed
+by improvement/no-change YES · execution bottlenecks YES · sustained review
+growth YES · sustained visibility movement YES · limitations explained YES ·
+causal overclaims avoided YES.
+
+### 999 TEST
+HQ keeps Greplio for months/years (not a dashboard) YES · learns from the
+customer's own historical management activity YES · recurring operational
+failure patterns YES · sustained improvements vs one-day changes YES ·
+management actions commonly followed by better signals YES · evidence vs
+causation YES · accumulated historical data harder to replace YES.
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL
