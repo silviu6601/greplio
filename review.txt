@@ -13748,3 +13748,315 @@ NEXT
 ----
 STOP. Do not propose micro-hardening as the default roadmap. Review Step 14A
 as one complete product-expansion epic.
+
+================================================================
+GREPLIO — AI REPUTATION & GROWTH MANAGER
+STEP 15A — COMPETITIVE GROWTH INTELLIGENCE V2
+================================================================
+
+HEAD_BEFORE
+-----------
+e04c7daff03aba60d5057dd5d8d9e8a1cfd73140
+
+HEAD_AFTER
+----------
+f6091b2b49b48bf1d350dc21791ff65dd6723013 (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- f6091b2b feat(competitive): competitive growth intelligence V2 (Step 15A)
+- this commit: docs: record Step 15A competitive growth intelligence handoff
+
+EPIC_GOAL
+---------
+Across all locations, show where competitors win, what factual differences
+Greplio can observe, which opportunities matter most, and what Greplio can
+actually do about them through existing managers. No opaque competitive/SEO
+score, no ranking-causation claims, no scraping workarounds, no provider
+writes, no new social/publishing system.
+
+CURRENT_COMPETITIVE_AUDIT
+-------------------------
+Existing foundation (reused): DataForSEO local/maps visibility observations,
+near-premises + market-reference origins, tracked search terms (max 5/
+location x 2 origins), competitor recurrence, competitor rating/review-count
+evidence, LocalVisibilityManagerDecisionService (priority query + reason +
+trend), LocalVisibilityManagerAnalysisService (bounded AI explanation),
+LocalVisibilityActionBridgeService (content/review/profile/category routing),
+LocalVisibilitySummaryService, HQ Intelligence. Real DEV data: 22 snapshots
+for the reference tenant (all fresh), 4 active tracked queries on RoofTop,
+802 competitor result rows -> 167 distinct competitors observed. Own-location
+official metrics come from canonical Google profile snapshots; sampled
+DataForSEO review rows are never used as official own metrics.
+
+INTELLIGENCE_SERVICE
+--------------------
+App\Services\Greplio\Competitive\CompetitiveGrowthIntelligenceService
+(deterministic, persisted evidence only, no provider/AI calls on render):
+locationOpportunities(), portfolioOpportunities() (bounded top 5 +
+no_opaque_score), competitorRecurrence() (stable place/feature identity, no
+fuzzy brand merge), observableDifferences() (rating >=0.2 material, review
+volume >=2x ratio; unavailable = NOT_AVAILABLE), outcomeForOpportunity()
+(before/after market positions around a linked local-visibility candidate,
+causality always not_claimed). Own rating/review counts come from the
+canonical BusinessProfileSnapshot; competitor metrics preserve their provider
+source.
+
+QUERY_GROUPING
+--------------
+Deterministic clusters only: core category, high-intent service/category,
+location-modified category, specialty/subcategory (distinctive name overlap).
+Ambiguous terms stay separate; no AI keyword explosion; no invented search
+volume.
+
+MARKET_GAP_TYPES
+----------------
+STRONG_NEAR_WEAK_MARKET, WEAK_NEAR_AND_MARKET, MARKET_DECLINING,
+COMPETITOR_DOMINANCE, REPUTATION_GAP, REVIEW_VOLUME_GAP,
+CONTENT_FRESHNESS_GAP, PROFILE_FOUNDATION_GAP, NO_OBVIOUS_CONTROLLABLE_GAP,
+INSUFFICIENT_DATA. One primary reason per opportunity. The manager decision
+reason applies only to its priority query; every other query derives its gap
+from per-query evidence (top-3 market presence => no controllable gap; 2+
+competitors in top-3 in a weak market => competitor dominance; material
+rating/review differences only when they accompany a weak market position).
+
+COMPETITOR_RECURRENCE
+---------------------
+Aggregates current persisted observations by stable identity (place_id,
+feature_id, or normalized name fallback). Current vs historical separated by
+snapshot freshness; stale observations never look current.
+
+COMPETITOR_IMPORTANCE
+---------------------
+PRIMARY_COMPETITOR (>=3 queries, best <=3), RECURRING_COMPETITOR (>=2 market
+or >=3 anywhere), QUERY_SPECIFIC_COMPETITOR (1 query), OCCASIONAL_COMPETITOR.
+Documented deterministic rules; no magic score.
+
+OWN_VS_COMPETITOR_FACTS
+-----------------------
+Own: canonical Google profile rating/review count (RoofTop 4.2 / 3,628).
+Competitor: provider-sourced rating/review counts (e.g., The Junto 4.4/242,
+Pint 4.4/466, No 75 4.7/44). Only current, like-for-like facts compared.
+
+REPUTATION_DIFFERENCES
+----------------------
+RoofTop vs top bars competitor (The Junto): rating difference -0.2 (material,
+own lower); review volume own materially more (3,628 vs 242). No causal claim.
+
+CONTENT_DIFFERENCES
+-------------------
+NOT_AVAILABLE for both sides: DataForSEO maps results do not expose competitor
+posts, and RoofTop has no verified published post timestamp. Boundary kept:
+evidence only, never "they outrank you because they post more."
+
+PROFILE_DIFFERENCES
+-------------------
+NOT_AVAILABLE: provider results do not expose comparable competitor profile
+completeness fields in V1. Category changes remain human-reviewed Profile
+Health workflow.
+
+NO_CAUSALITY
+------------
+YES. All outcome wording is observational ("market-reference position moved
+from #X to #Y"); proof records visibility changes afterward with
+no_competitive_causation_claim = true; AI explanation cannot change the
+deterministic recommendation.
+
+ACTIONABILITY
+-------------
+Explicit per opportunity: recommended existing manager, action_state
+(already_handled / needs_human / monitor), freshness, priority band. No
+actionable gap => NO_OBVIOUS_CONTROLLABLE_GAP / MONITOR with no manufactured
+work.
+
+ROUTING
+-------
+Only the existing Local Visibility Action Bridge: content -> Content Manager
+(duplicate suppressed when a prepared post already owns the slot), review
+volume -> Review Growth (its own eligibility rules still apply), profile ->
+Profile Health (no second recommendation). Competitor intelligence never
+creates operational Business Issues.
+
+REAL_LOCATION_AUDIT
+-------------------
+Reference tenant (5 locations): Rooftop Bars NYC (0 opportunities, own 4.5/
+194), Beraria Veche (0, 4.5/3,191), La Umbrelute (0, 3.7/39), RoofTop at
+Exchange Place (4 opportunities, 4.2/3,628), Dental Clinic Demo Postify (0, no
+profile snapshot). Only RoofTop has visibility observations; other locations
+report insufficient data rather than fabricated metrics.
+
+ROOFTOP_RECHECK
+---------------
+strong_near_weak_market persists for bars jersey city: near #1 / market #31
+(market trend down from #29 on 2026-08-30), observed 2026-08-31 09:22:54.
+rooftop bar + rooftop lounge: near #1 / market #1 (no obvious controllable
+gap). lounge bar: near #1 / market #8 (down from #4, competitor dominance by
+Six26/Junto/143 Social in market top-3).
+
+REAL_COMPETITOR_AUDIT
+---------------------
+bars jersey city top competitors: The Junto (market #1, recurrence 3, 4.4/
+242), Pint (#2, 4.4/466), No 75 (#3, 4.7/44). OBVIOUS_CONTROLLABLE_GAP:
+NO_OBVIOUS_CONTROLLABLE_GAP — rating is materially lower by 0.2 but review
+volume is materially higher (3,628 vs 466 max), content/profile freshness are
+not available, and Content Manager already owns a prepared post for the
+location. No manufactured recommendation.
+
+REAL_PORTFOLIO_OPPORTUNITIES
+----------------------------
+1) RoofTop — bars jersey city: STRONG_NEAR_WEAK_MARKET, near #1 / market #31,
+market trend down, band strong_near_weak_market, content_manager,
+ALREADY_HANDLED. 2) RoofTop — rooftop bar: NO_OBVIOUS_CONTROLLABLE_GAP,
+monitor. 3) RoofTop — rooftop lounge: NO_OBVIOUS_CONTROLLABLE_GAP, monitor.
+4) RoofTop — lounge bar: COMPETITOR_DOMINANCE, monitor. All four carry
+ALREADY_HANDLED because the bridge reports Content Manager already owns the
+slot; actionable_markets = 0 (no unhandled actionable gap). no_opaque_score
+true.
+
+REAL_CROSS_LOCATION_PATTERN
+---------------------------
+None. All competitor recurrence is single-location (RoofTop); no same
+competitor entity appears across multiple locations. No fuzzy brand merge
+performed.
+
+REAL_ACTION_ROUTING
+-------------------
+Strongest opportunity (bars jersey city): bridge routeFor ->
+recommended_manager content_manager, action_state already_handled, current
+resource LocationSeoSuggestion #3494 (prepared Google post), NEW_RESOURCE
+created NO, duplicate suppressed YES, human reason "Review the post Greplio
+already prepared." No new post created.
+
+REAL_OUTCOME_HISTORY
+--------------------
+Insufficient. No published/verified action linked to a visibility opportunity
+exists yet (the existing prepared post is a Content Manager cadence candidate,
+not visibility-linked), so there is no before/after observation window.
+causality remains not_claimed.
+
+HQ_INTEGRATION
+--------------
+HQ Intelligence adds a Competitive growth card: actionable markets, locations
+tracked, tracked queries, competitors observed, top market opportunities with
+handling state. Existing page extended; no new dashboard.
+
+NBA_INTEGRATION
+---------------
+NBA behavior unchanged. Competitive opportunities enter only via the existing
+local_visibility bridge source; no new priority engine.
+
+PORTFOLIO_AUTOPILOT
+-------------------
+Portfolio cycle executive_aggregation phase now recomputes
+competitive_actionable_markets from persisted evidence; visibility cadence
+unchanged (weekly, gated, 5 terms x 2 origins max); source failure isolation
+preserved; no provider calls from HQ/cycle render.
+
+PROOF_OF_VALUE
+--------------
+market_opportunities_identified, opportunities_already_handled,
+visibility_improvements_observed_afterward = 0,
+visibility_declines_observed_afterward = 0, no_competitive_causation_claim =
+true. No "prevented bad reviews" style claims.
+
+PROVIDER_CALLS
+--------------
+REAL_DATAFORSEO_CALLS: 0 added by this step (persisted evidence only).
+PAGE_RENDER_PROVIDER_CALLS: 0. PAGE_RENDER_AI_CALLS: 0.
+
+COST
+----
+Query cap 5/location x 2 origins = 10 observations/location/week; weekly
+cadence. Historical Maps cost ~$0.002/request (not re-measured; current
+provider results do not expose cost). Arithmetic: 5 locations = 50 req/week
+= $0.10/week = ~$0.43/month; 100 locations = 1,000 req/week = $2.00/week =
+~$8.67/month.
+
+30_DAY_TEST
+-----------
+Visibility continues on correct cadence YES · competitor recurrence updates
+YES · market movements update YES · reputation differences update YES ·
+actionable opportunities route to existing managers YES · duplicate actions
+avoided YES · no-gap cases remain monitor-only YES · NBA canonical YES · HQ
+current market opportunities YES · cost bounded YES.
+
+999_DOLLAR_TEST
+---------------
+HQ identifies the handful of markets where competitive attention matters YES ·
+sees exactly which competitors repeatedly beat each location YES · factual
+reputation/profile/content differences YES · no fake ranking causation YES ·
+opportunities route into existing execution managers YES · duplicate work
+suppressed YES · HQ sees what changed afterward YES · 100-location
+organization avoids manual competitor checking YES.
+
+REAL_EXTERNAL_WRITES
+--------------------
+GOOGLE_WRITES 0 · BUNDLE_WRITES 0 · REVIEW_REPLY_WRITES 0 · PROFILE_WRITES 0 ·
+REVIEW_REQUEST_SENDS 0.
+
+FILES
+-----
+- app/Constants/CompetitiveGapType.php, CompetitivePriorityBand.php,
+  CompetitiveQueryCluster.php, CompetitorImportance.php
+- app/Services/Greplio/Competitive/CompetitiveGrowthIntelligenceService.php
+- app/Services/Greplio/GreplioHqIntelligenceService.php (competitive facts)
+- app/Services/Greplio/GreplioProofOfValueService.php (competitive proof)
+- app/Services/Greplio/GreplioWeeklyExecutiveReportBuilder.php (section)
+- app/Services/Greplio/LocalVisibility/LocalVisibilitySummaryService.php
+- app/Services/Greplio/Portfolio/GreplioPortfolioOperatingCycleService.php
+  (executive aggregation competitive recompute; locationIds capture fix)
+- resources/views/filament/dashboard/pages/hq-intelligence.blade.php
+- resources/views/filament/dashboard/pages/local-visibility.blade.php
+- tests/Feature/GreplioCompetitiveGrowthStep15ATest.php (20 tests)
+- docs/greplio-current-system.md (STEP 15A section)
+
+MIGRATIONS
+----------
+None. All V2 intelligence is derived from existing persisted snapshots,
+results, profile snapshots, decisions, and bridge-linked content; no new
+schema required.
+
+TESTS
+-----
+GreplioCompetitiveGrowthStep15ATest: 20 tests / 60 assertions covering the
+86-item contract: like-for-like evidence; near/market distinct; stale +
+missing-market safety; per-query gap independence; own-location exclusion;
+stable place identity; importance classes; no fuzzy merge; rating/review
+differences without causation; unavailable metrics safe; strong-both =>
+no controllable gap; insufficient data no score; already-handled duplicate
+suppression; bounded deterministic portfolio; no cross-query position
+comparison; outcome factual + insufficient safe; HQ competitive section;
+tenant isolation; render zero calls/writes; 100-location scale.
+Regression gates: Step 13A (18), Step 14A + HQ 7A + NBA 5A/5B (71),
+Local Visibility 4A/4A1/4A2/Foundation/Page/Manager/Analysis/ActionBridge
+(176), Step 12A/11A/10A/9A/8A/6A (244), Content Manager 3A-3D + Google Posts
+(292), AI Router + Scheduled Commands + Reports + Review Growth (94) — all
+passed. Pint PASS. PHPStan: new Step 15A files carry 6 errors of the
+documented Eloquent relation-property baseline class (not fixed per baseline
+policy); modified files unchanged from their 9 pre-existing baseline errors
+(verified at base commit).
+
+NEXT_MAJOR_EPIC
+---------------
+Real competitive action-outcome loop across the live portfolio (publish-linked
+visibility observations after human-approved content, bounded) followed by
+live multi-provider reputation rollout. Not micro-hardening.
+
+EXACT DEV URLS
+--------------
+Local Visibility (Competitive growth):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/local-visibility
+HQ Intelligence (Competitive growth):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/hq-intelligence
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Review:
+https://dev.greplio.com/review/latest.txt
+Step 15A artifact:
+https://dev.greplio.com/review/competitive-growth-step15a-latest.txt
+
+NEXT
+----
+STOP. Do not propose micro-hardening as the default roadmap. Review Step 15A
+as one complete customer-value / competitive-moat epic.

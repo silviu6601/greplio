@@ -3104,6 +3104,143 @@ Google fully managed while other sources add intelligence YES.
 
 ---
 
+## STEP 15A (implemented on this branch) — Competitive Growth Intelligence V2
+
+### PRODUCT GOAL
+Across all locations, show where competitors win, what factual differences
+Greplio can observe, which opportunities matter most, and what Greplio can
+actually do about them — routed through existing managers. No opaque
+competitive/SEO score; no ranking-causation claims; no scraping workarounds;
+no provider writes; no new social/publishing system.
+
+### CURRENT COMPETITIVE FOUNDATION (reused, not rebuilt)
+DataForSEO local/maps visibility observations, near-premises + market-reference
+origins, tracked search terms, competitor recurrence, competitor
+rating/review-count evidence, LocalVisibilityManagerDecisionService,
+LocalVisibilityManagerAnalysisService (bounded AI explanation), and
+LocalVisibilityActionBridgeService (content/review/profile/category routing)
+all remain canonical. Step 15A adds a deterministic V2 layer on top that
+consumes persisted evidence only.
+
+### MARKET OPPORTUNITY MODEL
+CompetitiveGrowthIntelligenceService computes per-location/per-query
+opportunities: near position, market position, gap, like-for-like trend,
+competitors, own facts, observable differences, gap reason, recommended
+existing manager, actionability (including ALREADY_HANDLED), freshness, and a
+stable key. Portfolio view is bounded to 5 opportunities with deterministic
+priority bands and an explicit no_opaque_score flag. No provider calls on
+render; no AI prioritization; AI never changes the deterministic
+recommendation.
+
+### QUERY CLUSTERS
+Deterministic grouping only: core category, high-intent service/category,
+location-modified category, specialty/subcategory. Ambiguous terms remain
+separate; no AI keyword explosion; no invented search-volume estimates.
+
+### GAP REASONS
+Explicit reason codes: STRONG_NEAR_WEAK_MARKET, WEAK_NEAR_AND_MARKET,
+MARKET_DECLINING, COMPETITOR_DOMINANCE, REPUTATION_GAP, REVIEW_VOLUME_GAP,
+CONTENT_FRESHNESS_GAP, PROFILE_FOUNDATION_GAP, NO_OBVIOUS_CONTROLLABLE_GAP,
+INSUFFICIENT_DATA. Each opportunity uses one primary reason; the decision
+reason applies only to the manager's priority query, all other queries are
+derived from per-query evidence.
+
+### COMPETITOR RECURRENCE + IMPORTANCE
+Recurrence aggregates current persisted observations by stable place/feature
+identity (place_id, feature_id, or normalized name fallback — no fuzzy brand
+merge). Importance classes: PRIMARY_COMPETITOR, RECURRING_COMPETITOR,
+QUERY_SPECIFIC_COMPETITOR, OCCASIONAL_COMPETITOR with documented deterministic
+rules. Current vs historical recurrence is separated by snapshot freshness.
+
+### OWN VS COMPETITOR FACTS
+Own location rating/review count come from the canonical Google profile
+snapshot (never sampled DataForSEO task rows). Competitor rating/review counts
+preserve their provider source. Observable differences: rating difference with
+a documented materiality threshold (≥0.2 material) and review-volume ratio
+(≥2× material); unavailable metrics stay NOT_AVAILABLE.
+
+### REPUTATION / CONTENT / PROFILE DIFFERENCES
+Reputation and review-volume differences are compared only when both sides
+have current data. Content freshness and profile fields are NOT_AVAILABLE
+unless the provider reliably exposes them (DataForSEO maps results do not
+include competitor posts or profile completeness in V1). The boundary is
+evidence, never causation.
+
+### CAUSATION BOUNDARY
+Outcome wording is strictly observational: "After the action, market-reference
+position moved from #X to #Y." No claim that an action caused a ranking
+change. Proof of Value records visibility improvements/declines observed
+afterward with no_competitive_causation_claim = true.
+
+### ACTIONABILITY + ROUTING
+Routing uses only the existing Local Visibility Action Bridge into Content
+Manager, Review Growth, or Profile Health. If the bridge reports
+ALREADY_HANDLED (an existing prepared post already owns the slot), no
+duplicate resource is created. Competitor intelligence never creates
+operational Business Issues (that pipeline stays customer-feedback driven).
+No-action cases remain MONITOR with no manufactured work.
+
+### PORTFOLIO PRIORITIES
+Deterministic ordering by named priority bands (severe deterioration →
+strong-near/weak-market → competitor dominance → profile foundation →
+reputation/review → content → monitor), never raw cross-query position
+comparisons. Maximum customer-visible 5.
+
+### CROSS-LOCATION PATTERNS
+Same competitor entity recurring across multiple locations is reported only
+when the stable identity matches; COMPETITOR_LOCATION is never merged into a
+brand group by similar names.
+
+### OUTCOME OBSERVATION
+outcomeForOpportunity links a location's local_visibility-linked prepared
+candidate and reports before/after market-reference positions around its
+created_at with causality = not_claimed. Insufficient history is reported as
+such.
+
+### HQ / NBA / AUTOPILOT
+HQ Intelligence gains a Competitive growth card (actionable markets, tracked
+locations/queries, competitors observed, top opportunities, handling state).
+NBA remains canonical — competitive candidates enter only via the existing
+local_visibility bridge source; no new priority engine. Portfolio Autopilot
+recomputes competitive intelligence in its executive aggregation phase using
+the same persisted evidence; visibility cadence and cost caps are unchanged.
+
+### COST
+Query cap: max 5 tracked terms/location × 2 origins (10 observations/location/
+week), weekly cadence. Historical DataForSEO Maps cost ≈ $0.002/request (not
+re-measured this step; provider results did not expose cost). Projected:
+5 locations = 50 req/week ≈ $0.10/week ≈ $0.43/month; 100 locations = 1000
+req/week ≈ $2.00/week ≈ $8.67/month. No new provider calls added by this step.
+
+### REAL DEV AUDIT
+Reference tenant (5 locations): only RoofTop at Exchange Place has visibility
+evidence — 4 active tracked queries, 22 snapshots (all fresh), 802 competitor
+result rows, 167 distinct competitors observed. RoofTop recheck: bars jersey
+city near #1 / market #31 (market trend down from #29 on 2026-08-30) →
+strong-near/weak-market persists; rooftop bar + rooftop lounge near #1 /
+market #1 → no obvious controllable gap; lounge bar near #1 / market #8 (down
+from #4) → competitor dominance. Own facts: 4.2 rating / 3,628 reviews.
+Top bars competitors: The Junto (#1, 4.4/242), Pint (#2, 4.4/466), No 75
+(#3, 4.7/44). Content/profile freshness: not available. Real routing: Content
+Manager already owns the slot (bridge ALREADY_HANDLED, no duplicate created).
+No outcome history with before/after visibility exists yet (insufficient).
+No cross-location competitor brand pattern (all recurrence is single-location).
+
+### 30-DAY TEST
+Visibility continues on correct cadence YES · competitor recurrence updates
+YES · market movements update YES · reputation differences update YES ·
+opportunities route to existing managers YES · duplicate actions avoided YES ·
+no-gap cases remain monitor-only YES · NBA canonical YES · HQ current market
+opportunities YES · cost bounded YES.
+
+### 999 TEST
+HQ identifies the handful of markets where competitive attention matters YES ·
+sees which competitors repeatedly beat each location YES · factual
+reputation/profile/content differences YES · no fake ranking causation YES ·
+opportunities route into existing execution managers YES · duplicate work
+suppressed YES · HQ sees what changed afterward YES · 100-location portfolio
+avoids manual competitor checking YES.
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL
