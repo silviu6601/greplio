@@ -13,6 +13,7 @@ use App\Services\Greplio\GoLive\GreplioActivationService;
 use App\Services\Greplio\GoLive\GreplioBulkLocationImportService;
 use App\Services\Greplio\GoLive\GreplioGoLiveReadinessService;
 use App\Services\Greplio\GoLive\GreplioSetupProfileService;
+use App\Services\Greplio\ReputationSources\GreplioMultiSourceReputationService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -114,6 +115,7 @@ class SetupGoLive extends Page
 
         return [
             'readiness' => $this->readiness(),
+            'multi_source' => app(GreplioMultiSourceReputationService::class)->portfolioReputation($tenant, $locationIds),
             'unassigned_tasks' => ReputationTask::query()
                 ->where('tenant_id', $tenant->id)
                 ->whereIn('location_id', $locationIds)

@@ -329,6 +329,36 @@
                     </div>
                 @endif
             </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Reputation across sources') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Factual source metrics — never a blended overall rating.') }}</p>
+                </div>
+                <div class="grid gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Sources connected') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['multi_source']['sources_connected'] ?? 0 }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Locations with source gaps') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ count($hq['multi_source']['locations_with_source_gaps'] ?? []) }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Multi-source issues') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ count($hq['multi_source']['multi_source_issues'] ?? []) }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('New reviews (7d)') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ array_sum($hq['multi_source']['new_reviews_by_source'] ?? []) }}</p>
+                    </div>
+                </div>
+                @if (count($hq['multi_source']['source_divergence'] ?? []) > 0)
+                    <div class="border-t border-gray-950/10 px-4 py-3 text-sm text-gray-600 dark:border-white/10 dark:text-gray-300">
+                        {{ __('Reputation differs materially across sources at') }} {{ count($hq['multi_source']['source_divergence']) }} location(s).
+                    </div>
+                @endif
+            </div>
         @endif
     </div>
 </x-filament-panels::page>

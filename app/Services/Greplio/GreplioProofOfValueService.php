@@ -6,7 +6,9 @@ use App\Constants\ReputationTaskStatus;
 use App\Models\BusinessIssue;
 use App\Models\CustomerVisitEvent;
 use App\Models\Location;
+use App\Models\ReputationSourceLocation;
 use App\Models\ReputationTask;
+use App\Models\Review;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\Tenant;
@@ -83,6 +85,7 @@ class GreplioProofOfValueService
         $trustCounts = app(GreplioTrustRecordService::class)->lifecycleCounts($tenant);
         $autoExecuted = (int) $trustCounts['executed'];
         $operations = $this->operationsSummary($tenant);
+        $multiSource = $this->multiSourceSummary($tenant);
 
         return [
             'issues_detected' => (clone $issues)->count(),
@@ -119,7 +122,36 @@ class GreplioProofOfValueService
                 ? sprintf('Greplio automatically executed %d action%s under your approved policies.', $autoExecuted, $autoExecuted === 1 ? '' : 's')
                 : null,
             'operations' => $operations,
+            'external_sources_monitored' => $multiSource['sources_monitored'],
+            'external_reviews_observed' => $multiSource['external_reviews_observed'],
+            'multi_source_issues_identified' => $multiSource['multi_source_issues'],
+            'no_external_causation_claim' => true,
             'dashboard_line' => $this->dashboardLine((clone $issues)->whereIn('status', $openStatuses)->count(), $actionsPrepared, $actionsCompleted),
+        ];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function multiSourceSummary(Tenant $tenant): array
+    {
+        return [
+            'sources_monitored' => ReputationSourceLocation::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereIn('status', ['matched', 'active'])
+                ->distinct('source')
+                ->count('source'),
+            'external_reviews_observed' => Review::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('source', '!=', 'google')
+                ->whereNull('source_removed_at')
+                ->count(),
+            'multi_source_issues' => BusinessIssue::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereNotNull('evidence_sources')
+                ->get()
+                ->filter(fn (BusinessIssue $issue): bool => count($issue->evidence_sources ?? []) >= 2)
+                ->count(),
         ];
     }
 

@@ -14,6 +14,7 @@ use App\Models\ReviewAnalysisResult;
 use App\Models\Tenant;
 use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
 use App\Services\Greplio\Operations\GreplioOperationsActionService;
+use App\Services\Greplio\ReviewProviders\ReviewSourceRegistry;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -33,6 +34,24 @@ class BusinessIssueManagerService
 
     /** Categories that are not real customer themes. */
     private const NON_THEME_CATEGORIES = ['general', 'low_rating'];
+
+    /**
+     * Severe/policy themes where a SINGLE review already matters (Step 14A /
+     * Review Manager semantics): no cross-source or recurrence confirmation
+     * required.
+     */
+    private const SEVERE_SINGLE_EVIDENCE_THEMES = [
+        'discrimination',
+        'abuse',
+        'harassment',
+        'threat',
+        'threats',
+        'fraud',
+        'fraud_theft',
+        'safety',
+        'illegal',
+        'policy_violation',
+    ];
 
     /** Themes with a concrete operational action owner (Staff Task). */
     private const OPERATIONAL_THEMES = [
@@ -122,12 +141,48 @@ class BusinessIssueManagerService
 
             // More than one random complaint is required, unless the previous
             // window already established recurrence.
-            if ($currentCount >= $minCurrent || ($currentCount >= 1 && $previousCount >= 2)) {
+            $severeSingle = in_array($theme, self::SEVERE_SINGLE_EVIDENCE_THEMES, true);
+            if ($currentCount >= 1 && ($severeSingle || $currentCount >= $minCurrent || $previousCount >= 2)) {
                 $themes[$theme] = ['current' => $currentCount, 'previous' => $previousCount];
             }
         }
 
         return $themes;
+    }
+
+    /**
+     * Step 14A — per-source evidence counts for one theme at one location.
+     *
+     * @return array<string, int> source slug => count
+     */
+    private function themeSourceCounts(Location $location, string $theme, Carbon $from, ?Carbon $to): array
+    {
+        $reviewIds = Review::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('reviewed_at', '>=', $from)
+            ->when($to !== null, fn ($query) => $query->where('reviewed_at', '<', $to))
+            ->pluck('id');
+
+        if ($reviewIds->isEmpty()) {
+            return [];
+        }
+
+        $registry = app(ReviewSourceRegistry::class);
+        $sources = [];
+        foreach (ReviewAnalysisResult::query()->whereIn('review_id', $reviewIds->all())->with('review')->get() as $result) {
+            if (! in_array($theme, (array) ($result->complaint_categories ?? []), true)) {
+                continue;
+            }
+            $source = $result->review !== null
+                ? $registry->sourceFor((string) $result->review->provider_slug)
+                : 'unknown';
+            $sources[$source] = ($sources[$source] ?? 0) + 1;
+        }
+
+        ksort($sources);
+
+        return $sources;
     }
 
     /**
@@ -177,6 +232,9 @@ class BusinessIssueManagerService
             'current' => $counts['current'],
             'previous' => $counts['previous'],
         ]);
+        $evidenceSources = $this->themeSourceCounts($location, $theme, now()->subDays(30), null);
+        $crossSourceStatus = $this->crossSourceStatus($evidenceSources);
+        $issueMetadata = ['theme' => $theme, 'cross_source_status' => $crossSourceStatus];
 
         if ($issue === null) {
             $issue = BusinessIssue::create([
@@ -194,7 +252,8 @@ class BusinessIssueManagerService
                 'previous_period_count' => $counts['previous'],
                 'first_observed_at' => now(),
                 'last_observed_at' => now(),
-                'metadata' => ['theme' => $theme],
+                'metadata' => $issueMetadata,
+                'evidence_sources' => $evidenceSources,
             ]);
             app(GreplioTrustRecordService::class)->record(
                 $location->tenant,
@@ -213,6 +272,8 @@ class BusinessIssueManagerService
 
             return $issue;
         }
+
+        $priorCrossSource = $issue->metadata['cross_source_status'] ?? 'single_source';
 
         $data = [
             'current_period_count' => $counts['current'],
@@ -251,9 +312,48 @@ class BusinessIssueManagerService
             );
         }
 
+        $data['evidence_sources'] = $evidenceSources;
+        $data['metadata'] = array_merge(
+            is_array($data['metadata'] ?? null) ? $data['metadata'] : (is_array($issue->metadata) ? $issue->metadata : []),
+            ['cross_source_status' => $crossSourceStatus],
+        );
+
         $issue->update($data);
 
+        if ($priorCrossSource !== 'multi_source_confirmed' && $crossSourceStatus === 'multi_source_confirmed') {
+            app(GreplioTrustRecordService::class)->record(
+                $location->tenant,
+                'internal_analysis',
+                GreplioTrustEventType::MULTI_SOURCE_ISSUE_OBSERVED,
+                $location->id,
+                'business_issues',
+                'business_issue',
+                (int) $issue->id,
+                null,
+                null,
+                GreplioTrustActorType::GREPLIO,
+                null,
+                sprintf('Issue "%s" now has evidence across %d review sources.', $theme, count($evidenceSources)),
+            );
+        }
+
         return $issue;
+    }
+
+    /**
+     * Deterministic cross-source signal (Step 14A).
+     *
+     * @param  array<string, int>  $evidenceSources
+     */
+    private function crossSourceStatus(array $evidenceSources): string
+    {
+        $sources = array_filter($evidenceSources, fn (int $count): bool => $count > 0);
+        $sourceCount = count($sources);
+        if ($sourceCount >= 2) {
+            return 'multi_source_confirmed';
+        }
+
+        return 'single_source';
     }
 
     private function severity(int $current, int $previous): string

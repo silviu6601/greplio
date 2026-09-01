@@ -38,6 +38,7 @@ use App\Services\Greplio\GoLive\GreplioGoLiveReadinessService;
 use App\Services\Greplio\Operations\GreplioOperationsActionService;
 use App\Services\Greplio\Operations\HqOperationsInitiativeService;
 use App\Services\Greplio\Portfolio\GreplioNeedsYouService;
+use App\Services\Greplio\ReputationSources\GreplioMultiSourceReputationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -94,6 +95,7 @@ class GreplioHqIntelligenceService
         $goLive = app(GreplioGoLiveReadinessService::class)->tenantReadiness($tenant, $locationIds);
         $needsYou = app(GreplioNeedsYouService::class)->summaryFor($tenant, $user);
         $operatingCycle = $this->operatingCycleFacts($tenant);
+        $multiSource = app(GreplioMultiSourceReputationService::class)->portfolioReputation($tenant, $locationIds);
 
         return [
             'period' => $period,
@@ -126,6 +128,7 @@ class GreplioHqIntelligenceService
             ],
             'needs_you' => $needsYou,
             'operating_cycle' => $operatingCycle,
+            'multi_source' => $multiSource,
         ];
     }
 

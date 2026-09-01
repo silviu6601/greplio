@@ -2,8 +2,10 @@
 
 namespace App\Services\Greplio\Portfolio;
 
+use App\Jobs\Greplio\SyncReputationSourceForLocationJob;
 use App\Models\GreplioPortfolioRun;
 use App\Models\Location;
+use App\Models\ReputationSourceLocation;
 use App\Models\Tenant;
 use App\Services\Greplio\Autonomy\GreplioAutonomyExecutor;
 use App\Services\Greplio\BusinessIssueManagerService;
@@ -54,9 +56,29 @@ class GreplioPortfolioOperatingCycleService
         $phases = [];
         $failures = [];
 
-        $phases['ingest_sync'] = $this->phase('ingest_sync', fn (): array => [
-            'reused' => 'Review sync and customer events are persisted first-party state; the cycle consumes them without polling providers.',
-        ], $failures, $dryRun);
+        $phases['ingest_sync'] = $this->phase('ingest_sync', function () use ($tenant, $locationIds, $dryRun): array {
+            $mappings = ReputationSourceLocation::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereIn('location_id', $locationIds)
+                ->whereIn('status', ['matched', 'active'])
+                ->get();
+
+            if (! $dryRun) {
+                foreach ($mappings as $mapping) {
+                    SyncReputationSourceForLocationJob::dispatch(
+                        (int) $tenant->id,
+                        (int) $mapping->location_id,
+                        (string) $mapping->source,
+                    );
+                }
+            }
+
+            return [
+                'source_mappings_configured' => $mappings->count(),
+                'source_sync_jobs_dispatched' => $dryRun ? $mappings->count() : $mappings->count(),
+                'review_sync_and_customer_events' => 'Persisted first-party state consumed without provider polling in the cycle.',
+            ];
+        }, $failures, $dryRun);
 
         $phases['observe_issues'] = $this->phase('observe_issues', function () use ($tenant, $locationIds): array {
             $result = $this->issues->refresh($tenant, $locationIds);

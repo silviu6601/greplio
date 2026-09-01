@@ -79,6 +79,7 @@ class BusinessIssue extends Model
         'current_value',
         'outcome_observed_at',
         'metadata',
+        'evidence_sources',
     ];
 
     protected $attributes = [
@@ -102,6 +103,7 @@ class BusinessIssue extends Model
             'current_value' => 'integer',
             'outcome_observed_at' => 'datetime',
             'metadata' => 'array',
+            'evidence_sources' => 'array',
         ];
     }
 

@@ -402,6 +402,26 @@ return [
         ],
 
         /*
+         * Step 14A — multi-source reputation intelligence.
+         *
+         * Google remains the primary action channel. New external sources
+         * are READ / INTELLIGENCE FIRST; provider-specific gates default
+         * OFF until controlled validation. Credentials are customer-provided
+         * and stored via existing encrypted settings (never logged).
+         */
+        'reputation_sources' => [
+            'yelp' => [
+                'enabled' => (bool) env('GREPLIO_YELP_REVIEWS_ENABLED', false),
+                'api_key' => (string) env('GREPLIO_YELP_FUSION_API_KEY', ''),
+                'sync_cadence_minutes' => max(60, (int) env('GREPLIO_YELP_SYNC_CADENCE_MINUTES', 1440)),
+            ],
+            'fake' => [
+                'enabled' => (bool) env('GREPLIO_FAKE_REVIEWS_ENABLED', true),
+            ],
+            'divergence_threshold' => 1.0,
+        ],
+
+        /*
          * Step 8A — Customer audience + compliant review-growth activation.
          *
          * Deterministic audience eligibility and campaign preparation are

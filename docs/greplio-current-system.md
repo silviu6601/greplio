@@ -2985,6 +2985,125 @@ REAL_GOOGLE_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0 · REAL_REVIEW_REPLY_SENDS 0
 
 ---
 
+## STEP 14A (implemented on this branch) — Multi-Source Reputation Intelligence V1
+
+### PRODUCT GOAL
+Understand a business's reputation across the important places customers leave
+feedback — read/intelligence first. Google remains the primary action channel;
+new external sources are read-only in V1. No automated external replies,
+cross-provider publishing, or provider-specific write automation; no scraping
+that violates provider terms; no fake cross-source identity matching; no magic
+blended reputation score.
+
+### PROVIDER AUDIT
+Existing abstraction: ReviewProviderInterface (providerSlug, supportsReply,
+fetchReviews) with DataForSeoReviewProvider (Google reviews via DataForSEO) and
+FakeReviewProvider. DataForSEO supports Google reviews only
+(/v3/business_data/google/reviews). Bundle is Google Business Profile only.
+Facebook appears only in social-login settings (out of scope per product
+rules). No existing Yelp/Tripadvisor/Trustpilot integration.
+
+### VIABILITY MATRIX
+FACEBOOK: official Graph API requires Meta app + customer OAuth; no current
+credentials; out of product scope → DEFER. YELP: official Fusion API
+(read-only reviews, rating, review_count); customer-provided API key; no
+credentials in DEV → IMPLEMENT as adapter (production path) with real pilot
+deferred until a customer key exists. TRIPADVISOR: partner API requires
+credentials → DEFER. TRUSTPILOT: business API requires credentials → DEFER.
+
+### IMPLEMENTED SOURCES
+Google (existing, registered with full capabilities: read, rating, count,
+owner reply, incremental, reply, report) and Yelp (new read-only adapter:
+reviews, rating, review count, owner reply read, incremental sync; no reply/
+report/publish). A sandbox source (FakeReviewProvider) exercises the pipeline
+in tests without live calls.
+
+### PROVIDER CAPABILITY CONTRACT
+ReviewSourceRegistry exposes explicit capabilities per provider
+(CAN_READ_REVIEWS, CAN_READ_RATING, CAN_READ_TOTAL_REVIEW_COUNT,
+CAN_READ_OWNER_REPLY, CAN_INCREMENTALLY_SYNC, CAN_REPLY, CAN_REPORT_REVIEW,
+CAN_PUBLISH_CONTENT). Read-only sources simply lack write capabilities; the UI
+never shows unsupported actions.
+
+### CANONICAL REVIEW MODEL
+Reused the canonical Review table (no per-source silos): added source
+(google/yelp/fake), source_location_id, first_seen_at, last_seen_at,
+source_removed_at, plus an index on (tenant, provider, external_review_id).
+Google owner rating/review count remain from the canonical Google profile
+snapshot; source-specific limitations are explicit.
+
+### LOCATION SOURCE MAPPING
+ReputationSourceLocation (tenant, location, source, external_location_id,
+external_url, status matched/needs_confirmation/not_configured/invalid/error,
+last_sync_at, last_success_at, last_error_code, metadata). Matching is
+deterministic; ambiguous matches require human confirmation. A Filament
+"Review Sources" resource + Setup & Go-Live optional section manage mappings;
+Google bindings are not duplicated.
+
+### SYNC
+MultiSourceReviewSyncService + SyncReputationSourceForLocationJob
+(ShouldBeUnique tenant+location+source): provider adapter → normalize →
+canonical review persistence → existing analysis. Idempotent by
+(tenant, provider, external_review_id); updates preserve first_seen_at;
+retry never duplicates. Source cadence is provider-specific (Yelp default
+daily via GREPLIO_YELP_SYNC_CADENCE_MINUTES; cost not measurable without live
+credentials). Provider failures are isolated per location; tenant-wide auth
+failures are a bounded source-connection state, not per-location exceptions.
+
+### SOURCE METRICS / NO BLENDED RATING
+GreplioMultiSourceReputationService: per-location factual source metrics
+(rating, total reviews, 7d/30d/previous-30d, velocity) with missing metrics as
+NOT_AVAILABLE (never forced to zero). Google baseline always present from the
+canonical snapshot. NO blended overall rating; source divergence is reported
+as "Reputation differs materially across sources" (no cause inference).
+
+### CROSS-SOURCE ANALYSIS / ISSUES
+BusinessIssueManagerService aggregates the same normalized theme across
+sources into ONE issue per tenant/location/theme: evidence_sources (counts by
+source) + cross_source_status (single_source / multi_source_confirmed).
+Severe single-evidence themes (discrimination, abuse, fraud, safety, etc.)
+still create issues from one review — no cross-source confirmation required.
+Existing issue→action pipelines update (no duplicate operational tasks).
+
+### NBA / HQ / PROOF / TRUST
+NBA remains source-agnostic (canonical Review/Issue Manager feeds it; no
+provider-specific candidates). HQ adds "Reputation across sources"
+(sources connected, locations with source gaps, multi-source issues, source
+divergence, new reviews by source). Proof adds external_sources_monitored,
+external_reviews_observed, multi_source_issues_identified (no causation
+claim). Trust events: source connection state, source_connection_failed,
+multi_source_issue_observed — never per fetched review (sync history lives in
+source state).
+
+### REVIEWS UI / PORTFOLIO AUTOPILOT
+Reviews page adds a Source column + Source filter (All/Google/Yelp/Demo);
+existing slide-over preserved; read-only sources show read-only semantics and
+"Open original review" deep links. Portfolio cycle's INGEST/SYNC phase
+dispatches canonical source sync jobs for configured mappings (no provider
+code in the coordinator).
+
+### REAL PROVIDER PILOT
+Reference tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: 0 external source
+mappings (honest — no Yelp Fusion API key in DEV, no fabricated business
+identity). Reviews by source: google 225 (17 new in 7d). HQ: sources_connected
+0, all 5 locations with source gaps, new reviews 7d google 17. Yelp pilot is
+DEFERRED until a customer-provided API key + a verifiable external business id
+exist; the adapter and sync pipeline are proven with mocked HTTP + the sandbox
+source in automated tests. No external writes.
+
+### 30-DAY / $999 TEST
+Google keeps working YES · external sources keep syncing (when configured)
+YES · new reviews normalized YES · review analysis runs YES · cross-source
+issues update YES · duplicate operational tasks avoided YES · NBA source-
+agnostic YES · HQ multi-source reputation YES · portfolio autoplot continues
+YES · provider failure isolated YES. $999: understand reputation across
+sources without logging into multiple platforms YES · identify issues across
+several sources YES · same operational management loop YES · see source gaps/
+stale connections YES · avoid duplicate actions from duplicate themes YES ·
+Google fully managed while other sources add intelligence YES.
+
+---
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL

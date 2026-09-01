@@ -141,4 +141,17 @@
             <p class="mt-2 text-xs text-gray-500">Current state: {{ str_replace('_', ' ', $summary['go_live_state']) }}</p>
         @endif
     </div>
+
+    <div class="rounded-xl border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
+        <h2 class="text-sm font-semibold text-gray-950 dark:text-white">External review sources (optional)</h2>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Google remains your primary channel. Adding read-only sources (e.g., Yelp) adds reputation intelligence. External sources never enable automatic replies or publishing in V1.</p>
+        <div class="mt-2 text-sm">
+            <p class="text-gray-700 dark:text-gray-300">
+                Sources connected: {{ $summary['multi_source']['sources_connected'] ?? 0 }} ·
+                Locations with source gaps: {{ count($summary['multi_source']['locations_with_source_gaps'] ?? []) }} ·
+                Multi-source issues: {{ count($summary['multi_source']['multi_source_issues'] ?? []) }}
+            </p>
+            <a href="{{ url('/dashboard/'.filament()->getTenant()?->uuid.'/reputation-source-locations') }}" class="btn btn-sm mt-2">Manage review sources</a>
+        </div>
+    </div>
 </div>

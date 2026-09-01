@@ -92,6 +92,12 @@ class ReviewResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('source')
+                    ->label(__('Source'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => self::sourceLabel($state === 'yelp' ? 'yelp' : ($state === 'fake' ? 'fake' : ($state ?? 'unknown'))))
+                    ->color('gray')
+                    ->toggleable(),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
                     ->tooltip(__('Google star rating for the review.'))
@@ -192,6 +198,13 @@ class ReviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SelectFilter::make('source')
+                    ->label(__('Source'))
+                    ->options([
+                        'google' => __('Google'),
+                        'yelp' => __('Yelp'),
+                        'fake' => __('Demo'),
+                    ]),
                 SelectFilter::make('view')
                     ->label(__('View'))
                     ->options([

@@ -73,6 +73,12 @@ class GreplioTrustEventType
 
     public const ACTIVATION_FAILED = 'activation_failed';
 
+    public const SOURCE_CONNECTED = 'source_connected';
+
+    public const SOURCE_CONNECTION_FAILED = 'source_connection_failed';
+
+    public const MULTI_SOURCE_ISSUE_OBSERVED = 'multi_source_issue_observed';
+
     /**
      * @return array<string, string>
      */
@@ -111,6 +117,9 @@ class GreplioTrustEventType
             self::ACTIVATION_STARTED => __('Activation started'),
             self::ACTIVATION_COMPLETED => __('Activation completed'),
             self::ACTIVATION_FAILED => __('Activation failed'),
+            self::SOURCE_CONNECTED => __('Source connected'),
+            self::SOURCE_CONNECTION_FAILED => __('Source connection failed'),
+            self::MULTI_SOURCE_ISSUE_OBSERVED => __('Multi-source issue observed'),
         ];
     }
 }
