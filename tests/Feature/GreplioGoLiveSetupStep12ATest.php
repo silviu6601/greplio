@@ -452,7 +452,7 @@ class GreplioGoLiveSetupStep12ATest extends FeatureTest
         $tenant->refresh();
         $this->assertSame(GreplioGoLiveState::LIVE, $tenant->go_live_state);
         $this->assertNotNull($tenant->go_live_at);
-        $this->assertSame('ready', $tenant->activation_progress[(string) $location->id]);
+        $this->assertSame('completed', $tenant->activation_progress[(string) $location->id]);
         $this->assertSame(1, GreplioTrustRecord::query()->where('tenant_id', $tenant->id)->where('event_type', GreplioTrustEventType::ACTIVATION_COMPLETED)->count());
     }
 

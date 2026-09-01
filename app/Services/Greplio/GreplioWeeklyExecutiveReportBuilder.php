@@ -41,6 +41,14 @@ class GreplioWeeklyExecutiveReportBuilder
             ])->all(),
             'proof' => $hq['proof'],
             'review_growth' => $hq['review_growth'],
+            'needs_you' => [
+                'priority' => $hq['needs_you']['priority'] ?? null,
+                'secondary' => array_slice($hq['needs_you']['secondary'] ?? [], 0, 5),
+                'handling' => $hq['needs_you']['handling'] ?? [],
+            ],
+            'operations' => $hq['operations'] ?? [],
+            'portfolio' => $hq['go_live'] ?? [],
+            'operating_cycle' => $hq['operating_cycle'] ?? [],
         ];
 
         $recommendedActions = collect($hq['priority_locations'])
@@ -62,6 +70,14 @@ class GreplioWeeklyExecutiveReportBuilder
         );
 
         $summary = $hq['executive_summary'].($winner !== null ? ' Priority: '.$winner['title'].' ('.$winner['target_location_name'].').' : '').$growthLine;
+        $handling = $hq['needs_you']['handling'] ?? [];
+        $summary .= sprintf(
+            ' Greplio handled: %d internal action(s) tracked, %d campaign(s) processing, %d issue(s) monitored. Needs you: %d item(s).',
+            (int) ($handling['scheduled_internal_actions'] ?? 0),
+            (int) ($handling['campaigns_processing'] ?? 0),
+            (int) ($handling['issues_monitored'] ?? 0),
+            count($hq['needs_you']['secondary'] ?? []),
+        );
 
         $report = WeeklyReport::query()
             ->where('tenant_id', $tenant->id)

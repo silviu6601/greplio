@@ -2985,6 +2985,129 @@ REAL_GOOGLE_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0 · REAL_REVIEW_REPLY_SENDS 0
 
 ---
 
+## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
+
+### PRODUCT GOAL
+Make the individual engines operate together as one reliable management
+system: data arrives → specialist managers observe → deterministic decisions →
+safe work prepared → autonomy policy resolved → allowed work executed → human
+exceptions routed → execution verified → outcomes observed → NBA updated → HQ
+updated → executive brief generated. No new manager; no duplicate domain
+logic; no AI prioritization; no fake causation/ROI; no real DEV external
+sends/Google writes.
+
+### CURRENT AUTOMATION AUDIT
+Existing scheduled work: review/profile sync (02:00), DataForSEO task checks,
+content-manager automate (gated), local-visibility weekly (gated),
+review-growth-and-issues refresh (04:30), operations refresh (03:30), overdue
+reminders (hourly), autonomy run (hourly), go-live activation jobs, weekly
+reports. Duplicated scheduling risk was low, but there was no single
+coordinated portfolio loop or orchestration history.
+
+### OPERATING CYCLE
+GreplioPortfolioOperatingCycleService + RunGreplioPortfolioCycleForTenantJob
+(ShouldBeUnique, one main cycle per tenant). The coordinator contains no
+domain logic; it calls canonical specialist managers in a bounded dependency
+order, isolates failures per phase and per location, and records orchestration
+history in greplio_portfolio_runs.
+
+### PHASES
+1 INGEST/SYNC (consumes persisted first-party state; no provider polling) ·
+2 OBSERVE (BusinessIssueManagerService refresh) · 3 DECIDE (Review Growth
+decisions) · 4 PREPARE (idempotent campaign/action preparation only when the
+canonical manager says needed) · 5 POLICY/EXECUTE (GreplioAutonomyExecutor —
+auto-authorized → canonical workflow; approval-required → human exception;
+blocked → exception) · 6 VERIFY/OUTCOMES (campaign outcome aggregation;
+outcome engines run inside the issue manager) · 7 EXECUTIVE AGGREGATION (NBA,
+HQ, Proof, Trust read-only; no external queries).
+
+### DEPENDENCY GRAPH
+Review sync → review-derived issues → operations actions/outcomes → review
+growth (audience/state) → campaign preparation → autonomy execution → proof →
+NBA → HQ → executive report. Customer events → recipient state → review
+growth. Visibility observations → visibility manager (gated weekly).
+Content state → Content Manager (gated).
+
+### EVENT-DRIVEN VS SCHEDULED
+Event-driven (existing): customer events, provider callbacks, campaign clicks,
+task completion, human approval. Scheduled reconciliation (new cycle): review
+changes, stale state, reminders, outcome windows, portfolio audit. The cycle
+runs daily at 05:30 after sync/manager refreshes, with withoutOverlapping.
+
+### COST CONTROL / MATERIAL CHANGE
+Cheap work (DB state, NBA, HQ, proof, trust, policy, reminders) runs in the
+cycle; expensive work (DataForSEO, DeepSeek, image generation) stays behind
+its own gates and fingerprints. Unchanged state: 0 AI calls, 0 duplicate
+work, 0 external execution, no Trust Record spam (portfolio runs are separate
+orchestration history). Real DeepSeek calls: 0.
+
+### PORTFOLIO RUN MODEL
+greplio_portfolio_runs: tenant, trigger_type, started/completed, status,
+locations_considered, actions_prepared, actions_auto_executed,
+actions_waiting_human, blocked_actions, failures, compact metadata + phase
+results. No giant raw logs; Trust Record remains meaningful action history.
+
+### FAILURE ISOLATION / RETRY / CONCURRENCY
+One location or phase failure never stops the portfolio (per-phase try/catch,
+per-location manager calls). The orchestrator never retries provider
+requests itself; specialist cooldowns are respected. One main cycle per
+tenant (ShouldBeUnique + withoutOverlapping); existing location-specific
+unique jobs remain authoritative; manual state changes always win (state is
+re-read before automation).
+
+### HUMAN EXCEPTIONS / GREPLIO HANDLING
+GreplioNeedsYouService: ONE canonical NBA priority + up to 5 bounded
+secondary "also needs you" items (approve campaign, needs owner, overdue
+action, autonomy exception) + a small factual Greplio-handling summary
+(scheduled internal actions, campaigns processing, issues monitored,
+background checks). No new task system.
+
+### READINESS SEMANTIC FIX
+ACTIVATION_EXECUTION_STATE (queued/running/completed/failed per location) is
+permanently distinct from LOCATION_CAPABILITY_READINESS (Google connection
+action_required etc.). A tenant can be LIVE while optional capabilities are
+NOT_CONFIGURED, or LIVE_WITH_EXCEPTIONS. Activation progress values were
+renamed from "ready" to "completed" to remove the conflation; readiness never
+reflects activation-job completion.
+
+### WEEKLY EXECUTIVE BRIEF
+GreplioWeeklyExecutiveReportBuilder now emits the complete operating-cycle
+output from canonical state only (NBA, HQ, Proof, operations, needs-you,
+portfolio): YOUR #1 PRIORITY · WHAT GREPLIO HANDLED · WHAT NEEDS YOU ·
+PORTFOLIO CHANGES · CUSTOMER ISSUES · REVIEW GROWTH · CONTENT/VISIBILITY ·
+OUTCOMES OBSERVED · PROOF OF VALUE · WHAT GREPLIO WILL KEEP WATCHING. No
+separate business rules; no AI required (0 calls); no causal claims.
+
+### REAL DEV RUN
+Reference tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: preflight 5 locations,
+9 issues, 6 tasks, 6 campaigns, 0 explicit autonomy policies; NBA winner
+review_human_decision; HQ partially_ready. Dry run: 6 phases, 0 failures, 0
+expected external writes. Real safe cycle: status completed, 5 locations
+processed, 0 new work (all reused), 0 auto-executed external, 2 waiting
+human, 6 blocked by the conservative autonomy gate, 0 failures. Activation
+progress corrected to execution-state semantics; capability readiness remains
+action_required where Google/sources are missing. No external writes.
+
+### 7-DAY / 30-DAY / 100-LOCATION / $999 TEST
+Reviews keep syncing YES · risks detected YES · content need evaluated YES ·
+review growth evaluated YES · visibility on cadence YES · business issues
+update YES · operations remind/escalate YES · policy-authorized actions
+execute YES · human-gated work waits YES · execution verification YES ·
+outcome monitoring YES · NBA current YES · HQ current YES · weekly brief ready
+YES · duplicate work avoided YES. 30-day autonomous operation: manage within
+policies YES · surface only genuine human exceptions YES · track what it did
+YES · show what was verified YES · show what changed afterward YES · no false
+causal claims YES · no provider/AI cost runaway YES · recover from isolated
+failures YES. 100-location fixture cycle: bounded, per-location isolation, no
+N+1 provider calls, no global synchronous provider loop, unique jobs work
+(test-verified; no fabricated benchmark). $999: leave Greplio alone for a week
+and return to an actively managed portfolio YES · handled vs needs-human
+distinguished YES · coordinated system not per-module visits YES · weekly
+brief shows what changed/matters YES · manage by exception YES · evidence of
+work rather than recommendations YES.
+
+---
+
 ## Step 2 — Review Manager
 
 ### PURPOSE

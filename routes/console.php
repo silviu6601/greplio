@@ -123,6 +123,14 @@ Schedule::command('greplio:send-overdue-task-reminders --cooldown-hours=24')
     ->hourly()
     ->withoutOverlapping(15);
 
+/*
+ * Step 13A — portfolio operating cycle (daily reconciliation after review
+ * sync and manager refreshes). One main cycle per tenant; no provider polls.
+ */
+Schedule::command('greplio:portfolio-cycle:run --all-tenants')
+    ->dailyAt('05:30')
+    ->withoutOverlapping(60);
+
 Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');
 
 Schedule::command('app:cleanup-local-subscription-statuses')->hourly();

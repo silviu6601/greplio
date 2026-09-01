@@ -14,6 +14,7 @@ use App\Constants\ReviewRequestCampaignStatus;
 use App\Constants\SocialPlatform;
 use App\Models\BusinessIssue;
 use App\Models\BusinessProfileSnapshot;
+use App\Models\GreplioPortfolioRun;
 use App\Models\GreplioTrustRecord;
 use App\Models\HqOperationsInitiative;
 use App\Models\LocalVisibilityManagerAnalysis;
@@ -27,6 +28,7 @@ use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestRecipient;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\WeeklyReport;
 use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\Autonomy\GreplioAutonomyPolicyService;
 use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
@@ -35,6 +37,7 @@ use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
 use App\Services\Greplio\GoLive\GreplioGoLiveReadinessService;
 use App\Services\Greplio\Operations\GreplioOperationsActionService;
 use App\Services\Greplio\Operations\HqOperationsInitiativeService;
+use App\Services\Greplio\Portfolio\GreplioNeedsYouService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -89,6 +92,8 @@ class GreplioHqIntelligenceService
         $autonomy = $this->autonomyFacts($tenant, $rows);
         $operations = $this->operationsFacts($tenant, $locationIds);
         $goLive = app(GreplioGoLiveReadinessService::class)->tenantReadiness($tenant, $locationIds);
+        $needsYou = app(GreplioNeedsYouService::class)->summaryFor($tenant, $user);
+        $operatingCycle = $this->operatingCycleFacts($tenant);
 
         return [
             'period' => $period,
@@ -119,6 +124,33 @@ class GreplioHqIntelligenceService
                 'go_live_at' => $tenant->go_live_at?->toDateTimeString(),
                 'no_opaque_score' => true,
             ],
+            'needs_you' => $needsYou,
+            'operating_cycle' => $operatingCycle,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function operatingCycleFacts(Tenant $tenant): array
+    {
+        $lastRun = GreplioPortfolioRun::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('status', '!=', 'dry_run')
+            ->latest('started_at')
+            ->first();
+
+        return [
+            'last_successful_cycle' => $lastRun?->completed_at?->toDateTimeString(),
+            'locations_processed' => $lastRun?->locations_considered ?? 0,
+            'automatic_actions' => $lastRun?->actions_auto_executed ?? 0,
+            'human_exceptions' => $lastRun?->actions_waiting_human ?? 0,
+            'failed_locations' => $lastRun?->failures ?? 0,
+            'next_executive_report' => WeeklyReport::query()
+                ->where('tenant_id', $tenant->id)
+                ->latest('created_at')
+                ->first()?->created_at?->toDateTimeString(),
+            'no_technical_job_names' => true,
         ];
     }
 

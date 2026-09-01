@@ -8,7 +8,7 @@ class GreplioActivationProgressState
 
     public const RUNNING = 'running';
 
-    public const READY = 'ready';
+    public const COMPLETED = 'completed';
 
     public const ACTION_REQUIRED = 'action_required';
 

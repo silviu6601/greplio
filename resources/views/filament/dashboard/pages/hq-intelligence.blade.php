@@ -294,6 +294,41 @@
                     </div>
                 @endif
             </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Operating cycle') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Greplio coordinates specialist managers continuously.') }}</p>
+                </div>
+                <div class="grid gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Last cycle') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['operating_cycle']['last_successful_cycle'] !== null ? \Illuminate\Support\Carbon::parse($hq['operating_cycle']['last_successful_cycle'])->diffForHumans() : '—' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Locations processed') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['operating_cycle']['locations_processed'] ?? 0 }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Greplio handled') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['operating_cycle']['automatic_actions'] ?? 0 }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Needs you') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['operating_cycle']['human_exceptions'] ?? 0 }}</p>
+                    </div>
+                </div>
+                @if (count($hq['needs_you']['secondary'] ?? []) > 0)
+                    <div class="border-t border-gray-950/10 px-4 py-3 text-sm text-gray-600 dark:border-white/10 dark:text-gray-300">
+                        <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ __('Also needs you') }}</p>
+                        <ul class="mt-1 list-disc space-y-1 pl-5">
+                            @foreach (array_slice($hq['needs_you']['secondary'] ?? [], 0, 5) as $item)
+                                <li>{{ $item['title'] }}@if ($item['detail']) · {{ $item['detail'] }}@endif</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
         @endif
     </div>
 </x-filament-panels::page>

@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Greplio;
 
+use App\Constants\GreplioActivationProgressState;
 use App\Constants\GreplioGoLiveState;
 use App\Constants\GreplioTrustActorType;
 use App\Constants\GreplioTrustEventType;
@@ -99,7 +100,7 @@ class RunGreplioGoLiveForTenantJob implements ShouldBeUnique, ShouldQueue
             $decision = app(ReviewGrowthManagerDecisionService::class)->decisionFor($location);
             app(ReviewGrowthCampaignPreparationService::class)->prepareFor($tenant, $location, $decision);
 
-            return 'ready';
+            return GreplioActivationProgressState::COMPLETED;
         } catch (\Throwable) {
             return 'failed';
         }
