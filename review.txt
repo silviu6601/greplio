@@ -12344,17 +12344,36 @@ STEP 10A — AUTONOMY CONTROLS + TRUST RECORD V1
 
 HEAD_BEFORE
 -----------
-d7130209706aec55d1bad0c8f7ebc123aa166b05
+62921394493801e8a20357b35424364fdc0c411e
 
 HEAD_AFTER
 ----------
 ebf3923c7eb6fca9b2d2f12e9bfa45b38cf62fa0 (last code commit; docs/handoff
-commit follows)
+commits follow)
 
 COMMITS
 -------
 - ebf3923c feat(autonomy): autonomy controls + trust record (Step 10A)
-- this commit: docs: record Step 10A handoff
+- 061d156c docs: record Step 10A autonomy + trust record handoff
+- 62921394 docs: fix Step 10A autonomy settings DEV URL
+- this commit: docs: record Step 10A verification re-run
+
+VERIFICATION_RE_RUN
+-------------------
+Full Step 10A epic re-verified on 2026-09-01 against live DEV data and
+regression gates. Step 10A suite: 54 passed / 147 assertions. Gates: Step 9A
++ Step 8A + 6A/7A/NBA 5A/5B/Review Manager/AI Router/Scheduled Commands/
+WeeklyReportService/GooglePostRuntime 255 passed; Content Manager + Google
+Posts + HQ reports + Visibility + Profile Health 428 passed; ReviewRequest
+stack + Profile Health 131 passed (the single transient failure was the known
+pre-existing factory-driven Profile Health flake, which passed in isolation
+and at base). Real DEV audit re-confirmed: 2 ready Google posts
+approval_required (0 would execute); posts 3493/3494 drafts and campaign #6
+(0 eligible) WOULD_EXECUTE NOW NO. Trust Record counts unchanged: observed 9
+· prepared 202 · executed 2 · verified 2 · failed 0 (215 factual bootstrapped
+events, no PII). Artifact SHA-identical across storage, localhost, and
+https://dev.greplio.com (autonomy-trust-step10a-latest.txt 4ecae9a3…,
+latest.txt ed703342…). Pint PASS. No production code changed in this commit.
 
 EPIC_GOAL
 ---------
