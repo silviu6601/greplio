@@ -2874,6 +2874,117 @@ causation YES · durable resolution history YES.
 
 ---
 
+## STEP 12A (implemented on this branch) — Multi-Location Go-Live + Organization Setup Automation V1
+
+### PRODUCT GAP
+Greplio had deep capability but no fast, safe path for a real 20–100 location
+customer to get it all live. Configuration blockers (unassigned actions, no
+Google connection, no customer source, conservative autonomy) lived across
+unrelated product areas. Step 12A builds a portfolio activation engine, not a
+pretty signup wizard.
+
+### CURRENT SETUP AUDIT
+Reused: registration/tenant/team flows, Add Location + Google Places, Bundle
+Google binding, LocationUserAssignment, invitations + pending location
+assignments, Customer Data Hub, Autonomy Settings, notification preferences,
+HQ Intelligence, NBA, Trust Record. Added: go-live state/timestamp, default
+operations owner on the tenant, deterministic readiness, bulk location import,
+owner reconciliation, and queued activation.
+
+### READINESS MODEL
+GreplioGoLiveReadinessService: explicit dimensions per location
+(LOCATION_SETUP, GOOGLE_CONNECTION, REVIEW_DATA, CUSTOMER_DATA_SOURCE,
+REVIEW_GROWTH, CONTENT_MANAGER, LOCAL_VISIBILITY, PROFILE_HEALTH,
+OPERATIONS_OWNER, NOTIFICATIONS, AUTONOMY, BACKGROUND_JOBS) with states
+READY / ACTION_REQUIRED / OPTIONAL / NOT_CONFIGURED / BLOCKED /
+INSUFFICIENT_DATA / NOT_APPLICABLE. No opaque score; portfolio state is
+factual counts (ready / needs setup / blocked) with bounded blockers.
+
+### REQUIRED VS OPTIONAL
+Core go-live: active location, Google connection, review data sync, operations
+owner, notifications, background jobs. Optional: customer-data source, Review
+Growth audience, content manager, local visibility, profile health, autonomy,
+Slack/Teams. Optional growth features never block Go-Live.
+
+### ACTIVATION PROFILES
+ESSENTIAL (reviews, alerts, profile monitoring) · MANAGED (Essential + Content,
+Review Growth, Local Visibility, Business Issues) · AUTOPILOT (Managed +
+proposed selected external actions within limits). AUTOPILOT only proposes;
+external auto-execution still requires explicit confirmation and the global
+feature gates remain authoritative.
+
+### BULK LOCATION IMPORT
+CSV (V1) with preview: valid / duplicate / existing_location / missing data /
+invalid timezone / invalid Google ID / unknown owner / unresolved. Bounded
+(100 rows/run); duplicate-safe; owner emails resolve to existing team members
+or invitations; external location keys land in a CustomerDataConnection
+mapping reused by Step 9A; trust events recorded.
+
+### OWNERSHIP / OPERATIONS OWNER
+Existing LocationUserAssignment for location managers; tenant default
+operations owner (new column) feeds the Step 11A assignment hierarchy
+(designated owner → location manager → tenant admin → unassigned). Owner
+invitations reuse the team invitation flow; pending invitations are not
+active owners.
+
+### TASK RECONCILIATION
+greplio:operations:reconcile-assignments recomputes assignment for unassigned
+ACTIVE business-issue tasks once a canonical owner exists; existing assigned
+tasks are preserved; no tasks recreated; no arbitrary fallback; ASSIGNED
+trust events recorded.
+
+### GOOGLE / CUSTOMER DATA / AUTONOMY READINESS
+Per location: CONNECTED / NOT_CONNECTED via the canonical Bundle connection
+state (no new OAuth); customer source ACTIVE / STALE / OPTIONAL via Step 9A
+source health; autonomy effective policies with conservative defaults (no
+external auto-execution enabled during this epic).
+
+### NOTIFICATIONS / HQ REPORT RECIPIENTS
+Notification readiness reflects configured preferences; the Setup & Go-Live
+page configures default in-app preferences and points to team/report surfaces.
+No new mailing-list subsystem.
+
+### BASELINE ACTIVATION
+ACTIVATE GREPLIO → GreplioActivationService (idempotent) → queued
+RunGreplioGoLiveForTenantJob that fans out canonical specialist-manager work
+per location (Business Issue refresh, Review Growth decision/preparation).
+The job contains no domain logic; existing baseline data is reused (no
+duplicate issues/campaigns/tasks); one location failure never blocks the
+portfolio; progress states queued/running/ready/action-required/failed.
+
+### NBA / HQ / TRUST
+Setup blockers surface on the Setup & Go-Live page and HQ readiness; NBA
+setup candidates are opt-in (default OFF) so established priority behavior is
+never distorted, and reputation risk outranks setup. HQ adds go_live facts
+(portfolio state, ready/action/blocked counts, top blockers, go_live_at, no
+opaque score). Trust events: location_added, owner_assigned, integration_
+configured, activation_started/completed/failed.
+
+### REFERENCE TENANT AUDIT
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 (5 locations): portfolio
+PARTIALLY_READY → LIVE after activation. Google: 4/5 need connection
+(Dental Clinic connected). Customer sources: Berăria Veche + La Umbreluțe
+stale (pilot mappings), others optional. Operations owners: all ready via the
+canonical tenant admin fallback (tomtoe6600@gmail.com). 6 unassigned tasks →
+reconciled to 6 assigned (0 unassigned) with 6 ASSIGNED trust events.
+Activation: go_live_state live, go_live_at 2026-09-01, all 5 locations ready.
+
+### 30-LOCATION / TIME-TO-VALUE / $999 TEST
+Import in bulk YES · assign owners YES · see Google status YES · connect
+customer data YES · configure review growth YES · choose autonomy posture YES ·
+configure notifications YES · activate YES · see progress YES · see per-location
+blockers YES · get one canonical NBA YES · HQ intelligence YES · no duplicate
+setup work YES. A competent HQ admin can configure a 20-location customer in
+one working session via bulk import + owner mapping + readiness + activation
+(no invented minute count). Onboarding without professional-services-heavy
+manual setup YES.
+
+### NO REAL DEV EXTERNAL WRITES
+REAL_GOOGLE_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0 · REAL_REVIEW_REPLY_SENDS 0
+· REAL_PROFILE_WRITES 0.
+
+---
+
 ## Step 2 — Review Manager
 
 ### PURPOSE

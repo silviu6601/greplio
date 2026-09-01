@@ -32,6 +32,7 @@ use App\Services\Greplio\Autonomy\GreplioAutonomyPolicyService;
 use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
 use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
+use App\Services\Greplio\GoLive\GreplioGoLiveReadinessService;
 use App\Services\Greplio\Operations\GreplioOperationsActionService;
 use App\Services\Greplio\Operations\HqOperationsInitiativeService;
 use Illuminate\Support\Carbon;
@@ -87,6 +88,7 @@ class GreplioHqIntelligenceService
         $proofCounts = $this->proofCountsByPeriod($tenant, $locationIds);
         $autonomy = $this->autonomyFacts($tenant, $rows);
         $operations = $this->operationsFacts($tenant, $locationIds);
+        $goLive = app(GreplioGoLiveReadinessService::class)->tenantReadiness($tenant, $locationIds);
 
         return [
             'period' => $period,
@@ -107,6 +109,16 @@ class GreplioHqIntelligenceService
             'recipient_source_available' => $this->recipientSourceAvailable($tenant, $locationIds),
             'autonomy' => $autonomy,
             'operations' => $operations,
+            'go_live' => [
+                'portfolio_state' => $goLive['portfolio_state'],
+                'total_locations' => $goLive['total_locations'],
+                'ready_locations' => $goLive['ready_locations'],
+                'action_required_locations' => $goLive['action_required_locations'],
+                'blocked_locations' => $goLive['blocked_locations'],
+                'top_blockers' => array_slice($goLive['blockers'], 0, 5),
+                'go_live_at' => $tenant->go_live_at?->toDateTimeString(),
+                'no_opaque_score' => true,
+            ],
         ];
     }
 

@@ -6,6 +6,7 @@ use App\Constants\CustomerDataSourceHealth;
 use App\Constants\CustomerVisitEventStatus;
 use App\Constants\GreplioActionType;
 use App\Constants\GreplioExecutionDecision;
+use App\Constants\GreplioReadinessState;
 use App\Constants\GreplioTrustActorType;
 use App\Constants\GreplioTrustEventType;
 use App\Constants\LocationStatus;
@@ -27,6 +28,7 @@ use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\Autonomy\GreplioAutonomyPolicyService;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
 use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
+use App\Services\Greplio\GoLive\GreplioGoLiveReadinessService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityActionBridgeService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityManagerDecisionService;
 use Illuminate\Support\Carbon;
@@ -113,6 +115,7 @@ class GreplioNextBestActionService
             ...$this->reviewGrowthCandidates($tenant, $locationIds),
             ...$this->customerDataCandidates($tenant, $locationIds),
             ...$this->operationsCandidates($tenant, $locationIds),
+            ...$this->setupCandidates($tenant, $locationIds),
         ]);
 
         [$candidates, $autonomyHandled] = $this->applyAutonomyAwareness($tenant, $locationIds, $candidates);
@@ -909,6 +912,79 @@ class GreplioNextBestActionService
         }
 
         return $candidates;
+    }
+
+    /**
+     * Step 12A — go-live setup blockers can become NBA only when
+     * appropriate (e.g., a new portfolio with no connected locations).
+     * Reputation risk always outranks optional setup work.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array<int, GreplioNextBestActionCandidate>
+     */
+    private function setupCandidates(Tenant $tenant, array $locationIds): array
+    {
+        // Conservative default: setup blockers surface on the Setup & Go-Live
+        // page and HQ readiness; NBA integration is opt-in so established
+        // priority behavior is never distorted.
+        if (! (bool) config('services.greplio.go_live.nba_setup_candidates', false)) {
+            return [];
+        }
+
+        if ($locationIds === []) {
+            return [];
+        }
+
+        // Setup blockers are NBA-worthy only for genuinely fresh portfolios;
+        // established tenants must never have their canonical priority
+        // distorted by setup work.
+        $hasActivity = Review::query()->where('tenant_id', $tenant->id)->exists()
+            || ReviewRequestCampaign::query()->where('tenant_id', $tenant->id)->exists()
+            || BusinessIssue::query()->where('tenant_id', $tenant->id)->exists()
+            || ReputationTask::query()->where('tenant_id', $tenant->id)->exists();
+        if ($hasActivity || $tenant->go_live_state !== null) {
+            return [];
+        }
+
+        $readiness = app(GreplioGoLiveReadinessService::class)->tenantReadiness($tenant, $locationIds);
+        $connectedLocations = collect($readiness['locations'])
+            ->filter(fn (array $row): bool => $row['dimensions']['google_connection']['state'] === GreplioReadinessState::READY)
+            ->count();
+
+        if ($connectedLocations > 0) {
+            return [];
+        }
+
+        $first = collect($readiness['locations'])->first();
+        if ($first === null) {
+            return [];
+        }
+
+        return [new GreplioNextBestActionCandidate(
+            sourceManager: 'go_live',
+            actionOwner: 'go_live',
+            actionType: 'setup_google_connection',
+            reasonCode: 'no_google_connection',
+            title: 'Connect Google to go live',
+            summary: __(':count location(s) are ready for setup but no Google connection exists yet.', ['count' => $readiness['total_locations']]),
+            priorityClass: self::PRIORITY_FIX_FOUNDATIONAL_PROFILE_GAP,
+            businessImpactType: 'foundation',
+            urgency: 35,
+            needsHuman: true,
+            greplioAlreadyHandling: false,
+            preparedWorkExists: false,
+            blocksExistingValue: true,
+            targetLocationId: (int) $first['location_id'],
+            targetLocationName: (string) $first['location_name'],
+            targetResourceType: 'go_live',
+            targetResourceId: null,
+            deepLink: 'setup_go_live',
+            freshness: 'current',
+            observedAt: null,
+            stableKey: 'go_live:google_connection',
+            sourceEvidenceFingerprint: null,
+            whyNow: __('Connecting Google is foundational; it never outranks active customer-risk or reputation work.'),
+        )];
     }
 
     /**

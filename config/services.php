@@ -393,6 +393,15 @@ return [
         ],
 
         /*
+         * Step 12A — go-live / portfolio activation.
+         */
+        'go_live' => [
+            'bulk_import_max_rows' => max(1, min(500, (int) env('GREPLIO_GO_LIVE_BULK_IMPORT_MAX_ROWS', 100))),
+            'activation_queued' => env('GREPLIO_GO_LIVE_ACTIVATION_QUEUED', true),
+            'nba_setup_candidates' => (bool) env('GREPLIO_GO_LIVE_NBA_SETUP_CANDIDATES', false),
+        ],
+
+        /*
          * Step 8A — Customer audience + compliant review-growth activation.
          *
          * Deterministic audience eligibility and campaign preparation are

@@ -63,6 +63,16 @@ class GreplioTrustEventType
 
     public const SIGNAL_NOT_RECURRING = 'signal_not_recurring';
 
+    public const LOCATION_ADDED = 'location_added';
+
+    public const INTEGRATION_CONFIGURED = 'integration_configured';
+
+    public const ACTIVATION_STARTED = 'activation_started';
+
+    public const ACTIVATION_COMPLETED = 'activation_completed';
+
+    public const ACTIVATION_FAILED = 'activation_failed';
+
     /**
      * @return array<string, string>
      */
@@ -96,6 +106,11 @@ class GreplioTrustEventType
             self::SIGNAL_IMPROVING => __('Signal improving'),
             self::SIGNAL_WORSENING => __('Signal worsening'),
             self::SIGNAL_NOT_RECURRING => __('Signal not recurring'),
+            self::LOCATION_ADDED => __('Location added'),
+            self::INTEGRATION_CONFIGURED => __('Integration configured'),
+            self::ACTIVATION_STARTED => __('Activation started'),
+            self::ACTIVATION_COMPLETED => __('Activation completed'),
+            self::ACTIVATION_FAILED => __('Activation failed'),
         ];
     }
 }

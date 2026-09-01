@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\SubscriptionService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -19,11 +20,33 @@ class Tenant extends Model
         'is_name_auto_generated',
         'created_by',
         'domain',
+        'operations_default_owner_user_id',
+        'go_live_state',
+        'go_live_at',
+        'activation_started_at',
+        'activation_completed_at',
+        'setup_profile',
+        'activation_progress',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'go_live_at' => 'datetime',
+            'activation_started_at' => 'datetime',
+            'activation_completed_at' => 'datetime',
+            'activation_progress' => 'array',
+        ];
+    }
 
     public function invitations(): HasMany
     {
         return $this->hasMany(Invitation::class);
+    }
+
+    public function operationsDefaultOwner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'operations_default_owner_user_id');
     }
 
     public function users(): BelongsToMany

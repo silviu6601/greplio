@@ -358,6 +358,10 @@ class GreplioOperationsActionService
 
     private function designatedOwner(Tenant $tenant): ?User
     {
+        if ($tenant->operations_default_owner_user_id !== null) {
+            return User::query()->whereKey((int) $tenant->operations_default_owner_user_id)->first();
+        }
+
         $userId = (int) config('services.greplio.operations.default_owner_user_id', 0);
 
         return $userId > 0 ? User::query()->whereKey($userId)->first() : null;
