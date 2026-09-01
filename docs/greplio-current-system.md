@@ -2643,6 +2643,131 @@ no fake direct attribution YES.
 
 # Specialized Manager Evolution
 
+## STEP 10A (implemented on this branch) — Autonomy Controls + Trust Record V1
+
+### PRODUCT GOAL
+Answer "how much of this work may Greplio safely do without asking every
+time" with conservative, customer-configurable autonomy policies plus a
+durable, append-only Trust Record. No unsupervised profile mutation, no
+auto-published review replies in V1, no fake trust scores, no AI deciding
+policy.
+
+### CURRENT AUTONOMY AUDIT
+Automatic internal work: content preparation, reply draft preparation,
+review-growth campaign preparation, issue detection/actions, local
+visibility analysis. Human-gated external work: review-request sends,
+Google post publication, review reply publication, profile mutation.
+Execution gates: GREPLIO_REVIEW_REQUEST_SENDING_ENABLED, Google post
+publication validation + Bundle connection, approvals. Audit/history: proof
+counts, trust summary, campaign outcome snapshots — no cross-manager
+append-only ledger existed before Step 10A.
+
+### AUTONOMY LEVELS
+MANUAL_ONLY · AUTO_PREPARE · APPROVAL_REQUIRED · AUTO_EXECUTE_WITH_LIMITS ·
+PAUSED (plain-language wording in the UI: manual only / prepare
+automatically / ask before every action / run automatically within my limits).
+
+### POLICY MODEL
+`greplio_autonomy_policies`: tenant scope (location_id null) or location
+override, action_type, mode, enabled, limits JSON (daily/weekly review
+requests, weekly Google posts), created/updated by. No per-user policy in V1.
+
+### POLICY INHERITANCE
+GLOBAL DEFAULT → TENANT POLICY → LOCATION OVERRIDE (location wins). Pause
+rows (mode PAUSED, tenant or location) block execution deterministically.
+
+### ACTION TAXONOMY / RISK CLASSES
+Canonical `GreplioActionType` (internal analysis, content preparation,
+Google post publication, reply preparation/publication, campaign
+preparation/send, operational task creation, profile suggestion, GBP profile
+mutation) mapped to deterministic risk classes (SAFE_INTERNAL,
+LOW_RISK_EXTERNAL, PUBLIC_CONTENT, SENSITIVE_PUBLIC_RESPONSE, PROFILE_MUTATION,
+DESTRUCTIVE/UNSUPPORTED). Product policy classes, not legal certifications.
+
+### V1 SUPPORT MATRIX
+SAFE_INTERNAL: auto-execute (default). CONTENT_PREPARATION + REPLY_PREPARATION
++ CAMPAIGN_PREPARATION + PROFILE_SUGGESTION: auto-prepare (default).
+INTERNAL_OPERATIONAL_TASK_CREATION: auto-execute (default).
+REVIEW_GROWTH_CAMPAIGN_SEND + GOOGLE_POST_PUBLICATION: APPROVAL_REQUIRED by
+default, AUTO_EXECUTE_WITH_LIMITS supported only when explicitly enabled.
+REVIEW_REPLY_PUBLICATION + GBP_PROFILE_MUTATION: auto-execution unsupported
+in V1 regardless of customer request.
+
+### EXTERNAL AUTONOMY
+Google Post autopilot: DEFAULT OFF · TENANT_OPT_IN_REQUIRED YES ·
+LOCATION_OVERRIDE SUPPORTED. Review Growth autopilot (standing authorization):
+policy is the human pre-authorization; every compliance control (consent,
+suppression, cooldown, quiet hours, review gating, minimum audience, send
+gate) still applies. Autonomy never bypasses compliance.
+
+### LIMITS / PAUSE / KILL SWITCH
+Daily/weekly review-request limits, weekly Google-post limit, per-run budget
+(GREPLIO_AUTONOMY_MAX_EXTERNAL_ACTIONS_PER_RUN, default 20), global gate
+(GREPLIO_AUTONOMY_ENABLED, default false), tenant/location pause. Limit
+exhaustion defers (LIMIT_DEFERRED trust events), never fails the campaign.
+
+### EXECUTION ENGINE
+`GreplioAutonomyExecutor` delegates ONLY to canonical workflows
+(ReviewRequestCampaignService, BundleGooglePostPublisher, staff task flow).
+Re-checks resource state immediately before execution (cancelled/rejected/
+published/sent/disconnected/paused/limits). Per-recipient idempotency is
+inherited from Step 8A jobs. No parallel provider clients.
+
+### TRUST RECORD
+`greplio_trust_records`: append-only cross-manager ledger
+(tenant/location, correlation_id, source_manager, action_type, risk_class,
+resource, event_type, actor, policy_id, decision_reason, verification/
+outcome/limit state, metadata, occurred_at). Event types: observed, decided,
+prepared, human_approved, policy_authorized, execution_started, executed,
+verified, outcome_observed, failed, rejected, cancelled, paused,
+limit_deferred, policy_changed, correction. EXECUTED ≠ VERIFIED ≠ OUTCOME.
+No raw payloads or PII.
+
+### CORRELATION / POLICY AUTHORIZATION
+One stable correlation id spans a lifecycle (e.g., campaign send:
+POLICY_AUTHORIZED → EXECUTION_STARTED → EXECUTED). Every autonomous execution
+links the policy row that authorized it (policy id, source, mode, limits).
+Human approval records actor + timestamp; policy changes (enabled/disabled/
+limit/pause) are Trust Record events with actor + scope.
+
+### NBA INTEGRATION
+If effective policy auto-authorizes a candidate → GREPLIO_HANDLING (removed
+from human tasks, counted as greplio_handling). Approval-required candidates
+remain human NBA. Failed autonomous actions become human exceptions.
+Reputation risk always outranks growth/autonomy work.
+
+### HQ INTEGRATION
+HQ adds: locations in autopilot, paused locations, auto actions 7d/30d,
+actions awaiting approval, failed auto actions, verified auto actions, and a
+bounded exceptions list (no raw errors). No autonomy score.
+
+### FAILURE / CIRCUIT BREAKER
+N consecutive autonomous external failures (default 3) pause that action
+type/location automatically (PAUSED policy + trust event). No hammering, no
+ML anomaly detection.
+
+### REAL DEV AUDIT
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: audit found 2 ready Google
+posts (approval_required by default). Posts 3493/3494 (drafts) and campaign
+#6 (0 eligible) → APPROVAL_REQUIRED / no candidate, WOULD_EXECUTE NOW NO.
+Trust Record bootstrapped from canonical history only: 215 factual events
+(9 issues observed, 202 prepared, 2 executed + 2 verified published replies,
+1 prepared campaign). No fabricated timestamps.
+
+### 30-DAY / $999 TEST
+Observation continues YES · safe preparation continues YES · policy-approved
+safe actions execute YES (gate on) · human-gated actions stay blocked YES ·
+review replies + profile mutation human-gated YES · limits/consent/
+suppression apply YES · failures stop hammering YES · every auto action has a
+trust record YES · HQ shows exceptions YES · NBA avoids asking for
+Greplio-handled work YES · customer sees exactly what happened YES.
+
+### NO REAL DEV EXTERNAL WRITES
+REAL_GOOGLE_POST_PUBLICATIONS 0 · REAL_REVIEW_REQUEST_SENDS 0 ·
+REAL_REVIEW_REPLY_PUBLICATIONS 0 · REAL_PROFILE_WRITES 0.
+
+---
+
 ## Step 2 — Review Manager
 
 ### PURPOSE

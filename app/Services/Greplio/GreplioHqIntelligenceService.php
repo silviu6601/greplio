@@ -3,6 +3,9 @@
 namespace App\Services\Greplio;
 
 use App\Constants\CustomerDataSourceHealth;
+use App\Constants\GreplioActionType;
+use App\Constants\GreplioAutonomyMode;
+use App\Constants\GreplioTrustEventType;
 use App\Constants\LocationStatus;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReviewReplyPublishStatus;
@@ -10,6 +13,7 @@ use App\Constants\ReviewRequestCampaignStatus;
 use App\Constants\SocialPlatform;
 use App\Models\BusinessIssue;
 use App\Models\BusinessProfileSnapshot;
+use App\Models\GreplioTrustRecord;
 use App\Models\LocalVisibilityManagerAnalysis;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
@@ -22,6 +26,8 @@ use App\Models\ReviewRequestRecipient;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\Autonomy\GreplioAutonomyPolicyService;
+use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
 use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
 use Illuminate\Support\Carbon;
@@ -75,6 +81,7 @@ class GreplioHqIntelligenceService
         $growthPortfolio = $this->reviewGrowthPortfolio($tenant, $rows);
         $proof = $this->proof->summaryFor($tenant);
         $proofCounts = $this->proofCountsByPeriod($tenant, $locationIds);
+        $autonomy = $this->autonomyFacts($tenant, $rows);
 
         return [
             'period' => $period,
@@ -93,6 +100,78 @@ class GreplioHqIntelligenceService
             'proof_counts' => $proofCounts,
             'proof_timeline' => $this->proofTimeline($tenant, $locationIds, $period),
             'recipient_source_available' => $this->recipientSourceAvailable($tenant, $locationIds),
+            'autonomy' => $autonomy,
+        ];
+    }
+
+    /**
+     * Step 10A — concise autonomy / trust facts for HQ. No autonomy score.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return array<string, mixed>
+     */
+    private function autonomyFacts(Tenant $tenant, Collection $rows): array
+    {
+        $policy = app(GreplioAutonomyPolicyService::class);
+        $trust = app(GreplioTrustRecordService::class);
+        $locations = Location::query()->where('tenant_id', $tenant->id)->where('status', LocationStatus::ACTIVE)->get();
+
+        $autopilot = [];
+        $paused = [];
+        foreach ($locations as $location) {
+            $sendPolicy = $policy->effectivePolicy($tenant, $location, GreplioActionType::REVIEW_GROWTH_CAMPAIGN_SEND);
+            $postPolicy = $policy->effectivePolicy($tenant, $location, GreplioActionType::GOOGLE_POST_PUBLICATION);
+
+            if ($sendPolicy['mode'] === GreplioAutonomyMode::AUTO_EXECUTE_WITH_LIMITS
+                || $postPolicy['mode'] === GreplioAutonomyMode::AUTO_EXECUTE_WITH_LIMITS) {
+                $autopilot[] = (string) $location->name;
+            }
+
+            if ($sendPolicy['mode'] === GreplioAutonomyMode::PAUSED
+                || $postPolicy['mode'] === GreplioAutonomyMode::PAUSED) {
+                $paused[] = (string) $location->name;
+            }
+        }
+
+        $exceptions = collect();
+        $failed = GreplioTrustRecord::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('event_type', GreplioTrustEventType::FAILED)
+            ->where('occurred_at', '>=', now()->subDays(7))
+            ->with('location')
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get();
+        foreach ($failed as $record) {
+            $exceptions->push(sprintf('Automatic %s failed for %s.', str_replace('_', ' ', (string) $record->action_type), $record->location?->name ?? __('this location')));
+        }
+
+        $exceptions = $exceptions->merge($paused !== [] ? [__('Automation is paused for: ').implode(', ', $paused)] : []);
+        $pendingApproval = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
+            ->whereIn('status', ['draft', 'ready'])
+            ->whereNull('approved_at')
+            ->count();
+        $readyPosts = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('publish_status', 'ready')
+            ->count();
+
+        return [
+            'locations_in_autopilot' => $autopilot,
+            'locations_paused' => $paused,
+            'auto_actions_7d' => $trust->executedCount($tenant, '%', null, now()->subDays(7)),
+            'auto_actions_30d' => $trust->executedCount($tenant, '%', null, now()->subDays(30)),
+            'failed_auto_actions_7d' => $failed->count(),
+            'verified_auto_actions_30d' => GreplioTrustRecord::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('event_type', GreplioTrustEventType::VERIFIED)
+                ->where('occurred_at', '>=', now()->subDays(30))
+                ->count(),
+            'actions_requiring_approval' => $pendingApproval + $readyPosts,
+            'exceptions' => $exceptions->values()->all(),
+            'no_autonomy_score' => true,
         ];
     }
 

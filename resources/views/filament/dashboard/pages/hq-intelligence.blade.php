@@ -224,6 +224,41 @@
                     </div>
                 @endif
             </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Autonomy & trust') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Factual automation history — no autonomy score.') }}</p>
+                </div>
+                <div class="grid gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Locations in autopilot') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ count($hq['autonomy']['locations_in_autopilot'] ?? []) }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Locations paused') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ count($hq['autonomy']['locations_paused'] ?? []) }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Auto actions (30d)') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['autonomy']['auto_actions_30d'] ?? 0 }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Actions awaiting approval') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['autonomy']['actions_requiring_approval'] ?? 0 }}</p>
+                    </div>
+                </div>
+                @if (count($hq['autonomy']['exceptions'] ?? []) > 0)
+                    <div class="border-t border-gray-950/10 px-4 py-3 text-sm text-gray-600 dark:border-white/10 dark:text-gray-300">
+                        <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ __('Exceptions worth attention') }}</p>
+                        <ul class="mt-1 list-disc space-y-1 pl-5">
+                            @foreach ($hq['autonomy']['exceptions'] as $exception)
+                                <li>{{ $exception }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
         @endif
     </div>
 </x-filament-panels::page>

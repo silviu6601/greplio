@@ -4,12 +4,17 @@ namespace App\Services\Greplio;
 
 use App\Constants\CustomerDataSourceHealth;
 use App\Constants\CustomerVisitEventStatus;
+use App\Constants\GreplioActionType;
+use App\Constants\GreplioExecutionDecision;
+use App\Constants\GreplioTrustActorType;
+use App\Constants\GreplioTrustEventType;
 use App\Constants\LocationStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\SocialPlatform;
 use App\Dto\GreplioNextBestActionCandidate;
 use App\Models\BusinessIssue;
 use App\Models\CustomerVisitEvent;
+use App\Models\GreplioTrustRecord;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Review;
@@ -18,6 +23,7 @@ use App\Models\ReviewRequestCampaign;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\Autonomy\GreplioAutonomyPolicyService;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
 use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityActionBridgeService;
@@ -107,6 +113,8 @@ class GreplioNextBestActionService
             ...$this->customerDataCandidates($tenant, $locationIds),
         ]);
 
+        [$candidates, $autonomyHandled] = $this->applyAutonomyAwareness($tenant, $locationIds, $candidates);
+
         $beforeDedupe = $candidates->count();
         $unique = $this->dedupe($candidates);
         $ranked = $unique
@@ -125,6 +133,7 @@ class GreplioNextBestActionService
             'runner_up' => $runnerUp?->toArray(),
             'total_candidates' => $unique->count(),
             'candidates_considered' => $unique->map->toArray()->values()->all(),
+            'greplio_handling_count' => $autonomyHandled,
             'duplicates_suppressed' => max(0, $beforeDedupe - $unique->count()),
             'monitoring_count' => $ranked
                 ->filter(fn (GreplioNextBestActionCandidate $candidate): bool => $candidate->needsHuman === false)
@@ -731,6 +740,86 @@ class GreplioNextBestActionService
         }
 
         return $candidates;
+    }
+
+    /**
+     * Step 10A — autonomy awareness.
+     *
+     * If a standing policy already authorizes automatic execution for a
+     * candidate's action, Greplio is handling it and it must NOT appear as a
+     * human task. Failed autonomous actions become human exceptions instead.
+     *
+     * @param  Collection<int, GreplioNextBestActionCandidate>  $candidates
+     * @return array{0: Collection<int, GreplioNextBestActionCandidate>, 1: int}
+     */
+    private function applyAutonomyAwareness(Tenant $tenant, array $locationIds, Collection $candidates): array
+    {
+        $handled = 0;
+        $remaining = collect();
+
+        foreach ($candidates as $candidate) {
+            if ($candidate->actionType !== 'review_growth_approval' || $candidate->targetLocationId === null) {
+                $remaining->push($candidate);
+
+                continue;
+            }
+
+            $location = Location::query()->find($candidate->targetLocationId);
+            $decision = app(GreplioAutonomyPolicyService::class)->decide(
+                $tenant,
+                $location,
+                GreplioActionType::REVIEW_GROWTH_CAMPAIGN_SEND,
+                ['resource_type' => 'review_request_campaign', 'resource_id' => $candidate->targetResourceId, 'planned_count' => 1],
+            );
+
+            if ($decision['execution_decision'] === GreplioExecutionDecision::ALLOWED_AUTO_EXECUTION) {
+                $handled++;
+
+                continue;
+            }
+
+            $remaining->push($candidate);
+        }
+
+        $recentFailures = GreplioTrustRecord::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('event_type', GreplioTrustEventType::FAILED)
+            ->where('actor_type', GreplioTrustActorType::GREPLIO)
+            ->where('occurred_at', '>=', now()->subHours(24))
+            ->orderByDesc('id')
+            ->first();
+
+        if ($recentFailures !== null) {
+            $location = $recentFailures->location_id === null ? null : Location::query()->find($recentFailures->location_id);
+            $remaining->push(new GreplioNextBestActionCandidate(
+                sourceManager: 'autonomy',
+                actionOwner: 'autonomy',
+                actionType: 'autonomy_exception',
+                reasonCode: 'autonomous_action_failed',
+                title: 'Automatic action needs attention',
+                summary: __('An automatic :action failed and may need your attention.', ['action' => str_replace('_', ' ', (string) $recentFailures->action_type)]),
+                priorityClass: self::PRIORITY_REVIEW_PREPARED_WORK,
+                businessImpactType: 'automation_health',
+                urgency: 45,
+                needsHuman: true,
+                greplioAlreadyHandling: false,
+                preparedWorkExists: false,
+                blocksExistingValue: false,
+                targetLocationId: $location?->id,
+                targetLocationName: $location?->name,
+                targetResourceType: 'greplio_trust_record',
+                targetResourceId: (int) $recentFailures->id,
+                deepLink: 'trust_activity',
+                freshness: 'current',
+                observedAt: $recentFailures->occurred_at?->toDateTimeString(),
+                stableKey: 'autonomy:exception',
+                sourceEvidenceFingerprint: null,
+                whyNow: __('A failed automatic action should be reviewed; it never outranks customer-risk work.'),
+            ));
+        }
+
+        return [$remaining, $handled];
     }
 
     /**

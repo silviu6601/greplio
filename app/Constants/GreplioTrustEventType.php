@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Constants;
+
+/**
+ * Trust Record lifecycle event types (Step 10A).
+ *
+ * Append-only facts; stages are never rewritten into each other.
+ */
+class GreplioTrustEventType
+{
+    public const OBSERVED = 'observed';
+
+    public const DECIDED = 'decided';
+
+    public const PREPARED = 'prepared';
+
+    public const HUMAN_APPROVED = 'human_approved';
+
+    public const POLICY_AUTHORIZED = 'policy_authorized';
+
+    public const EXECUTION_STARTED = 'execution_started';
+
+    public const EXECUTED = 'executed';
+
+    public const VERIFIED = 'verified';
+
+    public const OUTCOME_OBSERVED = 'outcome_observed';
+
+    public const FAILED = 'failed';
+
+    public const REJECTED = 'rejected';
+
+    public const CANCELLED = 'cancelled';
+
+    public const PAUSED = 'paused';
+
+    public const LIMIT_DEFERRED = 'limit_deferred';
+
+    public const POLICY_CHANGED = 'policy_changed';
+
+    public const CORRECTION = 'correction';
+
+    /**
+     * @return array<string, string>
+     */
+    public static function options(): array
+    {
+        return [
+            self::OBSERVED => __('Observed'),
+            self::DECIDED => __('Decided'),
+            self::PREPARED => __('Prepared'),
+            self::HUMAN_APPROVED => __('Approved'),
+            self::POLICY_AUTHORIZED => __('Policy authorized'),
+            self::EXECUTION_STARTED => __('Execution started'),
+            self::EXECUTED => __('Executed'),
+            self::VERIFIED => __('Verified'),
+            self::OUTCOME_OBSERVED => __('Outcome observed'),
+            self::FAILED => __('Failed'),
+            self::REJECTED => __('Rejected'),
+            self::CANCELLED => __('Cancelled'),
+            self::PAUSED => __('Paused'),
+            self::LIMIT_DEFERRED => __('Limit deferred'),
+            self::POLICY_CHANGED => __('Policy changed'),
+            self::CORRECTION => __('Correction'),
+        ];
+    }
+}

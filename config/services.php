@@ -354,6 +354,25 @@ return [
         ],
 
         /*
+         * Step 10A — autonomy controls + Trust Record.
+         *
+         * Conservative by default. The global gate must be explicitly
+         * enabled before ANY autonomous external execution; the review
+         * request send gate and provider readiness remain authoritative.
+         * Limits protect customers from runaway automation.
+         */
+        'autonomy' => [
+            'enabled' => env('GREPLIO_AUTONOMY_ENABLED', false),
+            'max_external_actions_per_run' => max(1, (int) env('GREPLIO_AUTONOMY_MAX_EXTERNAL_ACTIONS_PER_RUN', 20)),
+            'circuit_breaker_failures' => max(1, (int) env('GREPLIO_AUTONOMY_CIRCUIT_BREAKER_FAILURES', 3)),
+            'default_limits' => [
+                'daily_review_requests' => max(1, (int) env('GREPLIO_AUTONOMY_DAILY_REVIEW_REQUESTS', 200)),
+                'weekly_review_requests' => max(1, (int) env('GREPLIO_AUTONOMY_WEEKLY_REVIEW_REQUESTS', 1000)),
+                'weekly_google_posts' => max(1, (int) env('GREPLIO_AUTONOMY_WEEKLY_GOOGLE_POSTS', 7)),
+            ],
+        ],
+
+        /*
          * Step 8A — Customer audience + compliant review-growth activation.
          *
          * Deterministic audience eligibility and campaign preparation are

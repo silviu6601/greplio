@@ -103,6 +103,14 @@ if (config('services.greplio.review_growth.enabled', false)) {
         ->withoutOverlapping();
 }
 
+/*
+ * Step 10A — conservative autonomy loop. The command no-ops whenever the
+ * global autonomy gate is off; per-run budget and action gates still apply.
+ */
+Schedule::command('greplio:autonomy:run --all-tenants --limit=20')
+    ->hourly()
+    ->withoutOverlapping(30);
+
 Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');
 
 Schedule::command('app:cleanup-local-subscription-statuses')->hourly();

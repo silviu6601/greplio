@@ -2,12 +2,16 @@
 
 namespace App\Services\Greplio;
 
+use App\Constants\GreplioTrustActorType;
+use App\Constants\GreplioTrustEventType;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
+use App\Models\GreplioTrustRecord;
 use App\Models\LocalVisibilityManagerAnalysis;
 use App\Models\LocationSeoSuggestion;
 use App\Models\ReviewReplyDraft;
 use App\Models\Tenant;
+use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
 
 /**
  * Step 5B — deterministic trust summary (read-only).
@@ -33,10 +37,12 @@ class GreplioTrustSummaryService
         $content = $this->contentSummary($tenant);
         $reviews = $this->reviewSummary($tenant);
         $visibility = $this->visibilitySummary($tenant);
+        $autonomy = $this->autonomySummary($tenant);
 
         return [
             'content' => $content,
             'reviews' => $reviews,
+            'autonomy' => $autonomy,
             'profile' => [
                 'measurable' => false,
                 'note' => 'No canonical persisted per-issue fixed history yet.',
@@ -166,5 +172,30 @@ class GreplioTrustSummaryService
         }
 
         return $parts === [] ? null : implode(' ', $parts);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function autonomySummary(Tenant $tenant): array
+    {
+        $counts = app(GreplioTrustRecordService::class)->lifecycleCounts($tenant);
+
+        return [
+            'greplio_prepared' => $counts['prepared'],
+            'human_approved' => $counts['human_approved'],
+            'policy_authorized' => $counts['policy_authorized'],
+            'auto_executed' => $counts['executed'],
+            'manually_executed' => GreplioTrustRecord::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('event_type', GreplioTrustEventType::EXECUTED)
+                ->where('actor_type', GreplioTrustActorType::USER)
+                ->count(),
+            'verified' => $counts['verified'],
+            'failed' => $counts['failed'],
+            'rejected' => $counts['rejected_cancelled'],
+            'outcomes_observed' => $counts['outcome_observed'],
+            'no_accuracy_score' => true,
+        ];
     }
 }

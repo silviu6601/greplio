@@ -10,6 +10,7 @@ use App\Models\ReputationTask;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\Tenant;
+use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
 
 /**
  * Step 6A — deterministic Proof of Value summary.
@@ -79,6 +80,8 @@ class GreplioProofOfValueService
         );
 
         $trust = app(GreplioTrustSummaryService::class)->summaryFor($tenant);
+        $trustCounts = app(GreplioTrustRecordService::class)->lifecycleCounts($tenant);
+        $autoExecuted = (int) $trustCounts['executed'];
 
         return [
             'issues_detected' => (clone $issues)->count(),
@@ -108,6 +111,12 @@ class GreplioProofOfValueService
             'reviews_after_action' => null,
             'attributable_reviews' => null,
             'no_attribution_available' => true,
+            'policy_authorized_actions' => (int) $trustCounts['policy_authorized'],
+            'auto_executed_actions' => $autoExecuted,
+            'verified_auto_actions' => (int) $trustCounts['verified'],
+            'automation_line' => $autoExecuted > 0
+                ? sprintf('Greplio automatically executed %d action%s under your approved policies.', $autoExecuted, $autoExecuted === 1 ? '' : 's')
+                : null,
             'dashboard_line' => $this->dashboardLine((clone $issues)->whereIn('status', $openStatuses)->count(), $actionsPrepared, $actionsCompleted),
         ];
     }
