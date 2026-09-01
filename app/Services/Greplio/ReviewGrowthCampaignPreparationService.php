@@ -98,6 +98,7 @@ class ReviewGrowthCampaignPreparationService
         }
 
         $copy = $this->requestCopy($location);
+        $message = trim($copy['message'])."\n\n{{Review Link}}";
 
         try {
             $campaign = ReviewRequestCampaign::create([
@@ -107,7 +108,7 @@ class ReviewGrowthCampaignPreparationService
                 'channel' => (string) config('services.greplio.review_growth.default_channel', 'email'),
                 'status' => ReviewRequestCampaignStatus::DRAFT,
                 'subject' => __('We\'d appreciate your feedback'),
-                'message_body' => $copy['message'],
+                'message_body' => $message,
                 'review_url' => $this->reviewUrl($location) ?? '',
                 'review_url_source' => $this->reviewUrl($location) !== null ? 'google_place_id' : null,
                 'total_recipients' => 0,

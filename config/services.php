@@ -336,6 +336,21 @@ return [
             'low_velocity_threshold' => max(1, (int) env('GREPLIO_REVIEW_GROWTH_LOW_VELOCITY_THRESHOLD', 5)),
             'issue_min_current_reviews' => max(2, (int) env('GREPLIO_REVIEW_GROWTH_ISSUE_MIN_CURRENT', 2)),
             'refresh_time' => env('GREPLIO_REVIEW_GROWTH_REFRESH_TIME', '04:30'),
+            'min_eligible_recipients' => max(1, (int) env('GREPLIO_REVIEW_GROWTH_MIN_ELIGIBLE_RECIPIENTS', 3)),
+        ],
+
+        /*
+         * Step 9A — customer/visit data hub.
+         *
+         * Connector-neutral ingestion API settings. The API is the scalable
+         * ingestion path; CSV shares the same normalization/eligibility.
+         * Sensitive payload fields are always rejected (no clinical,
+         * financial, or purchase-content data is stored).
+         */
+        'customer_data' => [
+            'max_batch_size' => max(1, min(500, (int) env('GREPLIO_CUSTOMER_DATA_MAX_BATCH_SIZE', 100))),
+            'max_requests_per_minute' => max(1, (int) env('GREPLIO_CUSTOMER_DATA_MAX_REQUESTS_PER_MINUTE', 120)),
+            'stale_after_days' => max(1, (int) env('GREPLIO_CUSTOMER_DATA_STALE_AFTER_DAYS', 30)),
         ],
 
         /*
@@ -351,6 +366,7 @@ return [
             'recipient_cooldown_days' => max(1, (int) env('GREPLIO_REVIEW_REQUEST_RECIPIENT_COOLDOWN_DAYS', 90)),
             'quiet_hours_start' => env('GREPLIO_REVIEW_REQUEST_QUIET_HOURS_START', '09:00'),
             'quiet_hours_end' => env('GREPLIO_REVIEW_REQUEST_QUIET_HOURS_END', '19:00'),
+            'campaign_batch_size' => max(1, (int) env('GREPLIO_REVIEW_REQUEST_CAMPAIGN_BATCH_SIZE', 100)),
         ],
 
         /*

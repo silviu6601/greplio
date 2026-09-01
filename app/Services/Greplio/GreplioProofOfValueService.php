@@ -4,6 +4,7 @@ namespace App\Services\Greplio;
 
 use App\Constants\ReputationTaskStatus;
 use App\Models\BusinessIssue;
+use App\Models\CustomerVisitEvent;
 use App\Models\Location;
 use App\Models\ReputationTask;
 use App\Models\ReviewRequestCampaign;
@@ -50,7 +51,7 @@ class GreplioProofOfValueService
             ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
             ->whereNotNull('approved_at')
             ->count();
-        $requestsSent = ReviewRequestCampaign::query()
+        $requestsSent = (int) ReviewRequestCampaign::query()
             ->where('tenant_id', $tenant->id)
             ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
             ->sum('sent_count');
@@ -60,10 +61,18 @@ class GreplioProofOfValueService
             ->where('status', 'pending')
             ->whereHas('campaign', fn ($query) => $query->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY))
             ->count();
-        $linkClicks = ReviewRequestCampaignRecipient::query()
+        $linkClicks = (int) ReviewRequestCampaignRecipient::query()
             ->where('tenant_id', $tenant->id)
             ->whereHas('campaign', fn ($query) => $query->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY))
             ->sum('click_count');
+        $customerEventsIngested = CustomerVisitEvent::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('test_data', false)
+            ->count();
+        $eligibleRecipients = app(ReviewRequestAudienceService::class)->portfolioCounts(
+            $tenant,
+            Location::query()->where('tenant_id', $tenant->id)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
+        );
         $outcome = app(ReviewRequestCampaignOutcomeService::class)->portfolioOutcome(
             $tenant,
             Location::query()->where('tenant_id', $tenant->id)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
@@ -87,6 +96,8 @@ class GreplioProofOfValueService
                 ->count(),
             'requests_queued' => $requestsQueued,
             'requests_sent' => $requestsSent,
+            'customer_events_ingested' => $customerEventsIngested,
+            'eligible_recipients_identified' => (int) ($eligibleRecipients['eligible_any'] ?? 0),
             'requests_delivered' => 0,
             'requests_delivered_provable' => false,
             'request_link_clicks' => $linkClicks,

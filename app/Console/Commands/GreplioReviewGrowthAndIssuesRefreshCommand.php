@@ -5,8 +5,10 @@ namespace App\Console\Commands;
 use App\Models\Location;
 use App\Models\Tenant;
 use App\Services\Greplio\BusinessIssueManagerService;
+use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
 use App\Services\Greplio\ReviewGrowthCampaignPreparationService;
 use App\Services\Greplio\ReviewGrowthManagerDecisionService;
+use App\Services\Greplio\ReviewRequestAudienceService;
 use Illuminate\Console\Command;
 
 /**
@@ -23,6 +25,7 @@ class GreplioReviewGrowthAndIssuesRefreshCommand extends Command
         {--tenant-id= : Numeric tenant id alternative to --tenant}
         {--location-id= : Single location id (optional)}
         {--dry-run : Print preflight without creating campaigns/actions}
+        {--min-eligible= : Minimum eligible recipients before auto-preparing a campaign}
         {--all-tenants : Process every tenant (used by the gated scheduler)}
         {--limit=5 : Maximum locations to prepare this run}';
 
@@ -82,20 +85,34 @@ class GreplioReviewGrowthAndIssuesRefreshCommand extends Command
 
         foreach ($locations as $location) {
             $decision = $growth->decisionFor($location);
+            $sourceHealth = app(CustomerDataSourceHealthService::class)->healthForLocation($location);
             $this->line(sprintf(
-                'GROWTH: %s · %s · reviews30d=%d · action=%s',
+                'GROWTH: %s · %s · reviews30d=%d · action=%s · source=%s',
                 $location->name,
                 $decision['state'],
                 $decision['signals']['reviews_last_30d'],
                 $decision['action_type'],
+                $sourceHealth['state'],
             ));
 
             if (! $dryRun) {
+                $minEligible = max(1, (int) ($this->option('min-eligible') ?? config('services.greplio.review_growth.min_eligible_recipients', 3)));
+                $audience = app(ReviewRequestAudienceService::class)->countsForLocation($location);
+                $eligible = max($audience['eligible_email'] ?? 0, $audience['eligible_sms'] ?? 0);
+
+                if ($decision['action_type'] === ReviewGrowthManagerDecisionService::ACTION_PREPARE_CAMPAIGN && $eligible < $minEligible) {
+                    $this->line(sprintf('  CAMPAIGN_SKIPPED_BELOW_MINIMUM_AUDIENCE (eligible=%d < min=%d)', $eligible, $minEligible));
+
+                    continue;
+                }
+
                 $prepared = $campaigns->prepareFor($tenant, $location, $decision, dryRun: false);
                 if (in_array($prepared['status'], [ReviewGrowthCampaignPreparationService::STATUS_PREPARED], true)) {
                     $this->line('  CAMPAIGN_PREPARED #'.$prepared['campaign_id'].' (draft, nothing sent)');
                 } elseif ($prepared['status'] === ReviewGrowthCampaignPreparationService::STATUS_ALREADY_PREPARED) {
                     $this->line('  CAMPAIGN_ALREADY_PREPARED #'.$prepared['campaign_id']);
+                } elseif ($prepared['status'] === ReviewGrowthCampaignPreparationService::STATUS_BLOCKED) {
+                    $this->line('  CAMPAIGN_BLOCKED ('.($prepared['reason'] ?? 'unknown').')');
                 }
             }
         }

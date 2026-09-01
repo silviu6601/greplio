@@ -2,9 +2,11 @@
 
 namespace App\Services\Greplio;
 
+use App\Constants\CustomerDataSourceHealth;
 use App\Constants\LocationStatus;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReviewReplyPublishStatus;
+use App\Constants\ReviewRequestCampaignStatus;
 use App\Constants\SocialPlatform;
 use App\Models\BusinessIssue;
 use App\Models\BusinessProfileSnapshot;
@@ -21,6 +23,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
+use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -424,6 +427,18 @@ class GreplioHqIntelligenceService
             ->where('clicked_at', '>=', now()->subDays(30))
             ->whereHas('campaign', fn ($query) => $query->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY))
             ->sum('click_count');
+        $sourceHealth = app(CustomerDataSourceHealthService::class)
+            ->healthForLocations(
+                $tenant,
+                Location::query()->where('tenant_id', $tenant->id)->where('status', LocationStatus::ACTIVE)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
+            );
+        $minEligible = max(1, (int) config('services.greplio.review_growth.min_eligible_recipients', 3));
+        $eligibleByLocation = collect($sourceHealth->all())->mapWithKeys(function (array $row): array {
+            $location = Location::query()->find((int) $row['location_id']);
+            $counts = $location === null ? [] : app(ReviewRequestAudienceService::class)->countsForLocation($location);
+
+            return [(int) $row['location_id'] => max($counts['eligible_email'] ?? 0, $counts['eligible_sms'] ?? 0)];
+        })->all();
         $sent30d = ReviewRequestCampaign::query()
             ->where('tenant_id', $tenant->id)
             ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
@@ -449,6 +464,25 @@ class GreplioHqIntelligenceService
             'eligible_review_request_recipients' => (int) $audience['eligible_any'],
             'eligible_by_email' => (int) $audience['eligible_email'],
             'eligible_by_sms' => (int) $audience['eligible_sms'],
+            'locations_with_enough_audience' => $rows->filter(fn (array $row): bool => in_array($row['review_growth_state'], [
+                ReviewGrowthManagerDecisionService::STATE_LOW_REVIEW_VELOCITY,
+                ReviewGrowthManagerDecisionService::STATE_LONG_TIME_SINCE_LAST_REVIEW,
+                ReviewGrowthManagerDecisionService::STATE_CONSISTENT,
+            ], true))->filter(fn (array $row): bool => (int) ($eligibleByLocation[(int) $row['location_id']] ?? 0) >= $minEligible)->pluck('location_name')->values()->all(),
+            'locations_without_source' => $sourceHealth->filter(fn (array $row): bool => $row['state'] === CustomerDataSourceHealth::NOT_CONFIGURED)->pluck('location_name')->values()->all(),
+            'locations_with_stale_source' => $sourceHealth->filter(fn (array $row): bool => in_array($row['state'], [
+                CustomerDataSourceHealth::STALE,
+                CustomerDataSourceHealth::ERROR,
+            ], true))->pluck('location_name')->values()->all(),
+            'locations_actively_sending' => $campaigns->filter(fn (ReviewRequestCampaign $c): bool => in_array($c->status, [
+                ReviewRequestCampaignStatus::SENDING,
+                ReviewRequestCampaignStatus::SCHEDULED,
+            ], true))->pluck('location.name')->filter()->values()->all(),
+            'source_health' => $sourceHealth->map(fn (array $row): array => [
+                'location_id' => $row['location_id'],
+                'location_name' => $row['location_name'],
+                'state' => $row['state'],
+            ])->values()->all(),
             'locations_with_low_review_velocity' => $rows->filter(fn (array $row): bool => in_array($row['review_growth_state'], [
                 ReviewGrowthManagerDecisionService::STATE_LOW_REVIEW_VELOCITY,
                 ReviewGrowthManagerDecisionService::STATE_LONG_TIME_SINCE_LAST_REVIEW,

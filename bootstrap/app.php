@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateCustomerDataConnection;
 use App\Http\Middleware\BlockedUser;
 use App\Http\Middleware\Sitemapped;
 use App\Http\Middleware\TrackCouponCode;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'sitemapped' => Sitemapped::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
+            'customer-data.auth' => AuthenticateCustomerDataConnection::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {})->create();

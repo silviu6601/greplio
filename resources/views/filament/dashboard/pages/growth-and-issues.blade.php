@@ -119,13 +119,15 @@
                             </div>
                             <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $campaign['message_body'] }}</p>
                             <p class="mt-0.5 text-xs text-gray-400">
-                                {{ __(':eligible eligible · :total attached · :sent sent · :failed failed · :clicks link clicks', [
+                                {{ __(':eligible eligible · :sent sent · :accepted provider accepted · :delivered delivered · :clicks clicked · :observed reviews observed after campaign', [
                                     'eligible' => $campaign['eligible_recipients_count'],
-                                    'total' => $campaign['total_recipients'],
                                     'sent' => $campaign['sent_count'],
-                                    'failed' => $campaign['failed_count'],
+                                    'accepted' => $campaign['funnel']['provider_accepted'] ?? 0,
+                                    'delivered' => $campaign['funnel']['delivered'] ?? 0,
                                     'clicks' => $campaign['clicks'],
+                                    'observed' => $campaign['funnel']['reviews_observed_after_campaign'] ?? 0,
                                 ]) }}
+                                <span class="text-gray-400">· {{ __('attribution: temporal association only') }}</span>
                             </p>
                             @if (($campaign['outcome']['wording'] ?? null) !== null)
                                 <p class="mt-0.5 text-xs text-gray-400">{{ $campaign['outcome']['wording'] }}</p>
@@ -135,6 +137,51 @@
                         <div class="px-4 py-3 text-sm text-gray-400">{{ __('No prepared review request campaigns yet.') }}</div>
                     @endforelse
                 </div>
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Customer data sources') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ __('Continuous customer/visit ingestion feeds the audience above. Connect a source or map locations when Greplio has no way to reach customers for review requests.') }}</p>
+                </div>
+                <div class="divide-y divide-gray-950/5 dark:divide-white/5">
+                    @forelse ($summary['customer_data']['source_health'] ?? [] as $sourceRow)
+                        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $sourceRow['location_name'] }}</p>
+                                <p class="text-xs text-gray-400">
+                                    {{ __(':events events received · last ingestion :last', [
+                                        'events' => $sourceRow['events_received'] ?? 0,
+                                        'last' => $sourceRow['last_ingestion_at'] !== null
+                                            ? \Illuminate\Support\Carbon::parse($sourceRow['last_ingestion_at'])->diffForHumans()
+                                            : __('never'),
+                                    ]) }}
+                                </p>
+                            </div>
+                            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ str_replace('_', ' ', (string) ($sourceRow['state'] ?? 'not_configured')) }}</span>
+                        </div>
+                    @empty
+                        <div class="px-4 py-3 text-sm text-gray-400">{{ __('No customer data sources configured.') }}</div>
+                    @endforelse
+                </div>
+                @if (count($summary['customer_data']['sources'] ?? []) > 0)
+                    <div class="border-t border-gray-950/10 px-4 py-3 dark:border-white/10">
+                        <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ __('Connections') }}</p>
+                        @foreach ($summary['customer_data']['sources'] as $connectionRow)
+                            <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
+                                <span class="text-gray-900 dark:text-white">{{ $connectionRow['name'] }} <span class="text-xs text-gray-400">({{ $connectionRow['source_type'] }})</span></span>
+                                <span class="text-xs text-gray-400">
+                                    {{ __(':accepted accepted · :invalid invalid · :unresolved unresolved · :created recipients', [
+                                        'accepted' => $connectionRow['events_accepted'],
+                                        'invalid' => $connectionRow['events_invalid'],
+                                        'unresolved' => $connectionRow['events_unresolved'],
+                                        'created' => $connectionRow['recipients_created'],
+                                    ]) }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">

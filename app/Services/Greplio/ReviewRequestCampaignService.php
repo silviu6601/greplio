@@ -7,6 +7,8 @@ use App\Constants\ReviewRequestChannel;
 use App\Constants\ReviewRequestChannelPreference;
 use App\Constants\ReviewRequestRecipientSource;
 use App\Constants\ReviewRequestRecipientStatus;
+use App\Jobs\Greplio\FinalizeReviewRequestCampaignJob;
+use App\Jobs\Greplio\SendReviewRequestCampaignRecipientJob;
 use App\Models\Location;
 use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRequestCampaign;
@@ -342,6 +344,13 @@ class ReviewRequestCampaignService
             return $campaign;
         }
 
+        if ($campaign->status === ReviewRequestCampaignStatus::SENDING
+            && ! $campaign->campaignRecipients()->where('status', ReviewRequestRecipientStatus::PENDING)->where('is_selected', true)->exists()) {
+            $this->finalizeCampaign($campaign->refresh());
+
+            return $campaign->refresh();
+        }
+
         if (! $setting instanceof ReviewRequestSendingSetting) {
             throw new \RuntimeException('Review request sending settings have not been configured.');
         }
@@ -366,51 +375,31 @@ class ReviewRequestCampaignService
             'campaign_started_at' => $campaign->campaign_started_at ?? now(),
         ]);
 
-        $campaign->campaignRecipients()
-            ->with('recipient')
+        $pendingIds = $campaign->campaignRecipients()
             ->where('status', ReviewRequestRecipientStatus::PENDING)
             ->where('is_selected', true)
-            ->get()
-            ->each(function (ReviewRequestCampaignRecipient $campaignRecipient) use ($setting): void {
-                $this->sendCampaignRecipient($campaignRecipient, $setting);
-            });
+            ->pluck('id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->values()
+            ->all();
 
-        $campaign->campaignRecipients()
-            ->with('recipient')
-            ->where('status', ReviewRequestRecipientStatus::PENDING)
-            ->where('is_selected', true)
-            ->get()
-            ->each(function (ReviewRequestCampaignRecipient $campaignRecipient): void {
-                $skipReason = $this->skipReason($campaignRecipient);
+        $batchSize = max(1, (int) config('services.greplio.review_request_sending.campaign_batch_size', 100));
+        $toDispatch = array_slice($pendingIds, 0, $batchSize);
 
-                if ($skipReason !== null) {
-                    $campaignRecipient->update([
-                        'status' => $this->optedOutStatus($skipReason),
-                        'skip_reason' => $skipReason,
-                    ]);
-                }
-            });
+        foreach ($toDispatch as $campaignRecipientId) {
+            SendReviewRequestCampaignRecipientJob::dispatch($campaignRecipientId);
+        }
 
-        $this->refreshCounts($campaign);
-
-        $outcome = app(ReviewRequestCampaignOutcomeService::class)->outcomeFor($campaign->refresh());
-        $metadata = $campaign->metadata ?? [];
-        $metadata['outcome_snapshot'] = $outcome;
-        $metadata['audience_frozen'] = true;
-
-        $campaign->update([
-            'status' => $campaign->failed_count > 0 && $campaign->sent_count === 0
-                ? ReviewRequestCampaignStatus::FAILED
-                : ReviewRequestCampaignStatus::COMPLETED,
-            'last_sent_at' => now(),
-            'campaign_completed_at' => now(),
-            'metadata' => $metadata,
-        ]);
+        FinalizeReviewRequestCampaignJob::dispatch((int) $campaign->id);
 
         return $campaign->refresh();
     }
 
-    private function sendCampaignRecipient(ReviewRequestCampaignRecipient $campaignRecipient, ReviewRequestSendingSetting $setting): void
+    /**
+     * Send one frozen campaign recipient with full skip/idempotency guards.
+     * Safe to run from a queued job; a retry never duplicates a send.
+     */
+    public function sendCampaignRecipient(ReviewRequestCampaignRecipient $campaignRecipient, ReviewRequestSendingSetting $setting): void
     {
         $campaignRecipient->loadMissing('campaign', 'recipient');
         $skipReason = $this->skipReason($campaignRecipient);
@@ -475,6 +464,48 @@ class ReviewRequestCampaignService
                 'failure_reason' => str($throwable->getMessage())->limit(240)->toString(),
             ]);
         }
+    }
+
+    /**
+     * Mark a campaign terminal once every intended send is terminal.
+     * Refreshes factual counts and stores the outcome snapshot. Never
+     * fabricates delivered/clicked/review evidence.
+     */
+    public function finalizeCampaign(ReviewRequestCampaign $campaign): ReviewRequestCampaign
+    {
+        $campaign->campaignRecipients()
+            ->with('recipient')
+            ->where('status', ReviewRequestRecipientStatus::PENDING)
+            ->where('is_selected', true)
+            ->get()
+            ->each(function (ReviewRequestCampaignRecipient $campaignRecipient): void {
+                $skipReason = $this->skipReason($campaignRecipient);
+
+                if ($skipReason !== null) {
+                    $campaignRecipient->update([
+                        'status' => $this->optedOutStatus($skipReason),
+                        'skip_reason' => $skipReason,
+                    ]);
+                }
+            });
+
+        $this->refreshCounts($campaign);
+
+        $outcome = app(ReviewRequestCampaignOutcomeService::class)->outcomeFor($campaign->refresh());
+        $metadata = $campaign->metadata ?? [];
+        $metadata['outcome_snapshot'] = $outcome;
+        $metadata['audience_frozen'] = true;
+
+        $campaign->update([
+            'status' => $campaign->failed_count > 0 && $campaign->sent_count === 0
+                ? ReviewRequestCampaignStatus::FAILED
+                : ReviewRequestCampaignStatus::COMPLETED,
+            'last_sent_at' => now(),
+            'campaign_completed_at' => now(),
+            'metadata' => $metadata,
+        ]);
+
+        return $campaign->refresh();
     }
 
     private function skipReason(ReviewRequestCampaignRecipient $campaignRecipient): ?string

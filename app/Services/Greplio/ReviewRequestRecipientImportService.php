@@ -7,6 +7,7 @@ use App\Constants\ReviewRequestRecipientSource;
 use App\Models\Location;
 use App\Models\ReviewRequestRecipient;
 use App\Models\Tenant;
+use App\Services\Greplio\DataHub\CustomerContactNormalizer;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -206,12 +207,13 @@ class ReviewRequestRecipientImportService
     {
         $emailConsent = $this->boolean($data['email_consent'] ?? false);
         $smsConsent = $this->boolean($data['sms_consent'] ?? false);
+        $normalizer = app(CustomerContactNormalizer::class);
 
         return [
             'first_name' => filled($data['first_name'] ?? null) ? trim((string) $data['first_name']) : null,
             'last_name' => filled($data['last_name'] ?? null) ? trim((string) $data['last_name']) : null,
-            'email' => filled($data['email'] ?? null) ? mb_strtolower(trim((string) $data['email'])) : null,
-            'phone' => filled($data['phone'] ?? null) ? trim((string) $data['phone']) : null,
+            'email' => $normalizer->normalizeEmail($data['email'] ?? null),
+            'phone' => $normalizer->normalizePhone($data['phone'] ?? null),
             'phone_normalized' => filled($data['phone'] ?? null) ? ReviewRequestRecipient::normalizePhone((string) $data['phone']) : null,
             'email_consent' => $emailConsent,
             'sms_consent' => $smsConsent,

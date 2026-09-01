@@ -145,6 +145,21 @@
                         {{ __('Locations needing review-growth attention') }}: {{ implode(', ', $hq['review_growth']['locations_with_low_review_velocity']) }}
                     </div>
                 @endif
+                @if (count($hq['review_growth']['locations_without_source'] ?? []) > 0)
+                    <div class="border-t border-gray-950/10 px-4 py-3 text-sm text-gray-600 dark:border-white/10 dark:text-gray-300">
+                        {{ __('Locations with no customer data source connected') }}: {{ implode(', ', $hq['review_growth']['locations_without_source']) }}
+                    </div>
+                @endif
+                @if (count($hq['review_growth']['locations_with_enough_audience'] ?? []) > 0)
+                    <div class="border-t border-gray-950/10 px-4 py-3 text-sm text-gray-600 dark:border-white/10 dark:text-gray-300">
+                        {{ __('Locations with enough eligible audience for review growth') }}: {{ implode(', ', $hq['review_growth']['locations_with_enough_audience']) }}
+                    </div>
+                @endif
+                @if (count($hq['review_growth']['locations_actively_sending'] ?? []) > 0)
+                    <div class="border-t border-gray-950/10 px-4 py-3 text-sm text-gray-600 dark:border-white/10 dark:text-gray-300">
+                        {{ __('Locations actively sending review requests') }}: {{ implode(', ', $hq['review_growth']['locations_actively_sending']) }}
+                    </div>
+                @endif
                 @if (($hq['review_growth']['post_campaign_review_activity']['campaigns_with_observation'] ?? 0) > 0)
                     <div class="border-t border-gray-950/10 px-4 py-3 text-sm text-gray-600 dark:border-white/10 dark:text-gray-300">
                         {{ __(':count campaign(s) show observed review activity afterward (:reviews reviews observed; temporal association only, no causation claimed).', [

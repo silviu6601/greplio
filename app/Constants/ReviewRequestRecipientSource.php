@@ -12,6 +12,8 @@ class ReviewRequestRecipientSource
 
     public const DEMO = 'demo';
 
+    public const API = 'api';
+
     /**
      * @return array<string, string>
      */
@@ -22,6 +24,7 @@ class ReviewRequestRecipientSource
             self::CSV => __('CSV'),
             self::IMPORT => __('Import'),
             self::DEMO => __('Demo'),
+            self::API => __('API'),
         ];
     }
 }

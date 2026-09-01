@@ -5,6 +5,7 @@ namespace App\Services\Greplio;
 use App\Constants\LocationStatus;
 use App\Constants\ReviewRequestRecipientStatus;
 use App\Models\BusinessIssue;
+use App\Models\CustomerDataConnection;
 use App\Models\Location;
 use App\Models\ReputationTask;
 use App\Models\ReviewRequestCampaign;
@@ -12,6 +13,7 @@ use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -83,6 +85,7 @@ class GrowthAndIssuesSummaryService
                 'counts' => $this->audience->countsForLocation($location),
             ])
             ->values();
+        $sourceHealth = app(CustomerDataSourceHealthService::class)->healthForLocations($tenant, $locationIds);
         $campaignDetail = $campaigns->map(function (ReviewRequestCampaign $campaign): array {
             $recipients = $campaign->location?->reviewRequestCampaignRecipients
                 ?->filter(fn (ReviewRequestCampaignRecipient $row): bool => (int) $row->campaign_id === (int) $campaign->id)
@@ -112,6 +115,19 @@ class GrowthAndIssuesSummaryService
                 'clicks' => (int) $recipients->sum('click_count'),
                 'clicked_recipients' => $recipients->filter(fn (ReviewRequestCampaignRecipient $row): bool => $row->clicked_at !== null)->count(),
                 'outcome' => $this->outcome->outcomeFor($campaign),
+                'funnel' => [
+                    'eligible' => $recipients->filter(fn (ReviewRequestCampaignRecipient $row): bool => $row->is_selected)->count(),
+                    'sent' => (int) $campaign->sent_count,
+                    'provider_accepted' => $recipients
+                        ->filter(fn (ReviewRequestCampaignRecipient $row): bool => $row->status === ReviewRequestRecipientStatus::SENT && filled($row->delivery_state))
+                        ->count(),
+                    'delivered' => $recipients
+                        ->filter(fn (ReviewRequestCampaignRecipient $row): bool => $row->delivery_state === 'delivered')
+                        ->count(),
+                    'clicked' => $recipients->filter(fn (ReviewRequestCampaignRecipient $row): bool => $row->clicked_at !== null)->count(),
+                    'reviews_observed_after_campaign' => (int) ($this->outcome->outcomeFor($campaign)['reviews_observed_after_campaign'] ?? 0),
+                    'attribution' => 'temporal_association_only',
+                ],
                 'prepared_at' => $this->dateTimeOrNull($campaign->created_at),
             ];
         })->values();
@@ -136,6 +152,10 @@ class GrowthAndIssuesSummaryService
             'campaign_detail' => $campaignDetail->all(),
             'audience' => $audienceRows->all(),
             'audience_totals' => $this->audienceTotals($audienceRows),
+            'customer_data' => [
+                'source_health' => $sourceHealth->all(),
+                'sources' => $this->connectionSummaries($tenant, $locationIds),
+            ],
             'actions' => $actions->map(fn (ReputationTask $task): array => [
                 'id' => (int) $task->id,
                 'location_id' => (int) $task->location_id,
@@ -172,6 +192,34 @@ class GrowthAndIssuesSummaryService
         }
 
         return $totals;
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, array<string, mixed>>
+     */
+    private function connectionSummaries(Tenant $tenant, array $locationIds): array
+    {
+        return CustomerDataConnection::query()
+            ->where('tenant_id', $tenant->id)
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (CustomerDataConnection $connection): array => [
+                'id' => (int) $connection->id,
+                'name' => (string) $connection->name,
+                'source_type' => (string) $connection->source_type,
+                'status' => (string) $connection->status,
+                'last_ingestion_at' => $this->dateTimeOrNull($connection->last_ingestion_at),
+                'events_received' => (int) $connection->events_received,
+                'events_accepted' => (int) $connection->events_accepted,
+                'events_duplicate' => (int) $connection->events_duplicate,
+                'events_invalid' => (int) $connection->events_invalid,
+                'events_unresolved' => (int) $connection->events_unresolved,
+                'recipients_created' => (int) $connection->recipients_created,
+                'recipients_updated' => (int) $connection->recipients_updated,
+            ])
+            ->values()
+            ->all();
     }
 
     /**

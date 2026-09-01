@@ -7,6 +7,8 @@ use App\Constants\ReviewRequestChannel;
 use App\Models\Location;
 use App\Models\ReviewRequestRecipient;
 use App\Models\Tenant;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -160,7 +162,7 @@ class ReviewRequestAudienceService
      */
     public function countsForLocation(Location $location, ?Carbon $now = null): array
     {
-        $recipients = $location->reviewRequestRecipients()->get();
+        $recipients = $this->withoutTestData($location->reviewRequestRecipients())->get();
         $counts = $this->emptyCounts();
 
         foreach ($recipients as $recipient) {
@@ -247,7 +249,7 @@ class ReviewRequestAudienceService
      */
     public function eligibleRecipientIds(Location $location, string $channel, ?Carbon $now = null): array
     {
-        return $location->reviewRequestRecipients()
+        return $this->withoutTestData($location->reviewRequestRecipients())
             ->get()
             ->filter(fn (ReviewRequestRecipient $recipient): bool => $this->eligibleFor($recipient, $location, $channel, $now))
             ->pluck('id')
@@ -260,7 +262,7 @@ class ReviewRequestAudienceService
      */
     public function audienceRows(Location $location, ?Carbon $now = null): Collection
     {
-        return $location->reviewRequestRecipients()
+        return $this->withoutTestData($location->reviewRequestRecipients())
             ->orderBy('id')
             ->get()
             ->map(fn (ReviewRequestRecipient $recipient): array => [
@@ -313,5 +315,18 @@ class ReviewRequestAudienceService
         }
 
         return '•••• ••'.substr($digits, -2);
+    }
+
+    /**
+     * Exclude clearly synthetic test records (metadata.test_data = true) from
+     * real customer metrics. Test data may still be evaluated directly via
+     * eligibilityFor() in DEV pilots.
+     */
+    private function withoutTestData(Builder|HasMany $query): Builder|HasMany
+    {
+        return $query->where(function ($inner): void {
+            $inner->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.test_data')) IS NULL")
+                ->orWhereRaw("JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.test_data')) <> 'true'");
+        });
     }
 }

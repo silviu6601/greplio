@@ -2,11 +2,14 @@
 
 namespace App\Services\Greplio;
 
+use App\Constants\CustomerDataSourceHealth;
+use App\Constants\CustomerVisitEventStatus;
 use App\Constants\LocationStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\SocialPlatform;
 use App\Dto\GreplioNextBestActionCandidate;
 use App\Models\BusinessIssue;
+use App\Models\CustomerVisitEvent;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Review;
@@ -16,6 +19,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
+use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityActionBridgeService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityManagerDecisionService;
 use Illuminate\Support\Carbon;
@@ -100,6 +104,7 @@ class GreplioNextBestActionService
             ...$this->visibilityCandidates($tenant, $locationIds),
             ...$this->issueCandidates($tenant, $locationIds),
             ...$this->reviewGrowthCandidates($tenant, $locationIds),
+            ...$this->customerDataCandidates($tenant, $locationIds),
         ]);
 
         $beforeDedupe = $candidates->count();
@@ -635,6 +640,97 @@ class GreplioNextBestActionService
             sourceEvidenceFingerprint: null,
             whyNow: __('Review growth never outranks customer-risk or reputation work.'),
         )];
+    }
+
+    /**
+     * Step 9A — customer/visit data source candidates.
+     *
+     * CONNECT_CUSTOMER_SOURCE: growth opportunity exists but no source is
+     * connected for the priority location. MAP_EXTERNAL_LOCATION: recent
+     * ingestion events could not be resolved to a Greplio location. Both sit
+     * in the growth band and never outrank reputation/customer-risk work.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array<int, GreplioNextBestActionCandidate>
+     */
+    private function customerDataCandidates(Tenant $tenant, array $locationIds): array
+    {
+        $candidates = [];
+
+        $priority = $this->reviewGrowth->priorityDecision($tenant, $locationIds);
+        if ($priority !== null && in_array($priority['action_type'], [
+            ReviewGrowthManagerDecisionService::ACTION_PREPARE_CAMPAIGN,
+            ReviewGrowthManagerDecisionService::ACTION_USE_QR,
+        ], true)) {
+            $location = Location::query()->find((int) $priority['location_id']);
+            $health = $location === null
+                ? ['state' => CustomerDataSourceHealth::NOT_CONFIGURED]
+                : app(CustomerDataSourceHealthService::class)->healthForLocation($location);
+
+            if ($health['state'] === CustomerDataSourceHealth::NOT_CONFIGURED) {
+                $candidates[] = new GreplioNextBestActionCandidate(
+                    sourceManager: 'customer_data',
+                    actionOwner: 'customer_data',
+                    actionType: 'connect_customer_source',
+                    reasonCode: 'no_customer_source_connected',
+                    title: 'Connect a customer/visit source',
+                    summary: __(':location has a review-growth opportunity but no customer data source connected yet.', ['location' => (string) ($priority['location_name'] ?? __('this location'))]),
+                    priorityClass: self::PRIORITY_PURSUE_GROWTH_OPPORTUNITY,
+                    businessImpactType: 'growth',
+                    urgency: 20,
+                    needsHuman: true,
+                    greplioAlreadyHandling: false,
+                    preparedWorkExists: false,
+                    blocksExistingValue: false,
+                    targetLocationId: (int) $priority['location_id'],
+                    targetLocationName: (string) ($priority['location_name'] ?? null),
+                    targetResourceType: 'customer_data_connection',
+                    targetResourceId: null,
+                    deepLink: 'customer_data_connections',
+                    freshness: 'current',
+                    observedAt: null,
+                    stableKey: 'customer_source:connect:'.$priority['location_id'],
+                    sourceEvidenceFingerprint: null,
+                    whyNow: __('Connecting a legitimate customer source unlocks review growth; it never outranks customer-risk or reputation work.'),
+                );
+            }
+        }
+
+        $unresolvedCount = CustomerVisitEvent::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('status', CustomerVisitEventStatus::UNRESOLVED_LOCATION)
+            ->where('created_at', '>=', now()->subDays(30))
+            ->count();
+
+        if ($unresolvedCount > 0) {
+            $candidates[] = new GreplioNextBestActionCandidate(
+                sourceManager: 'customer_data',
+                actionOwner: 'customer_data',
+                actionType: 'map_external_location',
+                reasonCode: 'unresolved_location_events',
+                title: 'Map an external location',
+                summary: __(':count customer event(s) could not be matched to a Greplio location. Add an external location mapping.', ['count' => $unresolvedCount]),
+                priorityClass: self::PRIORITY_PURSUE_GROWTH_OPPORTUNITY,
+                businessImpactType: 'growth',
+                urgency: 20,
+                needsHuman: true,
+                greplioAlreadyHandling: false,
+                preparedWorkExists: false,
+                blocksExistingValue: false,
+                targetLocationId: null,
+                targetLocationName: null,
+                targetResourceType: 'customer_data_connection',
+                targetResourceId: null,
+                deepLink: 'customer_data_connections',
+                freshness: 'current',
+                observedAt: null,
+                stableKey: 'customer_source:map',
+                sourceEvidenceFingerprint: null,
+                whyNow: __('Resolving location mappings keeps the customer source usable; it never outranks customer-risk or reputation work.'),
+            );
+        }
+
+        return $candidates;
     }
 
     /**

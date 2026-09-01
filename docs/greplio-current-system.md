@@ -2502,6 +2502,145 @@ facts; REPORT_SENDS 0. Real email/SMS sends 0; real AI calls 0.
 
 ---
 
+## STEP 9A (implemented on this branch) — Customer / Visit Data Hub + Review Growth Operations V1
+
+### PRODUCT GAP
+Step 8A proved the approval/send/tracking loop, but the real bottleneck was
+scalable, legitimate customer/visit data. DEV had only 2 canonical recipients
+across 2 of 5 locations, and no way for customer data to arrive continuously
+without rebuilding campaign CSVs. Step 9A adds a connector-neutral ingestion
+foundation (API/webhook) while keeping CSV first-class through one shared
+normalization/eligibility pipeline. No fake contacts, no review gating, no
+direct-attribution fiction, no live DEV sends.
+
+### DATA SOURCES
+- CSV / manual upload: existing Step 8A path, now sharing the same contact
+  normalizer as API ingestion (email/phone canonicalization).
+- Authenticated customer-visit ingestion API: connector-neutral
+  `POST /api/v1/customer-events`, usable by booking software, practice
+  management, POS, Zapier/Make/n8n, and custom integrations. No vendor-specific
+  connectors were built.
+- Real DEV audit: 2 legitimate CSV recipients (Berăria Veche 1 email-eligible;
+  RoofTop at Exchange Place 1 in cooldown; La Umbreluțe 0).
+
+### INGESTION MODEL
+`CustomerVisitEvent` is the canonical first-party event record:
+tenant, location (nullable when unresolved), connection, source type,
+external_event_id, event_type, customer_external_id, names, email, normalized
+phone, occurred_at, language, email/sms permission state + source + captured
+at, status, test_data flag, recipient link, safe metadata, ingested_at.
+No generic CDP, no clinical/financial/purchase-content fields.
+
+### API / WEBHOOK
+`POST /api/v1/customer-events` with `Authorization: Bearer <token>`.
+Request body: `{"events": [...], "test_data": false}`. Bounded batch
+(default max 100, configurable), per-row results (accepted / duplicate /
+invalid / unresolved_location / ineligible), one bad row never fails the
+batch. Rate limited per connection (default 120/min, configurable).
+
+### AUTHENTICATION
+`CustomerDataConnection` credentials: random 64-char token, sha256-hashed at
+rest, preview shown only, revocable (revoke kills the token immediately),
+last-used tracked. The token is the only credential a source needs and is
+never returned again after creation.
+
+### LOCATION MAPPING
+Events resolve via canonical `location_id` (tenant-validated) or an
+`external_location_key` mapped on the connection (UI-managed, no SQL).
+Ambiguous/unknown mappings are stored as `unresolved_location` and never
+silently assigned to another location.
+
+### IDEMPOTENCY
+`(tenant, source_type, connection, external_event_id)` is the stable event
+identity. Replayed webhooks produce duplicate rows with zero new recipients
+and zero new campaign contacts (proved live in the DEV pilot).
+
+### RECIPIENT MATERIALIZATION
+Accepted resolved events with a contact method create/update the canonical
+`ReviewRequestRecipient` through `CustomerVisitIngestionService`, preserving
+source provenance (source=api, last event, source type), language, and
+permission. Later visits update optional fields; email/phone identity is
+deduplicated conservatively (never by name alone). Suppression and cooldown
+are never touched by ingestion.
+
+### CONSENT
+Email: granted only from explicit source evidence (`email_permission_state:
+granted` + `permission_source`); not-provided preserves existing consent;
+denied clears it. SMS: only explicit `sms_permission_state: granted` enables
+SMS. UNKNOWN_PERMISSION_SMS_ELIGIBLE: NO.
+
+### SUPPRESSION / COOLDOWN
+Opt-out (global + channel) and the 90-day recipient cooldown are enforced by
+the existing Step 8A audience service and send-path guards. Ingestion never
+unsuppresses and never resets cooldown.
+
+### CSV/API SHARED PIPELINE
+CSV import and API ingestion share `CustomerContactNormalizer` (email/phone
+canonicalization), the same `ReviewRequestRecipient` model, and the same
+`ReviewRequestAudienceService` eligibility. No divergent logic.
+
+### AUTOMATIC CAMPAIGN PREPARATION
+`ReviewGrowthManagerDecisionService` remains the authority. The background
+loop (`greplio:review-growth-and-issues:refresh`) now also enforces
+`GREPLIO_REVIEW_GROWTH_MIN_ELIGIBLE_RECIPIENTS` (default 3) before preparing a
+campaign, so single-recipient noise is avoided. Prepared campaigns wait for
+human approval; nothing sends automatically.
+
+### HUMAN APPROVAL
+Same Step 8A contract: approve freezes the audience; only approved + gated
+campaigns enter the send path.
+
+### OUTCOME FUNNEL
+Factual funnel on Growth & Issues: eligible (frozen selected audience) →
+sent → provider accepted → delivered (only when provable) → clicked → reviews
+observed after campaign. Never labeled conversions; attribution is
+temporal-association only.
+
+### ATTRIBUTION BOUNDARY
+NONE / TEMPORAL_ASSOCIATION / DIRECTLY_ATTRIBUTED (reserved, unused).
+DIRECT_ATTRIBUTION_SUPPORTED: NO. Name matches, click-then-review timing, and
+location are never direct attribution.
+
+### HQ INTEGRATION
+Existing HQ page adds: locations with enough eligible audience, locations
+without a customer source, stale/error sources, locations actively sending,
+per-location source health. No new HQ page, no PII in HQ payloads.
+
+### NBA INTEGRATION
+New growth-band candidates: `connect_customer_source` (growth opportunity +
+no source connected) and `map_external_location` (recent unresolved events);
+`approve_review_growth_campaign` remains. Integration setup never outranks
+customer-risk/reputation work.
+
+### PRIVACY
+Minimum data only. Sensitive fields (clinical notes, treatment, purchase
+items, amounts, payment, insurance, etc.) are rejected and never persisted.
+Raw request bodies are not stored; only normalized event metadata is.
+
+### PERFORMANCE
+Ingestion is lightweight: validation + idempotent insert + recipient upsert,
+with no campaign generation in the request. Campaign sends are dispatched as
+bounded per-recipient jobs (`GREPLIO_REVIEW_REQUEST_CAMPAIGN_BATCH_SIZE`,
+default 100) with a finalize job; no synchronous all-sends request.
+
+### REAL DEV PILOT
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8. Created DEV connection
+"Step 9A DEV pilot (synthetic)" with external mapping la-umbrelute→11,
+beraria-veche→10. Ingested 2 clearly synthetic test events (test_data=true):
+accepted 2, recipients created 2 (La Umbreluțe + Berăria Veche), replay →
+duplicate 2 / new 0. Synthetic recipients are excluded from real audience
+counts, source health, and Proof of Value. Real audience remains truthful
+(Berăria Veche 1 eligible email; La Umbreluțe 0; RoofTop 1 cooldown).
+
+### 999 TEST
+Continuous feed YES · no manual CSV rebuilding YES · location mapping YES ·
+automatic eligible audiences YES · consent/suppression/cooldown YES ·
+automatic campaign preparation YES · external sends human-gated YES · HQ
+source/audience/campaign health YES · post-campaign review observation YES ·
+no fake direct attribution YES.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager
