@@ -111,6 +111,18 @@ Schedule::command('greplio:autonomy:run --all-tenants --limit=20')
     ->hourly()
     ->withoutOverlapping(30);
 
+/*
+ * Step 11A — operations loop (issues, actions, initiatives, reminders,
+ * escalation, outcomes). Deterministic; no provider calls.
+ */
+Schedule::command('greplio:operations:refresh --all-tenants')
+    ->dailyAt('03:30')
+    ->withoutOverlapping(30);
+
+Schedule::command('greplio:send-overdue-task-reminders --cooldown-hours=24')
+    ->hourly()
+    ->withoutOverlapping(15);
+
 Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');
 
 Schedule::command('app:cleanup-local-subscription-statuses')->hourly();

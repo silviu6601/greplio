@@ -2,15 +2,18 @@
 
 namespace App\Services\Greplio;
 
+use App\Constants\GreplioTrustActorType;
+use App\Constants\GreplioTrustEventType;
 use App\Constants\LocationStatus;
 use App\Constants\ReputationTaskStatus;
-use App\Constants\ReputationTaskType;
 use App\Models\BusinessIssue;
 use App\Models\Location;
 use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
 use App\Models\Tenant;
+use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
+use App\Services\Greplio\Operations\GreplioOperationsActionService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -34,7 +37,7 @@ class BusinessIssueManagerService
     /** Themes with a concrete operational action owner (Staff Task). */
     private const OPERATIONAL_THEMES = [
         'wait_time', 'staff', 'cleanliness', 'communication', 'service',
-        'billing', 'food_quality', 'atmosphere', 'price', 'booking', 'avoidance',
+        'billing', 'food_quality', 'atmosphere', 'price', 'pricing', 'booking', 'avoidance',
     ];
 
     /**
@@ -176,7 +179,7 @@ class BusinessIssueManagerService
         ]);
 
         if ($issue === null) {
-            return BusinessIssue::create([
+            $issue = BusinessIssue::create([
                 'tenant_id' => $location->tenant_id,
                 'location_id' => $location->id,
                 'issue_type' => $theme,
@@ -193,6 +196,22 @@ class BusinessIssueManagerService
                 'last_observed_at' => now(),
                 'metadata' => ['theme' => $theme],
             ]);
+            app(GreplioTrustRecordService::class)->record(
+                $location->tenant,
+                'internal_analysis',
+                GreplioTrustEventType::OBSERVED,
+                $location->id,
+                'business_issues',
+                'business_issue',
+                (int) $issue->id,
+                null,
+                null,
+                GreplioTrustActorType::GREPLIO,
+                null,
+                sprintf('Recurring %s issue observed (%d mentions in 30 days).', $theme, $counts['current']),
+            );
+
+            return $issue;
         }
 
         $data = [
@@ -207,8 +226,29 @@ class BusinessIssueManagerService
         if ($counts['current'] === 0 && $issue->status !== BusinessIssue::STATUS_RESOLVED) {
             $data['status'] = BusinessIssue::STATUS_IMPROVING;
         } elseif ($counts['current'] > 0 && $issue->status === BusinessIssue::STATUS_RESOLVED) {
+            // Step 11A — reopen the SAME durable issue lineage and preserve
+            // the previous resolution date for history.
+            $metadata = is_array($issue->metadata) ? $issue->metadata : [];
+            if ($issue->resolved_at !== null) {
+                $metadata['previous_resolved_at'] = $issue->resolved_at->toDateTimeString();
+            }
             $data['status'] = BusinessIssue::STATUS_OPEN;
             $data['resolved_at'] = null;
+            $data['metadata'] = $metadata;
+            app(GreplioTrustRecordService::class)->record(
+                $location->tenant,
+                'internal_analysis',
+                GreplioTrustEventType::REOPENED,
+                $location->id,
+                'business_issues',
+                'business_issue',
+                (int) $issue->id,
+                null,
+                null,
+                GreplioTrustActorType::GREPLIO,
+                null,
+                'Resolved issue recurred with fresh review evidence; same durable issue lineage reopened.',
+            );
         }
 
         $issue->update($data);
@@ -233,51 +273,21 @@ class BusinessIssueManagerService
 
     private function routeAction(BusinessIssue $issue): bool
     {
-        if ($issue->action_resource_id !== null
-            || ! in_array($issue->issue_type, self::OPERATIONAL_THEMES, true)
-            || ReputationTask::query()
-                ->where('tenant_id', $issue->tenant_id)
-                ->where('source_key', (string) $issue->id)
-                ->exists()) {
+        $existingTask = $issue->action_resource_id !== null
+            ? ReputationTask::query()->find((int) $issue->action_resource_id)
+            : null;
+
+        if (($existingTask !== null && ! in_array($existingTask->status, [ReputationTaskStatus::COMPLETED, ReputationTaskStatus::SKIPPED], true))
+            || ! in_array($issue->issue_type, self::OPERATIONAL_THEMES, true)) {
             return false;
         }
 
-        $task = ReputationTask::create([
-            'tenant_id' => $issue->tenant_id,
-            'location_id' => $issue->location_id,
-            'task_type' => ReputationTaskType::INVESTIGATE_RECURRING_ISSUE,
-            'status' => ReputationTaskStatus::OPEN,
-            'title' => __('Investigate :theme complaints at :location', [
-                'theme' => str_replace('_', ' ', $issue->issue_type),
-                'location' => $issue->location->name ?? 'the location',
-            ]),
-            'description' => __('Customers mentioned :theme in :current reviews in the last 30 days (previous period: :previous). Investigate the operational cause and document what you find.', [
-                'theme' => str_replace('_', ' ', $issue->issue_type),
-                'current' => $issue->current_period_count,
-                'previous' => $issue->previous_period_count,
-            ]),
-            'due_at' => now()->addDays(7),
-            'source' => 'business_issue',
-            'source_key' => (string) $issue->id,
-            'metadata' => [
-                'prepared_by' => 'greplio_issue_manager',
-                'issue_id' => (int) $issue->id,
-                'issue_type' => $issue->issue_type,
-                'manager_reason' => 'Recurring negative review theme requiring an operational response.',
-                'evidence' => [
-                    'current_period_count' => $issue->current_period_count,
-                    'previous_period_count' => $issue->previous_period_count,
-                ],
-            ],
-        ]);
+        $task = app(GreplioOperationsActionService::class)->prepareForIssue($issue);
+        if ($task === null) {
+            return false;
+        }
 
-        $issue->update([
-            'action_status' => BusinessIssue::ACTION_NOT_STARTED,
-            'action_resource_type' => 'reputation_task',
-            'action_resource_id' => (int) $task->id,
-            'action_prepared_at' => now(),
-            'status' => BusinessIssue::STATUS_ACTION_PREPARED,
-        ]);
+        app(GreplioOperationsActionService::class)->assign($issue->tenant, $task->refresh());
 
         Log::info('greplio.business_issue.action_prepared', [
             'tenant_id' => $issue->tenant_id,
@@ -307,6 +317,8 @@ class BusinessIssueManagerService
             $completed = $task !== null && $task->status === ReputationTaskStatus::COMPLETED;
 
             if ($completed && $issue->action_status !== BusinessIssue::ACTION_COMPLETED) {
+                $metadata = is_array($issue->metadata) ? $issue->metadata : [];
+                $metadata['action_completed_at'] = $task->completed_at?->toDateTimeString() ?? now()->toDateTimeString();
                 $issue->update([
                     'action_status' => BusinessIssue::ACTION_COMPLETED,
                     'status' => BusinessIssue::STATUS_MONITORING,
@@ -314,7 +326,8 @@ class BusinessIssueManagerService
                     // was prepared.
                     'baseline_value' => $issue->previous_period_count,
                     'outcome_metric' => $issue->issue_type.'_mentions_last_30d',
-                    'metadata' => array_merge(is_array($issue->metadata) ? $issue->metadata : [], [
+                    'outcome_state' => BusinessIssue::OUTCOME_AWAITING_DATA,
+                    'metadata' => array_merge($metadata, [
                         'outcome_window_start' => $issue->action_prepared_at !== null
                             ? Carbon::parse($issue->action_prepared_at)->toDateTimeString()
                             : null,
@@ -333,6 +346,24 @@ class BusinessIssueManagerService
                 ? $this->themeCountSince($location, (string) $issue->issue_type, $issue->action_prepared_at)
                 : (int) $issue->current_period_count;
             $baseline = (int) $issue->baseline_value;
+
+            // Step 11A — never compare an incomplete post-action window as
+            // final. Early signal counts are shown without labeling outcome.
+            $windowDays = (int) config('services.greplio.operations.outcome_window_days', 30);
+            $windowStart = $issue->action_prepared_at ?? Carbon::parse($issue->metadata['action_completed_at'] ?? now());
+            if (now()->lt(Carbon::parse($windowStart)->copy()->addDays($windowDays))) {
+                $metadata = is_array($issue->metadata) ? $issue->metadata : [];
+                $metadata['early_current_value'] = $current;
+                $issue->update([
+                    'outcome_state' => BusinessIssue::OUTCOME_AWAITING_DATA,
+                    'current_value' => $current,
+                    'metadata' => $metadata,
+                ]);
+                $updated++;
+
+                continue;
+            }
+
             $outcomeState = match (true) {
                 $current === 0 => BusinessIssue::OUTCOME_NOT_RECURRING,
                 $baseline === 0 && $current > 0 => BusinessIssue::OUTCOME_WORSENING,
@@ -342,13 +373,32 @@ class BusinessIssueManagerService
             };
 
             if ($outcomeState === BusinessIssue::OUTCOME_NOT_RECURRING) {
+                $metadata = is_array($issue->metadata) ? $issue->metadata : [];
+                if ($issue->resolved_at !== null) {
+                    $metadata['previous_resolved_at'] = $issue->resolved_at->toDateTimeString();
+                }
                 $issue->update([
                     'outcome_state' => $outcomeState,
                     'current_value' => $current,
                     'outcome_observed_at' => now(),
                     'status' => BusinessIssue::STATUS_RESOLVED,
                     'resolved_at' => now(),
+                    'metadata' => $metadata,
                 ]);
+                app(GreplioTrustRecordService::class)->record(
+                    $location->tenant,
+                    'internal_analysis',
+                    GreplioTrustEventType::RESOLVED,
+                    $location->id,
+                    'business_issues',
+                    'business_issue',
+                    (int) $issue->id,
+                    null,
+                    null,
+                    GreplioTrustActorType::GREPLIO,
+                    null,
+                    'Issue no longer recurring in the full post-action observation window.',
+                );
             } else {
                 $issue->update([
                     'outcome_state' => $outcomeState,
@@ -358,6 +408,24 @@ class BusinessIssueManagerService
                         ? BusinessIssue::STATUS_IMPROVING
                         : BusinessIssue::STATUS_MONITORING,
                 ]);
+                app(GreplioTrustRecordService::class)->record(
+                    $location->tenant,
+                    'internal_analysis',
+                    $outcomeState === BusinessIssue::OUTCOME_IMPROVING
+                        ? GreplioTrustEventType::SIGNAL_IMPROVING
+                        : ($outcomeState === BusinessIssue::OUTCOME_WORSENING
+                            ? GreplioTrustEventType::SIGNAL_WORSENING
+                            : GreplioTrustEventType::OUTCOME_OBSERVED),
+                    $location->id,
+                    'business_issues',
+                    'business_issue',
+                    (int) $issue->id,
+                    null,
+                    null,
+                    GreplioTrustActorType::GREPLIO,
+                    null,
+                    'Post-action review signal: '.str_replace('_', ' ', (string) $outcomeState).'.',
+                );
             }
 
             $updated++;

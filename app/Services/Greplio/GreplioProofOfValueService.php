@@ -82,6 +82,7 @@ class GreplioProofOfValueService
         $trust = app(GreplioTrustSummaryService::class)->summaryFor($tenant);
         $trustCounts = app(GreplioTrustRecordService::class)->lifecycleCounts($tenant);
         $autoExecuted = (int) $trustCounts['executed'];
+        $operations = $this->operationsSummary($tenant);
 
         return [
             'issues_detected' => (clone $issues)->count(),
@@ -117,7 +118,38 @@ class GreplioProofOfValueService
             'automation_line' => $autoExecuted > 0
                 ? sprintf('Greplio automatically executed %d action%s under your approved policies.', $autoExecuted, $autoExecuted === 1 ? '' : 's')
                 : null,
+            'operations' => $operations,
             'dashboard_line' => $this->dashboardLine((clone $issues)->whereIn('status', $openStatuses)->count(), $actionsPrepared, $actionsCompleted),
+        ];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function operationsSummary(Tenant $tenant): array
+    {
+        $issues = BusinessIssue::query()->where('tenant_id', $tenant->id);
+        $activeStatuses = [
+            BusinessIssue::STATUS_OPEN,
+            BusinessIssue::STATUS_ACTION_PREPARED,
+            BusinessIssue::STATUS_ACTION_IN_PROGRESS,
+            BusinessIssue::STATUS_MONITORING,
+            BusinessIssue::STATUS_IMPROVING,
+        ];
+        $tasks = ReputationTask::query()->where('tenant_id', $tenant->id)->where('source', 'business_issue');
+
+        return [
+            'issues_detected' => (clone $issues)->count(),
+            'issues_active' => (clone $issues)->whereIn('status', $activeStatuses)->count(),
+            'issues_monitoring' => (clone $issues)->whereIn('status', [BusinessIssue::STATUS_MONITORING, BusinessIssue::STATUS_IMPROVING])->count(),
+            'issues_improving' => (clone $issues)->where('status', BusinessIssue::STATUS_IMPROVING)->count(),
+            'issues_worsening' => (clone $issues)->where('status', BusinessIssue::STATUS_MONITORING)->where('outcome_state', BusinessIssue::OUTCOME_WORSENING)->count(),
+            'issues_resolved' => (clone $issues)->where('status', BusinessIssue::STATUS_RESOLVED)->count(),
+            'issues_reopened' => (clone $issues)->whereNotNull('metadata->previous_resolved_at')->count(),
+            'actions_prepared' => (clone $tasks)->count(),
+            'actions_assigned' => (clone $tasks)->whereNotNull('assigned_to_user_id')->count(),
+            'actions_completed' => (clone $tasks)->where('status', ReputationTaskStatus::COMPLETED)->count(),
+            'actions_overdue' => (clone $tasks)->where('status', ReputationTaskStatus::OVERDUE)->count(),
         ];
     }
 

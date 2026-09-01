@@ -17,6 +17,7 @@ use App\Models\CustomerVisitEvent;
 use App\Models\GreplioTrustRecord;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
+use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRequestCampaign;
@@ -111,6 +112,7 @@ class GreplioNextBestActionService
             ...$this->issueCandidates($tenant, $locationIds),
             ...$this->reviewGrowthCandidates($tenant, $locationIds),
             ...$this->customerDataCandidates($tenant, $locationIds),
+            ...$this->operationsCandidates($tenant, $locationIds),
         ]);
 
         [$candidates, $autonomyHandled] = $this->applyAutonomyAwareness($tenant, $locationIds, $candidates);
@@ -820,6 +822,93 @@ class GreplioNextBestActionService
         }
 
         return [$remaining, $handled];
+    }
+
+    /**
+     * Step 11A — operations candidates.
+     *
+     * Unassigned important actions and overdue actions can become human NBA.
+     * Assigned, on-track actions are handled by Greplio reminders and are NOT
+     * surfaced as tasks. Reputation risk still outranks operations.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array<int, GreplioNextBestActionCandidate>
+     */
+    private function operationsCandidates(Tenant $tenant, array $locationIds): array
+    {
+        $candidates = [];
+
+        $tasks = ReputationTask::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('source', 'business_issue')
+            ->whereIn('status', ['open', 'in_progress', 'overdue'])
+            ->with('location')
+            ->get();
+
+        $unassigned = $tasks->filter(fn (ReputationTask $task): bool => $task->assigned_to_user_id === null)
+            ->sortByDesc('due_at')
+            ->first();
+        if ($unassigned !== null) {
+            $candidates[] = new GreplioNextBestActionCandidate(
+                sourceManager: 'operations',
+                actionOwner: 'operations',
+                actionType: 'assign_operational_action',
+                reasonCode: 'operational_action_needs_assignment',
+                title: 'Assign an operational action',
+                summary: __(':location has an operational action that needs an owner.', ['location' => $unassigned->location?->name ?? __('this location')]),
+                priorityClass: self::PRIORITY_REVIEW_PREPARED_WORK,
+                businessImpactType: 'operations',
+                urgency: 40,
+                needsHuman: true,
+                greplioAlreadyHandling: false,
+                preparedWorkExists: true,
+                blocksExistingValue: false,
+                targetLocationId: (int) $unassigned->location_id,
+                targetLocationName: $unassigned->location?->name,
+                targetResourceType: 'reputation_task',
+                targetResourceId: (int) $unassigned->id,
+                deepLink: 'growth_and_issues',
+                freshness: 'current',
+                observedAt: $unassigned->due_at?->toDateTimeString(),
+                stableKey: 'operations:unassigned:'.$unassigned->id,
+                sourceEvidenceFingerprint: null,
+                whyNow: __('Prepared operational work needs an owner; it never outranks customer-risk work.'),
+            );
+        }
+
+        $overdue = $tasks->filter(fn (ReputationTask $task): bool => $task->status === 'overdue')
+            ->sortByDesc('due_at')
+            ->first();
+        if ($overdue !== null && $unassigned?->id !== $overdue->id) {
+            $candidates[] = new GreplioNextBestActionCandidate(
+                sourceManager: 'operations',
+                actionOwner: 'operations',
+                actionType: 'operational_action_overdue',
+                reasonCode: 'operational_action_overdue',
+                title: 'Overdue operational action',
+                summary: __('An operational action for :location is overdue.', ['location' => $overdue->location?->name ?? __('this location')]),
+                priorityClass: self::PRIORITY_REVIEW_PREPARED_WORK,
+                businessImpactType: 'operations',
+                urgency: 45,
+                needsHuman: true,
+                greplioAlreadyHandling: false,
+                preparedWorkExists: true,
+                blocksExistingValue: false,
+                targetLocationId: (int) $overdue->location_id,
+                targetLocationName: $overdue->location?->name,
+                targetResourceType: 'reputation_task',
+                targetResourceId: (int) $overdue->id,
+                deepLink: 'growth_and_issues',
+                freshness: 'current',
+                observedAt: $overdue->due_at?->toDateTimeString(),
+                stableKey: 'operations:overdue:'.$overdue->id,
+                sourceEvidenceFingerprint: null,
+                whyNow: __('Overdue operational work needs attention; it never outranks customer-risk work.'),
+            );
+        }
+
+        return $candidates;
     }
 
     /**

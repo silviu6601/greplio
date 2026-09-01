@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Constants\LocationStatus;
+use App\Constants\ReputationTaskStatus;
 use App\Constants\ReviewRequestRecipientStatus;
 use App\Models\BusinessIssue;
 use App\Models\CustomerDataConnection;
@@ -14,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
+use App\Services\Greplio\Operations\GreplioOperationsActionService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -71,7 +73,8 @@ class GrowthAndIssuesSummaryService
             ->where('tenant_id', $tenant->id)
             ->whereIn('location_id', $locationIds)
             ->where('source', 'business_issue')
-            ->orderByDesc('id')
+            ->with(['businessIssue', 'assignedToUser', 'location'])
+            ->orderBy('due_at')
             ->get();
         $audienceRows = Location::query()
             ->where('tenant_id', $tenant->id)
@@ -131,6 +134,7 @@ class GrowthAndIssuesSummaryService
                 'prepared_at' => $this->dateTimeOrNull($campaign->created_at),
             ];
         })->values();
+        $operations = $this->operationsSummary($tenant, $locationIds, $actions, $issues);
 
         return [
             'measured' => $growth->isNotEmpty(),
@@ -156,6 +160,7 @@ class GrowthAndIssuesSummaryService
                 'source_health' => $sourceHealth->all(),
                 'sources' => $this->connectionSummaries($tenant, $locationIds),
             ],
+            'operations' => $operations,
             'actions' => $actions->map(fn (ReputationTask $task): array => [
                 'id' => (int) $task->id,
                 'location_id' => (int) $task->location_id,
@@ -220,6 +225,72 @@ class GrowthAndIssuesSummaryService
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  Collection<int, ReputationTask>  $actions
+     * @param  Collection<int, BusinessIssue>  $issues
+     * @return array<string, mixed>
+     */
+    private function operationsSummary(Tenant $tenant, array $locationIds, Collection $actions, Collection $issues): array
+    {
+        $activeStatuses = [ReputationTaskStatus::OPEN, ReputationTaskStatus::IN_PROGRESS, ReputationTaskStatus::OVERDUE];
+
+        return [
+            'actions' => $actions->map(fn (ReputationTask $task): array => [
+                'id' => (int) $task->id,
+                'location_id' => (int) $task->location_id,
+                'location_name' => $task->location?->name,
+                'issue_id' => (int) ($task->business_issue_id ?? $task->metadata['issue_id'] ?? 0),
+                'issue_type' => (string) ($task->metadata['issue_type'] ?? ''),
+                'title' => (string) $task->title,
+                'description' => (string) $task->description,
+                'status' => (string) $task->status,
+                'assigned_to_user_id' => $task->assigned_to_user_id === null ? null : (int) $task->assigned_to_user_id,
+                'assigned_name' => $task->assignedToUser?->name,
+                'due_at' => $this->dateTimeOrNull($task->due_at),
+                'completed_at' => $this->dateTimeOrNull($task->completed_at),
+                'completion_note' => $task->completion_note,
+                'evidence' => $task->metadata['evidence'] ?? [],
+                'completion_criterion' => $task->metadata['completion_criterion'] ?? null,
+                'overdue' => $task->status === ReputationTaskStatus::OVERDUE,
+                'needs_owner' => $task->assigned_to_user_id === null && in_array($task->status, $activeStatuses, true),
+            ])->values()->all(),
+            'needs_you' => $actions
+                ->filter(fn (ReputationTask $task): bool => ($task->assigned_to_user_id === null || $task->status === ReputationTaskStatus::OVERDUE)
+                    && in_array($task->status, $activeStatuses, true))
+                ->map(fn (ReputationTask $task): int => (int) $task->id)
+                ->values()
+                ->all(),
+            'monitoring_outcomes' => $issues
+                ->filter(fn (BusinessIssue $issue): bool => in_array($issue->status, [BusinessIssue::STATUS_MONITORING, BusinessIssue::STATUS_IMPROVING], true))
+                ->map(fn (BusinessIssue $issue): array => [
+                    'issue_id' => (int) $issue->id,
+                    'location_id' => (int) $issue->location_id,
+                    'location_name' => $issue->location?->name,
+                    'issue_type' => (string) $issue->issue_type,
+                    'outcome_state' => (string) $issue->outcome_state,
+                    'current_value' => (int) $issue->current_value,
+                    'baseline_value' => (int) $issue->baseline_value,
+                    'early_signal' => $issue->metadata['early_current_value'] ?? null,
+                ])
+                ->values()
+                ->all(),
+            'resolved_history' => $issues
+                ->filter(fn (BusinessIssue $issue): bool => $issue->status === BusinessIssue::STATUS_RESOLVED || $issue->resolved_at !== null)
+                ->map(fn (BusinessIssue $issue): array => [
+                    'issue_id' => (int) $issue->id,
+                    'location_id' => (int) $issue->location_id,
+                    'location_name' => $issue->location?->name,
+                    'issue_type' => (string) $issue->issue_type,
+                    'resolved_at' => $this->dateTimeOrNull($issue->resolved_at),
+                    'previous_resolved_at' => $issue->metadata['previous_resolved_at'] ?? null,
+                    'reopened' => isset($issue->metadata['previous_resolved_at']),
+                ])
+                ->values()
+                ->all(),
+            'health' => app(GreplioOperationsActionService::class)->operationsHealth($tenant, $locationIds),
+        ];
     }
 
     /**

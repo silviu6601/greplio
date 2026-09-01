@@ -6,6 +6,7 @@ use App\Constants\CustomerDataSourceHealth;
 use App\Constants\GreplioActionType;
 use App\Constants\GreplioAutonomyMode;
 use App\Constants\GreplioTrustEventType;
+use App\Constants\HqInitiativeStatus;
 use App\Constants\LocationStatus;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReviewReplyPublishStatus;
@@ -14,6 +15,7 @@ use App\Constants\SocialPlatform;
 use App\Models\BusinessIssue;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\GreplioTrustRecord;
+use App\Models\HqOperationsInitiative;
 use App\Models\LocalVisibilityManagerAnalysis;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
@@ -30,6 +32,8 @@ use App\Services\Greplio\Autonomy\GreplioAutonomyPolicyService;
 use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
 use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
+use App\Services\Greplio\Operations\GreplioOperationsActionService;
+use App\Services\Greplio\Operations\HqOperationsInitiativeService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -82,6 +86,7 @@ class GreplioHqIntelligenceService
         $proof = $this->proof->summaryFor($tenant);
         $proofCounts = $this->proofCountsByPeriod($tenant, $locationIds);
         $autonomy = $this->autonomyFacts($tenant, $rows);
+        $operations = $this->operationsFacts($tenant, $locationIds);
 
         return [
             'period' => $period,
@@ -101,6 +106,95 @@ class GreplioHqIntelligenceService
             'proof_timeline' => $this->proofTimeline($tenant, $locationIds, $period),
             'recipient_source_available' => $this->recipientSourceAvailable($tenant, $locationIds),
             'autonomy' => $autonomy,
+            'operations' => $operations,
+        ];
+    }
+
+    /**
+     * Step 11A — bounded operations facts for HQ. No fake score.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    private function operationsFacts(Tenant $tenant, array $locationIds): array
+    {
+        $health = app(GreplioOperationsActionService::class)->operationsHealth($tenant, $locationIds);
+        $initiatives = HqOperationsInitiative::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('status', HqInitiativeStatus::ACTIVE)
+            ->get();
+
+        $exceptions = collect();
+        $unassigned = ReputationTask::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('source', 'business_issue')
+            ->whereNull('assigned_to_user_id')
+            ->whereIn('status', ['open', 'in_progress', 'overdue'])
+            ->with('location')
+            ->limit(3)
+            ->get();
+        foreach ($unassigned as $task) {
+            $exceptions->push(sprintf('Action "%s" at %s needs an owner.', $task->title, $task->location?->name ?? __('this location')));
+        }
+
+        $overdue = ReputationTask::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('source', 'business_issue')
+            ->where('status', 'overdue')
+            ->with('location')
+            ->limit(3)
+            ->get();
+        foreach ($overdue as $task) {
+            $exceptions->push(sprintf('Action "%s" at %s is overdue.', $task->title, $task->location?->name ?? __('this location')));
+        }
+
+        $worsening = BusinessIssue::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('status', BusinessIssue::STATUS_MONITORING)
+            ->where('outcome_state', BusinessIssue::OUTCOME_WORSENING)
+            ->with('location')
+            ->limit(3)
+            ->get();
+        foreach ($worsening as $issue) {
+            $exceptions->push(sprintf('Issue signal worsening at %s despite completed action.', $issue->location?->name ?? __('this location')));
+        }
+
+        $reopened = BusinessIssue::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->whereNotNull('metadata->previous_resolved_at')
+            ->whereIn('status', [
+                BusinessIssue::STATUS_OPEN,
+                BusinessIssue::STATUS_ACTION_PREPARED,
+                BusinessIssue::STATUS_ACTION_IN_PROGRESS,
+                BusinessIssue::STATUS_MONITORING,
+            ])
+            ->with('location')
+            ->limit(3)
+            ->get();
+        foreach ($reopened as $issue) {
+            $exceptions->push(sprintf('Resolved issue recurred at %s.', $issue->location?->name ?? __('this location')));
+        }
+
+        foreach ($initiatives as $initiative) {
+            $exceptions->push(sprintf('Cross-location initiative "%s" is active.', $initiative->title));
+        }
+
+        return [
+            'health' => $health,
+            'exceptions' => $exceptions->take(8)->values()->all(),
+            'exceptions_count' => $exceptions->count(),
+            'initiatives' => $initiatives->map(fn (HqOperationsInitiative $initiative): array => [
+                'id' => (int) $initiative->id,
+                'title' => (string) $initiative->title,
+                'issue_type' => (string) $initiative->issue_type,
+                'status' => (string) $initiative->status,
+                ...app(HqOperationsInitiativeService::class)->outcomeSummary($tenant, $initiative),
+            ])->values()->all(),
+            'no_operations_score' => true,
         ];
     }
 

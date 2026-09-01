@@ -18,11 +18,14 @@ class ReputationTask extends Model
     protected $fillable = [
         'tenant_id',
         'location_id',
+        'business_issue_id',
         'task_type',
+        'action_type',
         'status',
         'title',
         'description',
         'due_at',
+        'started_at',
         'completed_at',
         'completed_by_user_id',
         'reopened_by_user_id',
@@ -30,9 +33,14 @@ class ReputationTask extends Model
         'assigned_to_user_id',
         'proof_upload_path',
         'completion_note',
+        'completion_evidence_type',
+        'completion_evidence_metadata',
         'reopen_note',
         'recurrence',
         'source',
+        'prepared_by',
+        'source_manager',
+        'autonomy_correlation_id',
         'source_key',
         'metadata',
     ];
@@ -46,8 +54,10 @@ class ReputationTask extends Model
     {
         return [
             'due_at' => 'datetime',
+            'started_at' => 'datetime',
             'completed_at' => 'datetime',
             'reopened_at' => 'datetime',
+            'completion_evidence_metadata' => 'array',
             'metadata' => 'array',
         ];
     }
@@ -73,6 +83,11 @@ class ReputationTask extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
+    }
+
+    public function businessIssue(): BelongsTo
+    {
+        return $this->belongsTo(BusinessIssue::class, 'business_issue_id');
     }
 
     public function assignedToUser(): BelongsTo

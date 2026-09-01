@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Greplio\BusinessIssueManagerService;
 use App\Services\Greplio\GreplioNextBestActionService;
 use App\Services\Greplio\GreplioProofOfValueService;
+use App\Services\Greplio\Operations\GreplioOperationsActionService;
 use App\Services\Greplio\ReviewGrowthCampaignPreparationService;
 use App\Services\Greplio\ReviewGrowthManagerDecisionService;
 use App\Services\TenantPermissionService;
@@ -234,8 +235,8 @@ class GreplioStep6ATest extends FeatureTest
         $task = ReputationTask::query()->findOrFail((int) $issue->action_resource_id);
         $this->assertSame(ReputationTaskType::INVESTIGATE_RECURRING_ISSUE, $task->task_type);
         $this->assertSame('business_issue', $task->source);
-        $this->assertSame((string) $issue->id, $task->source_key);
-        $this->assertSame('greplio_issue_manager', $task->metadata['prepared_by']);
+        $this->assertSame('issue:'.$issue->id, $task->source_key);
+        $this->assertSame(GreplioOperationsActionService::PREPARED_BY, $task->prepared_by);
         $this->assertSame((int) $issue->id, $task->metadata['issue_id']);
     }
 
@@ -250,7 +251,7 @@ class GreplioStep6ATest extends FeatureTest
         $this->issues()->refresh($tenant);
 
         $issue = BusinessIssue::query()->where('tenant_id', $tenant->id)->firstOrFail();
-        $this->assertSame(1, ReputationTask::query()->where('source_key', (string) $issue->id)->count());
+        $this->assertSame(1, ReputationTask::query()->where('source_key', 'issue:'.$issue->id)->count());
     }
 
     public function test_completed_task_does_not_mean_successful_outcome(): void
@@ -270,6 +271,7 @@ class GreplioStep6ATest extends FeatureTest
         $this->assertSame(BusinessIssue::ACTION_COMPLETED, $issue->action_status);
         $this->assertNotSame('success', $issue->outcome_state);
         $this->assertContains($issue->outcome_state, [
+            BusinessIssue::OUTCOME_AWAITING_DATA,
             BusinessIssue::OUTCOME_IMPROVING,
             BusinessIssue::OUTCOME_WORSENING,
             BusinessIssue::OUTCOME_NO_CHANGE,
@@ -281,12 +283,14 @@ class GreplioStep6ATest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $location = $this->location($tenant);
-        $this->themedReviews($location, 'wait_time', 6, now()->subDays(5));
-        $this->themedReviews($location, 'wait_time', 2, now()->subDays(40));
+        $this->themedReviews($location, 'wait_time', 2, now()->subDays(5));
+        $this->themedReviews($location, 'wait_time', 6, now()->subDays(40));
         $this->issues()->refresh($tenant);
         $issue = BusinessIssue::query()->where('tenant_id', $tenant->id)->firstOrFail();
         $task = ReputationTask::query()->findOrFail((int) $issue->action_resource_id);
         $task->forceFill(['status' => ReputationTaskStatus::COMPLETED, 'completed_at' => now()])->save();
+        // Complete the 30-day post-action observation window for a final outcome.
+        $issue->update(['action_prepared_at' => now()->subDays(35)]);
 
         // Post-action window: 1 new mention after the action was prepared.
         $this->themedReviews($location, 'wait_time', 1, now()->addMinutes(1));
@@ -294,8 +298,8 @@ class GreplioStep6ATest extends FeatureTest
         $issue->refresh();
 
         $this->assertSame(BusinessIssue::OUTCOME_IMPROVING, $issue->outcome_state);
-        $this->assertSame(2, $issue->baseline_value);
-        $this->assertSame(1, $issue->current_value);
+        $this->assertSame(6, $issue->baseline_value);
+        $this->assertSame(3, $issue->current_value);
     }
 
     public function test_resolved_issue_retained_and_recurrence_reopens(): void

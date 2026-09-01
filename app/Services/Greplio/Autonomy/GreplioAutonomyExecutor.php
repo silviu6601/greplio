@@ -107,7 +107,7 @@ class GreplioAutonomyExecutor
             ->where('tenant_id', $tenant->id)
             ->whereIn('location_id', $locationIds)
             ->where('source', 'business_issue')
-            ->whereIn('status', ['pending', 'assigned'])
+            ->whereIn('status', ['open', 'in_progress', 'overdue'])
             ->with('location')
             ->get();
 

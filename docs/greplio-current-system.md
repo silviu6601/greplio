@@ -2770,6 +2770,110 @@ DEV URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/
 
 ---
 
+## STEP 11A (implemented on this branch) — Multi-Location Operations Automation + Issue Resolution V1
+
+### PRODUCT GAP
+Greplio detected recurring customer issues and prepared internal staff tasks,
+but a prepared task is not a resolved business problem. Step 11A completes the
+loop: issue → action → owner → due date/SLA → remind → escalate → complete →
+verify completion → monitor customer signal → outcome → HQ exception / proof.
+Not a generic project-management system; a reputation-driven operations loop.
+
+### CURRENT TASK AUDIT
+Reused the existing ReputationTask/Staff Task model and
+ReputationTaskEscalationService (assignment routing, overdue reminders,
+escalation levels, cooldowns). Extended with business_issue_id, action_type,
+started_at, completion evidence, prepared_by/source_manager, and
+autonomy_correlation_id. BusinessIssueManagerService remains the issue
+authority; the operations layer consumes durable issue state and never
+re-diagnoses reviews.
+
+### ISSUE → ACTION
+Deterministic theme→action templates with concrete completion criteria
+(wait_time → investigate peak waiting periods + one operational change;
+cleanliness → inspection; staff_behavior/communication → coaching + process
+check; appointment_delay → scheduling review; pricing → pricing/communication
+review; food/service quality → manager quality review; default → general
+operational review). No vague "improve customer satisfaction". Repeated
+refresh never creates a duplicate active task; a follow-up is allowed only
+after the previous action completed AND the durable issue reopens on fresh
+material recurrence.
+
+### ACTION MODEL
+ReputationTask now carries: business_issue_id, action_type, due_at, started_at,
+assigned_to_user_id, status (open/in_progress/overdue/completed/skipped),
+completion_note + completion_evidence_type/metadata, prepared_by,
+source_manager, autonomy_correlation_id, provenance (source/source_key).
+
+### OWNER ASSIGNMENT
+Deterministic hierarchy: designated operations owner (config) → configured
+location manager (LocationUserAssignment) → tenant admin → unassigned/needs
+assignment. Unauthorized/location-restricted users are never assigned.
+
+### DUE DATES / SLA
+Severity-based business-day due dates in the location timezone
+(high 1, medium 3, low/normal 7, configurable, weekends skipped). Documented
+as Greplio operating defaults, not contractual SLAs.
+
+### REMINDERS / ESCALATION
+Bounded reminders (due soon, due today, overdue) with cooldown; overdue tasks
+derive OVERDUE state and escalate deterministically (assigned owner →
+location manager → tenant/HQ admin) with Trust Record events. Notification
+failures never corrupt task status.
+
+### AUTONOMY
+Step 10A INTERNAL_OPERATIONAL_TASK_CREATION is used: policy-authorized safe
+task creation/assignment may run automatically; task COMPLETION remains
+human/provider-evidence driven — autonomy never marks a task complete.
+
+### COMPLETION ≠ OUTCOME
+Completion records note + evidence category (process_changed, staff_trained,
+inspection_completed, schedule_changed, other). On completion the issue moves
+to MONITORING — never RESOLVED. Outcomes wait for a comparable post-action
+observation window (AWAITING_OUTCOME_DATA with early signal counts until the
+window completes), then improving/worsening/no-measurable-change/not-recurring.
+RESOLVED only when the signal no longer recurs over the full window; a
+resolved issue that recurs reopens the SAME durable lineage, preserving the
+previous resolution date.
+
+### CROSS-LOCATION INITIATIVES
+HqOperationsInitiative (small model) created only when the same normalized
+issue appears at >= 2 locations with fresh evidence. Per-location actions
+remain intact; initiative completion never claims resolution; outcomes are
+reported per location ("3 locations affected, 2 improving, 1 still
+recurring") only when factual.
+
+### NBA / TRUST / PROOF / HQ
+NBA: unassigned/overdue actions can become human candidates; assigned
+on-track actions are suppressed; reputation risk outranks operations. Trust
+Record: observed, prepared, assigned, started, overdue, escalated, completed,
+monitoring, signal improving/worsening, resolved/reopened events with
+correlation. Proof of Value: issues detected/active/monitoring/improving/
+worsening/resolved/reopened + actions prepared/assigned/completed/overdue —
+prepared ≠ completed ≠ outcome. HQ: bounded operations exceptions, health
+states (on track / needs assignment / due soon / overdue / blocked /
+monitoring outcome), cross-location initiatives. No operations score.
+
+### REAL DEV RESULTS
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: 9 durable issues recomputed;
+6 operational tasks reused (no duplicates); wait_time cross-location
+initiative (3 locations) created; 0 completed actions → NO_COMPLETED_ACTIONS /
+AWAITING_OUTCOME_DATA; autonomy dry-run: 0 would-execute under the default
+gate. No real external writes.
+
+### 30-DAY / $999 TEST
+Keep detecting issues YES · prepare policy-authorized internal actions YES ·
+real owners YES · due dates YES · reminders YES · escalation YES · completion
+recorded YES · completion distinct from outcome YES · keep monitoring review
+evidence YES · improve/worsen/resolve only from real evidence YES · HQ shows
+exceptions YES · trust record shows the full lifecycle YES. Operator can
+avoid manual review-reading/spreadsheets YES · convert recurring feedback to
+owned actions YES · HQ sees overdue/unassigned/worsening YES · accountability
+without generic task manager YES · improved-after-completed without fake
+causation YES · durable resolution history YES.
+
+---
+
 ## Step 2 — Review Manager
 
 ### PURPOSE

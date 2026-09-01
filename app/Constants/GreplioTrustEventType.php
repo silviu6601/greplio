@@ -41,6 +41,28 @@ class GreplioTrustEventType
 
     public const CORRECTION = 'correction';
 
+    public const ASSIGNED = 'assigned';
+
+    public const STARTED = 'started';
+
+    public const OVERDUE = 'overdue';
+
+    public const ESCALATED = 'escalated';
+
+    public const COMPLETED = 'completed';
+
+    public const MONITORING = 'monitoring';
+
+    public const REOPENED = 'reopened';
+
+    public const RESOLVED = 'resolved';
+
+    public const SIGNAL_IMPROVING = 'signal_improving';
+
+    public const SIGNAL_WORSENING = 'signal_worsening';
+
+    public const SIGNAL_NOT_RECURRING = 'signal_not_recurring';
+
     /**
      * @return array<string, string>
      */
@@ -63,6 +85,17 @@ class GreplioTrustEventType
             self::LIMIT_DEFERRED => __('Limit deferred'),
             self::POLICY_CHANGED => __('Policy changed'),
             self::CORRECTION => __('Correction'),
+            self::ASSIGNED => __('Assigned'),
+            self::STARTED => __('Started'),
+            self::OVERDUE => __('Overdue'),
+            self::ESCALATED => __('Escalated'),
+            self::COMPLETED => __('Completed'),
+            self::MONITORING => __('Monitoring'),
+            self::REOPENED => __('Reopened'),
+            self::RESOLVED => __('Resolved'),
+            self::SIGNAL_IMPROVING => __('Signal improving'),
+            self::SIGNAL_WORSENING => __('Signal worsening'),
+            self::SIGNAL_NOT_RECURRING => __('Signal not recurring'),
         ];
     }
 }

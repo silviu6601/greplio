@@ -307,7 +307,7 @@ class GreplioAutonomyTrustStep10ATest extends FeatureTest
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'source' => 'business_issue',
-            'status' => 'pending',
+            'status' => 'open',
         ]);
 
         $summary = app(GreplioAutonomyExecutor::class)->run($tenant, [(int) $location->id]);
@@ -1165,7 +1165,7 @@ class GreplioAutonomyTrustStep10ATest extends FeatureTest
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'source' => 'business_issue',
-            'status' => 'pending',
+            'status' => 'open',
         ]);
     }
 

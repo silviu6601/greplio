@@ -186,6 +186,99 @@
 
             <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
                 <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Operational actions') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        {{ __(':needs need attention · :overdue overdue · completion is never treated as issue resolution.', [
+                            'needs' => count($summary['operations']['needs_you'] ?? []),
+                            'overdue' => $summary['operations']['health']['overdue'] ?? 0,
+                        ]) }}
+                    </p>
+                </div>
+                <div class="divide-y divide-gray-950/5 dark:divide-white/5">
+                    @forelse (($summary['operations']['actions'] ?? []) as $action)
+                        <div class="px-4 py-3">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $action['title'] }}</p>
+                                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ str_replace('_', ' ', $action['status']) }}</span>
+                                @if ($action['overdue'])
+                                    <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700 dark:bg-red-500/20 dark:text-red-300">{{ __('Overdue') }}</span>
+                                @endif
+                                @if ($action['needs_owner'])
+                                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">{{ __('Needs owner') }}</span>
+                                @endif
+                            </div>
+                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $action['description'] }}</p>
+                            <p class="mt-0.5 text-xs text-gray-400">
+                                {{ __('Location') }}: {{ $action['location_name'] ?? '-' }} ·
+                                {{ __('Owner') }}: {{ $action['assigned_name'] ?? __('unassigned') }} ·
+                                {{ __('Due') }}: {{ $action['due_at'] !== null ? \Illuminate\Support\Carbon::parse($action['due_at'])->format('M j') : '-' }}
+                                @if ($action['completion_criterion'] !== null)
+                                    · {{ __('Complete when') }}: {{ $action['completion_criterion'] }}
+                                @endif
+                            </p>
+                            @if ($action['evidence'] !== null && count($action['evidence']) > 0)
+                                <p class="mt-0.5 text-xs text-gray-400">
+                                    {{ __('Evidence') }}: {{ $action['evidence']['current_period_count'] ?? 0 }} current / {{ $action['evidence']['previous_period_count'] ?? 0 }} previous mentions
+                                </p>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="px-4 py-3 text-sm text-gray-400">{{ __('No operational actions prepared yet.') }}</div>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Monitoring outcomes') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ __('Issues wait for comparable post-action review evidence before any outcome label.') }}</p>
+                </div>
+                <div class="divide-y divide-gray-950/5 dark:divide-white/5">
+                    @forelse (($summary['operations']['monitoring_outcomes'] ?? []) as $outcome)
+                        <div class="px-4 py-3">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ str_replace('_', ' ', $outcome['issue_type']) }} · {{ $outcome['location_name'] }}</p>
+                                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ str_replace('_', ' ', $outcome['outcome_state']) }}</span>
+                            </div>
+                            <p class="mt-0.5 text-xs text-gray-400">
+                                {{ __('Baseline') }}: {{ $outcome['baseline_value'] }} ·
+                                {{ __('So far') }}: {{ $outcome['early_signal'] ?? $outcome['current_value'] }} mentions
+                            </p>
+                        </div>
+                    @empty
+                        <div class="px-4 py-3 text-sm text-gray-400">{{ __('No issues in monitoring yet.') }}</div>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Resolved / history') }}</h2>
+                </div>
+                <div class="divide-y divide-gray-950/5 dark:divide-white/5">
+                    @forelse (($summary['operations']['resolved_history'] ?? []) as $history)
+                        <div class="px-4 py-3 text-sm">
+                            <p class="text-gray-900 dark:text-white">
+                                {{ str_replace('_', ' ', $history['issue_type']) }} · {{ $history['location_name'] }}
+                                @if ($history['reopened'])
+                                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">{{ __('Reopened') }}</span>
+                                @endif
+                            </p>
+                            <p class="mt-0.5 text-xs text-gray-400">
+                                {{ __('Resolved') }}: {{ $history['resolved_at'] !== null ? \Illuminate\Support\Carbon::parse($history['resolved_at'])->format('M j, Y') : '-' }}
+                                @if ($history['previous_resolved_at'] !== null)
+                                    · {{ __('Previously resolved') }}: {{ \Illuminate\Support\Carbon::parse($history['previous_resolved_at'])->format('M j, Y') }}
+                                @endif
+                            </p>
+                        </div>
+                    @empty
+                        <div class="px-4 py-3 text-sm text-gray-400">{{ __('No resolved issue history yet.') }}</div>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
                     <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Greplio prepared') }}</h2>
                 </div>
                 <div class="divide-y divide-gray-950/5 dark:divide-white/5">

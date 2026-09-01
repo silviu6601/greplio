@@ -373,6 +373,26 @@ return [
         ],
 
         /*
+         * Step 11A — reputation-driven operations.
+         *
+         * Deterministic operating defaults, NOT contractual SLAs. Due dates
+         * use business days in the location timezone. Reminders are bounded
+         * by the escalation service cooldown to avoid spam.
+         */
+        'operations' => [
+            'due_business_days' => [
+                'high' => max(1, (int) env('GREPLIO_OPS_DUE_DAYS_HIGH', 1)),
+                'medium' => max(1, (int) env('GREPLIO_OPS_DUE_DAYS_MEDIUM', 3)),
+                'low' => max(1, (int) env('GREPLIO_OPS_DUE_DAYS_LOW', 7)),
+                'normal' => max(1, (int) env('GREPLIO_OPS_DUE_DAYS_NORMAL', 7)),
+            ],
+            'default_owner_user_id' => (int) env('GREPLIO_OPS_DEFAULT_OWNER_USER_ID', 0),
+            'due_soon_hours' => max(1, (int) env('GREPLIO_OPS_DUE_SOON_HOURS', 24)),
+            'reminder_cooldown_hours' => max(1, (int) env('GREPLIO_OPS_REMINDER_COOLDOWN_HOURS', 24)),
+            'outcome_window_days' => max(7, (int) env('GREPLIO_OPS_OUTCOME_WINDOW_DAYS', 30)),
+        ],
+
+        /*
          * Step 8A — Customer audience + compliant review-growth activation.
          *
          * Deterministic audience eligibility and campaign preparation are
