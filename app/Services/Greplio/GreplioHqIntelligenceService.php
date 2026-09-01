@@ -38,6 +38,8 @@ use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
 use App\Services\Greplio\GoLive\GreplioGoLiveReadinessService;
 use App\Services\Greplio\Operations\GreplioOperationsActionService;
 use App\Services\Greplio\Operations\HqOperationsInitiativeService;
+use App\Services\Greplio\Outcomes\GreplioManagementLearningService;
+use App\Services\Greplio\Outcomes\GreplioOutcomeIntelligenceService;
 use App\Services\Greplio\Portfolio\GreplioNeedsYouService;
 use App\Services\Greplio\ReputationSources\GreplioMultiSourceReputationService;
 use Illuminate\Support\Carbon;
@@ -98,6 +100,8 @@ class GreplioHqIntelligenceService
         $operatingCycle = $this->operatingCycleFacts($tenant);
         $multiSource = app(GreplioMultiSourceReputationService::class)->portfolioReputation($tenant, $locationIds);
         $competitive = app(CompetitiveGrowthIntelligenceService::class)->portfolioOpportunities($tenant, $locationIds);
+        $outcomeIntelligence = app(GreplioOutcomeIntelligenceService::class)->portfolioOutcomes($tenant, $locationIds, '90d');
+        $managementLearning = app(GreplioManagementLearningService::class)->patterns($tenant, $locationIds, '90d');
 
         return [
             'period' => $period,
@@ -132,6 +136,18 @@ class GreplioHqIntelligenceService
             'operating_cycle' => $operatingCycle,
             'multi_source' => $multiSource,
             'competitive_growth' => $competitive,
+            'outcomes_and_learning' => [
+                'period_summary' => $outcomeIntelligence['period_summary'],
+                'sustained_improvements' => array_slice($outcomeIntelligence['sustained_improvements'], 0, 5),
+                'worsening_signals' => array_slice($outcomeIntelligence['worsening_signals'], 0, 5),
+                'reopened_issues' => array_slice($outcomeIntelligence['reopened_issues'], 0, 5),
+                'persistent_issues' => array_slice($outcomeIntelligence['persistent_issues'], 0, 5),
+                'execution_bottlenecks' => array_slice($outcomeIntelligence['execution_bottlenecks'], 0, 5),
+                'management_patterns' => $managementLearning['patterns'],
+                'data_maturity' => $outcomeIntelligence['data_maturity'],
+                'no_opaque_score' => true,
+                'causality' => 'not_claimed',
+            ],
         ];
     }
 

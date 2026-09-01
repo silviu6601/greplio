@@ -79,6 +79,10 @@ class GreplioTrustEventType
 
     public const MULTI_SOURCE_ISSUE_OBSERVED = 'multi_source_issue_observed';
 
+    public const SUSTAINED_IMPROVEMENT_OBSERVED = 'sustained_improvement_observed';
+
+    public const ISSUE_RELAPSED = 'issue_relapsed';
+
     /**
      * @return array<string, string>
      */

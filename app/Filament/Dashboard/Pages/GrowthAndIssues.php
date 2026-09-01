@@ -4,7 +4,9 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\GrowthAndIssuesSummaryService;
+use App\Services\Greplio\Outcomes\GreplioOutcomeIntelligenceService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -62,6 +64,34 @@ class GrowthAndIssues extends Page
         }
 
         return app(GrowthAndIssuesSummaryService::class)->summaryFor($tenant, $user);
+    }
+
+    /**
+     * Step 17A — bounded longitudinal outcome history for the visible
+     * locations. Persisted canonical data only; no provider/AI calls.
+     *
+     * @return array<string, mixed>
+     */
+    public function outcomeHistory(): array
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+        if ($tenant === null || $user === null) {
+            return ['issues' => [], 'actions' => []];
+        }
+
+        $locationIds = app(LocationAccessService::class)
+            ->accessibleLocationIds($user, $tenant)
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+        $outcomes = app(GreplioOutcomeIntelligenceService::class);
+
+        return [
+            'issues' => $outcomes->issueStability($tenant, $locationIds, '90d')['issues'],
+            'actions' => $outcomes->actionOutcomes($tenant, $locationIds, '90d')['associations'],
+            'causality' => 'not_claimed',
+        ];
     }
 
     public static function canAccess(): bool

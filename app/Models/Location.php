@@ -115,6 +115,13 @@ class Location extends Model
         return $this->hasMany(LocationTeamAssignment::class);
     }
 
+    public function locationGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(LocationGroup::class, 'location_group_locations', 'location_id', 'group_id')
+            ->withPivot(['tenant_id'])
+            ->withTimestamps();
+    }
+
     public function assignedTeams(): BelongsToMany
     {
         return $this->belongsToMany(Team::class, 'location_team_assignments')

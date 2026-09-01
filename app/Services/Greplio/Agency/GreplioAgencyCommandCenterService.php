@@ -10,12 +10,14 @@ use App\Models\AgencyAccount;
 use App\Models\AgencyClientSummary;
 use App\Models\BusinessIssue;
 use App\Models\GreplioPortfolioRun;
+use App\Models\Location;
 use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WeeklyReport;
 use App\Services\Greplio\GreplioHqIntelligenceService;
 use App\Services\Greplio\GreplioProofOfValueService;
+use App\Services\Greplio\Outcomes\GreplioOutcomeIntelligenceService;
 use App\Services\TenantPermissionService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -78,6 +80,7 @@ class GreplioAgencyCommandCenterService
         $proofCounts = $hq['proof_counts']['30d'] ?? [];
         $growth = $hq['review_growth'] ?? [];
         $competitive = $hq['competitive_growth'] ?? [];
+        $outcomeIntelligence = app(GreplioOutcomeIntelligenceService::class)->portfolioOutcomes($tenant, $this->locationIds($tenant), '90d', $now);
 
         $facts = [
             'client' => [
@@ -136,6 +139,16 @@ class GreplioAgencyCommandCenterService
                 ->where('tenant_id', $tenant->id)
                 ->where('generated_at', '>=', $now->copy()->subDays(30))
                 ->count(),
+            'outcome_intelligence' => [
+                'data_maturity' => $outcomeIntelligence['data_maturity'],
+                'issues_resolved_stable' => $outcomeIntelligence['period_summary']['issues_resolved_stable'],
+                'issues_reopened' => $outcomeIntelligence['period_summary']['issues_reopened'],
+                'actions_with_outcome_data' => $outcomeIntelligence['period_summary']['actions_with_outcome_data'],
+                'sustained_improvements' => count($outcomeIntelligence['sustained_improvements']),
+                'persistent_issues' => count($outcomeIntelligence['persistent_issues']),
+                'no_cross_client_benchmark' => true,
+                'causality' => 'not_claimed',
+            ],
             'no_opaque_score' => true,
         ];
 
@@ -297,6 +310,19 @@ class GreplioAgencyCommandCenterService
         $first = $members->first();
 
         return $first instanceof User ? $first : null;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function locationIds(Tenant $tenant): array
+    {
+        return Location::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('status', 'active')
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
     }
 
     /**

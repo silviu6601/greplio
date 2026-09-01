@@ -14,6 +14,7 @@ use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\Tenant;
 use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
 use App\Services\Greplio\Competitive\CompetitiveGrowthIntelligenceService;
+use App\Services\Greplio\Outcomes\GreplioOutcomeIntelligenceService;
 
 /**
  * Step 6A — deterministic Proof of Value summary.
@@ -87,8 +88,10 @@ class GreplioProofOfValueService
         $autoExecuted = (int) $trustCounts['executed'];
         $operations = $this->operationsSummary($tenant);
         $multiSource = $this->multiSourceSummary($tenant);
+        $locationIds = Location::query()->where('tenant_id', $tenant->id)->where('status', 'active')->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
         $competitive = app(CompetitiveGrowthIntelligenceService::class)
-            ->portfolioOpportunities($tenant, Location::query()->where('tenant_id', $tenant->id)->where('status', 'active')->pluck('id')->map(fn (mixed $id): int => (int) $id)->all());
+            ->portfolioOpportunities($tenant, $locationIds);
+        $outcomes = app(GreplioOutcomeIntelligenceService::class)->portfolioOutcomes($tenant, $locationIds, '90d');
 
         return [
             'issues_detected' => (clone $issues)->count(),
@@ -134,6 +137,15 @@ class GreplioProofOfValueService
             'visibility_improvements_observed_afterward' => 0,
             'visibility_declines_observed_afterward' => 0,
             'no_competitive_causation_claim' => true,
+            'issues_resolved_stable' => $outcomes['period_summary']['issues_resolved_stable'],
+            'issues_reopened' => $outcomes['period_summary']['issues_reopened'],
+            'actions_with_outcome_data' => $outcomes['period_summary']['actions_with_outcome_data'],
+            'sustained_improvements' => $outcomes['period_summary']['actions_followed_by_improving'],
+            'sustained_worsening' => $outcomes['period_summary']['actions_followed_by_worsening'],
+            'review_growth_improvement_observed' => 0,
+            'visibility_improvement_observed' => 0,
+            'persistent_issues' => count($outcomes['persistent_issues']),
+            'no_outcome_causation_claim' => true,
             'dashboard_line' => $this->dashboardLine((clone $issues)->whereIn('status', $openStatuses)->count(), $actionsPrepared, $actionsCompleted),
         ];
     }

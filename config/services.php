@@ -306,6 +306,14 @@ return [
             'agency' => [
                 'enabled' => env('GREPLIO_AGENCY_ENABLED', false),
             ],
+            /*
+             * Step 17A — outcome intelligence. Optional AI executive summary
+             * is OFF by default; deterministic facts/patterns never depend
+             * on AI. Unchanged fingerprint => 0 AI calls.
+             */
+            'outcome_intelligence' => [
+                'ai_summary_enabled' => env('GREPLIO_OUTCOME_AI_SUMMARY_ENABLED', false),
+            ],
             // 14z is the deterministic pilot origin: street-level 17z
             // produced degenerate single-result windows for exact-match
             // local terms (observed in the Step 4A pilot), while 14z

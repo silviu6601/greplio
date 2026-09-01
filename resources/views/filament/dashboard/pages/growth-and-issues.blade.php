@@ -333,6 +333,47 @@
                     <p class="text-xs text-gray-500 dark:text-gray-400">{{ $summary['proof']['dashboard_line'] }}</p>
                 </div>
             @endif
+
+            @php($history = $this->outcomeHistory())
+            @if (($history['issues'] ?? []) !== [] || ($history['actions'] ?? []) !== [])
+                <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                    <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                        <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Outcome history') }}</h2>
+                        <p class="mt-0.5 text-xs text-gray-400">{{ __('Longitudinal facts only — association, never causation.') }}</p>
+                    </div>
+                    <div class="divide-y divide-gray-950/5 dark:divide-white/5">
+                        @foreach (array_slice($history['actions'] ?? [], 0, 5) as $action)
+                            <div class="px-4 py-3">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $action['location_name'] }} · {{ str_replace('_', ' ', $action['action_type']) }}</p>
+                                <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">
+                                    {{ __('Completed :completed. Baseline window :baseline signal, post window :post signal.', [
+                                        'completed' => $action['completed_at'],
+                                        'baseline' => $action['baseline_signal'],
+                                        'post' => $action['post_signal'],
+                                    ]) }}
+                                </p>
+                                <p class="mt-0.5 text-xs text-gray-400">
+                                    {{ __('Outcome') }}: {{ str_replace('_', ' ', $action['outcome_state']) }} ·
+                                    {{ __('Association') }}: {{ str_replace('_', ' ', $action['association_strength']) }} ·
+                                    {{ __('Causality') }}: {{ $action['causality'] }}
+                                </p>
+                            </div>
+                        @endforeach
+                        @foreach (array_slice($history['issues'] ?? [], 0, 5) as $issue)
+                            <div class="px-4 py-3">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $issue['location_name'] }} · {{ str_replace('_', ' ', $issue['issue_type']) }}</p>
+                                <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">
+                                    {{ __('Status') }}: {{ str_replace('_', ' ', $issue['status']) }} ·
+                                    {{ __('Stability') }}: {{ str_replace('_', ' ', $issue['stability_class']) }}
+                                    @if ($issue['days_without_recurrence'] !== null)
+                                        · {{ __('No recurrence for') }} {{ $issue['days_without_recurrence'] }} {{ __('days') }}
+                                    @endif
+                                </p>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         @endif
     </div>
 </x-filament-panels::page>

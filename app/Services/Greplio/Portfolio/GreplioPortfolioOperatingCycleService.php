@@ -13,6 +13,9 @@ use App\Services\Greplio\Competitive\CompetitiveGrowthIntelligenceService;
 use App\Services\Greplio\GreplioHqIntelligenceService;
 use App\Services\Greplio\GreplioNextBestActionService;
 use App\Services\Greplio\GreplioProofOfValueService;
+use App\Services\Greplio\Outcomes\GreplioOutcomeIntelligenceService;
+use App\Services\Greplio\Outcomes\GreplioOutcomeSnapshotService;
+use App\Services\Greplio\Outcomes\GreplioOutcomeTrustService;
 use App\Services\Greplio\ReviewGrowthCampaignPreparationService;
 use App\Services\Greplio\ReviewGrowthManagerDecisionService;
 use App\Services\Greplio\ReviewRequestCampaignOutcomeService;
@@ -146,6 +149,23 @@ class GreplioPortfolioOperatingCycleService
                 'hq_locations' => $hq['total_locations'],
                 'proof_actions_prepared' => $proof['operations']['actions_prepared'] ?? 0,
                 'competitive_actionable_markets' => app(CompetitiveGrowthIntelligenceService::class)->portfolioOpportunities($tenant, $locationIds)['actionable_markets'],
+            ];
+        }, $failures, $dryRun);
+
+        $phases['outcome_intelligence'] = $this->phase('outcome_intelligence', function () use ($tenant, $locationIds, $dryRun): array {
+            if ($dryRun) {
+                return ['snapshots_created' => 0, 'trust_transitions' => 0, 'causality_claimed' => false];
+            }
+
+            $snapshotResult = app(GreplioOutcomeSnapshotService::class)->refreshIfDue($tenant, $locationIds);
+            $outcomes = app(GreplioOutcomeIntelligenceService::class)->portfolioOutcomes($tenant, $locationIds, '90d');
+            $trustTransitions = app(GreplioOutcomeTrustService::class)->recordTransitions($tenant, $outcomes);
+
+            return [
+                'snapshots_created' => $snapshotResult['created'],
+                'trust_transitions' => $trustTransitions,
+                'data_maturity' => $outcomes['data_maturity'],
+                'causality_claimed' => false,
             ];
         }, $failures, $dryRun);
 

@@ -53,6 +53,7 @@ class GreplioWeeklyExecutiveReportBuilder
             'operating_cycle' => $hq['operating_cycle'] ?? [],
             'reputation_across_sources' => $hq['multi_source'] ?? [],
             'competitive_growth' => $hq['competitive_growth'] ?? [],
+            'outcomes_and_learning' => $hq['outcomes_and_learning'] ?? [],
         ];
 
         $recommendedActions = collect($hq['priority_locations'])

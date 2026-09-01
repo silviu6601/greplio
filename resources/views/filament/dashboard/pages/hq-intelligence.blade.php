@@ -396,6 +396,42 @@
                     </div>
                 @endif
             </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Outcomes & learning') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Longitudinal facts from your own history — association, never causation. No outcome score.') }}</p>
+                </div>
+                @php($outcomes = $hq['outcomes_and_learning'] ?? [])
+                <div class="grid gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Resolved & stable') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $outcomes['period_summary']['issues_resolved_stable'] ?? 0 }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Reopened issues') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $outcomes['period_summary']['issues_reopened'] ?? 0 }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Actions with outcome data') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $outcomes['period_summary']['actions_with_outcome_data'] ?? 0 }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Data maturity') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ str_replace('_', ' ', $outcomes['data_maturity'] ?? 'early') }}</p>
+                    </div>
+                </div>
+                @if (count($outcomes['management_patterns'] ?? []) > 0)
+                    <div class="border-t border-gray-950/10 px-4 py-3 text-sm text-gray-600 dark:border-white/10 dark:text-gray-300">
+                        <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ __('What Greplio is learning') }}</p>
+                        <ul class="mt-1 list-disc space-y-1 pl-5">
+                            @foreach (array_slice($outcomes['management_patterns'], 0, 3) as $pattern)
+                                <li>{{ str_replace('_', ' ', $pattern['pattern_type']) }} — {{ $pattern['facts'] }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
         @endif
     </div>
 </x-filament-panels::page>
