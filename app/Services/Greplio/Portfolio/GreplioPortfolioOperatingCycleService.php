@@ -9,6 +9,7 @@ use App\Models\ReputationSourceLocation;
 use App\Models\Tenant;
 use App\Services\Greplio\Autonomy\GreplioAutonomyExecutor;
 use App\Services\Greplio\BusinessIssueManagerService;
+use App\Services\Greplio\Competitive\CompetitiveGrowthIntelligenceService;
 use App\Services\Greplio\GreplioHqIntelligenceService;
 use App\Services\Greplio\GreplioNextBestActionService;
 use App\Services\Greplio\GreplioProofOfValueService;
@@ -133,7 +134,7 @@ class GreplioPortfolioOperatingCycleService
             ];
         }, $failures, $dryRun);
 
-        $phases['executive_aggregation'] = $this->phase('executive_aggregation', function () use ($tenant): array {
+        $phases['executive_aggregation'] = $this->phase('executive_aggregation', function () use ($tenant, $locationIds): array {
             $user = $tenant->users()->first();
             $nba = $user !== null ? $this->nba->determineFor($tenant, $user) : ['winner' => null, 'total_candidates' => 0];
             $hq = $this->hq->intelligenceFor($tenant, $user, '30d');
@@ -144,6 +145,7 @@ class GreplioPortfolioOperatingCycleService
                 'nba_candidates' => $nba['total_candidates'],
                 'hq_locations' => $hq['total_locations'],
                 'proof_actions_prepared' => $proof['operations']['actions_prepared'] ?? 0,
+                'competitive_actionable_markets' => app(CompetitiveGrowthIntelligenceService::class)->portfolioOpportunities($tenant, $locationIds)['actionable_markets'],
             ];
         }, $failures, $dryRun);
 

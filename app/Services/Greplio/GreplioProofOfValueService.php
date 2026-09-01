@@ -13,6 +13,7 @@ use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\Tenant;
 use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
+use App\Services\Greplio\Competitive\CompetitiveGrowthIntelligenceService;
 
 /**
  * Step 6A — deterministic Proof of Value summary.
@@ -86,6 +87,8 @@ class GreplioProofOfValueService
         $autoExecuted = (int) $trustCounts['executed'];
         $operations = $this->operationsSummary($tenant);
         $multiSource = $this->multiSourceSummary($tenant);
+        $competitive = app(CompetitiveGrowthIntelligenceService::class)
+            ->portfolioOpportunities($tenant, Location::query()->where('tenant_id', $tenant->id)->where('status', 'active')->pluck('id')->map(fn (mixed $id): int => (int) $id)->all());
 
         return [
             'issues_detected' => (clone $issues)->count(),
@@ -126,6 +129,11 @@ class GreplioProofOfValueService
             'external_reviews_observed' => $multiSource['external_reviews_observed'],
             'multi_source_issues_identified' => $multiSource['multi_source_issues'],
             'no_external_causation_claim' => true,
+            'market_opportunities_identified' => $competitive['actionable_markets'],
+            'opportunities_already_handled' => collect($competitive['top_opportunities'])->filter(fn (array $row): bool => (bool) $row['already_handled'])->count(),
+            'visibility_improvements_observed_afterward' => 0,
+            'visibility_declines_observed_afterward' => 0,
+            'no_competitive_causation_claim' => true,
             'dashboard_line' => $this->dashboardLine((clone $issues)->whereIn('status', $openStatuses)->count(), $actionsPrepared, $actionsCompleted),
         ];
     }

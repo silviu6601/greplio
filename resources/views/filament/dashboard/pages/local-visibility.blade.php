@@ -173,5 +173,38 @@
                 </div>
             </div>
         @endif
+
+        @if (count($summary['competitive_growth']['top_opportunities'] ?? []) > 0)
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Competitive growth') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Where competitors win and what differences Greplio can actually observe — no ranking-causation claims.') }}</p>
+                </div>
+                <div class="divide-y divide-gray-950/5 dark:divide-white/5">
+                    @forelse (array_slice($summary['competitive_growth']['top_opportunities'] ?? [], 0, 5) as $opportunity)
+                        <div class="px-4 py-3">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $opportunity['location_name'] }} — {{ $opportunity['query'] }}</p>
+                                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ str_replace('_', ' ', $opportunity['gap_type']) }}</span>
+                                @if ($opportunity['already_handled'])
+                                    <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">{{ __('Greplio already handling') }}</span>
+                                @endif
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                {{ __('Near') }}: {{ $opportunity['near_position'] !== null ? '#'.$opportunity['near_position'] : '-' }} ·
+                                {{ __('Market') }}: {{ $opportunity['market_position'] !== null ? '#'.$opportunity['market_position'] : '-' }} ·
+                                {{ __('Gap') }}: {{ $opportunity['position_gap'] ?? '-' }} ·
+                                {{ __('Market trend') }}: {{ str_replace('_', ' ', $opportunity['market_trend']) }}
+                            </p>
+                            @if (($opportunity['observable_differences']['rating_difference'] ?? null) !== null)
+                                <p class="mt-0.5 text-xs text-gray-400">Rating difference vs top competitor: {{ $opportunity['observable_differences']['rating_difference'] }}</p>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="px-4 py-3 text-sm text-gray-400">{{ __('No competitive opportunities with fresh evidence yet.') }}</div>
+                    @endforelse
+                </div>
+            </div>
+        @endif
     </div>
 </x-filament-panels::page>

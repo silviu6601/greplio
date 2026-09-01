@@ -359,6 +359,43 @@
                     </div>
                 @endif
             </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Competitive growth') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Factual market opportunities — no competitive score, no ranking-causation claims.') }}</p>
+                </div>
+                <div class="grid gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Actionable markets') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['competitive_growth']['actionable_markets'] ?? 0 }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Locations tracked') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['competitive_growth']['locations_tracked'] ?? 0 }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Tracked queries') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['competitive_growth']['tracked_query_count'] ?? 0 }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Competitors observed') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['competitive_growth']['competitors_observed'] ?? 0 }}</p>
+                    </div>
+                </div>
+                @if (count($hq['competitive_growth']['top_opportunities'] ?? []) > 0)
+                    <div class="border-t border-gray-950/10 px-4 py-3 text-sm text-gray-600 dark:border-white/10 dark:text-gray-300">
+                        <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ __('Top market opportunities') }}</p>
+                        <ul class="mt-1 list-disc space-y-1 pl-5">
+                            @foreach (array_slice($hq['competitive_growth']['top_opportunities'] ?? [], 0, 5) as $opportunity)
+                                <li>{{ $opportunity['location_name'] }} — {{ $opportunity['query'] }} ({{ str_replace('_', ' ', $opportunity['gap_type']) }})
+                                    @if ($opportunity['already_handled']) · {{ __('Greplio already handling') }}@endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
         @endif
     </div>
 </x-filament-panels::page>

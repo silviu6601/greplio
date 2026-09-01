@@ -10,6 +10,7 @@ use App\Models\LocationVisibilityTerm;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\Competitive\CompetitiveGrowthIntelligenceService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -143,6 +144,10 @@ class LocalVisibilitySummaryService
                 : round(array_sum($marketPositions) / count($marketPositions), 1),
             'rows' => $rows,
             'competitors' => array_slice($competitors, 0, 5),
+            'competitive_growth' => app(CompetitiveGrowthIntelligenceService::class)->portfolioOpportunities(
+                $tenant,
+                $locationIds->map(fn (int|string $id): int => (int) $id)->values()->all(),
+            ),
             'tracked_terms_by_location' => $locations
                 ->mapWithKeys(fn (Location $location): array => [
                     (int) $location->id => $this->termService->activeTerms($location)->pluck('term')->values()->all(),

@@ -33,6 +33,7 @@ use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\Autonomy\GreplioAutonomyPolicyService;
 use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
+use App\Services\Greplio\Competitive\CompetitiveGrowthIntelligenceService;
 use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
 use App\Services\Greplio\GoLive\GreplioGoLiveReadinessService;
 use App\Services\Greplio\Operations\GreplioOperationsActionService;
@@ -96,6 +97,7 @@ class GreplioHqIntelligenceService
         $needsYou = app(GreplioNeedsYouService::class)->summaryFor($tenant, $user);
         $operatingCycle = $this->operatingCycleFacts($tenant);
         $multiSource = app(GreplioMultiSourceReputationService::class)->portfolioReputation($tenant, $locationIds);
+        $competitive = app(CompetitiveGrowthIntelligenceService::class)->portfolioOpportunities($tenant, $locationIds);
 
         return [
             'period' => $period,
@@ -129,6 +131,7 @@ class GreplioHqIntelligenceService
             'needs_you' => $needsYou,
             'operating_cycle' => $operatingCycle,
             'multi_source' => $multiSource,
+            'competitive_growth' => $competitive,
         ];
     }
 
