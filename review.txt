@@ -11636,17 +11636,52 @@ STEP 8A — CUSTOMER AUDIENCE + COMPLIANT REVIEW GROWTH ACTIVATION V1
 
 HEAD_BEFORE
 -----------
-a929b0871849f2bfee9b7349ba2542dcfa2aef4a
+9885db8184a7731a839d07e85638cc80cc421912
 
 HEAD_AFTER
 ----------
-955814282147c3b351390594d4201296e64c4bb0 (last code commit; docs/handoff commits follow)
+9c225a57931875fd3afc59654f578b5604ab791b (last code/fix commit; docs/handoff commit follows)
 
 COMMITS
 -------
 - c76cb066 feat(growth): customer audience + compliant review growth activation (Step 8A)
 - 95581428 feat(growth): Step 8A review-growth UI surfaces
-- this commit: docs: record Step 8A handoff
+- 9c225a57 test(growth): align review-request import tests with Step 8A attestation and send gate
+- this commit: docs: record Step 8A handoff + verification re-run
+
+VERIFICATION_RE_RUN
+-------------------
+Full Step 8A epic re-verified against the live DEV data and regression gates
+(re-run on 2026-09-01). Step 8A suite: 55 passed / 162 assertions. Gates:
+Step 6A + Step 7A HQ + NBA 5A/5B (77), Review Manager Step 2 + Content
+Manager 3A-3D1 (183), Local Visibility 4A-4C + Profile Health 5.2 (214
+passed), Google Posts + HQ reports + WeeklyReportService + AI Router +
+Scheduled Commands (146 passed), ReviewRequest stack (readiness, sending,
+bulk, scheduling, filament, lead selection, compliance, recipient import,
+CSV, duplicate, multipart, assets, metrics) — all pass. Real data audit
+re-confirmed: tenant 2 (49d2c5a6-157a-406a-a547-84cc376fd2c8), 5 active
+locations, 2 CSV recipients, campaign #6 (La Umbreluțe, draft, 0
+recipients, canonical review URL). Artifact SHA-identical across storage,
+localhost, and https://dev.greplio.com.
+
+One regression found and fixed during re-verification: the intentional
+Step 8A mandatory import attestation and the send gate broke four
+pre-existing multipart import tests that predated them. Those tests now
+pass attestation and enable the gate where they assert full send
+readiness (tests/Feature/ReviewRequestMultipartImportTest.php, +8 lines).
+No production code changed in this commit.
+
+Pre-existing baseline failures reproduced at the Step 7A base commit and
+unchanged by Step 8A (documented, not fixed): ReviewRequestGdprOptOutTest
+rendered-body opt-out assertion; ReviewRequestCampaignProfessionalFlowTest
+'Email is not ready' assertion; ReviewRequestDefaultTemplateTest (2);
+ReviewRequestSendingSettingsTest SMS warning; ReviewRequestReviewLinkResolver
+Test labels/cid preference (3); HqReportLocationScopeTest report-tables
+view; WeeklyReportScheduledCommandTest send-weekly-reports paths;
+ContentSuggestionsProfileHealthStep5Test location-permission issue count
+(flaky, factory-driven: posts_count=0/total_photos=4 add photos/post
+issues; deterministic repro shown; service and factory untouched by Step 8A);
+GoogleBusinessProfileReadinessTest DataForSeoException (no credentials).
 
 EPIC_GOAL
 ---------
