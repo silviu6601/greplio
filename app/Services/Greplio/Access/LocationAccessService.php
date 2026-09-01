@@ -8,6 +8,7 @@ use App\Models\LocationTeamAssignment;
 use App\Models\LocationUserAssignment;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Agency\LocationGroupService;
 use App\Services\TenantPermissionService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -46,8 +47,13 @@ class LocationAccessService
             ->where('user_id', $user->id)
             ->pluck('location_id');
 
+        $groupLocationIds = app(LocationGroupService::class)->locationIdsForUser($tenant, $user);
+
         if (! config('app.teams_enabled', false)) {
-            return $directLocationIds->unique()->values();
+            return $directLocationIds
+                ->merge($groupLocationIds)
+                ->unique()
+                ->values();
         }
 
         $tenantUser = $user->tenants()
@@ -60,7 +66,10 @@ class LocationAccessService
             ->pluck('teams.id') ?? collect();
 
         if ($teamIds->isEmpty()) {
-            return $directLocationIds->unique()->values();
+            return $directLocationIds
+                ->merge($groupLocationIds)
+                ->unique()
+                ->values();
         }
 
         $teamLocationIds = LocationTeamAssignment::query()
@@ -70,6 +79,7 @@ class LocationAccessService
 
         return $directLocationIds
             ->merge($teamLocationIds)
+            ->merge($groupLocationIds)
             ->unique()
             ->values();
     }

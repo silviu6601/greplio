@@ -5,6 +5,7 @@ use App\Providers\AuthServiceProvider;
 use App\Providers\BladeProvider;
 use App\Providers\ConfigProvider;
 use App\Providers\Filament\AdminPanelProvider;
+use App\Providers\Filament\AgencyPanelProvider;
 use App\Providers\Filament\DashboardPanelProvider;
 use App\Providers\HorizonServiceProvider;
 use App\Providers\RouteServiceProvider;
@@ -16,6 +17,7 @@ return [
     AppServiceProvider::class,
     AuthServiceProvider::class,
     AdminPanelProvider::class,
+    AgencyPanelProvider::class,
     DashboardPanelProvider::class,
     HorizonServiceProvider::class,
     RouteServiceProvider::class,

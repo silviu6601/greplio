@@ -24,9 +24,11 @@ class GreplioWeeklyExecutiveReportBuilder
     /**
      * @return array{report: WeeklyReport, preview_url: string}
      */
-    public function build(Tenant $tenant, User $user): array
+    public function build(Tenant $tenant, User $user, string $periodType = 'week'): array
     {
-        $hq = $this->hq->intelligenceFor($tenant, $user, '7d');
+        $periodDays = $periodType === 'month' ? 30 : 7;
+        $hqPeriod = $periodType === 'month' ? '30d' : '7d';
+        $hq = $this->hq->intelligenceFor($tenant, $user, $hqPeriod);
         $winner = $hq['canonical_nba'] ?? null;
 
         $metrics = [
@@ -83,14 +85,14 @@ class GreplioWeeklyExecutiveReportBuilder
 
         $report = WeeklyReport::query()
             ->where('tenant_id', $tenant->id)
-            ->where('period_type', 'week')
+            ->where('period_type', $periodType)
             ->where('location_scope', 'all')
             ->where('location_scope_key', 'all')
-            ->whereDate('period_start', now()->subDays(7)->toDateString())
+            ->whereDate('period_start', now()->subDays($periodDays)->toDateString())
             ->first();
 
         $attributes = [
-            'period_start' => now()->subDays(7)->startOfDay(),
+            'period_start' => now()->subDays($periodDays)->startOfDay(),
             'period_end' => now()->endOfDay(),
             'location_ids' => collect($hq['locations'])->pluck('location_id')->values()->all(),
             'summary_text' => $summary,
@@ -102,7 +104,7 @@ class GreplioWeeklyExecutiveReportBuilder
         $report = $report === null
             ? WeeklyReport::query()->create([
                 'tenant_id' => $tenant->id,
-                'period_type' => 'week',
+                'period_type' => $periodType,
                 'location_scope' => 'all',
                 'location_scope_key' => 'all',
                 ...$attributes,

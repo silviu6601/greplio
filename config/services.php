@@ -297,6 +297,15 @@ return [
              */
             'ai_failure_cooldown_hours' => (int) env('GREPLIO_LOCAL_VISIBILITY_AI_FAILURE_COOLDOWN_HOURS', 24),
             'maps_live_depth' => env('GREPLIO_LOCAL_VISIBILITY_DEPTH', 100),
+            /*
+             * Step 16A — agency + franchise command center aggregation.
+             * Scheduled read-model refresh only; the command center page
+             * always reads persisted state. Explicit command invocation
+             * works regardless of this gate.
+             */
+            'agency' => [
+                'enabled' => env('GREPLIO_AGENCY_ENABLED', false),
+            ],
             // 14z is the deterministic pilot origin: street-level 17z
             // produced degenerate single-result windows for exact-match
             // local terms (observed in the Step 4A pilot), while 14z

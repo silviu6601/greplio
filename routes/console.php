@@ -131,6 +131,16 @@ Schedule::command('greplio:portfolio-cycle:run --all-tenants')
     ->dailyAt('05:30')
     ->withoutOverlapping(60);
 
+/*
+ * Step 16A — agency client read-model aggregation (gate default false).
+ * Zero provider calls; per-tenant failures isolated inside the job.
+ */
+if (config('services.greplio.agency.enabled', false)) {
+    Schedule::command('greplio:agency:aggregate')
+        ->dailyAt('06:30')
+        ->withoutOverlapping(30);
+}
+
 Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');
 
 Schedule::command('app:cleanup-local-subscription-statuses')->hourly();
