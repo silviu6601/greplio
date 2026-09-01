@@ -12644,3 +12644,279 @@ NEXT
 ----
 STOP. Do not propose micro-hardening as the default roadmap. Review Step 10A
 as one complete customer-value epic.
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 11A — MULTI-LOCATION OPERATIONS AUTOMATION + ISSUE RESOLUTION V1
+================================================================
+
+HEAD_BEFORE
+-----------
+e87f2f681daec6b9ce53415f2e7b9cb8814dee6b
+
+HEAD_AFTER
+----------
+09989297c389c86cbd58c231b843a5c4ea4da3c9 (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- 09989297 feat(operations): multi-location operations automation + issue resolution (Step 11A)
+- this commit: docs: record Step 11A handoff
+
+EPIC_GOAL
+---------
+Complete operational follow-through: issue → action → owner → due date/SLA →
+remind → escalate → complete → verify completion → monitor customer signal →
+outcome → HQ exception / proof of value. A reputation-driven operations loop,
+not a generic project manager. BusinessIssue remains the source of truth;
+no fake causation; no auto-claim that task completed = issue fixed; no real
+external customer contacts during dev.
+
+CURRENT_OPERATIONS_AUDIT
+------------------------
+Reused ReputationTask (Staff Task), ReputationTaskEscalationService
+(assignment routing, overdue reminders, escalation levels, cooldowns),
+BusinessIssueManagerService (issue detection/action/outcome), and the Step 10A
+autonomy executor. Extended the task model with issue linkage, action type,
+started/completion evidence, provenance, and autonomy correlation. No new
+generic task/board infrastructure.
+
+ACTION_MODEL
+------------
+ReputationTask + business_issue_id, action_type, due_at, started_at,
+assigned_to_user_id, status (open/in_progress/overdue/completed/skipped),
+completion_note + completion_evidence_type/metadata, prepared_by,
+source_manager, autonomy_correlation_id, provenance (source/source_key).
+
+ISSUE_ACTION_MAPPING
+--------------------
+Deterministic theme→action templates with concrete completion criteria:
+wait_time → wait_time_investigation (one operational change); cleanliness →
+cleanliness_inspection; staff_behavior/communication → coaching/process check;
+appointment_delay → scheduling_review; pricing → pricing_communication_review;
+food/service quality → quality_manager_review; default → general_operational_
+review. Repeated refresh never duplicates an active task; follow-up only after
+prior completion AND the durable issue reopens on fresh material recurrence.
+
+ASSIGNMENT
+----------
+Deterministic hierarchy: designated operations owner (config) → configured
+location manager (LocationUserAssignment) → tenant admin → unassigned. No
+random assignment; unauthorized/location-restricted users never assigned.
+
+DUE_DATE_RULES
+--------------
+Severity-based business-day due dates in the location timezone (high 1,
+medium 3, low/normal 7; configurable; weekends skipped). Operating defaults,
+not contractual SLAs.
+
+REMINDER_RULES
+--------------
+Bounded reminders: due soon (24h), due today, overdue, with 24h cooldown.
+Notification failure never corrupts task status.
+
+ESCALATION
+----------
+Overdue tasks derive OVERDUE state and escalate deterministically (assigned
+owner → location manager → tenant/HQ admin) via the existing escalation
+service; escalation_level increments; repeated scheduler runs do not
+duplicate escalation; Trust Record events recorded.
+
+AUTONOMY_INTEGRATION
+--------------------
+Step 10A INTERNAL_OPERATIONAL_TASK_CREATION is the safe-autonomy path:
+policy-authorized task creation/assignment may auto-run (default safe
+internal). Task COMPLETION remains human/provider-evidence driven — autonomy
+never marks a task complete.
+
+COMPLETION_MODEL
+----------------
+Completion records a note + optional evidence category (process_changed,
+staff_trained, inspection_completed, schedule_changed, other); issue moves to
+MONITORING. TASK_COMPLETED ≠ ISSUE_RESOLVED.
+
+OUTCOME_MONITORING
+------------------
+Like-for-like windowed outcomes: AWAITING_OUTCOME_DATA with early signal
+counts until the post-action window completes (default 30 days, comparable
+baseline), then SIGNAL_IMPROVING / NO_MEASURABLE_CHANGE / SIGNAL_WORSENING /
+SIGNAL_NOT_RECURRING / INSUFFICIENT_DATA. Incomplete windows are never
+labeled final.
+
+RESOLUTION_RULES
+----------------
+RESOLVED only when the signal no longer recurs over the full deterministic
+post-action window. Completion never auto-resolves.
+
+REOPENING
+---------
+A resolved issue that materially recurs reopens the SAME durable issue
+lineage; previous resolution date preserved (metadata.previous_resolved_at);
+new recurrence + new evidence recorded; fresh action allowed via routeAction.
+
+CROSS_LOCATION_PATTERNS
+-----------------------
+Same normalized issue at >= 2 locations with fresh evidence → pattern
+aggregation (current/previous counts, open/completed actions, per-location
+outcomes). Different issues are never merged.
+
+HQ_INITIATIVES
+--------------
+HqOperationsInitiative (small model): tenant, issue_type, title, status,
+owner, due_at, affected_location_ids, source_issue_ids, created_by,
+completed_at. Created only at the >= 2 location threshold; never replaces
+per-location actions; initiative completion never claims resolution.
+
+REAL_ACTIVE_ISSUES
+------------------
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 (recomputed): 9 durable issues —
+Rooftop Bars NYC wait_time (low, cur 2/prev 3) · Berăria Veche wait_time
+(medium, 5/7) · RoofTop at Exchange Place wait_time (high, 8/19), avoidance
+(high, 6/4), billing (low, 2/4), service (medium, 5/7) + non-operational
+themes without actions (discrimination, fraud_theft, industry).
+
+REAL_PRIORITY_OPERATION
+-----------------------
+RoofTop at Exchange Place wait_time (issue 2, severity high, cur 8 vs prev 19)
+with existing task 431 (reused — no duplicate created). All 6 operational
+issues reuse their existing prepared tasks.
+
+REAL_ACTIONS
+------------
+6 existing business-issue tasks (430-435) reused; 0 new tasks created (no
+genuinely warranted new task under the current evidence). All are unassigned,
+due 2026-09-07, status open.
+
+REAL_OUTCOMES
+-------------
+0 completed actions → NO_COMPLETED_ACTIONS; all outcomes AWAITING_OUTCOME_DATA.
+No real task history was manipulated.
+
+NBA_INTEGRATION
+---------------
+Unassigned important actions and overdue actions can become human NBA;
+assigned on-track actions are suppressed (handled by Greplio reminders);
+reputation risk always outranks ordinary operations.
+
+TRUST_EVENTS
+------------
+issue observed · task prepared · assigned · started · overdue · escalated ·
+completed · monitoring · signal improving/worsening/not recurring · resolved ·
+reopened (append-only, correlation preserved, no PII).
+
+PROOF_OF_VALUE
+--------------
+issues detected/active/monitoring/improving/worsening/resolved/reopened +
+actions prepared/assigned/completed/overdue. Prepared ≠ completed ≠ outcome;
+no "Greplio fixed X problems" wording.
+
+HQ_EXCEPTIONS
+-------------
+Bounded operations exceptions: unassigned important actions, overdue actions,
+worsening-issue-despite-completed-action, reopened issues, active
+cross-location initiatives. Operations health states (on track / needs
+assignment / due soon / overdue / blocked / monitoring outcome). No
+operations score.
+
+30_DAY_TEST
+-----------
+Keep detecting issues YES · prepare policy-authorized internal actions YES ·
+real owners YES · due dates YES · reminders YES · overdue escalation YES ·
+completion recorded YES · completion distinct from outcome YES · keep
+monitoring review evidence YES · improve/worsen/resolve only from real
+evidence YES · HQ shows exceptions YES · trust record shows full lifecycle
+YES.
+
+999_DOLLAR_TEST
+---------------
+Operator avoids manual review-reading/spreadsheet follow-up YES · recurring
+feedback → owned operational actions YES · HQ sees overdue/unassigned/
+worsening exceptions YES · accountability without generic task manager YES ·
+see which issues improved after completed work without fake causation YES ·
+durable issue-resolution history YES.
+
+REAL_EXTERNAL_CALLS
+-------------------
+REAL_CUSTOMER_EMAILS 0 · REAL_CUSTOMER_SMS 0 · REAL_GOOGLE_WRITES 0 ·
+REAL_REVIEW_REPLY_PUBLICATIONS 0 · REAL_PROFILE_WRITES 0. Autonomy dry-run on
+the real tenant: 0 would-execute under the default gate (conservative).
+
+FILES
+-----
+- app/Services/Greplio/Operations/GreplioOperationsActionService.php (issue→action, assignment, SLAs, completion)
+- app/Services/Greplio/Operations/GreplioTaskReminderService.php (bounded reminders + escalation events)
+- app/Services/Greplio/Operations/HqOperationsInitiativeService.php (cross-location patterns/initiatives)
+- app/Console/Commands/GreplioOperationsRefreshCommand.php (background operations loop)
+- app/Models/HqOperationsInitiative.php (+ factory) · ReputationTask extension
+- app/Constants/GreplioOperationsActionType, HqInitiativeStatus (+ Trust event types)
+- app/Services/Greplio/BusinessIssueManagerService.php (theme templates, windowed outcomes, reopen lineage, trust events)
+- app/Services/Greplio/Autonomy/GreplioAutonomyExecutor.php (canonical task statuses)
+- app/Services/Greplio/GreplioNextBestActionService.php (operations candidates + suppression)
+- app/Services/Greplio/GreplioHqIntelligenceService.php (operations exceptions + initiatives)
+- app/Services/Greplio/GreplioProofOfValueService.php (operations metrics)
+- app/Services/Greplio/GrowthAndIssuesSummaryService.php + growth-and-issues blade (operating surface)
+- resources/views/filament/dashboard/pages/hq-intelligence.blade.php (Operations card)
+- config/services.php (operations due days, owner, reminders, outcome window)
+- routes/console.php (operations refresh + reminder schedules)
+- database/migrations/2026_09_01_085059/085100 (task ops fields + initiatives)
+- tests/Feature/GreplioOperationsIssueResolutionStep11ATest.php (35 tests)
+- docs/greplio-current-system.md (STEP 11A section)
+
+MIGRATIONS
+----------
+1) add_operations_fields_to_reputation_tasks_table. WHY NEEDED: canonical
+issue linkage, theme-specific action type, started/completion evidence, and
+autonomy correlation were absent. WHY EXISTING INSUFFICIENT: ReputationTask
+only carried generic task_type/source_key/metadata linkage. ISOLATION: tenant
+FK + location FK + business_issue FK. INDEXES: (tenant,status,due_at),
+(tenant,business_issue_id), (tenant,assigned_to_user_id,status). RETENTION:
+cascade with tenant; tasks are durable history.
+2) create_hq_operations_initiatives_table. WHY NEEDED: cross-location
+initiatives require affected-location/source-issue linkage not present in any
+existing entity. WHY EXISTING INSUFFICIENT: BusinessIssue is per-location;
+no organization-level issue container existed. ISOLATION: tenant FK.
+INDEXES: (tenant,status), (tenant,issue_type). RETENTION: cascade with tenant.
+No projects/boards/epics/subtasks created.
+
+TESTS
+-----
+GreplioOperationsIssueResolutionStep11ATest: 35 tests / 118 assertions
+covering the 85-item contract: issue→action (dedupe, follow-up only on
+reopen, provenance, linkage, no vague actions), assignment hierarchy +
+fallback + no-owner safety, severity/timezone/override due dates, reminders
+(due soon/today/overdue, no spam, failure safety), escalation (no duplicate),
+autonomy (safe task auto, never completes), completion (evidence, monitoring
+≠ resolved, cancelled ≠ success), windowed outcomes (awaiting/improving/
+worsening/not-recurring/reopen lineage), cross-location patterns + initiative
+threshold + per-location outcomes, NBA (unassigned/overdue candidates,
+handled suppressed, reputation outranks), trust lifecycle + no PII, proof
+counts distinct, HQ exceptions bounded, render zero calls/writes. Regression:
+Step 10A (54), Step 6A (22), Step 9A + 8A + 7A + NBA + Review Manager + AI
+Router + Scheduled Commands + WeeklyReportService + GooglePostRuntime (233),
+Content + Posts + HQ reports + Visibility + Profile Health + ReviewRequest
+stack (477) — all pass. Pint PASS. PHPStan: new Step 11A files carry 6 errors
+of the documented Eloquent relation-property baseline class (not fixed per
+baseline policy).
+
+NEXT_MAJOR_EPIC
+---------------
+Multi-provider expansion beyond Google Business Profile, or deep
+cross-location reputation outcome modeling — whichever the customer roadmap
+prioritizes. Not micro-hardening.
+
+EXACT DEV URLS
+--------------
+Growth & Issues (operations operating surface):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/growth-and-issues
+HQ Intelligence (operations exceptions + initiatives):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/hq-intelligence
+Trust & Activity:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/trust-activity
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+NEXT
+----
+STOP. Do not propose micro-hardening as the default roadmap. Review Step 11A
+as one complete customer-value epic.
