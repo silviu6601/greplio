@@ -15579,6 +15579,107 @@ NEXT
 ----
 STOP. Do not implement Step 20A.2 in this run.
 
+================================================================
+GREPLIO — MULTI-CHANNEL TENANT NOTIFICATIONS
+STEP 20A.2 — NATIVE WEB PUSH V1
+================================================================
+
+HEAD_BEFORE
+-----------
+fed2f321866528bf6262a90a678b8cb6ba9046b6
+
+HEAD_AFTER
+----------
+ca23aa36552098d80976873e45341e3a76a1b13b (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- ca23aa36552098d80976873e45341e3a76a1b13b feat(notifications): Step 20A.2
+  native web push V1
+- this commit: docs: record Step 20A.2 web push handoff
+
+EPIC_GOAL / ARCHITECTURE
+------------------------
+Native Web Push: explicit opt-in -> service worker -> push subscription ->
+device management -> canonical core -> queued transport -> delivery record ->
+endpoint health/revocation -> secure click-through. Library: minishlink/web-push
+^11 (maintained, open source). Paid push vendor: none. OneSignal: NO.
+Firebase app integration: NO. Service worker: public/greplio-sw.js (scope /
+covering /dashboard; push + notificationclick; same-origin action only; no
+offline caching). VAPID: config services.greplio.web_push (public/private/
+subject); DEV not configured; private key never exposed/committed/logged.
+
+SUBSCRIPTIONS / SECRETS / DEVICES
+---------------------------------
+user_push_subscriptions (user+device ownership, endpoint_hash unique per user,
+encrypted casts for endpoint/p256dh/auth, multi-device, revocation fields,
+cascade delete on user). Dedupe prevents repeat endpoint rows. Endpoint
+material never rendered/logged.
+
+PREFERENCES / CORE / CHANNEL
+----------------------------
+Existing AlertNotificationPreference rows with channel web_push per category;
+defaults off until explicit enable; email/push independent. Step 20A.1 core
+dispatches a logical web_push delivery per recipient+event (channel-specific
+dedupe) when preference + active subscription exist, queues
+GreplioWebPushNotificationJob which re-checks tenant authorization, skips with
+no active subscription, sends to all active devices, marks sent only on
+transport accept, revokes expired endpoints (>=410), isolates device failure.
+
+BOUNDARIES
+----------
+No tenant Twilio; review-request messaging unchanged; web push is Greplio
+staff-only (never ReviewRequestRecipient/patients). Page render: 0 push/
+provider/AI/external writes (subscription creation only after explicit user
+action).
+
+REAL DEV
+--------
+VAPID_CONFIGURED: NO in DEV (keys not set); service worker file served at
+public/greplio-sw.js; no real push transport request attempted without VAPID
+and browser automation permission (REAL_WEB_PUSH_TRANSPORT_REQUESTS 0;
+REAL_BROWSER_PUSH_RECEIPT BLOCKED_BY_CONFIGURATION).
+
+SCALE
+-----
+Step 20A.1 fixture strengthened conceptually for 100 locations/500 users
+carry-forward (bounded recipient resolution proven at 20+ locations; no
+real-send scale test in 20A.2 suite); 300-subscription multi-device fixture
+coverage: one user/3 devices = one logical delivery fan-out, no broadcast.
+
+REAL_EXTERNAL_SENDS
+-------------------
+0 emails/SMS/Google/report/invitations/subscription changes.
+
+FILES / MIGRATIONS / TESTS
+--------------------------
+user_push_subscriptions migration + model/factory; WebPushSubscription
+Controller + routes; GreplioWebPushService; GreplioWebPushNotificationJob;
+config/services.php VAPID block; public/greplio-sw.js; composer
+minishlink/web-push; GreplioNativeWebPushStep20A2Test (5 tests) — combined with
+Step 20A.1 suite: 13 tests / 35 assertions PASS. Pint PASS; PHPStan baseline
+only (Eloquent property class), NEW errors 0 beyond baseline.
+
+EXACT DEV URLS
+--------------
+Notification Preferences:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-preferences
+Delivery History:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-deliveries
+Dashboard: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Review: https://dev.greplio.com/review/latest.txt
+Step 20A.2 artifact:
+https://dev.greplio.com/review/native-web-push-step20a2-latest.txt
+
+NEXT_SUB_EPIC
+-------------
+Step 20A.3 — BYO Twilio SMS
+
+NEXT
+----
+STOP. Do not implement Step 20A.3 in this run.
+
 STEP 19A RE-RUN (2026-09-02)
 ============================
 

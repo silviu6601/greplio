@@ -3941,6 +3941,24 @@ delivery states (pending/sent/skipped/failed; suppressed via dedupe) and safe
 failure categories. Migration makes alert_notification_deliveries.greplio_alert_id
 nullable (email deliveries do not require an in-app alert). Web Push and BYO
 Twilio are NOT implemented (sub-epics 20A.2/20A.3).
+
+## STEP 20A.2 (implemented on this branch) — Native Web Push V1
+
+Standards-based browser push using the Push API + Notifications API + a
+service worker + VAPID, powered by maintained open-source minishlink/web-push.
+Adds user_push_subscriptions (user/device ownership, encrypted endpoint/
+p256dh/auth via encrypted casts, endpoint_hash dedupe, multi-device,
+revocation), authenticated subscribe/unsubscribe/state endpoints
+(/web-push/*), public/greplio-sw.js (push + notificationclick, same-origin
+action only, no broad caching), VAPID config under services.greplio.web_push,
+GreplioWebPushService transport with per-endpoint failure isolation and
+endpoint-expiry revocation, GreplioWebPushNotificationJob (queued, logical
+delivery per user/channel, re-checks tenant authorization), and Step 20A.1
+core integration with per-channel dedupe and independent email/push
+preferences (existing AlertNotificationPreference rows with channel
+web_push). No OneSignal/Firebase/paid push vendor; no tenant Twilio; review
+request messaging untouched. UI enable flow consumes the state endpoint;
+browser push permission/subscription remains explicit user action only.
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL
