@@ -3524,11 +3524,15 @@ periods, completed actions, history duration, and signal coverage — a named
 band, never a score.
 
 ### REAL DEV AUDIT
-Reference tenant: reviews since 2022-01-14 (225 reviews), management history
-since 2026-08-31 (~2 days), 0 completed actions, 0 resolved/reopened issues,
-2 sent campaigns (loc 12), 1 verified published post, 22 visibility
-snapshots (2 rounds; 0 term-origin rows have a 30d prior), 66 periodic outcome
-snapshots persisted. Data maturity: EARLY. Learning: INSUFFICIENT_DATA (honest).
+Reference tenant: reviews since 2022-01-14 (228 reviews as of 2026-09-02),
+Greplio management history since 2026-06-21 (tasks/trust/reports; issues
+observed 2026-08-31), 0 completed actions, 0 resolved/reopened issues,
+2 completed campaigns with sent_count > 0 (loc 12; 1 timestamped send,
+0 clicks), 1 published + verified Google post (loc 30, 2026-08-27), 22
+visibility snapshots (0 like-for-like rows have a 30d prior yet), 132 periodic
+outcome snapshots persisted across 2 idempotent refresh runs, follow-through
+INSUFFICIENT_DATA per location (0 completed / 0 overdue — no invented
+bottlenecks). Data maturity: EARLY. Learning: INSUFFICIENT_DATA (honest).
 
 ### 180-DAY TEST
 Which locations improved/deteriorated YES · issues stayed resolved YES · issues
@@ -3543,6 +3547,67 @@ customer's own historical management activity YES · recurring operational
 failure patterns YES · sustained improvements vs one-day changes YES ·
 management actions commonly followed by better signals YES · evidence vs
 causation YES · accumulated historical data harder to replace YES.
+
+### STEP 17A RE-RUN VERIFICATION (2026-09-02)
+Re-run of the Step 17A epic on branch `greplio/original-product-evolution`
+against the previously delivered implementation. HEAD_BEFORE was the literal
+current HEAD at run start
+(22f43d1ab8dd0561d6f52aafaf195df512d69e77); the code delta is commit
+6a7c2801 ("fix(outcomes): Step 17A re-run — visible monthly outcomes, honest
+follow-through, deterministic comparability") with this documentation/handoff
+commit following. Verification findings and fixes:
+
+- Monthly executive report: the persisted `outcomes_and_learning` metrics were
+  never rendered. The HQ Reports view + PDF now render a visible
+  "Business Outcomes — Last 90 Days" section for month reports only (weekly
+  stays operational), with resolved/stable, reopened, actions completed,
+  outcome-data coverage, improving/no-change/worsening counts, persistent
+  issues, data maturity, bounded "What Greplio is learning" patterns, and the
+  explicit "association, never causation; no outcome score" caveat. When the
+  report metrics lack the key (older rows or location-scoped regenerated
+  metrics), the section is recomputed deterministically for the visible
+  locations from canonical persisted state — zero provider/AI calls.
+- Pre-existing report render crash fixed: Step 16A report rows store
+  `recommended_actions` as structured arrays; the report partial rendered them
+  with `e()` and the infolist imploded them, causing an
+  `htmlspecialchars(): array given` TypeError that made every HQ Report page
+  500. Structured actions now render as readable "Location — reason" lines.
+  Per-location QR/review-request metrics are bound to their canonical keys
+  (`qr_location_metrics`, `review_request_location_metrics`) as collections so
+  fixture/metrics arrays cannot crash the table.
+- HQ Intelligence "Outcomes & learning" card now states its factual basis:
+  last 90 days with like-for-like 30-day observation windows.
+- Agency Command Center rows (needs-attention and all-managed-clients) now
+  surface per-client outcome maturity facts (data maturity, resolved/stable,
+  reopened) with an explicit "No cross-client benchmark" marker from the
+  persisted read model.
+- `portfolioOutcomes` `actions_completed` now counts every completed task in
+  scope (issue-linked and standalone); `actions_with_outcome_data` remains
+  issue-linked with a complete post window only.
+- Follow-through semantics refined: a location with no completed work and no
+  overdue work is INSUFFICIENT_DATA (nothing to follow through on yet), never
+  NEEDS_ATTENTION; NEEDS_ATTENTION still applies when overdue work exists.
+  This removed invented "execution bottlenecks" for the reference tenant's
+  five locations (all 0 completed / 0 overdue).
+- `comparableLocations` pair output is deterministically ordered
+  (location_a, location_b), fixing flaky pair selection in reads/tests.
+- Real reference-tenant audit refreshed (2026-09-02): 228 reviews since
+  2022-01-14; Greplio management history since 2026-06-21 (tasks/trust/
+  reports); issues observed 2026-08-31..09-02; 0 completed actions,
+  0 resolved issues, 0 reopened; 2 completed campaigns with sent_count > 0
+  (loc 12; 1 timestamped recipient send, 0 clicks); 1 published + verified
+  Google post (2026-08-27, loc 30); 22 visibility snapshots across 13
+  like-for-like term/origin keys (all INSUFFICIENT_DATA — no 30d prior yet);
+  132 periodic outcome snapshots (2 idempotent refresh runs); data maturity
+  EARLY; management learning INSUFFICIENT_DATA (honest, no forced insight).
+  Monthly report preview refreshed at weekly-reports/106 with the outcome
+  section.
+- Tests: GreplioOutcomeIntelligenceStep17ATest 31 tests / 133 assertions;
+  regression gates (standalone runs) passed for Step 16A agency/franchise,
+  Step 13A portfolio autopilot, Step 11A operations, Step 7A HQ, report
+  location scope, weekly report service/delivery, plus the Step 17A suite.
+  Combined-process Carbon `setTestNow` pollution (known baseline) reproduces
+  without Step 17A and is excluded from gate evidence.
 
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 

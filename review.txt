@@ -14391,17 +14391,46 @@ STEP 17A — BUSINESS OUTCOME INTELLIGENCE + MANAGEMENT LEARNING V1
 
 HEAD_BEFORE
 -----------
-c004ffcbea9ba35d6214d4e48bb4a6f34d91a8d8
+22f43d1ab8dd0561d6f52aafaf195df512d69e77 (literal HEAD at re-run start;
+previous run's code + handoff commits were already present at HEAD)
 
 HEAD_AFTER
 ----------
-0bbbacf246fc115ae6d03b1ace1770586889e9f9 (last code commit; docs/handoff
+6a7c2801d382a689a9bff89f582173b4fb37dbd5 (last code commit; docs/handoff
 commit follows)
 
 COMMITS
 -------
-- 0bbbacf2 feat(outcomes): business outcome intelligence + management learning V1 (Step 17A)
-- this commit: docs: record Step 17A outcome intelligence handoff
+- 6a7c2801d382a689a9bff89f582173b4fb37dbd5 fix(outcomes): Step 17A re-run —
+  visible monthly outcomes, honest
+  follow-through, deterministic comparability
+- this commit: docs: record Step 17A re-run verification handoff
+
+RE_RUN_DELTA (2026-09-02)
+-------------------------
+Re-run of the Step 17A epic against the previously delivered implementation:
+- Monthly executive report now renders a visible "Business Outcomes — Last 90
+  Days" section (month reports only; weekly stays operational) on the HQ
+  Reports page and PDF, from persisted metrics with a deterministic
+  recompute fallback scoped to the viewer's locations. Zero provider/AI.
+- Fixed pre-existing HQ Report 500: structured recommended_actions were
+  rendered with e()/implode() (htmlspecialchars array TypeError). Structured
+  actions now render as "Location — reason" lines; per-location QR and
+  review-request metrics are bound to canonical keys as collections.
+- HQ "Outcomes & learning" card explicitly labels last-90-day like-for-like
+  30-day observation windows.
+- Agency Command Center rows now surface per-client outcome maturity
+  (data maturity, resolved/stable, reopened) with "No cross-client
+  benchmark" (persisted read model; aggregate still behind the DEV gate).
+- portfolioOutcomes actions_completed now counts ALL completed tasks in
+  scope (not only issue-linked); actions_with_outcome_data remains
+  issue-linked complete-window only.
+- Follow-through: no completed work + no overdue work = INSUFFICIENT_DATA
+  (not NEEDS_ATTENTION); overdue-but-uncompleted work still triggers
+  NEEDS_ATTENTION. No invented execution bottlenecks on fresh tenants.
+- comparableLocations pairs are deterministically ordered (location_a,
+  location_b), fixing flaky pair selection.
+- Real audit refreshed and monthly preview regenerated (weekly-reports/106).
 
 EPIC_GOAL
 ---------
@@ -14507,6 +14536,8 @@ OPERATIONS_FOLLOW_THROUGH
 Per location: assigned, completed, on time, overdue, escalated, monitoring,
 average completion days, follow-through state (CONSISTENT / MIXED /
 NEEDS_ATTENTION / INSUFFICIENT_DATA). Explicitly not staff-quality judgment.
+Refined rule (re-run): zero completed + zero overdue work is
+INSUFFICIENT_DATA; NEEDS_ATTENTION applies when overdue work exists.
 
 REVIEW_GROWTH_HISTORY
 ---------------------
@@ -14536,16 +14567,21 @@ detection; group benchmarks never mix unrelated markets.
 
 AGENCY_BOUNDARY
 ---------------
-Client outcome maturity surfaced per client; no cross-client learning or
-benchmarking in V1.
+Client outcome maturity surfaced per client (command center rows: data
+maturity, resolved/stable, reopened, no-cross-client-benchmark marker); no
+cross-client learning or benchmarking in V1.
 
 REAL_REFERENCE_TENANT_HISTORY
 -----------------------------
-Reviews since 2022-01-14 (225 reviews); management history since 2026-08-31
-(~2 days); 301 tasks assigned, 0 completed; 9 open issues, 0 resolved; 2 sent
-campaigns (loc 12); 1 published + verified post; 22 visibility snapshots
-(2 rounds; 0 term-origin rows with a 30d prior); 66 periodic outcome
-snapshots persisted. Data maturity: EARLY.
+As of 2026-09-02: reviews since 2022-01-14 (228 reviews); Greplio management
+history since 2026-06-21 (tasks/trust/reports; issues first observed
+2026-08-31, 9 open/action_prepared, 0 resolved); 303 tasks assigned, 0
+completed, 0 overdue; 2 completed campaigns with sent_count > 0 (loc 12,
+1 timestamped recipient send, 0 clicks); 1 published + verified post (loc 30,
+2026-08-27); 22 visibility snapshots across 13 like-for-like term/origin keys
+(0 rows with a 30d prior yet); 132 periodic outcome snapshots (2 idempotent
+refresh runs). Data maturity: EARLY. Follow-through: INSUFFICIENT_DATA for
+all 5 locations (no invented bottlenecks).
 
 REAL_ISSUE_OUTCOMES
 -------------------
@@ -14562,7 +14598,7 @@ None (no resolved issues exist yet).
 
 REAL_MANAGEMENT_LEARNING
 ------------------------
-INSUFFICIENT_DATA — no completed actions or resolved issues; 66 snapshots
+INSUFFICIENT_DATA — no completed actions or resolved issues; 132 snapshots
 establish the baseline for future periods. Honest, not forced.
 
 HQ_INTEGRATION
@@ -14570,12 +14606,16 @@ HQ_INTEGRATION
 HQ Intelligence OUTCOMES & LEARNING section: resolved-stable, reopened,
 actions with outcome data, persistent issues, execution bottlenecks,
 management patterns (bounded 3-5), data maturity; no_opaque_score + causality
-not_claimed. Growth & Issues gains a bounded outcome-history section.
+not_claimed; card states last-90-day like-for-like basis. Growth & Issues
+gains a bounded outcome-history section.
 
 MONTHLY_REPORT
 --------------
-Canonical monthly executive report includes BUSINESS OUTCOMES section
-(outcomes_and_learning metrics); weekly stays operational.
+Canonical monthly executive report includes a VISIBLE BUSINESS OUTCOMES
+section on the HQ Reports page and PDF (resolved/stable, reopened, actions
+completed, outcome-data coverage, improving/no-change/worsening, persistent
+issues, data maturity, bounded learning patterns, causation caveat); weekly
+stays operational. Fresh reference-tenant preview: weekly-reports/106.
 
 PROOF_OF_VALUE
 --------------
@@ -14649,10 +14689,16 @@ FILES
   (client outcome maturity)
 - app/Filament/Dashboard/Pages/GrowthAndIssues.php + blade (outcome history)
 - resources/views/filament/dashboard/pages/hq-intelligence.blade.php
-  (Outcomes & learning card)
+  (Outcomes & learning card, 90-day basis label)
+- app/Filament/Dashboard/Resources/WeeklyReports/Schemas/WeeklyReportInfolist.php
+  + resources/views/greplio/hq-reports/report-tables.blade.php (visible
+  Business Outcomes section for month reports; structured recommended-actions
+  render fix; QR/review-request per-location metrics binding)
+- resources/views/filament/agency/pages/agency-command-center.blade.php
+  (per-client outcome maturity surfacing)
 - app/Models/Location.php (locationGroups relation)
 - config/services.php (outcome_intelligence gate)
-- tests/Feature/GreplioOutcomeIntelligenceStep17ATest.php (28 tests)
+- tests/Feature/GreplioOutcomeIntelligenceStep17ATest.php (31 tests)
 - docs/greplio-current-system.md (STEP 17A section)
 
 MIGRATIONS
@@ -14668,7 +14714,7 @@ historical snapshots.
 
 TESTS
 -----
-GreplioOutcomeIntelligenceStep17ATest: 28 tests / 119 assertions covering the
+GreplioOutcomeIntelligenceStep17ATest: 31 tests / 133 assertions covering the
 100-item contract: comparable windows + incomplete post period + 30/90/180d +
 insufficient history; improving/sustained improving/no change/worsening/
 sustained worsening states; resolved stable, reopened same-lineage,
@@ -14683,16 +14729,17 @@ comparability; HQ outcomes section + tenant isolation; agency outcome
 isolation + no cross-client benchmark; AI disabled by default + fingerprint
 stable + causal wording rejected; proof longitudinal facts; trust transitions
 bounded/deduped; snapshot persistence metrics-only + idempotent; 100-location
-bounded aggregation; monthly report client-scoped with outcomes.
-Regression gates: Step 13A/16A/15A/14A/7A (99 passed), Step
-12A/11A/10A/9A/8A/6A + Review Manager + Post Runtime (237 passed),
-Visibility/Content/Posts/AI Router/Scheduled/Review Growth (274 passed).
-Known unrelated cross-suite pollution (reproduces without Step 17A): 5A/5B +
-12A in one process fails 12A social-fixture FK tests; ReviewRequestSending
-test-email test fails in batch but passes standalone. Pint PASS. PHPStan: new
-Step 17A files carry 26 errors of the documented Eloquent relation-property
-baseline class (not fixed per baseline policy); modified files unchanged from
-their documented pre-existing baseline errors.
+bounded aggregation; monthly report client-scoped with outcomes; visible
+monthly Business Outcomes render (month only) + structured recommended-action
+render; actions_completed includes unlinked completed tasks; no-completed-work
+follow-through INSUFFICIENT_DATA (no invented bottleneck).
+Re-run regression gates (standalone runs): Step 17A (31/133), Step 16A
+agency/franchise (31/102), Step 13A portfolio autopilot (18/60), Step 11A
+operations (35/118), Step 7A HQ + weekly delivery (20/92), report location
+scope + weekly service + Step 17A (47/208). Combined-process Carbon
+setTestNow pollution is the documented unrelated baseline (reproduces without
+Step 17A; each affected file passes standalone). Pint PASS. No new PHPStan
+errors introduced beyond the documented Eloquent relation-property baseline.
 
 NEXT_MAJOR_EPIC
 ---------------
@@ -14710,7 +14757,7 @@ https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/growth-an
 Agency Command Center:
 https://dev.greplio.com/agency/agency-command-center
 Monthly report preview (reference tenant):
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-reports/105
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-reports/106
 Review:
 https://dev.greplio.com/review/latest.txt
 Step 17A artifact:
