@@ -15680,6 +15680,83 @@ NEXT
 ----
 STOP. Do not implement Step 20A.3 in this run.
 
+================================================================
+GREPLIO STEP 20A.3 — CLIENT-LEVEL SHARED TWILIO + SMS V1
+================================================================
+
+HEAD_BEFORE
+-----------
+7465fddc627be14d7ed2cce1b3217bc5b0a65a29
+
+HEAD_AFTER
+----------
+6b1c270793d483ee0db32922647d13626e403c25 (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- 6b1c270793d483ee0db32922647d13626e403c25 feat(notifications): Step 20A.3
+  shared client Twilio + team SMS
+- this commit: docs: record Step 20A.3 shared Twilio handoff
+
+EPIC_GOAL / OWNERSHIP
+---------------------
+One canonical client/business Twilio connection shared by Review Request SMS
+and Greplio team notification SMS. Technical storage boundary: Tenant (client
+business); team members never enter Twilio credentials. UI wording uses
+Business/Client.
+
+CURRENT_REVIEW_REQUEST_TWILIO / REUSE DECISION
+----------------------------------------------
+ReviewRequestSendingSetting (tenant-scoped) already stores optional encrypted
+client Twilio credentials with env fallback. REUSE: canonical shared client
+connection = ReviewRequestSendingSetting. No new credentials table, no
+credential copy, no re-entry.
+
+CONNECTION / TRANSPORT
+----------------------
+ClientTwilioConnectionService resolves the shared connection (client_owned
+only when use_tenant_twilio_credentials + encrypted sid/token + sender exist).
+GreplioTeamSmsService sends team notifications through that client account;
+platform/env Twilio is never used for team SMS. Team phone = users.phone_e164;
+team SMS default OFF; per-category preference via AlertNotificationPreference
+channel sms; queued GreplioTeamSmsNotificationJob identifier-only, rechecks
+authorization/preference/phone/connection, per-client hourly safety cap
+(services.greplio.sms.max_team_sms_per_hour), records delivery in
+alert_notification_deliveries, 30-minute circuit breaker on auth failure.
+
+COMPLIANCE / BOUNDARIES
+-----------------------
+Review-request consent/STOP/cooldown/suppression/campaign semantics untouched;
+recipient models remain separate. Agency does not own client Twilio implicitly;
+templates never copy credentials.
+
+REFERENCE_CLIENT_AUDIT
+----------------------
+Client 49d2c5a6-157a-406a-a547-84cc376fd2c8: 2 team users, 0 with phone_e164,
+shared client Twilio NOT configured (review-request setting exists without
+client-owned credentials). No secrets exposed; no SMS sent.
+
+REAL_EXTERNAL_SENDS: 0 (team SMS/test SMS/review-request SMS/emails/Google/
+reports/invitations/subscriptions).
+
+FILES / MIGRATIONS / TESTS
+--------------------------
+users.phone_e164 migration; ClientTwilioConnectionService; GreplioTeamSmsService;
+GreplioTeamSmsNotificationJob; notification-core SMS integration + safety cap;
+GreplioSharedClientTwilioStep20A3Test (6 tests / 13 assertions) — combined
+20A.1+20A.2 suites 13 tests / 35 assertions PASS. Pint PASS; PHPStan baseline
+only. EXACT DEV URLS: preferences/delivery-history/dashboard unchanged;
+artifact below.
+
+NEXT_SUB_EPIC
+-------------
+Step 20A.4 — Multi-Channel Integration + Notification Center
+
+NEXT
+----
+STOP. Do not implement Step 20A.4 in this run.
+
 STEP 19A RE-RUN (2026-09-02)
 ============================
 

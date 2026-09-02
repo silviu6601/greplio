@@ -3959,6 +3959,22 @@ preferences (existing AlertNotificationPreference rows with channel
 web_push). No OneSignal/Firebase/paid push vendor; no tenant Twilio; review
 request messaging untouched. UI enable flow consumes the state endpoint;
 browser push permission/subscription remains explicit user action only.
+
+## STEP 20A.3 (implemented on this branch) — Client-Level Shared Twilio + SMS V1
+
+One Twilio connection per client/business: reuses the existing tenant-scoped
+ReviewRequestSendingSetting encrypted client credentials (no new credentials
+table; no credential re-entry). ClientTwilioConnectionService resolves the
+shared connection for review-request SMS and Greplio team notification SMS;
+GreplioTeamSmsService sends team notifications through the client's own
+Twilio only — never platform/env fallback. Users gain phone_e164; team SMS is
+OFF by default, per-category preferences use AlertNotificationPreference
+channel sms; queued GreplioTeamSmsNotificationJob carries identifiers only,
+rechecks authorization/preference/phone/connection, enforces a per-client
+hourly safety cap (config services.greplio.sms, independent of review-request
+limits), and records delivery in alert_notification_deliveries. Auth failures
+set a 30-minute connection circuit breaker. Review-request consent/STOP/
+cooldown/suppression semantics are untouched.
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL
