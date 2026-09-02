@@ -2,10 +2,8 @@
 
 namespace App\Services\Greplio;
 
-use App\Models\BusinessProfileSnapshot;
-use App\Models\Location;
-use App\Models\LocationContentIdea;
 use App\Models\LocationSeoSuggestion;
+use App\Models\Tenant;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -90,52 +88,34 @@ class GooglePostImageGenerator
 
     private function promptFor(LocationSeoSuggestion $post, ?string $visualDirection = null): string
     {
-        /** @var Location|null $location */
-        $location = $post->location;
-
-        $idea = $post->post_source === 'idea_source' && $post->post_source_record_id
-            ? LocationContentIdea::query()->find($post->post_source_record_id)
-            : null;
-
-        $subject = $location?->name ?: 'the local business';
-        $city = $location?->city;
-        $snapshot = $location
-            ? BusinessProfileSnapshot::query()
-                ->where('tenant_id', $location->tenant_id)
-                ->where('location_id', $location->id)
-                ->latest('synced_at')
-                ->first()
-            : null;
-        $businessType = $snapshot?->primary_category
-            ?: ($snapshot?->additional_categories[0] ?? null);
-
-        $prompt = "Professional, natural, commercially usable marketing visual for a Google Business Profile post for {$subject}";
-        if (filled($businessType)) {
-            $prompt .= " ({$businessType})";
-        }
-        if (filled($city)) {
-            $prompt .= " in {$city}";
+        $direction = $visualDirection;
+        if (blank($direction)) {
+            $direction = $this->visualDirectionFor($post);
         }
 
-        if (filled($visualDirection)) {
-            $prompt .= '. Visual direction: '.$visualDirection;
-        }
-
-        if ($idea?->content) {
-            $prompt .= '. The post is about: '.Str::limit($idea->content, 300);
-        } elseif ($post->suggested_post_text) {
-            $prompt .= '. The post is about: '.Str::limit($post->suggested_post_text, 300);
+        // Positive scene first; the raw business name, address and city are
+        // never sent into image prompts. Literal locations are translated to
+        // abstract mood by the visual context service.
+        $prompt = 'Professional editorial marketing photograph for a Google Business Profile social post.';
+        if (filled($direction)) {
+            $prompt .= ' '.trim($direction);
         } else {
-            $prompt .= '. General welcoming local-business atmosphere.';
+            $prompt .= ' The post is about: '.Str::limit((string) ($post->suggested_post_text ?: $post->title ?: ''), 300);
         }
 
-        $prompt .= '. Style: professional, natural, warm, no text or logos baked into the image, no fake review quotes, no invented products, no identifiable people as patients or customers, no before/after medical imagery, no misleading claims.';
-
-        if (filled($visualDirection)) {
-            $prompt .= ' Editorial/conceptual marketing artwork only — do NOT reproduce an exact storefront, exact interior, exact terrace, exact skyline geometry, or real staff/customers; no signage, prices, hours, names, quotes, or readable text.';
-        }
+        $prompt .= ' Photorealistic editorial social-media photography, natural candid and authentic, clean composition with usable negative space; no readable text, no logos, no signage, no prices, no before/after imagery, no invented people presented as real patients, customers or staff, no misleading claims.';
 
         return $prompt;
+    }
+
+    private function visualDirectionFor(LocationSeoSuggestion $post): string
+    {
+        $tenant = Tenant::query()->find($post->tenant_id);
+        if ($tenant === null) {
+            return '';
+        }
+
+        return app(GoogleContentManagerVisualServices::class)->visualDirection($post, $tenant);
     }
 
     private function baseUrl(): string
@@ -234,6 +214,8 @@ class GooglePostImageGenerator
             'post_id' => $post->id,
             'model' => $this->model(),
             'size' => (string) config('services.greplio.google_post_image_size', '1024x1024'),
+            'quality' => (string) config('services.greplio.google_post_image_quality', 'high'),
+            'output_format' => (string) config('services.greplio.google_post_image_output_format', 'png'),
             'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             'success' => $success,
             'failure_reason' => $failureReason,

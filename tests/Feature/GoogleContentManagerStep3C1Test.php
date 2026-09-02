@@ -221,7 +221,7 @@ class GoogleContentManagerStep3C1Test extends FeatureTest
         Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'deepseek'));
     }
 
-    public function test_trusted_source_and_post_context_is_supplied(): void
+    public function test_trusted_source_context_is_supplied_without_literal_city(): void
     {
         $this->fakeOpenAiImage('context image');
 
@@ -235,9 +235,8 @@ class GoogleContentManagerStep3C1Test extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $prompt = (string) ($request->data()['prompt'] ?? '');
 
-            return str_contains($prompt, 'Rooftop evenings with city lights')
-                && str_contains($prompt, 'Jersey City')
-                && str_contains($prompt, 'Visual direction');
+            return str_contains(strtolower($prompt), 'rooftop-evening')
+                && ! str_contains($prompt, 'Jersey City');
         });
     }
 
@@ -274,8 +273,9 @@ class GoogleContentManagerStep3C1Test extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $prompt = (string) ($request->data()['prompt'] ?? '');
 
-            return str_contains($prompt, 'Editorial/conceptual marketing artwork only')
-                && str_contains($prompt, 'do NOT reproduce an exact storefront');
+            return str_contains($prompt, 'Photorealistic editorial social-media photography')
+                && str_contains($prompt, 'no business signage')
+                && str_contains($prompt, 'no readable text');
         });
     }
 
@@ -293,7 +293,9 @@ class GoogleContentManagerStep3C1Test extends FeatureTest
             $prompt = (string) ($request->data()['prompt'] ?? '');
 
             return str_contains($prompt, 'readable text')
-                && str_contains($prompt, 'no signage, prices, hours, names, quotes');
+                && str_contains($prompt, 'no signage')
+                && str_contains($prompt, 'no prices')
+                && str_contains($prompt, 'no logos');
         });
     }
 

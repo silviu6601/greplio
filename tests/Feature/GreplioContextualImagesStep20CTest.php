@@ -113,7 +113,8 @@ class GreplioContextualImagesStep20CTest extends FeatureTest
         $direction = app(GoogleContentManagerVisualServices::class)->visualDirection($post, $tenant);
 
         $this->assertStringContainsString('avoid people entirely', $direction);
-        $this->assertStringNotContainsString('dentist', strtolower($direction));
+        $this->assertStringContainsString('no people in the image', $direction);
+        $this->assertStringNotContainsString('smiling adult', $direction);
     }
 
     public function test_fingerprint_changes_on_material_context_but_not_on_timestamps(): void

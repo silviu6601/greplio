@@ -82,8 +82,35 @@ class GoogleContentManagerVisualServices
             'dental' => [
                 'group' => 'dental',
                 'label' => 'Dental and oral health',
-                'preferred' => ['natural smiling adults', 'friendly lifestyle imagery', 'clean wellness aesthetic', 'oral-health abstract/detail imagery', 'family context where appropriate'],
-                'avoid' => ['fake clinic exterior or interior', 'fake dentist or staff', 'patient treatment scenes', 'graphic procedure close-ups', 'before/after imagery', 'unrealistic perfect teeth', 'medical outcome implication', 'generated business signage or logo'],
+                'preferred' => ['generic smiling adults in everyday lifestyle settings', 'natural candid portraits', 'family lifestyle moments', 'clean wellness aesthetic', 'confident natural smiles'],
+                'avoid' => [
+                    'dental chair',
+                    'dental operatory',
+                    'treatment room',
+                    'reception desk',
+                    'clinic exterior',
+                    'clinic interior',
+                    'dental lamp',
+                    'dental drill',
+                    'dental instruments',
+                    'dental trays',
+                    'implant hardware model',
+                    'tooth model',
+                    'dentures model',
+                    'x-ray',
+                    'medical monitor',
+                    'dentist uniform',
+                    'scrubs',
+                    'medical gloves',
+                    'clinical procedure',
+                    'fake dentist or staff',
+                    'patient treatment scenes',
+                    'graphic procedure close-ups',
+                    'before/after imagery',
+                    'unrealistic perfect teeth',
+                    'medical outcome implication',
+                    'generated business signage or logo',
+                ],
                 'misrepresentation_risks' => ['clinic premises', 'dentist identity', 'patient identity', 'guaranteed outcome', 'before/after result'],
             ],
             'restaurant' => [
@@ -151,6 +178,8 @@ class GoogleContentManagerVisualServices
         $text = $this->sanitizeTopic((string) ($post->suggested_post_text ?: $post->title ?: ''));
         $season = $this->seasonHint($text, $override['environment'] ?? '');
         $people = $profile['people_policy'] === GreplioVisual::PEOPLE_AVOID ? 'no people; abstract or environmental imagery only' : 'generic lifestyle subjects allowed; never imply they are customers, patients, staff or the owner';
+        $locationVisual = $this->abstractLocationMood($location, $override, $text, $policy['group']);
+        $concept = $this->visualConceptFor($policy['group'], $text, $season, $profile, $locationVisual['mood']);
 
         $forbidden = array_values(array_unique(array_merge([
             'actual business premises or interior',
@@ -159,25 +188,28 @@ class GoogleContentManagerVisualServices
             'logo or brand mark',
             'readable text, numbers, prices or CTA buttons',
             'before/after or guaranteed-result imagery',
+            'clinical procedure or treatment scene',
         ], $policy['avoid'], array_map('strval', $profile['avoid_list']))));
 
         $structured = [
-            'subject' => $policy['preferred'][0] ?? 'clean natural lifestyle imagery',
+            'visual_archetype' => $concept['archetype'],
+            'subject' => $concept['subject'],
+            'scene' => $concept['scene'],
+            'primary_human_subject' => $concept['human_subject'],
+            'emotional_direction' => $concept['emotion'],
+            'safe_visual_metaphor' => $concept['metaphor'],
             'visual_style' => $profile['visual_style'],
             'composition' => $profile['preferred_composition'],
             'business_mood' => $profile['image_tone'],
-            'location_mood' => $override['enabled'] ? trim(implode(' ', array_filter([
-                $override['mood'],
-                $override['environment'],
-                $override['notes'],
-            ]))) : '',
+            'location_visual_strength' => $locationVisual['strength'],
+            'location_mood' => $locationVisual['mood'],
             'season' => $season,
             'people_policy' => $people,
             'people' => $profile['people_policy'],
             'specificity_level' => GreplioVisual::SPECIFICITY_LEVEL_BUSINESS_LOCATION_MOOD,
             'specificity_ceiling' => 'industry/business/location mood only; never actual premises, staff, products or results',
             'forbidden_elements' => $forbidden,
-            'safety_notes' => 'editorial/conceptual marketing artwork only; no documentary photo of a real business',
+            'safety_notes' => 'benefit-first, human-first editorial lifestyle artwork; no documentary photo of a real business and no clinical/equipment catalog imagery',
             'topic' => Str::limit($text, 300),
             'fingerprint' => $this->fingerprint($post, $tenant, $profile, $override, $policy, $businessType),
         ];
@@ -206,15 +238,25 @@ class GoogleContentManagerVisualServices
             'location_mood' => $override['enabled'] ? ($override['mood'].'|'.$override['environment']) : '',
             'vertical_group' => $policy['group'],
             'business_type' => Str::lower($businessType),
+            'visual_archetype' => $this->visualConceptFor(
+                $policy['group'],
+                $text,
+                $this->seasonHint($text, $override['enabled'] ? ($override['environment'] ?? '') : ''),
+                $profile,
+                $this->abstractLocationMood($post->location, $override, $text, $policy['group'])['mood'],
+            )['archetype'],
+            'location_visual_strength' => $this->abstractLocationMood($post->location, $override, $text, $policy['group'])['strength'],
             'model' => (string) config('services.greplio.google_post_image_model', 'gpt-image-2'),
             'size' => (string) config('services.greplio.google_post_image_size', '1024x1024'),
+            'quality' => (string) config('services.greplio.google_post_image_quality', 'high'),
         ], JSON_UNESCAPED_SLASHES));
     }
 
     /**
-     * One deterministic visual-direction sentence used by the existing image
-     * generator. Preserves prior rooftop/review/dental heuristics so existing
-     * Google Post image behavior stays stable while adding profile context.
+     * Deterministic positive-first visual direction used by the existing
+     * image generator. The concept (archetype + human subject) comes first;
+     * the topic relation and prohibitions come after, and literal locations
+     * are never sent into prompts for ordinary service/education posts.
      */
     public function visualDirection(LocationSeoSuggestion $post, Tenant $tenant): string
     {
@@ -223,14 +265,25 @@ class GoogleContentManagerVisualServices
             ->where('location_id', $post->location_id)
             ->latest('synced_at')
             ->first();
-        $category = mb_strtolower((string) ($snapshot?->primary_category ?: ($snapshot?->additional_categories[0] ?? '')));
+        $businessType = (string) ($snapshot?->primary_category
+            ?: ($snapshot?->additional_categories[0] ?? ''));
+        $policy = $this->verticalPolicy($businessType);
         $text = mb_strtolower((string) $post->suggested_post_text);
         /** @var Location|null $location */
         $location = $post->location;
-        $city = (string) ($location?->city ?? '');
+        $profile = $this->businessProfile($tenant);
+        $override = $location !== null ? $this->locationOverride($location) : [];
+        $locationVisual = $this->abstractLocationMood($location, $override, $text, $policy['group']);
+        $season = $this->seasonHint($text, $override['environment'] ?? '');
 
-        if (str_contains($text, 'rooftop') || str_contains($text, 'skyline') || str_contains($text, 'city lights') || str_contains($category, 'rooftop')) {
-            $direction = 'upscale rooftop-evening editorial concept evoking city lights at dusk, rooftop lounge hospitality and a cocktail-glass atmosphere; atmospheric and tasteful, never a documentary photo of a specific venue';
+        if ($policy['group'] === 'dental') {
+            $concept = $this->visualConceptFor('dental', $text, $season, $profile, $locationVisual['mood']);
+
+            return $this->positiveDirection($concept, $profile, $locationVisual['mood'], true);
+        }
+
+        if (str_contains($text, 'rooftop') || str_contains($text, 'skyline') || str_contains($text, 'city lights')) {
+            $direction = 'Show an upscale rooftop-evening editorial lifestyle scene evoking warm city lights at dusk and relaxed social hospitality; never a documentary photo of a specific venue.';
         } elseif (
             str_contains($text, 'feedback')
             || str_contains($text, 'review')
@@ -238,37 +291,274 @@ class GoogleContentManagerVisualServices
             || str_contains($text, 'experiență')
             || str_contains($text, 'opinie')
         ) {
-            $direction = 'warm hospitality concept: a softly lit table with elegant tableware and a small blank note card, evoking genuine customer feedback and a welcoming atmosphere; no readable text, no faces';
-        } elseif (str_contains($category, 'clinic') || str_contains($category, 'dental') || str_contains($category, 'medical')) {
-            $direction = 'clean, professional, reassuring healthcare concept without clinical detail; no patients, no medical claims, no before/after imagery';
+            $direction = 'Show a warm hospitality lifestyle scene: a softly lit table with elegant tableware and a small blank note card, evoking genuine customer feedback and a welcoming atmosphere; no readable text.';
         } else {
-            $direction = 'professional, category-appropriate atmospheric concept with warm natural light';
+            $concept = $this->visualConceptFor($policy['group'], $text, $season, $profile, $locationVisual['mood']);
+
+            return $this->positiveDirection($concept, $profile, $locationVisual['mood'], false);
         }
 
-        $profile = $this->businessProfile($tenant);
         if (filled($profile['visual_style']) && $profile['visual_style'] !== 'Warm and professional') {
-            $direction .= ', '.strtolower((string) $profile['visual_style']);
+            $direction .= ' '.strtolower((string) $profile['visual_style']).' feel.';
         }
-        if (filled($profile['image_tone'])) {
-            $direction .= ', '.strtolower((string) $profile['image_tone']);
+        if ($profile['people_policy'] === GreplioVisual::PEOPLE_AVOID) {
+            $direction .= ' Avoid people entirely; use abstract or environmental imagery instead.';
+        }
+        if (filled($locationVisual['mood'])) {
+            $direction .= ' '.ucfirst($locationVisual['mood']).'.';
+        }
+        $direction .= ' No actual premises, no staff identity, no business signage, no logo, no readable text, no before/after comparison.';
+
+        return $direction;
+    }
+
+    /**
+     * Deterministic benefit-first concept for the dental vertical.
+     *
+     * @param  array<string, mixed>  $profile
+     * @return array<string, string>
+     */
+    private function visualConceptFor(string $policyGroup, string $text, string $season, array $profile, string $abstractMood): array
+    {
+        $peopleAvoid = ($profile['people_policy'] ?? '') === GreplioVisual::PEOPLE_AVOID;
+        $lower = mb_strtolower($text);
+        $family = str_contains($lower, 'child') || str_contains($lower, 'children') || str_contains($lower, 'kid') || str_contains($lower, 'kids') || str_contains($lower, 'family') || str_contains($lower, 'families') || str_contains($lower, 'parent');
+        $seasonal = $season !== 'season-neutral';
+        $mood = filled($abstractMood) ? $abstractMood : 'soft natural daylight, contemporary everyday lifestyle mood';
+
+        if ($peopleAvoid) {
+            return [
+                'archetype' => $seasonal ? GreplioVisual::ARCHETYPE_SEASONAL_LIFESTYLE : GreplioVisual::ARCHETYPE_GENERAL_WELLNESS,
+                'subject' => 'a clean, calm abstract wellness concept',
+                'scene' => 'soft natural light, airy neutral surfaces and subtle organic or seasonal accents',
+                'human_subject' => 'none',
+                'emotion' => 'calm, fresh, reassuring wellbeing',
+                'metaphor' => 'freshness and confidence without people or clinical objects',
+            ];
         }
 
-        if ($location !== null) {
-            $override = $this->locationOverride($location);
-            if ($override['enabled'] && filled($override['mood'])) {
-                $direction .= ', subtly reflecting a '.strtolower((string) $override['mood']).' location mood';
+        if ($policyGroup !== 'dental') {
+            $concept = match ($policyGroup) {
+                'restaurant' => [
+                    'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                    'subject' => 'people enjoying food and conversation together',
+                    'scene' => 'a warm neutral dining or outdoor lifestyle setting',
+                    'human_subject' => 'happy diners in a generic setting',
+                    'emotion' => 'social, welcoming, enjoyable',
+                    'metaphor' => 'the enjoyment of good food and company — never the actual restaurant or an invented dish',
+                ],
+                'hospitality' => [
+                    'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                    'subject' => 'a relaxed traveller or group enjoying a calm lifestyle moment',
+                    'scene' => 'a bright neutral travel or leisure setting',
+                    'human_subject' => 'relaxed people at ease',
+                    'emotion' => 'relaxed, restorative, welcoming',
+                    'metaphor' => 'travel ease and calm — never a generated hotel room, pool or view presented as the property',
+                ],
+                'real_estate' => [
+                    'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                    'subject' => 'people enjoying everyday life at home or in a neighbourhood',
+                    'scene' => 'a bright neutral home or community lifestyle setting',
+                    'human_subject' => 'people comfortable in everyday life',
+                    'emotion' => 'settled, confident, at home',
+                    'metaphor' => 'homeownership and community life — never a specific listed property',
+                ],
+                'automotive' => [
+                    'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                    'subject' => 'a driver or active person in an everyday mobility lifestyle moment',
+                    'scene' => 'a bright neutral street, road-trip or daily-life setting',
+                    'human_subject' => 'driver or traveller relaxed and confident',
+                    'emotion' => 'active, confident, carefree',
+                    'metaphor' => 'the freedom of everyday mobility — never the customer garage, workshop or a specific vehicle',
+                ],
+                default => [
+                    'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                    'subject' => 'people enjoying an everyday lifestyle moment',
+                    'scene' => 'a bright neutral everyday setting',
+                    'human_subject' => 'natural smiling people',
+                    'emotion' => 'confident, warm and at ease',
+                    'metaphor' => 'everyday confidence and wellbeing',
+                ],
+            };
+
+            if ($seasonal) {
+                $concept['archetype'] = GreplioVisual::ARCHETYPE_SEASONAL_LIFESTYLE;
+                $concept['scene'] .= ', with subtle seasonal warmth around the people';
+            }
+
+            return $concept + ['location_mood' => $mood];
+        }
+
+        $concept = match (true) {
+            $family => [
+                'archetype' => GreplioVisual::ARCHETYPE_FAMILY_LIFESTYLE,
+                'subject' => 'a happy family lifestyle moment',
+                'scene' => 'a bright neutral home, park or everyday community setting',
+                'human_subject' => 'adults and children smiling naturally together',
+                'emotion' => 'warm, caring, comfortable and light-hearted',
+                'metaphor' => 'family care and healthy confident smiles',
+            ],
+            str_contains($lower, 'implant') || str_contains($lower, 'missing tooth') || str_contains($lower, 'replacement tooth') => [
+                'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                'subject' => 'a confident mature adult (approximately 45–70 years old) in an everyday lifestyle moment',
+                'scene' => 'a bright neutral home, cafe-like or outdoor lifestyle setting',
+                'human_subject' => 'mature adult smiling naturally with realistic healthy teeth',
+                'emotion' => 'confident, comfortable, fully present in everyday life',
+                'metaphor' => 'a complete confident smile supporting everyday life — not the implant or any hardware',
+            ],
+            str_contains($lower, 'whiten') || str_contains($lower, 'bright') || str_contains($lower, 'smile refresh') => [
+                'archetype' => GreplioVisual::ARCHETYPE_HUMAN_PORTRAIT,
+                'subject' => 'a warm natural portrait of a smiling adult',
+                'scene' => 'a bright airy studio or soft lifestyle background',
+                'human_subject' => 'adult with a natural authentic smile and realistic tooth color',
+                'emotion' => 'bright, confident, approachable',
+                'metaphor' => 'a natural bright smile and self-confidence — not a treatment or extreme whitening',
+            ],
+            str_contains($lower, 'clean') || str_contains($lower, 'cleaning') || str_contains($lower, 'hygiene') || str_contains($lower, 'polish') || str_contains($lower, 'checkup') || str_contains($lower, 'check-up') || str_contains($lower, 'exam') || str_contains($lower, 'prevent') || str_contains($lower, 'scale') => [
+                'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                'subject' => 'a generic smiling adult in an everyday lifestyle setting',
+                'scene' => 'a bright neutral home, outdoor or cafe-like lifestyle setting',
+                'human_subject' => 'relaxed adult with a natural healthy smile',
+                'emotion' => 'fresh, relaxed, confident and comfortable',
+                'metaphor' => 'freshness and confidence — never cleaning instruments or a dental office',
+            ],
+            str_contains($lower, 'anxiety') || str_contains($lower, 'anxious') || str_contains($lower, 'fear') || str_contains($lower, 'nervous') || str_contains($lower, 'scared') => [
+                'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                'subject' => 'a calm, reassuring human moment',
+                'scene' => 'a soft, warm everyday setting',
+                'human_subject' => 'adult looking relaxed and at ease',
+                'emotion' => 'calm, supported, at ease',
+                'metaphor' => 'comfort and calm — never a treatment scene or clinical object',
+            ],
+            str_contains($lower, 'root canal') || str_contains($lower, 'endodontic') => [
+                'archetype' => GreplioVisual::ARCHETYPE_GENERAL_WELLNESS,
+                'subject' => 'a calm, comfortable wellness scene',
+                'scene' => 'soft natural light, restful everyday environment',
+                'human_subject' => 'relaxed person in a comfortable everyday moment',
+                'emotion' => 'relieved, calm, comfortable',
+                'metaphor' => 'comfort and relief without any clinical or outcome claim',
+            ],
+            str_contains($lower, 'bad breath') || str_contains($lower, 'halitosis') || str_contains($lower, 'fresh breath') => [
+                'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                'subject' => 'an adult enjoying a fresh everyday moment',
+                'scene' => 'bright neutral lifestyle setting with a glass of water or fresh natural accents',
+                'human_subject' => 'adult with a natural smile',
+                'emotion' => 'fresh, confident, comfortable in conversation',
+                'metaphor' => 'everyday freshness and confidence',
+            ],
+            str_contains($lower, 'brace') || str_contains($lower, 'orthodont') || str_contains($lower, 'aligner') => [
+                'archetype' => GreplioVisual::ARCHETYPE_HUMAN_PORTRAIT,
+                'subject' => 'a natural portrait of a smiling young adult or teen',
+                'scene' => 'bright lifestyle or studio setting',
+                'human_subject' => 'young person smiling naturally',
+                'emotion' => 'confident, optimistic, comfortable',
+                'metaphor' => 'confidence through the smile journey — never braces hardware or treatment',
+            ],
+            str_contains($lower, 'mouthguard') || str_contains($lower, 'sport') || str_contains($lower, 'athlete') => [
+                'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                'subject' => 'an active adult in a sport or training lifestyle moment',
+                'scene' => 'bright outdoor or gym-like everyday setting',
+                'human_subject' => 'active adult smiling naturally',
+                'emotion' => 'energetic, protected, confident',
+                'metaphor' => 'active lifestyle confidence — never a mouthguard product shot or clinic',
+            ],
+            default => [
+                'archetype' => GreplioVisual::ARCHETYPE_HUMAN_LIFESTYLE,
+                'subject' => 'a generic smiling adult in an everyday lifestyle setting',
+                'scene' => 'a bright neutral home, outdoor or cafe-like lifestyle setting',
+                'human_subject' => 'relaxed adult with a natural healthy smile',
+                'emotion' => 'confident, comfortable and at ease',
+                'metaphor' => 'a healthy confident smile supporting everyday life',
+            ],
+        };
+
+        if ($seasonal) {
+            $concept['archetype'] = GreplioVisual::ARCHETYPE_SEASONAL_LIFESTYLE;
+            $concept['scene'] .= ', with subtle seasonal decor around the human lifestyle moment (never a decorated office)';
+            $concept['metaphor'] = 'warm seasonal lifestyle and everyday confidence — never an operatory or office decoration';
+        }
+
+        return $concept + ['location_mood' => $mood];
+    }
+
+    /**
+     * Positive-first prompt direction: scene first, topic relation second,
+     * prohibitions last.
+     *
+     * @param  array<string, string>  $concept
+     * @param  array<string, mixed>  $profile
+     */
+    private function positiveDirection(array $concept, array $profile, string $abstractMood, bool $dental = false): string
+    {
+        $style = strtolower((string) ($profile['visual_style'] ?? 'Warm and professional'));
+        $tone = strtolower((string) ($profile['image_tone'] ?? 'Natural and welcoming'));
+        $peopleAvoid = ($profile['people_policy'] ?? '') === GreplioVisual::PEOPLE_AVOID;
+        $peopleNote = $peopleAvoid
+            ? 'avoid people entirely; abstract or environmental imagery only, no people in the image.'
+            : 'The person is a generic editorial lifestyle subject, not associated with the business, not inside business premises; no uniforms, no name badges, no branded clothing.';
+        $location = filled($abstractMood) ? ' Location: '.$abstractMood.'.' : '';
+
+        return 'Show a high-end editorial lifestyle photograph of '.$concept['subject'].' in '.$concept['scene'].'. '
+            .'The '.($concept['human_subject'] === 'none' ? 'scene' : 'person').' should feel '.$concept['emotion'].($dental ? ', with a natural realistic smile and believable healthy teeth (no extreme whitening, no oversized or synthetic teeth)' : '').'. '
+            .'The overall feeling should be '.$style.', '.$tone.', suitable for a modern social media feed. '
+            .'The image supports the social post by communicating '.$concept['metaphor'].' rather than depicting any real business premises, procedure, product or equipment. '
+            .$peopleNote
+            .$location
+            .($dental
+                ? ' Prohibitions: no medical operatory or treatment environment, no dental chair, no dental operatory, no treatment room, no reception, no dentist, no staff, no scrubs, no dental instruments, no tooth or implant model, no procedure, no x-ray, no medical monitor, no business signage, no logo, no written text, no before/after comparison.'
+                : ' Prohibitions: no actual business premises, no staff identity, no invented product or exact asset, no business signage, no logo, no written text, no before/after comparison.');
+    }
+
+    /**
+     * Translate a location into an abstract visual mood only. Literal city,
+     * state, coastline and landmark references are never rendered into
+     * prompts for ordinary service/education posts.
+     *
+     * @param  array<string, mixed>  $override
+     * @return array{strength: string, mood: string}
+     */
+    private function abstractLocationMood(?Location $location, array $override, string $text, string $policyGroup): array
+    {
+        $strength = GreplioVisual::LOCATION_VISUAL_STRENGTH_SUBTLE;
+        $explicitTopic = str_contains($text, 'festival') || str_contains($text, 'parade')
+            || str_contains($text, 'community day') || str_contains($text, 'local event')
+            || str_contains($text, 'neighborhood event') || str_contains($text, 'city celebration')
+            || str_contains($text, 'downtown') || str_contains($text, 'main street');
+        if ($explicitTopic && $policyGroup !== 'dental') {
+            $strength = GreplioVisual::LOCATION_VISUAL_STRENGTH_EXPLICIT;
+        }
+
+        $region = strtolower(trim(implode(' ', array_filter([
+            (string) ($location?->city ?? ''),
+            (string) ($location?->state ?? ''),
+            (string) ($location?->country ?? ''),
+        ]))));
+        $warmClimates = ['florida', 'fl', 'miami', 'texas', 'tx', 'arizona', 'az', 'california', 'ca', 'nevada', 'nv', 'louisiana', 'la', 'georgia', 'ga', 'alabama', 'al', 'mississippi', 'ms', 'south carolina', 'sc', 'hawaii', 'puerto rico', 'mexico', 'spain', 'italy', 'greece', 'portugal', 'uae', 'dubai', 'qatar', 'saudi', 'thailand', 'vietnam', 'philippines', 'brazil', 'australia', 'miami beach'];
+
+        $safeOverrideWords = [];
+        foreach (['warm', 'bright', 'airy', 'sunny', 'light', 'daylight', 'contemporary', 'modern', 'soft'] as $word) {
+            if (str_contains(mb_strtolower((string) ($override['environment'] ?? '')), $word) || str_contains($region, $word)) {
+                $safeOverrideWords[] = $word;
             }
         }
 
-        if ($profile['people_policy'] === GreplioVisual::PEOPLE_AVOID) {
-            $direction .= '; avoid people entirely, use abstract or environmental imagery instead';
+        if ($strength === GreplioVisual::LOCATION_VISUAL_STRENGTH_EXPLICIT) {
+            return [
+                'strength' => $strength,
+                'mood' => 'a lively generic community celebration outdoors with warm daylight',
+            ];
         }
 
-        if ($city !== '' && ! str_contains($direction, $city)) {
-            $direction .= ", tastefully evoking {$city}";
-        }
+        $mood = match (true) {
+            ! empty($safeOverrideWords) => 'subtle '.implode(', ', array_unique($safeOverrideWords)).' lifestyle feel',
+            $warmClimates !== [] && count(array_intersect(explode(' ', $region), $warmClimates)) > 0 => 'warm natural daylight, airy contemporary warm-climate lifestyle feel',
+            default => 'soft natural daylight, contemporary everyday lifestyle feel',
+        };
 
-        return $direction;
+        return [
+            'strength' => $strength,
+            'mood' => $mood,
+        ];
     }
 
     private function seasonHint(string $text, string $environment): string

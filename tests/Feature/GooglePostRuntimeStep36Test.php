@@ -443,7 +443,7 @@ class GooglePostRuntimeStep36Test extends FeatureTest
                 && ($payload['output_format'] ?? null) === 'png'
                 && ! array_key_exists('response_format', $payload)
                 && ($payload['size'] ?? null) === '1024x1024'
-                && ($payload['quality'] ?? null) === 'medium';
+                && ($payload['quality'] ?? null) === 'high';
         });
     }
 
