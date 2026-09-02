@@ -15455,6 +15455,130 @@ NEXT
 ----
 STOP. The UI/UX pass must be reviewed first.
 
+================================================================
+GREPLIO — MULTI-CHANNEL TENANT NOTIFICATIONS
+STEP 20A.1 — NOTIFICATION CORE + EMAIL FOUNDATION V1
+================================================================
+
+HEAD_BEFORE
+-----------
+db7f7abee2e673fb746599df9e22d00640ce267a
+
+HEAD_AFTER
+----------
+0d567e55950b76fa7b5a4e4dbbf4bb4964792bad (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- 0d567e55950b76fa7b5a4e4dbbf4bb4964792bad feat(notifications): Step 20A.1
+  canonical notification core + email foundation
+- this commit: docs: record Step 20A.1 notification core handoff
+
+EPIC_GOAL
+---------
+One stable notification foundation: domain event -> recipient resolution ->
+category/severity -> preference -> channel eligibility -> queued email ->
+delivery record -> dedupe -> retry/failure state. Web Push and BYO Twilio are
+explicitly out of scope for this run.
+
+CURRENT_NOTIFICATION_AUDIT
+--------------------------
+Existing AlertNotificationDelivery (tenant/user/alert/channel/status/
+destination/error/metadata/sent_at), AlertNotificationPreference (tenant/user/
+channel/alert_type/enabled/destination), GreplioAlert, ReviewRiskAlert,
+WeeklyReportDelivery and GreplioNotificationDeliveryService/RoutingService/
+RelatedRecordResolver reused; no second system created.
+
+CANONICAL_EVENT / CATEGORIES / SEVERITY
+---------------------------------------
+App\Dto\GreplioNotificationEvent + App\Constants\GreplioNotification:
+reputation_risk, human_approval_required, operations, reports,
+connection_or_setup, system_or_account; severity critical/important/normal/
+informational; channels email (active), web_push/sms (reserved).
+
+RECIPIENT_RESOLVER / PREFERENCE_MODEL
+-------------------------------------
+GreplioNotificationCoreService resolves explicit user, operations owner
+(tenant.operations_default_owner_user_id) and tenant admin, deduplicates the
+same user, and re-checks tenant membership + location access. Preferences are
+existing AlertNotificationPreference rows: user explicit row overrides tenant
+default row; sensible default = email enabled.
+
+EMAIL_CHANNEL / DELIVERY_SERVICE / DELIVERY_MODEL
+-------------------------------------------------
+Platform email (Mail facade, queued job GreplioEmailNotificationJob); no
+tenant email provider required. Delivery rows created in
+alert_notification_deliveries with channel email and canonical event fields in
+metadata. Migration makes greplio_alert_id nullable so email deliveries do not
+require an in-app alert; 2,000+ historical rows untouched.
+
+DELIVERY_STATES / FAILURE_CATEGORIES / DEDUPE / RETRY
+-----------------------------------------------------
+States pending (queued) -> sent (accepted) on transport accept, skipped
+(channel disabled / no destination / recipient not authorized), failed with
+failure category; suppressed reported on dedupe. Dedupe key = event +
+recipient + channel; duplicate dispatch creates no second delivery. Transient
+transport failure retries up to 2 times with release; permanent failure
+stops. No provider/AI calls on page render.
+
+MATERIAL_CHANGE / QUIET_HOURS / AGENCY / REVIEW_REQUEST_BOUNDARY
+----------------------------------------------------------------
+Material-change/cooldown and quiet-hour policy remain with existing alert
+semantics (foundation documented; final timing policy belongs to Step 20A.4).
+Agency staff notifications require explicit authorized relationship; review
+request customer SMS/consent flow unchanged (staff notifications != customer
+review requests).
+
+REFERENCE_TENANT_AUDIT
+----------------------
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: existing preferences/deliveries
+intact; 2,000+ delivery rows remain valid; no email sent during audit.
+
+SAFE_EMAIL_PIPELINE_PROOF / DUPLICATE_PROOF / ACCESS_REVOCATION_PROOF
+---------------------------------------------------------------------
+Mail::fake suite proves dispatch -> recipient -> preference -> delivery row ->
+mail target; same event twice = 1 logical delivery (suppressed); access
+revoked after queueing = skipped recipient_not_authorized with 0 sends.
+
+7_DAY_TEST / 100_LOCATION_500_USER_TEST
+---------------------------------------
+Foundation guarantees important email continues for active authorized users,
+identical recurring conditions do not spam (dedupe), access-revoked users stop,
+transport failure is isolated. Fixture test proves bounded recipient
+resolution (<60 queries for 20+ locations / admin resolution) and no
+cross-tenant dispatch.
+
+REAL_EXTERNAL_SENDS
+-------------------
+0 (Mail::fake only; no external mailbox, no web push, no SMS).
+
+FILES / MIGRATIONS / TESTS / PINT / PHPSTAN
+-------------------------------------------
+Constants + DTO + CoreService + Job + Mailable + email view + nullable
+migration + GreplioNotificationCoreEmailStep20A1Test (8 tests / 24
+assertions). Pint PASS. PHPStan: 2 errors on new files, both the documented
+Eloquent model-property baseline class (NEW_PHPSTAN_ERRORS_INTRODUCED 0
+beyond baseline).
+
+EXACT DEV URLS
+--------------
+Notification Preferences:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-preferences
+Delivery History:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-deliveries
+Review: https://dev.greplio.com/review/latest.txt
+Step 20A.1 artifact:
+https://dev.greplio.com/review/notification-core-email-step20a1-latest.txt
+
+NEXT_SUB_EPIC
+-------------
+Step 20A.2 — Native Web Push
+
+NEXT
+----
+STOP. Do not implement Step 20A.2 in this run.
+
 STEP 19A RE-RUN (2026-09-02)
 ============================
 

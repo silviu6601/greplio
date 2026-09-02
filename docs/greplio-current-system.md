@@ -3924,6 +3924,23 @@ GreplioCustomerPageRegressionStep19ATest 4 tests / 14 assertions PASS after
 the copy changes; page renders verified 200; 0 provider/AI calls on render.
 
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
+
+## STEP 20A.1 (implemented on this branch) — Notification Core + Email Foundation V1
+
+Reuses AlertNotificationDelivery/Preference, Greplio Alerts, ReviewRiskAlert,
+WeeklyReportDelivery and existing notification services. Adds canonical
+GreplioNotification event contract (event type, category, severity, tenant,
+location, recipient, title, message, action URL, dedupe key), bounded
+categories (reputation_risk, human_approval_required, operations, reports,
+connection_or_setup, system_or_account), severity set (critical/important/
+normal/informational), GreplioNotificationCoreService (recipient resolution:
+explicit user / operations owner / tenant admin; tenant+location
+authorization re-check; preference resolution with user-over-tenant-default;
+dedupe), queued GreplioEmailNotificationJob with auth re-check, bounded retry,
+delivery states (pending/sent/skipped/failed; suppressed via dedupe) and safe
+failure categories. Migration makes alert_notification_deliveries.greplio_alert_id
+nullable (email deliveries do not require an in-app alert). Web Push and BYO
+Twilio are NOT implemented (sub-epics 20A.2/20A.3).
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL
