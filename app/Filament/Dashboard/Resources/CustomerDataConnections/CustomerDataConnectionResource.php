@@ -11,6 +11,7 @@ use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\CustomerDataConnection;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\Action as TableAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -22,7 +23,6 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Actions\Action as TableAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -140,7 +140,7 @@ class CustomerDataConnectionResource extends Resource
             ->actions([
                 TableAction::make('revoke')
                     ->label(__('Revoke'))
-                    ->icon(Heroicon::OutlinedBan)
+                    ->icon(Heroicon::OutlinedStopCircle)
                     ->color('danger')
                     ->requiresConfirmation()
                     ->visible(fn (CustomerDataConnection $record): bool => $record->status === CustomerDataConnectionStatus::ACTIVE)

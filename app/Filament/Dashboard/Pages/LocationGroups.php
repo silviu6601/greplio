@@ -91,7 +91,7 @@ class LocationGroups extends Page implements HasActions
             ->orderBy('name')
             ->get();
         $locations = Location::query()->where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name']);
-        $members = $tenant->users()->orderBy('name')->get(['id', 'name', 'email']);
+        $members = $tenant->users()->orderBy('users.name')->get(['users.id as id', 'users.name', 'users.email']);
 
         return [
             'groups' => $groups->map(fn (LocationGroup $group): array => [
