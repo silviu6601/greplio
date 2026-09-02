@@ -4306,11 +4306,67 @@ Human visual review page with per-image safe context and a review checklist
 is served at the signed URL recorded in review.txt. Semantic acceptance stays
 PENDING_HUMAN_VISUAL_REVIEW until the human review is completed.
 
+### HUMAN-FIRST VISUAL QUALITY CORRECTION (HUMAN REVIEW: FAIL -> NEW PILOT)
+PREVIOUS PILOT HUMAN REVIEW: FAIL — the first GPT-Image-2 pilot produced
+fabricated dental operatories/chairs/instruments (cleaning, whitening,
+seasonal) and a literal tooth/implant hardware model (implants). Those four
+images remain as historical FAILED evidence and were not deleted.
+
+ROOT CAUSE: the generator prompt anchored on the business name + literal city
+("Demo Dental Practice ... in Miami") and the raw post topic; the old dental
+branch never matched the category "Dentist", so the direction stayed generic
+and then appended literal "tastefully evoking Miami". The result was
+premises/equipment-first imagery.
+
+BENEFIT-FIRST IMAGE PRINCIPLE: generate benefit-first, human-first,
+lifestyle-first, editorial social-media imagery rather than procedure-first,
+equipment-first, premises-first or object-first visuals. When a generated
+image could be mistaken for the business's actual asset, move one level more
+abstract/human/lifestyle.
+
+HUMAN-FIRST DENTAL DEFAULT: normal dental posts default to generic smiling
+adults/families in everyday settings. PEOPLE_DEFAULT_FOR_DENTAL: YES; people
+are generic lifestyle models, never real patients, dentists, staff or the
+owner (no uniforms, no name badges, no branded clothing).
+
+VISUAL ARCHETYPES: deterministic bounded archetypes added to the structured
+context: HUMAN_LIFESTYLE, HUMAN_PORTRAIT, FAMILY_LIFESTYLE,
+GENERAL_WELLNESS, PRODUCT_OR_SERVICE_DETAIL, ABSTRACT_CONCEPT,
+SEASONAL_LIFESTYLE, REAL_MEDIA_REQUIRED. Raw enum names never reach
+customers. Cleaning -> HUMAN_LIFESTYLE; whitening -> HUMAN_PORTRAIT;
+implants -> HUMAN_LIFESTYLE (mature adult); children -> FAMILY_LIFESTYLE;
+seasonal -> SEASONAL_LIFESTYLE around the human subject.
+
+LITERAL-DENTAL BAN: dental AI default forbids dental chair/operatory,
+treatment room, reception, clinic premises, dental lamp/drill/instruments/
+trays, implant hardware/tooth/dentures models, x-ray, medical monitor,
+uniforms/scrubs/gloves and clinical procedure. These are exceptional only
+when an explicit equipment/detail archetype is selected.
+
+LOCATION ABSTRACTION: normal service/education prompts never include the city
+name, region, coastline, skyline or waterfront. LOCATION_VISUAL_STRENGTH
+defaults to SUBTLE (warm daylight, airy contemporary lifestyle mood);
+EXPLICIT is reserved for genuine local-event/community topics and still never
+fabricates premises.
+
+HIGH QUALITY DEFAULT: GREPLIO_GOOGLE_POST_IMAGE_QUALITY defaults to high for
+new generated post images (configurable; medium/high supported; not exposed
+to normal customers). Timeout default raised to 180s because gpt-image-2
+high-quality generations can take ~2 minutes.
+
+NEW PILOT: four new GPT-Image-2 high-quality images generated (cleaning,
+whitening, implants, seasonal) with positive-first human/lifestyle prompts;
+all final prompts audited with zero literal location words. Final state:
+SEMANTIC_ACCEPTANCE PENDING_HUMAN_REVIEW until a human inspects the new
+images (old vs new comparison gallery + contact sheet provided).
+
 ### FINAL ACCEPTANCE STATUS
 Crop/reposition customer UI complete and regression-tested (desktop + 390px);
 canonical default corrected to gpt-image-2; real GPT-Image-2 pilot executed
-(4 calls, no gpt-image-1 calls); idempotence/real-media/AI-disabled
-regressions green; semantic image review remains PENDING_HUMAN_VISUAL_REVIEW.
+(quality high); first pilot failed human semantic review; human-first visual
+quality correction executed with a new real pilot; idempotence/real-media/
+AI-disabled regressions green; semantic image review remains
+PENDING_HUMAN_REVIEW for the new human-first images.
 
 ### REGRESSION
 Step 3A/3B/3C/3D content manager suites, Google Posts, Brand Voice, Location
@@ -7717,7 +7773,7 @@ Every meaningful AI use in the repository (verified against code/config):
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Review reply drafts | `OpenAiReviewReplyGenerator` (+ local fallback) | `GREPLIO_AI_REPLY_PROVIDER`/`openai_reply_model`; Responses API | on import (when enabled) and per-row Generate | review text, rating, brand voice, business facts, reply settings | reply draft text + metadata | JSON via Responses structured output | brand voice, facts, language | never auto-publish; risk blocks | rule-based fallback; customer-safe error | per draft generation |
 | Google post text | `GooglePostTextGenerator` | `google_post_text_model` (default location_seo/openai model) | user click Generate/Improve | post context, source/suggestion, profile snapshot, business facts, review evidence | post text <=1500 | JSON schema envelope (strict) | sources/facts/verified events | no invented claims | retry then customer-safe error | per generation |
-| Google post image | `GooglePostImageGenerator` | `google_post_image_model` = gpt-image-2 (configurable; legacy gpt-image-1 assets preserved), output_format png, size 1024x1024 | user click Generate / Content Manager auto prep | post copy, business type, visual profile, location mood, source context | durable PNG image | n/a | copy/business type/visual profile/location mood | no fake premises/staff/people, no before/after, no baked-in text/logo/signage | retry then customer-safe error | per generation |
+| Google post image | `GooglePostImageGenerator` | `google_post_image_model` = gpt-image-2 (configurable; legacy gpt-image-1 assets preserved), output_format png, size 1024x1024, quality high | user click Generate / Content Manager auto prep | post copy, business type, visual profile, location mood, concept archetype, source context | durable PNG image | n/a | copy/business type/visual profile/location mood/archetype | benefit-first human/lifestyle imagery; no fake premises/equipment/staff/people, no before/after, no baked-in text/logo/signage | retry then customer-safe error | per generation |
 | Location SEO suggestions | `OpenAiLocationSeoGenerator` (+ `RuleBasedLocationSeoGenerator`) | `location_seo_model`, `location_seo_ai_enabled` | scheduled daily chain + CLI | snapshot, review themes, events, seasonal, growth plan, ideas, cadence | suggestions with title/type/reason/evidence/verify-first | JSON | safeInput grounded fields | no fabrication; verify-first | rule-based fallback | daily per location |
 | Reportability analysis (optional) | `OpenAiReviewReportabilityAnalyzer` | `review_reportability_ai_enabled`, `review_reportability_model` | on import when enabled | review text, policy categories | analysis + category + confidence | JSON | Google policy gate | never auto-reports | deterministic analyzer | per analyzed review (optional) |
 | Risk triage (optional) | review risk triage service | `risk_triage_ai_enabled`, `risk_triage_model` | CLI / processing | risk alert data | triage guidance | JSON | review/risk data | never auto-resolves | deterministic guidance | optional |

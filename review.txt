@@ -15477,6 +15477,162 @@ NEXT
 STOP. Do not implement Step 21A.
 
 ================================================================
+GREPLIO STEP 20C — HUMAN-FIRST VISUAL QUALITY CORRECTION
+================================================================
+
+HEAD_BEFORE
+-----------
+a366547b90af18212b29c9d97910ab03318b6187 (literal HEAD at run start)
+
+HEAD_AFTER
+----------
+b9d8aad1d2d685f5278bab9495e34bb1dc46309e (implementation commit; docs/review
+commit follows)
+
+COMMITS
+-------
+- b9d8aad1d2d685f5278bab9495e34bb1dc46309e fix(images): Step 20C human-first
+  visual concepts + GPT-Image-2 high quality
+- this commit: docs: record Step 20C human-first visual quality correction
+
+PREVIOUS_PILOT_RESULT
+---------------------
+FAIL — human visual review rejected the first GPT-Image-2 pilot:
+cleaning/whitening/seasonal fabricated dental operatories with chair,
+instruments and decoration; implants produced a literal tooth/implant
+hardware model. Those four images remain as historical FAILED evidence and
+were not deleted.
+
+ROOT_CAUSE
+----------
+The generator prompt anchored on the business name + literal city ("Demo
+Dental Practice ... in Miami") and then restated the raw post topic, while
+the old dental branch in the visual direction never matched the category
+"Dentist" — so the direction stayed generic and appended literal "tastefully
+evoking Miami". Result: premises/equipment-first imagery. The fix changes the
+POSITIVE concept, not just negative words.
+
+VISUAL_ARCHETYPE_SERVICE
+------------------------
+Extended GoogleContentManagerVisualServices (existing vertical policy/
+context service) with deterministic concept selection. Structured context now
+includes visual_archetype, primary_human_subject, emotional_direction,
+safe_visual_metaphor, scene, location_visual_strength and abstract
+location_mood. Bounded values: HUMAN_LIFESTYLE, HUMAN_PORTRAIT,
+FAMILY_LIFESTYLE, GENERAL_WELLNESS, PRODUCT_OR_SERVICE_DETAIL,
+ABSTRACT_CONCEPT, SEASONAL_LIFESTYLE, REAL_MEDIA_REQUIRED. Raw enum names are
+never exposed to customers.
+
+DENTAL_DEFAULT_ARCHETYPE
+------------------------
+HUMAN_LIFESTYLE / HUMAN_PORTRAIT (family when children/family topics).
+People are generic lifestyle models, never patients/dentists/staff/owners;
+no uniforms, no name badges, no branded clothing.
+
+CLEANING_CONCEPT: HUMAN_LIFESTYLE — generic smiling adult in a bright neutral
+home/outdoor/cafe setting; fresh, relaxed, confident.
+WHITENING_CONCEPT: HUMAN_PORTRAIT — warm natural portrait, authentic smile,
+realistic tooth color; no treatment or extreme whitening.
+IMPLANT_CONCEPT: HUMAN_LIFESTYLE — confident mature adult (approx. 45-70) in
+an everyday lifestyle moment; never implant/hardware.
+SEASONAL_CONCEPT: SEASONAL_LIFESTYLE — smiling adult/family with subtle
+seasonal decor around the human moment; never a decorated office.
+
+DENTAL_EQUIPMENT_DEFAULT_ALLOWED: NO
+FAKE_CLINIC_ALLOWED: NO
+TOOTH_OR_IMPLANT_MODELS_ALLOWED_BY_DEFAULT: NO
+FAKE_STAFF_ALLOWED: NO
+GENERATED_TEXT/LOGO/SIGNAGE: NO
+
+LOCATION_LITERALITY
+-------------------
+LOCATION_VISUAL_STRENGTH defaults to SUBTLE; normal service/education
+prompts translate location into abstract mood (warm natural daylight, airy
+contemporary lifestyle). LOCATION_PROMPT_CITY_NAME_INCLUDED: NO for normal
+service posts. EXPLICIT strength is reserved for genuine local-event/
+community topics and still never fabricates premises.
+
+GPT_IMAGE_MODEL: gpt-image-2
+IMAGE_QUALITY: high (canonical default, configurable medium/high; timeout
+raised to 180s because high-quality generations can take ~2 minutes)
+GPT_IMAGE_SIZE: 1024x1024
+
+QUALITY_COST_EVIDENCE
+---------------------
+Official OpenAI image-generation guide (current docs): GPT Image 2 at
+1024x1024 output cost is approximately $0.006 (low), $0.053 (medium),
+$0.211 (high) per image, plus text/image input tokens. Moving the Greplio
+default from medium to high raises per-image output cost roughly 4x
+(+~$0.158/image at 1024x1024); product-quality decision, call count
+unchanged (max 1 automatic call per eligible post).
+
+NEW_REAL_CALLS
+--------------
+REAL_GPT_IMAGE_2_CALLS: 5 real successful high-quality generations
+(cleaning, whitening, implants, seasonal + one bounded seasonal re-run after
+prompt-audit wording correction). REAL_GPT_IMAGE_1_CALLS: 0. First attempt
+set (4 scenarios) hit the 60s client timeout (no response captured);
+after raising the timeout to 180s all generations succeeded. Final prompts
+for all four final images audited: zero literal location words.
+
+NEW_PILOT_IMAGES (AI_GENERATED, CONTROLLED_STEP20C_HUMAN_FIRST_PILOT)
+---------------------------------------------------------------------
+- cleaning: google-posts/2026/09/02/8e39b31b-a7c8-408b-9aac-175bbf126438.png
+  sha256 f0196c41e257a155409693ad9a518ee6d6e68f3ac39460d7ba5b56b6d2bd6c20
+- whitening: google-posts/2026/09/02/1a6833e2-3cc0-4559-b416-9e52716dda70.png
+  sha256 001913a90ed8cda82aa933f9d321814e0fc666aa20f9389d4e5cc525f566325c
+- implants: google-posts/2026/09/02/b025f85e-c5fa-4211-a3a4-7f152536c008.png
+  sha256 f2e73fb867d14ba5c73f40416e09155a59b91553ecdbeed43de7bb03aca1ead7
+- seasonal: google-posts/2026/09/02/4ba5373d-d858-4ed0-b8ed-7912310e7156.png
+  sha256 0e0b0aec9935350bdb9d573ba8880e0c96b80b548c2dda2b1bc708c24b5d55cd
+All valid 1024x1024 PNGs (quality high). Review copies + manifest:
+storage/app/greplio/review/step20c-human-first-gpt-image-2-pilot/.
+
+OLD_VS_NEW_REVIEW_URL
+---------------------
+https://dev.greplio.com/greplio-review/step20c-human-first-gpt-image-2-visual-review?signature=273a4e04c2e74e1540e7f8b5276b93da98743d89be73c90417a2f420ba9bf2e5
+
+CONTACT_SHEET
+-------------
+storage/app/greplio/review/step20c-human-first-gpt-image-2-contact-sheet.png
+sha256 1149c53db9c44fa9f775d53f053a81c0a608a7a0bb301c7b08192dd6f69095f0
+1820x968 PNG, 2x4 comparison (OLD FAILED row vs NEW HUMAN-FIRST row).
+https://dev.greplio.com/greplio-review/step20c-human-first-gpt-image-2-visual-review/image/contact/sheet?signature=d9296479ccebbf358d6649e3767bbfa2370bdfed14b350e524ddfd12f4666ecb
+
+REAL_MEDIA_PRIORITY: PASS (approved location/business media still outranks
+AI; 0 calls)
+AI_DISABLED: PASS (no_ai -> no image, post valid, 0 calls)
+USER_SELECTED_IMAGE: PASS (explicit/cropped customer image preserved; 0 AI
+calls)
+MODEL_REGRESSION: PASS (gpt-image-2 default; silent fallback 0; no
+gpt-image-1 calls)
+CROP/MEDIA LIBRARY: unchanged; regression PASS (desktop + 390px e2e)
+
+TESTS
+-----
+New GreplioHumanFirstVisualQualityStep20CTest 9 tests / 39 assertions PASS
+(archetypes cleaning/whitening/implants/family/seasonal, equipment ban,
+Miami prompt literal-word ban, positive-first generator prompt without
+business name/city, quality high default). Focused/regression suites PASS:
+Step 20C 20/75 · GPT-Image-2 default 10/53 · Google Post runtime Step 3.6
+25/121 · Content Manager Step 3D.1 35/161 · Google Posts Step 3 84/342 ·
+Step 3C.1 27/68 · Content Studio + Brand Voice + Location resource 38/286
+(combined earlier green files). Total PHP: 248 tests / 1145 assertions PASS.
+e2e PASS: Step 20C visual/crop (desktop + 390px), human-first old-vs-new
+gallery (desktop + 390px, 8 images render 1024x1024, contact sheet PNG, 0
+console errors, 0 5xx).
+
+PINT: PASS
+PHPSTAN: NEW_PHPSTAN_ERRORS_INTRODUCED=0
+
+FINAL_STATUS
+------------
+PENDING_HUMAN_REVIEW — new human-first GPT-Image-2 high-quality pilot images
+delivered with old-vs-new comparison gallery and contact sheet. Human must
+visually inspect the NEW four images before Step 20C is frozen. Do not
+implement Step 21A.
+
+================================================================
 GREPLIO STEP 20B — SELF-HOSTED NTFY MOBILE APP NOTIFICATIONS V1
 ================================================================
 
