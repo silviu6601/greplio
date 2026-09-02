@@ -4156,13 +4156,17 @@ AI may create topic/industry/business-mood/location-mood visuals (levels
 customer-approved real media.
 
 ### CURRENT IMAGE AUDIT
-Existing pipeline: GooglePostImageGenerator (OpenAI gpt-image-1) -> durable
+Existing pipeline: GooglePostImageGenerator (OpenAI images API,
+/v1/images/generations; canonical default model gpt-image-2) -> durable
 public-disk PNG under google-posts/date/uuid; Content Manager
 GoogleContentManagerImagePreparationService prepares one image per eligible
 manager draft; Google Posts editor already supports upload (Spatie Media),
 generate/regenerate, remove, source idea photos; post provenance in
 metadata.manager.image; GooglePostImageGenerator prompt builds topic/type/city
-and enforces no-text/no-fake-premises constraints.
+and enforces no-text/no-fake-premises constraints. Canonical default image
+model: gpt-image-2 (config `GREPLIO_GOOGLE_POST_IMAGE_MODEL` in
+config/services.php). Historical gpt-image-1 images keep their provenance and
+are never silently regenerated or re-labeled.
 
 ### IMAGE SOURCE PRIORITY
 Explicit customer image -> approved relevant location media -> approved
@@ -4273,16 +4277,40 @@ Automated fixture proves bounded generation, no cross-location/client leaks.
 ### REAL AI PILOT
 Controlled real OpenAI calls performed in final acceptance: 4 images
 (professional cleaning, teeth whitening, implants, seasonal/local), model
-gpt-image-1, 1024x1024, existing configured quality. Valid 1024x1024 PNGs
-stored under google-posts/2026/09/02 with AI_GENERATED provenance. Semantic
-visual inspection could NOT be completed in this environment (no image input
-support); results require human visual review before final semantic sign-off.
-No customer publication occurred.
+gpt-image-2, 1024x1024, quality medium, output png. Valid 1024x1024 PNGs
+stored under google-posts/2026/09/02 with AI_GENERATED +
+CONTROLLED_STEP20C_PILOT provenance. A signed human visual-review gallery
+(/greplio-review/step20c-gpt-image-2-visual-review) and a deterministic 2x2
+contact sheet (Cleaning · Whitening · Implants · Seasonal) are available for
+semantic inspection. Codex does NOT claim semantic PASS from HTTP 200;
+SEMANTIC_ACCEPTANCE remains PENDING_HUMAN_VISUAL_REVIEW until a human
+examines the images. No customer publication occurred.
+
+### GPT-IMAGE-2 DEFAULT CORRECTION
+- DEFAULT_IMAGE_MODEL: gpt-image-2 (configurable via
+  GREPLIO_GOOGLE_POST_IMAGE_MODEL; single config source in config/services.php).
+- GOOGLE_POST_IMAGE_GENERATOR_REUSED: YES — no second generator or pipeline.
+- SILENT_MODEL_FALLBACKS: 0 — a failed gpt-image-2 call never silently retries
+  with gpt-image-1.
+- LEGACY_GPT_IMAGE_1_IMAGES_REGENERATED: 0 — existing gpt-image-1 generated
+  images and their provenance remain valid and untouched.
+- Model participates in the image-context fingerprint; changing only the
+  global default does not trigger bulk regeneration of existing images.
+- Image source priority unchanged: explicit customer image -> approved
+  location media -> approved business media -> AI (gpt-image-2) -> no image.
+- Real pilot: 4 gpt-image-2 calls (cleaning, whitening, implants,
+  seasonal/local); REAL_GPT_IMAGE_1_CALLS: 0.
+
+### GPT-IMAGE-2 VISUAL REVIEW PENDING
+Human visual review page with per-image safe context and a review checklist
+is served at the signed URL recorded in review.txt. Semantic acceptance stays
+PENDING_HUMAN_VISUAL_REVIEW until the human review is completed.
 
 ### FINAL ACCEPTANCE STATUS
-Crop/reposition customer UI complete; real GPT-image-1 pilot executed within
-the 5-call budget; idempotence/real-media/AI-disabled regressions green;
-semantic image review remains BLOCKED pending human visual inspection.
+Crop/reposition customer UI complete and regression-tested (desktop + 390px);
+canonical default corrected to gpt-image-2; real GPT-Image-2 pilot executed
+(4 calls, no gpt-image-1 calls); idempotence/real-media/AI-disabled
+regressions green; semantic image review remains PENDING_HUMAN_VISUAL_REVIEW.
 
 ### REGRESSION
 Step 3A/3B/3C/3D content manager suites, Google Posts, Brand Voice, Location
@@ -5772,7 +5800,7 @@ Create, edit, generate text/image, publish, schedule, check status, archive.
 
 AI USED:
 YES: GooglePostTextGenerator (Responses API), GooglePostImageGenerator
-(gpt-image-1). See AI inventory.
+(gpt-image-2 default; legacy gpt-image-1 images preserved). See AI inventory.
 
 PROVIDER DATA:
 BusinessProfileSnapshot grounding, business type, sources/suggestions, review
@@ -7260,7 +7288,8 @@ Ideas & Sources (customer idea)  OR  Suggestion (Greplio-discovered)  OR  Manual
       business type + approved Business Facts + brand voice + review evidence)
   → AI text (GooglePostTextGenerator, Responses API) or manual copy
   → image selection: upload (Spatie, <=5MB, JPEG/PNG/WebP) / AI generation
-      (GooglePostImageGenerator, gpt-image-1) / source photo / Greplio-hosted URL
+      (GooglePostImageGenerator, gpt-image-2 default) / source photo /
+      Greplio-hosted URL
   → optional CTA (BOOK/ORDER/SHOP/LEARN_MORE/SIGN_UP/CALL + URL), Event/Offer
   → language default from location; schedule in location timezone
   → Preview (exact text + image + timing)
@@ -7688,7 +7717,7 @@ Every meaningful AI use in the repository (verified against code/config):
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Review reply drafts | `OpenAiReviewReplyGenerator` (+ local fallback) | `GREPLIO_AI_REPLY_PROVIDER`/`openai_reply_model`; Responses API | on import (when enabled) and per-row Generate | review text, rating, brand voice, business facts, reply settings | reply draft text + metadata | JSON via Responses structured output | brand voice, facts, language | never auto-publish; risk blocks | rule-based fallback; customer-safe error | per draft generation |
 | Google post text | `GooglePostTextGenerator` | `google_post_text_model` (default location_seo/openai model) | user click Generate/Improve | post context, source/suggestion, profile snapshot, business facts, review evidence | post text <=1500 | JSON schema envelope (strict) | sources/facts/verified events | no invented claims | retry then customer-safe error | per generation |
-| Google post image | `GooglePostImageGenerator` | `google_post_image_model` = gpt-image-1, output_format png, size 1024x1024 | user click Generate | post copy, business type, source context | durable PNG image | n/a | copy/business type | no fake people, no before/after, no baked-in text | retry then customer-safe error | per generation |
+| Google post image | `GooglePostImageGenerator` | `google_post_image_model` = gpt-image-2 (configurable; legacy gpt-image-1 assets preserved), output_format png, size 1024x1024 | user click Generate / Content Manager auto prep | post copy, business type, visual profile, location mood, source context | durable PNG image | n/a | copy/business type/visual profile/location mood | no fake premises/staff/people, no before/after, no baked-in text/logo/signage | retry then customer-safe error | per generation |
 | Location SEO suggestions | `OpenAiLocationSeoGenerator` (+ `RuleBasedLocationSeoGenerator`) | `location_seo_model`, `location_seo_ai_enabled` | scheduled daily chain + CLI | snapshot, review themes, events, seasonal, growth plan, ideas, cadence | suggestions with title/type/reason/evidence/verify-first | JSON | safeInput grounded fields | no fabrication; verify-first | rule-based fallback | daily per location |
 | Reportability analysis (optional) | `OpenAiReviewReportabilityAnalyzer` | `review_reportability_ai_enabled`, `review_reportability_model` | on import when enabled | review text, policy categories | analysis + category + confidence | JSON | Google policy gate | never auto-reports | deterministic analyzer | per analyzed review (optional) |
 | Risk triage (optional) | review risk triage service | `risk_triage_ai_enabled`, `risk_triage_model` | CLI / processing | risk alert data | triage guidance | JSON | review/risk data | never auto-resolves | deterministic guidance | optional |

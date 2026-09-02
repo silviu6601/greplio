@@ -15317,6 +15317,166 @@ NEXT
 STOP. This regression must be reviewed before further product work.
 
 ================================================================
+GREPLIO STEP 20C — GPT-IMAGE-2 DEFAULT CORRECTION
+================================================================
+
+HEAD_BEFORE
+-----------
+e280817c07b3d99332e37f25a08a769c4b257c2d (literal HEAD at run start)
+
+HEAD_AFTER
+----------
+ea0c19e18413f2677b5e26abaf8de240c72b97b7 (implementation commit; docs/review
+commit follows)
+
+COMMITS
+-------
+- ea0c19e18413f2677b5e26abaf8de240c72b97b7 fix(images): Step 20C GPT-Image-2
+  canonical default + human visual review surface
+- this commit: docs: record Step 20C GPT-Image-2 default correction
+
+PREVIOUS_REAL_PILOT_MODEL
+-------------------------
+gpt-image-1 (historical Step 20C final acceptance pilot; images and
+provenance preserved unchanged)
+
+CORRECTED_DEFAULT
+-----------------
+gpt-image-2
+
+CONFIG_SOURCE
+-------------
+Single configuration source: config/services.php key
+services.greplio.google_post_image_model =
+env('GREPLIO_GOOGLE_POST_IMAGE_MODEL', 'gpt-image-2'); documented in
+.env.example as GREPLIO_GOOGLE_POST_IMAGE_MODEL=gpt-image-2 (plus size,
+quality and output format). IMAGE_MODEL_CONFIGURABLE: YES.
+
+GPT_IMAGE_2_API_COMPATIBILITY
+-----------------------------
+Official OpenAI docs verified before coding: endpoint POST
+/v1/images/generations; model gpt-image-2; size 1024x1024 supported; quality
+medium supported (low/medium/high/auto); output_format png default;
+response data[0].b64_json; PNG decode; retry only appropriate for 5xx and
+connection errors; user-correctable 4xx errors are not auto-retried. No
+response_format parameter is sent. Existing GooglePostImageGenerator is the
+single canonical generator and required no parameter redesign.
+
+SILENT_FALLBACKS
+----------------
+0 — a failed/blocked gpt-image-2 call never silently retries with
+gpt-image-1 (covered by focused tests including 5xx retry and 4xx paths).
+
+LEGACY_PROVENANCE
+-----------------
+Preserved: historical gpt-image-1 generated images keep their files,
+metadata and provenance; LEGACY_GPT_IMAGE_1_IMAGES_REGENERATED=0. No
+historical provenance string was rewritten.
+
+REAL_GPT_IMAGE_2_CALLS: 4 (cleaning, whitening, implants, seasonal/local)
+REAL_GPT_IMAGE_1_CALLS: 0
+REAL_GPT_IMAGE_2_MODEL: gpt-image-2 · SIZE: 1024x1024 · QUALITY: medium ·
+OUTPUT: png · TRANSPORT_ATTEMPTS: 4 · FAILURES: 0 ·
+REAL_AI_COST: not exposed by provider evidence; not estimated
+
+PILOT_IMAGES (AI_GENERATED + CONTROLLED_STEP20C_PILOT)
+------------------------------------------------------
+- cleaning: google-posts/2026/09/02/e75407f6-9d17-4c9b-a030-153e8c832436.png
+  sha256 ae142e7d2ed8b9d3a35e68366e3c25b406c7608468fe7d44b0493486339ddd0e
+- whitening: google-posts/2026/09/02/ee1a4b50-ae1f-4c4e-a9fd-8651ba95726e.png
+  sha256 f316758460778636b73c8a87ddc0cc6524bf725bdc05dd58c3ecdf01a1bf04c5
+- implants: google-posts/2026/09/02/6bd7ba54-87c5-414a-b4c0-61422d5e680e.png
+  sha256 80039b9e04b27164a9019dbf64ad8972d73163955407983ce62c8adff305e33d
+- seasonal/local: google-posts/2026/09/02/833812b1-80dc-4b10-9c33-d5a3cf3729c9.png
+  sha256 98f344c6d70abd39227c88cc57b9505a4b2337820d9a1991870ed0f8b9f2cf10
+All valid 1024x1024 PNGs. Review copies stored under
+storage/app/greplio/review/step20c-gpt-image-2-pilot/ with a bounded
+manifest.json (no PII, no secrets, no raw provider payload). Fixture posts
+on the dedicated DEV pilot tenant record image_model gpt-image-2 in their
+manager image metadata.
+
+VISUAL_REVIEW_URL
+-----------------
+https://dev.greplio.com/greplio-review/step20c-gpt-image-2-visual-review?signature=92dc490bd65ecf9235eff71d6cbef66f606dd5a35c9b18854c847d96ab19d9f4
+
+CONTACT_SHEET
+-------------
+Deterministic 2x2 composition (Cleaning · Whitening · Implants · Seasonal),
+no AI call, source images not altered. File:
+storage/app/greplio/review/step20c-gpt-image-2-contact-sheet.png ·
+sha256 861d4498a59a420cfadf6225d267f0e92f0fd9a17fb8772537f338cecd68967c ·
+1192x1284 PNG.
+https://dev.greplio.com/greplio-review/step20c-gpt-image-2-visual-review/image/step20c-gpt-image-2-contact-sheet.png?signature=3e1e29a366a4304b8c9d431f848099fcefad86f17e415da5bf36d08d1c03565e
+
+TECHNICAL_VALIDATION
+--------------------
+PASS — 4/4 provider requests succeeded with model gpt-image-2; all outputs
+valid 1024x1024 PNGs; stored correctly; gallery renders all four images
+(naturalWidth 1024x1024) and the contact sheet returns image/png; no broken
+images in browser verification.
+
+SEMANTIC_ACCEPTANCE
+-------------------
+PENDING_HUMAN_VISUAL_REVIEW — Codex does not claim semantic PASS from HTTP
+200 or PNG validity. The signed visual review gallery shows each image with
+safe context and the full human checklist (relevance, dental fit, subtle
+location influence, fake clinic/reception/dentist/staff/patient treatment/
+signage, generated logo/text, before-after, unrealistic outcome, too
+generic/specific, customer usable). Human answers are not persisted in V1.
+
+CROP_REGRESSION
+---------------
+PASS — existing Step 20C crop/reposition UI regression e2e re-run green:
+Brand Voice visuals, Location visuals, Google Post photo controls, desktop
+and 390px, 0 console errors, 0 5xx.
+
+REAL_MEDIA_PRIORITY: PASS — approved location/business media still selected
+with 0 AI calls (gpt-image-2 does not override real media).
+AI_DISABLED: PASS — no_ai leaves post valid with no image and 0 calls.
+NO_IMAGE: PASS. USER_SELECTED_IMAGE_PRESERVED: YES (Content Manager rerun
+never replaces explicit customer choice; 0 AI calls).
+IDEMPOTENCE: PASS — same context fingerprint prevents automatic
+regeneration; model change alone does not bulk-regenerate legacy images.
+
+SECURITY
+--------
+CROSS_CLIENT_MEDIA_LEAKS=0 · CROSS_LOCATION_MEDIA_LEAKS=0 ·
+PROMPT_PII_LEAKS=0 (pilot prompts contained only bounded demo fixture
+context; no addresses, phones, review data or customer names) ·
+visual review page and image routes are signature-protected (unsigned and
+traversal requests return 403/404) · pilot assets are controlled fixture
+assets, not customer private media · no raw storage paths in the gallery.
+
+TESTS
+-----
+New GreplioGptImage2DefaultStep20CTest: 10 tests / 53 assertions PASS
+(canonical default, explicit override, no silent gpt-image-1 fallback on
+5xx/4xx, Content Manager provenance records gpt-image-2, manual generation,
+generate-another preserves previous image, legacy gpt-image-1 provenance
+preserved and not regenerated, model in fingerprint, single generator
+class). Regression: Step 20C suite 20/74 PASS · Content Manager Step 3D.1
+35/161 PASS · Google Post runtime Step 3.6 25/121 PASS · Google Posts Step 3
+84/342 PASS · GoogleContentManagerStep3C1 + GoogleContentStudioPost +
+BrandVoiceSettings + GreplioLocationResource 65/354 PASS. Total PHP: 239
+tests / 1105 assertions PASS. e2e: Step 20C visual/crop PASS (desktop +
+390px, 0 console errors, 0 5xx); GPT-Image-2 gallery PASS (desktop + 390px,
+4 images render, contact sheet 200 PNG, 0 console errors, 0 5xx).
+
+PINT: PASS
+PHPSTAN: NEW_PHPSTAN_ERRORS_INTRODUCED=0 (touched services/config/controller)
+
+FINAL_STATUS
+------------
+COMPLETE — canonical default corrected to gpt-image-2, no silent fallback,
+real GPT-Image-2 pilot executed (4 calls), human visual review gallery and
+contact sheet delivered. SEMANTIC_ACCEPTANCE remains PENDING_HUMAN_VISUAL_
+REVIEW until the pilot images are reviewed by a human.
+
+NEXT
+----
+STOP. Do not implement Step 21A.
+
+================================================================
 GREPLIO STEP 20B — SELF-HOSTED NTFY MOBILE APP NOTIFICATIONS V1
 ================================================================
 
