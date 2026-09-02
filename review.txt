@@ -15317,6 +15317,287 @@ NEXT
 STOP. This regression must be reviewed before further product work.
 
 ================================================================
+GREPLIO STEP 20B — SELF-HOSTED NTFY MOBILE APP NOTIFICATIONS V1
+================================================================
+
+EPIC_GOAL
+---------
+Optional Mobile App notifications channel (self-hosted ntfy) extending the
+frozen Step 20A notification architecture: one Greplio-operated ntfy server,
+one private authenticated topic per Greplio user, private by default, with
+customer-facing Notification Preferences setup/test/disconnect UX. Email,
+native Web Push and client-owned Twilio SMS are unchanged.
+
+HEAD_BEFORE
+-----------
+0f16894b4115fb83227385e95ef75a6aeb697d32 (literal HEAD at run start)
+
+HEAD_AFTER
+----------
+5a835884389e798b5c822bb6783f35e64d59bb2d (implementation commit; docs/review
+handoff commit follows this section)
+
+COMMITS
+-------
+- 5a835884389e798b5c822bb6783f35e64d59bb2d feat(notifications): Step 20B
+  self-hosted ntfy mobile app notifications V1
+- docs commit: docs/greplio-current-system.md Step 20B + this review.txt
+
+NTFY_VERSION
+------------
+v2.28.0 (current stable pinned at implementation time)
+
+DEPLOYMENT_METHOD
+-----------------
+systemd unit greplio-ntfy.service, binary /usr/local/bin/ntfy, config
+/etc/ntfy/server.yml (repo: infrastructure/ntfy/server.yml), data
+/var/lib/ntfy, logs /var/log/greplio/ntfy.log, listen 127.0.0.1:2586.
+
+NTFY_BASE_URL
+-------------
+Current DEV base: http://127.0.0.1:2586 (loopback, controlled).
+Intended public: https://ntfy.dev.greplio.com — DNS/TLS NOT provisioned in
+this run; external DEV hostname is DEPLOYMENT-BLOCKED.
+
+SELF_HOSTED
+-----------
+YES
+
+PAID_NTFY_SAAS_REQUIRED
+-----------------------
+NO
+
+AUTH_DEFAULT_ACCESS
+-------------------
+deny-all (anonymous denied)
+
+PUBLIC_ANONYMOUS_ACCESS
+-----------------------
+DENIED
+
+PUBLISHER_MODEL
+---------------
+Dedicated server-side identity greplio-publisher (non-admin, write-only ACL on
+greplio-* namespace); credential is an access token stored only in
+environment configuration, never in DB/queue/browser/review.
+
+USER_TOPIC_MODEL
+----------------
+ONE PRIVATE TOPIC PER GREPLIO USER (greplio-<32 random hex>)
+
+MOBILE_AUTH_METHOD
+------------------
+Authenticated ntfy identity per Greplio user (g-<24 random hex>) with strong
+one-time username/password, because official Android and iOS apps store
+username/password credentials per server. Tokens are supported by the HTTP
+API but not by the apps' required-username login UI, so per-user passwords
+are the smallest common secure model. Per-device credentials are not claimed.
+
+ACL_MODEL
+---------
+Subscriber read-only on own topic; publisher write-only on greplio-*;
+deny-all default; no anonymous access; ACL managed via supported ntfy CLI
+(never direct SQLite mutation).
+
+TOPIC_SECURITY
+--------------
+Opaque cryptographic topic names + authenticated read-only ACL; never topic
+secrecy alone; no PII/user id/client id/email/phone in topics.
+
+PAIRING
+-------
+Notification Preferences "Mobile app notifications" section: install ntfy,
+add Greplio server/topic, sign in with one-time username/password, send test.
+Copy/paste setup; no QR/deep-link in V1.
+
+MULTI_DEVICE
+------------
+Multiple phones/tablets may subscribe to the same private user topic; one
+logical delivery per event; ntfy handles subscriber fan-out. Greplio does not
+store or claim per-device counts.
+
+MULTI_CLIENT_USER
+-----------------
+YES — one setup; Client A + Client B events delivered to one topic; removing
+Client A stops A events; B continues without re-pairing.
+
+ANDROID
+-------
+Official ntfy Android app (Google Play / F-Droid / GitHub APKs). Play flavor
+may use Firebase Cloud Messaging; F-Droid flavor is direct self-hosted.
+
+ANDROID_FDROID
+--------------
+F-Droid = direct self-hosted/no-Firebase path, always-instant delivery.
+
+IOS
+---
+Official ntfy iOS app; instant delivery for self-hosted servers requires
+upstream-base-url (poll_request through an APNs-connected upstream).
+
+IOS_UPSTREAM
+------------
+Not enabled in DEV (upstream-base-url empty => 0 metadata leaves Greplio).
+If enabled later: upstream sees only SHA256(topic URL), message id and the
+literal body "New message"; real content fetched by the iOS app from Greplio.
+
+PRIVACY_BOUNDARY
+----------------
+Lock-screen-safe minimal titles/messages; no full review text, no customer
+PII; attachments disabled; payload minimal for any mobile infrastructure.
+
+RETENTION
+---------
+ntfy message cache bounded 12h; no attachments; Greplio mapping stores no
+message history; AlertNotificationDelivery remains delivery history.
+
+NOTIFICATION_CORE
+-----------------
+Reused GreplioNotificationEvent -> recipient resolver -> authorization ->
+preference -> quiet hours -> dedupe -> queued GreplioNtfyNotificationJob
+(identifiers only) -> self-hosted ntfy. No separate alert engine/event matrix.
+
+PREFERENCES
+-----------
+Channel ntfy; customer label "Mobile App"; OFF until explicit setup;
+setup enables reputation risks/approvals/operations/account-setup defaults
+and leaves reports/system off; email/browser/SMS untouched.
+
+DELIVERY_HISTORY
+----------------
+alert-notification-deliveries shows "Mobile App" filter/label; no topic,
+credentials or raw HTTP stored.
+
+QUIET_HOURS
+-----------
+Reuses Step 20A (22:00-08:00 tenant/user timezone, critical bypass).
+
+DEDUPE
+------
+Reuses Step 20A (event + recipient + channel ntfy); persistent-condition
+30-cycle test proves one push; legitimate recurrence still delivers.
+
+FAILURE_ISOLATION
+-----------------
+ntfy outage never blocks email/native Web Push/Twilio SMS/in-app alerts;
+transient ntfy failures bounded retry; permanent ACL/config failures stop;
+no duplicate logical delivery row.
+
+USER_REVOCATION
+---------------
+User deletion revokes ntfy identity + deactivates mapping; client removal
+keeps topic when other memberships remain; Disconnect revokes credential and
+retains delivery history.
+
+CROSS_USER_TEST
+---------------
+Live verified: A reads A topic 200; A publish 403; A reads B 403; B reads A
+403; anonymous read/publish 403. CROSS_USER_TOPIC_READS=0,
+CROSS_USER_TOPIC_WRITES=0.
+
+20_CLIENT_TEST
+--------------
+Automated fixture 20 independent clients: each tenant receives only its own
+ntfy delivery; cross-client leak 0.
+
+100_LOCATION_500_USER_TEST
+--------------------------
+Automated fixture 100 locations / 500 users: bounded recipient resolution,
+one user topic, one logical ntfy delivery, no client-topic fanout,
+no cross-tenant notification.
+
+REAL_DEV_PILOT
+--------------
+Reference operator (tenant 49d2c5a6-.../user id 4) via real Chromium:
+setup succeeded; real publish accepted (HTTP 200); subscriber API receipt
+contained safe test message + action URL; subscriber publish 403; cross-user
+read 403; greplio-ntfy restart preserved auth/ACL. Android/iOS physical app
+receipt NOT_VERIFIED (no device available in this environment).
+
+REAL_EXTERNAL_SENDS
+-------------------
+REAL_CUSTOMER_NTFY_NOTIFICATIONS=0
+REAL_TEAM_SMS=0
+REAL_REVIEW_REQUEST_SMS=0
+REAL_EXTERNAL_EMAILS=0
+REAL_GOOGLE_WRITES=0
+REAL_REVIEW_REPLY_WRITES=0
+REAL_NTFY_TEST_NOTIFICATIONS=2 (reference operator test topic only)
+
+SECURITY
+--------
+SECRET_LEAKS=0. Subscriber/publisher credentials never stored by Greplio or
+written to HTML after setup, logs, queue payloads, review.txt or artifacts;
+topics/identities opaque; queue jobs carry delivery id only; action URLs
+HTTPS Greplio-controlled only.
+
+FILES
+-----
+app/Constants/GreplioNtfyStatus.php, AlertNotificationChannel.php,
+GreplioNotification.php; app/Models/GreplioNtfySubscription.php;
+app/Services/Greplio/Ntfy/* (provisioning, publisher, health, CLI runner);
+app/Jobs/Greplio/GreplioNtfyNotificationJob.php;
+app/Http/Controllers/Greplio/NtfyMobileAppController.php;
+app/Filament/Dashboard/Widgets/MobileAppNotificationsGuide.php;
+resources/views/filament/dashboard/widgets/mobile-app-notifications-guide.blade.php;
+notification preferences resource/widget/table/form updates; routes/web.php;
+config/services.php; .env.example; infrastructure/ntfy/server.yml +
+greplio-ntfy.service; docs/greplio-current-system.md; tests (4 focused
+classes + FakeNtfyCommandRunner + e2e spec).
+
+MIGRATIONS
+----------
+2026_09_02_190000_create_greplio_ntfy_subscriptions_table
+(user_id nullable FK, opaque ntfy username/topic/topic_hash, status,
+credential_reference label, lifecycle timestamps; no secret columns)
+
+INFRASTRUCTURE_CHANGES
+----------------------
+ntfy v2.28.0 binary /usr/local/bin/ntfy; /etc/ntfy/server.yml;
+/etc/systemd/system/greplio-ntfy.service (enabled+running); /var/lib/ntfy;
+/var/log/greplio/ntfy.log; user/group ntfy. Public HTTPS host
+ntfy.dev.greplio.com deployment-blocked (no DNS/TLS provisioning available).
+
+TESTS
+-----
+33 new focused tests / 191 assertions PASS (infrastructure/config/provisioning
+11, delivery/preferences/quiet-hours/dedupe/failure/scale 18, UI/security 4);
+Step 20A regression 38 tests / 139 assertions PASS; e2e Chromium spec PASS
+(preferences setup, real test send, dashboard, delivery history, 390px,
+0 console errors, 0 5xx, credential not re-exposed).
+
+PINT
+----
+PASS (vendor/bin/pint --dirty)
+
+PHPSTAN
+-------
+New/modified Step 20B files: 0 errors. Repo-wide run still reports the
+pre-existing Eloquent/PHPDoc baseline (1000+ errors, unrelated).
+NEW_PHPSTAN_ERRORS_INTRODUCED=0.
+
+FINAL_STATUS
+------------
+COMPLETE (external public ntfy DEV hostname deployment-blocked; everything
+else implemented and verified)
+
+EXACT DEV URLS
+--------------
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Notification Preferences:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-preferences
+Delivery History:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-deliveries
+Review: https://dev.greplio.com/review/latest.txt
+Step 20B artifact:
+https://dev.greplio.com/review/self-hosted-ntfy-step20b-latest.txt
+
+NEXT
+----
+STOP. Step 20B must be reviewed first; do not implement Step 21A in this run.
+
+================================================================
 GREPLIO — CUSTOMER-FACING UI / UX CONSISTENCY
 STEP 19B — DESIGN SYSTEM + UX CONSISTENCY V1
 ================================================================

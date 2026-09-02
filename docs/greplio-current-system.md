@@ -3965,6 +3965,187 @@ compliance suite passes. VAPID remains unconfigured in DEV (deployment secret
 only, not an architecture gap); no real mobile devices available, so real
 Android/iOS receipt is NOT_VERIFIED_TOOLING_UNAVAILABLE.
 
+## STEP 20B (implemented on this branch) — Self-Hosted ntfy Mobile App Notifications V1
+
+### PRODUCT GOAL
+A Greplio team member can install the ntfy mobile app, connect it to
+Greplio's self-hosted ntfy server, receive important Greplio notifications on
+Android/iPhone, and manage the channel from the existing Notification
+Preferences page. Clients do not buy ntfy subscriptions, operate servers,
+configure providers, or enter per-employee credentials. Greplio operates ONE
+shared self-hosted ntfy server; every user gets a private authenticated topic.
+This is an optional channel added to the frozen Step 20A architecture; email,
+native Web Push and client-owned Twilio SMS are unchanged.
+
+### NTFY VERSION
+Pinned ntfy server v2.28.0 (latest stable at implementation time). No floating
+"latest" image/tag; public ntfy.sh is never used as Greplio's message server.
+
+### SELF-HOST ARCHITECTURE
+One Greplio-operated ntfy service supports many Greplio users and many
+independent clients. No per-tenant/per-client/per-location ntfy servers, and
+no ntfy credentials attached to Tenant/Client/Location records.
+
+### SERVER DEPLOYMENT
+systemd unit `greplio-ntfy.service` matching existing DEV conventions
+(systemd + nginx + loopback apps). Binary: `/usr/local/bin/ntfy` (v2.28.0).
+Config: `/etc/ntfy/server.yml` (repo copy under `infrastructure/ntfy/`).
+Data: `/var/lib/ntfy/` (auth/user.db, cache.db). Logs:
+`/var/log/greplio/ntfy.log`. Local bind: `127.0.0.1:2586`. External DNS
+`ntfy.dev.greplio.com` + TLS were NOT provisioned in this run, so the public
+DEV hostname is DEPLOYMENT-BLOCKED/controlled-localhost; `behind-proxy: true`
+and the HTTPS base URL are prepared for a future public proxy.
+
+### HTTPS
+External mobile access must use HTTPS. No credentials over HTTP and no
+production self-signed certificates. Current DEV testing is loopback-only and
+does not expose credentials over the public Internet.
+
+### AUTH
+ntfy auth enabled with SQLite `auth-file`; users managed through supported
+`ntfy user` CLI commands only (never direct SQLite mutation). Web UI disabled
+(`web-root: disable`), `enable-login`/`enable-signup` false.
+
+### ACL
+`auth-default-access: deny-all` (anonymous read and publish denied). ACLs are
+granted through the supported `ntfy access` CLI:
+- Subscriber (one per Greplio user): `read-only` to their own opaque topic.
+- Publisher `greplio-publisher`: `write-only` on the `greplio-*` namespace,
+  so the server-side publisher can write Greplio topics but never read them.
+Verified live: subscriber publish -> 403; cross-user topic read -> 403;
+publisher read -> 403; anonymous read/publish -> 403.
+
+### PUBLISHER
+Dedicated `greplio-notification-publisher` concept (username
+`greplio-publisher`, non-admin). Publisher credential is an access token kept
+only in environment configuration (`GREPLIO_NTFY_PUBLISHER_TOKEN`), never in
+the database, queue payloads, browser, logs or review artifacts.
+
+### USER TOPICS
+ONE private topic per Greplio user: `greplio-<32 random hex>` (cryptographic
+opaque value). Topics contain no client name, location, user id, email or
+phone. One setup serves a user across multiple clients, locations and agency
+assignments; Greplio authorization is re-checked before every publish.
+
+### SUBSCRIBER CREDENTIALS
+Mobile apps (Android/iOS) authenticate per server with username + password,
+so V1 uses an opaque ntfy identity per Greplio user (`g-<24 random hex>`)
+with a strong random password shown ONCE at setup/reset and never stored by
+Greplio (no credential column; only a credential_reference label). Rotation =
+"Reset mobile connection", which changes the ntfy password; existing devices
+must reconnect. Per-device credentials are not offered because the official
+Android/iOS apps store one credential per server, not per device; Greplio
+never claims per-device revocation.
+
+### PAIRING
+Notification Preferences shows a customer-facing "Mobile app notifications"
+section (secondary "through the ntfy app"). Flow: Install ntfy -> add
+Greplio server/topic -> sign in with one-time username/password -> send test.
+No developer jargon (ACL/pub-sub/topic hash/bearer) in primary instructions.
+Deep links and QR pairing are not used in V1; copy/paste setup is safer and
+supported by both platforms.
+
+### ANDROID
+Official ntfy Android app (Google Play and F-Droid, plus GitHub APKs). The
+Google Play flavor may use Firebase Cloud Messaging infrastructure for push
+delivery; the F-Droid flavor does not use Firebase and provides a direct
+self-hosted path. Greplio does not claim "no Google infrastructure" for every
+Android installation.
+
+### ANDROID F-DROID
+F-Droid build = direct self-host/no-Firebase path with always-instant
+delivery. Truthful documentation only; no fabricated device claims.
+
+### IOS
+Official ntfy iOS app. Self-hosted iOS instant notifications require an
+upstream poll_request path (`upstream-base-url`, normally `https://ntfy.sh`)
+that wakes the device through APNs; without it iOS delivery can be delayed.
+In this DEV run `upstream-base-url` is empty, so no metadata leaves Greplio.
+Physical iPhone receipt was NOT verified (no device/tooling).
+
+### IOS UPSTREAM
+If enabled later, `upstream-base-url: https://ntfy.sh` sends ONLY a
+poll_request containing the SHA256 of the topic URL as upstream topic, the
+message ID (`X-Poll-ID`) and the literal body "New message"; the actual
+message content is fetched by the iOS app directly from Greplio's server.
+Message bodies remain minimal and privacy-safe regardless.
+
+### PRIVACY
+Notifications are privacy-safe for lock screens (same standard as Step 20A
+Web Push): short title/message, no full review text, no customer PII, no
+attachments. Message cache is bounded (12h). No attachment uploads in V1.
+
+### MESSAGE RETENTION
+`cache-duration: 12h` (ntfy official default, bounded); messages pruned after
+that window. Greplio stores no message history in the ntfy mapping table;
+`AlertNotificationDelivery` remains delivery history.
+
+### NOTIFICATION CORE INTEGRATION
+GreplioNotificationEvent -> recipient resolver -> tenant/location
+authorization -> preference -> timing -> dedupe -> queued
+`GreplioNtfyNotificationJob` -> self-hosted ntfy. No new alert engine, no new
+event matrix. Job carries only the delivery id; authorization, preference and
+active connection are re-checked at execution.
+
+### PREFERENCES
+Channel key `ntfy`; customer label "Mobile App". Default OFF until the user
+explicitly sets up/activates. Setup enables user-level defaults for
+reputation risks, approvals, operations and account/setup; reports and
+system/account stay off and can be toggled per category. Email, Browser Push
+and SMS preferences are never changed by ntfy setup.
+
+### DELIVERY HISTORY
+`/alert-notification-deliveries` channel filter/label uses customer-safe
+"Mobile App". No ntfy topic, username, subscriber password, publisher token
+or raw HTTP response is stored in delivery rows.
+
+### QUIET HOURS
+ntfy deliveries obey the Step 20A quiet-hours policy (22:00-08:00 tenant/user
+timezone) with the canonical critical-severity bypass; no separate ntfy quiet
+hours logic.
+
+### DEDUPE
+Same Step 20A dedupe (event + recipient + channel `ntfy`). Persistent
+conditions produce one logical push; legitimate recurrence still delivers.
+
+### USER REVOCATION
+User deletion revokes the ntfy identity and deactivates the mapping. Client
+removal never destroys the user topic while other memberships remain;
+authorization blocks events before publish. Disconnect revokes the ntfy user
+and stops future sends; delivery history is retained.
+
+### AGENCY / MULTI-CLIENT USERS
+One mobile setup per user across Client A + Client B; removing Client A
+stops A events while B continues, with no re-pairing.
+
+### FAILURE ISOLATION
+ntfy outage/ACL failure never blocks email, native Web Push, client Twilio
+SMS, in-app alerts or portfolio work. Transient ntfy failures get bounded
+retries; permanent ACL/config failures stop without endless retries and never
+duplicate the logical delivery row.
+
+### REAL DEV PILOT
+Reference operator (tenant 49d2c5a6-.../user id 4) was connected through the
+real browser Notification Preferences flow. Server acceptance 200; subscriber
+API receipt contained the safe test message and click URL; subscriber publish
+403; cross-user read 403; ntfy service restart preserved auth/ACL. Physical
+Android/iOS receipt NOT_VERIFIED (no device available).
+
+### SECURITY
+No subscriber/publisher credentials stored or logged; topic names opaque and
+PII-free; queue payloads identifiers-only; secret scan and PII review clean;
+secret leak count 0.
+
+### SCALE
+Automated fixtures prove 20-client isolation (0 cross-tenant leaks) and
+100-location/500-user bounded recipient resolution with one user topic and no
+client-topic fanout.
+
+### REGRESSION
+Step 20A.1-20A.4, mobile Web Push, Review Request compliance, agency
+authorization and SaaSykit billing suites remain green; email/native Web
+Push/Twilio/Review Request messaging unchanged.
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ## STEP 20A.1 (implemented on this branch) — Notification Core + Email Foundation V1
