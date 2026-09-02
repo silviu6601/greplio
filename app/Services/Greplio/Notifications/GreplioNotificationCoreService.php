@@ -304,10 +304,12 @@ class GreplioNotificationCoreService
     public function smsEligible(Tenant $tenant, User $user, GreplioNotificationEvent $event): bool
     {
         $connection = app(ClientTwilioConnectionService::class)->resolveForTenant($tenant);
+        $quiet = app(GreplioNotificationPolicyService::class)->quietHours($tenant, $user, $event->severity, now());
 
         return $connection['available']
             && filled($user->phone_e164)
-            && $this->smsAllowed($tenant, $user, $event->category);
+            && $this->smsAllowed($tenant, $user, $event->category)
+            && $quiet['allowed'];
     }
 
     public function smsCapAvailable(Tenant $tenant): bool
