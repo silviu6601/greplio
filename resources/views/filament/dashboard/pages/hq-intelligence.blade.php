@@ -400,7 +400,7 @@
             <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
                 <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
                     <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Outcomes & learning') }}</h2>
-                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Longitudinal facts from your own history — association, never causation. No outcome score.') }}</p>
+                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Last 90 days of your own history, like-for-like 30-day observation windows — association, never causation. No outcome score.') }}</p>
                 </div>
                 @php($outcomes = $hq['outcomes_and_learning'] ?? [])
                 <div class="grid gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">

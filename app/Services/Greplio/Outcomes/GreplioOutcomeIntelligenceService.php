@@ -252,10 +252,12 @@ class GreplioOutcomeIntelligenceService
             $total = $tasks->count();
             $onTimeRatio = $completed->count() > 0 ? $onTime->count() / $completed->count() : null;
             $followThrough = $total < 3 ? GreplioFollowThroughState::INSUFFICIENT_DATA
-                : ($onTimeRatio === null ? GreplioFollowThroughState::NEEDS_ATTENTION
+                : ($completed->count() === 0
+                    ? ($overdue->count() > 0 ? GreplioFollowThroughState::NEEDS_ATTENTION : GreplioFollowThroughState::INSUFFICIENT_DATA)
+                    : ($onTimeRatio === null ? GreplioFollowThroughState::NEEDS_ATTENTION
                     : ($onTimeRatio >= 0.8 ? GreplioFollowThroughState::CONSISTENT_FOLLOW_THROUGH
                         : ($onTimeRatio >= 0.5 ? GreplioFollowThroughState::MIXED_FOLLOW_THROUGH
-                            : GreplioFollowThroughState::NEEDS_ATTENTION)));
+                            : GreplioFollowThroughState::NEEDS_ATTENTION))));
 
             $locations[] = [
                 'location_id' => (int) $locationId,
@@ -340,6 +342,7 @@ class GreplioOutcomeIntelligenceService
         $stability = $this->issueStability($tenant, $locationIds, $horizon, $now)['issues'];
         $actions = $this->actionOutcomes($tenant, $locationIds, $horizon, $now);
         $followThrough = $this->operationsFollowThrough($tenant, $locationIds, $now)['locations'];
+        $actionsCompleted = (int) collect($followThrough)->sum('tasks_completed');
 
         $stable = collect($stability)->filter(fn (array $row): bool => in_array($row['stability_class'], [GreplioOutcomeState::RESOLVED_AND_STABLE, GreplioOutcomeState::RECOVERED], true));
         $reopened = collect($stability)->filter(fn (array $row): bool => $row['reopened']);
@@ -364,7 +367,7 @@ class GreplioOutcomeIntelligenceService
             'period_summary' => [
                 'issues_resolved_stable' => $stable->count(),
                 'issues_reopened' => $reopened->count(),
-                'actions_completed' => count($actions['associations']),
+                'actions_completed' => $actionsCompleted,
                 'actions_with_outcome_data' => $actions['with_sufficient_outcome_data'],
                 'actions_followed_by_improving' => collect($actions['associations'])->filter(fn (array $row): bool => in_array($row['outcome_state'], [GreplioOutcomeState::IMPROVING, GreplioOutcomeState::SUSTAINED_IMPROVEMENT], true))->count(),
                 'actions_followed_by_no_change' => collect($actions['associations'])->filter(fn (array $row): bool => $row['outcome_state'] === GreplioOutcomeState::NO_MEASURABLE_CHANGE)->count(),
@@ -432,6 +435,10 @@ class GreplioOutcomeIntelligenceService
                 ];
             }
         }
+        $rows = collect($rows)
+            ->sortBy(fn (array $row): array => [$row['location_a'], $row['location_b']])
+            ->values()
+            ->all();
 
         return ['pairs' => $rows];
     }

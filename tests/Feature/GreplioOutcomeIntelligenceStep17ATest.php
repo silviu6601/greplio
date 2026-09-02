@@ -25,6 +25,7 @@ use App\Models\ReviewAnalysisResult;
 use App\Models\ReviewRequestCampaign;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\WeeklyReport;
 use App\Services\Greplio\Agency\AgencyRelationshipService;
 use App\Services\Greplio\Agency\GreplioAgencyCommandCenterService;
 use App\Services\Greplio\Agency\GreplioAgencyReportService;
@@ -380,6 +381,30 @@ class GreplioOutcomeIntelligenceStep17ATest extends FeatureTest
         $this->assertTrue($row['no_staff_quality_judgment']);
     }
 
+    public function test_no_completed_work_is_insufficient_data_not_an_execution_bottleneck(): void
+    {
+        $tenant = $this->createTenant();
+        $location = $this->location($tenant);
+        foreach (range(1, 4) as $i) {
+            ReputationTask::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'business_issue_id' => null,
+                'status' => ReputationTaskStatus::OPEN,
+                'due_at' => now()->addDays($i),
+                'completed_at' => null,
+            ]);
+        }
+
+        $row = app(GreplioOutcomeIntelligenceService::class)->operationsFollowThrough($tenant, [(int) $location->id])['locations'][0];
+        $portfolio = app(GreplioOutcomeIntelligenceService::class)->portfolioOutcomes($tenant, [(int) $location->id]);
+
+        $this->assertSame(4, $row['tasks_assigned']);
+        $this->assertSame(0, $row['tasks_completed']);
+        $this->assertSame(GreplioFollowThroughState::INSUFFICIENT_DATA, $row['follow_through_state']);
+        $this->assertSame([], $portfolio['execution_bottlenecks']);
+    }
+
     // ── REVIEW GROWTH LONGITUDINAL ──────────────────────────
 
     public function test_review_campaign_temporal_association_no_attribution(): void
@@ -552,12 +577,12 @@ class GreplioOutcomeIntelligenceStep17ATest extends FeatureTest
 
         $pairs = app(GreplioOutcomeIntelligenceService::class)->comparableLocations($tenant, [(int) $locA->id, (int) $locB->id, (int) $locC->id])['pairs'];
 
-        $ab = collect($pairs)->firstWhere('location_a', (int) $locA->id);
+        $ab = collect($pairs)->first(fn (array $row): bool => (int) $row['location_a'] === (int) $locA->id && (int) $row['location_b'] === (int) $locB->id);
         $this->assertSame('comparable', $ab['comparability']);
         $this->assertSame('location_group', $ab['basis']);
         // Unrelated locations are never labeled comparable; raw positions are
         // never compared across markets by learning patterns.
-        $ac = collect($pairs)->firstWhere('location_a', (int) $locA->id) ?? collect($pairs)->firstWhere('location_b', (int) $locA->id);
+        $ac = collect($pairs)->first(fn (array $row): bool => (int) $row['location_a'] === (int) $locA->id && (int) $row['location_b'] === (int) $locC->id);
         $this->assertContains($ac['comparability'], ['comparable', 'partially_comparable']);
     }
 
@@ -761,6 +786,90 @@ class GreplioOutcomeIntelligenceStep17ATest extends FeatureTest
         $this->assertArrayHasKey('period_summary', $outcomes);
         $this->assertLessThan(1200, $used, 'Outcome aggregation stayed linear/bounded per location (no raw review scan on render).');
         $this->assertTrue($outcomes['no_opaque_score']);
+    }
+
+    public function test_actions_completed_counts_all_completed_tasks_not_only_linked(): void
+    {
+        $tenant = $this->createTenant();
+        $location = $this->location($tenant);
+        $issue = $this->issue($tenant, $location, 'wait_time', ['first_observed_at' => now()->subDays(120)]);
+        $this->completedTask($issue, now()->subDays(60), 'staff_coaching');
+        // Completed task with no BusinessIssue link must still count as a
+        // completed action, while outcome-data coverage stays linked-only.
+        ReputationTask::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'business_issue_id' => null,
+            'action_type' => 'communication_review',
+            'status' => ReputationTaskStatus::COMPLETED,
+            'completed_at' => now()->subDays(5),
+        ]);
+
+        $portfolio = app(GreplioOutcomeIntelligenceService::class)->portfolioOutcomes($tenant, [(int) $location->id]);
+
+        $this->assertSame(2, $portfolio['period_summary']['actions_completed']);
+        $this->assertGreaterThanOrEqual(1, $portfolio['period_summary']['actions_with_outcome_data']);
+        $this->assertTrue($portfolio['no_opaque_score']);
+    }
+
+    public function test_monthly_report_renders_business_outcomes_section_only_for_month(): void
+    {
+        $tenant = $this->createTenant();
+        $location = $this->location($tenant);
+        $outcomeMetrics = [
+            'outcomes_and_learning' => [
+                'period_summary' => [
+                    'issues_resolved_stable' => 1,
+                    'issues_reopened' => 0,
+                    'actions_completed' => 1,
+                    'actions_with_outcome_data' => 1,
+                    'actions_followed_by_improving' => 1,
+                    'actions_followed_by_no_change' => 0,
+                    'actions_followed_by_worsening' => 0,
+                ],
+                'persistent_issues' => [],
+                'management_patterns' => [],
+                'data_maturity' => 'early',
+                'causality' => 'not_claimed',
+                'no_opaque_score' => true,
+            ],
+        ];
+        $monthReport = WeeklyReport::query()->create([
+            'tenant_id' => $tenant->id,
+            'period_type' => 'month',
+            'period_start' => now()->subDays(30)->startOfDay(),
+            'period_end' => now()->endOfDay(),
+            'location_scope' => 'all',
+            'location_ids' => [(int) $location->id],
+            'location_scope_key' => 'all',
+            'summary_text' => 'Monthly preview',
+            'metrics' => $outcomeMetrics,
+            'recommended_actions' => [['location' => 'Beraria', 'reason' => 'Review decision']],
+            'generated_at' => now(),
+        ]);
+        $weekReport = WeeklyReport::query()->create([
+            'tenant_id' => $tenant->id,
+            'period_type' => 'week',
+            'period_start' => now()->subDays(7)->startOfDay(),
+            'period_end' => now()->endOfDay(),
+            'location_scope' => 'all',
+            'location_ids' => [(int) $location->id],
+            'location_scope_key' => 'all',
+            'summary_text' => 'Weekly preview',
+            'metrics' => $outcomeMetrics,
+            'recommended_actions' => [['location' => 'Beraria', 'reason' => 'Review decision']],
+            'generated_at' => now(),
+        ]);
+
+        $monthHtml = view('greplio.hq-reports.report-tables', ['report' => $monthReport])->render();
+        $weekHtml = view('greplio.hq-reports.report-tables', ['report' => $weekReport])->render();
+
+        $this->assertStringContainsString('Business Outcomes', $monthHtml);
+        $this->assertStringContainsString('Issues resolved and stable', $monthHtml);
+        $this->assertStringContainsString('Data maturity', $monthHtml);
+        $this->assertStringContainsString('Beraria — Review decision', $monthHtml);
+        $this->assertStringContainsString('Beraria — Review decision', $weekHtml);
+        $this->assertStringNotContainsString('Business Outcomes', $weekHtml);
     }
 
     public function test_monthly_report_preview_includes_outcomes_client_scoped(): void

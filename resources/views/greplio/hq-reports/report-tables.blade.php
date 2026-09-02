@@ -13,7 +13,37 @@
     $bestLocations = $metrics['best_performing_locations'] ?? [];
     $riskyLocations = $metrics['weakest_riskiest_locations'] ?? [];
     $qrMetrics = $metrics['qr_scan_metrics'] ?? [];
-    $qrLocationMetrics = $metrics['qr_location_metrics'] ?? collect();
+    $qrLocationMetrics = collect($metrics['qr_location_metrics'] ?? []);
+    $rrLocationMetrics = collect($metrics['review_request_location_metrics'] ?? []);
+    $rrMetrics = $metrics['review_request_metrics'] ?? [];
+    $outcomeBlock = $metrics['outcomes_and_learning'] ?? null;
+    if ($outcomeBlock === null && ($report->period_type ?? 'week') === 'month' && ($report->tenant ?? null) !== null) {
+        $ids = collect($report->location_ids ?? [])->map(fn ($id): int => (int) $id)->filter(fn (int $id): bool => $id > 0)->values()->all();
+        if ($ids === []) {
+            $ids = \App\Models\Location::query()
+                ->where('tenant_id', $report->tenant_id)
+                ->where('status', 'active')
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+        }
+        $portfolio = app(\App\Services\Greplio\Outcomes\GreplioOutcomeIntelligenceService::class)
+            ->portfolioOutcomes($report->tenant, $ids, '90d');
+        $learning = app(\App\Services\Greplio\Outcomes\GreplioManagementLearningService::class)
+            ->patterns($report->tenant, $ids, '90d');
+        $outcomeBlock = [
+            'period_summary' => $portfolio['period_summary'],
+            'sustained_improvements' => $portfolio['sustained_improvements'],
+            'worsening_signals' => $portfolio['worsening_signals'],
+            'reopened_issues' => $portfolio['reopened_issues'],
+            'persistent_issues' => $portfolio['persistent_issues'],
+            'execution_bottlenecks' => $portfolio['execution_bottlenecks'],
+            'management_patterns' => $learning['patterns'],
+            'data_maturity' => $portfolio['data_maturity'],
+            'no_opaque_score' => true,
+            'causality' => 'not_claimed',
+        ];
+    }
     $ratingSource = ($metrics['current_public_rating'] ?? null) !== null ? __('latest Google profile data') : __('Waiting for Google profile data');
 @endphp
 
@@ -172,11 +202,67 @@
         </tbody>
     </table>
 
+    @if (($report->period_type ?? 'week') === 'month' && $outcomeBlock !== null)
+        @php($outcomeSummary = $outcomeBlock['period_summary'] ?? [])
+        <table class="w-full border-collapse text-left">
+            <caption class="mb-2 text-left font-medium">{{ __('Business Outcomes — Last 90 Days') }}</caption>
+            <tbody>
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Issues resolved and stable') }}</th>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ (int) ($outcomeSummary['issues_resolved_stable'] ?? 0) }}</td>
+                </tr>
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Issues reopened') }}</th>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ (int) ($outcomeSummary['issues_reopened'] ?? 0) }}</td>
+                </tr>
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Actions completed') }}</th>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ (int) ($outcomeSummary['actions_completed'] ?? 0) }}</td>
+                </tr>
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Actions with outcome data') }}</th>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ (int) ($outcomeSummary['actions_with_outcome_data'] ?? 0) }}</td>
+                </tr>
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Followed by improving signals') }}</th>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ (int) ($outcomeSummary['actions_followed_by_improving'] ?? 0) }}</td>
+                </tr>
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Followed by no measurable change') }}</th>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ (int) ($outcomeSummary['actions_followed_by_no_change'] ?? 0) }}</td>
+                </tr>
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Followed by worsening signals') }}</th>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ (int) ($outcomeSummary['actions_followed_by_worsening'] ?? 0) }}</td>
+                </tr>
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Persistent issues') }}</th>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ count($outcomeBlock['persistent_issues'] ?? []) }}</td>
+                </tr>
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Data maturity') }}</th>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ str_replace('_', ' ', (string) ($outcomeBlock['data_maturity'] ?? 'insufficient_data')) }}</td>
+                </tr>
+            </tbody>
+        </table>
+        @if (count($outcomeBlock['management_patterns'] ?? []) > 0)
+            <div class="mb-4">
+                <p class="mb-1 font-medium">{{ __('What Greplio is learning') }}</p>
+                <ul class="list-disc pl-5">
+                    @foreach (array_slice($outcomeBlock['management_patterns'], 0, 3) as $pattern)
+                        <li>{{ str_replace('_', ' ', $pattern['pattern_type']) }} — {{ $pattern['facts'] }} {{ __('(limitation:') }} {{ $pattern['limitation'] }}{{ __(')') }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+        <p class="mb-4 text-xs text-gray-500 dark:text-gray-400">{{ __('Longitudinal observation only, from like-for-like 30-day windows. Association is never causation; no outcome score and no ROI claim.') }}</p>
+    @endif
+
     <div>
         <h3 class="font-medium">{{ __('Recommended Actions') }}</h3>
         <ul class="list-disc pl-5">
             @forelse ($report->recommended_actions ?? [] as $action)
-                <li>{{ $action }}</li>
+                <li>{{ is_string($action) ? $action : (($action['location'] ?? '') . ' — ' . ($action['reason'] ?? '')) }}</li>
             @empty
                 <li>{{ __('No recommended actions yet') }}</li>
             @endforelse

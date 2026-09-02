@@ -58,6 +58,14 @@
                             @endif
                         </p>
                     @endif
+                    @if (($summary['outcome_intelligence']['data_maturity'] ?? null) !== null)
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('Outcome maturity') }}: {{ str_replace('_', ' ', $summary['outcome_intelligence']['data_maturity']) }}
+                            · {{ __('Resolved/stable') }}: {{ (int) ($summary['outcome_intelligence']['issues_resolved_stable'] ?? 0) }}
+                            · {{ __('Reopened') }}: {{ (int) ($summary['outcome_intelligence']['issues_reopened'] ?? 0) }}
+                            · {{ __('No cross-client benchmark') }}
+                        </p>
+                    @endif
                     <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-400">
                         <a href="{{ $this->clientDeepLink((int) $client['tenant_id'], 'reviews') }}" class="hover:text-gray-600 dark:hover:text-gray-300">{{ __('Reviews') }}</a>
                         <a href="{{ $this->clientDeepLink((int) $client['tenant_id'], 'visibility') }}" class="hover:text-gray-600 dark:hover:text-gray-300">{{ __('Visibility') }}</a>
@@ -88,6 +96,14 @@
                         {{ __('Last cycle') }}: {{ $summary['last_successful_portfolio_cycle']['completed_at'] ?? '—' }}
                     </span>
                 </div>
+                @if (($summary['outcome_intelligence']['data_maturity'] ?? null) !== null)
+                    <div class="px-4 pb-2.5 text-xs text-gray-400">
+                        {{ __('Outcome maturity') }}: {{ str_replace('_', ' ', $summary['outcome_intelligence']['data_maturity']) }}
+                        · {{ __('Resolved/stable') }}: {{ (int) ($summary['outcome_intelligence']['issues_resolved_stable'] ?? 0) }}
+                        · {{ __('Reopened') }}: {{ (int) ($summary['outcome_intelligence']['issues_reopened'] ?? 0) }}
+                        · {{ __('No cross-client benchmark') }}
+                    </div>
+                @endif
             @empty
                 <div class="px-4 py-3 text-sm text-gray-400">{{ __('No clients linked yet. Add clients from the Clients page.') }}</div>
             @endforelse

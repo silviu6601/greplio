@@ -98,7 +98,14 @@ class WeeklyReportInfolist
                     ->schema([
                         TextEntry::make('recommended_actions')
                             ->label(__('Recommended Actions'))
-                            ->state(fn (WeeklyReport $record): string => implode("\n", self::scopedReport($record)->recommended_actions ?? []))
+                            ->state(function (WeeklyReport $record): string {
+                                $actions = collect(self::scopedReport($record)->recommended_actions ?? [])
+                                    ->map(fn (mixed $action): string => is_string($action)
+                                        ? $action
+                                        : trim((string) ($action['location'] ?? '').' — '.(string) ($action['reason'] ?? ''), " —\n"));
+
+                                return $actions->implode("\n");
+                            })
                             ->columnSpanFull(),
                     ])
                     ->columnSpanFull(),
