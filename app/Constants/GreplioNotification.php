@@ -6,8 +6,8 @@ namespace App\Constants;
  * Step 20A.1 — canonical Greplio staff notification contract.
  *
  * Delivery/presentation semantics only. Domain systems keep authority for
- * what happened and severity. WEB_PUSH/SMS channels are reserved for
- * sub-epics 20A.2/20A.3; only email has a transport in 20A.1.
+ * what happened and severity. WEB_PUSH/SMS channels were added in sub-epics
+ * 20A.2/20A.3; the ntfy Mobile App channel is Step 20B.
  */
 class GreplioNotification
 {
@@ -47,6 +47,8 @@ class GreplioNotification
 
     public const CHANNEL_WEB_PUSH = 'web_push';
 
+    public const CHANNEL_NTFY = 'ntfy';
+
     public const CHANNEL_SMS = 'sms';
 
     // Delivery states mapped onto existing AlertNotificationDeliveryStatus
@@ -77,6 +79,15 @@ class GreplioNotification
     public const FAILURE_TEMPORARY = 'temporary_failure';
 
     public const FAILURE_PERMANENT = 'permanent_failure';
+
+    // Step 20B ntfy-specific bounded classifications (plain-language in UI).
+    public const FAILURE_MOBILE_NOT_CONNECTED = 'mobile_app_not_connected';
+
+    public const FAILURE_NTFY_UNAVAILABLE = 'ntfy_unavailable';
+
+    public const FAILURE_NTFY_AUTH = 'ntfy_auth_failure';
+
+    public const FAILURE_NTFY_TOPIC_ACCESS = 'ntfy_topic_access_error';
 
     // Recipient kinds supported by the v1 resolver.
     public const RECIPIENT_EXPLICIT = 'explicit_user';

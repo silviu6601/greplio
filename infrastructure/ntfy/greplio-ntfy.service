@@ -1,0 +1,24 @@
+[Unit]
+Description=Greplio self-hosted ntfy server (Step 20B)
+After=network.target
+
+[Service]
+Type=simple
+User=ntfy
+Group=ntfy
+ExecStart=/usr/local/bin/ntfy serve --config /etc/ntfy/server.yml
+ExecReload=/bin/kill --signal HUP $MAINPID
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateDevices=true
+ProtectClock=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+RestrictRealtime=true
+ProtectHostname=true
+LimitNOFILE=10000
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,64 @@
+# Greplio self-hosted ntfy server configuration (Step 20B).
+# Copy to /etc/ntfy/server.yml on the Greplio notification host:
+#   install -m 0640 -o root -g ntfy infrastructure/ntfy/server.yml /etc/ntfy/server.yml
+#
+# One Greplio-operated ntfy server serves every Greplio user and every
+# independent client. It is private by default:
+#   - anonymous access denied (auth-default-access: deny-all)
+#   - web UI disabled (web-root: disable)
+#   - public signup/login disabled
+#   - no attachments in V1
+#   - bounded message cache (12h)
+
+# Intended public base URL once DNS/TLS is provisioned:
+#   base-url: "https://ntfy.dev.greplio.com"
+# Current DEV host has no ntfy DNS record yet (deployment-blocked); the local
+# server is deliberately bound to loopback for controlled testing.
+base-url: "http://127.0.0.1:2586"
+listen-http: "127.0.0.1:2586"
+behind-proxy: true
+
+# SQLite auth + ACL store managed through supported `ntfy user/access/token`
+# CLI commands only (never direct SQLite mutation).
+auth-file: "/var/lib/ntfy/user.db"
+auth-default-access: "deny-all"
+auth-access-cache: false
+
+# Message cache: bounded 12h default so offline phones can poll missed
+# messages without indefinite storage.
+cache-file: "/var/lib/ntfy/cache.db"
+cache-duration: "12h"
+
+# Web UI is not required for mobile apps + HTTP API; keep topic browsing off.
+web-root: "disable"
+enable-login: false
+enable-signup: false
+enable-reservations: false
+
+# iOS instant notifications: for self-hosted servers the official iOS app
+# requires forwarding a poll_request to an upstream APNs-connected server.
+# Leave upstream-base-url empty in DEV (no metadata leaves Greplio). When a
+# controlled production host is enabled, set:
+#   upstream-base-url: "https://ntfy.sh"
+#   upstream-access-token: "<ntfy.sh account token>"   # only when needed
+# The upstream request contains only the SHA256 of the topic URL as upstream
+# topic, the message ID, and the literal body "New message" (never the real
+# notification content). See docs/greplio-current-system.md Step 20B.
+upstream-base-url: ""
+
+# Attachments are not used in V1 (no Greplio file uploads, no screenshots).
+
+# Rate limits (safety measure, not a commercial quota).
+visitor-request-limit-burst: 60
+visitor-request-limit-replenish: "5s"
+visitor-message-daily-limit: 2000
+visitor-subscription-limit: 30
+visitor-topic-creation-limit-burst: 10
+visitor-topic-creation-limit-replenish: "1m"
+
+keepalive-interval: "45s"
+message-size-limit: "4k"
+
+log-level: "info"
+log-file: "/var/log/greplio/ntfy.log"
+log-format: "text"

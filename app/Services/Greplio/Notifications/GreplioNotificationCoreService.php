@@ -8,10 +8,12 @@ use App\Constants\GreplioNotification;
 use App\Constants\TenancyPermissionConstants;
 use App\Dto\GreplioNotificationEvent;
 use App\Jobs\Greplio\GreplioEmailNotificationJob;
+use App\Jobs\Greplio\GreplioNtfyNotificationJob;
 use App\Jobs\Greplio\GreplioTeamSmsNotificationJob;
 use App\Jobs\Greplio\GreplioWebPushNotificationJob;
 use App\Models\AlertNotificationDelivery;
 use App\Models\AlertNotificationPreference;
+use App\Models\GreplioNtfySubscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\UserPushSubscription;
@@ -197,6 +199,33 @@ class GreplioNotificationCoreService
             $emailResult['sms_delivery_id'] = (int) $smsDelivery->id;
         }
 
+        if ($this->ntfyConfigured()
+            && $this->ntfyAllowed($tenant, $user, $event->category)
+            && $this->ntfyAvailable($user)
+            && $this->ntfyTimingAllowed($tenant, $user, $event)
+            && ! $this->alreadyDeliveredChannel($tenant, $event, $user, AlertNotificationChannel::NTFY)) {
+            $ntfyDelivery = AlertNotificationDelivery::query()->create([
+                'tenant_id' => $tenant->id,
+                'user_id' => $user->id,
+                'channel' => AlertNotificationChannel::NTFY,
+                'status' => AlertNotificationDeliveryStatus::PENDING,
+                'metadata' => [
+                    'event_type' => $event->eventType,
+                    'category' => $event->category,
+                    'severity' => $event->severity,
+                    'title' => $event->title,
+                    'message' => $event->message,
+                    'location_id' => $event->locationId,
+                    'dedupe_key' => $event->dedupeKey,
+                    'action_url' => $event->actionUrl,
+                    'failure_category' => null,
+                    'retry_count' => 0,
+                ],
+            ]);
+            GreplioNtfyNotificationJob::dispatch((int) $ntfyDelivery->id)->onQueue('default');
+            $emailResult['ntfy_delivery_id'] = (int) $ntfyDelivery->id;
+        }
+
         return $emailResult;
     }
 
@@ -278,6 +307,48 @@ class GreplioNotificationCoreService
             ->where('user_id', $user->id)
             ->whereNull('revoked_at')
             ->exists();
+    }
+
+    public function ntfyAllowed(Tenant $tenant, User $user, string $category): bool
+    {
+        $userRow = AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $user->id)
+            ->where('channel', AlertNotificationChannel::NTFY)
+            ->where('alert_type', $category)
+            ->first();
+        if ($userRow !== null) {
+            return (bool) $userRow->enabled;
+        }
+        $tenantRow = AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('user_id')
+            ->where('channel', AlertNotificationChannel::NTFY)
+            ->where('alert_type', $category)
+            ->first();
+
+        return $tenantRow === null ? false : (bool) $tenantRow->enabled;
+    }
+
+    public function ntfyConfigured(): bool
+    {
+        return (bool) config('services.greplio.ntfy.enabled', false)
+            && filled((string) config('services.greplio.ntfy.base_url', ''));
+    }
+
+    public function ntfyAvailable(User $user): bool
+    {
+        return GreplioNtfySubscription::query()
+            ->where('user_id', $user->id)
+            ->active()
+            ->exists();
+    }
+
+    public function ntfyTimingAllowed(Tenant $tenant, User $user, GreplioNotificationEvent $event): bool
+    {
+        $policy = app(GreplioNotificationPolicyService::class);
+
+        return (bool) $policy->quietHours($tenant, $user, $event->severity, now())['allowed'];
     }
 
     public function smsAllowed(Tenant $tenant, User $user, string $category): bool

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
+use App\Http\Controllers\Greplio\NtfyMobileAppController;
 use App\Http\Controllers\Greplio\ReviewReplyApprovalMagicLinkController;
 use App\Http\Controllers\Greplio\ReviewRequestAssetScanController;
 use App\Http\Controllers\Greplio\ReviewRequestCampaignLeadImportController;
@@ -748,6 +749,22 @@ Route::get('/review/greplio-current-system-latest.txt', function () {
     ]);
 });
 
+Route::get('/review/self-hosted-ntfy-step20b-latest.txt', function () {
+    $path = storage_path('app/greplio/review/self-hosted-ntfy-step20b-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Step 20B artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/review/suggestions-step4-latest.txt', function () {
     $path = storage_path('app/greplio/review/suggestions-step4-latest.txt');
     if (! file_exists($path)) {
@@ -837,6 +854,14 @@ Route::middleware(['auth', 'web'])->group(function (): void {
     Route::post('/web-push/subscribe', [WebPushSubscriptionController::class, 'subscribe'])->name('web-push.subscribe');
     Route::post('/web-push/unsubscribe', [WebPushSubscriptionController::class, 'unsubscribe'])->name('web-push.unsubscribe');
     Route::get('/web-push/state', [WebPushSubscriptionController::class, 'state'])->name('web-push.state');
+
+    Route::get('/dashboard/{tenant:uuid}/ntfy/state', [NtfyMobileAppController::class, 'state'])->name('ntfy.state');
+    Route::post('/dashboard/{tenant:uuid}/ntfy/setup', [NtfyMobileAppController::class, 'setup'])->name('ntfy.setup');
+    Route::post('/dashboard/{tenant:uuid}/ntfy/rotate', [NtfyMobileAppController::class, 'rotate'])->name('ntfy.rotate');
+    Route::post('/dashboard/{tenant:uuid}/ntfy/disconnect', [NtfyMobileAppController::class, 'disconnect'])->name('ntfy.disconnect');
+    Route::post('/dashboard/{tenant:uuid}/ntfy/preference', [NtfyMobileAppController::class, 'preference'])->name('ntfy.preference');
+    Route::post('/dashboard/{tenant:uuid}/ntfy/test', [NtfyMobileAppController::class, 'test'])->name('ntfy.test');
+    Route::get('/dashboard/{tenant:uuid}/ntfy/health', [NtfyMobileAppController::class, 'health'])->name('ntfy.health');
 });
 
 Route::get('/dashboard/{tenant:uuid}/advanced-monitoring/json/{type}/{record}', AdvancedMonitoringJsonController::class)

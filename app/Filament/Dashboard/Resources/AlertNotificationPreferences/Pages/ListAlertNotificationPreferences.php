@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages;
 
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Filament\Dashboard\Widgets\MobileAppNotificationsGuide;
 use App\Filament\Dashboard\Widgets\NotificationCenterGuide;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -34,6 +35,6 @@ class ListAlertNotificationPreferences extends ListRecords
      */
     public function getHeaderWidgets(): array
     {
-        return [NotificationCenterGuide::class];
+        return [NotificationCenterGuide::class, MobileAppNotificationsGuide::class];
     }
 }

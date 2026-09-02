@@ -10,6 +10,8 @@ class AlertNotificationChannel
 
     public const WEB_PUSH = 'web_push';
 
+    public const NTFY = 'ntfy';
+
     public const FIREBASE_PUSH = 'firebase_push';
 
     public const TELEGRAM = 'telegram';
@@ -32,6 +34,7 @@ class AlertNotificationChannel
         self::IN_APP,
         self::EMAIL,
         self::WEB_PUSH,
+        self::NTFY,
         self::FIREBASE_PUSH,
         self::TELEGRAM,
         self::WHATSAPP,
@@ -45,6 +48,7 @@ class AlertNotificationChannel
     public const EXTERNAL_CHANNELS = [
         self::EMAIL,
         self::WEB_PUSH,
+        self::NTFY,
         self::FIREBASE_PUSH,
         self::TELEGRAM,
         self::WHATSAPP,
@@ -60,8 +64,12 @@ class AlertNotificationChannel
      */
     public static function options(): array
     {
+        $labels = [
+            self::NTFY => __('Mobile App'),
+        ];
+
         return collect(self::CHANNELS)
-            ->mapWithKeys(fn (string $channel): array => [$channel => __(str($channel)->headline()->toString())])
+            ->mapWithKeys(fn (string $channel): array => [$channel => $labels[$channel] ?? __(str($channel)->headline()->toString())])
             ->all();
     }
 }

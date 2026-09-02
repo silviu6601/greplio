@@ -21,8 +21,9 @@ class GreplioNotificationPolicyService
     public const QUIET_END_HOUR = 8;
 
     /**
-     * Category => [email, web_push, sms] default (SMS is a preference, not a
-     * matrix default; value here only matters when user explicitly enables).
+     * Category => [email, web_push, sms] default (web push, SMS and mobile
+     * app are preferences, not matrix defaults; values matter only when the
+     * user explicitly enables them).
      */
     public const DEFAULTS = [
         GreplioNotification::CATEGORY_REPUTATION_RISK => ['email' => true, 'web_push' => false, 'sms' => false],
@@ -46,6 +47,20 @@ class GreplioNotificationPolicyService
     public function smsDefault(): bool
     {
         return false;
+    }
+
+    /**
+     * Category defaults applied at explicit mobile-app setup time. Reports
+     * and system/account stay OFF; the user can enable them per category.
+     */
+    public function ntfySetupDefault(string $category): bool
+    {
+        return in_array($category, [
+            GreplioNotification::CATEGORY_REPUTATION_RISK,
+            GreplioNotification::CATEGORY_HUMAN_APPROVAL,
+            GreplioNotification::CATEGORY_OPERATIONS,
+            GreplioNotification::CATEGORY_CONNECTION_SETUP,
+        ], true);
     }
 
     public function timezone(Tenant $tenant, ?User $user): string

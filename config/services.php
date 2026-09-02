@@ -529,6 +529,34 @@ return [
                 ],
             ],
         ],
+        /*
+         * Step 20B — optional Mobile App (self-hosted ntfy) channel.
+         *
+         * One Greplio-operated ntfy server; one private authenticated topic
+         * per Greplio user. OFF until explicitly enabled in DEV
+         * configuration. The publisher token is a server-side secret stored
+         * in environment only (never in the database, queue, browser or
+         * review artifacts).
+         */
+        'ntfy' => [
+            'enabled' => (bool) env('GREPLIO_NTFY_ENABLED', false),
+            'base_url' => (string) env('GREPLIO_NTFY_BASE_URL', ''),
+            'display_base_url' => (string) env('GREPLIO_NTFY_DISPLAY_BASE_URL', ''),
+            'binary' => (string) env('GREPLIO_NTFY_BINARY', '/usr/local/bin/ntfy'),
+            'config_file' => (string) env('GREPLIO_NTFY_CONFIG_FILE', '/etc/ntfy/server.yml'),
+            'publisher_username' => (string) env('GREPLIO_NTFY_PUBLISHER_USERNAME', 'greplio-publisher'),
+            'publisher_token' => (string) env('GREPLIO_NTFY_PUBLISHER_TOKEN', ''),
+            'http_timeout_seconds' => (float) env('GREPLIO_NTFY_HTTP_TIMEOUT_SECONDS', 10),
+            'http_connect_timeout_seconds' => (float) env('GREPLIO_NTFY_HTTP_CONNECT_TIMEOUT_SECONDS', 5),
+            'health_timeout_seconds' => (float) env('GREPLIO_NTFY_HEALTH_TIMEOUT_SECONDS', 3),
+            'health_ttl_seconds' => max(5, (int) env('GREPLIO_NTFY_HEALTH_TTL_SECONDS', 60)),
+            'cli_timeout_seconds' => (float) env('GREPLIO_NTFY_CLI_TIMEOUT_SECONDS', 30),
+            'retry_seconds' => (int) env('GREPLIO_NTFY_RETRY_SECONDS', 60),
+            'max_test_per_hour' => max(1, (int) env('GREPLIO_NTFY_MAX_TEST_PER_HOUR', 5)),
+            'message_cache_duration' => (string) env('GREPLIO_NTFY_MESSAGE_CACHE_DURATION', '12h'),
+            'upstream_base_url' => (string) env('GREPLIO_NTFY_UPSTREAM_BASE_URL', ''),
+            'topic_prefix' => 'greplio-',
+        ],
     ],
 
 ];

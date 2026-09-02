@@ -11,8 +11,10 @@ use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages\ListAler
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Schemas\AlertNotificationPreferenceForm;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Tables\AlertNotificationPreferencesTable;
 use App\Models\AlertNotificationPreference;
+use App\Models\GreplioNtfySubscription;
 use App\Models\ReviewRequestSendingSetting;
 use App\Models\User;
+use App\Services\Greplio\Ntfy\GreplioNtfyProvisioningService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -143,6 +145,7 @@ class AlertNotificationPreferenceResource extends Resource
         return [
             AlertNotificationChannel::IN_APP => __('In-app'),
             AlertNotificationChannel::EMAIL => __('Email'),
+            AlertNotificationChannel::NTFY => __('Mobile App'),
             AlertNotificationChannel::SMS => __('SMS'),
             AlertNotificationChannel::SLACK => __('Slack'),
             AlertNotificationChannel::TEAMS => __('Teams'),
@@ -151,11 +154,14 @@ class AlertNotificationPreferenceResource extends Resource
 
     public static function selectableChannelOptions(): array
     {
+        $baseOptions = collect(self::channelOptions())
+            ->except([AlertNotificationChannel::NTFY]);
+
         if (self::canManageTeamPreferences()) {
-            return self::channelOptions();
+            return $baseOptions->all();
         }
 
-        return collect(self::channelOptions())
+        return $baseOptions
             ->filter(fn (string $label, string $channel): bool => match ($channel) {
                 AlertNotificationChannel::SLACK => self::slackReady(),
                 AlertNotificationChannel::TEAMS => self::teamsReady(),
@@ -203,6 +209,22 @@ class AlertNotificationPreferenceResource extends Resource
     public static function teamsReadiness(): string
     {
         return self::teamsReady() ? __('Teams configured') : __('Teams missing');
+    }
+
+    public static function ntfyReadiness(?int $userId = null): string
+    {
+        $configured = app(GreplioNtfyProvisioningService::class)->configured();
+        $label = $configured ? __('Mobile App ready') : __('Mobile App missing');
+
+        if ($userId !== null) {
+            $connected = GreplioNtfySubscription::query()
+                ->where('user_id', $userId)
+                ->active()
+                ->exists();
+            $label .= $connected ? ' · '.__('User connected') : ' · '.__('User not connected');
+        }
+
+        return $label;
     }
 
     public static function userPhoneReadiness(?int $userId = null): string

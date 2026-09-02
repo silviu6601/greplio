@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Services\Greplio\BundleSocial\BundleSocialClientInterface;
 use App\Services\Greplio\BundleSocial\BundleSocialClientSelector;
 use App\Services\Greplio\LocalVisibility\Contracts\LocalVisibilityProvider;
@@ -11,6 +12,9 @@ use App\Services\Greplio\LocationSeoEvents\LocalEventDiscoveryProviderInterface;
 use App\Services\Greplio\LocationSeoSuggestions\LocationSeoAiGeneratorInterface;
 use App\Services\Greplio\LocationSeoSuggestions\OpenAiLocationSeoGenerator;
 use App\Services\Greplio\LocationSeoSuggestions\RuleBasedLocationSeoGenerator;
+use App\Services\Greplio\Ntfy\GreplioNtfyCliRunner;
+use App\Services\Greplio\Ntfy\GreplioNtfyProvisioningService;
+use App\Services\Greplio\Ntfy\NtfyCommandRunner;
 use App\Services\PaymentProviders\Creem\CreemProvider;
 use App\Services\PaymentProviders\LemonSqueezy\LemonSqueezyProvider;
 use App\Services\PaymentProviders\Offline\OfflineProvider;
@@ -62,6 +66,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(LocalEventDiscoveryProviderInterface::class, DataForSeoLocalEventDiscoveryProvider::class);
         $this->app->bind(LocalVisibilityProvider::class, DataForSeoLocalVisibilityProvider::class);
+        $this->app->bind(NtfyCommandRunner::class, GreplioNtfyCliRunner::class);
         $bundleClientClass = BundleSocialClientSelector::resolve(
             (string) config('services.bundle_social.client_mode'),
             (bool) config('services.bundle_social.enabled'),
@@ -88,6 +93,10 @@ class AppServiceProvider extends ServiceProvider
         if ((bool) config('app.force_https') || str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
+
+        User::deleting(function (User $user): void {
+            app(GreplioNtfyProvisioningService::class)->revokeUser($user);
+        });
 
         FilamentAsset::register([
             Js::make('components-script', __DIR__.'/../../resources/js/components.js'),

@@ -23,7 +23,7 @@ class AlertNotificationPreferenceForm
         return $schema
             ->components([
                 Section::make(__('Preference'))
-                    ->description(__('Choose which Greplio notifications are delivered in-app, by email, SMS, Slack, or Teams. Location assignment flags still control which locations route to you.'))
+                    ->description(__('Choose which Greplio notifications are delivered in-app, by email, SMS, Slack, or Teams. Mobile App alert types are managed from the Mobile App section above. Location assignment flags still control which locations route to you.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -61,6 +61,7 @@ class AlertNotificationPreferenceForm
                                         AlertNotificationPreferenceResource::smsReadiness(),
                                         AlertNotificationPreferenceResource::slackReadiness(),
                                         AlertNotificationPreferenceResource::teamsReadiness(),
+                                        AlertNotificationPreferenceResource::ntfyReadiness($get('user_id') !== null ? (int) $get('user_id') : null),
                                         AlertNotificationPreferenceResource::userPhoneReadiness($get('user_id') !== null ? (int) $get('user_id') : null),
                                     ]))
                                     ->columnSpanFull(),
