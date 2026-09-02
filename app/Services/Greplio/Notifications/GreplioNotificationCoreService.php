@@ -8,10 +8,13 @@ use App\Constants\GreplioNotification;
 use App\Constants\TenancyPermissionConstants;
 use App\Dto\GreplioNotificationEvent;
 use App\Jobs\Greplio\GreplioEmailNotificationJob;
+use App\Jobs\Greplio\GreplioTeamSmsNotificationJob;
+use App\Jobs\Greplio\GreplioWebPushNotificationJob;
 use App\Models\AlertNotificationDelivery;
 use App\Models\AlertNotificationPreference;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\UserPushSubscription;
 use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\TenantPermissionService;
 
@@ -135,13 +138,66 @@ class GreplioNotificationCoreService
         GreplioEmailNotificationJob::dispatch($tenant->id, $user->id, (int) $delivery->id)
             ->onQueue('default');
 
-        return [
+        $emailResult = [
             'delivery_id' => (int) $delivery->id,
             'user_id' => (int) $user->id,
             'channel' => AlertNotificationChannel::EMAIL,
             'status' => AlertNotificationDeliveryStatus::PENDING,
             'deduped' => false,
         ];
+
+        if ($this->pushAllowed($tenant, $user, $event->category)
+            && $this->pushAvailable($user)
+            && ! $this->alreadyDeliveredChannel($tenant, $event, $user, AlertNotificationChannel::WEB_PUSH)) {
+            $pushDelivery = AlertNotificationDelivery::query()->create([
+                'tenant_id' => $tenant->id,
+                'user_id' => $user->id,
+                'channel' => AlertNotificationChannel::WEB_PUSH,
+                'status' => AlertNotificationDeliveryStatus::PENDING,
+                'metadata' => [
+                    'event_type' => $event->eventType,
+                    'category' => $event->category,
+                    'severity' => $event->severity,
+                    'title' => $event->title,
+                    'message' => $event->message,
+                    'location_id' => $event->locationId,
+                    'dedupe_key' => $event->dedupeKey,
+                    'action_url' => $event->actionUrl,
+                    'failure_category' => null,
+                    'retry_count' => 0,
+                ],
+            ]);
+            GreplioWebPushNotificationJob::dispatch((int) $pushDelivery->id)->onQueue('default');
+            $emailResult['web_push_delivery_id'] = (int) $pushDelivery->id;
+        }
+
+        if ($this->smsEligible($tenant, $user, $event)
+            && ! $this->alreadyDeliveredChannel($tenant, $event, $user, AlertNotificationChannel::SMS)
+            && $this->smsCapAvailable($tenant)) {
+            $smsDelivery = AlertNotificationDelivery::query()->create([
+                'tenant_id' => $tenant->id,
+                'user_id' => $user->id,
+                'channel' => AlertNotificationChannel::SMS,
+                'status' => AlertNotificationDeliveryStatus::PENDING,
+                'destination_snapshot' => $user->phone_e164,
+                'metadata' => [
+                    'event_type' => $event->eventType,
+                    'category' => $event->category,
+                    'severity' => $event->severity,
+                    'title' => $event->title,
+                    'message' => $event->message,
+                    'location_id' => $event->locationId,
+                    'dedupe_key' => $event->dedupeKey,
+                    'action_url' => $event->actionUrl,
+                    'failure_category' => null,
+                    'retry_count' => 0,
+                ],
+            ]);
+            GreplioTeamSmsNotificationJob::dispatch((int) $smsDelivery->id)->onQueue('default');
+            $emailResult['sms_delivery_id'] = (int) $smsDelivery->id;
+        }
+
+        return $emailResult;
     }
 
     public function authorizedFor(Tenant $tenant, User $user, GreplioNotificationEvent $event): bool
@@ -186,6 +242,92 @@ class GreplioNotificationCoreService
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $user->id)
             ->where('channel', AlertNotificationChannel::EMAIL)
+            ->where('metadata->dedupe_key', $event->dedupeKey)
+            ->whereIn('status', [
+                AlertNotificationDeliveryStatus::PENDING,
+                AlertNotificationDeliveryStatus::SENT,
+                AlertNotificationDeliveryStatus::SKIPPED,
+            ])
+            ->exists();
+    }
+
+    public function pushAllowed(Tenant $tenant, User $user, string $category): bool
+    {
+        $userRow = AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $user->id)
+            ->where('channel', AlertNotificationChannel::WEB_PUSH)
+            ->where('alert_type', $category)
+            ->first();
+        if ($userRow !== null) {
+            return (bool) $userRow->enabled;
+        }
+        $tenantRow = AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('user_id')
+            ->where('channel', AlertNotificationChannel::WEB_PUSH)
+            ->where('alert_type', $category)
+            ->first();
+
+        return $tenantRow === null ? false : (bool) $tenantRow->enabled;
+    }
+
+    public function pushAvailable(User $user): bool
+    {
+        return UserPushSubscription::query()
+            ->where('user_id', $user->id)
+            ->whereNull('revoked_at')
+            ->exists();
+    }
+
+    public function smsAllowed(Tenant $tenant, User $user, string $category): bool
+    {
+        $userRow = AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $user->id)
+            ->where('channel', AlertNotificationChannel::SMS)
+            ->where('alert_type', $category)
+            ->first();
+        if ($userRow !== null) {
+            return (bool) $userRow->enabled;
+        }
+        $tenantRow = AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('user_id')
+            ->where('channel', AlertNotificationChannel::SMS)
+            ->where('alert_type', $category)
+            ->first();
+
+        return $tenantRow === null ? false : (bool) $tenantRow->enabled;
+    }
+
+    public function smsEligible(Tenant $tenant, User $user, GreplioNotificationEvent $event): bool
+    {
+        $connection = app(ClientTwilioConnectionService::class)->resolveForTenant($tenant);
+
+        return $connection['available']
+            && filled($user->phone_e164)
+            && $this->smsAllowed($tenant, $user, $event->category);
+    }
+
+    public function smsCapAvailable(Tenant $tenant): bool
+    {
+        $max = max(1, (int) config('services.greplio.sms.max_team_sms_per_hour', 20));
+        $sent = AlertNotificationDelivery::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('channel', AlertNotificationChannel::SMS)
+            ->where('created_at', '>=', now()->subHour())
+            ->count();
+
+        return $sent < $max;
+    }
+
+    public function alreadyDeliveredChannel(Tenant $tenant, GreplioNotificationEvent $event, User $user, string $channel): bool
+    {
+        return AlertNotificationDelivery::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $user->id)
+            ->where('channel', $channel)
             ->where('metadata->dedupe_key', $event->dedupeKey)
             ->whereIn('status', [
                 AlertNotificationDeliveryStatus::PENDING,

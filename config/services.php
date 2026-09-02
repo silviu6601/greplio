@@ -319,6 +319,11 @@ return [
                 'private_key' => (string) env('GREPLIO_VAPID_PRIVATE_KEY', ''),
                 'subject' => (string) env('GREPLIO_VAPID_SUBJECT', 'mailto:notifications@greplio.com'),
             ],
+            'sms' => [
+                // Greplio system SAFETY cap for team notification SMS (not a
+                // commercial quota and never applied to review-request campaigns).
+                'max_team_sms_per_hour' => max(1, (int) env('GREPLIO_SMS_MAX_TEAM_PER_HOUR', 20)),
+            ],
             // 14z is the deterministic pilot origin: street-level 17z
             // produced degenerate single-result windows for exact-match
             // local terms (observed in the Step 4A pilot), while 14z
