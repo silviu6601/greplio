@@ -79,6 +79,14 @@ class GreplioTrustEventType
 
     public const MULTI_SOURCE_ISSUE_OBSERVED = 'multi_source_issue_observed';
 
+    public const PLAN_ENTITLEMENTS_CHANGED = 'plan_entitlements_changed';
+
+    public const CAPACITY_EXCEEDED = 'capacity_exceeded';
+
+    public const PREMIUM_EXECUTION_BLOCKED = 'premium_execution_blocked';
+
+    public const AGENCY_CLIENT_CAPACITY_CHANGED = 'agency_client_capacity_changed';
+
     public const SUSTAINED_IMPROVEMENT_OBSERVED = 'sustained_improvement_observed';
 
     public const ISSUE_RELAPSED = 'issue_relapsed';
@@ -124,6 +132,10 @@ class GreplioTrustEventType
             self::SOURCE_CONNECTED => __('Source connected'),
             self::SOURCE_CONNECTION_FAILED => __('Source connection failed'),
             self::MULTI_SOURCE_ISSUE_OBSERVED => __('Multi-source issue observed'),
+            self::PLAN_ENTITLEMENTS_CHANGED => __('Plan entitlements changed'),
+            self::CAPACITY_EXCEEDED => __('Capacity exceeded'),
+            self::PREMIUM_EXECUTION_BLOCKED => __('Premium execution blocked'),
+            self::AGENCY_CLIENT_CAPACITY_CHANGED => __('Agency client capacity changed'),
         ];
     }
 }

@@ -5,6 +5,7 @@ namespace App\Services\Greplio\Agency;
 use App\Constants\AgencyAuditEventType;
 use App\Constants\GreplioActionType;
 use App\Constants\GreplioAutonomyMode;
+use App\Constants\GreplioCapability;
 use App\Constants\ManagementTemplateType;
 use App\Models\AgencyAccount;
 use App\Models\GreplioAutonomyPolicy;
@@ -15,6 +16,7 @@ use App\Models\ReviewRequestSendingSetting;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Autonomy\GreplioAutonomyPolicyService;
+use App\Services\Greplio\Billing\GreplioEntitlementService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -158,6 +160,19 @@ class ManagementTemplateService
             $tenant = Tenant::query()->find($tenantId);
             if ($tenant === null) {
                 $results[] = ['tenant_id' => $tenantId, 'applied' => false, 'blocked' => true];
+
+                continue;
+            }
+
+            if ($this->requiresExternalAutonomyConfirmation($template)
+                && ! app(GreplioEntitlementService::class)
+                    ->canUse($tenant, GreplioCapability::AUTONOMY)) {
+                $results[] = [
+                    'tenant_id' => $tenantId,
+                    'applied' => false,
+                    'blocked' => true,
+                    'reason' => 'autonomy_upgrade_required',
+                ];
 
                 continue;
             }

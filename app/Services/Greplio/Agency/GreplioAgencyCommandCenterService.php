@@ -15,6 +15,7 @@ use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WeeklyReport;
+use App\Services\Greplio\Billing\GreplioEntitlementService;
 use App\Services\Greplio\GreplioHqIntelligenceService;
 use App\Services\Greplio\GreplioProofOfValueService;
 use App\Services\Greplio\Outcomes\GreplioOutcomeIntelligenceService;
@@ -186,6 +187,7 @@ class GreplioAgencyCommandCenterService
                 'report_footer' => $agency->report_footer,
                 'accent_color' => $agency->accent_color,
             ],
+            'commercial' => app(GreplioEntitlementService::class)->agencyEntitlements($agency),
             'clients' => $summaries->map(fn (AgencyClientSummary $row): array => $this->summaryToArray($row))->all(),
             'priority_clients' => $clientsNeedingAttention->map(fn (AgencyClientSummary $row): array => $this->summaryToArray($row))->values()->all(),
             'proof' => $this->agencyProof($summaries, $tenantIds->count()),

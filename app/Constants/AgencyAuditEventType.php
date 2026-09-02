@@ -4,6 +4,8 @@ namespace App\Constants;
 
 class AgencyAuditEventType
 {
+    public const AGENCY_CREATED = 'agency_created';
+
     public const AGENCY_CLIENT_LINKED = 'agency_client_linked';
 
     public const AGENCY_CLIENT_UNLINKED = 'agency_client_unlinked';

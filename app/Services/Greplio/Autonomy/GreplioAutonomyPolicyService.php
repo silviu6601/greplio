@@ -5,6 +5,7 @@ namespace App\Services\Greplio\Autonomy;
 use App\Constants\GreplioActionRiskClass;
 use App\Constants\GreplioActionType;
 use App\Constants\GreplioAutonomyMode;
+use App\Constants\GreplioCapability;
 use App\Constants\GreplioExecutionDecision;
 use App\Constants\GreplioTrustActorType;
 use App\Constants\GreplioTrustEventType;
@@ -12,6 +13,7 @@ use App\Models\GreplioAutonomyPolicy;
 use App\Models\Location;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Billing\GreplioEntitlementService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -35,6 +37,7 @@ class GreplioAutonomyPolicyService
 
     public function __construct(
         private readonly GreplioTrustRecordService $trust,
+        private readonly GreplioEntitlementService $entitlements,
     ) {}
 
     /**
@@ -139,6 +142,16 @@ class GreplioAutonomyPolicyService
                 GreplioExecutionDecision::BLOCKED,
                 'Global autonomy gate is disabled (GREPLIO_AUTONOMY_ENABLED).',
                 null,
+            );
+        }
+
+        if ($policy['mode'] === GreplioAutonomyMode::AUTO_EXECUTE_WITH_LIMITS
+            && ! $this->entitlements->canUse($tenant, GreplioCapability::AUTONOMY)) {
+            return $this->decision(
+                $base,
+                GreplioExecutionDecision::BLOCKED,
+                'Autonomy is not included in your current plan.',
+                'plan_not_entitled',
             );
         }
 

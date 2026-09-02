@@ -12,6 +12,7 @@ use App\Exceptions\SubscriptionCreationNotAllowedException;
 use App\Models\Currency;
 use App\Models\PaymentProvider;
 use App\Models\User;
+use App\Services\Greplio\Billing\GreplioCommercialAuditService;
 use App\Services\OneTimeProductService;
 use App\Services\OrderService;
 use App\Services\PlanService;
@@ -34,6 +35,7 @@ class LemonSqueezyWebhookHandler
         private PlanService $planService,
         private OneTimeProductService $oneTimeProductService,
         private TenantCreationService $tenantCreationService,
+        private GreplioCommercialAuditService $commercialAudit,
     ) {}
 
     public function handleWebhook(Request $request): JsonResponse
@@ -212,7 +214,7 @@ class LemonSqueezyWebhookHandler
                 $extraPaymentProviderData[LemonSqueezyConstants::SUBSCRIPTION_ITEM_ID] = $attributes['first_subscription_item']['id'];
             }
 
-            $this->subscriptionService->updateSubscription($subscription, [
+            $updated = $this->subscriptionService->updateSubscription($subscription, [
                 'type' => SubscriptionType::PAYMENT_PROVIDER_MANAGED,
                 'status' => $subscriptionStatus,
                 'ends_at' => $endsAt,
@@ -223,6 +225,7 @@ class LemonSqueezyWebhookHandler
                 'cancelled_at' => $cancelledAt,
                 'extra_payment_provider_data' => $extraPaymentProviderData,
             ]);
+            $this->commercialAudit->syncSubscription($updated->refresh());
         } elseif ($eventName === 'subscription_updated' ||
             $eventName === 'subscription_cancelled' ||
             $eventName === 'subscription_resumed' ||
@@ -243,7 +246,7 @@ class LemonSqueezyWebhookHandler
                 $extraPaymentProviderData[LemonSqueezyConstants::SUBSCRIPTION_ITEM_ID] = $attributes['first_subscription_item']['id'];
             }
 
-            $this->subscriptionService->updateSubscription($subscription, [
+            $updated = $this->subscriptionService->updateSubscription($subscription, [
                 'type' => SubscriptionType::PAYMENT_PROVIDER_MANAGED,
                 'status' => $subscriptionStatus,
                 'ends_at' => $endsAt,
@@ -256,6 +259,7 @@ class LemonSqueezyWebhookHandler
                 'quantity' => $quantity,
                 'extra_payment_provider_data' => $extraPaymentProviderData,
             ]);
+            $this->commercialAudit->syncSubscription($updated->refresh());
 
         } elseif ($eventName === 'subscription_payment_success' || $eventName === 'subscription_payment_failed') {
             $subscription = $this->subscriptionService->findByPaymentProviderId($paymentProvider, $attributes['subscription_id']);

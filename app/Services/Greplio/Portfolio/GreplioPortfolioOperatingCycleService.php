@@ -2,12 +2,14 @@
 
 namespace App\Services\Greplio\Portfolio;
 
+use App\Constants\GreplioCapability;
 use App\Jobs\Greplio\SyncReputationSourceForLocationJob;
 use App\Models\GreplioPortfolioRun;
 use App\Models\Location;
 use App\Models\ReputationSourceLocation;
 use App\Models\Tenant;
 use App\Services\Greplio\Autonomy\GreplioAutonomyExecutor;
+use App\Services\Greplio\Billing\GreplioEntitlementService;
 use App\Services\Greplio\BusinessIssueManagerService;
 use App\Services\Greplio\Competitive\CompetitiveGrowthIntelligenceService;
 use App\Services\Greplio\GreplioHqIntelligenceService;
@@ -97,6 +99,9 @@ class GreplioPortfolioOperatingCycleService
         }, $failures, $dryRun);
 
         $phases['decide_review_growth'] = $this->phase('decide_review_growth', function () use ($tenant, $locationIds, $dryRun): array {
+            if (! $this->entitled($tenant, GreplioCapability::REVIEW_GROWTH)) {
+                return ['skipped' => true, 'reason' => 'plan_not_entitled', 'decisions' => 0, 'campaigns_prepared' => 0];
+            }
             $decisions = 0;
             $prepared = 0;
             foreach (Location::query()->where('tenant_id', $tenant->id)->whereIn('id', $locationIds)->where('status', 'active')->get() as $location) {
@@ -114,6 +119,9 @@ class GreplioPortfolioOperatingCycleService
         }, $failures, $dryRun);
 
         $phases['autonomy_execute'] = $this->phase('autonomy_execute', function () use ($tenant, $locationIds, $dryRun): array {
+            if (! $this->entitled($tenant, GreplioCapability::AUTONOMY)) {
+                return ['skipped' => true, 'reason' => 'plan_not_entitled', 'executed' => 0, 'waiting_human' => 0, 'blocked' => 0];
+            }
             $summary = $this->autonomy->run($tenant, $locationIds, dryRun: $dryRun);
 
             return [
@@ -153,6 +161,9 @@ class GreplioPortfolioOperatingCycleService
         }, $failures, $dryRun);
 
         $phases['outcome_intelligence'] = $this->phase('outcome_intelligence', function () use ($tenant, $locationIds, $dryRun): array {
+            if (! $this->entitled($tenant, GreplioCapability::OUTCOME_INTELLIGENCE)) {
+                return ['skipped' => true, 'reason' => 'plan_not_entitled', 'snapshots_created' => 0, 'trust_transitions' => 0, 'causality_claimed' => false];
+            }
             if ($dryRun) {
                 return ['snapshots_created' => 0, 'trust_transitions' => 0, 'causality_claimed' => false];
             }
@@ -186,6 +197,11 @@ class GreplioPortfolioOperatingCycleService
         ]);
 
         return $summary;
+    }
+
+    private function entitled(Tenant $tenant, string $capability): bool
+    {
+        return app(GreplioEntitlementService::class)->canUse($tenant, $capability);
     }
 
     /**

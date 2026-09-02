@@ -72,7 +72,10 @@
             </div>
             @if (($importPreview ?? null) !== null)
                 <div class="mt-3 rounded-lg bg-gray-50 p-3 text-sm dark:bg-white/5">
-                    <p class="font-medium">Preview: {{ $importPreview['valid'] }} valid · {{ $importPreview['duplicate'] }} duplicate · {{ $importPreview['existing_location'] }} existing · {{ $importPreview['missing_required_data'] }} missing data · {{ $importPreview['invalid_timezone'] }} bad timezone · {{ $importPreview['invalid_google_id'] }} bad Google ID · {{ $importPreview['unknown_owner'] }} unknown owner</p>
+                    <p class="font-medium">Preview: {{ $importPreview['valid'] }} valid · {{ $importPreview['plan_capacity_exceeded'] ?? 0 }} over plan capacity · {{ $importPreview['duplicate'] }} duplicate · {{ $importPreview['existing_location'] }} existing · {{ $importPreview['missing_required_data'] }} missing data · {{ $importPreview['invalid_timezone'] }} bad timezone · {{ $importPreview['invalid_google_id'] }} bad Google ID · {{ $importPreview['unknown_owner'] }} unknown owner</p>
+                    @if (($importPreview['capacity']['unlimited'] ?? false) === false)
+                        <p class="mt-1 text-xs text-gray-500">{{ __('Location capacity') }}: {{ $importPreview['capacity']['current'] }} / {{ $importPreview['capacity']['max'] }} {{ __('used') }}.</p>
+                    @endif
                 </div>
             @endif
             @if (($importResult ?? null) !== null)

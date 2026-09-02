@@ -9,6 +9,16 @@
         </button>
     </div>
 
+    @if (($data['commercial'] ?? null) !== null)
+        <div class="rounded-xl border border-gray-950/10 bg-white px-4 py-3 text-xs text-gray-500 dark:border-white/10 dark:bg-white/5">
+            {{ __('Agency plan source') }}: {{ str_replace('_', ' ', $data['commercial']['source']) }}
+            · {{ __('Clients') }}: {{ $data['commercial']['clients_used'] }} / {{ $data['commercial']['client_capacity'] }}
+            @if (($data['commercial']['over_capacity_clients'] ?? false))
+                · <span class="font-medium text-amber-700 dark:text-amber-300">{{ __('Over client capacity — new client linking is blocked; existing clients remain intact.') }}</span>
+            @endif
+        </div>
+    @endif
+
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-xl border border-gray-950/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/5">
             <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Clients managed') }}</p>

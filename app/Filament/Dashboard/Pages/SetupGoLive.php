@@ -134,11 +134,12 @@ class SetupGoLive extends Page
     public function previewImport(): void
     {
         $tenant = Filament::getTenant();
-        if ($tenant === null) {
+        $user = auth()->user();
+        if ($tenant === null || $user === null) {
             return;
         }
 
-        $this->importPreview = app(GreplioBulkLocationImportService::class)->preview($tenant, $this->csvContent);
+        $this->importPreview = app(GreplioBulkLocationImportService::class)->preview($tenant, $this->csvContent, $user);
         $this->importResult = null;
     }
 

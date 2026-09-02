@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio\LocalVisibility;
 
+use App\Constants\GreplioCapability;
 use App\Constants\LocationStatus;
 use App\Dto\LocalVisibilityOrigin;
 use App\Dto\LocalVisibilityResultData;
@@ -11,6 +12,7 @@ use App\Models\LocationVisibilityResult;
 use App\Models\LocationVisibilitySnapshot;
 use App\Models\LocationVisibilityTerm;
 use App\Models\Tenant;
+use App\Services\Greplio\Billing\GreplioEntitlementService;
 use App\Services\Greplio\LocalVisibility\Contracts\LocalVisibilityProvider;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
@@ -75,6 +77,24 @@ class LocalVisibilityScanService
             return $this->outcome($startedAt, [
                 'status' => 'blocked',
                 'reason' => 'location_not_in_tenant',
+                'terms_checked' => 0,
+                'provider_requests' => 0,
+                'target_found_count' => 0,
+                'target_not_found_count' => 0,
+                'results_stored' => 0,
+                'failed' => 0,
+                'skipped' => 1,
+                'provider_cost_total' => 0.0,
+            ]);
+        }
+
+        // Step 18A — plan entitlement is re-checked before any provider work.
+        // Deployment gates/customer policy/domain readiness remain enforced by
+        // their canonical callers (scheduler, jobs, commands) and below.
+        if (! app(GreplioEntitlementService::class)->canUse($tenant, GreplioCapability::LOCAL_VISIBILITY)) {
+            return $this->outcome($startedAt, [
+                'status' => 'blocked',
+                'reason' => 'plan_not_entitled',
                 'terms_checked' => 0,
                 'provider_requests' => 0,
                 'target_found_count' => 0,

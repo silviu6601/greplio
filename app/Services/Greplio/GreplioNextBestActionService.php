@@ -5,6 +5,7 @@ namespace App\Services\Greplio;
 use App\Constants\CustomerDataSourceHealth;
 use App\Constants\CustomerVisitEventStatus;
 use App\Constants\GreplioActionType;
+use App\Constants\GreplioCapability;
 use App\Constants\GreplioExecutionDecision;
 use App\Constants\GreplioReadinessState;
 use App\Constants\GreplioTrustActorType;
@@ -26,6 +27,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\Autonomy\GreplioAutonomyPolicyService;
+use App\Services\Greplio\Billing\GreplioEntitlementService;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
 use App\Services\Greplio\DataHub\CustomerDataSourceHealthService;
 use App\Services\Greplio\GoLive\GreplioGoLiveReadinessService;
@@ -116,7 +118,9 @@ class GreplioNextBestActionService
             ...$this->customerDataCandidates($tenant, $locationIds),
             ...$this->operationsCandidates($tenant, $locationIds),
             ...$this->setupCandidates($tenant, $locationIds),
-        ]);
+        ])->filter(fn (GreplioNextBestActionCandidate $candidate): bool => $this->candidateAllowedByPlan($tenant, $candidate));
+
+        $candidates = $candidates->values();
 
         [$candidates, $autonomyHandled] = $this->applyAutonomyAwareness($tenant, $locationIds, $candidates);
 
@@ -145,6 +149,35 @@ class GreplioNextBestActionService
                 ->count(),
             'why_winner_beat_runner_up' => $this->whyWinner($winner, $runnerUp),
         ];
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, GreplioNextBestActionCandidate>
+     */
+    private function candidateAllowedByPlan(Tenant $tenant, GreplioNextBestActionCandidate $candidate): bool
+    {
+        $capability = $this->managerCapability((string) $candidate->sourceManager);
+        if ($capability === null) {
+            return true;
+        }
+
+        return app(GreplioEntitlementService::class)->canUse($tenant, $capability);
+    }
+
+    private function managerCapability(string $sourceManager): ?string
+    {
+        return match ($sourceManager) {
+            'review_manager', 'business_issue' => GreplioCapability::CORE_REVIEWS,
+            'profile_health' => GreplioCapability::PROFILE_HEALTH,
+            'content_manager' => GreplioCapability::GOOGLE_POSTS,
+            'review_growth' => GreplioCapability::REVIEW_GROWTH,
+            'customer_data' => GreplioCapability::CUSTOMER_DATA_INGESTION,
+            'operations' => GreplioCapability::OPERATIONS_MANAGER,
+            'local_visibility' => GreplioCapability::LOCAL_VISIBILITY,
+            'autonomy' => GreplioCapability::AUTONOMY,
+            default => null,
+        };
     }
 
     /**

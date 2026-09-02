@@ -14,6 +14,8 @@ use App\Models\PendingInvitationLocationAssignment;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
+use App\Services\Greplio\Billing\GreplioEntitlementService;
+use App\Services\Greplio\Billing\LocationEntitlementService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -43,12 +45,13 @@ class GreplioBulkLocationImportService
 
     public function __construct(
         private readonly GreplioTrustRecordService $trust,
+        private readonly LocationEntitlementService $locationEntitlements,
     ) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function preview(Tenant $tenant, string $csvContent): array
+    public function preview(Tenant $tenant, string $csvContent, ?User $actor = null): array
     {
         $rows = $this->parse($csvContent);
         $existingNames = Location::query()->where('tenant_id', $tenant->id)->pluck('name')->map(fn (mixed $name): string => mb_strtolower((string) $name))->all();
@@ -58,10 +61,30 @@ class GreplioBulkLocationImportService
             ->get()
             ->keyBy(fn (User $user): string => mb_strtolower((string) $user->email));
 
+        $entitlement = $this->locationEntitlements->summary($tenant);
+        $planResolved = app(GreplioEntitlementService::class)->resolve($tenant)['plan_resolved'];
+        $unlimited = ! $planResolved
+            || $entitlement['is_unlimited_or_enterprise']
+            || ($actor?->isAdmin() ?? false);
+        $remaining = $unlimited
+            ? null
+            : max(0, (int) ($entitlement['max_locations'] ?? 0) - $entitlement['current_location_count']);
+
         $preview = [];
+        $capacityUsed = 0;
         foreach ($rows as $index => $row) {
             $rowNumber = $index + 2;
             $result = $this->validateRow($tenant, $row, $existingNames, $seenKeys, $usersByEmail);
+            if ($result['status'] === 'valid' && $remaining !== null) {
+                if ($capacityUsed >= $remaining) {
+                    $result = [
+                        'status' => 'plan_capacity_exceeded',
+                        'issues' => [__('This row exceeds your plan location capacity. Upgrade your plan or remove rows before importing.')],
+                    ];
+                } else {
+                    $capacityUsed++;
+                }
+            }
             $preview[] = [
                 'row' => $rowNumber,
                 'name' => $row['name'] ?? '',
@@ -75,6 +98,7 @@ class GreplioBulkLocationImportService
         return [
             'total_rows' => count($preview),
             'valid' => collect($preview)->where('status', 'valid')->count(),
+            'plan_capacity_exceeded' => collect($preview)->where('status', 'plan_capacity_exceeded')->count(),
             'duplicate' => collect($preview)->where('status', 'duplicate')->count(),
             'existing_location' => collect($preview)->where('status', 'existing_location')->count(),
             'missing_required_data' => collect($preview)->where('status', 'missing_required_data')->count(),
@@ -83,6 +107,11 @@ class GreplioBulkLocationImportService
             'unknown_owner' => collect($preview)->where('status', 'unknown_owner')->count(),
             'unresolved' => collect($preview)->where('status', 'unresolved')->count(),
             'rows' => $preview,
+            'capacity' => [
+                'current' => $entitlement['current_location_count'],
+                'max' => $entitlement['max_locations'],
+                'unlimited' => $entitlement['is_unlimited_or_enterprise'],
+            ],
         ];
     }
 
@@ -91,7 +120,7 @@ class GreplioBulkLocationImportService
      */
     public function import(Tenant $tenant, string $csvContent, ?User $actor = null): array
     {
-        $preview = $this->preview($tenant, $csvContent);
+        $preview = $this->preview($tenant, $csvContent, $actor);
         $summary = [
             'imported' => 0,
             'locations_created' => 0,

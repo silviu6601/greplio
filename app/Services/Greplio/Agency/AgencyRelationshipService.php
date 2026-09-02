@@ -10,6 +10,7 @@ use App\Models\AgencyAuditEvent;
 use App\Models\AgencyTenant;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Billing\GreplioEntitlementService;
 use App\Services\TenantPermissionService;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -26,6 +27,7 @@ class AgencyRelationshipService
     public function __construct(
         private AgencyAccessService $access,
         private TenantPermissionService $tenantPermissionService,
+        private GreplioEntitlementService $entitlements,
     ) {}
 
     public function linkClient(
@@ -38,6 +40,14 @@ class AgencyRelationshipService
         $existing = $this->access->relationshipFor($agency, $tenant);
         if ($existing !== null && $existing->status !== AgencyTenantStatus::REVOKED) {
             throw new InvalidArgumentException(__('This client tenant is already linked to the agency.'));
+        }
+
+        if (! $this->entitlements->canAddAgencyClient($agency)) {
+            $summary = $this->entitlements->agencyEntitlements($agency);
+            throw new InvalidArgumentException(__(
+                'Agency client capacity reached (:used of :capacity). Upgrade the agency plan or free capacity before linking more clients.',
+                ['used' => $summary['clients_used'], 'capacity' => $summary['client_capacity']],
+            ));
         }
 
         if (! $tenantOwnerAuthorized && ! $this->tenantOwnerAuthorized($agency, $tenant, $actor)) {
