@@ -15315,3 +15315,51 @@ https://dev.greplio.com/review/full-product-regression-step19a-latest.txt
 NEXT
 ----
 STOP. This regression must be reviewed before further product work.
+
+STEP 19A RE-RUN (2026-09-02)
+============================
+
+HEAD_BEFORE
+-----------
+44ddff9c8d70a10e65ef1edce15e091af9895781 (literal HEAD at re-run start)
+
+HEAD_AFTER
+----------
+f8a91534153a5caa421b867caa30a2e7673c7cd5 (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- f8a91534153a5caa421b867caa30a2e7673c7cd5 fix(regression): setup & go-live
+  tenant members query ambiguity (Step 19A re-run)
+- this commit: docs: record Step 19A re-run regression handoff
+
+RE_RUN_FINDINGS
+---------------
+Re-ran the complete 36-route customer sweep plus the focused regression and
+commercial suites. One new current bug reproduced: Setup & Go-Live
+(setup-go-live) used the same unqualified tenant-users query
+(`$tenant->users()->orderBy('name')->get(['id', ...])`) fixed on Location
+Groups in the original run, causing SQLSTATE 1052 Column 'id' ambiguous in its
+Livewire data request while the plain GET returned 200. Fixed with qualified
+`users.id as id` / `orderBy('users.name')`; regression test added.
+
+FINAL_RE_RUN_STATUS
+-------------------
+36/36 routes HTTP 200 · GreplioCustomerPageRegressionStep19ATest 4 tests / 14
+assertions PASS · Step 18A commercial suite PASS (22 tests) · failed_jobs 60
+unchanged · 0 new Laravel ERROR/CRITICAL after the fix · 0 external writes ·
+SaaSykit billing untouched.
+
+EXACT DEV URLS (re-run)
+-----------------------
+Dashboard: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Setup & Go-Live:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/setup-go-live
+Review: https://dev.greplio.com/review/latest.txt
+Step 19A artifact:
+https://dev.greplio.com/review/full-product-regression-step19a-latest.txt
+
+NEXT
+----
+STOP. This regression must be reviewed before further product work.

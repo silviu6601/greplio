@@ -3876,6 +3876,17 @@ historical/external; they do not affect customer page rendering.
 PASS — all customer-facing pages render, reproduced current errors fixed and
 covered by tests, final log window clean.
 
+### STEP 19A RE-RUN (2026-09-02)
+Re-run of the full customer-facing sweep against the completed Step 19A
+handoff. One additional current bug was reproduced in the re-run: Setup &
+Go-Live used the same unqualified tenant-users query pattern
+(`$tenant->users()->orderBy('name')->get(['id', ...])`) that the original
+sweep fixed on Location Groups, throwing `SQLSTATE 1052 Column 'id'
+ambiguous` in the Livewire data request (the plain GET shell returned 200).
+Fix: qualified `users.id as id` and `orderBy('users.name')`, covered by
+`GreplioCustomerPageRegressionStep19ATest` (4 tests / 14 assertions). Final
+re-run sweep: 36/36 routes HTTP 200, zero new log errors.
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL
