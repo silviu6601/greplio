@@ -10,6 +10,7 @@ use App\Http\Controllers\Greplio\ReviewRequestCampaignLeadImportController;
 use App\Http\Controllers\Greplio\ReviewRequestOptOutController;
 use App\Http\Controllers\Greplio\ReviewRequestTrackedLinkController;
 use App\Http\Controllers\Greplio\ReviewRequestTwilioStopWebhookController;
+use App\Http\Controllers\Greplio\Step20CGptImage2VisualReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -25,6 +26,7 @@ use App\Services\UserDashboardService;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -796,6 +798,14 @@ Route::get('/review/contextual-images-media-step20c-final.txt', function () {
         'Expires' => '0',
     ]);
 });
+
+Route::get('/greplio-review/step20c-gpt-image-2-visual-review', [Step20CGptImage2VisualReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20c.gpt2.visual');
+
+Route::get('/greplio-review/step20c-gpt-image-2-visual-review/image/{image}', [Step20CGptImage2VisualReviewController::class, 'image'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20c.gpt2.visual.image');
 
 Route::get('/review/suggestions-step4-latest.txt', function () {
     $path = storage_path('app/greplio/review/suggestions-step4-latest.txt');

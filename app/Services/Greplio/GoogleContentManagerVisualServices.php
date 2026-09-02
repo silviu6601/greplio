@@ -206,7 +206,7 @@ class GoogleContentManagerVisualServices
             'location_mood' => $override['enabled'] ? ($override['mood'].'|'.$override['environment']) : '',
             'vertical_group' => $policy['group'],
             'business_type' => Str::lower($businessType),
-            'model' => (string) config('services.greplio.google_post_image_model', 'gpt-image-1'),
+            'model' => (string) config('services.greplio.google_post_image_model', 'gpt-image-2'),
             'size' => (string) config('services.greplio.google_post_image_size', '1024x1024'),
         ], JSON_UNESCAPED_SLASHES));
     }

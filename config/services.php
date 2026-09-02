@@ -200,7 +200,7 @@ return [
         'location_seo_prompt_version' => env('GREPLIO_LOCATION_SEO_PROMPT_VERSION', 'v1'),
         'google_post_text_model' => env('GREPLIO_GOOGLE_POST_TEXT_MODEL', env('GREPLIO_LOCATION_SEO_MODEL', env('GREPLIO_OPENAI_MODEL', 'gpt-4.1-mini'))),
         'google_post_text_prompt_version' => env('GREPLIO_GOOGLE_POST_TEXT_PROMPT_VERSION', 'v1'),
-        'google_post_image_model' => env('GREPLIO_GOOGLE_POST_IMAGE_MODEL', 'gpt-image-1'),
+        'google_post_image_model' => env('GREPLIO_GOOGLE_POST_IMAGE_MODEL', 'gpt-image-2'),
         'google_post_image_output_format' => env('GREPLIO_GOOGLE_POST_IMAGE_OUTPUT_FORMAT', 'png'),
         'google_post_image_size' => env('GREPLIO_GOOGLE_POST_IMAGE_SIZE', '1024x1024'),
         'google_post_image_quality' => env('GREPLIO_GOOGLE_POST_IMAGE_QUALITY', 'medium'),

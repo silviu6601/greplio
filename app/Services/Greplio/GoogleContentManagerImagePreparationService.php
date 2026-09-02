@@ -114,7 +114,7 @@ class GoogleContentManagerImagePreparationService
                 'image_context_fingerprint' => $this->visualServices->contextFor($post, $tenant)['fingerprint'],
                 'image_context_status' => 'CURRENT',
                 'image_provider' => 'openai',
-                'image_model' => (string) config('services.greplio.google_post_image_model', 'gpt-image-1'),
+                'image_model' => (string) config('services.greplio.google_post_image_model', 'gpt-image-2'),
                 'image_size' => (string) config('services.greplio.google_post_image_size', '1024x1024'),
                 'image_source' => 'ai_generated',
                 'image_path' => $image['path'],
@@ -137,7 +137,7 @@ class GoogleContentManagerImagePreparationService
             'post_id' => (int) $post->id,
             'candidate_id' => (int) $post->post_source_record_id,
             'provider' => 'openai',
-            'model' => config('services.greplio.google_post_image_model', 'gpt-image-1'),
+            'model' => config('services.greplio.google_post_image_model', 'gpt-image-2'),
             'size' => config('services.greplio.google_post_image_size', '1024x1024'),
             'image_path' => $image['path'],
         ]);

@@ -155,7 +155,7 @@ class GooglePostImageGenerator
 
     private function model(): string
     {
-        return (string) config('services.greplio.google_post_image_model', 'gpt-image-1');
+        return (string) config('services.greplio.google_post_image_model', 'gpt-image-2');
     }
 
     /**

@@ -25,7 +25,7 @@ class GreplioContextualImagesStep20CTest extends FeatureTest
         parent::setUp();
 
         Storage::fake('public');
-        config()->set('services.greplio.google_post_image_model', 'gpt-image-1');
+        config()->set('services.greplio.google_post_image_model', 'gpt-image-2');
     }
 
     public function test_business_profile_defaults_and_location_override_inheritance(): void

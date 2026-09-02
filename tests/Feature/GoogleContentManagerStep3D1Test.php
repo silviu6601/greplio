@@ -77,7 +77,7 @@ class GoogleContentManagerStep3D1Test extends FeatureTest
         ]);
         config()->set('services.greplio.openai_base_url', 'https://openai.test/v1');
         config()->set('services.greplio.openai_api_key', 'test-openai-key');
-        config()->set('services.greplio.google_post_image_model', 'gpt-image-1');
+        config()->set('services.greplio.google_post_image_model', 'gpt-image-2');
         config()->set('services.greplio.google_post_image_size', '1024x1024');
         config()->set('services.greplio.google_post_image_quality', 'medium');
         config()->set('services.greplio.google_post_image_output_format', 'png');
@@ -840,7 +840,7 @@ class GoogleContentManagerStep3D1Test extends FeatureTest
         $this->assertFileExists(app_path('Services/Greplio/GooglePostTextGenerator.php'));
         $this->assertStringContainsString('services.greplio.openai_base_url', file_get_contents(app_path('Services/Greplio/GooglePostTextGenerator.php')));
         $this->assertFileExists(app_path('Services/Greplio/GooglePostImageGenerator.php'));
-        $this->assertStringContainsString('gpt-image-1', file_get_contents(config_path('services.php')));
+        $this->assertStringContainsString('gpt-image-2', file_get_contents(config_path('services.php')));
         $this->assertFileExists(app_path('Filament/Dashboard/Resources/Subscriptions/SubscriptionResource.php'));
         $this->assertStringContainsString('greplio:reconcile-google-posts', file_get_contents(base_path('routes/console.php')));
         $this->assertFileExists(app_path('Services/Greplio/BundleGooglePostPublisher.php'));
