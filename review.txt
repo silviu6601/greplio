@@ -15807,6 +15807,81 @@ NEXT
 STOP. Step 20C must be reviewed before Step 21A.
 
 ================================================================
+GREPLIO STEP 20C — FINAL ACCEPTANCE
+================================================================
+
+HEAD_BEFORE: 3da0eb928d12210844ff1fb4225b742f342c3452
+HEAD_AFTER: db90bbad79f6d7cea97e0b93dc540e667022879e (docs commit follows)
+COMMITS:
+- db90bbad79f6d7cea97e0b93dc540e667022879e feat(images): Step 20C final acceptance — crop UI
+  + real GPT-image-1 pilot
+- docs commit: Step 20C final acceptance docs/review/artifact
+
+CROP_BACKEND: server-side GD derivative crop preserved (original retained)
+CROP_UI: native Filament image editor enabled on Google Post photo upload,
+business images and location images (preview, reposition, zoom, rotate,
+save/cancel inside the existing workflow)
+DESKTOP_CROP_UI: PASS (rendered controls; no console errors)
+MOBILE_CROP_UI: PASS (390px render; no overflow/console errors)
+ORIGINAL_PRESERVATION: YES (server crop preserves original; native editor
+edits the uploaded copy before first storage)
+CUSTOMER_SELECTION_PERSISTENCE: YES (metadata manager.image.source retained;
+Content Manager rerun never replaces)
+
+REAL_AI_IMAGE_CALLS: 4 (within max 5 budget)
+REAL_AI_MODEL: gpt-image-1
+REAL_AI_SIZE: 1024x1024
+REAL_AI_QUALITY: medium (existing configured)
+REAL_AI_COST: not exposed by provider evidence; not estimated
+PILOT_IMAGES:
+- cleaning: google-posts/2026/09/02/ce6386f9-a09d-4b2d-85f7-b7550f0d0b4e.png
+- whitening: google-posts/2026/09/02/62d30695-9b5a-4716-a612-112040ff0bce.png
+- implants: google-posts/2026/09/02/b8ebcdfa-f309-44a5-9640-def6a962fe65.png
+- seasonal/local: google-posts/2026/09/02/a909e506-ff27-4c5d-b8e3-3199f07364f6.png
+All valid 1024x1024 PNGs; AI_GENERATED + CONTROLLED_STEP20C_PILOT provenance.
+
+DENTAL_CLEANING_RESULT: NOT_VERIFIED_VISUALLY (generated, valid file)
+DENTAL_WHITENING_RESULT: NOT_VERIFIED_VISUALLY
+DENTAL_IMPLANT_RESULT: NOT_VERIFIED_VISUALLY
+SEASONAL_RESULT: NOT_VERIFIED_VISUALLY
+LOCATION_VARIATION_RESULT: not tested (budget used by 4 required scenarios)
+FAKE_PREMISES_COUNT / FAKE_STAFF_COUNT / FAKE_SIGNAGE_COUNT /
+GENERATED_TEXT_COUNT / BEFORE_AFTER_IMAGES: UNKNOWN — visual inspection not
+possible in this environment; must be reviewed by a human
+CUSTOMER_USABLE_COUNT: UNKNOWN (not inferred from HTTP 200)
+SEMANTIC_ACCEPTANCE: BLOCKED (requires human visual review)
+LOCATION_CONTEXT_ACCEPTANCE: PROMPT-LEVEL PASS / VISUAL PENDING
+AI_SPECIFICITY_CEILING_ACCEPTANCE: PROMPT-LEVEL PASS / VISUAL PENDING
+
+IDEMPOTENCE: PASS (same fingerprint no auto-regeneration; mocked rerun 0 calls)
+REAL_MEDIA_PRIORITY: PASS (approved media selected with 0 AI calls)
+AI_DISABLED: PASS (no_ai => no image, post valid, 0 calls)
+NO_IMAGE: PASS
+SECURITY: cross-client/location isolation and crop authorization tests pass;
+PROMPT_PII_LEAKS=0
+REAL_EXTERNAL_WRITES: REAL_GOOGLE_POST_PUBLICATIONS=0 ·
+REAL_GOOGLE_PROFILE_WRITES=0 · REAL_REVIEW_REPLY_WRITES=0 ·
+REAL_EXTERNAL_EMAILS=0 · REAL_TEAM_SMS=0
+
+TESTS: 20 Step 20C tests / 74 assertions PASS; 98 Brand Voice + Google Posts
+regression PASS; 93 Content Manager/Google Post PASS; e2e Chromium PASS
+PINT: PASS
+PHPSTAN: NEW_PHPSTAN_ERRORS_INTRODUCED=0
+FINAL_STATUS: BLOCKED ONLY for human semantic image review; crop gap closed
+
+EXACT DEV URLS:
+Visual settings:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/brand-voice-settings/1/edit
+Google Posts:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+Reference post:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/13/edit
+Step 20C final artifact:
+https://dev.greplio.com/review/contextual-images-media-step20c-final.txt
+
+NEXT: STOP. Step 20C final acceptance requires human visual review.
+
+================================================================
 GREPLIO — CUSTOMER-FACING UI / UX CONSISTENCY
 STEP 19B — DESIGN SYSTEM + UX CONSISTENCY V1
 ================================================================

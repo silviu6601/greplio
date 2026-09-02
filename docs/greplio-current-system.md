@@ -4208,7 +4208,10 @@ no SVG, no traversal, no EXIF/PII retention.
 
 ### CROP / EDIT
 Server-side GD crop creates a non-destructive post-ready derivative; original
-media is preserved. V1 avoids layers/text/AI editing; "Edit with AI" deferred.
+media is preserved. Customer-facing Crop / Adjust now uses the native Filament
+image editor on upload fields (Google Post photo, business images, location
+images): preview, reposition, zoom, rotation, save/cancel without leaving the
+post workflow. "Edit with AI" remains deferred.
 
 ### USER SELECTION
 Post editor exposes Choose from my images (approved business/location),
@@ -4268,9 +4271,18 @@ blocked; agency has no shared media; no raw storage keys/enum labels in UI.
 Automated fixture proves bounded generation, no cross-location/client leaks.
 
 ### REAL AI PILOT
-Controlled real OpenAI image calls were not performed in this DEV run (no
-customer publication); semantic inspection relies on structured constraints +
-fixture tests.
+Controlled real OpenAI calls performed in final acceptance: 4 images
+(professional cleaning, teeth whitening, implants, seasonal/local), model
+gpt-image-1, 1024x1024, existing configured quality. Valid 1024x1024 PNGs
+stored under google-posts/2026/09/02 with AI_GENERATED provenance. Semantic
+visual inspection could NOT be completed in this environment (no image input
+support); results require human visual review before final semantic sign-off.
+No customer publication occurred.
+
+### FINAL ACCEPTANCE STATUS
+Crop/reposition customer UI complete; real GPT-image-1 pilot executed within
+the 5-call budget; idempotence/real-media/AI-disabled regressions green;
+semantic image review remains BLOCKED pending human visual inspection.
 
 ### REGRESSION
 Step 3A/3B/3C/3D content manager suites, Google Posts, Brand Voice, Location
