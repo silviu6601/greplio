@@ -127,7 +127,7 @@ class SetupGoLive extends Page
             'autonomy_proposal' => app(GreplioSetupProfileService::class)->propose($this->profile),
             'go_live_state' => $tenant->go_live_state,
             'go_live_at' => $tenant->go_live_at?->toDateTimeString(),
-            'tenant_users' => $tenant->users()->orderBy('name')->get(['id', 'name', 'email'])->map(fn ($u): array => ['id' => (int) $u->id, 'name' => (string) $u->name, 'email' => (string) $u->email])->all(),
+            'tenant_users' => $tenant->users()->orderBy('users.name')->get(['users.id as id', 'users.name', 'users.email'])->map(fn ($u): array => ['id' => (int) $u->id, 'name' => (string) $u->name, 'email' => (string) $u->email])->all(),
         ];
     }
 

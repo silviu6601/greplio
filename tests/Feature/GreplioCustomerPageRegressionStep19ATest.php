@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\LocationGroups;
 use App\Filament\Dashboard\Pages\PlanAndUsage;
+use App\Filament\Dashboard\Pages\SetupGoLive;
 use App\Filament\Dashboard\Resources\CustomerDataConnections\CustomerDataConnectionResource;
 use App\Models\Tenant;
 use App\Models\User;
@@ -87,5 +88,19 @@ class GreplioCustomerPageRegressionStep19ATest extends FeatureTest
         $this->assertStringContainsString('Plan &amp; Usage', $html);
         $this->assertStringContainsString('Current plan', $html);
         $this->assertStringNotContainsString('Exception', $html);
+    }
+
+    public function test_setup_go_live_summary_returns_tenant_members_without_ambiguous_id(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->adminFor($tenant);
+        $this->adminFor($tenant);
+        $this->panelFor($tenant, $user);
+
+        $summary = (new SetupGoLive)->summary();
+
+        $this->assertArrayHasKey('tenant_users', $summary);
+        $this->assertCount(2, $summary['tenant_users']);
+        $this->assertSame((int) $user->id, (int) $summary['tenant_users'][0]['id']);
     }
 }
