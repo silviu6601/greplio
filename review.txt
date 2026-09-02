@@ -14803,7 +14803,7 @@ No fake revenue, no invented payment events, no destructive downgrade.
 CURRENT_BILLING_AUDIT
 ---------------------
 SaaSykit per-tenant billing unchanged. Lemon Squeezy is the billing
-authority (provider #3 in DEV). Configured Greplio catalog: greplio-starter
+authority in DEV and production. Configured Greplio catalog: greplio-starter
 (5 locations), greplio-growth (15), greplio-scale (30), each one monthly
 flat-rate plan (prices untouched). Subscriptions per tenant with canonical
 SubscriptionStatus; active = status active AND ends_at > now (or
@@ -14950,7 +14950,7 @@ subscriptions; agency consolidated billing DEFERRED in V1.
 
 REAL_REFERENCE_TENANT_PLAN
 --------------------------
-Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: subscription #1 ACTIVE on
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: subscription ACTIVE on
 greplio-starter-monthly (Greplio Starter, Lemon Squeezy), ends 2026-09-16,
 no trial. 5/5 locations used (can_add false, not over capacity). Effective
 DEV entitlements 16/16 via documented GREPLIO_COMMERCIAL_UNLOCK_ALL=true;
