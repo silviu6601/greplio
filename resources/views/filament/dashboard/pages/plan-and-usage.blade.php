@@ -98,8 +98,18 @@
             @endif
 
             <p class="text-xs text-gray-400">
-                {{ __('Entitlement source') }}: {{ $data['entitlement']['source'] }}
-                · {{ __('Trial') }}: {{ $data['readiness']['trial_state'] }}
+                {{ __('Entitlement source') }}:
+                @if (($data['entitlement']['source'] ?? '') === 'subscription')
+                    {{ __('Your subscription') }}
+                @else
+                    {{ __('None yet') }}
+                @endif
+                · {{ __('Trial') }}:
+                @if (($data['readiness']['trial_state'] ?? '') === 'on_trial')
+                    {{ __('Trial active') }}
+                @else
+                    {{ __('Not on trial') }}
+                @endif
                 · {{ __('Causality') }}: not_claimed
             </p>
         </div>

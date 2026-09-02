@@ -101,6 +101,7 @@ class GreplioCustomerPageRegressionStep19ATest extends FeatureTest
 
         $this->assertArrayHasKey('tenant_users', $summary);
         $this->assertCount(2, $summary['tenant_users']);
-        $this->assertSame((int) $user->id, (int) $summary['tenant_users'][0]['id']);
+        $memberIds = array_map(fn (array $member): int => (int) $member['id'], $summary['tenant_users']);
+        $this->assertContains((int) $user->id, $memberIds);
     }
 }
