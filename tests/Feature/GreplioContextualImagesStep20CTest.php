@@ -225,6 +225,52 @@ class GreplioContextualImagesStep20CTest extends FeatureTest
         $this->assertCount(0, $ids);
     }
 
+    public function test_crop_source_authorization_blocks_cross_tenant_and_cross_location(): void
+    {
+        [$tenantA, $locationA] = $this->tenantWithLocation();
+        [$tenantB] = $this->tenantWithLocation();
+        $tenantBLocation = Location::factory()->create(['tenant_id' => $tenantB->id]);
+        $service = app(GoogleMediaLibraryService::class);
+        $mediaA = $service->addUpload($locationA, GreplioVisual::COLLECTION_LOCATION_IMAGES, UploadedFile::fake()->image('a.png', 500, 400), GreplioVisual::MEDIA_GENERAL, 'a');
+
+        $this->assertFalse($service->canAccess($tenantB, $mediaA));
+        $this->assertFalse($service->canAccess($tenantA, $mediaA, Location::factory()->create(['tenant_id' => $tenantA->id])));
+        $this->assertFalse($service->canAccess($tenantB, $mediaA, $tenantBLocation));
+        $this->assertTrue($service->canAccess($tenantA, $mediaA, $locationA));
+    }
+
+    public function test_invalid_crop_is_rejected(): void
+    {
+        [$tenant, $location] = $this->tenantWithLocation();
+        ob_start();
+        $canvas = imagecreatetruecolor(200, 200);
+        imagepng($canvas);
+        $bytes = (string) ob_get_clean();
+        imagedestroy($canvas);
+        $media = Media::query()->create([
+            'model_type' => Location::class,
+            'model_id' => $location->id,
+            'collection_name' => GreplioVisual::COLLECTION_LOCATION_IMAGES,
+            'name' => 'src',
+            'file_name' => 'src.png',
+            'mime_type' => 'image/png',
+            'disk' => 'public',
+            'size' => strlen($bytes),
+            'manipulations' => [],
+            'custom_properties' => [],
+            'generated_conversions' => [],
+            'responsive_images' => [],
+        ]);
+        Storage::disk('public')->put($media->id.'/'.$media->file_name, $bytes);
+
+        try {
+            app(GooglePostImageCropService::class)->crop($media, 190, 190, 500, 500);
+            $this->fail('out-of-bounds crop should be rejected');
+        } catch (\RuntimeException) {
+            $this->assertTrue(true);
+        }
+    }
+
     public function test_crop_creates_derivative_and_preserves_original(): void
     {
         [$tenant, $location] = $this->tenantWithLocation();

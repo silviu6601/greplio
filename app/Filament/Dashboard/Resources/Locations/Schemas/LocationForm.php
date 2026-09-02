@@ -212,6 +212,7 @@ class LocationForm
                             ->label(__('Location images'))
                             ->collection(GreplioVisual::COLLECTION_LOCATION_IMAGES)
                             ->image()
+                            ->imageEditor()
                             ->multiple()
                             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                             ->maxSize(5120)

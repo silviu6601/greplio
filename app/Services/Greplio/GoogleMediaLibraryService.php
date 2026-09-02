@@ -147,6 +147,25 @@ class GoogleMediaLibraryService
         };
     }
 
+    public function canAccess(Tenant $tenant, Media $media, ?Location $location = null): bool
+    {
+        if ($media->model_type === BrandVoiceSetting::class) {
+            $owner = BrandVoiceSetting::query()->whereKey($media->model_id)->first();
+
+            return $owner !== null && (int) $owner->tenant_id === (int) $tenant->id;
+        }
+
+        if ($media->model_type === Location::class) {
+            $owner = Location::query()->whereKey($media->model_id)->first();
+
+            return $owner !== null
+                && (int) $owner->tenant_id === (int) $tenant->id
+                && ($location === null || (int) $owner->id === (int) $location->id);
+        }
+
+        return false;
+    }
+
     public function deleteIfUnreferenced(Media $media): bool
     {
         $referenced = LocationSeoSuggestion::query()

@@ -263,6 +263,7 @@ class GooglePostResource extends Resource
                         ->label(__('Upload photo'))
                         ->collection('post_image')
                         ->image()
+                        ->imageEditor()
                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                         ->maxSize(5120)
                         ->rules([
