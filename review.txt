@@ -15803,6 +15803,53 @@ NEXT
 ----
 STOP. Step 20A must be reviewed as a complete notification product first.
 
+================================================================
+GREPLIO STEP 20A — MOBILE WEB PUSH ADDITION
+================================================================
+
+HEAD_BEFORE
+-----------
+5aa62b65193ed95c8699d35e199c265fdec153f0
+
+HEAD_AFTER
+----------
+49a888fc4dae6f53afbe443c80289c29a0228cb4 (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- 49a888fc4dae6f53afbe443c80289c29a0228cb4 feat(notifications): mobile web
+  push platform states + manifest (Step 20A addition)
+- this commit: docs: record Step 20A mobile web push addition
+
+CONTENT
+-------
+Same VAPID/service-worker/preference backend for desktop, Android, and
+iOS/iPadOS Home Screen. GreplioWebPushPlatformService states:
+desktop_supported / android_supported / ios_home_screen_required /
+ios_home_screen_supported / permission_required / permission_denied /
+subscribed / unsupported_browser (UI maps to plain copy). public/manifest
+.webmanifest (standalone, /dashboard start, no tenant hard-code, no offline
+caching). One /greplio-sw.js for all platforms; no mobile-specific worker, no
+native apps, no paid push vendor.
+
+REAL_PILOT: DESKTOP_CHROMIUM NOT_VERIFIED (no VAPID) · ANDROID BLOCKED (no
+device tooling) · IOS_HOME_SCREEN BLOCKED (no device tooling).
+TESTS: GreplioMobileWebPushStep20A5Test 4 tests / 16 assertions; combined with
+20A.4 suite 9 tests / 32 assertions PASS. PINT PASS.
+
+EXACT DEV URLS
+--------------
+Manifest: https://dev.greplio.com/manifest.webmanifest
+Service worker: https://dev.greplio.com/greplio-sw.js
+Notification Preferences:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-preferences
+Review: https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Step 20A must be reviewed as a complete notification product first.
+
 STEP 19A RE-RUN (2026-09-02)
 ============================
 

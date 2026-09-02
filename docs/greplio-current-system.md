@@ -3937,6 +3937,21 @@ legitimate recurrence. Step 20A overall: COMPLETE (email + native web push +
 client-owned Twilio team SMS through one notification core; Review Request
 consent domain untouched).
 
+## STEP 20A MOBILE WEB PUSH ADDITION (implemented on this branch)
+
+Mobile Web Push is first-class using the same Step 20A.2 standards
+architecture (one /greplio-sw.js service worker, one VAPID backend, one
+preference model). GreplioWebPushPlatformService exposes deterministic
+platform states (desktop/android supported, iOS home-screen required vs
+eligible standalone, permission/subscribed/unsupported); /web-push/state
+returns platform_state + ios guidance flag from browser-provided headers.
+public/manifest.webmanifest adds a minimal standards-compliant web manifest
+(no tenant hard-code, no offline caching, normal auth start_url). No native
+apps, no OneSignal/Firebase, no platform-specific service workers, no paid
+push vendor. Real mobile device pilots were not possible in this environment;
+fixture tests cover platform states, 3-device logical delivery semantics,
+single-device revocation, manifest validity, and single-service-worker rule.
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ## STEP 20A.1 (implemented on this branch) — Notification Core + Email Foundation V1
