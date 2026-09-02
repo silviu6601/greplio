@@ -3887,6 +3887,43 @@ Fix: qualified `users.id as id` and `orderBy('users.name')`, covered by
 `GreplioCustomerPageRegressionStep19ATest` (4 tests / 14 assertions). Final
 re-run sweep: 36/36 routes HTTP 200, zero new log errors.
 
+## STEP 19B (implemented on this branch) — Customer-Facing UI/UX Consistency V1
+
+### UX GOAL
+One coherent professional SaaS feel without a redesign: consistent page
+headers, cards, tables, forms, badges, buttons, empty states, plain-language
+customer copy, and responsive behavior. Product semantics, manager logic,
+Reviews (table + slide-over), the mature Google Posts workflow, and SaaSykit
+billing remain untouched.
+
+### CURRENT DESIGN AUDIT
+Greplio uses the Filament v5 dashboard panel with the project Tailwind/Filament
+theme; most customer pages already follow Filament-native headers, cards and
+tables (reuse-first). No second CSS framework exists. Audited duplication:
+custom card/table markup is consistent across HQ/Growth/Outcome/agency blades;
+no custom CSS pile exists. Main inconsistencies were wording-level
+(internal source/status keys shown to customers) and one runtime asset issue
+that made browser pages load loopback Vite URLs.
+
+### PAGE_CHANGES
+P0: public/hot pointed remote browsers at http://127.0.0.1:5173 Vite assets,
+which browsers blocked (CORS/loopback) — pages rendered unstyled with console
+errors. Fixed with the canonical greplio:fix-dev-assets (public/hot removed;
+built manifest served); final browser console errors 0.
+P2: Plan & Usage now shows plain-language entitlement/trial copy instead of
+raw keys (`Your subscription` / `None yet` / `Trial active` / `Not on trial`);
+Agency Command Center shows `Configured capacity — no separate agency billing
+plan yet` instead of `agency_config_or_metadata`. AI terminology audit kept
+the repository's established "A.I." convention (frozen Review Manager labels
+and tests use it) — no rename.
+Deferred P3 cosmetics (not blocking): further per-page typography/spacing
+polish across the 36-page surface.
+
+### FUNCTIONAL REGRESSION
+GreplioCustomerPageRegressionStep19ATest 4 tests / 14 assertions PASS after
+the copy changes; page renders verified 200; 0 provider/AI calls on render.
+
+## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL

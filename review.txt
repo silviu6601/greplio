@@ -15316,6 +15316,145 @@ NEXT
 ----
 STOP. This regression must be reviewed before further product work.
 
+================================================================
+GREPLIO — CUSTOMER-FACING UI / UX CONSISTENCY
+STEP 19B — DESIGN SYSTEM + UX CONSISTENCY V1
+================================================================
+
+HEAD_BEFORE
+-----------
+f391f0da08f2c06b38dba0f1ccd50e393a6a4474 (literal HEAD at run start)
+
+HEAD_AFTER
+----------
+4da422141e2fd40d265d511447e060e9ec7d2453 (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- 4da422141e2fd40d265d511447e060e9ec7d2453 feat(ui): Step 19B plain-language
+  plan/agency copy + regression test
+- this commit: docs: record Step 19B UI/UX consistency handoff
+
+EPIC_GOAL
+---------
+One coherent professional SaaS feel across customer pages: consistent
+headers/cards/tables/forms/badges/buttons/empty states, plain customer
+language, responsive sanity — without redesign, semantics change, or SaaSykit
+billing changes.
+
+CURRENT_UI_AUDIT
+----------------
+Filament v5 dashboard theme; pages reuse Filament-native headers/cards/tables;
+no second CSS framework and no custom CSS pile. Inconsistencies found were
+wording-level (raw internal source/status keys surfaced on Plan & Usage and
+Agency Command Center) plus one runtime asset defect.
+
+UI_PRINCIPLES / TYPOGRAPHY / SPACING / PAGE_HEADERS / CARDS / TABLES / FORMS /
+BADGES / BUTTONS / EMPTY_STATES
+--------------------------------
+Reuse Filament-native conventions documented in docs/greplio-current-system.md
+STEP 19B section; no new component library or CSS system introduced.
+
+STATUS_VOCABULARY / CUSTOMER_LANGUAGE
+-------------------------------------
+Plan & Usage now shows "Your subscription / None yet / Trial active / Not on
+trial" instead of raw source/trial keys; Agency Command Center shows
+"Configured capacity — no separate agency billing plan yet". AI terminology
+audit retained the product's established "A.I." convention (frozen labels +
+tests); no rename.
+
+NAVIGATION_BEFORE / AFTER
+-------------------------
+Unchanged — no nav changes were required. "Growth Assets" grouping is not
+empty (has resources) and was kept.
+
+NAVIGATION_ANOMALIES
+--------------------
+None new.
+
+RESPONSIVE / ACCESSIBILITY
+--------------------------
+Dashboard captured at 1440px and 390px in a real Chromium session; no
+catastrophic layout errors observed in DOM/console; further pixel review was
+limited by tooling (no image input support in this session). P3 cosmetics
+deferred.
+
+TOTAL_PAGES_INSPECTED
+---------------------
+36 (HTTP/DOM sweep from Step 19A re-run) + dashboard desktop/mobile browser
+capture in Step 19B.
+
+TOTAL_PAGES_CHANGED
+-------------------
+2 (Plan & Usage, Agency Command Center) plus global DEV asset runtime fix.
+
+P0_FINDINGS: 1 (Vite public/hot loopback assets blocked in real browsers) — FIXED
+P1_FINDINGS: 0
+P2_FINDINGS: 2 (raw entitlement/source/trial keys on customer surfaces) — FIXED
+P3_DEFERRED: per-page typography/spacing polish on remaining pages
+
+PAGE_CHANGE_MATRIX
+------------------
+| Page | Change | File | URL |
+| Plan & Usage | plain-language entitlement/trial copy | plan-and-usage.blade.php | /plan-and-usage |
+| Agency Command Center | plain-language plan source | agency-command-center.blade.php | /agency/agency-command-center |
+| All pages (DEV) | built assets served instead of loopback Vite (public/hot removed) | public/hot (dev) | dev.greplio.com |
+
+VISUAL_REGRESSION_MATRIX
+------------------------
+Dashboard desktop 200 render, console 0 · Dashboard mobile 200 render, console
+0 · other 34 routes verified 200 in Step 19A re-run with 0 console/error
+markers; unchanged semantics.
+
+SHARED_COMPONENTS / CUSTOM_CSS
+------------------------------
+No new components or CSS needed; existing Filament-native and blade patterns
+reused (CUSTOM_CSS_ADDED 0).
+
+BROWSER_FINAL_PASS
+------------------
+Real Chromium session: before fix 10 console errors (Vite loopback blocks),
+after fix 0 console/page errors, no 4xx/5xx, no Livewire failures.
+
+FUNCTIONAL_REGRESSION
+---------------------
+GreplioCustomerPageRegressionStep19ATest 4 tests / 14 assertions PASS.
+
+PAGE_RENDER_CALLS: AI 0 · provider 0 · external writes 0
+REAL_EXTERNAL_WRITES: all 0 (Google/profile/replies/requests/reports/
+invitations/subscriptions/checkouts)
+
+FILES
+-----
+- resources/views/filament/dashboard/pages/plan-and-usage.blade.php
+- resources/views/filament/agency/pages/agency-command-center.blade.php
+- tests/Feature/GreplioCustomerPageRegressionStep19ATest.php
+- docs/greplio-current-system.md (STEP 19B section)
+
+TESTS / PINT / PHPSTAN
+----------------------
+4 tests / 14 assertions PASS · Pint PASS · no new PHP files requiring PHPStan
+analysis beyond the documented baseline.
+
+FINAL_UI_STATUS
+---------------
+PASS_WITH_DEFERRED_COSMETICS
+
+EXACT DEV URLS
+--------------
+Plan & Usage:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/plan-and-usage
+Agency Command Center: https://dev.greplio.com/agency/agency-command-center
+Dashboard: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Review: https://dev.greplio.com/review/latest.txt
+Step 19B artifact:
+https://dev.greplio.com/review/ui-ux-consistency-step19b-latest.txt
+
+NEXT
+----
+STOP. The UI/UX pass must be reviewed first.
+
 STEP 19A RE-RUN (2026-09-02)
 ============================
 
