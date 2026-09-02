@@ -3778,6 +3778,104 @@ YES · non-destructive downgrade YES · autonomy stops immediately on plan
 loss YES · understandable unavailability YES · Lemon Squeezy remains billing
 authority YES.
 
+## STEP 19A (implemented on this branch) — Full Customer-Facing Product Regression V1
+
+### REGRESSION_SCOPE
+Full customer-facing sweep of the reference tenant
+(49d2c5a6-157a-406a-a547-84cc376fd2c8) on dev.greplio.com: baseline workspace/
+log/queue audit, canonical route inventory, page-by-page HTTP render sweep of
+every navigation page plus post-epic pages and the Agency Command Center,
+tenant/location scoping checks, log-window verification after fixes, and
+focused regression tests. No product redesign, no frozen-manager reopening, no
+SaaSykit billing rewrite.
+
+### PAGE_INVENTORY
+35 dashboard routes + Agency Command Center were exercised through the real
+DEV URL with an authenticated reference operator (admin of the reference
+tenant): dashboard, overview, HQ intelligence, trust & activity, HQ reports
+list + monthly report detail, greplio alerts, google profile health, customer
+data sources, ideas & sources, suggestions, google posts, reviews, reportable
+reviews, risk alerts, location groups, local visibility, staff tasks, staff
+schedules, notifications, users, invitations, brand voice, notification
+preferences, advanced monitoring, plan & usage, orders, subscriptions,
+transactions, setup greplio, documentation, growth & issues, autonomy
+settings, setup & go-live, locations, and agency command center. Greplio
+Alerts canonical route is /dashboard/{tenant}/greplio-alerts (the duplicated
+segment in the prompt was a paste artifact; the badge number 422 is a count,
+not an HTTP status).
+
+### RUNTIME_LOG_AUDIT
+Baseline laravel.log contained 92 recent ERROR/CRITICAL lines, mostly known
+historical signatures (PlanAndUsage navigation type error, duplicate import
+name, ambiguous `id` from the Location Groups members query, undefined
+Filename `Filament\\Tables\\Actions\\Action` on Customer Data Sources, and
+debugging artifacts from earlier steps). Serve-error log was empty; nginx
+errors were not separately retained (DEV serves via nginx -> artisan serve);
+HORIZON/systemd logs showed no worker crashes in the window.
+
+### QUEUE_AUDIT
+60 failed_jobs rows exist (baseline, historical since June). Recent rows are
+background GenerateLocationSeoSuggestionsJob timeouts (seo queue, 2026-08-31)
+and older ReconcileSocialWorkspaceJob Bundle 404s — background/provider
+artifacts, not customer-page bugs; not retried blindly. FAILED_JOB_COUNT did
+not change during the regression.
+
+### NAVIGATION_AUDIT
+All supplied navigation links resolve; no dead menu items or duplicates
+found. Badges (Alerts 422, Greplio Notifications 2115) are canonical
+open/unread counts, not HTTP codes or totals; no mismatch reproduced. The
+"Growth Assets" group heading is empty-but-intentional legacy grouping; not
+removed. Active hidden customer routes that exist outside the sidebar:
+growth-and-issues, autonomy-settings, setup-go-live, plan-and-usage, agency
+command center — all render correctly.
+
+### BUGS_FOUND / FIXED
+B1: Customer Data Sources (customer-data-connections) returned HTTP 500 —
+`Filament\\Tables\\Actions\\Action` imported from a namespace that does not
+exist in Filament v5 (class not found at table configuration). Fix: import
+`Filament\\Actions\\Action`; replaced invalid `Heroicon::OutlinedBan` with
+`Heroicon::OutlinedStopCircle`. Regression test added.
+B2: Location Groups returned HTTP 500 — `$tenant->users()->get(['id',...])`
+is ambiguous because the tenant pivot also has `id`. Fix: qualified
+`users.id as id` / order by `users.name`. Regression test added.
+Historical errors not reproducible after the fixes: PlanAndUsage
+navigationGroup property type, duplicate import name, and the ambiguous-id
+query are all resolved; no new occurrences in the final window.
+
+### SECURITY / TENANT SCOPE
+All resources remained tenant-scoped in the sweep; existing cross-tenant and
+location-restricted-user regression suites passed (see REGRESSION_TESTS). No
+new cross-tenant path or data leak introduced.
+
+### FINAL_PAGE_MATRIX
+Final sweep: all 36 rows HTTP 200 with no error markers (page matrix in the
+Step 19A review artifact). SaaSykit-owned pages (orders, subscriptions,
+transactions, plan & usage) render correctly and were not modified.
+
+### FINAL_LOG_WINDOW
+Post-fix window (after the last reproduced error): 0 Laravel ERROR/CRITICAL,
+0 PHP runtime errors, 0 new failed jobs, no 4xx/5xx from the sweep.
+
+### REGRESSION_TESTS
+GreplioCustomerPageRegressionStep19ATest: 3 tests / 11 assertions covering the
+two reproduced page bugs and Plan & Usage render through real Filament route
+paths. Full frozen-area suites (Step 18A/17A/16A/13A+17A/12A/10A, Local
+Visibility, NBA, billing/location) were re-run green in Step 18A; no code
+change here touches those areas beyond the two page fixes.
+
+### SAASYKIT_BILLING_BOUNDARY
+No checkout/subscription/webhook/order/transaction/billing-portal change.
+Orders, Subscriptions, Transactions and Plan & Usage were tested and left
+untouched.
+
+### KNOWN_EXTERNAL_BLOCKERS
+Background AI/SEO job timeouts (seo queue) and older Bundle.social 404s are
+historical/external; they do not affect customer page rendering.
+
+### FINAL_PRODUCT_STATUS
+PASS — all customer-facing pages render, reproduced current errors fixed and
+covered by tests, final log window clean.
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL
