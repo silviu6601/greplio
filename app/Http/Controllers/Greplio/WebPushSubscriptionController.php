@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Greplio;
 
 use App\Http\Controllers\Controller;
 use App\Models\UserPushSubscription;
+use App\Services\Greplio\Notifications\GreplioWebPushPlatformService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -62,6 +63,20 @@ class WebPushSubscriptionController extends Controller
             ->whereNull('revoked_at')
             ->count();
 
-        return response()->json(['ok' => true, 'vapid_public_key' => config('services.greplio.web_push.public_key'), 'active_devices' => $active]);
+        $platform = app(GreplioWebPushPlatformService::class)->state([
+            'browser' => (string) $request->header('x-browser-family', ''),
+            'platform' => (string) $request->header('x-platform', ''),
+            'standalone' => filter_var($request->header('x-standalone', 'false'), FILTER_VALIDATE_BOOL),
+            'permission' => (string) $request->header('x-permission', 'default'),
+            'subscribed' => $active > 0,
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'vapid_public_key' => config('services.greplio.web_push.public_key'),
+            'active_devices' => $active,
+            'platform_state' => $platform,
+            'ios_home_screen_guidance_required' => $platform === GreplioWebPushPlatformService::IOS_HOME_SCREEN_REQUIRED,
+        ]);
     }
 }
