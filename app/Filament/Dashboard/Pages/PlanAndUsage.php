@@ -163,18 +163,34 @@ class PlanAndUsage extends Page implements HasActions
             ->with('product')
             ->get()
             ->filter(function (Plan $plan) use ($currentMax): bool {
-                $max = (int) ($plan->product?->metadata['max_locations'] ?? 0);
+                $max = $this->planMaxLocations($plan);
 
                 return $currentMax === null || $max > $currentMax;
             })
-            ->sortBy(fn (Plan $plan): int => (int) ($plan->product?->metadata['max_locations'] ?? 0))
+            ->sortBy(fn (Plan $plan): int => $this->planMaxLocations($plan))
             ->values();
 
         return $products->map(fn (Plan $plan): array => [
             'plan_name' => (string) $plan->product?->name,
             'plan_slug' => (string) $plan->slug,
-            'max_locations' => (int) ($plan->product?->metadata['max_locations'] ?? 0),
+            'max_locations' => $this->planMaxLocations($plan),
             'checkout_url' => route('checkout.subscription', ['planSlug' => $plan->slug]),
         ])->all();
+    }
+
+    private function planMaxLocations(Plan $plan): int
+    {
+        $productSlug = (string) $plan->product?->slug;
+        $catalogMax = config('greplio-entitlements.bundles.'.$productSlug.'.limits.max_locations');
+        if ($catalogMax !== null) {
+            return (int) $catalogMax;
+        }
+
+        $raw = $plan->product?->metadata['max_locations'] ?? 0;
+        if (is_string($raw) && in_array(strtolower($raw), ['unlimited', 'enterprise'], true)) {
+            return 0;
+        }
+
+        return (int) $raw;
     }
 }
