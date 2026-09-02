@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages;
 
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Filament\Dashboard\Widgets\NotificationCenterGuide;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Contracts\Support\Htmlable;
@@ -26,5 +27,13 @@ class ListAlertNotificationPreferences extends ListRecords
         return [
             CreateAction::make(),
         ];
+    }
+
+    /**
+     * @return array<int, class-string<NotificationCenterGuide>>
+     */
+    public function getHeaderWidgets(): array
+    {
+        return [NotificationCenterGuide::class];
     }
 }
