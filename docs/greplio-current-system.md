@@ -3923,6 +3923,20 @@ polish across the 36-page surface.
 GreplioCustomerPageRegressionStep19ATest 4 tests / 14 assertions PASS after
 the copy changes; page renders verified 200; 0 provider/AI calls on render.
 
+## STEP 20A.4 (implemented on this branch) — Multi-Channel Orchestration + Notification Center V1
+
+Final orchestration layer over 20A.1/20A.2/20A.3: GreplioNotificationPolicyService
+defines the canonical event matrix (email ON by default for reputation risk,
+human approval, operations, reports, connection/setup, system; web push
+activated only after explicit browser opt-in; SMS OFF unless explicitly
+enabled), quiet hours (22:00-08:00 user/tenant timezone, critical bypass, SMS
+most conservative), and core dispatch enforces per-channel preference,
+channel-specific dedupe, and SMS quiet-hour gating. Tests cover matrix
+defaults, quiet hours, email+push only, all-disabled, per-channel dedupe and
+legitimate recurrence. Step 20A overall: COMPLETE (email + native web push +
+client-owned Twilio team SMS through one notification core; Review Request
+consent domain untouched).
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ## STEP 20A.1 (implemented on this branch) — Notification Core + Email Foundation V1

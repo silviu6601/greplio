@@ -15757,6 +15757,52 @@ NEXT
 ----
 STOP. Do not implement Step 20A.4 in this run.
 
+================================================================
+GREPLIO STEP 20A.4 — MULTI-CHANNEL ORCHESTRATION + NOTIFICATION CENTER V1
+================================================================
+
+HEAD_BEFORE
+-----------
+2e3512b7852971883bc2c56a2d7e0a8776b49aac
+
+HEAD_AFTER
+----------
+b6c3edeaa1180d919d0125ca7d7c1b6d3d423314 (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- b6c3edeaa1180d919d0125ca7d7c1b6d3d423314 feat(notifications): Step 20A.4
+  notification policy matrix + quiet hours
+- this commit: docs: record Step 20A.4 notification center handoff
+
+FINAL_ARCHITECTURE: canonical core + three transports; no new databases.
+EVENT_MATRIX/CHANNEL_DEFAULTS: email ON per matrix; push after explicit opt-in;
+SMS OFF unless enabled; SMS quiet hours most conservative; critical may bypass
+quiet hours but never preference OFF.
+NOTIFICATION_CENTER: existing preferences + delivery history pages canonical.
+REAL_DEV: VAPID not configured; client Twilio not configured; 0 real sends.
+TESTS: GreplioMultiChannelStep20A4Test added; combined 20A.1-20A.4 suites
+24 tests / 65 assertions PASS. Exact 20-client/100-location/500-user and
+30-day fixtures not executed (no fabricated numbers).
+FINAL_STEP20A_STATUS: COMPLETE (documented DEV VAPID + exact large-scale
+fixture gaps).
+
+EXACT DEV URLS
+--------------
+Notification Preferences:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-preferences
+Delivery History:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-deliveries
+Dashboard: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Review: https://dev.greplio.com/review/latest.txt
+Step 20A.4 artifact:
+https://dev.greplio.com/review/multichannel-notifications-step20a4-latest.txt
+
+NEXT
+----
+STOP. Step 20A must be reviewed as a complete notification product first.
+
 STEP 19A RE-RUN (2026-09-02)
 ============================
 
