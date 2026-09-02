@@ -15598,6 +15598,215 @@ NEXT
 STOP. Step 20B must be reviewed first; do not implement Step 21A in this run.
 
 ================================================================
+GREPLIO STEP 20C — CONTEXTUAL AI IMAGES
++ BUSINESS / LOCATION MEDIA LIBRARY V1
+================================================================
+
+HEAD_BEFORE
+-----------
+31ef2ccad5d0844c1fd854a29291c1408ce8e6a9 (literal HEAD at run start)
+
+HEAD_AFTER
+----------
+de550520d9d2868ff155566cebe8c64422e8ec92 (docs/review handoff commit follows)
+
+COMMITS
+-------
+- de550520d9d2868ff155566cebe8c64422e8ec92 feat(images): Step 20C contextual AI images +
+  business/location media library V1
+- docs commit: Step 20C docs + review.txt
+
+EPIC_GOAL
+---------
+Post images relevant to topic/industry/business mood/location mood without
+fabricating real premises, staff, products or results; real customer-approved
+media preferred over AI; AI disabled and no-image are valid states.
+
+CURRENT_IMAGE_AUDIT
+-------------------
+Existing OpenAI gpt-image-1 generator + Content Manager image prep + Google
+Posts editor upload/generate/regenerate/remove and Spatie Media attachments
+were reused; provenance already in metadata.manager.image.
+
+REUSE_DECISION
+--------------
+REUSE_EXISTING (media library = Spatie collections on BrandVoiceSetting and
+Location; image pipeline = existing generator/content manager/editor);
+EVOLVE_EXISTING (visual profile on BrandVoiceSetting, location columns,
+context/selection services); NEW_COMPONENTS_REQUIRED: none as tables.
+
+IMAGE_SOURCE_PRIORITY
+---------------------
+Explicit customer image -> relevant approved location media -> relevant
+approved shared business media -> contextual AI fallback -> no image.
+
+SPECIFICITY_CEILING
+-------------------
+AI LEVELS 1-3 (post/industry/business+location mood); REAL MEDIA LEVEL 4 only
+when customer-approved.
+
+BUSINESS_VISUAL_PROFILE
+-----------------------
+BrandVoiceSetting fields: visual style, tone, composition, people policy,
+environment, color hints, avoid list, custom instructions, ai_image_policy.
+
+LOCATION_VISUAL_PROFILE
+-----------------------
+Optional Location override columns (use business profile, mood, environment,
+notes); inherits business profile by default.
+
+MEDIA_LIBRARY
+-------------
+Existing Spatie Media Library; no new table. Business images/logo attached to
+BrandVoiceSetting; location images attached to Location.
+
+BUSINESS_MEDIA / LOCATION_MEDIA
+-------------------------------
+Business media shared across locations; location media location-scoped.
+
+MEDIA_CATEGORIES
+----------------
+general/logo/team/premises/service/product/lifestyle/promotion/event/other
+
+MEDIA_APPROVAL
+--------------
+Explicit customer uploads stored approved_for_posts=1; unapproved/external
+media never auto-selected.
+
+MEDIA_PROVENANCE
+----------------
+CUSTOMER_UPLOAD / AI_GENERATED / LEGACY_GENERATED / EXTERNAL_SOURCE kept in
+custom properties + post metadata.
+
+UPLOAD
+------
+JPEG/PNG/WebP, max 5 MB, MIME+dimension validation, safe UUID filenames,
+no SVG/traversal, no PII metadata.
+
+EDITING
+-------
+Non-destructive server-side crop (GD) creating post-ready derivatives;
+original preserved. No layers/text/AI-edit in V1 (AI editing deferred).
+
+ORIGINAL_PRESERVATION
+---------------------
+YES — crop creates derivative; master media retained.
+
+GOOGLE_POST_EDITOR
+------------------
+Existing editor extended with Choose from my images (approved business/
+location) + provenance label; upload/generate/regenerate/remove/no-image
+already present.
+
+USER_SELECTION_PRIORITY
+-----------------------
+Persisted metadata manager.image.image_source; Content Manager reruns never
+replace explicit customer choice.
+
+REAL_MEDIA_SELECTION
+--------------------
+Deterministic relevance+scope service; location first then business; never
+newest-file selection.
+
+AI_CONTEXT_SERVICE
+------------------
+GoogleContentManagerVisualServices structured bounded context + prompt
+direction + fingerprint; PII/address/phone stripped.
+
+AI_IMAGE_GENERATOR
+------------------
+Existing GooglePostImageGenerator reused unchanged signature/model.
+
+VERTICAL_POLICY / DENTAL / RESTAURANT / HOSPITALITY / REAL ESTATE /
+AUTOMOTIVE_POLICY
+-----------------
+Deterministic grouped registry with preferred/avoid/misrepresentation sets.
+
+LOGO_POLICY: never generate; real logo only.
+GENERATED_TEXT_POLICY: no generated text default.
+LOCATION_CONTEXT_POLICY: subtle mood/season/environment only.
+SEASON_POLICY: conservative, climate-aware.
+IMAGE_CONTEXT_FINGERPRINT: sha1(text hash+profile+vertical+location+settings).
+IDEMPOTENCE: same fingerprint => no automatic regeneration.
+AI_DISABLED: YES (no_ai / no_images policies; 0 calls).
+NO_IMAGE: YES — drafts remain valid.
+GENERATION_COST_CONTROL: automatic max 1 AI call per eligible post; 0 with
+real media/user selection.
+
+REAL_AI_PILOT
+-------------
+REAL_AI_IMAGE_CALLS: 0 in this DEV run (no customer-visible generation;
+provider budget preserved; controlled fixtures/mocks used).
+
+REFERENCE_CLIENT
+----------------
+49d2c5a6-157a-406a-a547-84cc376fd2c8: no visual profile/media audit details
+exposed; existing customer imagery untouched.
+
+DENTAL_FIXTURE / 100_LOCATION_TEST
+----------------------------------
+Focused fixtures prove dental cleaning/whitening/implants/seasonal context
+safety; bounded 100-location mocked batch (max 2 calls per batch run).
+
+SECURITY / TENANT_ISOLATION / AGENCY_BOUNDARY
+---------------------------------------------
+Media queries scoped tenant+location; cross-tenant/location tests pass;
+agency shares nothing by default.
+
+REAL_EXTERNAL_WRITES
+--------------------
+REAL_GOOGLE_POST_PUBLICATIONS=0 · REAL_GOOGLE_PROFILE_WRITES=0 ·
+REAL_REVIEW_REPLY_WRITES=0 · REAL_REVIEW_REQUEST_SENDS=0 ·
+REAL_EXTERNAL_EMAILS=0 · REAL_TEAM_SMS=0 · REAL_SUBSCRIPTION_CHANGES=0
+
+FILES
+-----
+app/Constants/GreplioVisual.php; app/Models/BrandVoiceSetting.php; Location
+models; services GoogleContentManagerVisualServices / GoogleMediaLibraryService
+/ GooglePostImageSelectionService / GooglePostImageCropService; image prep
+integration; BrandVoice visual form + pages; Location visuals form + pages;
+GooglePostResource picker/provenance; two migrations; tests.
+
+MIGRATIONS
+----------
+2026_09_02_200000 brand_voice_settings visual profile columns;
+2026_09_02_200010 locations visual override columns.
+
+TESTS
+-----
+18 new Step 20C tests / 68 assertions PASS; 93 Content Manager/Google Post
+regression tests PASS; 109 Google Posts/runtime tests PASS; 23 Brand Voice +
+Location tests PASS; e2e Chromium PASS (visual settings/location/post photo
+desktop + 390px, 0 console errors, 0 5xx).
+
+PINT / PHPSTAN
+--------------
+PINT PASS. PHPSTAN: 0 new errors on Step 20C services/constants; existing
+Eloquent/PHPDoc baseline unchanged.
+
+FINAL_STATUS
+------------
+COMPLETE (crop UI + AI-edit deferred; core upload/select/provenance/
+context/selection/AI/no-image implemented and verified)
+
+EXACT DEV URLS
+--------------
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Brand Voice & Visuals:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/brand-voice-settings/1/edit
+Location visuals example:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/b9a84173-03f7-462b-91b0-e3c6230eb875/edit
+Google Posts:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+Step 20C artifact:
+https://dev.greplio.com/review/contextual-images-media-step20c-latest.txt
+
+NEXT
+----
+STOP. Step 20C must be reviewed before Step 21A.
+
+================================================================
 GREPLIO — CUSTOMER-FACING UI / UX CONSISTENCY
 STEP 19B — DESIGN SYSTEM + UX CONSISTENCY V1
 ================================================================

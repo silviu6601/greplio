@@ -4146,6 +4146,136 @@ Step 20A.1-20A.4, mobile Web Push, Review Request compliance, agency
 authorization and SaaSykit billing suites remain green; email/native Web
 Push/Twilio/Review Request messaging unchanged.
 
+## STEP 20C (implemented on this branch) — Contextual AI Images + Business / Location Media Library V1
+
+### PRODUCT GOAL
+Post images that are relevant to the post, the industry and the business,
+subtly relevant to location mood, and never fabricated business reality.
+AI may create topic/industry/business-mood/location-mood visuals (levels
+1-3); level 4 (actual premises, staff, products, results) comes only from
+customer-approved real media.
+
+### CURRENT IMAGE AUDIT
+Existing pipeline: GooglePostImageGenerator (OpenAI gpt-image-1) -> durable
+public-disk PNG under google-posts/date/uuid; Content Manager
+GoogleContentManagerImagePreparationService prepares one image per eligible
+manager draft; Google Posts editor already supports upload (Spatie Media),
+generate/regenerate, remove, source idea photos; post provenance in
+metadata.manager.image; GooglePostImageGenerator prompt builds topic/type/city
+and enforces no-text/no-fake-premises constraints.
+
+### IMAGE SOURCE PRIORITY
+Explicit customer image -> approved relevant location media -> approved
+shared business media -> contextual AI fallback -> no image.
+
+### SPECIFICITY CEILING
+AI levels 1-3 only; real customer-approved media may represent level 4.
+
+### BUSINESS VISUAL PROFILE
+Visual profile lives on the existing per-client BrandVoiceSetting row
+(Brand Voice & Visuals page): visual style, tone, composition, people policy,
+environment, color hints, avoid list, custom visual instructions, AI image
+policy. No new per-client model/table.
+
+### LOCATION VISUAL OVERRIDES
+Optional Location fields: use business visual style, location mood (urban/
+suburban/coastal/...), environment feel, visual notes. Inherits business
+profile by default.
+
+### MEDIA LIBRARY
+Reuses existing Spatie Media Library: BrandVoiceSetting owns
+business_images/business_logo; Location owns location_images. No new media
+table. Custom properties store category, provenance, approved_for_posts,
+uploaded_by, alt.
+
+### BUSINESS VS LOCATION MEDIA
+Business images shared across locations; location images scoped to one
+location unless promoted explicitly (promotion not implemented in V1).
+
+### MEDIA APPROVAL
+Uploads through Brand Voice & Visuals / Location pages are explicit customer
+uploads and stored as approved_for_posts=1. Unapproved/external/discovered
+images are never auto-selected.
+
+### PROVENANCE
+CUSTOMER_UPLOAD, AI_GENERATED, LEGACY_GENERATED, EXTERNAL_SOURCE distinctions
+stored; post metadata manager.image keeps source, media id, provenance,
+fingerprint and status.
+
+### UPLOAD
+JPEG/PNG/WebP, max 5 MB, validated MIME + dimensions, safe UUID filenames,
+no SVG, no traversal, no EXIF/PII retention.
+
+### CROP / EDIT
+Server-side GD crop creates a non-destructive post-ready derivative; original
+media is preserved. V1 avoids layers/text/AI editing; "Edit with AI" deferred.
+
+### USER SELECTION
+Post editor exposes Choose from my images (approved business/location),
+upload, generate/regenerate, remove; explicit customer choices are persisted
+and never auto-replaced by Content Manager reruns.
+
+### AI FALLBACK / AI DISABLED
+Automatic image prep selects real media first; AI fallback is max one
+automatic call per eligible post; ai_image_policy no_ai/no_images leaves the
+draft valid with no image; no image is always a valid outcome.
+
+### CONTEXT SERVICE
+GoogleContentManagerVisualServices builds structured bounded context
+(subject/style/mood/people/forbidden/specificity), a deterministic prompt
+direction and an image-context fingerprint (text hash + profile + vertical +
+location mood + settings; no irrelevant timestamps).
+
+### VERTICAL IMAGE POLICY
+Deterministic grouped registry: dental, restaurant, hospitality, real estate,
+automotive, general; unknown verticals use general safe policy.
+
+### DENTAL POLICY
+Natural smiles/lifestyle/wellness; no fake clinic/dentist/staff/treatment,
+no before-after, no unrealistic teeth, no medical outcome implication.
+
+### RESTAURANT / HOSPITALITY / REAL ESTATE / AUTOMOTIVE POLICY
+Exact menu item/hotel property/listing/garage protected: AI generates only
+general complementary or lifestyle imagery, never a fabricated specific
+premise/product/result.
+
+### LOGO / TEXT RULE
+Never generate logos or text; real uploaded logo asset stored/used only.
+
+### LOCATION / SEASONAL CONTEXT
+Location specificity influences mood/lighting/season/environment subtly;
+no landmarks or fake addresses; season neutral unless clearly relevant and
+climate-appropriate.
+
+### IMAGE FINGERPRINT / IDEMPOTENCE
+Same bounded inputs => same fingerprint, no automatic regeneration; material
+text/profile/location changes change fingerprint (may refresh review label);
+user-selected images untouched.
+
+### COST CONTROL
+One automatic AI call per eligible post when no real media; explicit
+user-selected/real media = 0 calls; no automatic alternatives.
+
+### GOOGLE POST INTEGRATION
+Existing Google Posts/Content Manager workflow preserved; publication and
+approval semantics unchanged.
+
+### SECURITY / AGENCY
+Media queries scoped tenant+location; cross-tenant/location manipulation
+blocked; agency has no shared media; no raw storage keys/enum labels in UI.
+
+### 100-LOCATION TEST
+Automated fixture proves bounded generation, no cross-location/client leaks.
+
+### REAL AI PILOT
+Controlled real OpenAI image calls were not performed in this DEV run (no
+customer publication); semantic inspection relies on structured constraints +
+fixture tests.
+
+### REGRESSION
+Step 3A/3B/3C/3D content manager suites, Google Posts, Brand Voice, Location
+and Step 20A/20B suites remain green; SaaSykit billing untouched.
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ## STEP 20A.1 (implemented on this branch) — Notification Core + Email Foundation V1
