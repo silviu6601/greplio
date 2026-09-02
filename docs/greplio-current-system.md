@@ -3609,6 +3609,175 @@ commit following. Verification findings and fixes:
   Combined-process Carbon `setTestNow` pollution (known baseline) reproduces
   without Step 17A and is excluded from gate evidence.
 
+## STEP 18A (implemented on this branch) — Commercial Packaging + Entitlements + Self-Service Agency Provisioning V1
+
+### COMMERCIAL GOAL
+Turn the existing Greplio product into sellable packages without rewriting
+billing: customer chooses a product -> subscription/entitlements -> tenant ->
+capabilities unlocked -> limits enforced -> locations/clients provisioned ->
+setup & go-live -> usage visible -> upgrade through the existing Lemon Squeezy
+flow -> entitlement state updates safely. Agencies can self-provision client
+management. No fake revenue, no invented payment events, no destructive
+downgrade.
+
+### CURRENT BILLING AUDIT
+SaaSykit multi-tenant billing is unchanged. Provider: Lemon Squeezy (payment
+provider #3 in DEV). Greplio catalog: three configured products/plans
+(greplio-starter 5 locations, greplio-growth 15, greplio-scale 30), each with
+one monthly flat-rate plan, prices defined in the existing SaaSykit catalog
+(not modified). Subscriptions are per tenant (tenant_id + user_id), canonical
+statuses via SubscriptionStatus (new/pending/active/inactive/canceled/paused/
+past_due/pending_user_verification); active means status active AND
+ends_at > now (or trial_ends_at > now). Trial is represented by
+trial_ends_at on an active subscription. Checkout routes/change-plan routes
+are SaaSykit/Lemon Squeezy; no second checkout was added.
+
+### LEMON SQUEEZY BOUNDARY
+Lemon Squeezy remains the billing authority. Webhooks (subscription_created/
+updated/cancelled/expired/paused/resumed, payment events) update the canonical
+Subscription row through SubscriptionService and now additionally sync a
+deduplicated plan-entitlements-changed Trust event (fingerprint keyed by plan,
+status, cancel-at-period-end, ends_at). Repeated delivery of the same state is
+idempotent. No Stripe/Paddle/usage-invoicing work was introduced; provider
+code under app/Services/PaymentProviders is upstream SaaSykit and untouched.
+
+### PRODUCT PACKAGE MODEL
+Capability bundles are configuration-driven (config/greplio-entitlements.php)
+and keyed by the canonical product slug, not by marketing-name comparisons in
+controllers. The architecture supports CORE (single location), GROWTH
+(multi-location), MULTI_LOCATION/SCALE, and AGENCY packages conceptually;
+final pricing and Lemon Squeezy variant ids stay in the SaaSykit catalog.
+
+### CAPABILITY CATALOG
+Bounded GreplioCapability catalog: core_reviews, review_reply_ai,
+profile_health, google_posts, review_growth, customer_data_ingestion,
+operations_manager, local_visibility, competitive_growth,
+multi_source_reputation, portfolio_autopilot, autonomy, hq_intelligence,
+outcome_intelligence, location_groups, monthly_reports,
+agency_command_center, white_label_reports. Internal services are not exposed
+as commercial features.
+
+### ENTITLEMENT SERVICE
+GreplioEntitlementService resolves subscription -> product slug -> capability
+bundle and capacity limits deterministically (no AI, no providers, no
+mutation). Answers canUse(feature), max_locations, agency client/staff
+capacity, and a full resolution contract (deployment gate AND plan entitlement
+AND capacity AND customer policy AND domain readiness with an explicit
+reason). Pre-subscription tenants keep legacy behavior until a Greplio
+subscription is resolved (plan_resolved=false -> enforcement=legacy_unresolved;
+locations already governed by the existing location billing default of 0).
+null = unlimited (no magic numbers). DEV unlock (GREPLIO_COMMERCIAL_UNLOCK_ALL,
+false by default, true in this DEV .env) is a documented override, never an
+APP_ENV check.
+
+### COMMERCIAL READINESS SERVICE
+GreplioCommercialReadinessService reports subscription_valid, plan_resolved,
+entitlements_resolved, capacity_state, over_capacity, billing_action_required,
+agency capacity, trial state, and capabilityState (included /
+upgrade_required / deployment_disabled) from persisted subscription state
+only — no provider calls on render.
+
+### LIMITS
+Location capacity (5/15/30, unlimited via enterprise metadata) is enforced at
+manual add (CreateLocation + LocationOnboardingService), and bulk import now
+previews exact capacity outcomes (valid vs plan_capacity_exceeded) before
+commit. Agency client capacity defaults to 100 (config) and can be lowered
+per agency metadata; staff capacity is optional/null (not enforced unless
+configured — no arbitrary limit). Local visibility effective tracked-query cap
+= min(plan cap, system safety cap 5).
+
+### DOWNGRADE / OVER-CAPACITY
+Non-destructive by design: existing locations, reviews, issues, tasks,
+reports, snapshots, trust and customer data are never deleted or deactivated
+on downgrade. Over-capacity is an explicit state (over_capacity_locations /
+over_capacity_clients), new additions/links are blocked with a clear upgrade
+message, and historical access remains. Autonomy downgrade: stored policies
+remain; GreplioAutonomyPolicyService returns BLOCKED/plan_not_entitled before
+any auto-execute; manual/approval flows remain where the base plan allows.
+
+### PREMIUM EXECUTION GATES
+- Autonomy: plan gate in GreplioAutonomyPolicyService::decide (auto-execute
+  only).
+- Local visibility: plan gate inside LocalVisibilityScanService::scan before
+  provider work; deployment/customer/domain gates remain in canonical callers.
+- Portfolio autopilot: decide_review_growth, autonomy_execute and
+  outcome_intelligence phases skip with reason plan_not_entitled when the
+  capability is locked; the cycle still completes and other managers continue.
+- NBA: candidates from non-entitled managers are filtered before ranking
+  (review/operations core sources remain, so active reputation risk is never
+  outranked by upsell).
+- Management templates: applying an autonomy template to a tenant without
+  autonomy entitlement is blocked (autonomy_upgrade_required) — no hidden
+  partial apply.
+- Reporting: monthly report generation is blocked when monthly_reports is not
+  entitled (historical reports remain accessible); agency branding falls back
+  to Greplio/default branding when white-label is not entitled without
+  corrupting stored report records.
+
+### AGENCY SELF-SERVICE
+Existing Greplio DEV Agency (id 1) is reused — no duplicate agency was
+created. New: AgencyProvisioningService lets an existing user create their own
+agency account with the same login (owner assignment + agency_created audit),
+exposed from the Plan & Usage page (DEV-unlock gated). Agency Command Center
+shows plan source, client capacity/usage and over-capacity warnings; client
+linking enforces capacity while preserving tenant-owner authorization. Client
+tenants are provisioned through canonical tenant creation/subscription
+semantics; agency consolidated billing is explicitly DEFERRED in V1 (no fake
+parent-paid entitlements; client capacity/white label are configuration +
+explicit metadata until an agency billing product exists).
+
+### TRIAL / CANCELLATION
+Trial = active subscription with trial_ends_at in the future (same capability
+and capacity semantics as the plan). Cancellation at period end stays entitled
+until ends_at (canonical status active + is_canceled_at_end_of_cycle);
+expired/canceled subscriptions lose validity and entitlement re-resolves to
+the legacy/safe state. No local billing statuses were invented.
+
+### PLAN & USAGE UI
+One customer-facing page (Plan & Usage, Billing navigation group): current
+plan + billing status, locations used/allowed, included and upgrade-required
+capabilities, upgrade deep links to the existing Lemon Squeezy checkout, and
+agency provisioning when available. Setup/Go-Live bulk import preview states
+capacity up front. No generic 403 messaging is emitted by these surfaces.
+
+### REAL DEV AUDIT (2026-09-02)
+Reference tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: subscription #1 ACTIVE
+on greplio-starter-monthly (Greplio Starter, Lemon Squeezy), ends 2026-09-16,
+no trial, 5/5 locations (at capacity, can_add=false, not over), 16/16
+capabilities effective under the documented DEV unlock. Greplio DEV Agency
+(id 1): source agency_config_or_metadata, clients 1/100, staff capacity not
+configured, white-label and monthly reports entitled under DEV defaults.
+
+### TESTS
+GreplioCommercialEntitlementStep18ATest: 22 tests / 95 assertions covering
+plan resolution, unknown-plan safety, booleans, finite/unlimited limits,
+deployment/customer/domain layers, active/trial/grace/expired, webhook
+idempotent sync, no checkout-return dependency, location capacity + bulk
+import preview, downgrade over-capacity non-destruction, agency capacity and
+downgrade, self-service agency creation, autonomy downgrade, visibility
+effective caps, feature matrix, portfolio skip, NBA filtering, template
+blocking, white-label fallback, commercial readiness, tenant isolation and
+bounded 100-tenant resolution. Regression gates (standalone runs) passed:
+Step 10A 54/147, Step 12A 24/79, Step 16A 31/102, Step 13A+17A 49/193,
+Local Visibility 3 files 66/261, NBA Step 5A/5B 41/131, location billing/
+entitlement/onboarding 20/54 + billing-readiness 12/43 standalone (the two
+combined-process failures are the documented cross-file pollution class).
+
+### 20-LOCATION / AGENCY / 999 TESTS
+20-location buyer: correct plan YES · import 20 YES (capacity preview) · see
+limits YES · included managers YES · locked features visible YES · upgrade
+through existing billing YES · data kept on downgrade YES · no manual
+engineering YES. Agency operator: create account YES · see capacity YES ·
+link within capacity YES · clean block at limit YES · invite staff YES ·
+apply template YES (blocked when target lacks autonomy) · branding when
+entitled YES · start client go-live YES (existing Setup flows) · billing
+through existing flow YES · without engineering YES (DEV unlock for pilot).
+999 test: packaged higher-tier SaaS YES · capabilities sellable without code
+changes per package YES · capacity enforced safely YES · agency self-service
+YES · non-destructive downgrade YES · autonomy stops immediately on plan
+loss YES · understandable unavailability YES · Lemon Squeezy remains billing
+authority YES.
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL

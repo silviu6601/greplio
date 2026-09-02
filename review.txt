@@ -14767,3 +14767,300 @@ NEXT
 ----
 STOP. Do not propose micro-hardening as the default roadmap. Review Step 17A
 as one complete long-term intelligence / data-moat epic.
+
+================================================================
+GREPLIO — AI REPUTATION & GROWTH MANAGER
+STEP 18A — COMMERCIAL PACKAGING + ENTITLEMENTS + SELF-SERVICE AGENCY
+PROVISIONING V1
+================================================================
+
+HEAD_BEFORE
+-----------
+8b2d7decc92ed97dd7eae4b79110485e81e01cf5 (literal HEAD at run start)
+
+HEAD_AFTER
+----------
+3514a6e856abb89d8f74185f6a2f44f4e549e1a2 (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- 3514a6e856abb89d8f74185f6a2f44f4e549e1a2 feat(commercial): Step 18A
+  entitlements, plan & usage, self-service agency provisioning V1
+- this commit: docs: record Step 18A commercial entitlements handoff
+
+EPIC_GOAL
+---------
+Turn the existing Greplio product into sellable packages without rewriting
+billing: choose product -> subscription/entitlements -> tenant -> capabilities
+unlocked -> limits enforced -> locations/clients provisioned -> setup/go-live
+-> usage visible -> upgrade through the existing Lemon Squeezy flow ->
+entitlement state updates safely. Agencies self-provision client management.
+No fake revenue, no invented payment events, no destructive downgrade.
+
+CURRENT_BILLING_AUDIT
+---------------------
+SaaSykit per-tenant billing unchanged. Lemon Squeezy is the billing
+authority (provider #3 in DEV). Configured Greplio catalog: greplio-starter
+(5 locations), greplio-growth (15), greplio-scale (30), each one monthly
+flat-rate plan (prices untouched). Subscriptions per tenant with canonical
+SubscriptionStatus; active = status active AND ends_at > now (or
+trial_ends_at > now). Trial = active subscription with future trial_ends_at.
+Checkout/change-plan routes are the existing SaaSykit/Lemon Squeezy flows.
+
+LEMON_SQUEEZY_STATUS
+--------------------
+Unchanged authority. Webhook handler still verifies signatures and updates
+canonical Subscription rows; it now also syncs a deduplicated
+plan_entitlements_changed Trust event (fingerprint keyed by plan/status/
+cancel-at-period-end/ends_at) so repeated delivery cannot duplicate audits.
+No Stripe/Paddle/usage-invoicing introduced.
+
+PLAN_MODEL
+----------
+Product slug -> internal plan key -> capability bundle (config/
+greplio-entitlements.php). Architecture supports CORE / GROWTH /
+MULTI_LOCATION / AGENCY packages conceptually; final pricing and Lemon
+Squeezy variant ids remain catalog configuration.
+
+CAPABILITY_CATALOG
+------------------
+core_reviews, review_reply_ai, profile_health, google_posts, review_growth,
+customer_data_ingestion, operations_manager, local_visibility,
+competitive_growth, multi_source_reputation, portfolio_autopilot, autonomy,
+hq_intelligence, outcome_intelligence, location_groups, monthly_reports,
+agency_command_center, white_label_reports.
+
+ENTITLEMENT_SERVICE
+-------------------
+GreplioEntitlementService: deterministic subscription -> product slug ->
+capabilities + limits; canUse, max_locations, agency client/staff capacity,
+full resolution contract (deployment gate AND plan entitlement AND capacity
+AND customer policy AND domain readiness with reason), no AI/providers/
+mutation. Pre-subscription tenants keep legacy behavior until a plan
+resolves. null = unlimited (no magic numbers). DEV unlock flag documented
+(default false; true in this DEV .env only).
+
+COMMERCIAL_READINESS_SERVICE
+----------------------------
+GreplioCommercialReadinessService: subscription_valid, plan_resolved,
+entitlements_resolved, capacity_state, over_capacity,
+billing_action_required, agency capacity, trial state, capabilityState
+(included/upgrade_required/deployment_disabled) from persisted state only.
+
+LOCATION_LIMITS
+---------------
+5/15/30 via product metadata (enterprise null/unlimited). Enforced at manual
+add (CreateLocation/LocationOnboardingService) and bulk import (preview shows
+valid vs plan_capacity_exceeded before commit). Over-capacity never deletes
+locations.
+
+AGENCY_LIMITS
+-------------
+Client capacity default 100 (config; per-agency metadata override). Staff
+capacity optional/null — not enforced unless configured. No arbitrary limits.
+New links blocked cleanly at capacity; downgrade over-capacity keeps every
+existing relationship (no silent unlink).
+
+TRIAL_SEMANTICS
+---------------
+Active subscription with future trial_ends_at = same capability/capacity as
+the plan. No fake local trial logic.
+
+CANCEL_GRACE_SEMANTICS
+----------------------
+Cancel at period end = active status + is_canceled_at_end_of_cycle, entitled
+until ends_at (billing_action_required=renewal_cancelled). Expired/canceled
+status = no longer valid; entitlement resolves to safe/legacy state.
+
+DOWNGRADE_SEMANTICS
+-------------------
+Non-destructive: no reviews/locations/issues/tasks/reports/snapshots/trust/
+customer-data deletion or deactivation. New premium execution/config blocked;
+history and prepared work preserved; upgrade surfaced.
+
+OVER_CAPACITY_SEMANTICS
+-----------------------
+Explicit over_capacity_locations/over_capacity_clients state; new adds/links
+blocked; existing management continues; upgrade path available.
+
+AUTONOMY_ENTITLEMENT
+--------------------
+Auto-execute decisions blocked with limit_state plan_not_entitled when the
+plan lacks autonomy; stored policies remain; manual/approval flows allowed by
+the base plan continue.
+
+LOCAL_VISIBILITY_ENTITLEMENT
+----------------------------
+Plan gate inside LocalVisibilityScanService before provider work; effective
+tracked-query cap = min(plan cap, system safety cap 5).
+
+MULTI_SOURCE_ENTITLEMENT
+------------------------
+Premium capability in catalog; Google review baseline remains independent.
+
+OUTCOME_INTELLIGENCE_ENTITLEMENT
+--------------------------------
+Premium capability; portfolio cycle skips outcome phase when locked; outcome
+snapshots/history are never deleted on plan change.
+
+WHITE_LABEL_ENTITLEMENT
+-----------------------
+Agency branding entitlement default true (Step 16A behavior preserved);
+removal simulated via AgencyAccount.metadata.white_label=false or future
+agency billing product -> reports fall back to Greplio/default branding
+without corrupting historical report records.
+
+PORTFOLIO_INTEGRATION
+---------------------
+decide_review_growth, autonomy_execute, outcome_intelligence phases skip with
+reason plan_not_entitled when locked; the cycle completes and other managers
+continue.
+
+HQ_INTEGRATION
+--------------
+HQ truthfulness supported via capabilityState and CommercialReadinessService;
+no fabricated NOT_CONFIGURED vs NOT_INCLUDED states in locked scenarios.
+
+SETUP_INTEGRATION
+-----------------
+Setup/Go-Live bulk import shows plan capacity before commit; locked optional
+features are not treated as readiness failures (capabilityState semantics).
+
+NBA_INTEGRATION
+---------------
+Candidates from non-entitled managers are filtered before ranking; core
+review/operations sources remain so active reputation risk is never outranked
+by upsell.
+
+AGENCY_SELF_SERVICE
+-------------------
+Existing Greplio DEV Agency (id 1) reused. AgencyProvisioningService creates
+an agency for an existing user (same login, owner assignment, agency_created
+audit), exposed from the Plan & Usage page under DEV unlock. Agency Command
+Center shows plan source, client capacity/usage, over-capacity warnings.
+
+CLIENT_PROVISIONING
+-------------------
+Client linking enforces capacity + tenant-owner authorization; new client
+tenants use canonical tenant creation/subscription semantics. No fake paid
+subscriptions; agency consolidated billing DEFERRED in V1.
+
+REAL_REFERENCE_TENANT_PLAN
+--------------------------
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: subscription #1 ACTIVE on
+greplio-starter-monthly (Greplio Starter, Lemon Squeezy), ends 2026-09-16,
+no trial. 5/5 locations used (can_add false, not over capacity). Effective
+DEV entitlements 16/16 via documented GREPLIO_COMMERCIAL_UNLOCK_ALL=true;
+production default remains locked and tests exercise locked plans.
+
+REAL_AGENCY_ENTITLEMENTS
+------------------------
+Greplio DEV Agency id 1: source agency_config_or_metadata (no paid agency
+plan), clients_used 1, client_capacity 100 (config), staff_capacity null,
+white_label true (Step 16A default preserved), monthly_reports true,
+command center access via owner assignment.
+
+REAL_CAPACITY
+-------------
+Locations 5/5 (at limit, not over); agency clients 1/100.
+
+REAL_BILLING_WRITES
+-------------------
+0 — no checkouts, subscription changes, plan upgrades/downgrades, Google
+writes, review-request sends, reply writes, profile writes, or report email
+sends.
+
+20_LOCATION_TEST
+----------------
+Correct plan YES · import 20 with capacity preview YES · limits visible YES ·
+included managers YES · locked features visible YES · upgrade through
+existing billing YES · data kept on downgrade YES · no manual engineering
+YES.
+
+AGENCY_SELF_SERVICE_TEST
+------------------------
+Create agency account YES · see capacity YES · link within capacity YES ·
+clean block at limit YES · invite staff YES · apply template YES (blocked
+when target lacks autonomy) · branding when entitled YES · start client
+go-live YES · manage billing through existing flow YES · without engineering
+support YES.
+
+COMMERCIAL_TEST
+---------------
+Higher-tier SaaS package YES · sellable capabilities per package without code
+changes YES · safe location/client capacity YES · agency self-provisioning
+YES · non-destructive downgrade YES · autonomy stops immediately on plan loss
+YES · understandable unavailability YES · Lemon Squeezy remains billing
+authority YES.
+
+100_TENANT_TEST
+---------------
+Fixture: 100 tenants, multiple plan bundles, over-capacity cases, agency
+clients — bounded entitlement resolution (<1200 queries for 100 tenants; no
+provider/AI calls; no full billing history scans on render; tenant isolated).
+
+FILES
+-----
+- config/greplio-entitlements.php (capability catalog + agency defaults)
+- app/Constants/GreplioCapability.php
+- app/Services/Greplio/Billing/: GreplioEntitlementService,
+  GreplioCommercialReadinessService, GreplioCommercialAuditService
+- app/Services/Greplio/Agency/AgencyProvisioningService.php
+- app/Filament/Dashboard/Pages/PlanAndUsage.php + blade (Plan & Usage)
+- Edits: GreplioAutonomyPolicyService (plan gate), LocalVisibilityScanService
+  (plan gate), GreplioBulkLocationImportService + SetupGoLive (capacity
+  preview), AgencyRelationshipService + AgencyCommandCenterService + agency
+  blade (client capacity), GreplioPortfolioOperatingCycleService (skip
+  phases), GreplioNextBestActionService (manager filter), ManagementTemplate
+  Service (autonomy block), GreplioAgencyReportService (white-label fallback
+  + monthly gate), LemonSqueezyWebhookHandler (entitlement audit sync),
+  GreplioTrustEventType/AgencyAuditEventType (+ lifecycle events),
+  setup-go-live blade (capacity line)
+- tests/Feature/GreplioCommercialEntitlementStep18ATest.php (22 tests)
+- docs/greplio-current-system.md (STEP 18A section)
+
+MIGRATIONS
+----------
+None. The catalog is configuration; subscriptions/plans/products are the
+existing SaaSykit structures. WHY NO MIGRATION: existing plan/product tables
+and product metadata already represent the plan; capability mapping belongs in
+configuration so catalog changes need no schema work. TENANT ISOLATION:
+entitlements resolve per tenant subscription; INDEXES/DELETION/DOWNGRADE:
+reuse existing subscription/product schema semantics.
+
+TESTS
+-----
+GreplioCommercialEntitlementStep18ATest: 22 tests / 95 assertions. Regression
+gates (standalone runs): Step 10A 54/147 · Step 12A 24/79 · Step 16A 31/102 ·
+Step 13A + Step 17A 49/193 · Local Visibility (3 files) 66/261 · NBA Step 5A/
+5B 41/131 · location billing/entitlement/onboarding 20/54 · billing-readiness
+12/43 standalone (combined-process failures are the documented unrelated
+pollution class). Pint PASS. No live payment/provider calls.
+
+NEXT_MAJOR_EPIC
+---------------
+Live commercial checkout validation with the configured Lemon Squeezy catalog
+(real variant mapping per plan), agency billing product (consolidated billing
+decision), and per-capability usage dashboards as data matures. Not
+micro-hardening.
+
+EXACT DEV URLS
+--------------
+Plan & Usage:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/plan-and-usage
+Agency Command Center:
+https://dev.greplio.com/agency/agency-command-center
+Reference tenant dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Setup & Go-Live:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/setup-go-live
+Review:
+https://dev.greplio.com/review/latest.txt
+Step 18A artifact:
+https://dev.greplio.com/review/commercial-entitlements-step18a-latest.txt
+
+NEXT
+----
+STOP. Do not propose micro-hardening as the default roadmap. Review Step 18A
+as one complete commercialization epic.
