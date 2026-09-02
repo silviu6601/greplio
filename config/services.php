@@ -314,6 +314,11 @@ return [
             'outcome_intelligence' => [
                 'ai_summary_enabled' => env('GREPLIO_OUTCOME_AI_SUMMARY_ENABLED', false),
             ],
+            'web_push' => [
+                'public_key' => (string) env('GREPLIO_VAPID_PUBLIC_KEY', ''),
+                'private_key' => (string) env('GREPLIO_VAPID_PRIVATE_KEY', ''),
+                'subject' => (string) env('GREPLIO_VAPID_SUBJECT', 'mailto:notifications@greplio.com'),
+            ],
             // 14z is the deterministic pilot origin: street-level 17z
             // produced degenerate single-result windows for exact-match
             // local terms (observed in the Step 4A pilot), while 14z

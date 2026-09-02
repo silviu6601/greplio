@@ -25,6 +25,7 @@
         "laravel/tinker": "^3.0",
         "laravel/ui": "^4.2",
         "livewire/livewire": "^4.0",
+        "minishlink/web-push": "^11.0",
         "mpociot/versionable": "^4.4",
         "propaganistas/laravel-phone": "^6.0",
         "resend/resend-php": "^0.12.0",

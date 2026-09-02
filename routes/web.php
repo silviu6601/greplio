@@ -9,6 +9,7 @@ use App\Http\Controllers\Greplio\ReviewRequestCampaignLeadImportController;
 use App\Http\Controllers\Greplio\ReviewRequestOptOutController;
 use App\Http\Controllers\Greplio\ReviewRequestTrackedLinkController;
 use App\Http\Controllers\Greplio\ReviewRequestTwilioStopWebhookController;
+use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentProviders\PaddleController;
@@ -831,6 +832,12 @@ Route::get('/dashboard', function (UserDashboardService $dashboardService) {
 Route::post('/dashboard/{tenant:uuid}/review-request-campaigns/{campaign}/import-leads', ReviewRequestCampaignLeadImportController::class)
     ->middleware('auth')
     ->name('dashboard.review-request-campaigns.import-leads');
+
+Route::middleware(['auth', 'web'])->group(function (): void {
+    Route::post('/web-push/subscribe', [WebPushSubscriptionController::class, 'subscribe'])->name('web-push.subscribe');
+    Route::post('/web-push/unsubscribe', [WebPushSubscriptionController::class, 'unsubscribe'])->name('web-push.unsubscribe');
+    Route::get('/web-push/state', [WebPushSubscriptionController::class, 'state'])->name('web-push.state');
+});
 
 Route::get('/dashboard/{tenant:uuid}/advanced-monitoring/json/{type}/{record}', AdvancedMonitoringJsonController::class)
     ->middleware('auth')
