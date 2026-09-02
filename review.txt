@@ -14780,13 +14780,15 @@ HEAD_BEFORE
 
 HEAD_AFTER
 ----------
-3514a6e856abb89d8f74185f6a2f44f4e549e1a2 (last code commit; docs/handoff
+2f7dc6bc988512139d7d90fe6ea3a1ac7f64f95e (last code commit; docs/handoff
 commit follows)
 
 COMMITS
 -------
 - 3514a6e856abb89d8f74185f6a2f44f4e549e1a2 feat(commercial): Step 18A
   entitlements, plan & usage, self-service agency provisioning V1
+- 2f7dc6bc988512139d7d90fe6ea3a1ac7f64f95e fix(commercial): upgrade targets
+  fall back to capability catalog limits
 - this commit: docs: record Step 18A commercial entitlements handoff
 
 EPIC_GOAL
