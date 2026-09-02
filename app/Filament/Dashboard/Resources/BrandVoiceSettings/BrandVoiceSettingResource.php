@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\BrandVoiceSettings;
 
 use App\Constants\BrandVoiceTone;
+use App\Constants\GreplioVisual;
 use App\Constants\IndustryBusinessType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages\CreateBrandVoiceSetting;
@@ -17,6 +18,7 @@ use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -116,6 +118,100 @@ class BrandVoiceSettingResource extends Resource
                         Placeholder::make('publishing_safety')
                             ->label('')
                             ->content(__('AI drafts are never auto-posted. A person must review and publish replies manually.')),
+                    ])
+                    ->columnSpanFull(),
+                Section::make(__('Visuals & images'))
+                    ->description(__('Optional visual style for post images. Choose real approved business/location images, or let Greplio generate topic-safe AI images in this style. Greplio never invents real premises, staff, products or results.'))
+                    ->schema([
+                        Grid::make(2)
+                            ->schema([
+                                Select::make('visual_style')
+                                    ->label(__('Visual style'))
+                                    ->placeholder(__('Choose a visual direction'))
+                                    ->options([
+                                        'Warm and friendly' => __('Warm and friendly'),
+                                        'Modern and premium' => __('Modern and premium'),
+                                        'Clean and professional' => __('Clean and professional'),
+                                        'Playful' => __('Playful'),
+                                        'Minimal' => __('Minimal'),
+                                        'Luxury' => __('Luxury'),
+                                        'Natural' => __('Natural'),
+                                        'Editorial' => __('Editorial'),
+                                        'Lifestyle' => __('Lifestyle'),
+                                    ]),
+                                Select::make('image_tone')
+                                    ->label(__('Image tone'))
+                                    ->options([
+                                        'Natural and welcoming' => __('Natural and welcoming'),
+                                        'Bright and optimistic' => __('Bright and optimistic'),
+                                        'Calm and premium' => __('Calm and premium'),
+                                        'Warm and cozy' => __('Warm and cozy'),
+                                        'Polished and urban' => __('Polished and urban'),
+                                    ]),
+                                Select::make('preferred_composition')
+                                    ->label(__('Preferred composition'))
+                                    ->options([
+                                        'Editorial lifestyle' => __('Editorial lifestyle'),
+                                        'Wide atmospheric' => __('Wide atmospheric'),
+                                        'Close-up detail' => __('Close-up detail'),
+                                        'Balanced portrait' => __('Balanced portrait'),
+                                    ]),
+                                Select::make('people_policy')
+                                    ->label(__('People in images'))
+                                    ->options([
+                                        GreplioVisual::PEOPLE_NATURAL_LIFESTYLE => __('Natural lifestyle people'),
+                                        GreplioVisual::PEOPLE_ADULTS => __('Adults only'),
+                                        GreplioVisual::PEOPLE_FAMILIES => __('Adults and families'),
+                                        GreplioVisual::PEOPLE_AVOID => __('Avoid people'),
+                                    ]),
+                                Select::make('environment_policy')
+                                    ->label(__('Environment'))
+                                    ->options([
+                                        'indoor' => __('Indoor'),
+                                        'outdoor' => __('Outdoor'),
+                                        'both' => __('Indoor or outdoor'),
+                                        'neutral' => __('Either'),
+                                    ]),
+                                Select::make('ai_image_policy')
+                                    ->label(__('AI images'))
+                                    ->options([
+                                        GreplioVisual::AI_POLICY_AI_ALLOWED => __('AI images allowed when no matching image is available'),
+                                        GreplioVisual::AI_POLICY_REAL_MEDIA_PREFERRED => __('Prefer my images, AI only as fallback'),
+                                        GreplioVisual::AI_POLICY_NO_AI => __('No AI images'),
+                                        GreplioVisual::AI_POLICY_NO_IMAGES => __('No post images'),
+                                    ]),
+                            ]),
+                        TagsInput::make('preferred_subjects')
+                            ->label(__('Preferred subjects'))
+                            ->placeholder(__('Natural smiles, family moments, clean spaces...')),
+                        TagsInput::make('brand_color_hints')
+                            ->label(__('Color hints (optional)'))
+                            ->placeholder(__('Teal, warm white, soft gray...')),
+                        TagsInput::make('avoid_list')
+                            ->label(__('Avoid in images'))
+                            ->placeholder(__('Dark rooms, busy backgrounds...')),
+                        Textarea::make('custom_visual_instructions')
+                            ->label(__('Custom visual instructions (optional)'))
+                            ->helperText(__('Describe visual preference, never real premises, staff or products.'))
+                            ->rows(3),
+                        SpatieMediaLibraryFileUpload::make('business_images')
+                            ->label(__('Business images'))
+                            ->collection(GreplioVisual::COLLECTION_BUSINESS_IMAGES)
+                            ->image()
+                            ->multiple()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->maxSize(5120)
+                            ->helperText(__('Images you approve for posts, shared across locations. JPEG, PNG or WebP · max 5 MB.'))
+                            ->columnSpanFull(),
+                        SpatieMediaLibraryFileUpload::make('business_logo')
+                            ->label(__('Logo (real asset only)'))
+                            ->collection(GreplioVisual::COLLECTION_BUSINESS_LOGO)
+                            ->image()
+                            ->multiple(false)
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->maxSize(2048)
+                            ->helperText(__('Only your real logo. Greplio never generates logos.'))
+                            ->columnSpanFull(),
                     ])
                     ->columnSpanFull(),
             ]);

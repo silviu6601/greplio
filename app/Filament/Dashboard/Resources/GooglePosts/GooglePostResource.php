@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\BundleGooglePostPublisher;
+use App\Services\Greplio\GoogleMediaLibraryService;
 use App\Services\Greplio\GooglePostImageGenerator;
 use App\Services\Greplio\GooglePostTextGenerator;
 use App\Services\TenantPermissionService;
@@ -45,6 +46,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class GooglePostResource extends Resource
 {
@@ -252,6 +254,8 @@ class GooglePostResource extends Resource
                                 $set('post_image', []);
                                 $set('post_image_url', null);
                                 $set('generated_image_path', null);
+                                $set('image_source_key', null);
+                                $set('image_media_id', null);
                             }),
                     ])
                         ->columnSpanFull(),
@@ -323,12 +327,51 @@ class GooglePostResource extends Resource
                             }
                         })
                         ->columnSpanFull(),
+                    Select::make('library_image_id')
+                        ->label(__('Choose from my images'))
+                        ->placeholder(__('Business or location images approved for posts'))
+                        ->options(fn (Get $get): array => app(GoogleMediaLibraryService::class)->postPickerOptions(
+                            Filament::getTenant(),
+                            self::locationFor((int) $get('location_id')),
+                        ))
+                        ->searchable()
+                        ->live()
+                        ->dehydrated(false)
+                        ->visible(fn (Get $get): bool => (int) ($get('location_id') ?? 0) > 0)
+                        ->afterStateUpdated(function (Get $get, Set $set, ?int $state): void {
+                            if ($state === null || $state <= 0) {
+                                return;
+                            }
+                            $media = Media::query()->find($state);
+                            if ($media === null) {
+                                return;
+                            }
+                            $allowed = app(GoogleMediaLibraryService::class)
+                                ->approvedFor(Filament::getTenant(), self::locationFor((int) $get('location_id')))
+                                ->firstWhere('id', $state);
+                            if ($allowed === null) {
+                                return;
+                            }
+                            $set('post_image_url', $media->getUrl());
+                            $set('post_image_path', null);
+                            $set('generated_image_path', null);
+                            $set('image_source_key', $media->model_type === Location::class ? 'location_image' : 'business_image');
+                            $set('image_media_id', (int) $media->id);
+                            $set('post_image_alt', Str::limit((string) ($media->getCustomProperty('alt') ?: $get('title') ?? 'Greplio image'), 255));
+                        })
+                        ->columnSpanFull(),
                     TextInput::make('post_image_url')
                         ->hidden()
                         ->url()
                         ->dehydratedWhenHidden()
                         ->default(fn (): ?string => self::requestedIdeaPhotoUrl()),
                     TextInput::make('generated_image_path')
+                        ->hidden()
+                        ->dehydratedWhenHidden(),
+                    TextInput::make('image_source_key')
+                        ->hidden()
+                        ->dehydratedWhenHidden(),
+                    TextInput::make('image_media_id')
                         ->hidden()
                         ->dehydratedWhenHidden(),
                 ])
@@ -896,6 +939,8 @@ class GooglePostResource extends Resource
         $set('generated_image_path', $image['path']);
         $set('post_image_url', $image['url']);
         $set('post_image_alt', Str::limit((string) ($get('post_image_alt') ?: $post->title ?: 'Google post image'), 255));
+        $set('image_source_key', 'ai_generated');
+        $set('image_media_id', null);
 
         Notification::make()->title(__('Image generated.'))->body(__('Review it before publishing. You can regenerate, upload instead, or remove it.'))->success()->send();
     }
@@ -927,7 +972,22 @@ class GooglePostResource extends Resource
             return new HtmlString('<p class="text-sm text-gray-500 dark:text-gray-400">'.__('No photo selected yet.').'</p>');
         }
 
-        return new HtmlString('<div class="flex justify-center"><img src="'.e($url).'" alt="'.e((string) ($get('post_image_alt') ?? '')).'" class="max-h-96 w-auto max-w-[860px] rounded-lg border border-gray-200 object-contain dark:border-gray-800" /></div>');
+        $source = (string) ($get('image_source_key') ?? '');
+        if ($source === '' && $record !== null) {
+            $source = (string) data_get($record->metadata, 'manager.image.image_source', '');
+        }
+        $label = match ($source) {
+            'customer_upload' => __('Your image'),
+            'location_image' => __('Location image'),
+            'business_image' => __('Business image'),
+            'ai_generated' => __('AI generated'),
+            default => __('Your image'),
+        };
+
+        return new HtmlString(
+            '<div class="space-y-2"><div class="flex justify-center"><img src="'.e($url).'" alt="'.e((string) ($get('post_image_alt') ?? '')).'" class="max-h-96 w-auto max-w-[860px] rounded-lg border border-gray-200 object-contain dark:border-gray-800" /></div>'
+            .'<div class="text-center text-xs font-medium text-gray-500 dark:text-gray-400">'.e($label).'</div></div>'
+        );
     }
 
     private static function requestedLocationId(): ?int
@@ -944,6 +1004,57 @@ class GooglePostResource extends Resource
         }
 
         return null;
+    }
+
+    private static function locationFor(int $locationId): ?Location
+    {
+        if ($locationId <= 0 || Filament::getTenant() === null) {
+            return null;
+        }
+
+        return Location::query()
+            ->whereKey($locationId)
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->first();
+    }
+
+    /**
+     * Persist customer-safe image provenance metadata on save. Explicit
+     * customer choices (upload/library/AI) are recorded so Content Manager
+     * reruns never replace them.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function applyImageSourceMetadata(array $data, ?LocationSeoSuggestion $record = null): array
+    {
+        $source = (string) ($data['image_source_key'] ?? '');
+        $mediaId = (int) ($data['image_media_id'] ?? 0);
+        $hasUploadedMedia = $record !== null && $record->getMedia('post_image')->isNotEmpty();
+
+        if ($source === '' && $hasUploadedMedia && filled($data['post_image_url'] ?? null)) {
+            $source = 'customer_upload';
+        }
+
+        unset($data['image_source_key'], $data['image_media_id'], $data['library_image_id']);
+
+        if ($source === '') {
+            return $data;
+        }
+
+        $metadata = is_array($data['metadata'] ?? null) ? $data['metadata'] : [];
+        $manager = is_array($metadata['manager'] ?? null) ? $metadata['manager'] : [];
+        $image = is_array($manager['image'] ?? null) ? $manager['image'] : [];
+        $image['image_source'] = $source;
+        if ($mediaId > 0) {
+            $image['media_id'] = $mediaId;
+        }
+        $image['image_context_status'] = $image['image_context_status'] ?? 'CURRENT';
+        $manager['image'] = $image;
+        $metadata['manager'] = $manager;
+        $data['metadata'] = $metadata;
+
+        return $data;
     }
 
     private static function requestedSourceKind(): string

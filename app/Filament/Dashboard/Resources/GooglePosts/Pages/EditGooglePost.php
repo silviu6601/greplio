@@ -120,6 +120,7 @@ class EditGooglePost extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         unset($data['publish_mode'], $data['confirmation']);
+        $data = GooglePostResource::applyImageSourceMetadata($data, $this->record);
 
         $currentStatus = (string) ($data['publish_status'] ?? $this->record->publish_status ?? '');
         $locked = in_array($currentStatus, [

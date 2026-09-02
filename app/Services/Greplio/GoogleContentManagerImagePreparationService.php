@@ -2,8 +2,8 @@
 
 namespace App\Services\Greplio;
 
+use App\Constants\GreplioVisual;
 use App\Constants\LocationStatus;
-use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
 /**
@@ -45,6 +46,9 @@ class GoogleContentManagerImagePreparationService
 
     public function __construct(
         private readonly GooglePostImageGenerator $imageGenerator,
+        private readonly GoogleContentManagerVisualServices $visualServices,
+        private readonly GooglePostImageSelectionService $selectionService,
+        private readonly GoogleMediaLibraryService $mediaLibrary,
     ) {}
 
     /**
@@ -61,6 +65,20 @@ class GoogleContentManagerImagePreparationService
 
         $direction = $this->visualDirection($post);
         $candidate = $this->candidateFor($post);
+        $tenant = Tenant::query()->find($post->tenant_id);
+        if ($tenant === null) {
+            return $this->result('blocked', $post, 'tenant_missing');
+        }
+
+        $selected = $this->selectionService->selectForPost($post, $tenant);
+        if ($selected['media'] !== null) {
+            return $this->attachRealMedia($post, $selected['media'], $selected['source'], $tenant);
+        }
+
+        $profile = $this->visualServices->businessProfile($tenant);
+        if (in_array($profile['ai_image_policy'], [GreplioVisual::AI_POLICY_NO_AI, GreplioVisual::AI_POLICY_NO_IMAGES], true)) {
+            return $this->result('skipped', $post, 'ai_image_disabled_no_image');
+        }
 
         try {
             $image = $this->imageGenerator->generate($post, $direction);
@@ -93,9 +111,12 @@ class GoogleContentManagerImagePreparationService
                 'candidate_type' => (string) ($candidate?->suggestion_type ?? $post->suggestion_type),
                 'candidate_id' => (int) $post->post_source_record_id,
                 'image_prompt_version' => self::IMAGE_PROMPT_VERSION,
+                'image_context_fingerprint' => $this->visualServices->contextFor($post, $tenant)['fingerprint'],
+                'image_context_status' => 'CURRENT',
                 'image_provider' => 'openai',
                 'image_model' => (string) config('services.greplio.google_post_image_model', 'gpt-image-1'),
                 'image_size' => (string) config('services.greplio.google_post_image_size', '1024x1024'),
+                'image_source' => 'ai_generated',
                 'image_path' => $image['path'],
                 'image_prompt_summary' => Str::limit($direction, 220),
                 'prepared_at' => now()->toDateTimeString(),
@@ -122,6 +143,48 @@ class GoogleContentManagerImagePreparationService
         ]);
 
         return $this->result('prepared', $post, null, $image);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function attachRealMedia(LocationSeoSuggestion $post, Media $media, string $source, Tenant $tenant): array
+    {
+        $metadata = is_array($post->metadata) ? $post->metadata : [];
+        $manager = is_array($metadata['manager'] ?? null) ? $metadata['manager'] : [];
+        $manager['image'] = [
+            'manager_step' => 'content_image',
+            'post_id' => (int) $post->id,
+            'image_source' => $source,
+            'media_id' => (int) $media->id,
+            'media_category' => (string) $media->getCustomProperty('category'),
+            'provenance' => (string) $media->getCustomProperty('provenance'),
+            'image_context_fingerprint' => $this->visualServices->contextFor($post, $tenant)['fingerprint'],
+            'image_context_status' => 'CURRENT',
+            'prepared_at' => now()->toDateTimeString(),
+        ];
+        $metadata['manager'] = $manager;
+
+        $post->forceFill([
+            'post_image_url' => $media->getUrl(),
+            'post_image_alt' => Str::limit((string) ($media->getCustomProperty('alt') ?: ($post->title ?: 'Greplio image')), 255),
+            'metadata' => $metadata,
+        ]);
+        $post->save();
+
+        Log::info('greplio.content_manager.real_media_selected', [
+            'tenant_id' => $post->tenant_id,
+            'location_id' => $post->location_id,
+            'post_id' => (int) $post->id,
+            'media_id' => (int) $media->id,
+            'source' => $source,
+        ]);
+
+        return $this->result('prepared', $post, null, [
+            'path' => null,
+            'url' => $media->getUrl(),
+            'prompt' => null,
+        ]);
     }
 
     /**
@@ -170,6 +233,13 @@ class GoogleContentManagerImagePreparationService
     {
         $eligibility = $this->eligibility($post);
         $direction = $eligibility['eligible'] ? $this->visualDirection($post) : null;
+        $tenant = Tenant::query()->find($post->tenant_id);
+        $selected = $tenant !== null ? $this->selectionService->selectForPost($post, $tenant) : ['source' => 'none', 'media' => null];
+        $profile = $tenant !== null ? $this->visualServices->businessProfile($tenant) : ['ai_image_policy' => 'ai_allowed'];
+        $expectedCalls = $eligibility['eligible'] && $selected['media'] === null
+            && ! in_array($profile['ai_image_policy'], [GreplioVisual::AI_POLICY_NO_AI, GreplioVisual::AI_POLICY_NO_IMAGES], true)
+            ? 1
+            : 0;
         /** @var Location|null $location */
         $location = $post->location;
 
@@ -183,7 +253,8 @@ class GoogleContentManagerImagePreparationService
             'current_image' => $this->hasImage($post) ? 'yes' : 'none',
             'safe_visual_direction' => $direction,
             'image_prompt_summary' => $direction !== null ? Str::limit($direction, 220) : null,
-            'expected_calls' => $eligibility['eligible'] ? 1 : 0,
+            'expected_calls' => $expectedCalls,
+            'real_media_source' => $selected['media'] !== null ? $selected['source'] : null,
             'reason' => $eligibility['eligible'] ? null : $eligibility['reason'],
         ];
     }
@@ -250,39 +321,11 @@ class GoogleContentManagerImagePreparationService
 
     private function visualDirection(LocationSeoSuggestion $post): string
     {
-        $snapshot = BusinessProfileSnapshot::query()
-            ->where('tenant_id', $post->tenant_id)
-            ->where('location_id', $post->location_id)
-            ->latest('synced_at')
-            ->first();
+        $tenant = Tenant::query()->find($post->tenant_id);
 
-        $category = mb_strtolower((string) ($snapshot?->primary_category ?: ($snapshot?->additional_categories[0] ?? '')));
-        $text = mb_strtolower((string) $post->suggested_post_text);
-        /** @var Location|null $location */
-        $location = $post->location;
-        $city = (string) ($location?->city ?? '');
-
-        if (str_contains($text, 'rooftop') || str_contains($text, 'skyline') || str_contains($text, 'city lights') || str_contains($category, 'rooftop')) {
-            $direction = 'upscale rooftop-evening editorial concept evoking city lights at dusk, rooftop lounge hospitality and a cocktail-glass atmosphere; atmospheric and tasteful, never a documentary photo of a specific venue';
-        } elseif (
-            str_contains($text, 'feedback')
-            || str_contains($text, 'review')
-            || str_contains($text, 'păreri')
-            || str_contains($text, 'experiență')
-            || str_contains($text, 'opinie')
-        ) {
-            $direction = 'warm hospitality concept: a softly lit table with elegant tableware and a small blank note card, evoking genuine customer feedback and a welcoming atmosphere; no readable text, no faces';
-        } elseif (str_contains($category, 'clinic') || str_contains($category, 'dental') || str_contains($category, 'medical')) {
-            $direction = 'clean, professional, reassuring healthcare concept without clinical detail; no patients, no medical claims, no before/after imagery';
-        } else {
-            $direction = 'professional, category-appropriate atmospheric concept with warm natural light';
-        }
-
-        if ($city !== '' && ! str_contains($direction, $city)) {
-            $direction .= ", tastefully evoking {$city}";
-        }
-
-        return $direction;
+        return $tenant !== null
+            ? $this->visualServices->visualDirection($post, $tenant)
+            : '';
     }
 
     private function candidateFor(LocationSeoSuggestion $post): ?LocationSeoSuggestion

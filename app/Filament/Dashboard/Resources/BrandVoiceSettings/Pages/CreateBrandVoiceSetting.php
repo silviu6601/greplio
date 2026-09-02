@@ -3,8 +3,10 @@
 namespace App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages;
 
 use App\Constants\BrandVoiceTone;
+use App\Constants\GreplioVisual;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Models\AiReplySetting;
+use App\Services\Greplio\GoogleMediaLibraryService;
 use App\Services\Greplio\IndustryOnboardingPackService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -56,6 +58,9 @@ class CreateBrandVoiceSetting extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $data['people_policy'] = $data['people_policy'] ?: GreplioVisual::PEOPLE_NATURAL_LIFESTYLE;
+        $data['environment_policy'] = $data['environment_policy'] ?: 'neutral';
+        $data['ai_image_policy'] = $data['ai_image_policy'] ?: GreplioVisual::AI_POLICY_AI_ALLOWED;
         $data['tenant_id'] = Filament::getTenant()->id;
         $data['tone'] = BrandVoiceTone::normalize($data['tone'] ?? null);
         $this->industry = $data['industry'] ?? null;
@@ -66,6 +71,14 @@ class CreateBrandVoiceSetting extends CreateRecord
 
     protected function afterCreate(): void
     {
+        $service = app(GoogleMediaLibraryService::class);
+        foreach ($this->record->getMedia(GreplioVisual::COLLECTION_BUSINESS_IMAGES) as $media) {
+            $service->annotateExisting($media, GreplioVisual::MEDIA_GENERAL);
+        }
+        foreach ($this->record->getMedia(GreplioVisual::COLLECTION_BUSINESS_LOGO) as $media) {
+            $service->annotateExisting($media, GreplioVisual::MEDIA_LOGO);
+        }
+
         if ($this->industry === null) {
             $this->saveAiReplySettings();
 

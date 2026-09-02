@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Constants\GreplioVisual;
 use App\Constants\LocationStatus;
 use App\Services\Greplio\LocationDeletionCleanupService;
 use App\Services\Greplio\LocationInitialSetupSyncService;
@@ -12,11 +13,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
-class Location extends Model
+class Location extends Model implements HasMedia
 {
     /** @use HasFactory<LocationFactory> */
     use HasFactory;
+
+    use InteractsWithMedia;
 
     protected $fillable = [
         'tenant_id',
@@ -39,6 +44,10 @@ class Location extends Model
         'address_components',
         'region',
         'status',
+        'visual_use_business_profile',
+        'visual_mood',
+        'visual_environment',
+        'visual_notes',
     ];
 
     protected $attributes = [
@@ -51,7 +60,13 @@ class Location extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'address_components' => 'array',
+            'visual_use_business_profile' => 'boolean',
         ];
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(GreplioVisual::COLLECTION_LOCATION_IMAGES);
     }
 
     protected static function booted(): void

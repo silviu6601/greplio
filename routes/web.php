@@ -765,6 +765,22 @@ Route::get('/review/self-hosted-ntfy-step20b-latest.txt', function () {
     ]);
 });
 
+Route::get('/review/contextual-images-media-step20c-latest.txt', function () {
+    $path = storage_path('app/greplio/review/contextual-images-media-step20c-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Step 20C artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/review/suggestions-step4-latest.txt', function () {
     $path = storage_path('app/greplio/review/suggestions-step4-latest.txt');
     if (! file_exists($path)) {

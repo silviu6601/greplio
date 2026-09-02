@@ -3,15 +3,20 @@
 namespace App\Models;
 
 use App\Constants\BrandVoiceTone;
+use App\Constants\GreplioVisual;
 use Database\Factories\BrandVoiceSettingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
-class BrandVoiceSetting extends Model
+class BrandVoiceSetting extends Model implements HasMedia
 {
     /** @use HasFactory<BrandVoiceSettingFactory> */
     use HasFactory;
+
+    use InteractsWithMedia;
 
     protected $fillable = [
         'tenant_id',
@@ -21,6 +26,16 @@ class BrandVoiceSetting extends Model
         'forbidden_phrases',
         'compliance_notes',
         'default_apology_style',
+        'visual_style',
+        'preferred_subjects',
+        'people_policy',
+        'environment_policy',
+        'brand_color_hints',
+        'image_tone',
+        'preferred_composition',
+        'avoid_list',
+        'custom_visual_instructions',
+        'ai_image_policy',
     ];
 
     protected $attributes = [
@@ -33,7 +48,17 @@ class BrandVoiceSetting extends Model
         return [
             'approved_phrases' => 'array',
             'forbidden_phrases' => 'array',
+            'preferred_subjects' => 'array',
+            'brand_color_hints' => 'array',
+            'avoid_list' => 'array',
         ];
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(GreplioVisual::COLLECTION_BUSINESS_IMAGES);
+        $this->addMediaCollection(GreplioVisual::COLLECTION_BUSINESS_LOGO)
+            ->singleFile();
     }
 
     public function tenant(): BelongsTo

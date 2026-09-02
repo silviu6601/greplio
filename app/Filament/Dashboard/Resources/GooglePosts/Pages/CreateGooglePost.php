@@ -178,6 +178,17 @@ class CreateGooglePost extends CreateRecord
 
     protected function afterCreate(): void
     {
+        $manager = is_array($this->record->metadata['manager'] ?? null) ? $this->record->metadata['manager'] : [];
+        if (($manager['image']['image_source'] ?? null) === null && $this->record->getMedia('post_image')->isNotEmpty()) {
+            $image = is_array($manager['image'] ?? null) ? $manager['image'] : [];
+            $image['image_source'] = 'customer_upload';
+            $image['image_context_status'] = $image['image_context_status'] ?? 'CURRENT';
+            $manager['image'] = $image;
+            $metadata = is_array($this->record->metadata) ? $this->record->metadata : [];
+            $metadata['manager'] = $manager;
+            $this->record->forceFill(['metadata' => $metadata])->save();
+        }
+
         $publishMode = (string) ($this->data['publish_mode'] ?? 'draft');
 
         if (! in_array($publishMode, ['publish_now', 'schedule'], true)) {
@@ -209,6 +220,7 @@ class CreateGooglePost extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $data = GooglePostResource::applyImageSourceMetadata($data, null);
         $data['tenant_id'] = Filament::getTenant()->id;
         $data['suggestion_type'] = 'google_post';
         $data['status'] = 'suggested';

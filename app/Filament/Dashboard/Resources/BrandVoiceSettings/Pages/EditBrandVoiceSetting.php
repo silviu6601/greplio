@@ -3,8 +3,10 @@
 namespace App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages;
 
 use App\Constants\BrandVoiceTone;
+use App\Constants\GreplioVisual;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Models\AiReplySetting;
+use App\Services\Greplio\GoogleMediaLibraryService;
 use App\Services\Greplio\IndustryOnboardingPackService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -83,6 +85,9 @@ class EditBrandVoiceSetting extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $data['people_policy'] = $data['people_policy'] ?: GreplioVisual::PEOPLE_NATURAL_LIFESTYLE;
+        $data['environment_policy'] = $data['environment_policy'] ?: 'neutral';
+        $data['ai_image_policy'] = $data['ai_image_policy'] ?: GreplioVisual::AI_POLICY_AI_ALLOWED;
         $data['tone'] = BrandVoiceTone::normalize($data['tone'] ?? null);
         $this->industry = $data['industry'] ?? null;
         $this->aiReplySettings = $this->extractAiReplySettings($data);
@@ -92,6 +97,8 @@ class EditBrandVoiceSetting extends EditRecord
 
     protected function afterSave(): void
     {
+        $this->annotateMedia();
+
         if ($this->industry === null) {
             $this->saveAiReplySettings();
 
@@ -110,6 +117,17 @@ class EditBrandVoiceSetting extends EditRecord
         );
 
         $this->saveAiReplySettings();
+    }
+
+    private function annotateMedia(): void
+    {
+        $service = app(GoogleMediaLibraryService::class);
+        foreach ($this->record->getMedia(GreplioVisual::COLLECTION_BUSINESS_IMAGES) as $media) {
+            $service->annotateExisting($media, GreplioVisual::MEDIA_GENERAL);
+        }
+        foreach ($this->record->getMedia(GreplioVisual::COLLECTION_BUSINESS_LOGO) as $media) {
+            $service->annotateExisting($media, GreplioVisual::MEDIA_LOGO);
+        }
     }
 
     /**

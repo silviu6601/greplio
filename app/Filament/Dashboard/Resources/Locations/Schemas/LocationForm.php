@@ -2,13 +2,17 @@
 
 namespace App\Filament\Dashboard\Resources\Locations\Schemas;
 
+use App\Constants\GreplioVisual;
 use App\Constants\LocationStatus;
 use App\Models\Location;
 use App\Services\Greplio\Reporting\LocationScorecardService;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
@@ -169,6 +173,50 @@ class LocationForm
                                     ->url()
                                     ->columnSpanFull(),
                             ]),
+                    ])
+                    ->columnSpanFull(),
+                Section::make(__('Visuals & location images'))
+                    ->description(__('Optional: choose subtle location mood for AI images and upload real images you approve for posts. Greplio never uses AI to invent real premises, staff, products or results.'))
+                    ->schema([
+                        Grid::make(2)
+                            ->schema([
+                                Toggle::make('visual_use_business_profile')
+                                    ->label(__('Use business visual style'))
+                                    ->helperText(__('Off lets this location set its own subtle visual mood.')),
+                                Select::make('visual_mood')
+                                    ->label(__('Location mood'))
+                                    ->options([
+                                        'urban' => __('Urban'),
+                                        'suburban' => __('Suburban'),
+                                        'coastal' => __('Coastal'),
+                                        'mountain' => __('Mountain'),
+                                        'warm climate' => __('Warm climate'),
+                                        'winter' => __('Winter'),
+                                        'modern downtown' => __('Modern downtown'),
+                                        'family neighborhood' => __('Family neighborhood'),
+                                        'regional seasonal' => __('Regional seasonal'),
+                                    ]),
+                                Select::make('visual_environment')
+                                    ->label(__('Environment feel'))
+                                    ->options([
+                                        'indoor' => __('Indoor'),
+                                        'outdoor' => __('Outdoor'),
+                                        'mixed' => __('Mixed'),
+                                    ]),
+                            ]),
+                        Textarea::make('visual_notes')
+                            ->label(__('Visual notes (optional)'))
+                            ->helperText(__('Subtle mood, light or seasonal context only — not premises details.'))
+                            ->rows(3),
+                        SpatieMediaLibraryFileUpload::make('location_images')
+                            ->label(__('Location images'))
+                            ->collection(GreplioVisual::COLLECTION_LOCATION_IMAGES)
+                            ->image()
+                            ->multiple()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->maxSize(5120)
+                            ->helperText(__('Real images you approve for posts at this location. JPEG, PNG or WebP · max 5 MB.'))
+                            ->columnSpanFull(),
                     ])
                     ->columnSpanFull(),
             ]);
