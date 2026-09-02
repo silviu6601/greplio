@@ -15804,6 +15804,64 @@ NEXT
 STOP. Step 20A must be reviewed as a complete notification product first.
 
 ================================================================
+GREPLIO STEP 20A — MULTI-CHANNEL CLIENT/TEAM NOTIFICATIONS V1
+FINAL ACCEPTANCE
+================================================================
+
+HEAD_BEFORE
+-----------
+99134c104c54c5369b503e0ae8aca876abae5e30
+
+HEAD_AFTER
+----------
+2b2a81b7259849c383331e389b6dc8c769cad63a (last code commit; docs/handoff
+commit follows)
+
+ALL_STEP20A_COMMITS
+-------------------
+20A.1 0d567e55/… + fed2f321… · 20A.2 ca23aa36/… + 7465fddc… ·
+20A.3 6b1c2707/… + 2e3512b7… · 20A.4 b6c3edea/… + 5aa62b65… ·
+Mobile 49a888fc/… + 99134c10… · Final acceptance 2b2a81b7 (this run) + docs
+commit following.
+
+FINAL_ACCEPTANCE
+----------------
+NotificationCenterGuide widget added to Notification Preferences (plain
+desktop/Android enable flow, iOS Home Screen steps, blocked/unsupported
+wording, device count; no raw keys). Final acceptance tests executed:
+20-client isolation (20/20 SIDs distinct, 0 cross-client), 100-location /
+500-user fixture (100 locations, 501 tenant users incl. admin), 30-day
+persistent-condition dedupe (1 email over 30 cycles, recurrence sends once).
+Review Request compliance suite green. Channel isolation/quiet hours/dedupe/
+multi-device covered by 20A.1-20A.4 + mobile suites (24+ tests green in
+prior runs; combined final runs reported above).
+
+REAL_DEV: VAPID_CONFIGURED NO (deployment secret, not architecture);
+real desktop push BLOCKED by config; Android/iOS receipt
+NOT_VERIFIED_TOOLING_UNAVAILABLE. REAL external sends all 0.
+
+FINAL_STATUS: COMPLETE (email + native Web Push desktop/Android/iOS Home
+Screen guidance + client-owned team SMS through one core; review-request
+compliance intact; documented DEV-secret and real-device-tooling gaps).
+
+EXACT DEV URLS
+--------------
+Notification Preferences:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-preferences
+Delivery History:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-deliveries
+Dashboard: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Manifest: https://dev.greplio.com/manifest.webmanifest
+Service worker: https://dev.greplio.com/greplio-sw.js
+Review: https://dev.greplio.com/review/latest.txt
+Final Step 20A artifact:
+https://dev.greplio.com/review/multichannel-notifications-step20a-final.txt
+
+NEXT
+----
+STOP. Do not propose Step 21.
+
+================================================================
 GREPLIO STEP 20A — MOBILE WEB PUSH ADDITION
 ================================================================
 

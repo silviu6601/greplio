@@ -3952,6 +3952,19 @@ push vendor. Real mobile device pilots were not possible in this environment;
 fixture tests cover platform states, 3-device logical delivery semantics,
 single-device revocation, manifest validity, and single-service-worker rule.
 
+## STEP 20A — MULTI-CHANNEL CLIENT/TEAM NOTIFICATIONS V1 — COMPLETE (FINAL)
+
+Final acceptance completed: Notification Preferences now renders a customer
+NotificationCenterGuide widget with real platform state (desktop/Android
+enable flow, iOS Home Screen guidance with steps, blocked/unsupported wording,
+device count) driven by /web-push/state; no internal state keys shown; SMS
+copy stays user-phone + business-Twilio availability. Final acceptance tests
+run exact 20-client isolation, 100-location/500-user fixture, and 30-day
+persistent-condition dedupe with legitimate recurrence. Review Request
+compliance suite passes. VAPID remains unconfigured in DEV (deployment secret
+only, not an architecture gap); no real mobile devices available, so real
+Android/iOS receipt is NOT_VERIFIED_TOOLING_UNAVAILABLE.
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ## STEP 20A.1 (implemented on this branch) — Notification Core + Email Foundation V1
