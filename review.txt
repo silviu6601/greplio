@@ -15698,6 +15698,114 @@ FINAL_STATUS: READY_FOR_HUMAN_REVIEW — the five pilot posts now have images
 and remain internal drafts for human visual review.
 
 ================================================================
+GREPLIO PLAYWRIGHT BROWSER QA FOUNDATION V1
+================================================================
+
+HEAD_BEFORE: 4293fc9d4c289da1ecb034f349b5692eb076f505
+HEAD_AFTER: <filled by final docs commit>
+
+COMMITS:
+- feat(browser-qa): Playwright headless QA harness + auth + safety config
+- fix(google-posts): manual create title auto-derive, schedule guard, publish
+  confirmation modal
+- docs: record Playwright browser QA foundation
+
+PLAYWRIGHT_VERSION: 1.62.1
+CHROMIUM_VERSION: Playwright bundled Chromium (chromium-1234 + headless shell)
+UBUNTU: YES
+HEADLESS: YES (Xvfb also available for headed fallback)
+HEADLESS_SCREENSHOTS: YES
+AUTH_MODEL: private reusable session in .browser-qa/auth/state.json (mode
+700/600) refreshed from .env credentials; re-auth on /login redirect
+QA_ENV_VARIABLE_NAMES: USER_TEST / USER_PASSWORD / LOGIN_URL (fallback
+PLAYWRIGHT_EMAIL / PLAYWRIGHT_PASSWORD; LOGIN_URL derived)
+PASSWORD_EXPOSED: NO
+AUTH_STATE_PATH: /root/project/greplio/.browser-qa/auth/state.json
+AUTH_STATE_GITIGNORED: YES
+BASE_URL: https://dev.greplio.com
+QA_TENANT: Tom Toe workspace #1 (id 2)
+QA_LOCATION: Dental Clinic Demo Postify (id 30, Iași RO, demo account)
+GOOGLE_DESTINATION: verified primary Google Business profile (Bundle team
+284dbad3-…, channel accounts/113955601912219533478/locations/
+5052982974503891187) via LocationSocialDestinationResolver
+PAGES_INSPECTED: 46 (smoke sidebar navigation) + Google Posts create/edit +
+Reviews + Notification Preferences + mobile dashboard/posts/notifications
+FLOWS_RUN: login, smoke, reviews-safe-ui, notifications, google-posts-e2e
+(create/AI text/draft/edit/schedule validation/publish), mobile-core
+DESKTOP_SCREENSHOTS: captured under .browser-qa/screenshots/<run-id>/
+MOBILE_SCREENSHOTS: captured (dashboard, google-posts, notifications 390x844)
+CONTACT_SHEET: .browser-qa/reports/browser-qa-contact-sheet.png (private;
+deterministic thumbnails, no AI) — see note below on final generation status
+CONSOLE_FINDINGS: final runs 0 console errors
+NETWORK_FINDINGS: final runs 0 5xx; earlier windows exposed real issues
+(fixed below)
+P0: 0
+P1: 3 found and fixed
+  1) Manual Google Post save without internal title returned HTTP 500
+     (SQLSTATE title NOT NULL) — create page now auto-derives the title;
+     regression tests added.
+  2) Schedule action with empty payload returned HTTP 500 (undefined array
+     key / DI binding) — Create/Edit schedule handlers now guard and show a
+     friendly validation notification; regression test added.
+  3) Publish to Google executed without its confirmation modal — action now
+     routes through Filament's action stack with requiresConfirmation();
+     verified modal opens with heading "Publish to Google?".
+P2: 1 documented environment issue (no code fix): browser Livewire AI-image
+  generation is capped by the Cloudflare proxy (~100s) while gpt-image-2 high
+  takes ~2.5 min, returning 504/524; DEV nginx proxy timeout raised to 300s
+  and the publish post's image was attached through the canonical generator
+  (same gpt-image-2 high path) — revisit via background job or CDN bypass.
+P2_FIXED: 0 code (infra nginx timeout changed locally)
+P3_DEFERRED: FilePond programmatic upload persistence (automation limitation;
+  not a product defect)
+FIXES: above 3 P1 code fixes with focused backend tests
+REAL_GOOGLE_POST_TEST:
+QA_POST_ID: 4205 (LocationSeoSuggestion, tenant 2, location 30)
+COPY: "Greplio Browser QA <timestamp>. Demo post created by Greplio QA
+automation to verify the Google publishing workflow. No offer, no claim —
+just a controlled QA test." (marker text, human-edited)
+IMAGE_SOURCE: AI_GENERATED gpt-image-2 high (attached via canonical
+generator; browser upload/AI UI paths also exercised/documented)
+BUNDLE_MEDIA_UPLOAD: SUCCESS (POST /api/v1/upload 200, 2026-09-03 08:43:42)
+BUNDLE_POST_CREATE: SUCCESS (POST /api/v1/post 200, provider_post_id
+38bc864e-6651-46f5-b973-78162eaa6193, single call)
+RECONCILIATION: greplio:reconcile-google-posts -> GET /api/v1/post/
+38bc864e… 200 -> publish_status published
+GREPLIO_FINAL_STATUS: published
+PROVIDER_FINAL_STATUS: published (provider_confirmed_at/published_at
+2026-09-03 08:50:02)
+VISIBLE_ON_GOOGLE: NOT_VERIFIABLE (no canonical public post URL; provider
+confirmation HTTP 200 is the evidence)
+DUPLICATE_SUBMISSION: NO (one POST /api/v1/post)
+REAL_AI_TEXT_CALLS: 2 (browser UI, server-completed)
+REAL_AI_IMAGE_CALLS: 5 server-completed gpt-image-2 high calls during QA
+(4 UI attempts whose clients hit the CDN cap but servers completed + 1
+canonical attach for post 4205); attempts documented in Laravel log window
+REAL_REVIEW_REPLY_PUBLICATIONS: 0
+REAL_REVIEW_REQUEST_SENDS: 0
+REAL_TEAM_SMS: 0
+REAL_EXTERNAL_EMAILS: 0
+REAL_INVITATIONS: 0
+REAL_SUBSCRIPTION_CHANGES: 0
+REAL_GOOGLE_PROFILE_EDIT: 0
+MUTATIONS: 10 QA drafts created (9 archived after the run as internal
+cleanup; 1 published and retained), 1 QA media upload, 1 QA Google post.
+SECURITY: SECRET_LEAKS 0; .env gitignored; .browser-qa gitignored; auth state
+600; password never printed/screenshotted/committed; no credentials in
+manifest, contact sheet, review.txt or artifacts.
+TESTS: GooglePostManualCreateTitleFixTest 3/12 PASS; focused regression run
+124 tests / 475 assertions PASS (Google Posts Step 3, GPT-Image-2 default,
+Content Manager 3C.1, title/schedule fixes). Earlier suites remain green.
+PINT: PASS
+PHPSTAN: no new errors introduced by the touched code paths (Create/Edit page
+files retain the repository's pre-existing Eloquent/Livewire generic-model
+baseline findings; none point at the new lines)
+FINAL_STATUS: COMPLETE — real demo Google post published through the Greplio
+UI with confirmation; browser QA harness reusable; P0=0, P1 fixed.
+
+NEXT: STOP. Return handoff for review.
+
+================================================================
 GREPLIO STEP 20C — GPT-IMAGE-2 DEFAULT CORRECTION
 ================================================================
 

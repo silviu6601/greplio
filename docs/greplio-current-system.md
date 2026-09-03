@@ -4402,6 +4402,31 @@ BUSINESS_MEDIA 0 · AI_GENERATED 5 · NO_IMAGE 0. Posts remain
 draft/PENDING_APPROVAL; nothing was published. Status remains
 READY_FOR_HUMAN_REVIEW for visual inspection of the five posts/images.
 
+### BROWSER QA HARNESS (Playwright + Headless Chromium)
+BROWSER QA HARNESS: reusable repository-local Playwright runner +
+`@playwright/test`-compatible tooling on headless Chromium for the real DEV
+UI (https://dev.greplio.com). AUTH MODEL: reads QA credentials from Laravel
+root `.env` (preferred names USER_TEST/USER_PASSWORD/LOGIN_URL with the
+existing PLAYWRIGHT_EMAIL/PLAYWRIGHT_PASSWORD as compatibility fallback),
+never prints them, and persists a private reusable session in
+`.browser-qa/auth/state.json` (700/600, gitignored). PRIVATE AUTH STATE:
+`.browser-qa/` is gitignored and never served by dev.greplio.com.
+SCREENSHOT CAPTURE: timestamped `.browser-qa/screenshots/<run-id>/` PNGs for
+desktop (1440x1000) and mobile (390x844), plus a private manifest and
+optional contact sheet under `.browser-qa/reports/`. CONSOLE/NETWORK
+CAPTURE: console.error, pageerror, failed requests, 4xx/5xx collected with
+sensitive values filtered. SAFE EXTERNAL WRITE MATRIX: central
+`tests/browser-qa/safety.mjs` defaults all real external writes to DENY;
+the Google Post demo publication is enabled only by the explicit `--publish`
+flag after strict `LocationSocialDestinationResolver` verification.
+REAL DEMO GOOGLE POST FLOW: browser create -> AI text -> draft -> edit ->
+schedule validation -> publish confirmation modal -> Bundle media upload ->
+Bundle post create -> Greplio reconciliation -> provider-confirmed
+Published. HOW FUTURE CODEX TASKS USE IT:
+`bin/greplio-browser-auth` (login once), then
+`bin/greplio-browser-qa --smoke|--full|--flow=google-posts|--mobile [--headed]
+[--publish]`; inspect screenshots/console/network and rerun after fixes.
+
 ### FINAL ACCEPTANCE STATUS
 Crop/reposition customer UI complete and regression-tested (desktop + 390px);
 canonical default corrected to gpt-image-2; real GPT-Image-2 pilot executed

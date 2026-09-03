@@ -38,6 +38,17 @@ Keep token usage low.
 - If command output is over 80 lines, summarize the important part.
 - Output only the requested handoff.
 
+## Browser QA rules
+- For customer-facing UI changes, run the relevant Playwright browser flow
+  (`bin/greplio-browser-qa --flow=...`), inspect the screenshots, console and
+  network capture, and fix P0/P1 findings before finishing.
+- Browser QA authenticates with the private QA session in `.browser-qa/auth`
+  (credentials only in `.env`; never print, commit, screenshot or store them).
+- External actions (Google post publication, review reply publication, SMS,
+  email) require an explicit allow-list in the task. Google Post DEMO
+  publication is allowed only when the task explicitly says so and the
+  strict `LocationSocialDestinationResolver` destination is verified.
+
 ---
 
 # Agents.md
