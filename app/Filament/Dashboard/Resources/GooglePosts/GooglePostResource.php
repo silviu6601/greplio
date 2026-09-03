@@ -15,6 +15,7 @@ use App\Services\Greplio\GoogleMediaLibraryService;
 use App\Services\Greplio\GooglePostImageGenerationService;
 use App\Services\Greplio\GooglePostImageGenerator;
 use App\Services\Greplio\GooglePostTextGenerator;
+use App\Services\Greplio\VerifiedGooglePostImageService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Closure;
@@ -943,7 +944,11 @@ class GooglePostResource extends Resource
         $post->post_image_url = $get('post_image_url');
 
         try {
-            $image = app(GooglePostImageGenerator::class)->generate($post);
+            $verified = app(VerifiedGooglePostImageService::class)->prepare($post);
+            if ($verified['status'] !== 'ready' || ! isset($verified['image'])) {
+                throw new \RuntimeException((string) ($verified['reason'] ?? 'pixel_reality_rejected'));
+            }
+            $image = $verified['image'];
         } catch (\Throwable $exception) {
             Notification::make()
                 ->title(__('Could not generate image.'))

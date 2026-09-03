@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Greplio\Ai\Providers\DeepSeekTextProvider;
 use App\Services\Greplio\Ai\Providers\OpenAiTextProvider;
 use App\Services\Greplio\BundleGooglePostPublisher;
+use App\Services\Greplio\GenericVisualIntent;
 use App\Services\Greplio\GoogleContentManagerDecisionService;
 use App\Services\Greplio\GoogleContentManagerImagePreparationService;
 use App\Services\Greplio\GooglePostImageGenerator;
@@ -235,9 +236,11 @@ class GoogleContentManagerStep3C1Test extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $prompt = (string) ($request->data()['prompt'] ?? '');
 
-            return str_contains(strtolower($prompt), 'generic conceptual')
-                && str_contains(strtolower($prompt), 'no business premises')
-                && ! str_contains($prompt, 'Jersey City');
+            return str_contains($prompt, 'GENERIC_VISUAL_INTENT')
+                && str_contains($prompt, GenericVisualIntent::FIREWALL)
+                && ! str_contains($prompt, 'Jersey City')
+                && ! str_contains(strtolower($prompt), 'rooftop')
+                && ! str_contains(strtolower($prompt), 'city lights');
         });
     }
 
@@ -274,9 +277,11 @@ class GoogleContentManagerStep3C1Test extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $prompt = (string) ($request->data()['prompt'] ?? '');
 
-            return str_contains($prompt, 'Photorealistic editorial social-media photography')
-                && str_contains($prompt, 'no business signage')
-                && str_contains($prompt, 'no readable text');
+            return str_contains($prompt, 'GENERIC_VISUAL_INTENT')
+                && str_contains($prompt, 'fictional, business-generic')
+                && str_contains($prompt, 'readable text')
+                && str_contains($prompt, 'signage')
+                && ! str_contains($prompt, 'Rooftop Bars NYC');
         });
     }
 
@@ -294,9 +299,10 @@ class GoogleContentManagerStep3C1Test extends FeatureTest
             $prompt = (string) ($request->data()['prompt'] ?? '');
 
             return str_contains($prompt, 'readable text')
-                && str_contains($prompt, 'no signage')
-                && str_contains($prompt, 'no prices')
-                && str_contains($prompt, 'no logos');
+                && str_contains($prompt, 'signage')
+                && str_contains($prompt, 'logo')
+                && str_contains($prompt, 'no visual text or artifact noise')
+                && str_contains($prompt, 'no exact real products');
         });
     }
 

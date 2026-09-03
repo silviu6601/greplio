@@ -33,6 +33,9 @@ class FeatureTest extends TestCase
 
         $this->withoutExceptionHandling();
         $this->withoutVite();
+        // Pixel verification performs real OpenAI vision calls; deterministic
+        // feature tests disable it unless a focused test explicitly enables it.
+        config()->set('services.greplio.google_post_pixel_verification_enabled', false);
 
         if (! static::$setUpHasRunOnce) {
             $this->artisan('migrate:fresh');

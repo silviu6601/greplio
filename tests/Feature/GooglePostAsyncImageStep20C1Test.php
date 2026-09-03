@@ -10,7 +10,7 @@ use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
 use App\Services\Greplio\GoogleContentManagerVisualServices;
 use App\Services\Greplio\GooglePostImageGenerationService;
-use App\Services\Greplio\GooglePostImageGenerator;
+use App\Services\Greplio\VerifiedGooglePostImageService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -56,7 +56,7 @@ class GooglePostAsyncImageStep20C1Test extends FeatureTest
 
         (new GenerateGooglePostImageJob($request->id))->handle(
             app(GooglePostImageGenerationService::class),
-            app(GooglePostImageGenerator::class),
+            app(VerifiedGooglePostImageService::class),
         );
 
         $request->refresh();
@@ -76,7 +76,7 @@ class GooglePostAsyncImageStep20C1Test extends FeatureTest
         $service->markCustomerOverride($post);
         $this->fakeImageProvider();
 
-        (new GenerateGooglePostImageJob($request->id))->handle($service, app(GooglePostImageGenerator::class));
+        (new GenerateGooglePostImageJob($request->id))->handle($service, app(VerifiedGooglePostImageService::class));
 
         Http::assertNothingSent();
         $this->assertSame(GooglePostImageGeneration::STATUS_SUPERSEDED, $request->refresh()->status);
@@ -93,7 +93,7 @@ class GooglePostAsyncImageStep20C1Test extends FeatureTest
         $this->assertSame(GooglePostImageGeneration::STATUS_QUEUED, $second->status);
 
         $this->fakeImageProvider();
-        (new GenerateGooglePostImageJob($first->id))->handle($service, app(GooglePostImageGenerator::class));
+        (new GenerateGooglePostImageJob($first->id))->handle($service, app(VerifiedGooglePostImageService::class));
         Http::assertNothingSent(); // superseded request must not call provider
     }
 
@@ -120,10 +120,10 @@ class GooglePostAsyncImageStep20C1Test extends FeatureTest
         $request = app(GooglePostImageGenerationService::class)->startForPost($post, 1);
         $this->fakeImageProvider();
         $service = app(GooglePostImageGenerationService::class);
-        $generator = app(GooglePostImageGenerator::class);
-        (new GenerateGooglePostImageJob($request->id))->handle($service, $generator);
+        $verified = app(VerifiedGooglePostImageService::class);
+        (new GenerateGooglePostImageJob($request->id))->handle($service, $verified);
         Http::assertSentCount(1);
-        (new GenerateGooglePostImageJob($request->id))->handle($service, $generator);
+        (new GenerateGooglePostImageJob($request->id))->handle($service, $verified);
         Http::assertSentCount(1);
     }
 
@@ -143,7 +143,7 @@ class GooglePostAsyncImageStep20C1Test extends FeatureTest
 
         (new GenerateGooglePostImageJob($request->id))->handle(
             app(GooglePostImageGenerationService::class),
-            app(GooglePostImageGenerator::class),
+            app(VerifiedGooglePostImageService::class),
         );
 
         Http::assertNothingSent();

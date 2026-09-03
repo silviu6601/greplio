@@ -49,6 +49,7 @@ class GoogleContentManagerImagePreparationService
         private readonly GoogleContentManagerVisualServices $visualServices,
         private readonly GooglePostImageSelectionService $selectionService,
         private readonly GoogleMediaLibraryService $mediaLibrary,
+        private readonly VerifiedGooglePostImageService $verifiedImageService,
     ) {}
 
     /**
@@ -63,7 +64,6 @@ class GoogleContentManagerImagePreparationService
             return $this->result('blocked', $post, $eligibility['reason']);
         }
 
-        $direction = $this->visualDirection($post);
         $candidate = $this->candidateFor($post);
         $tenant = Tenant::query()->find($post->tenant_id);
         if ($tenant === null) {
@@ -80,13 +80,14 @@ class GoogleContentManagerImagePreparationService
             return $this->result('skipped', $post, 'ai_image_disabled_no_image');
         }
 
-        try {
-            $image = $this->imageGenerator->generate($post, $direction);
-        } catch (Throwable $exception) {
-            $this->logFailure($post, 'image_provider', $exception->getMessage());
+        $verified = $this->verifiedImageService->prepare($post);
+        if ($verified['status'] !== 'ready' || ! isset($verified['image'])) {
+            $reason = (string) ($verified['reason'] ?? 'verified_image_failed');
+            $this->logFailure($post, $verified['status'] === 'rejected' ? 'pixel_reality_rejected' : 'image_provider', $reason);
 
-            return $this->result('failed', $post, 'image_provider');
+            return $this->result('failed', $post, $verified['status'] === 'rejected' ? 'pixel_reality_rejected' : 'image_provider');
         }
+        $image = $verified['image'];
 
         // Race-safety recheck immediately before persistence: if an image
         // appeared while generating, do not attach another one.
@@ -122,7 +123,12 @@ class GoogleContentManagerImagePreparationService
                 'image_size' => (string) config('services.greplio.google_post_image_size', '1024x1024'),
                 'image_source' => 'ai_generated',
                 'image_path' => $image['path'],
-                'image_prompt_summary' => Str::limit($direction, 220),
+                'image_prompt_summary' => Str::limit((string) ($image['prompt'] ?? ''), 220),
+                'generic_visual_mode' => (string) ($verified['visual_mode'] ?? ''),
+                'pixel_gate' => 'PASS',
+                'pixel_attempts' => (int) ($verified['attempts'] ?? 1),
+                'pixel_topic_relevance' => (string) ($verified['topic_relevance'] ?? 'STRONG'),
+                'pixel_business_reality_risk' => (string) ($verified['business_reality_risk'] ?? 'LOW'),
                 'prepared_at' => now()->toDateTimeString(),
             ];
             $metadata['manager'] = $manager;
@@ -236,7 +242,7 @@ class GoogleContentManagerImagePreparationService
     public function preflight(LocationSeoSuggestion $post): array
     {
         $eligibility = $this->eligibility($post);
-        $direction = $eligibility['eligible'] ? $this->visualDirection($post) : null;
+        $direction = $eligibility['eligible'] ? app(GenericVisualIntentService::class)->prompt($post) : null;
         $tenant = Tenant::query()->find($post->tenant_id);
         $selected = $tenant !== null ? $this->selectionService->selectForPost($post, $tenant) : ['source' => 'none', 'media' => null];
         $profile = $tenant !== null ? $this->visualServices->businessProfile($tenant) : ['ai_image_policy' => 'ai_allowed'];
@@ -321,15 +327,6 @@ class GoogleContentManagerImagePreparationService
             || filled($post->generated_image_path)
             || filled($post->post_image_url)
             || filled($post->post_image_path);
-    }
-
-    private function visualDirection(LocationSeoSuggestion $post): string
-    {
-        $tenant = Tenant::query()->find($post->tenant_id);
-
-        return $tenant !== null
-            ? $this->visualServices->visualDirection($post, $tenant)
-            : '';
     }
 
     private function candidateFor(LocationSeoSuggestion $post): ?LocationSeoSuggestion

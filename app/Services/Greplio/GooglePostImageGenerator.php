@@ -3,7 +3,6 @@
 namespace App\Services\Greplio;
 
 use App\Models\LocationSeoSuggestion;
-use App\Models\Tenant;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -27,8 +26,24 @@ class GooglePostImageGenerator
      */
     public function generate(LocationSeoSuggestion $post, ?string $visualDirection = null): array
     {
+        // Canonical callers omit the direction and receive a business-generic
+        // GenericVisualIntent prompt. Explicit prompts (e.g. verified retry
+        // prompts) are honored verbatim.
+        $prompt = blank($visualDirection)
+            ? $this->promptFor($post)
+            : (string) $visualDirection;
+
+        return $this->generateWithPrompt($post, $prompt);
+    }
+
+    /**
+     * Generate from an explicit (already business-generic) prompt.
+     *
+     * @return array{path: string, url: string, prompt: string}
+     */
+    public function generateWithPrompt(LocationSeoSuggestion $post, string $prompt): array
+    {
         $startedAt = microtime(true);
-        $prompt = $this->promptFor($post, $visualDirection);
 
         $response = $this->postWithRetry([
             'model' => $this->model(),
@@ -86,36 +101,11 @@ class GooglePostImageGenerator
         return 'Could not generate the image. Please try again.';
     }
 
-    private function promptFor(LocationSeoSuggestion $post, ?string $visualDirection = null): string
+    private function promptFor(LocationSeoSuggestion $post): string
     {
-        $direction = $visualDirection;
-        if (blank($direction)) {
-            $direction = $this->visualDirectionFor($post);
-        }
-
-        // Positive scene first; the raw business name, address and city are
-        // never sent into image prompts. Literal locations are translated to
-        // abstract mood by the visual context service.
-        $prompt = 'Professional editorial marketing photograph for a Google Business Profile social post.';
-        if (filled($direction)) {
-            $prompt .= ' '.trim($direction);
-        } else {
-            $prompt .= ' The post is about: '.Str::limit((string) ($post->suggested_post_text ?: $post->title ?: ''), 300);
-        }
-
-        $prompt .= ' Photorealistic editorial social-media photography, natural candid and authentic, clean composition with usable negative space; no readable text, no logos, no signage, no prices, no before/after imagery, no invented people presented as real patients, customers or staff, no misleading claims.';
-
-        return $prompt;
-    }
-
-    private function visualDirectionFor(LocationSeoSuggestion $post): string
-    {
-        $tenant = Tenant::query()->find($post->tenant_id);
-        if ($tenant === null) {
-            return '';
-        }
-
-        return app(GoogleContentManagerVisualServices::class)->visualDirection($post, $tenant);
+        // Legacy callers may still pass a direction; the canonical pipeline now
+        // routes every AI prompt through the business-generic visual intent.
+        return app(GenericVisualIntentService::class)->prompt($post);
     }
 
     private function baseUrl(): string

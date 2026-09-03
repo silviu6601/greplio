@@ -125,12 +125,13 @@ class GreplioHumanFirstVisualQualityStep20CTest extends FeatureTest
         Http::assertSent(function ($request): bool {
             $prompt = (string) ($request->data()['prompt'] ?? '');
 
-            return str_contains($prompt, 'Professional editorial marketing photograph')
-                && str_contains($prompt, 'Show a high-end editorial lifestyle photograph')
+            return str_contains($prompt, 'GENERIC_VISUAL_INTENT')
+                && str_contains($prompt, 'fictional, business-generic')
                 && ! str_contains(strtolower($prompt), 'miami')
                 && ! str_contains(strtolower($prompt), 'demo dental')
-                && str_contains(strtolower($prompt), 'no clinic')
-                && ! str_contains(strtolower($prompt), 'in miami');
+                && ! str_contains(strtolower($prompt), 'clinic')
+                && ! str_contains(strtolower($prompt), 'in miami')
+                && str_contains(strtolower($prompt), 'business-reality firewall');
         });
     }
 

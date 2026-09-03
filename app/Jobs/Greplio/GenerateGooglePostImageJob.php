@@ -7,7 +7,7 @@ use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
 use App\Services\Greplio\GoogleContentManagerVisualServices;
 use App\Services\Greplio\GooglePostImageGenerationService;
-use App\Services\Greplio\GooglePostImageGenerator;
+use App\Services\Greplio\VerifiedGooglePostImageService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -43,7 +43,7 @@ class GenerateGooglePostImageJob implements ShouldBeUnique, ShouldQueue
 
     public function handle(
         GooglePostImageGenerationService $generationService,
-        GooglePostImageGenerator $generator,
+        VerifiedGooglePostImageService $verifiedService,
     ): void {
         $request = GooglePostImageGeneration::query()->find($this->generationId);
         if ($request === null || $request->status !== GooglePostImageGeneration::STATUS_QUEUED) {
@@ -81,7 +81,11 @@ class GenerateGooglePostImageJob implements ShouldBeUnique, ShouldQueue
         ])->save();
 
         try {
-            $image = $generator->generate($post);
+            $verified = $verifiedService->prepare($post);
+            if ($verified['status'] !== 'ready' || ! isset($verified['image'])) {
+                throw new \RuntimeException((string) ($verified['reason'] ?? 'pixel_reality_rejected'));
+            }
+            $image = $verified['image'];
             $this->validateImage($image['path']);
         } catch (Throwable $exception) {
             $this->markFailed($request, $this->failureCategory($exception), $exception);
@@ -103,7 +107,7 @@ class GenerateGooglePostImageJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $this->attachToPost($post, $image['path'], $image['url'], $generationService);
+        $this->attachToPost($post, $image['path'], $image['url'], $generationService, $verified);
 
         $request->forceFill([
             'status' => GooglePostImageGeneration::STATUS_READY,
@@ -125,6 +129,7 @@ class GenerateGooglePostImageJob implements ShouldBeUnique, ShouldQueue
         string $path,
         string $url,
         GooglePostImageGenerationService $generationService,
+        array $verified,
     ): void {
         $metadata = is_array($post->metadata) ? $post->metadata : [];
         $manager = is_array($metadata['manager'] ?? null) ? $metadata['manager'] : [];
@@ -146,6 +151,11 @@ class GenerateGooglePostImageJob implements ShouldBeUnique, ShouldQueue
             'image_size' => (string) config('services.greplio.google_post_image_size', '1024x1024'),
             'image_source' => 'ai_generated',
             'image_path' => $path,
+            'generic_visual_mode' => (string) ($verified['visual_mode'] ?? ''),
+            'pixel_gate' => 'PASS',
+            'pixel_attempts' => (int) ($verified['attempts'] ?? 1),
+            'pixel_topic_relevance' => (string) ($verified['topic_relevance'] ?? 'STRONG'),
+            'pixel_business_reality_risk' => (string) ($verified['business_reality_risk'] ?? 'LOW'),
             'prepared_at' => now()->toDateTimeString(),
             'customer_override' => false,
         ];
