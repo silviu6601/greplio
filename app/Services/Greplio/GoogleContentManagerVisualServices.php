@@ -332,9 +332,7 @@ class GoogleContentManagerVisualServices
             return $this->positiveDirection($concept, $profile, $locationVisual['mood'], true);
         }
 
-        if (str_contains($text, 'rooftop') || str_contains($text, 'skyline') || str_contains($text, 'city lights')) {
-            $direction = 'Show an upscale rooftop-evening editorial lifestyle scene evoking warm city lights at dusk and relaxed social hospitality; never a documentary photo of a specific venue.';
-        } elseif (
+        if (
             str_contains($text, 'feedback')
             || str_contains($text, 'review')
             || str_contains($text, 'păreri')

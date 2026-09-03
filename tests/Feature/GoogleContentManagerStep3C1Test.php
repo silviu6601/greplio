@@ -235,7 +235,8 @@ class GoogleContentManagerStep3C1Test extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $prompt = (string) ($request->data()['prompt'] ?? '');
 
-            return str_contains(strtolower($prompt), 'rooftop-evening')
+            return str_contains(strtolower($prompt), 'generic conceptual')
+                && str_contains(strtolower($prompt), 'no business premises')
                 && ! str_contains($prompt, 'Jersey City');
         });
     }

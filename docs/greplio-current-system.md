@@ -4487,6 +4487,11 @@ carries an explicit anti-misrepresentation instruction; location influences
 light/climate/season only, never venue views or recognizable scenery. Real
 customer-approved media remains the only path to business-specific visuals
 and keeps priority 1-3.
+ROOFTOP: the legacy text branch that generated rooftop-evening venue scenes
+was removed; rooftop topics now route through the bar_pub firewall concept
+(tightly framed generic drinks with abstract bokeh). A replacement Rooftop
+Bars NYC image was generated (d020cc18-…png) under the corrected policy; the
+previous 4194 image is retained only as rejected evidence.
 
 ### REGRESSION
 Step 3A/3B/3C/3D content manager suites, Google Posts, Brand Voice, Location

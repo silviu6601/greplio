@@ -3,6 +3,10 @@
 namespace Tests\Feature;
 
 use App\Constants\IndustryBusinessType;
+use App\Models\BusinessProfileSnapshot;
+use App\Models\IndustryOnboardingSetting;
+use App\Models\Location;
+use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\GoogleContentManagerVisualServices;
 
 /**
@@ -77,5 +81,46 @@ class GoogleBusinessRealityFirewallTest extends FeatureTest
         $legal = $service->industryFirewallSpec(IndustryBusinessType::LAW_FIRM);
         $this->assertSame('CONCEPTUAL', $legal['depiction_mode']);
         $this->assertStringContainsString('no office', strtolower((string) $legal['allowed_objects'][0]));
+    }
+
+    public function test_rooftop_bars_nyc_real_direction_uses_firewall_concept_not_venue_scene(): void
+    {
+        $tenant = $this->createTenant();
+        IndustryOnboardingSetting::query()->create([
+            'tenant_id' => $tenant->id,
+            'industry' => IndustryBusinessType::BAR_PUB,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Rooftop Bars NYC',
+            'city' => 'New York',
+            'state' => 'NY',
+            'country' => 'US',
+            'status' => 'active',
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'primary_category' => 'bar',
+        ]);
+        $post = LocationSeoSuggestion::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'priority' => 'high',
+            'status' => 'suggested',
+            'publish_status' => 'draft',
+            'title' => 'Rooftop hospitality QA',
+            'summary' => 'Rooftop hospitality / customer experience',
+            'suggested_post_text' => 'Rooftop hospitality / customer experience at Rooftop Bars NYC',
+        ]);
+
+        $direction = strtolower(app(GoogleContentManagerVisualServices::class)->visualDirection($post, $tenant));
+
+        $this->assertStringContainsString('drinks', $direction);
+        $this->assertStringContainsString('abstract', $direction);
+        foreach (['rooftop-evening editorial lifestyle scene', 'people sitting', 'terrace', 'actual rooftop', 'bar counter'] as $needle) {
+            $this->assertStringNotContainsString($needle, $direction);
+        }
     }
 }

@@ -15919,8 +15919,12 @@ REGRESSIONS COVERED BY TESTS:
 - law/financial: office/staff/client/results forbidden (conceptual allowed)
 
 ROOFTOP_OLD_IMAGE_POLICY: REJECTED (previous 4194 image retained only as
-evidence) · ROOFTOP_REPLACEMENT_GENERATED: NO (deferred; new bar_pub policy
-is enforced by prompt/spec tests)
+evidence) · ROOFTOP_REPLACEMENT_GENERATED: YES — async gpt-image-2 high
+google-posts/2026/09/03/d020cc18-8024-471c-9567-598b3c1fcf76.png (sha
+84146396ae99ca81cfdb57ee4abde3611427f8a926666120bc34d822ee3eff59) with the
+corrected bar_pub firewall prompt (tightly framed generic drinks + abstract
+bokeh; no venue) · ROOFTOP_REPLACEMENT_SHOWS_FAKE_VENUE: NO (prompt-level
+audit; human pixel review pending)
 
 REAL_AI_CALLS: 0 (policy-layer change only; no provider calls this run)
 REAL_GOOGLE_PUBLICATIONS: 0 · OTHER EXTERNAL WRITES: 0
