@@ -3,9 +3,11 @@
 namespace App\Services\Greplio;
 
 use App\Constants\GreplioVisual;
+use App\Constants\IndustryBusinessType;
 use App\Models\BrandVoiceSetting;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\ExternalLocationIdentity;
+use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
@@ -207,7 +209,8 @@ class GoogleContentManagerVisualServices
         $locationVisual = $this->abstractLocationMood($location, $override, $text, $policy['group']);
         $seasonPlan = $this->seasonPlanFor($post, $location, $override, $text);
         $rotation = $this->rotationIndexFor($post);
-        $concept = $this->visualConceptFor($policy['group'], $text, $seasonPlan, $profile, $locationVisual['mood'], $rotation);
+        $firewall = $this->firewallSpecFor($policy['group'], $this->industryKeyForTenant($tenant));
+        $concept = $this->visualConceptFor($policy['group'], $text, $seasonPlan, $profile, $locationVisual['mood'], $rotation, $firewall);
 
         $forbidden = array_values(array_unique(array_merge([
             'actual business premises or interior',
@@ -221,6 +224,15 @@ class GoogleContentManagerVisualServices
 
         $structured = [
             'visual_archetype' => $concept['archetype'],
+            'depiction_mode' => (string) ($concept['depiction_mode'] ?? $firewall['depiction_mode'] ?? 'CONCEPTUAL'),
+            'environment_specificity' => (string) ($concept['environment_specificity'] ?? $firewall['environment_specificity'] ?? 'NONE'),
+            'business_reality_risk' => (string) ($concept['business_reality_risk'] ?? $firewall['risk'] ?? 'MODERATE'),
+            'allowed_objects' => (string) ($concept['allowed_objects'] ?? implode(' | ', (array) ($firewall['allowed_objects'] ?? []))),
+            'allowed_people_context' => (string) ($concept['allowed_people_context'] ?? $firewall['allowed_people_context'] ?? 'none'),
+            'prohibited_business_details' => array_values(array_unique(array_merge(
+                $forbidden,
+                array_map('strval', (array) ($firewall['forbidden_extra'] ?? [])),
+            ))),
             'subject' => $concept['subject'],
             'scene' => $concept['scene'],
             'primary_human_subject' => $concept['human_subject'],
@@ -312,9 +324,10 @@ class GoogleContentManagerVisualServices
         $locationVisual = $this->abstractLocationMood($location, $override, $text, $policy['group']);
         $seasonPlan = $this->seasonPlanFor($post, $location, $override, $text);
         $rotation = $this->rotationIndexFor($post);
+        $firewall = $this->firewallSpecFor($policy['group'], $this->industryKeyForTenant($tenant));
 
         if ($policy['group'] === 'dental') {
-            $concept = $this->visualConceptFor('dental', $text, $seasonPlan, $profile, $locationVisual['mood'], $rotation);
+            $concept = $this->visualConceptFor('dental', $text, $seasonPlan, $profile, $locationVisual['mood'], $rotation, $firewall);
 
             return $this->positiveDirection($concept, $profile, $locationVisual['mood'], true);
         }
@@ -330,7 +343,7 @@ class GoogleContentManagerVisualServices
         ) {
             $direction = 'Show a warm hospitality lifestyle scene: a softly lit table with elegant tableware and a small blank note card, evoking genuine customer feedback and a welcoming atmosphere; no readable text.';
         } else {
-            $concept = $this->visualConceptFor($policy['group'], $text, $seasonPlan, $profile, $locationVisual['mood'], $rotation);
+            $concept = $this->visualConceptFor($policy['group'], $text, $seasonPlan, $profile, $locationVisual['mood'], $rotation, $firewall);
 
             return $this->positiveDirection($concept, $profile, $locationVisual['mood'], false);
         }
@@ -361,7 +374,7 @@ class GoogleContentManagerVisualServices
      * @param  array<string, mixed>  $profile
      * @return array<string, string>
      */
-    private function visualConceptFor(string $policyGroup, string $text, array $seasonPlan, array $profile, string $abstractMood, int $rotation = 0): array
+    private function visualConceptFor(string $policyGroup, string $text, array $seasonPlan, array $profile, string $abstractMood, int $rotation = 0, array $firewall = []): array
     {
         $peopleAvoid = ($profile['people_policy'] ?? '') === GreplioVisual::PEOPLE_AVOID;
         $lower = mb_strtolower($text);
@@ -436,6 +449,10 @@ class GoogleContentManagerVisualServices
                 $concept['archetype'] = GreplioVisual::ARCHETYPE_SEASONAL_LIFESTYLE;
                 $concept['scene'] .= ', with '.$seasonPlan['decor'];
                 $concept['metaphor'] = 'warm seasonal lifestyle and everyday wellbeing';
+            }
+
+            if ($firewall !== []) {
+                $concept = $this->applyRealityFirewall($concept, $policyGroup, $firewall);
             }
 
             return $concept + ['location_mood' => $mood];
@@ -543,6 +560,10 @@ class GoogleContentManagerVisualServices
             $concept['archetype'] = GreplioVisual::ARCHETYPE_SEASONAL_LIFESTYLE;
             $concept['scene'] .= ', with '.$seasonPlan['decor'].' (never a decorated office)';
             $concept['metaphor'] = 'warm seasonal lifestyle and everyday confidence — never an operatory or office decoration';
+        }
+
+        if ($firewall !== []) {
+            $concept = $this->applyRealityFirewall($concept, $policyGroup, $firewall);
         }
 
         return $concept + ['location_mood' => $mood];
@@ -696,6 +717,179 @@ class GoogleContentManagerVisualServices
     }
 
     /**
+     * Business Reality Firewall — every IndustryBusinessType resolves to a
+     * bounded, conservative visual policy. No value may silently fall through
+     * to an unrestricted prompt.
+     *
+     * @return array<string, mixed>
+     */
+    public function industryFirewallSpec(string $industry): array
+    {
+        $physicalVenue = [
+            IndustryBusinessType::HEALTHCARE, IndustryBusinessType::DENTAL, IndustryBusinessType::MED_SPA,
+            IndustryBusinessType::SPA_SALON, IndustryBusinessType::BEAUTY_SALON, IndustryBusinessType::BARBERSHOP,
+            IndustryBusinessType::NAIL_SALON, IndustryBusinessType::GYM, IndustryBusinessType::FITNESS_STUDIO,
+            IndustryBusinessType::YOGA_STUDIO, IndustryBusinessType::MARTIAL_ARTS, IndustryBusinessType::WELLNESS_CENTER,
+            IndustryBusinessType::HOTEL, IndustryBusinessType::RESTAURANT, IndustryBusinessType::CAFE,
+            IndustryBusinessType::BAR_PUB, IndustryBusinessType::RETAIL, IndustryBusinessType::AUTO_REPAIR,
+            IndustryBusinessType::CAR_DEALERSHIP, IndustryBusinessType::VETERINARY, IndustryBusinessType::PET_SERVICES,
+            IndustryBusinessType::DAYCARE, IndustryBusinessType::EDUCATION_TRAINING, IndustryBusinessType::FRANCHISE,
+            IndustryBusinessType::REAL_ESTATE,
+        ];
+        $tradeServices = [
+            IndustryBusinessType::HOME_SERVICES, IndustryBusinessType::PLUMBER, IndustryBusinessType::ELECTRICIAN,
+            IndustryBusinessType::HVAC, IndustryBusinessType::ROOFING, IndustryBusinessType::CLEANING_SERVICES,
+            IndustryBusinessType::MOVING_COMPANY, IndustryBusinessType::PEST_CONTROL,
+        ];
+        $professional = [
+            IndustryBusinessType::LAW_FIRM, IndustryBusinessType::ACCOUNTING_FIRM, IndustryBusinessType::INSURANCE_AGENCY,
+            IndustryBusinessType::FINANCIAL_ADVISOR, IndustryBusinessType::PROFESSIONAL_SERVICES,
+            IndustryBusinessType::B2B_SERVICES, IndustryBusinessType::B2C_SERVICES, IndustryBusinessType::LOCAL_SERVICES,
+            IndustryBusinessType::AGENCY, IndustryBusinessType::LOCAL_SEO_AGENCY, IndustryBusinessType::REPUTATION_AGENCY,
+        ];
+
+        $risk = in_array($industry, $physicalVenue, true)
+            ? 'HIGH'
+            : (in_array($industry, $tradeServices, true) || in_array($industry, $professional, true)
+                ? 'MODERATE'
+                : 'MODERATE');
+        $physical = in_array($industry, $physicalVenue, true) || in_array($industry, $tradeServices, true);
+        $exact = in_array($industry, [
+            IndustryBusinessType::RESTAURANT, IndustryBusinessType::CAFE, IndustryBusinessType::BAR_PUB,
+            IndustryBusinessType::RETAIL, IndustryBusinessType::ECOMMERCE, IndustryBusinessType::CAR_DEALERSHIP,
+            IndustryBusinessType::REAL_ESTATE, IndustryBusinessType::PROPERTY_MANAGEMENT,
+        ], true);
+
+        $detail = match ($industry) {
+            IndustryBusinessType::HOTEL => 'relaxed travel detail — neutral luggage or an open unlabelled travel guide with soft abstract light, no property',
+            IndustryBusinessType::RESTAURANT, IndustryBusinessType::CAFE => 'tightly framed generic non-branded culinary detail — fresh ingredients or an unlabelled dish close-up on a neutral abstract background',
+            IndustryBusinessType::BAR_PUB => 'tightly framed generic non-branded drinks with soft abstract evening bokeh and no venue environment',
+            IndustryBusinessType::DENTAL, IndustryBusinessType::HEALTHCARE => 'a tight natural smile or clean neutral oral-care detail with no clinic environment',
+            IndustryBusinessType::GYM, IndustryBusinessType::FITNESS_STUDIO, IndustryBusinessType::YOGA_STUDIO,
+            IndustryBusinessType::MARTIAL_ARTS, IndustryBusinessType::WELLNESS_CENTER => 'close-up generic movement or equipment detail on a neutral abstract background',
+            IndustryBusinessType::AUTO_REPAIR => 'close-up generic maintenance detail — hands with a neutral tool, no garage environment',
+            IndustryBusinessType::REAL_ESTATE => 'generic homeownership concept — keys or an abstract home shape, never a specific property',
+            IndustryBusinessType::PROPERTY_MANAGEMENT => 'generic property-care concept — keys, documents or abstract building care, never a specific managed property',
+            IndustryBusinessType::ECOMMERCE => 'generic packaging-neutral lifestyle concept for the campaign; never the actual product appearance, packaging or features',
+            IndustryBusinessType::DAYCARE => 'abstract child-development concept — books, toys and craft shapes, neutral, no facility or child-as-customer scene',
+            IndustryBusinessType::VETERINARY, IndustryBusinessType::PET_SERVICES => 'generic healthy-pet lifestyle detail in a neutral setting',
+            IndustryBusinessType::EDUCATION_TRAINING => 'books and learning-tools concept on a neutral abstract background',
+            default => in_array($industry, $tradeServices, true)
+                ? 'close-up generic service/tool detail on a neutral background, no customer home or branded vehicle'
+                : (in_array($industry, $professional, true)
+                    ? 'abstract professional trust/planning concept — neutral desk objects, no office, no people-as-staff'
+                    : 'generic conceptual visual relevant to the post, no premises, no people-as-business-reality'),
+        };
+
+        $forbiddenExtra = match ($industry) {
+            IndustryBusinessType::BAR_PUB => ['rooftop terrace or layout', 'terrace furniture', 'skyline presented as the venue view', 'bar counter', 'staff', 'signage', 'drinks presented as exact menu items'],
+            IndustryBusinessType::RESTAURANT, IndustryBusinessType::CAFE => ['restaurant or cafe interior', 'table layout', 'kitchen', 'staff', 'exact menu item presented as the actual dish'],
+            IndustryBusinessType::HOTEL => ['hotel room', 'lobby', 'pool', 'spa', 'balcony', 'property exterior', 'property view'],
+            IndustryBusinessType::DENTAL, IndustryBusinessType::HEALTHCARE => ['clinic environment', 'treatment room', 'dentist or staff', 'patient treatment', 'before/after', 'tooth or implant model'],
+            IndustryBusinessType::REAL_ESTATE, IndustryBusinessType::PROPERTY_MANAGEMENT => ['specific listing', 'property interior or exterior', 'property view', 'agent'],
+            IndustryBusinessType::AUTO_REPAIR => ['garage or workshop', 'service bay', 'technician', 'customer vehicle presented as real'],
+            IndustryBusinessType::CAR_DEALERSHIP => ['dealership inventory', 'exact vehicle presented as available here', 'showroom'],
+            IndustryBusinessType::DAYCARE => ['daycare facility', 'classroom', 'employees', 'children presented as enrolled customers'],
+            IndustryBusinessType::EDUCATION_TRAINING => ['campus or classroom', 'instructor', 'students presented as enrolled'],
+            default => $physical || $exact
+                ? ['actual business premises or interior', 'staff identity', 'customers or patients as business reality', 'business signage or logo', 'branded fixtures', 'exact offering presented as real']
+                : ['business signage or logo', 'staff identity', 'client/customer meeting presented as business reality'],
+        };
+
+        return [
+            'risk' => $risk,
+            'depiction_mode' => $exact || in_array($industry, $physicalVenue, true)
+                ? 'DETAIL_GENERIC'
+                : ($physical ? 'DETAIL_GENERIC' : 'CONCEPTUAL'),
+            'environment_specificity' => in_array($industry, $physicalVenue, true) ? 'ABSTRACT' : 'GENERIC',
+            'physical_premises' => $physical,
+            'exact_offerings' => $exact,
+            'allowed_objects' => [$detail],
+            'allowed_people_context' => $industry === IndustryBusinessType::DENTAL
+                ? 'generic smiling subject, tightly framed, not a patient and not inside the clinic'
+                : 'none (generic lifestyle people only where the post is clearly conceptual)',
+            'forbidden_extra' => $forbiddenExtra,
+            'firewall_instruction' => 'Generic conceptual editorial marketing image only. '
+                .'Do not depict the actual business premises, layout, furniture, venue views, employees, customers, exact products/menu items, signage, logo or any element that could be mistaken for the real business. '
+                .'Composition stays tightly framed or abstract; location influences light, climate and season only, never a recognizable venue view.',
+        ];
+    }
+
+    private function industryKeyForTenant(Tenant $tenant): ?string
+    {
+        $setting = IndustryOnboardingSetting::query()->where('tenant_id', $tenant->id)->first();
+
+        return $setting?->industry ?: null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function firewallSpecFor(string $policyGroup, ?string $industry): array
+    {
+        if ($industry !== null && $industry !== IndustryBusinessType::OTHER) {
+            return $this->industryFirewallSpec($industry);
+        }
+
+        $groupMap = [
+            'dental' => IndustryBusinessType::DENTAL,
+            'restaurant' => IndustryBusinessType::RESTAURANT,
+            'hospitality' => IndustryBusinessType::HOTEL,
+            'real_estate' => IndustryBusinessType::REAL_ESTATE,
+            'automotive' => IndustryBusinessType::AUTO_REPAIR,
+        ];
+
+        return $this->industryFirewallSpec($groupMap[$policyGroup] ?? IndustryBusinessType::OTHER);
+    }
+
+    /**
+     * @param  array<string, string>  $concept
+     * @param  array<string, mixed>  $firewall
+     * @return array<string, string>
+     */
+    private function applyRealityFirewall(array $concept, string $policyGroup, array $firewall): array
+    {
+        $highRisk = ($firewall['risk'] ?? 'MODERATE') === 'HIGH'
+            || ($firewall['physical_premises'] ?? false) === true
+            || ($firewall['exact_offerings'] ?? false) === true;
+
+        // Dental/healthcare concepts already stay in safe neutral human/close-up
+        // territory (no clinic scenes); other physical-venue groups must move
+        // to tightly framed generic detail so nothing looks like the business.
+        if ($highRisk && $policyGroup !== 'dental') {
+            $objects = (array) ($firewall['allowed_objects'] ?? []);
+            $detail = (string) ($objects[0] ?? 'generic conceptual detail relevant to the post');
+            $concept['subject'] = $detail;
+            $concept['scene'] = 'a soft neutral or abstract background with no business environment';
+            $concept['human_subject'] = $firewall['allowed_people_context'] ?? 'none';
+            $concept['emotion'] = 'clean, calm, editorial and non-claiming';
+            $concept['metaphor'] = 'a safe generic concept that never claims to show the real business, venue, staff, product or result';
+        }
+
+        $concept['depiction_mode'] = (string) ($firewall['depiction_mode'] ?? 'CONCEPTUAL');
+        $concept['environment_specificity'] = (string) ($firewall['environment_specificity'] ?? 'NONE');
+        $concept['business_reality_risk'] = (string) ($firewall['risk'] ?? 'MODERATE');
+        $concept['allowed_objects'] = (string) implode(' | ', (array) ($firewall['allowed_objects'] ?? []));
+        $concept['allowed_people_context'] = (string) ($firewall['allowed_people_context'] ?? 'none');
+        $concept['firewall_instruction'] = (string) ($firewall['firewall_instruction'] ?? 'Generic conceptual image only; never claim business reality.').
+            ' '.$this->policyGroupFirewallTail($policyGroup);
+
+        return $concept;
+    }
+
+    private function policyGroupFirewallTail(string $policyGroup): string
+    {
+        return match ($policyGroup) {
+            'dental' => 'No clinic, treatment room, dentist/staff, patient treatment, before/after, tooth or implant model.',
+            'restaurant' => 'No restaurant/cafe interior, table layout, kitchen, staff or exact menu item; if a specific dish matters, real approved media is required.',
+            'hospitality' => 'No hotel room, lobby, pool, spa, balcony, property exterior or property view; travel/relaxation concept only.',
+            'real_estate' => 'No specific listing, property interior/exterior/view or agent; real listing media is required for a property-specific post.',
+            'automotive' => 'No garage/workshop, service bay, technician or customer vehicle presented as real.',
+            default => 'No business premises, staff, customers, exact products or results.',
+        };
+    }
+
+    /**
      * Positive-first prompt direction: scene first, topic relation second,
      * prohibitions last.
      *
@@ -715,8 +909,11 @@ class GoogleContentManagerVisualServices
             ? 'avoid people entirely; abstract or environmental imagery only, no people in the image.'
             : ($subjectWord === 'people'
                 ? 'The people are generic editorial lifestyle subjects, not associated with the business, not inside business premises; no uniforms, no name badges, no branded clothing.'
-                : 'The person is a generic editorial lifestyle subject, not associated with the business, not inside business premises; no uniforms, no name badges, no branded clothing.');
+                : ($subjectWord === 'scene'
+                    ? ''
+                    : 'The person is a generic editorial lifestyle subject, not associated with the business, not inside business premises; no uniforms, no name badges, no branded clothing.'));
         $location = filled($abstractMood) ? ' Location: '.$abstractMood.'.' : '';
+        $firewallLine = (string) ($concept['firewall_instruction'] ?? '');
 
         return 'Show a high-end editorial lifestyle photograph of '.$concept['subject'].' in '.$concept['scene'].'. '
             .'The '.$subjectWord.' should feel '.$concept['emotion'].($dental ? ', with a natural realistic smile and believable healthy teeth (no extreme whitening, no oversized or synthetic teeth)' : '').'. '
@@ -724,6 +921,7 @@ class GoogleContentManagerVisualServices
             .'The image supports the social post by communicating '.$concept['metaphor'].' rather than depicting any real business premises, procedure, product or equipment. '
             .$peopleNote
             .$location
+            .(filled($firewallLine) ? ' '.$firewallLine : '')
             .($dental
                 ? ' Prohibitions: no medical operatory or treatment environment, no dental chair, no dental operatory, no treatment room, no reception, no dentist, no staff, no scrubs, no dental instruments, no tooth or implant model, no procedure, no x-ray, no medical monitor, no business signage, no logo, no written text, no before/after comparison.'
                 : ' Prohibitions: no actual business premises, no staff identity, no invented product or exact asset, no business signage, no logo, no written text, no before/after comparison.');

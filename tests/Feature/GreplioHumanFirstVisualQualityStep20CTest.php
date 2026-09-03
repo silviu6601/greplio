@@ -103,7 +103,8 @@ class GreplioHumanFirstVisualQualityStep20CTest extends FeatureTest
 
         $this->assertStringContainsString('Show a high-end editorial lifestyle photograph', $direction);
         $this->assertStringContainsString('warm natural daylight', $lower);
-        foreach (['miami', 'south florida', 'skyline', 'waterfront', 'palm', 'clinic', 'florida'] as $needle) {
+        $this->assertStringContainsString('no clinic', $lower);
+        foreach (['miami', 'south florida', 'skyline', 'waterfront', 'palm', 'florida'] as $needle) {
             $this->assertStringNotContainsString($needle, $lower);
         }
     }
@@ -128,7 +129,7 @@ class GreplioHumanFirstVisualQualityStep20CTest extends FeatureTest
                 && str_contains($prompt, 'Show a high-end editorial lifestyle photograph')
                 && ! str_contains(strtolower($prompt), 'miami')
                 && ! str_contains(strtolower($prompt), 'demo dental')
-                && ! str_contains(strtolower($prompt), 'clinic')
+                && str_contains(strtolower($prompt), 'no clinic')
                 && ! str_contains(strtolower($prompt), 'in miami');
         });
     }
