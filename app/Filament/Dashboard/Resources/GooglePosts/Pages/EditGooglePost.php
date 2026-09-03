@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\GooglePosts\Pages;
 
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Models\Location;
+use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\BundleGooglePostPublisher;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -127,6 +128,27 @@ class EditGooglePost extends EditRecord
         }
 
         return $data;
+    }
+
+    /**
+     * Livewire poll target used while an async image generation is active.
+     * Hydrates the form state once the background job attached the image.
+     */
+    public function refreshGooglePostImageGeneration(): void
+    {
+        $fresh = LocationSeoSuggestion::query()->find((int) $this->record->id);
+        if (
+            $fresh === null
+            || blank($fresh->generated_image_path)
+            || filled($this->data['generated_image_path'] ?? null)
+        ) {
+            return;
+        }
+
+        $this->data['generated_image_path'] = $fresh->generated_image_path;
+        $this->data['post_image_url'] = $fresh->post_image_url;
+        $this->data['image_source_key'] = 'ai_generated';
+        $this->data['post_image_alt'] = $this->data['post_image_alt'] ?? $fresh->post_image_alt;
     }
 
     protected function mutateFormDataBeforeSave(array $data): array

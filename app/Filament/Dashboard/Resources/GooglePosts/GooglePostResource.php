@@ -12,6 +12,7 @@ use App\Models\LocationContentIdea;
 use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\BundleGooglePostPublisher;
 use App\Services\Greplio\GoogleMediaLibraryService;
+use App\Services\Greplio\GooglePostImageGenerationService;
 use App\Services\Greplio\GooglePostImageGenerator;
 use App\Services\Greplio\GooglePostTextGenerator;
 use App\Services\TenantPermissionService;
@@ -908,6 +909,24 @@ class GooglePostResource extends Resource
      */
     private static function runImageGeneration(Get $get, Set $set, ?LocationSeoSuggestion $record): void
     {
+        // Saved posts use the durable asynchronous path: the UI only queues a
+        // job and returns immediately (customer never waits on the provider
+        // through Livewire/Cloudflare).
+        if ($record !== null) {
+            app(GooglePostImageGenerationService::class)->startForPost($record, (int) Filament::auth()->id());
+            $set('generated_image_path', null);
+            $set('post_image_url', null);
+            $set('image_source_key', null);
+
+            Notification::make()
+                ->title(__('Image generation started.'))
+                ->body(__('Generating image… this may take a couple of minutes. You can leave this page.'))
+                ->info()
+                ->send();
+
+            return;
+        }
+
         $lock = self::generationLock('google-post-image');
         if (! $lock->get()) {
             Notification::make()
@@ -967,10 +986,35 @@ class GooglePostResource extends Resource
      */
     private static function photoPreview(Get $get, ?LocationSeoSuggestion $record): HtmlString
     {
+        $overlay = '';
+        $fresh = $record !== null ? LocationSeoSuggestion::query()->find($record->id) : null;
+
+        if ($fresh !== null) {
+            $service = app(GooglePostImageGenerationService::class);
+            $state = $service->uiStateFor($fresh);
+
+            if (in_array($state, ['queued', 'generating'], true)) {
+                $overlay = '<div wire:poll.3s="refreshGooglePostImageGeneration" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">'
+                    .__('Generating image… this may take a couple of minutes. You can leave this page.').'</div>';
+            } elseif ($state === 'failed') {
+                $overlay = '<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-200">'
+                    .__("We couldn't generate the image. Try again.").'</div>';
+            } elseif (
+                $state === 'ready'
+                && blank($get('generated_image_path'))
+                && filled($fresh->generated_image_path)
+            ) {
+                $overlay = '<div wire:poll.1s="refreshGooglePostImageGeneration" class="hidden"></div>';
+            }
+        }
+
         $url = self::selectedImageUrlFromGet($get, $record);
+        if ($url === null && $fresh !== null && filled($fresh->post_image_url)) {
+            $url = $fresh->post_image_url;
+        }
 
         if ($url === null) {
-            return new HtmlString('<p class="text-sm text-gray-500 dark:text-gray-400">'.__('No photo selected yet.').'</p>');
+            return new HtmlString($overlay.'<p class="text-sm text-gray-500 dark:text-gray-400">'.__('No photo selected yet.').'</p>');
         }
 
         $source = (string) ($get('image_source_key') ?? '');
@@ -986,7 +1030,7 @@ class GooglePostResource extends Resource
         };
 
         return new HtmlString(
-            '<div class="space-y-2"><div class="flex justify-center"><img src="'.e($url).'" alt="'.e((string) ($get('post_image_alt') ?? '')).'" class="max-h-96 w-auto max-w-[860px] rounded-lg border border-gray-200 object-contain dark:border-gray-800" /></div>'
+            $overlay.'<div class="space-y-2"><div class="flex justify-center"><img src="'.e($url).'" alt="'.e((string) ($get('post_image_alt') ?? '')).'" class="max-h-96 w-auto max-w-[860px] rounded-lg border border-gray-200 object-contain dark:border-gray-800" /></div>'
             .'<div class="text-center text-xs font-medium text-gray-500 dark:text-gray-400">'.e($label).'</div></div>'
         );
     }

@@ -5,6 +5,7 @@ namespace App\Services\Greplio;
 use App\Constants\GreplioVisual;
 use App\Models\BrandVoiceSetting;
 use App\Models\BusinessProfileSnapshot;
+use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
@@ -883,7 +884,7 @@ class GoogleContentManagerVisualServices
 
     private function locationHemisphere(?Location $location): string
     {
-        $country = mb_strtolower(trim((string) ($location?->country ?? '')));
+        $country = mb_strtolower(trim((string) $this->resolvedLocationParts($location)['country']));
         $country = trim((string) (preg_replace('/\s+/u', ' ', $country) ?? $country));
 
         foreach (self::SOUTHERN_HEMISPHERE_TOKENS as $token) {
@@ -921,13 +922,65 @@ class GoogleContentManagerVisualServices
 
     private function locationRegionText(?Location $location): string
     {
+        $parts = $this->resolvedLocationParts($location);
         $region = strtolower(trim(implode(' ', array_filter([
-            (string) ($location?->city ?? ''),
-            (string) ($location?->state ?? ''),
-            (string) ($location?->country ?? ''),
+            $parts['city'],
+            $parts['state'],
+            $parts['country'],
         ]))));
 
         return trim((string) (preg_replace('/\s+/u', ' ', $region) ?? $region));
+    }
+
+    /**
+     * Authoritative visual location context. Trust order: current Google
+     * profile/external identity structured components -> legacy city columns.
+     * Never adds an external geocode call.
+     *
+     * @return array{city: string, state: string, country: string}
+     */
+    private function resolvedLocationParts(?Location $location): array
+    {
+        $fallback = [
+            'city' => (string) ($location?->city ?? ''),
+            'state' => (string) ($location?->state ?? ''),
+            'country' => (string) ($location?->country ?? ''),
+        ];
+
+        if ($location === null) {
+            return $fallback;
+        }
+
+        $identity = ExternalLocationIdentity::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('provider_slug', 'google')
+            ->orderByDesc('last_verified_at')
+            ->first();
+
+        if ($identity === null || ! is_array($identity->metadata)) {
+            return $fallback;
+        }
+
+        $components = collect($identity->metadata['address_components'] ?? []);
+        $pick = static fn (string $type): string => (string) ($components
+            ->first(fn (array $c): bool => in_array($type, $c['types'] ?? [], true))['long_name']
+            ?? '');
+
+        $city = $pick('locality');
+        if ($city === '') {
+            $city = (string) ($components
+                ->first(fn (array $c): bool => in_array('sublocality_level_1', $c['types'] ?? [], true))['long_name']
+                ?? '');
+        }
+        $state = $pick('administrative_area_level_1');
+        $country = $pick('country');
+
+        return [
+            'city' => $city !== '' ? $city : $fallback['city'],
+            'state' => $state !== '' ? $state : $fallback['state'],
+            'country' => $country !== '' ? $country : $fallback['country'],
+        ];
     }
 
     private function seasonalDecorForKey(string $key, string $lower, bool $warm): string

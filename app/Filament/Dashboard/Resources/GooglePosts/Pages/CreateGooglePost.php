@@ -188,6 +188,31 @@ class CreateGooglePost extends CreateRecord
         $this->create();
     }
 
+    /**
+     * Livewire poll target for async image generation on an existing record
+     * (the create page only reaches this after a draft has been saved).
+     */
+    public function refreshGooglePostImageGeneration(): void
+    {
+        $recordId = (int) ($this->data['id'] ?? 0);
+        if ($recordId <= 0) {
+            return;
+        }
+
+        $fresh = LocationSeoSuggestion::query()->find($recordId);
+        if (
+            $fresh === null
+            || blank($fresh->generated_image_path)
+            || filled($this->data['generated_image_path'] ?? null)
+        ) {
+            return;
+        }
+
+        $this->data['generated_image_path'] = $fresh->generated_image_path;
+        $this->data['post_image_url'] = $fresh->post_image_url;
+        $this->data['image_source_key'] = 'ai_generated';
+    }
+
     protected function afterCreate(): void
     {
         $manager = is_array($this->record->metadata['manager'] ?? null) ? $this->record->metadata['manager'] : [];
