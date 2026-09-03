@@ -48,11 +48,16 @@
     <main class="wrap">
         <h1>STEP 20C — REAL MULTI-LOCATION POST PILOT</h1>
         <p class="lede">Internal review aid for user tomtoe6600@gmail.com. All posts are DRAFT / PENDING APPROVAL. Nothing was published to Google.</p>
-        <div class="notice">
-            <strong>Image status:</strong> no approved real media was relevant and GPT-Image-2 generation is currently blocked by the provider account
-            (credit exhausted), so every pilot draft remains valid with NO_IMAGE for human review. Image generation will be retried once provider
-            credit is available.
-        </div>
+        @if ($allHaveImages)
+            <div class="meta" style="background:#ecfdf5;border-color:#a7f3d0;">
+                <span><strong>Image status:</strong> all 5 pilot posts have AI images (gpt-image-2, quality high, 1024×1024) generated through the canonical Content Manager image pipeline.</span>
+            </div>
+        @else
+            <div class="notice">
+                <strong>Image status:</strong> no approved real media was relevant and some/all GPT-Image-2 generations are still pending or blocked;
+                those drafts remain valid with NO_IMAGE for human review.
+            </div>
+        @endif
         <div class="meta">
             <span><strong>Status:</strong> DRAFT / PENDING APPROVAL</span>
             <span><strong>Text model:</strong> DeepSeek (deepseek-v4-flash)</span>

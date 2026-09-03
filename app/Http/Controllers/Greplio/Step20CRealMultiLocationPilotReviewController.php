@@ -10,6 +10,7 @@ use App\Services\Greplio\GoogleContentManagerDecisionService;
 use App\Services\Greplio\GoogleContentManagerVisualServices;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -50,6 +51,13 @@ class Step20CRealMultiLocationPilotReviewController
             $decision = $location !== null ? $this->decisionService->needsContent($location) : [];
             $imageSource = (string) ($image['image_source'] ?? 'NO_IMAGE');
             $media = $post->getMedia('post_image')->first();
+            $imageUrl = $media !== null
+                ? $media->getUrl()
+                : (filled($post->post_image_url)
+                    ? (string) $post->post_image_url
+                    : (filled($post->generated_image_path)
+                        ? Storage::disk('public')->url((string) $post->generated_image_path)
+                        : null));
 
             return [
                 'post_id' => (int) $post->id,
@@ -65,7 +73,7 @@ class Step20CRealMultiLocationPilotReviewController
                 'image_model' => (string) ($image['image_model'] ?? 'N/A'),
                 'image_quality' => $imageSource === 'NO_IMAGE' ? 'N/A' : (string) config('services.greplio.google_post_image_quality', 'high'),
                 'image_archetype' => (string) ($image['visual_archetype'] ?? 'N/A'),
-                'image_url' => $media !== null ? $media->getUrl() : null,
+                'image_url' => $imageUrl,
                 'can_publish_now' => ($decision['can_publish_now'] ?? false) === true,
                 'publish_blocker' => $decision['publish_blocker'] ?? null,
             ];
@@ -73,6 +81,7 @@ class Step20CRealMultiLocationPilotReviewController
 
         return view('greplio.step20c-real-multilocation-pilot-review', [
             'rows' => $rows,
+            'allHaveImages' => $rows->every(fn (array $row): bool => $row['image_url'] !== null),
             'contactSheetUrl' => \URL::signedRoute('review.step20c.realpilot.contact', [], null, false),
         ]);
     }
