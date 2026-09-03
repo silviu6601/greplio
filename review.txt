@@ -15884,6 +15884,58 @@ Human visual review of the three images still required.
 NEXT: STOP. Do not implement Step 21A.
 
 ================================================================
+BUSINESS REALITY FIREWALL — ADDITIONAL MANDATORY REQUIREMENT
+================================================================
+
+HEAD_BEFORE: fccdd504515fdd0a8b1a20d6e27c1bb91a21f6cf
+HEAD_AFTER: 42dd1f0400bbdb10e6b08b1708ad95c6607f732e (code commit; docs
+commit follows)
+COMMITS: 42dd1f04 feat(images): Business Reality Firewall for all
+IndustryBusinessType values
+
+POLICY: industryFirewallSpec() covers every IndustryBusinessType value with
+risk/depiction_mode/environment_specificity/allowed objects/people context/
+forbidden details/firewall instruction; depiction never REAL_CUSTOMER_MEDIA
+and environment never REAL. Physical-venue groups (bar/rooftop, restaurant,
+cafe, hotel, salon-spa, fitness, retail, auto, dealership, daycare,
+education, pet/vet, real estate) default to DETAIL_GENERIC/ABSTRACT scenes;
+dental/healthcare keep safe neutral human/close-up with explicit no-clinic/
+no-staff/no-treatment prompts. Final prompts append an explicit
+anti-misrepresentation instruction per vertical. Location affects light,
+climate and season only — never venue views, landmarks or recognizable
+scenery.
+
+REGRESSIONS COVERED BY TESTS:
+- every IndustryBusinessType value resolves to a bounded policy (no silent
+  unrestricted fallback)
+- rooftop bar: terrace/furniture/venue skyline/bar counter/staff/signage/
+  exact menu forbidden
+- dental: clinic/treatment room/dentist/patient treatment/before-after
+  forbidden; generic smile allowed
+- hotel: room/lobby/pool/spa/balcony/exterior/property view forbidden
+- restaurant: interior/table layout/kitchen/staff/exact menu forbidden
+- real estate: listing/property/view/agent forbidden
+- auto repair: garage/bay/technician/customer vehicle forbidden
+- law/financial: office/staff/client/results forbidden (conceptual allowed)
+
+ROOFTOP_OLD_IMAGE_POLICY: REJECTED (previous 4194 image retained only as
+evidence) · ROOFTOP_REPLACEMENT_GENERATED: NO (deferred; new bar_pub policy
+is enforced by prompt/spec tests)
+
+REAL_AI_CALLS: 0 (policy-layer change only; no provider calls this run)
+REAL_GOOGLE_PUBLICATIONS: 0 · OTHER EXTERNAL WRITES: 0
+SECURITY: CROSS_TENANT/LOCATION MEDIA LEAKS 0 · SECRET_LEAKS 0
+TESTS: GoogleBusinessRealityFirewallTest 4 tests / 355 assertions PASS
+(full IndustryBusinessType coverage + vertical regressions); affected Step
+20C suites re-run green (21 tests / 417 assertions across firewall +
+human-first visual quality + async image suites).
+PINT: PASS · PHPSTAN: no new errors introduced
+FINAL_STATUS: COMPLETE — firewall implemented for all industry types;
+rooftop replacement image generation deferred to a follow-up run.
+
+NEXT: STOP. Do not implement Step 21A.
+
+================================================================
 GREPLIO STEP 20C — GPT-IMAGE-2 DEFAULT CORRECTION
 ================================================================
 

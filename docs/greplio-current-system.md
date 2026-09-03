@@ -4469,6 +4469,25 @@ generate the image. Try again.”). MOBILE: image preview UI rendered at
 tenant/location scope; cross-tenant/location leaks 0; no provider secrets.
 REGRESSION: focused suites green (see review.txt).
 
+### BUSINESS REALITY FIREWALL (all IndustryBusinessType values)
+AI images must be post-relevant and industry-relevant while staying generic
+and conceptual enough never to claim business reality. Added
+`industryFirewallSpec()` in GoogleContentManagerVisualServices mapping every
+IndustryBusinessType value to bounded fields: business_reality_risk
+(LOW/MODERATE/HIGH), depiction_mode (CONCEPTUAL/LIFESTYLE_GENERIC/
+DETAIL_GENERIC/ABSTRACT; never REAL_CUSTOMER_MEDIA), environment_specificity
+(NONE/ABSTRACT/GENERIC; never REAL), allowed_objects, allowed_people_context,
+forbidden_extra and firewall_instruction. High-risk physical-venue groups
+(rooftop bar, restaurant/cafe, hotel, salon/fitness clusters, auto, real
+estate, daycare, education, pet/vet) now switch their AI scene to tightly
+framed generic detail or abstract concepts rather than environmental people
+scenes; dental/healthcare keep safe neutral human/close-up concepts with
+explicit no-clinic/no-staff/no-treatment prompts. Every generated prompt
+carries an explicit anti-misrepresentation instruction; location influences
+light/climate/season only, never venue views or recognizable scenery. Real
+customer-approved media remains the only path to business-specific visuals
+and keeps priority 1-3.
+
 ### REGRESSION
 Step 3A/3B/3C/3D content manager suites, Google Posts, Brand Voice, Location
 and Step 20A/20B suites remain green; SaaSykit billing untouched.
