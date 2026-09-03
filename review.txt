@@ -15812,7 +15812,7 @@ GREPLIO STEP 20C.1 — ASYNC IMAGE GENERATION
 ================================================================
 
 HEAD_BEFORE: 83b45bba57802a2167140b2c0a4c96877129fef3
-HEAD_AFTER: <filled by final docs commit>
+HEAD_AFTER: cc432dec6432f9d146bc1c7b8327b26827d9473d
 COMMITS:
 - 762c1530389568a0592dc95c644df0f148002b27 feat(images): Step 20C.1 async
   Google Post image generation + authoritative location context
