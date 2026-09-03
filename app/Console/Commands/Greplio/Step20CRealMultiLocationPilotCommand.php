@@ -40,6 +40,8 @@ class Step20CRealMultiLocationPilotCommand extends Command
 
     public const PILOT_STEP = 'step20c_real_multilocation_pilot';
 
+    private string $marker = self::PILOT_MARKER;
+
     /**
      * Deterministic pilot candidates per location, chosen after auditing the
      * existing drafts/published posts so the pilot topic is not a
@@ -58,7 +60,8 @@ class Step20CRealMultiLocationPilotCommand extends Command
 
     protected $signature = 'greplio:step20c-real-multilocation-pilot
                             {email=tomtoe6600@gmail.com : Exact user email}
-                            {--dry-run : List locations/candidates without AI calls or writes}';
+                            {--dry-run : List locations/candidates without AI calls or writes}
+                            {--pilot-marker= : Override the idempotence marker for a fresh pilot run}';
 
     protected $description = 'Step 20C real multi-location Google Post draft pilot (internal only, never publishes)';
 
@@ -74,6 +77,8 @@ class Step20CRealMultiLocationPilotCommand extends Command
 
     public function handle(): int
     {
+        $this->marker = (string) ($this->option('pilot-marker') ?: self::PILOT_MARKER);
+
         $user = User::query()->where('email', $this->argument('email'))->first();
         if ($user === null) {
             $this->error('USER_NOT_FOUND '.$this->argument('email'));
@@ -202,7 +207,7 @@ class Step20CRealMultiLocationPilotCommand extends Command
         return LocationSeoSuggestion::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
-            ->where('metadata->pilot->marker', self::PILOT_MARKER)
+            ->where('metadata->pilot->marker', $this->marker)
             ->orderByDesc('id')
             ->first();
     }
@@ -493,7 +498,7 @@ PROMPT;
             'input_hash' => $inputHash,
             'metadata' => [
                 'pilot' => [
-                    'marker' => self::PILOT_MARKER,
+                    'marker' => $this->marker,
                     'step' => self::PILOT_STEP,
                     'created_by_user_id' => (int) $user->id,
                     'created_by_email' => $user->email,
@@ -504,7 +509,7 @@ PROMPT;
                     'prepared_by' => GoogleContentManagerPreparationService::PREPARED_BY,
                     'manager_step' => GoogleContentManagerPreparationService::MANAGER_STEP,
                     'prompt_version' => GoogleContentManagerPreparationService::PROMPT_VERSION,
-                    'pilot_marker' => self::PILOT_MARKER,
+                    'pilot_marker' => $this->marker,
                     'decision_reason' => 'step20c_real_multilocation_pilot',
                     'candidate_type' => $candidate->suggestion_type,
                     'candidate_id' => (int) $candidate->id,
