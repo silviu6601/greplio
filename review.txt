@@ -15321,8 +15321,8 @@ STOP. This regression must be reviewed before further product work.
 GREPLIO STEP 20C — REAL PILOT OWNERSHIP VERIFICATION
 =========================================================================
 
-HEAD_BEFORE: 3c27ace9 (phase baseline; direct parent of the first GenericVisualIntent/pixel-gate commit)
-HEAD_AFTER: 94456b3f0f40abb66b5b42ec35b2fadf367cea56
+HEAD_BEFORE: 5182bc87178fb29e6374b721f47e569a9f5b06f1 (literal run-start HEAD; phase baseline was 3c27ace9, an ancestor)
+HEAD_AFTER: 5182bc87178fb29e6374b721f47e569a9f5b06f1 (no code changed this run; verification docs commit follows)
 BRANCH: greplio/original-product-evolution
 
 HISTORY_EXPLANATION:
