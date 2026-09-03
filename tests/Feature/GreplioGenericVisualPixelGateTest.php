@@ -259,6 +259,48 @@ class GreplioGenericVisualPixelGateTest extends FeatureTest
         $this->assertSame('LOW', data_get($post->metadata, 'manager.image.pixel_business_reality_risk'));
     }
 
+    public function test_verified_result_reports_final_accepted_retry_mode(): void
+    {
+        config()->set('services.greplio.google_post_pixel_verification_enabled', true);
+        $this->fakeImageProvider(2);
+        [, , $post] = $this->postFor('RoofTop at Exchange Place', 'Warm, welcoming rooftop hospitality for every guest.');
+
+        $vision = Mockery::mock(VisionPixelEvaluationService::class);
+        $vision->shouldReceive('evaluate')
+            ->twice()
+            ->andReturn(
+                [
+                    'low_detail' => $this->riskLow([
+                        'business_premises_implied' => true,
+                        'business_reality_risk' => 'HIGH',
+                    ]),
+                    'high_detail' => [],
+                    'high_detail_used' => false,
+                ],
+                [
+                    'low_detail' => $this->riskLow(),
+                    'high_detail' => [],
+                    'high_detail_used' => false,
+                ],
+            );
+
+        $service = new VerifiedGooglePostImageService(
+            app(GooglePostImageGenerator::class),
+            app(GenericVisualIntentService::class),
+            $vision,
+            new VisualPixelDecisionService,
+        );
+
+        $result = $service->prepare($post);
+
+        $this->assertSame('ready', $result['status']);
+        $this->assertSame(2, $result['attempts']);
+        $this->assertContains($result['visual_mode'], [
+            GenericVisualMode::Conceptual->value,
+            GenericVisualMode::Abstract->value,
+        ]);
+    }
+
     /**
      * @param  array<string, mixed>  $low
      * @return array{passed: bool, reason_codes: array<int, string>, topic_relevance: string, business_reality_risk: string}

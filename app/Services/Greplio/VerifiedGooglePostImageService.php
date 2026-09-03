@@ -41,10 +41,13 @@ class VerifiedGooglePostImageService
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             $usedAttempts = $attempt;
             $reasonCodes = $lastDecision['reason_codes'] ?? [];
-            $prompt = $attempt === 1
-                ? $this->intentService->prompt($post)
-                : $this->intentService->saferRetryPrompt($post, $reasonCodes, $attempt);
-            $intent = $this->intentService->forPost($post);
+            $intent = $attempt === 1
+                ? $this->intentService->forPost($post)
+                : $this->intentService->saferRetryIntent($post, $reasonCodes, $attempt);
+            $prompt = $intent->toPrompt();
+            if ($attempt > 1) {
+                $prompt = $this->intentService->saferRetryPrompt($post, $reasonCodes, $attempt);
+            }
 
             try {
                 $image = $this->generator->generate($post, $prompt);
@@ -76,7 +79,9 @@ class VerifiedGooglePostImageService
             Storage::disk('public')->delete($image['path']);
         }
 
-        return $this->result('rejected', $post, $this->intentService->forPost($post), $usedAttempts, $lastDecision, null, 'pixel_reality_rejected_after_max_retries');
+        $finalIntent = $this->intentService->saferRetryIntent($post, $lastDecision['reason_codes'] ?? [], $usedAttempts);
+
+        return $this->result('rejected', $post, $finalIntent, $usedAttempts, $lastDecision, null, 'pixel_reality_rejected_after_max_retries');
     }
 
     /**
