@@ -137,10 +137,20 @@ class CreateGooglePost extends CreateRecord
             ->action('schedule');
     }
 
-    public function schedule(array $data): void
+    public function schedule(array $data = []): void
     {
         $timezone = $this->formTimezone();
-        $scheduled = Carbon::parse((string) $data['scheduled_for'], $timezone);
+        $raw = $data['scheduled_for'] ?? null;
+        if (blank($raw)) {
+            Notification::make()
+                ->title(__('Could not schedule post.'))
+                ->body(__('Choose a future date and time in :timezone.', ['timezone' => $timezone]))
+                ->danger()
+                ->send();
+
+            return;
+        }
+        $scheduled = Carbon::parse((string) $raw, $timezone);
 
         if (! $scheduled->isFuture()) {
             Notification::make()
@@ -167,7 +177,9 @@ class CreateGooglePost extends CreateRecord
             ->modalHeading(__('Publish to Google?'))
             ->modalContent(fn (): HtmlString => new HtmlString(GooglePostResource::publishConfirmationHtml($this->data, null)))
             ->modalSubmitActionLabel(__('Publish to Google'))
-            ->action('publishToGoogle');
+            ->action(function (): void {
+                $this->publishToGoogle();
+            });
     }
 
     public function publishToGoogle(): void
@@ -274,6 +286,11 @@ class CreateGooglePost extends CreateRecord
             }
         } else {
             $data['post_source'] = 'manual';
+        }
+
+        if (blank($data['title'] ?? null)) {
+            $derivedTitle = trim((string) Str::limit((string) ($data['suggested_post_text'] ?? ''), 100, ''));
+            $data['title'] = filled($derivedTitle) ? $derivedTitle : 'Google post update';
         }
 
         $data['post_type'] = $data['post_type'] ?? 'update';

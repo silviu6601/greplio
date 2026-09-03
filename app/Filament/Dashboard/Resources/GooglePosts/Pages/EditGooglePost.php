@@ -62,10 +62,20 @@ class EditGooglePost extends EditRecord
             ->action('schedule');
     }
 
-    public function schedule(array $data): void
+    public function schedule(array $data = []): void
     {
         $timezone = $this->formTimezone();
-        $scheduled = Carbon::parse((string) $data['scheduled_for'], $timezone);
+        $raw = $data['scheduled_for'] ?? null;
+        if (blank($raw)) {
+            Notification::make()
+                ->title(__('Could not schedule post.'))
+                ->body(__('Choose a future date and time in :timezone.', ['timezone' => $timezone]))
+                ->danger()
+                ->send();
+
+            return;
+        }
+        $scheduled = Carbon::parse((string) $raw, $timezone);
 
         if (! $scheduled->isFuture()) {
             Notification::make()
@@ -95,7 +105,9 @@ class EditGooglePost extends EditRecord
             ->modalHeading(__('Publish to Google?'))
             ->modalContent(fn (): HtmlString => new HtmlString(GooglePostResource::publishConfirmationHtml($this->data, $this->record)))
             ->modalSubmitActionLabel(__('Publish to Google'))
-            ->action('publishToGoogle');
+            ->action(function (): void {
+                $this->publishToGoogle();
+            });
     }
 
     public function publishToGoogle(): void
