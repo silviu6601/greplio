@@ -12,6 +12,7 @@ use App\Http\Controllers\Greplio\ReviewRequestTrackedLinkController;
 use App\Http\Controllers\Greplio\ReviewRequestTwilioStopWebhookController;
 use App\Http\Controllers\Greplio\Step20CGptImage2VisualReviewController;
 use App\Http\Controllers\Greplio\Step20CHumanFirstVisualReviewController;
+use App\Http\Controllers\Greplio\Step20CRealMultiLocationPilotReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -815,6 +816,14 @@ Route::get('/greplio-review/step20c-human-first-gpt-image-2-visual-review', [Ste
 Route::get('/greplio-review/step20c-human-first-gpt-image-2-visual-review/image/{set}/{image}', [Step20CHumanFirstVisualReviewController::class, 'image'])
     ->middleware(ValidateSignature::relative())
     ->name('review.step20c.humanfirst.visual.image');
+
+Route::get('/greplio-review/step20c-real-multilocation-pilot', [Step20CRealMultiLocationPilotReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20c.realpilot');
+
+Route::get('/greplio-review/step20c-real-multilocation-pilot/contact-sheet', [Step20CRealMultiLocationPilotReviewController::class, 'contactSheet'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20c.realpilot.contact');
 
 Route::get('/review/suggestions-step4-latest.txt', function () {
     $path = storage_path('app/greplio/review/suggestions-step4-latest.txt');
