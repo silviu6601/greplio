@@ -4367,6 +4367,33 @@ desktop and 390px (0 console errors / 0 5xx), official GPT Image 2 cost
 evidence re-confirmed (1024x1024 high $0.211/image), Pint/PHPStan clean.
 SEMANTIC_ACCEPTANCE remains PENDING_HUMAN_REVIEW.
 
+### FINAL STEP 20C SUBSECTION — SEASONAL RELEVANCE, VISUAL VARIETY, REAL
+MULTI-LOCATION CUSTOMER PILOT
+SEASONAL RELEVANCE: seasonal imagery is derived from the scheduled/suggested
+post date plus location hemisphere and warm-climate state; winter posts never
+default to pumpkins/autumn and warm-climate winter never auto-adds snow.
+VISUAL VARIETY: deterministic rotation memory cycles safe composition
+options (portrait, candid lifestyle, social duo, indoor/outdoor neutral)
+across consecutive posts per location; aesthetic variety only, no protected
+traits, topic-required subjects preserved.
+REAL MULTI-LOCATION CUSTOMER PILOT (2026-09-03):
+USER: tomtoe6600@gmail.com (id 4, tenant 2 Tom Toe workspace #1, admin).
+AUTHORIZED_ACTIVE_LOCATIONS: 5 — Rooftop Bars NYC (bar, NY), Berăria Veche
+(restaurant, Iași RO), La Umbreluțe (bar, Iași RO), RoofTop at Exchange
+Place (lounge bar, Jersey City NJ), Dental Clinic Demo Postify (dental
+clinic demo, Iași RO).
+POSTS: 5 internal drafts created (one per location), publish_status=draft /
+PENDING_APPROVAL, staggered future scheduled_for dates, never published.
+IMAGE SOURCE COUNTS: USER_SELECTED 0 · LOCATION_MEDIA 0 · BUSINESS_MEDIA 0 ·
+AI_GENERATED 0 · NO_IMAGE 5.
+REAL AI CALL COUNTS: text 7 attempts / 5 successful (deepseek-v4-flash);
+GPT-Image-2 image 5 attempts / 0 successful — OpenAI returned HTTP 429
+credit_balance_exhausted, so drafts were kept valid with NO_IMAGE for human
+review (images will be retried when provider credit is available).
+NO PUBLICATIONS: REAL_GOOGLE_POST_PUBLICATIONS=0 and all other real external
+writes = 0.
+STATUS: READY_FOR_HUMAN_REVIEW.
+
 ### FINAL ACCEPTANCE STATUS
 Crop/reposition customer UI complete and regression-tested (desktop + 390px);
 canonical default corrected to gpt-image-2; real GPT-Image-2 pilot executed

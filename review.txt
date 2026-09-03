@@ -15415,6 +15415,224 @@ NEXT
 STOP. Do not implement Step 21A.
 
 ================================================================
+GREPLIO STEP 20C — REAL MULTI-LOCATION POST PILOT
+================================================================
+
+HEAD_BEFORE
+-----------
+8209929420b64eca43d8117edc8f7e05fd4c19b7 (literal HEAD at pilot start; code
+commit for the pilot runner follows this review section)
+
+HEAD_AFTER
+----------
+<filled by follow-up docs commit>
+
+COMMITS
+-------
+- fd1a1aa9a9362654f9d40b9cdbcdff0fc8f7b3f4 feat(images): Step 20C real
+  multi-location post pilot runner + review gallery
+- this docs commit: docs: record Step 20C real multi-location post pilot
+- follow-up docs commit fills HEAD_AFTER above
+
+USER_RESOLUTION
+---------------
+USER_FOUND: YES
+USER_EMAIL: tomtoe6600@gmail.com
+USER_ID: 4
+USER_ACTIVE: YES (is_blocked = 0)
+TENANT_MEMBERSHIPS: 1 — tenant 2 (Tom Toe workspace #1,
+uuid 49d2c5a6-157a-406a-a547-84cc376fd2c8), tenant role ADMIN
+AUTHORIZED_CLIENTS: tenant 2 (admin => all locations)
+
+AUTHORIZED_ACTIVE_LOCATIONS
+---------------------------
+5 (all status=active, all tenant 2)
+- LOC 9 Rooftop Bars NYC — bar — New York, NY, US
+- LOC 10 Berăria Veche — restaurant — Iași, RO (formatted address; the
+  legacy city column stores "Miami", which is stale)
+- LOC 11 La Umbreluțe — bar — Iași, RO
+- LOC 12 RoofTop at Exchange Place — lounge bar/restaurant — Jersey City,
+  NJ, US
+- LOC 30 Dental Clinic Demo Postify — dental — Iași, RO (DEMO_LOCATION: YES)
+
+GOOGLE_CONNECTION_STATES
+------------------------
+Verified Google destination present: LOC 9 (YES), LOC 10 (YES), LOC 30 (YES).
+No Google destination: LOC 11, LOC 12 (PUBLISH_BLOCKER:
+GOOGLE_CONNECTION_REQUIRED). Connection state never blocked internal draft
+preparation.
+
+SEASONAL_FIX
+------------
+PASS — seasonal context derives from the scheduled post date plus location
+hemisphere/climate (committed earlier this cycle); warm-climate winter stays
+light with no snow and winter posts never default to pumpkins/autumn.
+
+VISUAL_VARIETY
+--------------
+PASS — deterministic rotation memory rotates safe composition/archetype
+options across consecutive posts (portrait, candid lifestyle, social duo,
+outdoor/indoor neutral) without protected-trait targeting and without
+replacing topic-required subjects.
+
+POSTS
+-----
+POSTS_CREATED: 5 (one per eligible active location)
+POSTS_SKIPPED: 0 eligible; idempotent rerun skipped all 5 (0 duplicates)
+DUPLICATE_POSTS_CREATED: 0
+ALL new drafts remain publish_status=draft (PENDING_APPROVAL), scheduled on
+staggered future dates, never auto-approved, never published.
+
+PER_LOCATION_DETAILS
+--------------------
+LOCATION: LOC 9 Rooftop Bars NYC
+POST_ID: 4194 · VERTICAL: bar/restaurant
+TOPIC: Feature service, food, and atmosphere while setting visit
+expectations (candidate 3762)
+CTA: none (no approved transactional capability asserted)
+SCHEDULED_FOR: 2026-09-09 09:00:00 UTC
+STATUS: draft · TEXT_MODEL: deepseek-v4-flash (provider deepseek)
+IMAGE_SOURCE: NO_IMAGE · IMAGE_MODEL: N/A · IMAGE_QUALITY: N/A
+REAL_MEDIA_USED: NO · AI_IMAGE_CALLS: 1 attempted (provider 429 credit
+balance exhausted)
+CAN_PUBLISH_NOW: NO · PUBLISH_BLOCKER: pending human approval; image missing
+(Google destination present)
+
+LOCATION: LOC 10 Berăria Veche
+POST_ID: 4195 · VERTICAL: restaurant
+TOPIC: Evidențiați experiența de servire și atmosfera (candidate 3765)
+CTA: none
+SCHEDULED_FOR: 2026-09-11 09:00:00 UTC
+STATUS: draft · TEXT_MODEL: deepseek-v4-flash
+IMAGE_SOURCE: NO_IMAGE · AI_IMAGE_CALLS: 1 attempted (429)
+CAN_PUBLISH_NOW: NO · PUBLISH_BLOCKER: pending human approval; image missing
+(Google destination present)
+
+LOCATION: LOC 11 La Umbreluțe
+POST_ID: 4191 · VERTICAL: bar
+TOPIC: Postare de prezentare pentru un profil fără activitate (candidate
+3283)
+CTA: none
+SCHEDULED_FOR: 2026-09-13 09:00:00 UTC
+STATUS: draft · TEXT_MODEL: deepseek-v4-flash
+IMAGE_SOURCE: NO_IMAGE · AI_IMAGE_CALLS: 1 attempted (429)
+CAN_PUBLISH_NOW: NO · PUBLISH_BLOCKER: GOOGLE_CONNECTION_REQUIRED + pending
+human approval; image missing
+
+LOCATION: LOC 12 RoofTop at Exchange Place
+POST_ID: 4192 · VERTICAL: lounge bar/restaurant
+TOPIC: Highlight hospitality while inviting actionable feedback (candidate
+3773)
+CTA: none
+SCHEDULED_FOR: 2026-09-15 09:00:00 UTC
+STATUS: draft · TEXT_MODEL: deepseek-v4-flash
+IMAGE_SOURCE: NO_IMAGE · AI_IMAGE_CALLS: 1 attempted (429)
+CAN_PUBLISH_NOW: NO · PUBLISH_BLOCKER: GOOGLE_CONNECTION_REQUIRED + pending
+human approval; image missing
+
+LOCATION: LOC 30 Dental Clinic Demo Postify (DEMO_LOCATION: YES)
+POST_ID: 4193 · VERTICAL: dental
+TOPIC: Actualizare locală de început de septembrie pentru îngrijirea dentară
+(candidate 3508)
+CTA: none
+SCHEDULED_FOR: 2026-09-17 09:00:00 UTC
+STATUS: draft · TEXT_MODEL: deepseek-v4-flash
+IMAGE_SOURCE: NO_IMAGE · AI_IMAGE_CALLS: 1 attempted (429)
+CAN_PUBLISH_NOW: NO · PUBLISH_BLOCKER: pending human approval; image missing
+(Google destination present)
+
+IMAGE_SOURCES
+-------------
+USER_SELECTED: 0 · LOCATION_MEDIA: 0 · BUSINESS_MEDIA: 0 · AI_GENERATED: 0 ·
+NO_IMAGE: 5 (all AI image calls blocked by provider 429
+credit_balance_exhausted; drafts kept valid per Step 20C rule 26)
+
+GPT_IMAGE_2_CALLS
+-----------------
+REAL_GPT_IMAGE_2_CALLS: 5 attempted, 0 successful (OpenAI returned HTTP 429
+credit_balance_exhausted for every call). Quality requested: high. Size:
+1024x1024. Documented per-image output cost at 1024x1024 high = $0.211 (plus
+input tokens) per the official OpenAI image-generation guide. ACTUAL bill
+not estimable: provider rejected the calls before completing them.
+
+TEXT_AI_CALLS
+-------------
+REAL_TEXT_AI_CALLS: 7 attempts, 5 successful (first run: 3 successes + 2
+empty provider responses; bounded rerun: 2 successes). TEXT_MODEL:
+deepseek-v4-flash (provider deepseek, responses protocol). Post copy lengths:
+379 (4194), 239 (4195), 228 (4191), 647 (4192), 378 (4193) chars. All copy
+passed GooglePostCopyValidator.
+
+REAL_MEDIA_USED
+---------------
+0 — no relevant approved location/business media existed for these topics,
+so the canonical selection service returned none and image preparation fell
+through to AI (which is currently provider-blocked).
+
+PILOT_GALLERY
+-------------
+https://dev.greplio.com/greplio-review/step20c-real-multilocation-pilot?signature=d7ef436748a9fb21d7656032831117312b58fde6235535551ef873078cd9a55d
+Verified live: 5 location cards, post text, schedule, status, image source,
+Google publish readiness; 0 console errors, 0 5xx at desktop and 390px.
+
+CONTACT_SHEET
+-------------
+storage/app/greplio/review/real-multilocation-post-pilot-step20c-contact-sheet.png
+sha256 d283980e3f63bcb688b35d1d8281b8e9ef100e238db8c2c332422e56cdc97df5
+1776x732 PNG (5 tiles, captions outside image area, no AI call).
+https://dev.greplio.com/greplio-review/step20c-real-multilocation-pilot/contact-sheet?signature=2d2e232611d8fb91871e843f9ed1d1cbb8ce4f43552302761c77fadfdc4dc72c
+
+IDEMPOTENCE
+-----------
+PASS — every pilot draft carries metadata pilot marker
+STEP20C_REAL_MULTILOCATION_PILOT_20260903; a second run created 0 new
+duplicates (all 5 reported already_prepared).
+
+REAL_GOOGLE_PUBLICATIONS: 0
+REAL_GOOGLE_PROFILE_WRITES: 0
+REAL_REVIEW_REPLY_PUBLICATIONS: 0
+REAL_REVIEW_REQUEST_SENDS: 0
+REAL_TEAM_SMS: 0
+REAL_EXTERNAL_EMAILS: 0
+REAL_SUBSCRIPTION_CHANGES: 0
+
+SECURITY
+--------
+CROSS_TENANT_POSTS: 0 (all posts tenant 2)
+CROSS_LOCATION_MISMATCHES: 0 (each post location_id matches its authorized
+location)
+CROSS_CLIENT_MEDIA_LEAKS: 0
+PROMPT_PII_LEAKS: 0 (bounded grounded context only; no phones, addresses of
+customers, review quotes or emails sent to providers beyond the business's
+own grounded profile data)
+SECRET_LEAKS: 0 (no keys/tokens in drafts, gallery, contact sheet or review
+texts)
+PAGE_RENDER_AI_IMAGE_CALLS: 0 (gallery reads the database only)
+
+TESTS
+-----
+New Step20CRealMultiLocationPilotCommandTest 3/11 PASS (ownership, dry-run
+candidate selection with 0 provider calls, marker idempotence, unknown-user
+stop). Focused/regression suites re-run green: 251 tests / 1156 assertions
+total (new command tests + Step 20C human-first/contextual + GPT-Image-2
+default + Content Manager 3C.1/3D.1 + Google Post runtime Step 3.6 + Google
+Posts Step 3 + Content Studio + Brand Voice + Location resource).
+
+PINT: PASS
+PHPSTAN: 0 errors on the new pilot command + review controller
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — real drafts created internally for
+tomtoe6600@gmail.com; images are NO_IMAGE because GPT-Image-2 generation is
+blocked by the provider account (credit balance exhausted). Human must
+review the five drafts and retry images once provider credit is available.
+
+NEXT
+----
+STOP. Do not publish any post. Do not implement Step 21A.
+
+================================================================
 GREPLIO STEP 20C — GPT-IMAGE-2 DEFAULT CORRECTION
 ================================================================
 
