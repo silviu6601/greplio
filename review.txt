@@ -15425,7 +15425,8 @@ commit for the pilot runner follows this review section)
 
 HEAD_AFTER
 ----------
-<filled by follow-up docs commit>
+5fe1a1fe70df92d8badc2c7342c58034c03dc6a0 (docs: record Step 20C real
+multi-location post pilot; filled by this follow-up docs commit)
 
 COMMITS
 -------
