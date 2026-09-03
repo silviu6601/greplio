@@ -4360,6 +4360,13 @@ all final prompts audited with zero literal location words. Final state:
 SEMANTIC_ACCEPTANCE PENDING_HUMAN_REVIEW until a human inspects the new
 images (old vs new comparison gallery + contact sheet provided).
 
+RE-VERIFIED 2026-09-03: independent re-verification run with no code
+changes — focused/regression suites re-executed green (248 tests / 1145
+assertions), signed old-vs-new gallery inspected in a real browser at
+desktop and 390px (0 console errors / 0 5xx), official GPT Image 2 cost
+evidence re-confirmed (1024x1024 high $0.211/image), Pint/PHPStan clean.
+SEMANTIC_ACCEPTANCE remains PENDING_HUMAN_REVIEW.
+
 ### FINAL ACCEPTANCE STATUS
 Crop/reposition customer UI complete and regression-tested (desktop + 390px);
 canonical default corrected to gpt-image-2; real GPT-Image-2 pilot executed

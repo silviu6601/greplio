@@ -15317,6 +15317,102 @@ NEXT
 STOP. This regression must be reviewed before further product work.
 
 ================================================================
+GREPLIO STEP 20C — HUMAN-FIRST VISUAL QUALITY CORRECTION
+RE-VERIFICATION (2026-09-03)
+================================================================
+
+HEAD_BEFORE
+-----------
+e33216cec4c2022780728271c284f4eb15c035fb (literal HEAD at re-verification
+start; the b9d8aad1 implementation and e33216ce docs commit were already
+present)
+
+HEAD_AFTER
+----------
+<filled by follow-up docs commit>
+
+COMMITS
+-------
+- this docs commit: docs: re-verify Step 20C human-first visual quality
+  correction
+- follow-up docs commit fills HEAD_AFTER above
+
+VERIFICATION_SCOPE
+------------------
+No code changes were required. The full Step 20C human-first spec was
+audited against the committed implementation and independently re-executed:
+visual archetype service (HUMAN_LIFESTYLE / HUMAN_PORTRAIT /
+FAMILY_LIFESTYLE / GENERAL_WELLNESS / SEASONAL_LIFESTYLE), dental
+benefit-first defaults, literal-dental ban, location abstraction
+(LOCATION_VISUAL_STRENGTH SUBTLE; city name never in normal service image
+prompts), gpt-image-2 + quality high defaults, old-vs-new review gallery,
+contact sheet, docs, and step artifact.
+
+TESTS_RE_RUN
+------------
+GreplioHumanFirstVisualQualityStep20CTest 9 tests / 39 assertions PASS;
+Step 20C contextual + GPT-Image-2 default + Content Manager Step 3C.1 +
+Google Post runtime Step 3.6 = 82 tests / 317 assertions PASS; Google Posts
+Step 3 + Content Manager Step 3D.1 + Content Studio + Brand Voice +
+Location resource = 157 tests / 789 assertions PASS. TOTAL: 248 tests /
+1145 assertions PASS — matches the recorded handoff exactly.
+
+BROWSER_GALLERY_INSPECTION
+--------------------------
+Real Playwright/Chromium inspection of the signed old-vs-new gallery at
+desktop and 390px: HTTP 200, 4 scenario cards, 8 images all naturalWidth
+1024x1024 (4 OLD FAILED + 4 NEW), 13-row human checklist per new image,
+contact sheet 200 image/png, 0 console errors, 0 page errors, 0 5xx.
+Signature protection re-confirmed: valid gallery 200, valid contact sheet
+200, forged signature 403.
+
+QUALITY_COST_EVIDENCE_REVERIFIED
+--------------------------------
+Official OpenAI image-generation guide (platform.openai.com/docs/guides/
+image-generation): GPT Image 2 at 1024x1024 per-image output cost approx.
+low $0.006, medium $0.053, high $0.211, plus text/image input tokens.
+Default medium -> high raises per-image output cost roughly 4x; call count
+unchanged (max 1 automatic call per eligible post).
+
+RUNTIME_CONFIG_CONFIRMED
+------------------------
+model gpt-image-2 · quality high · size 1024x1024 · timeout 180s ·
+output_format png (config defaults; no .env override needed).
+
+ASSET_HASHES_CONFIRMED
+----------------------
+NEW pilot: cleaning f0196c41…, whitening 001913a9…, implants f2e73fb8…,
+seasonal 0e0b0aec… (all 1024x1024 PNG, quality high). OLD FAILED pilot
+preserved with original hashes. Contact sheet 1820x968 PNG sha256
+1149c53db9c44fa9f775d53f053a81c0a608a7a0bb301c7b08192dd6f69095f0.
+Manifest final prompts audited: no Miami/South Florida/skyline/waterfront/
+palm/clinic wording in any normal-service prompt.
+
+QUALITY_GATES
+-------------
+PINT: PASS. PHPSTAN: 0 errors on all Step 20C-touched files at HEAD and at
+base a366547b -> NEW_PHPSTAN_ERRORS_INTRODUCED=0. php artisan optimize:clear
+/ config:clear / view:clear PASS. Frontend build PASS (no Vite asset
+changes in this step; rebuild green). public/hot absent; no active
+127.0.0.1:5173.
+
+EXTERNAL_BUDGET_THIS_RUN
+------------------------
+0 real AI generations, 0 Google writes, 0 external sends. Previous recorded
+evidence stands: 5 real gpt-image-2 high-quality pilot calls (4 final + 1
+bounded seasonal re-run), REAL_GPT_IMAGE_1_CALLS=0.
+
+FINAL_STATUS
+------------
+PENDING_HUMAN_REVIEW (unchanged). Re-verification does not grant semantic
+acceptance; a human must visually inspect the NEW four images before Step
+20C is frozen.
+
+NEXT
+----
+STOP. Do not implement Step 21A.
+
+================================================================
 GREPLIO STEP 20C — GPT-IMAGE-2 DEFAULT CORRECTION
 ================================================================
 
