@@ -8,6 +8,7 @@ use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -20,6 +21,31 @@ use Illuminate\Support\Str;
  */
 class GoogleContentManagerVisualServices
 {
+    /**
+     * Bounded warm-climate tokens (state/country/region). Used only to keep
+     * seasonal imagery light-weather appropriate; never sent to prompts.
+     */
+    private const WARM_CLIMATE_TOKENS = [
+        'florida', 'fl', 'miami', 'texas', 'tx', 'arizona', 'az', 'california', 'ca',
+        'nevada', 'nv', 'louisiana', 'la', 'georgia', 'ga', 'alabama', 'al',
+        'mississippi', 'ms', 'south carolina', 'sc', 'hawaii', 'puerto rico',
+        'bahamas', 'jamaica', 'cayman', 'costa rica', 'panama', 'mexico', 'spain',
+        'italy', 'greece', 'portugal', 'uae', 'dubai', 'qatar', 'saudi', 'oman',
+        'egypt', 'thailand', 'vietnam', 'philippines', 'malaysia', 'singapore',
+        'indonesia', 'india', 'sri lanka', 'brazil', 'australia', 'kenya', 'nigeria',
+    ];
+
+    /**
+     * Bounded southern-hemisphere country names/codes for calendar seasons.
+     */
+    private const SOUTHERN_HEMISPHERE_TOKENS = [
+        'australia', 'au', 'new zealand', 'nz', 'fiji', 'fj', 'papua new guinea', 'pg',
+        'indonesia', 'id', 'brazil', 'br', 'argentina', 'ar', 'chile', 'cl', 'uruguay',
+        'uy', 'paraguay', 'py', 'bolivia', 'bo', 'peru', 'pe', 'south africa', 'za',
+        'namibia', 'na', 'botswana', 'bw', 'zimbabwe', 'zw', 'zambia', 'zm',
+        'mozambique', 'mz', 'madagascar', 'mg', 'angola', 'ao',
+    ];
+
     /**
      * Business profile values with safe defaults when none is configured.
      *
@@ -176,10 +202,11 @@ class GoogleContentManagerVisualServices
         $policy = $this->verticalPolicy($businessType);
 
         $text = $this->sanitizeTopic((string) ($post->suggested_post_text ?: $post->title ?: ''));
-        $season = $this->seasonHint($text, $override['environment'] ?? '');
         $people = $profile['people_policy'] === GreplioVisual::PEOPLE_AVOID ? 'no people; abstract or environmental imagery only' : 'generic lifestyle subjects allowed; never imply they are customers, patients, staff or the owner';
         $locationVisual = $this->abstractLocationMood($location, $override, $text, $policy['group']);
-        $concept = $this->visualConceptFor($policy['group'], $text, $season, $profile, $locationVisual['mood']);
+        $seasonPlan = $this->seasonPlanFor($post, $location, $override, $text);
+        $rotation = $this->rotationIndexFor($post);
+        $concept = $this->visualConceptFor($policy['group'], $text, $seasonPlan, $profile, $locationVisual['mood'], $rotation);
 
         $forbidden = array_values(array_unique(array_merge([
             'actual business premises or interior',
@@ -203,7 +230,8 @@ class GoogleContentManagerVisualServices
             'business_mood' => $profile['image_tone'],
             'location_visual_strength' => $locationVisual['strength'],
             'location_mood' => $locationVisual['mood'],
-            'season' => $season,
+            'season' => $seasonPlan['label'],
+            'visual_variant' => (string) ($concept['variant'] ?? 'topic-default'),
             'people_policy' => $people,
             'people' => $profile['people_policy'],
             'specificity_level' => GreplioVisual::SPECIFICITY_LEVEL_BUSINESS_LOCATION_MOOD,
@@ -228,6 +256,17 @@ class GoogleContentManagerVisualServices
     public function fingerprint(LocationSeoSuggestion $post, Tenant $tenant, array $profile, array $override, array $policy, string $businessType): string
     {
         $text = Str::lower(trim(preg_replace('/\s+/u', ' ', (string) ($post->suggested_post_text ?: $post->title ?: '')) ?? ''));
+        $locationVisual = $this->abstractLocationMood($post->location, $override, $text, $policy['group']);
+        $seasonPlan = $this->seasonPlanFor($post, $post->location, $override, $text);
+        $rotation = $this->rotationIndexFor($post);
+        $concept = $this->visualConceptFor(
+            $policy['group'],
+            $text,
+            $seasonPlan,
+            $profile,
+            $locationVisual['mood'],
+            $rotation,
+        );
 
         return sha1(json_encode([
             'text' => sha1($text),
@@ -238,14 +277,10 @@ class GoogleContentManagerVisualServices
             'location_mood' => $override['enabled'] ? ($override['mood'].'|'.$override['environment']) : '',
             'vertical_group' => $policy['group'],
             'business_type' => Str::lower($businessType),
-            'visual_archetype' => $this->visualConceptFor(
-                $policy['group'],
-                $text,
-                $this->seasonHint($text, $override['enabled'] ? ($override['environment'] ?? '') : ''),
-                $profile,
-                $this->abstractLocationMood($post->location, $override, $text, $policy['group'])['mood'],
-            )['archetype'],
-            'location_visual_strength' => $this->abstractLocationMood($post->location, $override, $text, $policy['group'])['strength'],
+            'visual_archetype' => $concept['archetype'],
+            'visual_variant' => (string) ($concept['variant'] ?? 'topic-default'),
+            'season' => $seasonPlan['label'],
+            'location_visual_strength' => $locationVisual['strength'],
             'model' => (string) config('services.greplio.google_post_image_model', 'gpt-image-2'),
             'size' => (string) config('services.greplio.google_post_image_size', '1024x1024'),
             'quality' => (string) config('services.greplio.google_post_image_quality', 'high'),
@@ -274,10 +309,11 @@ class GoogleContentManagerVisualServices
         $profile = $this->businessProfile($tenant);
         $override = $location !== null ? $this->locationOverride($location) : [];
         $locationVisual = $this->abstractLocationMood($location, $override, $text, $policy['group']);
-        $season = $this->seasonHint($text, $override['environment'] ?? '');
+        $seasonPlan = $this->seasonPlanFor($post, $location, $override, $text);
+        $rotation = $this->rotationIndexFor($post);
 
         if ($policy['group'] === 'dental') {
-            $concept = $this->visualConceptFor('dental', $text, $season, $profile, $locationVisual['mood']);
+            $concept = $this->visualConceptFor('dental', $text, $seasonPlan, $profile, $locationVisual['mood'], $rotation);
 
             return $this->positiveDirection($concept, $profile, $locationVisual['mood'], true);
         }
@@ -293,7 +329,7 @@ class GoogleContentManagerVisualServices
         ) {
             $direction = 'Show a warm hospitality lifestyle scene: a softly lit table with elegant tableware and a small blank note card, evoking genuine customer feedback and a welcoming atmosphere; no readable text.';
         } else {
-            $concept = $this->visualConceptFor($policy['group'], $text, $season, $profile, $locationVisual['mood']);
+            $concept = $this->visualConceptFor($policy['group'], $text, $seasonPlan, $profile, $locationVisual['mood'], $rotation);
 
             return $this->positiveDirection($concept, $profile, $locationVisual['mood'], false);
         }
@@ -313,27 +349,39 @@ class GoogleContentManagerVisualServices
     }
 
     /**
-     * Deterministic benefit-first concept for the dental vertical.
+     * Deterministic benefit-first concept. The topic branch fixes what the
+     * image is ABOUT (archetype, subject, emotion); the deterministic
+     * rotation then varies only safe composition/scene options so consecutive
+     * posts never repeat the same look. Rotation is aesthetic variety only:
+     * no protected traits, no random selection, and topic relevance is never
+     * sacrificed.
      *
+     * @param  array{label: string, decor: string}  $seasonPlan
      * @param  array<string, mixed>  $profile
      * @return array<string, string>
      */
-    private function visualConceptFor(string $policyGroup, string $text, string $season, array $profile, string $abstractMood): array
+    private function visualConceptFor(string $policyGroup, string $text, array $seasonPlan, array $profile, string $abstractMood, int $rotation = 0): array
     {
         $peopleAvoid = ($profile['people_policy'] ?? '') === GreplioVisual::PEOPLE_AVOID;
         $lower = mb_strtolower($text);
         $family = str_contains($lower, 'child') || str_contains($lower, 'children') || str_contains($lower, 'kid') || str_contains($lower, 'kids') || str_contains($lower, 'family') || str_contains($lower, 'families') || str_contains($lower, 'parent');
-        $seasonal = $season !== 'season-neutral';
+        $seasonal = $seasonPlan['label'] !== 'season-neutral';
         $mood = filled($abstractMood) ? $abstractMood : 'soft natural daylight, contemporary everyday lifestyle mood';
 
         if ($peopleAvoid) {
+            $scene = 'soft natural light, airy neutral surfaces and subtle organic or seasonal accents';
+            if ($seasonal) {
+                $scene .= ', with '.$seasonPlan['decor'];
+            }
+
             return [
                 'archetype' => $seasonal ? GreplioVisual::ARCHETYPE_SEASONAL_LIFESTYLE : GreplioVisual::ARCHETYPE_GENERAL_WELLNESS,
                 'subject' => 'a clean, calm abstract wellness concept',
-                'scene' => 'soft natural light, airy neutral surfaces and subtle organic or seasonal accents',
+                'scene' => $scene,
                 'human_subject' => 'none',
                 'emotion' => 'calm, fresh, reassuring wellbeing',
-                'metaphor' => 'freshness and confidence without people or clinical objects',
+                'metaphor' => $seasonal ? 'warm seasonal wellness without people or clinical objects' : 'freshness and confidence without people or clinical objects',
+                'variant' => 'no-people-abstract',
             ];
         }
 
@@ -381,9 +429,12 @@ class GoogleContentManagerVisualServices
                 ],
             };
 
+            $concept = $this->applyRotationVariant($concept, $policyGroup, $rotation);
+
             if ($seasonal) {
                 $concept['archetype'] = GreplioVisual::ARCHETYPE_SEASONAL_LIFESTYLE;
-                $concept['scene'] .= ', with subtle seasonal warmth around the people';
+                $concept['scene'] .= ', with '.$seasonPlan['decor'];
+                $concept['metaphor'] = 'warm seasonal lifestyle and everyday wellbeing';
             }
 
             return $concept + ['location_mood' => $mood];
@@ -472,13 +523,175 @@ class GoogleContentManagerVisualServices
             ],
         };
 
+        $branch = match (true) {
+            $family => 'family',
+            str_contains($lower, 'implant') || str_contains($lower, 'missing tooth') || str_contains($lower, 'replacement tooth') => 'implants',
+            str_contains($lower, 'whiten') || str_contains($lower, 'bright') || str_contains($lower, 'smile refresh') => 'whitening',
+            str_contains($lower, 'clean') || str_contains($lower, 'cleaning') || str_contains($lower, 'hygiene') || str_contains($lower, 'polish') || str_contains($lower, 'checkup') || str_contains($lower, 'check-up') || str_contains($lower, 'exam') || str_contains($lower, 'prevent') || str_contains($lower, 'scale') => 'cleaning',
+            str_contains($lower, 'anxiety') || str_contains($lower, 'anxious') || str_contains($lower, 'fear') || str_contains($lower, 'nervous') || str_contains($lower, 'scared') => 'anxiety',
+            str_contains($lower, 'root canal') || str_contains($lower, 'endodontic') => 'root_canal',
+            str_contains($lower, 'bad breath') || str_contains($lower, 'halitosis') || str_contains($lower, 'fresh breath') => 'fresh_breath',
+            str_contains($lower, 'brace') || str_contains($lower, 'orthodont') || str_contains($lower, 'aligner') => 'ortho',
+            str_contains($lower, 'mouthguard') || str_contains($lower, 'sport') || str_contains($lower, 'athlete') => 'sport',
+            default => 'dental_default',
+        };
+
+        $concept = $this->applyRotationVariant($concept, $branch, $rotation);
+
         if ($seasonal) {
             $concept['archetype'] = GreplioVisual::ARCHETYPE_SEASONAL_LIFESTYLE;
-            $concept['scene'] .= ', with subtle seasonal decor around the human lifestyle moment (never a decorated office)';
+            $concept['scene'] .= ', with '.$seasonPlan['decor'].' (never a decorated office)';
             $concept['metaphor'] = 'warm seasonal lifestyle and everyday confidence — never an operatory or office decoration';
         }
 
         return $concept + ['location_mood' => $mood];
+    }
+
+    /**
+     * Deterministic rotation memory for the current post. Counts the
+     * location's own prior Google post suggestion rows (stable history), so
+     * consecutive posts cycle through the safe composition options below.
+     * Tenant/location scoped; never random.
+     */
+    private function rotationIndexFor(LocationSeoSuggestion $post): int
+    {
+        if ($post->id === null || $post->location_id === null || $post->tenant_id === null) {
+            return 0;
+        }
+
+        return (int) LocationSeoSuggestion::query()
+            ->where('tenant_id', $post->tenant_id)
+            ->where('location_id', $post->location_id)
+            ->where('id', '<', $post->id)
+            ->whereIn('suggestion_type', LocationSeoSuggestion::POST_TYPES)
+            ->count();
+    }
+
+    /**
+     * Apply the rotation option for the concept branch. Index 0 always keeps
+     * the branch's original default scene so the first post is unchanged;
+     * later entries vary framing, social context and indoor/outdoor setting
+     * only. No protected traits are ever used as a targeting criterion.
+     *
+     * @param  array<string, string>  $concept
+     * @return array<string, string>
+     */
+    private function applyRotationVariant(array $concept, string $branch, int $rotation): array
+    {
+        $options = $this->variantPools()[$branch] ?? [];
+        if ($options === []) {
+            $concept['variant'] = $branch.'-topic-default';
+
+            return $concept;
+        }
+
+        $entry = $options[$rotation % count($options)];
+        foreach (['scene', 'archetype', 'subject', 'human_subject'] as $key) {
+            if (array_key_exists($key, $entry)) {
+                $concept[$key] = $entry[$key];
+            }
+        }
+        $concept['variant'] = $branch.'-'.(string) ($entry['label'] ?? 'variant');
+
+        return $concept;
+    }
+
+    /**
+     * Safe composition/scene options per concept branch. Entry index 0 for
+     * each branch preserves the original default scene; later entries vary
+     * portrait vs candid framing, solo vs social context, and indoor vs
+     * outdoor neutral lifestyle settings. Topic-required subjects (family for
+     * family topics, mature adult for implants, natural smile portrait for
+     * whitening) are never replaced by rotation.
+     *
+     * @return array<string, array<int, array<string, string>>>
+     */
+    private function variantPools(): array
+    {
+        return [
+            'cleaning' => [
+                ['label' => 'candid-neutral', 'scene' => 'a bright neutral home, outdoor or cafe-like lifestyle setting'],
+                ['label' => 'portrait-soft-light', 'archetype' => GreplioVisual::ARCHETYPE_HUMAN_PORTRAIT, 'human_subject' => 'relaxed adult with a natural healthy smile', 'scene' => 'a bright airy portrait-friendly setting with soft daylight and a clean neutral background'],
+                ['label' => 'social-duo-cafe', 'subject' => 'two generic adults enjoying an easy, friendly everyday moment', 'human_subject' => 'two relaxed adults with natural healthy smiles', 'scene' => 'a bright neutral cafe-like lifestyle setting where two adults share a relaxed conversation'],
+                ['label' => 'outdoor-daylight', 'scene' => 'a bright outdoor everyday lifestyle setting with soft warm natural daylight'],
+                ['label' => 'indoor-window-light', 'scene' => 'a bright airy home lifestyle setting with natural window light'],
+            ],
+            'dental_default' => [
+                ['label' => 'candid-neutral', 'scene' => 'a bright neutral home, outdoor or cafe-like lifestyle setting'],
+                ['label' => 'portrait-soft-light', 'archetype' => GreplioVisual::ARCHETYPE_HUMAN_PORTRAIT, 'human_subject' => 'relaxed adult with a natural healthy smile', 'scene' => 'a bright airy portrait-friendly setting with soft daylight and a clean neutral background'],
+                ['label' => 'social-duo-cafe', 'subject' => 'two generic adults enjoying an easy, friendly everyday moment', 'human_subject' => 'two relaxed adults with natural healthy smiles', 'scene' => 'a bright neutral cafe-like lifestyle setting where two adults share a relaxed conversation'],
+                ['label' => 'outdoor-daylight', 'scene' => 'a bright outdoor everyday lifestyle setting with soft warm natural daylight'],
+                ['label' => 'indoor-window-light', 'scene' => 'a bright airy home lifestyle setting with natural window light'],
+            ],
+            'whitening' => [
+                ['label' => 'portrait-studio-soft', 'scene' => 'a bright airy studio or soft lifestyle background'],
+                ['label' => 'portrait-outdoor-daylight', 'scene' => 'a natural portrait outdoors in soft warm daylight with a clean neutral backdrop'],
+                ['label' => 'portrait-window-light', 'scene' => 'a bright airy portrait near a large window with soft natural light'],
+                ['label' => 'portrait-cafe-lifestyle', 'scene' => 'a relaxed cafe-like lifestyle portrait with soft daylight'],
+            ],
+            'implants' => [
+                ['label' => 'mature-home-cafe-outdoor', 'scene' => 'a bright neutral home, cafe-like or outdoor lifestyle setting'],
+                ['label' => 'mature-home-window', 'scene' => 'a warm bright home lifestyle setting with natural window light'],
+                ['label' => 'mature-social-coffee', 'human_subject' => 'mature adult and a friend, both relaxed and smiling naturally', 'scene' => 'a relaxed cafe-like setting sharing a coffee conversation with a friend'],
+                ['label' => 'mature-outdoor-daylight', 'scene' => 'a bright outdoor promenade or park lifestyle setting with warm daylight'],
+            ],
+            'family' => [
+                ['label' => 'family-neutral', 'scene' => 'a bright neutral home, park or everyday community setting'],
+                ['label' => 'family-home-light', 'scene' => 'a bright home kitchen or living room with natural daylight'],
+                ['label' => 'family-park', 'scene' => 'a sunny park or playground lifestyle setting'],
+                ['label' => 'family-weekend-outing', 'scene' => 'a relaxed weekend cafe or outdoor outing setting'],
+            ],
+            'anxiety' => [
+                ['label' => 'calm-soft-warm', 'scene' => 'a soft, warm everyday setting'],
+                ['label' => 'calm-home-corner', 'scene' => 'a quiet cozy corner at home with soft natural light'],
+                ['label' => 'calm-park-bench', 'scene' => 'a calm park bench in gentle daylight'],
+            ],
+            'root_canal' => [
+                ['label' => 'wellness-soft-light', 'scene' => 'soft natural light, restful everyday environment'],
+                ['label' => 'wellness-restful-home', 'scene' => 'a bright restful living space with soft natural light'],
+                ['label' => 'wellness-outdoor-morning', 'scene' => 'a peaceful outdoor morning scene with gentle daylight'],
+            ],
+            'fresh_breath' => [
+                ['label' => 'fresh-water-accents', 'scene' => 'bright neutral lifestyle setting with a glass of water or fresh natural accents'],
+                ['label' => 'fresh-kitchen-cafe', 'scene' => 'a bright neutral kitchen or cafe setting with a glass of fresh water and natural light'],
+                ['label' => 'fresh-outdoor-daytime', 'scene' => 'an outdoor daytime lifestyle setting with a fresh natural feel'],
+            ],
+            'ortho' => [
+                ['label' => 'ortho-neutral-studio', 'scene' => 'bright lifestyle or studio setting'],
+                ['label' => 'ortho-soft-portrait', 'scene' => 'a bright neutral portrait setting with soft natural light'],
+                ['label' => 'ortho-outdoor-portrait', 'scene' => 'an outdoor daytime lifestyle portrait setting'],
+            ],
+            'sport' => [
+                ['label' => 'sport-outdoor-gym', 'scene' => 'bright outdoor or gym-like everyday setting'],
+                ['label' => 'sport-outdoor-training', 'scene' => 'an outdoor running or training setting in warm daylight'],
+                ['label' => 'sport-indoor-training', 'scene' => 'a bright modern indoor training space with natural accents'],
+            ],
+            'restaurant' => [
+                ['label' => 'dining-neutral', 'scene' => 'a warm neutral dining or outdoor lifestyle setting'],
+                ['label' => 'dining-indoor-light', 'scene' => 'a warm neutral indoor dining or cafe-like lifestyle setting with soft natural light'],
+                ['label' => 'dining-terrace-daylight', 'scene' => 'an outdoor terrace or sidewalk cafe lifestyle setting in warm natural light'],
+            ],
+            'hospitality' => [
+                ['label' => 'travel-neutral', 'scene' => 'a bright neutral travel or leisure setting'],
+                ['label' => 'travel-outdoor-daylight', 'scene' => 'a bright airy outdoor leisure setting with natural daylight'],
+                ['label' => 'travel-promenade', 'scene' => 'a relaxed daytime park or promenade setting with natural daylight'],
+            ],
+            'real_estate' => [
+                ['label' => 'home-neutral', 'scene' => 'a bright neutral home or community lifestyle setting'],
+                ['label' => 'neighbourhood-life', 'scene' => 'a bright neutral neighbourhood street or community lifestyle setting'],
+                ['label' => 'home-airy-everyday', 'scene' => 'a bright airy everyday home setting with natural light (never a specific listed property)'],
+            ],
+            'automotive' => [
+                ['label' => 'mobility-neutral', 'scene' => 'a bright neutral street, road-trip or daily-life setting'],
+                ['label' => 'mobility-road-trip', 'scene' => 'an open daytime road-trip setting with natural light'],
+                ['label' => 'mobility-city-street', 'scene' => 'a bright neutral city street lifestyle setting with daytime energy'],
+            ],
+            'general' => [
+                ['label' => 'everyday-neutral', 'scene' => 'a bright neutral everyday setting'],
+                ['label' => 'everyday-outdoor', 'scene' => 'a bright neutral outdoor everyday setting'],
+                ['label' => 'everyday-indoor', 'scene' => 'a bright neutral indoor everyday setting'],
+            ],
+        ];
     }
 
     /**
@@ -493,13 +706,19 @@ class GoogleContentManagerVisualServices
         $style = strtolower((string) ($profile['visual_style'] ?? 'Warm and professional'));
         $tone = strtolower((string) ($profile['image_tone'] ?? 'Natural and welcoming'));
         $peopleAvoid = ($profile['people_policy'] ?? '') === GreplioVisual::PEOPLE_AVOID;
+        $human = (string) ($concept['human_subject'] ?? '');
+        $subjectWord = $human === 'none'
+            ? 'scene'
+            : (str_contains($human, 'two ') || str_contains($human, ' and ') ? 'people' : 'person');
         $peopleNote = $peopleAvoid
             ? 'avoid people entirely; abstract or environmental imagery only, no people in the image.'
-            : 'The person is a generic editorial lifestyle subject, not associated with the business, not inside business premises; no uniforms, no name badges, no branded clothing.';
+            : ($subjectWord === 'people'
+                ? 'The people are generic editorial lifestyle subjects, not associated with the business, not inside business premises; no uniforms, no name badges, no branded clothing.'
+                : 'The person is a generic editorial lifestyle subject, not associated with the business, not inside business premises; no uniforms, no name badges, no branded clothing.');
         $location = filled($abstractMood) ? ' Location: '.$abstractMood.'.' : '';
 
         return 'Show a high-end editorial lifestyle photograph of '.$concept['subject'].' in '.$concept['scene'].'. '
-            .'The '.($concept['human_subject'] === 'none' ? 'scene' : 'person').' should feel '.$concept['emotion'].($dental ? ', with a natural realistic smile and believable healthy teeth (no extreme whitening, no oversized or synthetic teeth)' : '').'. '
+            .'The '.$subjectWord.' should feel '.$concept['emotion'].($dental ? ', with a natural realistic smile and believable healthy teeth (no extreme whitening, no oversized or synthetic teeth)' : '').'. '
             .'The overall feeling should be '.$style.', '.$tone.', suitable for a modern social media feed. '
             .'The image supports the social post by communicating '.$concept['metaphor'].' rather than depicting any real business premises, procedure, product or equipment. '
             .$peopleNote
@@ -528,12 +747,15 @@ class GoogleContentManagerVisualServices
             $strength = GreplioVisual::LOCATION_VISUAL_STRENGTH_EXPLICIT;
         }
 
-        $region = strtolower(trim(implode(' ', array_filter([
-            (string) ($location?->city ?? ''),
-            (string) ($location?->state ?? ''),
-            (string) ($location?->country ?? ''),
-        ]))));
-        $warmClimates = ['florida', 'fl', 'miami', 'texas', 'tx', 'arizona', 'az', 'california', 'ca', 'nevada', 'nv', 'louisiana', 'la', 'georgia', 'ga', 'alabama', 'al', 'mississippi', 'ms', 'south carolina', 'sc', 'hawaii', 'puerto rico', 'mexico', 'spain', 'italy', 'greece', 'portugal', 'uae', 'dubai', 'qatar', 'saudi', 'thailand', 'vietnam', 'philippines', 'brazil', 'australia', 'miami beach'];
+        $region = $this->locationRegionText($location);
+        $regionWords = array_values(array_filter(explode(' ', $region)));
+        $warmClimateMatch = false;
+        foreach (self::WARM_CLIMATE_TOKENS as $token) {
+            if (str_contains($token, ' ') ? str_contains($region, $token) : in_array($token, $regionWords, true)) {
+                $warmClimateMatch = true;
+                break;
+            }
+        }
 
         $safeOverrideWords = [];
         foreach (['warm', 'bright', 'airy', 'sunny', 'light', 'daylight', 'contemporary', 'modern', 'soft'] as $word) {
@@ -551,7 +773,7 @@ class GoogleContentManagerVisualServices
 
         $mood = match (true) {
             ! empty($safeOverrideWords) => 'subtle '.implode(', ', array_unique($safeOverrideWords)).' lifestyle feel',
-            $warmClimates !== [] && count(array_intersect(explode(' ', $region), $warmClimates)) > 0 => 'warm natural daylight, airy contemporary warm-climate lifestyle feel',
+            $warmClimateMatch => 'warm natural daylight, airy contemporary warm-climate lifestyle feel',
             default => 'soft natural daylight, contemporary everyday lifestyle feel',
         };
 
@@ -561,22 +783,172 @@ class GoogleContentManagerVisualServices
         ];
     }
 
-    private function seasonHint(string $text, string $environment): string
+    /**
+     * Deterministic seasonal plan for one post.
+     *
+     * Season derivation order:
+     * 1. explicit seasonal wording in the post topic;
+     * 2. otherwise the actual scheduled/suggested post date mapped through
+     *    the location hemisphere, when the post is seasonal content or has
+     *    seasonal intent;
+     * 3. otherwise season-neutral.
+     *
+     * Warm-climate locations keep winter imagery light (no snow, no heavy
+     * winter clothing). The decor clause is human/lifestyle-first and never
+     * names snow or autumn imagery for a winter post.
+     *
+     * @param  array<string, mixed>  $override
+     * @return array{label: string, decor: string}
+     */
+    private function seasonPlanFor(LocationSeoSuggestion $post, ?Location $location, array $override, string $text): array
     {
         $lower = mb_strtolower($text);
-        $season = match (true) {
-            str_contains($lower, 'christmas'), str_contains($lower, 'holiday'), str_contains($lower, 'winter') => 'winter seasonal',
-            str_contains($lower, 'summer'), str_contains($lower, 'beach') => 'summer seasonal',
-            str_contains($lower, 'spring'), str_contains($lower, 'easter') => 'spring seasonal',
-            str_contains($lower, 'autumn'), str_contains($lower, 'fall'), str_contains($lower, 'halloween') => 'autumn seasonal',
-            default => 'season-neutral',
-        };
+        $key = $this->textSeasonKey($lower);
+        $reference = $this->postReferenceDate($post);
+        $seasonalIntent = str_contains($lower, 'seasonal')
+            || str_contains($lower, 'festive')
+            || str_contains($lower, 'celebration');
 
-        if ($season !== 'season-neutral' && str_contains(mb_strtolower($environment), 'warm')) {
-            return $season.'; light warm-weather styling without snow or heavy cold-weather imagery';
+        if ($key === null && $reference !== null && ($seasonalIntent || $post->suggestion_type === 'seasonal_content')) {
+            $key = $this->calendarSeasonKey((int) $reference->month, $this->locationHemisphere($location));
         }
 
-        return $season;
+        if ($key === null) {
+            return ['label' => 'season-neutral', 'decor' => ''];
+        }
+
+        $warm = $this->locationIsWarmClimate($location, $override);
+
+        return [
+            'label' => $key.' seasonal',
+            'decor' => $this->seasonalDecorForKey($key, $lower, $warm),
+        ];
+    }
+
+    private function postReferenceDate(LocationSeoSuggestion $post): ?Carbon
+    {
+        $value = $post->scheduled_for ?? $post->suggested_posting_date ?? null;
+        if ($value === null) {
+            return null;
+        }
+
+        return $value instanceof Carbon
+            ? $value
+            : Carbon::parse((string) $value);
+    }
+
+    private function textSeasonKey(string $lower): ?string
+    {
+        if (str_contains($lower, 'christmas') || str_contains($lower, 'winter')) {
+            return 'winter';
+        }
+        if (str_contains($lower, 'summer') || str_contains($lower, 'beach')) {
+            return 'summer';
+        }
+        if (str_contains($lower, 'spring') || str_contains($lower, 'easter')) {
+            return 'spring';
+        }
+        if (str_contains($lower, 'autumn') || str_contains($lower, 'fall') || str_contains($lower, 'halloween')) {
+            return 'autumn';
+        }
+        if (str_contains($lower, 'thanksgiving')) {
+            return 'autumn';
+        }
+        if (str_contains($lower, 'new year') || str_contains($lower, 'holiday')) {
+            return 'winter';
+        }
+
+        return null;
+    }
+
+    private function calendarSeasonKey(int $month, string $hemisphere): string
+    {
+        $northern = [
+            12 => 'winter', 1 => 'winter', 2 => 'winter',
+            3 => 'spring', 4 => 'spring', 5 => 'spring',
+            6 => 'summer', 7 => 'summer', 8 => 'summer',
+            9 => 'autumn', 10 => 'autumn', 11 => 'autumn',
+        ];
+        $southern = [
+            12 => 'summer', 1 => 'summer', 2 => 'summer',
+            3 => 'autumn', 4 => 'autumn', 5 => 'autumn',
+            6 => 'winter', 7 => 'winter', 8 => 'winter',
+            9 => 'spring', 10 => 'spring', 11 => 'spring',
+        ];
+
+        return $hemisphere === 'southern'
+            ? (string) ($southern[$month] ?? 'spring')
+            : (string) ($northern[$month] ?? 'spring');
+    }
+
+    private function locationHemisphere(?Location $location): string
+    {
+        $country = mb_strtolower(trim((string) ($location?->country ?? '')));
+        $country = trim((string) (preg_replace('/\s+/u', ' ', $country) ?? $country));
+
+        foreach (self::SOUTHERN_HEMISPHERE_TOKENS as $token) {
+            if ($country === $token) {
+                return 'southern';
+            }
+        }
+
+        return 'northern';
+    }
+
+    /**
+     * @param  array<string, mixed>  $override
+     */
+    private function locationIsWarmClimate(?Location $location, array $override): bool
+    {
+        $region = $this->locationRegionText($location);
+        $regionWords = array_values(array_filter(explode(' ', $region)));
+
+        foreach (self::WARM_CLIMATE_TOKENS as $token) {
+            if (str_contains($token, ' ') ? str_contains($region, $token) : in_array($token, $regionWords, true)) {
+                return true;
+            }
+        }
+
+        $environment = mb_strtolower((string) ($override['environment'] ?? ''));
+        foreach (['warm', 'tropical', 'sunny', 'subtropical'] as $word) {
+            if (str_contains($environment, $word)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function locationRegionText(?Location $location): string
+    {
+        $region = strtolower(trim(implode(' ', array_filter([
+            (string) ($location?->city ?? ''),
+            (string) ($location?->state ?? ''),
+            (string) ($location?->country ?? ''),
+        ]))));
+
+        return trim((string) (preg_replace('/\s+/u', ' ', $region) ?? $region));
+    }
+
+    private function seasonalDecorForKey(string $key, string $lower, bool $warm): string
+    {
+        $holiday = str_contains($lower, 'christmas')
+            || str_contains($lower, 'holiday')
+            || str_contains($lower, 'new year')
+            || str_contains($lower, 'festive');
+
+        return match ($key) {
+            'winter' => match (true) {
+                $warm && $holiday => 'subtle winter seasonal holiday decor in a light airy warm-climate interpretation — understated accents around the human lifestyle moment, no heavy winter clothing or cold-weather props',
+                $warm => 'subtle winter seasonal styling in a light airy warm-climate interpretation — cozy understated accents around the human lifestyle moment, no heavy winter clothing or cold-weather props',
+                $holiday => 'subtle winter seasonal holiday decor — understated evergreen accents and warm festive light around the human lifestyle moment',
+                default => 'subtle winter seasonal styling — cozy understated accents and warm soft light around the human lifestyle moment',
+            },
+            'autumn' => 'subtle autumn seasonal decor — warm seasonal tones and soft natural leaves around the human lifestyle moment',
+            'spring' => 'subtle spring seasonal accents — fresh soft blossoms and bright airy daylight around the human lifestyle moment',
+            'summer' => 'subtle summer seasonal energy — fresh outdoor daylight and relaxed warmth around the human lifestyle moment',
+            default => 'subtle seasonal accents around the human lifestyle moment',
+        };
     }
 
     private function sanitizeTopic(string $text): string

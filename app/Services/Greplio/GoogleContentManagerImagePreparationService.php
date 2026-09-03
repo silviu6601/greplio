@@ -105,14 +105,18 @@ class GoogleContentManagerImagePreparationService
             ]);
             $metadata = is_array($post->metadata) ? $post->metadata : [];
             $manager = is_array($metadata['manager'] ?? null) ? $metadata['manager'] : [];
+            $imageContext = $this->visualServices->contextFor($post, $tenant);
             $manager['image'] = [
                 'manager_step' => 'content_image',
                 'post_id' => (int) $post->id,
                 'candidate_type' => (string) ($candidate?->suggestion_type ?? $post->suggestion_type),
                 'candidate_id' => (int) $post->post_source_record_id,
                 'image_prompt_version' => self::IMAGE_PROMPT_VERSION,
-                'image_context_fingerprint' => $this->visualServices->contextFor($post, $tenant)['fingerprint'],
+                'image_context_fingerprint' => $imageContext['fingerprint'],
                 'image_context_status' => 'CURRENT',
+                'visual_archetype' => (string) ($imageContext['visual_archetype'] ?? ''),
+                'visual_variant' => (string) ($imageContext['visual_variant'] ?? ''),
+                'season' => (string) ($imageContext['season'] ?? ''),
                 'image_provider' => 'openai',
                 'image_model' => (string) config('services.greplio.google_post_image_model', 'gpt-image-2'),
                 'image_size' => (string) config('services.greplio.google_post_image_size', '1024x1024'),
