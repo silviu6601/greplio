@@ -15316,6 +15316,72 @@ NEXT
 ----
 STOP. This regression must be reviewed before further product work.
 
+
+=========================================================================
+GREPLIO STEP 20C — REAL PILOT OWNERSHIP VERIFICATION
+=========================================================================
+
+HEAD_BEFORE: 3c27ace9 (phase baseline; direct parent of the first GenericVisualIntent/pixel-gate commit)
+HEAD_AFTER: 94456b3f0f40abb66b5b42ec35b2fadf367cea56
+BRANCH: greplio/original-product-evolution
+
+HISTORY_EXPLANATION:
+- Previous Step 20C commits (a366547b and later human-first work through 3c27ace9) are present in this branch history.
+- The prior handoff's HEAD_BEFORE=3c27ace9 was correct: 3c27ace9 is the ancestor on which this phase's three commits were added (2846b1cb GenericVisualIntent+pixel gate, c1bd4809 pilot marker override, 5182bc87 accepted-retry-mode fix).
+- No divergent/incorrect branch; no merge/rebase/cherry-pick performed.
+
+INTENDED_USER: tomtoe6600@gmail.com
+USER_ID: 4
+INTENDED_USER_EXISTS: YES
+TYPO_USER: tegoe6600@gmail.com
+TYPO_USER_EXISTS: NO
+TENANT_UUID: 49d2c5a6-157a-406a-a547-84cc376fd2c8
+TENANT_ID: 2
+TENANT_MATCH: YES (user 4 belongs to tenant 2)
+
+LOCATIONS_VERIFIED: 5/5
+- 9  | Rooftop Bars NYC           | tenant 2 | active | authorized for tomtoe6600@gmail.com
+- 10 | Berăria Veche              | tenant 2 | active | authorized
+- 11 | La Umbreluțe               | tenant 2 | active | authorized
+- 12 | RoofTop at Exchange Place  | tenant 2 | active | authorized
+- 30 | Dental Clinic Demo Postify | tenant 2 | active | authorized
+
+POSTS_VERIFIED: 5/5
+- 4211 -> location 9  Rooftop Bars NYC           | draft | published_at NULL | marker GENERIC_PIXEL_REALITY_VALIDATION_20260903
+- 4207 -> location 10 Berăria Veche              | draft | published_at NULL | marker GENERIC_PIXEL_REALITY_VALIDATION_20260903
+- 4208 -> location 11 La Umbreluțe               | draft | published_at NULL | marker GENERIC_PIXEL_REALITY_VALIDATION_20260903
+- 4209 -> location 12 RoofTop at Exchange Place  | draft | published_at NULL | marker GENERIC_PIXEL_REALITY_VALIDATION_20260903
+- 4210 -> location 30 Dental Clinic Demo Postify | draft | published_at NULL | marker GENERIC_PIXEL_REALITY_VALIDATION_20260903
+
+POST_LOCATION_MAPPING: PASS (0 cross-location mismatches, 0 cross-tenant posts)
+PUBLISHED_AT: NULL for all 5
+GOOGLE_PUBLICATIONS: 0
+
+LANGUAGE_MATCH: PASS (driven by location country configuration via GooglePostCopyContextBuilder: RO -> ro, US -> en)
+- 4211 en (US) MATCH
+- 4207 ro (RO) MATCH
+- 4208 ro (RO) MATCH
+- 4209 en (US) MATCH
+- 4210 ro (RO) MATCH
+
+IMAGES_VERIFIED: 5/5
+FILES_EXIST: 5/5
+PIXEL_GATE_FINAL_PASS: 5/5
+REALITY_RISK_LOW: 5/5
+IMAGE_POST_OWNERSHIP_MISMATCHES: 0
+
+DUPLICATE_PILOT_POSTS: 0
+DUPLICATE_PILOT_IMAGES: 0
+
+BROWSER: PASS — Google Posts list shows all five; each edit page opened (4211/4207/4208/4209/4210) with correct location, image present, draft state; 0 console errors; 0 5xx; no edits made.
+
+AI_CALLS_THIS_RUN: TEXT 0 | IMAGE 0 | PIXEL 0 | GOOGLE_WRITES 0 | EMAILS 0 | SMS 0
+
+FINAL_STATUS: PASS
+
+REVIEW_URL: https://dev.greplio.com/review/latest.txt
+STEP_ARTIFACT: /root/project/greplio/storage/app/greplio/review/real-multilocation-post-pilot-step20c-final.txt (SHA-identical with storage/public/localhost/https latest.txt: 58e9a7ffdfc80cf1074351061f2638eef872553e921055afb3da1ca033ac009c)
+
 ================================================================
 GREPLIO STEP 20C — HUMAN-FIRST VISUAL QUALITY CORRECTION
 RE-VERIFICATION (2026-09-03)
