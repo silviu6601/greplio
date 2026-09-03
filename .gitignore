@@ -23,6 +23,7 @@ yarn-error.log
 /.vscode
 .DS_Store
 .env.playwright
+/.browser-qa/
 /test-results/
 /playwright-report/
 /storage/app/greplio/exports/playwright-results/
