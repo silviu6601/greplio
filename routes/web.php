@@ -817,6 +817,22 @@ Route::get('/greplio-review/step20c-human-first-gpt-image-2-visual-review/image/
     ->middleware(ValidateSignature::relative())
     ->name('review.step20c.humanfirst.visual.image');
 
+Route::get('/review/real-multilocation-post-pilot-step20c-latest.txt', function () {
+    $path = storage_path('app/greplio/review/real-multilocation-post-pilot-step20c-latest.txt');
+    if (! file_exists($path)) {
+        return response('No review available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/greplio-review/step20c-real-multilocation-pilot', [Step20CRealMultiLocationPilotReviewController::class, 'show'])
     ->middleware(ValidateSignature::relative())
     ->name('review.step20c.realpilot');
