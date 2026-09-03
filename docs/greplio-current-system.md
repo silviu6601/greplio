@@ -4394,6 +4394,14 @@ NO PUBLICATIONS: REAL_GOOGLE_POST_PUBLICATIONS=0 and all other real external
 writes = 0.
 STATUS: READY_FOR_HUMAN_REVIEW.
 
+IMAGE REGENERATION (2026-09-03, customer added OpenAI credits): the five
+pilot drafts were regenerated through the canonical Content Manager image
+pipeline — all 5 succeeded (gpt-image-2, quality high, 1024x1024,
+AI_GENERATED). Image source counts now: USER_SELECTED 0 · LOCATION_MEDIA 0 ·
+BUSINESS_MEDIA 0 · AI_GENERATED 5 · NO_IMAGE 0. Posts remain
+draft/PENDING_APPROVAL; nothing was published. Status remains
+READY_FOR_HUMAN_REVIEW for visual inspection of the five posts/images.
+
 ### FINAL ACCEPTANCE STATUS
 Crop/reposition customer UI complete and regression-tested (desktop + 390px);
 canonical default corrected to gpt-image-2; real GPT-Image-2 pilot executed

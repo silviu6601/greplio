@@ -15633,6 +15633,70 @@ NEXT
 ----
 STOP. Do not publish any post. Do not implement Step 21A.
 
+----------------------------------------------------------------
+ADDENDUM — STEP 20C REAL MULTI-LOCATION POST PILOT IMAGE
+REGENERATION (customer added OpenAI credits, 2026-09-03)
+----------------------------------------------------------------
+
+HEAD_BEFORE: 72e5544ded400c85acf22272e818c4c0bb664a9b
+CODE_COMMIT: 644b94115d300e4dade7e72b494dbf24ed02640a fix(review): show
+AI-generated pilot images in Step 20C gallery
+RESULT: after the customer added OpenAI credits, the canonical
+GoogleContentManagerImagePreparationService generated one image per pilot
+draft using the system path (approved media priority first, then
+gpt-image-2 quality high 1024x1024, max 1 call per post).
+
+REAL_GPT_IMAGE_2_CALLS: 5 attempted, 5 successful (provider 429 before
+credits: 5; after credits: 0 failures). REAL_GPT_IMAGE_1_CALLS: 0.
+IMAGE_SOURCE COUNTS: USER_SELECTED 0 · LOCATION_MEDIA 0 · BUSINESS_MEDIA 0 ·
+AI_GENERATED 5 · NO_IMAGE 0.
+
+IMAGES:
+- POST 4194 LOC 9 Rooftop Bars NYC — google-posts/2026/09/03/
+  79bb7a60-a4c7-49b8-8d72-26c5e3410e32.png — sha256
+  b15492b9f3a7dc3e7b6a0da1ee027dd5d5378c933a98157ec1d75f901f1e2353 —
+  archetype HUMAN_LIFESTYLE · variant restaurant-dining-terrace-daylight
+- POST 4195 LOC 10 Berăria Veche — google-posts/2026/09/03/
+  9d3887c4-68a2-40b2-888c-8a6c38fa57b6.png — sha256
+  cec2fdc5888784431fac1412085acf48cb78fa9366c025bd93039b53426aa38a —
+  HUMAN_LIFESTYLE · restaurant-dining-neutral
+- POST 4191 LOC 11 La Umbreluțe — google-posts/2026/09/03/
+  0466e2dc-92d5-477e-9fb7-35f9919da601.png — sha256
+  fb84492a12b7559f73e13ced433d54ff1fb0ff0969803361897bb004ab9b63c4 —
+  HUMAN_LIFESTYLE · restaurant-dining-neutral
+- POST 4192 LOC 12 RoofTop at Exchange Place — google-posts/2026/09/03/
+  b2579263-3214-4e85-bc0c-67362a4836a6.png — sha256
+  2cd51e4e88fd0e27774324e22dfd6b272809009a2e44a535a1c66e1478101962 —
+  HUMAN_LIFESTYLE · restaurant-dining-indoor-light
+- POST 4193 LOC 30 Dental Clinic Demo Postify — google-posts/2026/09/03/
+  922eac83-4121-4021-9029-89dabc00182d.png — sha256
+  fee19c5edc30d280048b5a057d20224edf4fcddcfcddf69bbf2cc2aab25b04f4 —
+  HUMAN_LIFESTYLE · dental_default-candid-neutral
+All valid 1024x1024 PNGs (quality high per generation log). Context
+fingerprints and visual metadata persisted on each draft's manager image
+metadata.
+
+CONTACT_SHEET: regenerated with the five images — sha256
+2bf980cbed1d7cd87842c77d9b314533fbf5f576ae2bbfd7c22594dc4a780376
+(1776x832 PNG, 5 tiles, captions outside image area, no AI call).
+
+BROWSER: gallery re-inspected at desktop + 390px — 5 cards, 5 images all
+naturalWidth 1024x1024, 0 broken images, 0 console errors, 0 5xx; contact
+sheet 200 image/png.
+
+PUBLICATIONS/WRITES: still 0 (no Google publication, no profile write, no
+review reply, no email/SMS, no subscription change). All posts remain
+publish_status=draft / PENDING_APPROVAL.
+
+COST: 5 real gpt-image-2 high 1024x1024 calls at the officially documented
+$0.211/image output cost (plus unmeasured input tokens). Total bill not
+invented.
+
+PINT/PHPSTAN: PASS / no new errors on changed controller.
+
+FINAL_STATUS: READY_FOR_HUMAN_REVIEW — the five pilot posts now have images
+and remain internal drafts for human visual review.
+
 ================================================================
 GREPLIO STEP 20C — GPT-IMAGE-2 DEFAULT CORRECTION
 ================================================================
