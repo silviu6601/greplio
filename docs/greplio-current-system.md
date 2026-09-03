@@ -4435,6 +4435,40 @@ quality correction executed with a new real pilot; idempotence/real-media/
 AI-disabled regressions green; semantic image review remains
 PENDING_HUMAN_REVIEW for the new human-first images.
 
+### STEP 20C.1 — ASYNC IMAGE GENERATION + REAL VISUAL/MEDIA UX ACCEPTANCE
+WHY ASYNC: gpt-image-2 high can take ~2–3 minutes; a synchronous
+Livewire/browser request exceeded Cloudflare/proxy caps even when the server
+completed. REQUEST STATE: new `google_post_image_generations` table
+(tenant/location/post scope, request_token, context_fingerprint, status
+queued/generating/ready/failed/superseded, timestamps, failure category,
+generated image path; no secrets/base64/provider payloads). QUEUE JOB:
+`GenerateGooglePostImageJob` (identifiers only; re-verifies tenant/location/
+request currency and customer override; bounded generator retry inside the
+canonical client; failure states failed/superseded). POLLING: photo preview
+uses bounded `wire:poll` only while queued/generating; stops on
+ready/failed. REFRESH/NAVIGATION SAFETY: job is queue-owned; browser refresh
+or navigation cannot duplicate it (unique job per generation + status guard).
+CONCURRENCY: a second generation supersedes the first; a late result can
+attach only while its request is current and no customer override exists.
+CUSTOM IMAGE AUTHORITY: customer_override flag persists in manager.image
+metadata; Content Manager and async jobs never replace it. FILEPOND
+PERSISTENCE: real browser upload returns HTTP 401 and does not persist —
+reproduced as a genuine unresolved defect in this run (see review).
+LOCATION CONTEXT RESOLVER: authoritative Google external-identity address
+components (locality/state/country) now win over the legacy city column;
+BERĂRIA STALE CITY REGRESSION PASS (city=“Miami” legacy ignored; context
+resolves Iași/Romania, no Miami/coastal cues). DENTAL/NYC/IAȘI REAL IMAGES:
+three async gpt-image-2 high 1024×1024 generations completed for posts
+4193/4194/4195 and stored with provenance. PLAYWRIGHT FLOWS: edit-page
+Generate returns immediately (~1.3 s), generating state visible, navigation
+away/back safe, ready images render; screenshots stored privately under
+.browser-qa/screenshots/step20c1/. REAL AI CALLS: text 0, image 3 normal.
+FAILURE HANDLING: safe customer copy only (“Generating image…”, “We couldn't
+generate the image. Try again.”). MOBILE: image preview UI rendered at
+390×844 (no overflow in checked states). SECURITY: queue job re-checks
+tenant/location scope; cross-tenant/location leaks 0; no provider secrets.
+REGRESSION: focused suites green (see review.txt).
+
 ### REGRESSION
 Step 3A/3B/3C/3D content manager suites, Google Posts, Brand Voice, Location
 and Step 20A/20B suites remain green; SaaSykit billing untouched.

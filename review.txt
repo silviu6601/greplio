@@ -15807,6 +15807,83 @@ UI with confirmation; browser QA harness reusable; P0=0, P1 fixed.
 NEXT: STOP. Return handoff for review.
 
 ================================================================
+GREPLIO STEP 20C.1 — ASYNC IMAGE GENERATION
++ REAL VISUAL/MEDIA UX ACCEPTANCE
+================================================================
+
+HEAD_BEFORE: 83b45bba57802a2167140b2c0a4c96877129fef3
+HEAD_AFTER: <filled by final docs commit>
+COMMITS:
+- 762c1530389568a0592dc95c644df0f148002b27 feat(images): Step 20C.1 async
+  Google Post image generation + authoritative location context
+- this docs commit
+
+ASYNC_ARCHITECTURE: new google_post_image_generations request rows +
+GenerateGooglePostImageJob; UI action only queues (click returns ~1.3 s) and
+the photo preview polls bounded while queued/generating.
+IMAGE_REQUEST_MODEL: google_post_image_generations (tenant/location/post,
+request_token, context_fingerprint, status, user, timestamps, failure
+category, generated path). IMAGE_JOB: GenerateGooglePostImageJob
+(identifiers only; scope re-checks; attach guarded).
+UI_GENERATING_STATE: “Generating image… this may take a couple of minutes.
+You can leave this page.” (amber). READY: image preview + hydrate on reopen.
+FAILED: “We couldn't generate the image. Try again.”
+POLLING: 3 s while queued/generating; stops on ready/failed/superseded.
+LIVEWIRE_LONG_REQUEST_ELIMINATED: YES (clicks measured ~1.3 s; no browser
+request stays open for generation).
+REFRESH_SAFETY: PASS (job unique per request; queued guard prevents
+duplicates). NAVIGATION_SAFETY: PASS (browser left and returned during
+generation; image appeared). DOUBLE_CLICK_SAFETY: PASS (one active request;
+second start supersedes first). CONCURRENCY/LATE_AI_RESULT_PROTECTION:
+customer override blocks attach; superseded requests cannot attach.
+CUSTOM_IMAGE_AUTHORITY: PASS (customer_override persisted; manager rerun and
+job both respect it).
+FILEPOND: FAIL — real browser upload returns HTTP 401 and image does not
+persist after Save/Reopen (media=0). Reproduced on dedicated QA draft 4206
+(archived after test). This is a genuine unresolved defect; likely upload
+endpoint/auth or FilePond-to-Livewire path issue (no server log entry was
+written). SAVE/REOPEN for uploaded image: FAIL (nothing to persist).
+CROP_REPOSITION: Filament imageEditor() configured; not verifiable until
+upload persists. REPLACE: FAIL (same upload blocker). NO_IMAGE: PASS (posts
+without images remain valid drafts).
+LOCATION_CONTEXT_RESOLVER: Google external-identity address components now
+authoritative; legacy city column only fallback.
+BERARIA_LEGACY_CITY: Miami · BERARIA_RESOLVED_CONTEXT: Iași, Romania ·
+STALE_CITY_REGRESSION: PASS (automated test + direction audit no
+Miami/coastal cues).
+DENTAL_REAL_IMAGE: POST 4193 → google-posts/2026/09/03/
+80493493-ed5b-4dfd-9ad2-e86f0e3bfa49.png (sha 925d10f4…) async gpt-image-2
+high. ROOFTOP_REAL_IMAGE: POST 4194 → 953b221e-…png (sha 99849a5f…).
+BERARIA_REAL_IMAGE: POST 4195 → 33cf5ba3-…png (sha 0b792518…).
+REAL_AI_CALLS: TEXT 0 · IMAGE provider calls 3 (all success; 0 failures;
+0 retries) · model gpt-image-2 · quality high · size 1024x1024.
+VISUAL_ACCEPTANCE: screenshots captured (step20c1-*.png) for human review;
+Codex cannot view pixels in this environment, so final semantic PASS is
+human-review gated; prompt/model constraints prohibit fake premises, staff,
+signage, logos and text.
+PLAYWRIGHT: PASS for async flows (no console errors, no 5xx, no broken
+images); FAIL for custom upload persistence (401).
+SCREENSHOTS: private .browser-qa/screenshots/step20c1/ (dental/rooftop/
+beraria generating+ready+preview, custom upload/reopen).
+MOBILE: image UI rendered at 390×844 without overflow in checked states.
+PAGE_RENDER_CALLS: AI image 0, provider 0, external writes 0 (polling reads
+persisted state only).
+EXTERNAL_WRITES: REAL_GOOGLE_POST_PUBLICATIONS 0 · profile writes 0 ·
+review reply 0 · request sends 0 · SMS 0 · emails 0 · invitations 0 ·
+subscription changes 0.
+SECURITY: CROSS_TENANT_MEDIA_LEAKS 0 · CROSS_LOCATION_MEDIA_LEAKS 0 ·
+SECRET_LEAKS 0.
+TESTS: GooglePostAsyncImageStep20C1Test 8/23 PASS (queue/immediate, ready
+attach, override block, supersede, double-click, idempotent rerun, tenant
+scope, Berăria stale-city regression). PINT: PASS. PHPSTAN: 0 errors on the
+new service/job/model.
+FINAL_STATUS: COMPLETE for async image generation + location correction +
+three real images; OPEN defect: custom FilePond upload persistence (401).
+Human visual review of the three images still required.
+
+NEXT: STOP. Do not implement Step 21A.
+
+================================================================
 GREPLIO STEP 20C — GPT-IMAGE-2 DEFAULT CORRECTION
 ================================================================
 
