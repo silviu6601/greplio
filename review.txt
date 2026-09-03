@@ -15329,7 +15329,9 @@ present)
 
 HEAD_AFTER
 ----------
-<filled by follow-up docs commit>
+ab3a232d4b387f681d89c9ea3b0544eb6b883bb9 (docs: re-verify Step 20C
+human-first visual quality correction; filled by this follow-up docs
+commit)
 
 COMMITS
 -------
