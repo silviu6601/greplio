@@ -15702,7 +15702,8 @@ GREPLIO PLAYWRIGHT BROWSER QA FOUNDATION V1
 ================================================================
 
 HEAD_BEFORE: 4293fc9d4c289da1ecb034f349b5692eb076f505
-HEAD_AFTER: <filled by final docs commit>
+HEAD_AFTER: b6a271df733c75f2534c2627f9123770a5425e3e (last code commit;
+docs commit follows)
 
 COMMITS:
 - feat(browser-qa): Playwright headless QA harness + auth + safety config
