@@ -18059,7 +18059,7 @@ SUBSCRIPTION_CHANGES: 0
 REVIEW_ARTIFACTS
 ----------------
 SIMPLE_CONTACT_SHEET: storage/app/greplio/review/step20i-simple-only-contact-sheet.png
-SIMPLE_CONTACT_SHEET_SHA256: 485f1255428a5df71aae51febd13a15bfb0a02cdd4d60fb7f332967d1ac00428
+SIMPLE_CONTACT_SHEET_SHA256: 9cdc43b8b4d715fe0f5b2333a1284f2ea69b352543f11746bdde18594c98228b
 FGI_COMPARISON_SHEET: storage/app/greplio/review/step20i-fgi-comparison-contact-sheet.png
 FGI_COMPARISON_SHEET_SHA256: 37f4f21d37e038c3c0dc5268663cd5bdcef3d2395a83a768436c12dbbffa9c17
 REVIEW_PDF: storage/app/greplio/review/step20i-simple-prompt-review.pdf
