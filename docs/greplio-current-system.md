@@ -9124,3 +9124,45 @@ branded-editorial creative when no approved real business photo exists.
 - Review surfaces: signature-protected gallery (STEP20F vs STEP20G background
   vs final composite), two contact sheets (F-vs-G and no-text-vs-headline),
   large print/PDF pages. No provider calls on render.
+
+## STEP 20I — SIMPLE PROMPT EXPERIMENT
+
+Hypothesis: GPT-Image-2 may interpret the Google Post better when Greplio
+supplies POST + QUALITY + RELEVANCE + BUSINESS NON-SPECIFICITY instead of
+pre-planning the visual. After the Step 20G human review (FAIL) and the
+read-only prompt audit (CURRENT_TOO_COMPLEX — Step 20G prompts were 151-164
+words with a repeated ~56-word STRICT block and a shared generic kernel idea
+across the hospitality posts), Step 20I is a controlled comparison:
+CURRENT_COMPLEX_PROMPT (Step 20G) vs SIMPLE_POST_PROMPT (this step).
+
+- GreplioSimpleGooglePostImagePromptCompiler: a fixed, stable quality/truth
+  wrapper (148 base instruction words) around the UNCHANGED exact Google Post
+  text. It deliberately does not interpret the post and injects no semantic
+  kernel, truth-envelope prose, specificity budget, visual hook,
+  representation mode, motif library, materials, palette, season, visual
+  energy, abstraction level, Visual DNA, shot grammar, headline or text-safe
+  area. The only typography instruction is "no readable text".
+- GreplioStep20ISimplePromptExperimentService +
+  `greplio:step20i-simple-prompt-experiment`: POST -> SIMPLE PROMPT ->
+  gpt-image-2 (high, 1024x1024) -> RAW REVIEW CANDIDATE. Exactly one image
+  call per post; no concept planner, no automated judge gate, no retry, no
+  automatic regeneration and NO attach to the post. Step 20E/20F/20G remain
+  untouched; no production image migration.
+- Provenance is persisted per image under
+  storage/app/greplio/review/step20i/{run}/ and current/ (manifest.json):
+  POST_ID, POST_TEXT_HASH, PROMPT_VERSION STEP20I_SIMPLE_V1,
+  EXACT_FINAL_PROMPT, MODEL gpt-image-2, QUALITY high, SIZE 1024x1024,
+  GENERATED_AT, IMAGE_SHA256.
+- Review surfaces: signature-protected page/print route
+  /greplio-review/step20i-simple-prompt-experiment, Step 20I-only contact
+  sheet (5 images, large), STEP20F/STEP20G/STEP20I SIMPLE comparison contact
+  sheet, and "Step 20I Simple Prompt Human Review PDF" (one A4 page per
+  location: location, post id, full post text, exact prompt, large raw
+  image, blank human-review checklist). Render performs no provider calls.
+- Real run 2026-09-04: 5/5 raw candidates generated for posts 4372-4376
+  (Rooftop Bars NYC, Berăria Veche, La Umbreluțe, RoofTop at Exchange Place,
+  Dental Clinic Demo Postify). Posts remain draft with the Step 20G
+  composites still attached; CUSTOMER_DRAFT_IMAGES_CHANGED: 0;
+  GOOGLE_PUBLICATIONS: 0. Human visual review is authoritative; the
+  automated judge may only inspect candidates for information, never
+  reject/regenerate/attach.

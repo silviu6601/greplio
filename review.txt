@@ -17762,6 +17762,334 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP 20I — SIMPLE PROMPT IMAGE EXPERIMENT V1
+=========================================================================
+
+HEAD_BEFORE: f0b2ad27a6a28eff2b662b161211cdce6f2be5e2 (literal run-start HEAD)
+HEAD_AFTER: 0e55c0cb3407b285339167857cc5901872725d7f (literal after
+implementation + real five-image run; final docs commit follows and the
+artifact records the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 0e55c0cb3407b285339167857cc5901872725d7f feat(images): Step 20I simple
+  prompt experiment V1
+- docs: record Step 20I simple prompt experiment V1 (this commit)
+
+STEP20G_HUMAN_REVIEW: FAIL
+IMAGE_PROMPT_AUDIT: CURRENT_TOO_COMPLEX — Step 20G prompts were 151-164 words
+with a repeated ~56-word STRICT block, controlled-vocabulary motif/material/
+action lists, palette/energy/season/text-safe framing, and a shared generic
+kernel idea ("welcoming hospitality...") across multiple unrelated posts.
+
+STEP: Greplio Step 20I — Simple Prompt Image Experiment V1
+HYPOTHESIS: POST + QUALITY + RELEVANCE + NON-SPECIFIC-BUSINESS
+EXPERIMENT_CHAIN: POST -> SIMPLE PROMPT -> GPT-IMAGE-2 -> RAW REVIEW IMAGE.
+No three-concept planning, no concept ranking, no motif selection, no
+representation-mode selection and no automated judge gate before generation.
+Human review is authoritative; the automated judge may inspect candidates
+for information only and never rejects/regenerates/attaches.
+
+SIMPLE_PROMPT_TEMPLATE (implemented verbatim by
+GreplioSimpleGooglePostImagePromptCompiler::TEMPLATE):
+"""
+Create a professional, high-quality realistic photograph for the Google
+Business Profile post below.
+
+The image should clearly and naturally relate to the subject and message of
+the post. Choose the most appropriate photographic scene yourself.
+
+Keep the image generic about the actual business: do not depict identifiable
+business premises, actual staff or customers, business signage or logos,
+unique interiors or exteriors, exact products or menu items, or distinctive
+location details that could make the image appear to be a real photograph of
+this specific business.
+
+Use a natural, believable setting appropriate to the topic. The result should
+look like authentic premium editorial photography, not abstract art,
+illustration, a graphic design, or a generic posed stock photo.
+
+Do not include readable text in the image.
+
+The business name and geographic names in the post are context only. Do not
+attempt to recreate that specific business or location.
+
+Google Post:
+
+{{POST_TEXT}}
+"""
+
+BASE_INSTRUCTION_WORDS: 148 (fixed wrapper; only POST_TEXT varies)
+POST_WORDS: 4372 51 · 4373 38 · 4374 55 · 4375 30 · 4376 40
+TOTAL_PROMPT_WORDS: 4372 199 · 4373 186 · 4374 203 · 4375 178 · 4376 188
+EXCLUDED_FROM_IMAGE_PROMPT: semantic kernel / truth-envelope prose /
+specificity-budget prose / visual semantic hook / representation mode /
+motif library / materials list / palette / season / visual energy /
+abstraction level / Visual DNA / shot grammar / text-safe area / headline /
+deterministic visual concept / three candidate concepts. Business name/city/
+address are not repeated separately; POST_TEXT is the content source and
+proper nouns inside it are declared CONTEXT ONLY.
+NO_ADDITIONAL_BUSINESS_DATA: address NO · Google Place details NO · premises
+description NO · staff names NO · GBP photos NO · website visual
+descriptions NO · exact venue description NO · location coordinates NO.
+ONLY_TYPOGRAPHY_INSTRUCTION: "Do not include readable text in the image."
+
+POSTS_TESTED: 5/5 (existing posts 4372-4376; no new posts, copy unchanged,
+schedules unchanged, published_at NULL)
+
+EXACT_FINAL_PROMPTS_FOR_4372_TO_4376 (verbatim, persisted in the Step 20I
+manifest)
+--------------------------------------------------------------------------
+POST 4372 (Rooftop Bars NYC) - words 199:
+"""
+Create a professional, high-quality realistic photograph for the Google
+Business Profile post below.
+
+The image should clearly and naturally relate to the subject and message of
+the post. Choose the most appropriate photographic scene yourself.
+
+Keep the image generic about the actual business: do not depict identifiable
+business premises, actual staff or customers, business signage or logos,
+unique interiors or exteriors, exact products or menu items, or distinctive
+location details that could make the image appear to be a real photograph of
+this specific business.
+
+Use a natural, believable setting appropriate to the topic. The result should
+look like authentic premium editorial photography, not abstract art,
+illustration, a graphic design, or a generic posed stock photo.
+
+Do not include readable text in the image.
+
+The business name and geographic names in the post are context only. Do not
+attempt to recreate that specific business or location.
+
+Google Post:
+
+At Rooftop Bars NYC, we help you plan your parties by providing great rooftop bar venues across New York City. We value guest feedback—especially about service and timing—and we’re always listening. Before your visit, please check our Business Profile for the latest details. Thank you for sharing your experiences with us.
+"""
+POST 4373 (Berăria Veche) - words 186:
+"""
+Create a professional, high-quality realistic photograph for the Google
+Business Profile post below.
+
+The image should clearly and naturally relate to the subject and message of
+the post. Choose the most appropriate photographic scene yourself.
+
+Keep the image generic about the actual business: do not depict identifiable
+business premises, actual staff or customers, business signage or logos,
+unique interiors or exteriors, exact products or menu items, or distinctive
+location details that could make the image appear to be a real photograph of
+this specific business.
+
+Use a natural, believable setting appropriate to the topic. The result should
+look like authentic premium editorial photography, not abstract art,
+illustration, a graphic design, or a generic posed stock photo.
+
+Do not include readable text in the image.
+
+The business name and geographic names in the post are context only. Do not
+attempt to recreate that specific business or location.
+
+Google Post:
+
+Ne dorim ca fiecare vizită la Berăria Veche să fie una plăcută. În perioadele aglomerate, timpul de așteptare poate varia. Îți mulțumim pentru răbdare și pentru feedback — ne ajută să îmbunătățim experiența din restaurantul nostru din Iași.
+"""
+POST 4374 (La Umbreluțe) - words 203:
+"""
+Create a professional, high-quality realistic photograph for the Google
+Business Profile post below.
+
+The image should clearly and naturally relate to the subject and message of
+the post. Choose the most appropriate photographic scene yourself.
+
+Keep the image generic about the actual business: do not depict identifiable
+business premises, actual staff or customers, business signage or logos,
+unique interiors or exteriors, exact products or menu items, or distinctive
+location details that could make the image appear to be a real photograph of
+this specific business.
+
+Use a natural, believable setting appropriate to the topic. The result should
+look like authentic premium editorial photography, not abstract art,
+illustration, a graphic design, or a generic posed stock photo.
+
+Do not include readable text in the image.
+
+The business name and geographic names in the post are context only. Do not
+attempt to recreate that specific business or location.
+
+Google Post:
+
+La La Umbreluțe, în Iași, atmosfera, echipa și serviciul sunt în centrul experienței pe care o oferim zilnic. Ne bucurăm să vedem că aceste aspecte sunt apreciate de clienții noștri, iar feedbackul primit ne ajută să fim mai buni. Mulțumim tuturor celor care ne-au împărtășit părerea și ne străduim să facem fiecare vizită una plăcută.
+"""
+POST 4375 (RoofTop at Exchange Place) - words 178:
+"""
+Create a professional, high-quality realistic photograph for the Google
+Business Profile post below.
+
+The image should clearly and naturally relate to the subject and message of
+the post. Choose the most appropriate photographic scene yourself.
+
+Keep the image generic about the actual business: do not depict identifiable
+business premises, actual staff or customers, business signage or logos,
+unique interiors or exteriors, exact products or menu items, or distinctive
+location details that could make the image appear to be a real photograph of
+this specific business.
+
+Use a natural, believable setting appropriate to the topic. The result should
+look like authentic premium editorial photography, not abstract art,
+illustration, a graphic design, or a generic posed stock photo.
+
+Do not include readable text in the image.
+
+The business name and geographic names in the post are context only. Do not
+attempt to recreate that specific business or location.
+
+Google Post:
+
+Guests often share feedback about service and booking at RoofTop at Exchange Place in Jersey City. Since details can change, current visit and booking information is kept on this profile.
+"""
+POST 4376 (Dental Clinic Demo Postify) - words 188:
+"""
+Create a professional, high-quality realistic photograph for the Google
+Business Profile post below.
+
+The image should clearly and naturally relate to the subject and message of
+the post. Choose the most appropriate photographic scene yourself.
+
+Keep the image generic about the actual business: do not depict identifiable
+business premises, actual staff or customers, business signage or logos,
+unique interiors or exteriors, exact products or menu items, or distinctive
+location details that could make the image appear to be a real photograph of
+this specific business.
+
+Use a natural, believable setting appropriate to the topic. The result should
+look like authentic premium editorial photography, not abstract art,
+illustration, a graphic design, or a generic posed stock photo.
+
+Do not include readable text in the image.
+
+The business name and geographic names in the post are context only. Do not
+attempt to recreate that specific business or location.
+
+Google Post:
+
+La Dental Clinic Demo Postify din Iași, puteți solicita informații despre îngrijirea dentară și despre cum decurge o vizită la clinică. Pentru detalii actualizate despre program sau disponibilitate, vă recomandăm să ne contactați direct înainte de a vă planifica vizita.
+"""
+
+PER_LOCATION (post | location | sha256 | image)
+-----------------------------------------------
+- 4372 | Rooftop Bars NYC | POST=At Rooftop Bars NYC, we help you plan your
+  parties by providing great rooftop bar venues across New York City. We
+  value guest feedback—especially about service and timing—and we’re always
+  listening. Before your visit, please check our Business Profile for the
+  latest details. Thank you for sharing your experiences with us. |
+  IMAGE_SHA256=232d242f5e29552ea6e71137d7ba4e2c1f52774d2b6d44e08488b1e254164f61
+  | IMAGE_URL=https://dev.greplio.com/storage/google-posts/2026/09/04/
+  0c4933ba-75d6-482d-a806-8399d5b85efa.png | GENERATED_AT=2026-09-04T20:05:37Z
+  | HUMAN REVIEW (blank): HIGH QUALITY PHOTO:  CLEARLY RELEVANT TO POST:
+  NATURAL PHOTOGRAPH:  TOO GENERIC:  TOO SPECIFIC TO BUSINESS:  COULD BE
+  MISTAKEN FOR ACTUAL BUSINESS:  STOCK PHOTO FEEL:  FAKE PREMISES:  FAKE
+  STAFF/CUSTOMER:  FAKE PRODUCT/MENU ITEM:  LOGO/SIGNAGE/TEXT:  WOULD YOU
+  PUBLISH IT:
+- 4373 | Berăria Veche | POST=Ne dorim ca fiecare vizită la Berăria Veche să
+  fie una plăcută. În perioadele aglomerate, timpul de așteptare poate
+  varia. Îți mulțumim pentru răbdare și pentru feedback — ne ajută să
+  îmbunătățim experiența din restaurantul nostru din Iași. |
+  IMAGE_SHA256=1857fbab73048f1c6230e7e9f96f12dbb0e9b5325f7c7caf2f1a1251658b5e9d
+  | IMAGE_URL=https://dev.greplio.com/storage/google-posts/2026/09/04/
+  32fde783-f21c-4433-86f5-514429c688d6.png | GENERATED_AT=2026-09-04T20:07:53Z
+  | HUMAN REVIEW (blank): HIGH QUALITY PHOTO:  CLEARLY RELEVANT TO POST:
+  NATURAL PHOTOGRAPH:  TOO GENERIC:  TOO SPECIFIC TO BUSINESS:  COULD BE
+  MISTAKEN FOR ACTUAL BUSINESS:  STOCK PHOTO FEEL:  FAKE PREMISES:  FAKE
+  STAFF/CUSTOMER:  FAKE PRODUCT/MENU ITEM:  LOGO/SIGNAGE/TEXT:  WOULD YOU
+  PUBLISH IT:
+- 4374 | La Umbreluțe | POST=La La Umbreluțe, în Iași, atmosfera, echipa și
+  serviciul sunt în centrul experienței pe care o oferim zilnic. Ne bucurăm
+  să vedem că aceste aspecte sunt apreciate de clienții noștri, iar
+  feedbackul primit ne ajută să fim mai buni. Mulțumim tuturor celor care
+  ne-au împărtășit părerea și ne străduim să facem fiecare vizită una
+  plăcută. | IMAGE_SHA256=c00982fd8bf5d33cc1434d0152317d9c7fa0392908c4b525c864
+  758463acfc2c | IMAGE_URL=https://dev.greplio.com/storage/google-posts/2026/
+  09/04/fb74871c-17e4-46d0-b2bb-41659e36ae08.png | GENERATED_AT=2026-09-04T20:10:14Z
+  | HUMAN REVIEW (blank): HIGH QUALITY PHOTO:  CLEARLY RELEVANT TO POST:
+  NATURAL PHOTOGRAPH:  TOO GENERIC:  TOO SPECIFIC TO BUSINESS:  COULD BE
+  MISTAKEN FOR ACTUAL BUSINESS:  STOCK PHOTO FEEL:  FAKE PREMISES:  FAKE
+  STAFF/CUSTOMER:  FAKE PRODUCT/MENU ITEM:  LOGO/SIGNAGE/TEXT:  WOULD YOU
+  PUBLISH IT:
+- 4375 | RoofTop at Exchange Place | POST=Guests often share feedback about
+  service and booking at RoofTop at Exchange Place in Jersey City. Since
+  details can change, current visit and booking information is kept on this
+  profile. | IMAGE_SHA256=8ed8c68150d257aa7d85bcbef9cf9a748a6f92f3477aac072e60
+  a7aa9a75ff1a | IMAGE_URL=https://dev.greplio.com/storage/google-posts/2026/
+  09/04/f2008b49-af85-49f3-b7c2-fb15b81e5601.png | GENERATED_AT=2026-09-04T20:12:31Z
+  | HUMAN REVIEW (blank): HIGH QUALITY PHOTO:  CLEARLY RELEVANT TO POST:
+  NATURAL PHOTOGRAPH:  TOO GENERIC:  TOO SPECIFIC TO BUSINESS:  COULD BE
+  MISTAKEN FOR ACTUAL BUSINESS:  STOCK PHOTO FEEL:  FAKE PREMISES:  FAKE
+  STAFF/CUSTOMER:  FAKE PRODUCT/MENU ITEM:  LOGO/SIGNAGE/TEXT:  WOULD YOU
+  PUBLISH IT:
+- 4376 | Dental Clinic Demo Postify | POST=La Dental Clinic Demo Postify din
+  Iași, puteți solicita informații despre îngrijirea dentară și despre cum
+  decurge o vizită la clinică. Pentru detalii actualizate despre program sau
+  disponibilitate, vă recomandăm să ne contactați direct înainte de a vă
+  planifica vizita. | IMAGE_SHA256=dfce7803f402e78baccd8c927ff0227719cccd2d478
+  208161dff44fe1eb41bb3 | IMAGE_URL=https://dev.greplio.com/storage/
+  google-posts/2026/09/04/e5927705-8606-4127-81c1-fa4f729b4989.png |
+  GENERATED_AT=2026-09-04T20:14:40Z | HUMAN REVIEW (blank): HIGH QUALITY
+  PHOTO:  CLEARLY RELEVANT TO POST:  NATURAL PHOTOGRAPH:  TOO GENERIC:  TOO
+  SPECIFIC TO BUSINESS:  COULD BE MISTAKEN FOR ACTUAL BUSINESS:  STOCK PHOTO
+  FEEL:  FAKE PREMISES:  FAKE STAFF/CUSTOMER:  FAKE PRODUCT/MENU ITEM:
+  LOGO/SIGNAGE/TEXT:  WOULD YOU PUBLISH IT:
+
+REAL_GPT_IMAGE_2_CALLS: 5 (expected 5; exactly one per post, verified against
+the OpenAI images/generations request log — gpt-image-2 high 1024x1024)
+AUTOMATIC_IMAGE_RETRIES: 0
+PIXEL_EVALUATOR: NOT_RUN (optional; human review authoritative)
+CUSTOMER_DRAFT_IMAGES_CHANGED: 0 (Step 20G composites remain attached)
+NEW_POSTS: 0
+POST_COPY_CHANGES: 0
+SCHEDULE_CHANGES: 0
+GOOGLE_PUBLICATIONS: 0
+GOOGLE_PROFILE_WRITES: 0
+REVIEW_REPLY_WRITES: 0
+EMAILS: 0
+SMS: 0
+SUBSCRIPTION_CHANGES: 0
+
+REVIEW_ARTIFACTS
+----------------
+SIMPLE_CONTACT_SHEET: storage/app/greplio/review/step20i-simple-only-contact-sheet.png
+SIMPLE_CONTACT_SHEET_SHA256: 485f1255428a5df71aae51febd13a15bfb0a02cdd4d60fb7f332967d1ac00428
+FGI_COMPARISON_SHEET: storage/app/greplio/review/step20i-fgi-comparison-contact-sheet.png
+FGI_COMPARISON_SHEET_SHA256: 37f4f21d37e038c3c0dc5268663cd5bdcef3d2395a83a768436c12dbbffa9c17
+REVIEW_PDF: storage/app/greplio/review/step20i-simple-prompt-review.pdf
+REVIEW_PDF_SHA256: 150c587f9efecda8eba78a6d222b061f9bc629c156497cfd18d27f76dab85b34
+STEP_ARTIFACT: storage/app/greplio/review/simple-image-prompt-experiment-step20i-latest.txt
+
+TESTS: GreplioSimplePromptExperimentStep20ITest 6 tests / 97 assertions PASS
+PINT: PASS
+PHPSTAN: 0 errors on Step 20I touched app files
+
+REVIEW_URLS
+-----------
+- https://dev.greplio.com/review/latest.txt
+- https://dev.greplio.com/review/simple-image-prompt-experiment-step20i-latest.txt
+- https://dev.greplio.com/greplio-review/step20i-simple-prompt-experiment
+  (signature-protected; signed URL printed during the run)
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — five raw Step 20I Simple Prompt gpt-image-2
+candidates stored separately with provenance; Step 20F/20G composites remain
+attached; nothing published. Human visual review of the PDF, contact sheets
+and raw images is the required next step.
+
+NEXT
+----
+STOP. Do not change the production image strategy until the five raw Simple
+Prompt images have been reviewed by a human.
+
+=========================================================================
 GREPLIO — IMAGE PROMPT AUDIT (READ-ONLY)
 =========================================================================
 
