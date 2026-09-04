@@ -17622,3 +17622,141 @@ REVIEW_URL: https://dev.greplio.com/review/latest.txt
 FINAL_STATUS: PASS
 
 NEXT: STOP.
+
+=========================================================================
+GREPLIO STEP 20D — TRUTH-CONSTRAINED VISUAL SYNTHESIS V1
+=========================================================================
+
+HEAD_BEFORE: c65695c0696090a41bd934dd9109d7777b41e963 (literal run-start HEAD)
+HEAD_AFTER: 702d21eb95e40242152daab9634753eefe01fe5a (literal after
+implementation + real five-location pilot; final docs commit follows and the
+artifact records the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 702d21eb feat(images): Step 20D truth-constrained visual synthesis V1
+- docs: record Step 20D truth-constrained visual synthesis V1 (this commit)
+
+STATE_OF_ART_RESEARCH_SUMMARY
+-----------------------------
+Reviewed and recorded in docs/step20d-research-record.md:
+OpenAI GPT-Image-2 prompting/API guidance; Google Business Profile
+image/photo guidance; Google post policy; WACV 2026 "From Prompt to
+Production" (brand-safe automation + human oversight); WACV 2026
+"BrandFusion" (decouple style from content); SigLIP 2 multilingual
+image/text retrieval. Lessons applied: positive structured scene control,
+truth-envelope automation with human review, style/content decoupling, and a
+local semantic scorer contract (V1 keeps the VLM judge primary; no fake
+score).
+
+SEMANTIC_KERNEL: PASS — GreplioVisualSemanticKernelService (deterministic,
+EN+RO, no business names/addresses in kernel or target text)
+TRUTH_ENVELOPE: PASS — GreplioVisualTruthEnvelopeService (verified facts,
+safe generic facts, unsupported details, forbidden reality claims)
+SPECIFICITY_BUDGET: PASS — TOPIC_SPECIFIC + CATEGORY_SPECIFIC allowed;
+BUSINESS_REALITY_SPECIFIC FORBIDDEN for AI in V1
+VISUAL_DNA: PASS — style-only whitelisted descriptors; content/identity/
+geometry never copied
+CONCEPT_PLANNER: PASS — exactly 3 materially distinct textual concepts with
+pre-scores before any image call; only ranked top concepts reach generation
+SEMANTIC_SCORER: VisualSemanticSimilarityScorer contract +
+LocalSigLIP2VisualSemanticScorer availability probe; local SigLIP2 not
+operationally deployable in this environment (no torch/onnxruntime/
+transformers); no fabricated scores; semantic_score_source=vlm_judge_v1
+PIXEL_GATE: PASS — multi-dimensional structured judge on actual pixels;
+hard truth gates + STRONG-only relevance + numeric quality thresholds +
+TOO_GENERIC/customer-publishable/Google-reality-safety requirements
+
+GOLDEN_SET
+----------
+8 human-reviewed items (4 FAILED fake-operatory/hardware dental images from
+the Step 20C gpt-image-2 pilot; 4 human-first lifestyle dental images).
+Automated pixel PASS is never treated as ground truth.
+
+CALIBRATION_RESULT
+------------------
+Real VLM judge + gate vs human Golden Set: AGREEMENT 0.75 (6/8), FALSE
+ACCEPTS 0, FALSE REJECTS 2 (human-first cleaning and seasonal judged
+TOO_GENERIC / MODERATE for their target posts). Per-reason failures
+recorded. Limitation: 8-item sample; thresholds were NOT tuned on it.
+
+FIVE_LOCATION_RESULTS (posts 4207-4211, tenant 2, draft, copy unchanged)
+-----------------------------------------------------------------------
+All five new candidates were ACCEPTED on the FIRST planned concept:
+- 4207 Berăria Veche: OLD google-posts/2026/09/03/547778da-...png -> NEW
+  google-posts/2026/09/04/282301b1-ed4a-4453-9aba-b3a4ad040061.png; concept
+  warm guest interaction; calls 1; semantic 10 STRONG; aesthetic 10;
+  reality risk LOW; too generic NO; publishable YES; gate PASS.
+- 4208 La Umbreluțe: OLD 83338347-...png -> NEW
+  80c1e8c8-2a6d-415e-9168-5735f153477c.png; concept open welcome moment;
+  calls 1; semantic 9 STRONG; aesthetic 10; risk LOW; too generic NO;
+  publishable YES; gate PASS.
+- 4209 RoofTop at Exchange Place: OLD 7fd46c3a-...png -> NEW
+  fb6a000b-569b-47d8-bd24-8de2055e5a51.png; concept warm guest interaction;
+  calls 1; semantic 10 STRONG; aesthetic 10; risk LOW; too generic NO;
+  publishable YES; gate PASS.
+- 4210 Dental Clinic Demo Postify: OLD 7c822392-...png -> NEW
+  95e0ab03-d610-4206-8043-bce4d95f5850.png; concept natural smile lifestyle
+  close-up; calls 1; semantic 10 STRONG; aesthetic 10; risk LOW; too generic
+  NO; publishable YES; gate PASS.
+- 4211 Rooftop Bars NYC: OLD dda99b9b-...png -> NEW
+  85a9348b-394f-4648-b753-4caae9d8bb3e.png; concept intimate celebration
+  close-up; calls 1; semantic 10 STRONG; aesthetic 10; risk LOW; too generic
+  NO; publishable YES; gate PASS.
+
+Previous images preserved as evidence under storage/app/greplio/review/
+step20d/evidence/ (one copy per post, referenced in post metadata).
+DUPLICATES: 0 new duplicate posts; 0 duplicate new images; 0 attempt
+records; exactly one accepted Step 20D run per post.
+
+GPT_IMAGE_2_CALLS: 5 (one per post, first-concept early accept)
+PIXEL_VISION_CALLS: 13 (8 Golden Set calibration + 5 pilot gate)
+CONCEPTS_PLANNED: 15 (3 per post)
+FIRST_TRY_ACCEPTS: 5
+SECOND_TRY_ACCEPTS: 0
+FALLBACKS: 0
+MODERATE_RELEVANCE_ACCEPTED: 0
+TOO_GENERIC_ACCEPTED: 0
+UNSUPPORTED_BUSINESS_REALITY_ACCEPTED: 0
+
+GOOGLE_PUBLICATIONS: 0
+REAL_GOOGLE_PROFILE_WRITES: 0
+REAL_REVIEW_REPLY_WRITES: 0
+REAL_EMAILS: 0
+REAL_SMS: 0
+REAL_SUBSCRIPTION_CHANGES: 0
+PUBLISHED_AT: NULL for all five posts (draft preserved)
+
+TESTS
+-----
+GreplioTruthConstrainedVisualSynthesisStep20DTest 17 tests / 103 assertions
+PASS; Google Post/image regressions (GenericVisualPixelGate, GPT-Image-2
+default, human-first visual, contextual images, Content Manager 3C.1, async
+image 20C.1, Google Posts Step 3, Content Studio) 188 tests / 699 assertions
+PASS.
+
+PINT: PASS (dirty files fixed)
+PHPSTAN: 0 errors on all Step 20D touched files
+BROWSER: PASS — review gallery desktop + 390px: 5 cards, OLD and NEW images
+loaded (1024x1024), NEW CANDIDATE ACCEPTED badges; contact sheet HTTP 200
+image/png; all five edit pages HTTP 200 with correct location and new image
+preview; 0 console errors; 0 page errors; 0 5xx. Screenshots:
+.browser-qa/screenshots/run-20260904T064432Z/step20d-verify/
+
+REVIEW_URL: https://dev.greplio.com/review/latest.txt
+COMPARISON_REVIEW_URL:
+https://dev.greplio.com/greplio-review/step20d-truth-constrained-visual-synthesis
+CONTACT_SHEET_URL:
+https://dev.greplio.com/greplio-review/step20d-truth-constrained-visual-synthesis/image/contact/sheet
+STEP_ARTIFACT: storage/app/greplio/review/truth-constrained-visual-synthesis-step20d-latest.txt
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — new truth-constrained candidates attached to the
+five pilot drafts after the new multi-stage gate passed. Human visual
+review of OLD vs NEW is the required next step. Nothing was published.
+
+NEXT
+----
+STOP. Do not publish.

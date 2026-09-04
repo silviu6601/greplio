@@ -8872,3 +8872,102 @@ Never log, print, commit, or expose keys, tokens, Authorization headers, or
 raw authentication config. Observability logs record task, provider, model,
 protocol, success/failure, latency, token usage, and request id — never
 secrets.
+
+## STEP 20D — TRUTH-CONSTRAINED VISUAL SYNTHESIS V1
+
+Research rationale and architecture are recorded in
+`docs/step20d-research-record.md`. The Step 20D V1 pipeline is a STAGE
+UPGRADE of the existing single image pipeline, not a second provider stack:
+
+POST -> SEMANTIC KERNEL -> TRUTH ENVELOPE -> SPECIFICITY BUDGET -> VISUAL DNA
+-> MULTIPLE TEXTUAL CONCEPTS -> gpt-image-2 (max 2 generations) ->
+MULTI-STAGE PIXEL GATE -> BEST SAFE HIGH-RELEVANCE IMAGE.
+
+### Semantic kernel
+
+`GreplioVisualSemanticKernelService` deterministically extracts
+POST_PURPOSE, PRIMARY_IDEA, PRIMARY_ACTIVITY, BENEFIT, EMOTIONAL_TONE,
+SAFE_SUBJECTS, SAFE_OBJECTS, SEASON, SETTING_CLASS, SOCIAL_CONTEXT,
+VISUAL_ENERGY and KEY_SEMANTIC_ANCHORS from the post (EN and RO). The kernel
+is specific about the IDEA and never contains business names, addresses or
+venue reality.
+
+### Truth envelope
+
+`GreplioVisualTruthEnvelopeService` classifies VERIFIED_BUSINESS_FACTS,
+SAFE_GENERIC_FACTS, UNSUPPORTED_BUSINESS_DETAILS and
+FORBIDDEN_REALITY_CLAIMS per category. Actual premises, interiors, staff,
+customers, dishes, drinks, products, views, rooms, vehicles, listings and
+signage are always unsupported for AI generation in V1.
+
+### Specificity budget
+
+`VisualSpecificityLevel`: TOPIC_SPECIFIC + CATEGORY_SPECIFIC are allowed;
+BUSINESS_REALITY_SPECIFIC is forbidden for AI unless an explicit approved
+reference/media workflow exists (not present in V1).
+
+### Visual DNA
+
+`GreplioBusinessVisualDnaService` derives STYLE ONLY from approved
+business/location visual settings through a whitelisted style vocabulary.
+Room layout, building shape, signage, identity, products and geometry never
+enter the DNA.
+
+### Concept planning and progressive generation
+
+`GreplioVisualConceptPlanner` plans exactly three textual concepts that
+differ in subject, composition, activity, camera distance and setting
+abstraction, then pre-scores them (SEMANTIC_RELEVANCE, TRUTH_COMPLIANCE,
+REALITY_RISK, DISTINCTIVENESS, MARKETING) before any image call.
+`GreplioTruthConstrainedVisualSynthesisService` generates concept #1, accepts
+immediately when the gate passes, and otherwise tries a materially different
+concept #2 (hard max: 2 gpt-image-2 calls per post). Rejected candidates are
+deleted; the fallback order is approved relevant real media -> deterministic
+branded editorial graphic when appropriate -> NO IMAGE. A technically safe
+but ugly or irrelevant image is never attached.
+
+### Multi-stage scoring
+
+`TruthConstrainedPixelJudge` (actual pixels only) returns structured scores
+for semantic alignment, topic relevance/specificity, business reality risk,
+unsupported detail, aesthetic/composition/professional quality, physical
+realism, anatomy, artifacts, text/logo hallucination, visual-DNA alignment,
+too-generic, customer-publishable and Google reality safety. The evaluator
+is never told the expected verdict.
+
+`TruthConstrainedVisualGateDecisionService` enforces hard gates:
+
+- business reality risk must be LOW;
+- unsupported business detail / premises / recognizable location / skyline /
+  signage / fake identity / fake staff / unverified product => reject;
+- topic relevance must be STRONG (MODERATE no longer passes);
+- semantic alignment >= 8, aesthetic/composition/professional >= 8,
+  artifact-free >= 7, DNA alignment >= 6;
+- TOO_GENERIC = reject; customer-publishable must be YES;
+- google reality safety must be PASS.
+
+### Semantic scorer contract
+
+`VisualSemanticSimilarityScorer` + `LocalSigLIP2VisualSemanticScorer`
+implement the local SigLIP2 contract with an availability probe. V1 records
+the local encoder as not operationally deployable in this environment and
+never fakes a score; the VLM judge is the primary scorer
+(`semantic_score_source=vlm_judge_v1`).
+
+### Golden Set and calibration
+
+`GreplioVisualGoldenSet` stores only human-reviewed Step 20C outcomes
+(FAILED fake-operatory/hardware dental set and the accepted human-first
+lifestyle set). `GreplioVisualCalibrationService` reports human/evaluator
+agreement, false accepts and false rejects with sample-size limitations.
+
+### Five-location pilot and review surface
+
+Posts 4207-4211 keep their copy; the Step 20D command generates NEW candidate
+images only, preserves every previous image under
+`storage/app/greplio/review/step20d/evidence/`, attaches a candidate only
+after the new gate passes, and persists kernel/envelope/dna/concepts/scores
+in post metadata (`metadata.step20d_*`). The signature-protected review
+gallery at `/greplio-review/step20d-truth-constrained-visual-synthesis`
+shows OLD vs NEW per location; the deterministic contact sheet is composed
+with GD (no AI call). Page render performs no provider calls.
