@@ -17762,6 +17762,168 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP 20E — SEMANTIC-HOOK VISUAL SYSTEM V1
+=========================================================================
+
+HEAD_BEFORE: 7c533844247913c2b7daa5a24181ebe43148ba26 (literal run-start HEAD)
+HEAD_AFTER: 2c0de883e7b93547bf1dbd34d72904e6bc87c6d1 (literal after
+implementation + real pilot; final docs commit follows and the artifact
+records the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 2c0de883e7b93547bf1dbd34d72904e6bc87c6d1 feat(images): Step 20E semantic-
+  hook visual system V1
+- docs: record Step 20E semantic-hook visual system V1 (this commit)
+
+STEP20D_HUMAN_REVIEW
+--------------------
+FAIL — the five Step 20D final images were human-rejected as
+BEAUTIFUL_BUT_INTERCHANGEABLE. STEP20D_HUMAN_ACCEPTS 0/5.
+STEP20D_AUTOMATED_ACCEPTS 5/5 (recorded).
+CALIBRATION_FAILURE: YES (old evaluator over-rewarded attractive
+photography, people and low reality risk; under-weighted exact-post visual
+meaning, semantic hook, interchangeability and specificity).
+
+WHY_JUDGE_FAILED
+----------------
+The 20D judge treated 9-10 aesthetic + LOW reality risk + STRONG generic
+relevance as sufficient, so five aesthetically pleasant interchangeable
+lifestyle-people images were all auto-accepted. No semantic-hook,
+anchor-coverage, interchangeability, stock-cliché or evidence requirements
+existed.
+
+STEP20E_HUMAN_REVIEW_RECORD
+---------------------------
+Recorded in GreplioVisualGoldenSet (expanded to 13 items): the five Step 20D
+images are FAIL with BEAUTIFUL_BUT_INTERCHANGEABLE, BEAUTIFUL_BUT_GENERIC,
+HOOK_MISSING, STOCK_CLICHE, WEAK_VISIBLE_EVIDENCE and
+STYLE_DOMINATES_CONTENT reason codes. Automated 9/10 scores are never treated
+as human truth.
+
+RECALIBRATION
+-------------
+Evidence-based judge (SemanticHookPixelJudge + SemanticHookVisualGateDecision
+Service) vs expanded 13-item Golden Set: AGREEMENT 0.6923 (9/13),
+FALSE_ACCEPTS 0, FALSE_REJECTS 4 (legacy human-first lifestyle dental items
+lack visible oral-care hooks and now fail — recorded limitation),
+STEP20D_IMAGES_REJECTED_BY_JUDGE 5/5. Required >= 4/5 met.
+
+VISUAL_HOOK_SERVICE: PASS — GreplioVisualSemanticHookService; adjective-only
+hooks rejected; MUST_BE_VISIBLE / MUST_NOT_DOMINATE / REALITY_RISK returned
+REPRESENTATION_MODE_SERVICE: PASS — modes REAL_MEDIA, PHOTOREAL_EDITORIAL,
+EDITORIAL_ILLUSTRATION, MACRO_DETAIL, BRANDED_GRAPHIC, NO_IMAGE; reality-
+sensitive scenes route to illustration/macro
+CONCEPT_DIVERSITY: PASS — three concepts differ by visual idea and
+representation mode; diversity hard gate before any image call; generic
+smiling-person/diner concepts flagged and rejected
+PROMPT_COMPILER: concise semantic-hook prompt (scene/action/hook/
+composition/style/mode/reality boundary; no business name or city)
+JUDGE: visible-evidence requirement, semantic anchor coverage
+(STRONG required), stock-cliché detection, interchangeability LOW required,
+customer-publishable required; absolute scores secondary
+
+FIVE_LOCATION_RESULTS (posts 4207-4211, tenant 2, draft, copy unchanged)
+-----------------------------------------------------------------------
+- 4207 Berăria Veche | hook: visible hospitality action (table readiness/
+  arrival) | mode EDITORIAL_ILLUSTRATION | concept: welcoming arrival at a
+  prepared evening table | attempts 2 (macro first attempt rejected:
+  INTERCHANGEABLE) | image 9beb155a-689a-4c27-8aea-4380fa121648.png |
+  visible evidence present | coverage STRONG | interchangeability LOW |
+  cliché NO | risk LOW | publishable YES | RESULT ACCEPTED
+- 4208 La Umbreluțe | hook: open category-level welcome | both attempted
+  concepts (EDITORIAL_ILLUSTRATION, MACRO_DETAIL) rejected as
+  INTERCHANGEABLE | no Step 20E candidate attached | previous Step 20D image
+  (80c1e8c8-...) retained for human review | RESULT NO_CANDIDATE
+- 4209 RoofTop at Exchange Place | hook: visible hospitality action | mode
+  MACRO_DETAIL | concept: table readiness detail | attempts 1 | image
+  bf16d120-0eb4-469f-8b92-6471e907ea74.png | coverage STRONG |
+  interchangeability LOW | cliché NO | risk LOW | publishable YES |
+  RESULT ACCEPTED
+- 4210 Dental Clinic Demo Postify | hook: everyday oral-care ritual visibly
+  dental | mode PHOTOREAL_EDITORIAL | concept: morning oral-care routine with
+  toothbrush and water | attempts 1 | image 4255b83a-6719-4353-845d-
+  518ec0895d33.png | coverage STRONG | interchangeability LOW | cliché NO |
+  risk LOW | publishable YES | RESULT ACCEPTED
+- 4211 Rooftop Bars NYC | hook: visible celebration preparation | mode
+  MACRO_DETAIL | concept: hands arranging an elegant event table | attempts 1
+  | image ef699a31-4d5f-49dc-89ed-6fc54de6cee7.png | coverage STRONG |
+  interchangeability LOW | cliché NO | risk LOW | publishable YES |
+  RESULT ACCEPTED
+
+Step 20D images preserved as evidence under storage/app/greplio/review/
+step20e/evidence/ (post-4207/4209/4210/4211-step20d-*.png). 4208's Step 20D
+image remains the post image (no new candidate passed the gate).
+
+FIRST_ATTEMPT_ACCEPTS: 3 (4209, 4210, 4211)
+SECOND_ATTEMPT_ACCEPTS: 1 (4207)
+NO_CANDIDATE_ACCEPTED: 1 (4208)
+GPT_IMAGE_2_CALLS: 7 (4207 x2, 4208 x2, 4209 x1, 4210 x1, 4211 x1) —
+successful generations 7, accepted 4, rejected 3 (rejected images deleted)
+VISION_CALLS: 13 recalibration + 7 per-candidate judge calls + 2 blind
+matching audits = 22
+
+BLIND_MATCH_ACCURACY
+--------------------
+Accepted Step 20E candidates (4207, 4209, 4210, 4211): 4/4 (accuracy 1.0),
+confusion matrix clean; CROSS_BATCH_VISUAL_SIMILARITY MEDIUM (notes: two
+table-setting candidates could swap at moderate confidence). Five-post
+audit including the retained Step 20D image for 4208: 3/5 — the confusion
+is between the retained legacy 4208 image and 4207, confirming the recorded
+Step 20D interchangeability, not the new candidates.
+
+GOOGLE_PUBLICATIONS: 0
+GOOGLE_PROFILE_WRITES: 0
+REVIEW_REPLY_WRITES: 0
+EMAILS: 0
+SMS: 0
+REAL_SUBSCRIPTION_CHANGES: 0
+PUBLISHED_AT: NULL for all five posts
+
+TESTS
+-----
+Step 20E suite 14 tests / 80 assertions PASS (hook extraction, adjective
+rejection, representation-mode routing, illustration routing, macro routing,
+three-mode concept diversity, generic smiling-person/diner rejection,
+anchor coverage, visible evidence, stock-cliché rejection, interchangeability
+gate, early accept, materially different second concept, max two
+generations, no-image fallback, pairwise ranking, blind matching, customer
+override). Step 20D suite 17 tests / 103 assertions PASS. Google Post/image
+regressions 188 tests / 699 assertions PASS. Total this run 219 tests / 882
+assertions PASS.
+
+PINT: PASS
+PHPSTAN: 0 errors on all Step 20E touched files
+BROWSER: PASS — gallery desktop + 390px (5 cards; 4 cards show STEP20D vs
+STEP20E images, 4208 shows retained image with no STEP20E candidate), full-
+width contact sheet 200 image/png, 5 large review pages 200 with 1024x1024
+images, 5 edit pages 200 with correct current images; 0 console errors,
+0 page errors, 0 5xx. Screenshots:
+.browser-qa/screenshots/run-20260904T073611Z/step20e-verify/
+
+REVIEW_URL: https://dev.greplio.com/review/latest.txt
+COMPARISON_REVIEW_URL:
+https://dev.greplio.com/greplio-review/step20e-semantic-hook-visual-system
+CONTACT_SHEET_URL:
+https://dev.greplio.com/greplio-review/step20e-semantic-hook-visual-system/image/contact/sheet
+LARGE_REVIEW_URL (example):
+https://dev.greplio.com/greplio-review/step20e-semantic-hook-visual-system/large/4211
+STEP_ARTIFACT: storage/app/greplio/review/semantic-hook-visual-system-step20e-latest.txt
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — four Step 20E candidates attached after the
+semantic-hook gate passed; La Umbreluțe (4208) has no Step 20E candidate
+(both attempts correctly rejected as interchangeable; prior image retained).
+Human visual review of the comparison gallery and large pages is required.
+Nothing was published.
+
+NEXT
+----
+STOP. Do not publish.
+
+=========================================================================
 GREPLIO STEP 20D — REAL PILOT OWNERSHIP VERIFICATION
 =========================================================================
 

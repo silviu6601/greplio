@@ -8971,3 +8971,74 @@ in post metadata (`metadata.step20d_*`). The signature-protected review
 gallery at `/greplio-review/step20d-truth-constrained-visual-synthesis`
 shows OLD vs NEW per location; the deterministic contact sheet is composed
 with GD (no AI call). Page render performs no provider calls.
+
+## STEP 20E — SEMANTIC-HOOK VISUAL SYSTEM V1
+
+Human review found Step 20D = FAIL (beautiful but interchangeable images;
+0/5 human accepts vs 5/5 automated accepts). Step 20E supersedes Step 20D
+selection logic while reusing its infrastructure. Research record:
+`docs/step20e-research-record.md`.
+
+### Visual semantic hook
+
+`GreplioVisualSemanticHookService` returns PRIMARY_VISUAL_HOOK,
+SECONDARY_VISUAL_ANCHORS, MUST_BE_VISIBLE, MUST_NOT_DOMINATE, REALITY_RISK
+and a UNIQUE_IDEA_TEMPLATE from the semantic kernel + truth envelope.
+Adjective-only answers (professional/friendly/premium/warm/welcoming/
+quality) are rejected as non-visual. Every concept records
+HOOK_VISIBILITY (PRIMARY/SECONDARY) and a one-sentence UNIQUE_VISUAL_IDEA.
+
+### Representation modes
+
+`VisualRepresentationMode`: REAL_MEDIA, PHOTOREAL_EDITORIAL,
+EDITORIAL_ILLUSTRATION, MACRO_DETAIL, BRANDED_GRAPHIC, NO_IMAGE.
+`GreplioVisualRepresentationModeService` matches mode to reality risk:
+reality-sensitive contextual scenes route to premium EDITORIAL_ILLUSTRATION
+or MACRO_DETAIL instead of another generic photorealistic person.
+BRANDED_GRAPHIC fallback requires a real logo; no synthetic logo/text is
+ever AI-rendered.
+
+### Concept diversity
+
+`GreplioVisualConceptPlanner` now produces three concepts differing in
+VISUAL IDEA and REPRESENTATION MODE (photoreal / illustration / macro across
+the set), removes the default people bias (people appear only when the post
+benefits), flags generic smiling-person/diner concepts as
+CONCEPT_TOO_GENERIC, and runs a diversity hard gate (subject type, activity,
+composition, representation mode, semantic hook) before any image call.
+
+### Evidence-based judge and gate
+
+`SemanticHookPixelJudge` requires VISIBLE_EVIDENCE for positive semantic
+claims, scores SEMANTIC_ANCHOR_COVERAGE (NONE/WEAK/GOOD/STRONG), detects
+STOCK_PHOTO_CLICHE and interchangeability. `SemanticHookVisualGateDecision
+Service` accepts only when: semantic hook visible, anchor coverage STRONG,
+interchangeability LOW, reality risk LOW, customer-publishable YES,
+aesthetic/composition/professional >= 8. A beautiful interchangeable image
+is a FAIL.
+
+### Pairwise and blind matching
+
+`PairwiseImageRankingService` compares candidates for one post (hook,
+quality, safety, distinctiveness, publishability). `BlindPostImageMatching
+Service` presents post kernels and images WITHOUT pairing (shuffled), asks
+the evaluator to match them, and returns a confusion matrix,
+MATCH_ACCURACY and CROSS_BATCH_VISUAL_SIMILARITY.
+
+### Golden Set and recalibration
+
+Golden Set expanded to 13 items: the five Step 20D final images are human
+REJECT with BEAUTIFUL_BUT_INTERCHANGEABLE / HOOK_MISSING / STOCK_CLICHE /
+WEAK_VISIBLE_EVIDENCE reason codes (automated 9/10 scores are never treated
+as human truth). Recalibration requires >= 4/5 Step 20D images rejected by
+the new judge before a real pilot; the pilot command blocks otherwise.
+
+### Step 20E pilot and review surface
+
+Posts 4207-4211 keep copy; Step 20D images are preserved as evidence under
+`storage/app/greplio/review/step20e/evidence/`; candidates attach only after
+the semantic-hook gate passes. Review surfaces: signature-protected gallery
+(`/greplio-review/step20e-semantic-hook-visual-system`), one large
+individual review page per post, and a full-width GD contact sheet
+(STEP20D FAILED row vs STEP20E NEW row, non-overlapping labels).
+Page render performs no provider calls.
