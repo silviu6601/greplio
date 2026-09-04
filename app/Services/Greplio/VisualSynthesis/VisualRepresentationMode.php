@@ -18,6 +18,8 @@ enum VisualRepresentationMode: string
     case MacroDetail = 'MACRO_DETAIL';
     case BrandedGraphic = 'BRANDED_GRAPHIC';
     case NoImage = 'NO_IMAGE';
+    case PremiumBrandedEditorial = 'PREMIUM_BRANDED_EDITORIAL';
+    case PremiumConceptual = 'PREMIUM_CONCEPTUAL';
 
     public function label(): string
     {
@@ -28,6 +30,8 @@ enum VisualRepresentationMode: string
             self::MacroDetail => 'close macro-detail photography of everyday objects/actions',
             self::BrandedGraphic => 'deterministic branded editorial graphic',
             self::NoImage => 'no image',
+            self::PremiumBrandedEditorial => 'premium abstract editorial background with deterministic brand typography overlay',
+            self::PremiumConceptual => 'premium conceptual/abstract editorial creative',
         };
     }
 
@@ -43,6 +47,8 @@ enum VisualRepresentationMode: string
             self::MacroDetail => 'premium close macro-detail photography with shallow depth of field and believable texture',
             self::BrandedGraphic => 'clean deterministic editorial graphic with real logo and real brand colors only',
             self::NoImage => 'no image should be generated for this post',
+            self::PremiumBrandedEditorial => 'premium conceptual editorial background (visual art only, no text) composed later with deterministic typography',
+            self::PremiumConceptual => 'premium conceptual/abstract editorial creative with restrained palette, refined light and depth; visual art only, no text',
         };
     }
 }

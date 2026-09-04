@@ -16,6 +16,7 @@ use App\Http\Controllers\Greplio\Step20CRealMultiLocationPilotReviewController;
 use App\Http\Controllers\Greplio\Step20DTruthConstrainedVisualReviewController;
 use App\Http\Controllers\Greplio\Step20ESemanticHookVisualReviewController;
 use App\Http\Controllers\Greplio\Step20FRealRunReviewController;
+use App\Http\Controllers\Greplio\Step20GPremiumAbstractReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -912,6 +913,38 @@ Route::get('/review/step20f-real-5-location-run-latest.txt', function () {
     $path = storage_path('app/greplio/review/step20f-real-5-location-run-latest.txt');
     if (! file_exists($path)) {
         return response('No Step 20F artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
+Route::get('/greplio-review/step20g-premium-abstract', [Step20GPremiumAbstractReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20g.visual');
+
+Route::get('/greplio-review/step20g-premium-abstract/print', [Step20GPremiumAbstractReviewController::class, 'print'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20g.visual.print');
+
+Route::get('/greplio-review/step20g-premium-abstract/contact/{sheet}', [Step20GPremiumAbstractReviewController::class, 'contact'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20g.contact');
+
+Route::get('/greplio-review/step20g-premium-abstract/evidence/{file}', [Step20GPremiumAbstractReviewController::class, 'evidence'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20g.evidence');
+
+Route::get('/review/premium-abstract-editorial-step20g-latest.txt', function () {
+    $path = storage_path('app/greplio/review/premium-abstract-editorial-step20g-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Step 20G artifact available yet.', 200, [
             'Content-Type' => 'text/plain; charset=utf-8',
         ]);
     }

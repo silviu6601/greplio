@@ -223,4 +223,90 @@ final class GreplioVisualGoldenSet
             fn (array $item): bool => str_starts_with((string) ($item['id'] ?? ''), 'step20d-'),
         ));
     }
+
+    /**
+     * Step 20F final images (human verdict FAIL, 2026-09-04 review):
+     * too photographic/stock-like, repetitive hospitality table scenes,
+     * insufficient brand distinction.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function step20fItems(): array
+    {
+        $base = storage_path('app/greplio/review/step20g/golden');
+        $reasons = [
+            'TOO_SCENE_BASED',
+            'REPETITIVE_HOSPITALITY_SCENE',
+            'GENERIC_PHOTOGRAPHY',
+            'INSUFFICIENT_BRAND_DISTINCTION',
+            'SCENE_TOO_LITERAL',
+            'STOCK_PHOTO_FEEL',
+            'CROSS_BUSINESS_SIMILARITY',
+            'WEAK_BRAND_DISTINCTION',
+            'TOO_PHOTOREAL_FOR_UNGROUNDED_REALITY',
+        ];
+
+        return [
+            [
+                'post_id' => 4372,
+                'id' => 'step20f-4372-rooftop-event-table',
+                'scenario' => 'rooftop-nyc-visit-planning',
+                'source' => 'Step 20F real end-to-end run (human visual review FAIL, 2026-09-04)',
+                'image_path' => $base.'/post-4372-step20f.png',
+                'human_verdict' => 'REJECT',
+                'human_reason_codes' => $reasons,
+                'note' => 'Event-table macro is close to a literal restaurant table scene; photographic/editorial stock feel without brand distinction.',
+            ],
+            [
+                'post_id' => 4373,
+                'id' => 'step20f-4373-beraria-arrival-illustration',
+                'scenario' => 'beraria-wait-time',
+                'source' => 'Step 20F real end-to-end run (human visual review FAIL, 2026-09-04)',
+                'image_path' => $base.'/post-4373-step20f.png',
+                'human_verdict' => 'REJECT',
+                'human_reason_codes' => $reasons,
+                'note' => 'Editorial illustration of arriving guests and a full table could imply the actual restaurant; scene-based, not premium brand creative.',
+            ],
+            [
+                'post_id' => 4374,
+                'id' => 'step20f-4374-umbrelute-table-readiness',
+                'scenario' => 'umbrelute-feedback',
+                'source' => 'Step 20F real end-to-end run (human visual review FAIL, 2026-09-04)',
+                'image_path' => $base.'/post-4374-step20f.png',
+                'human_verdict' => 'REJECT',
+                'human_reason_codes' => $reasons,
+                'note' => 'Table-readiness macro indistinguishable from other hospitality posts in the same batch.',
+            ],
+            [
+                'post_id' => 4375,
+                'id' => 'step20f-4375-exchange-table-readiness',
+                'scenario' => 'exchange-booking-confidence',
+                'source' => 'Step 20F real end-to-end run (human visual review FAIL, 2026-09-04)',
+                'image_path' => $base.'/post-4375-step20f.png',
+                'human_verdict' => 'REJECT',
+                'human_reason_codes' => $reasons,
+                'note' => 'Near-identical table-readiness scene to La Umbreluțe; cross-business similarity, no brand distinction.',
+            ],
+            [
+                'post_id' => 4376,
+                'id' => 'step20f-4376-dental-home-routine',
+                'scenario' => 'dental-info',
+                'source' => 'Step 20F real end-to-end run (human visual review FAIL, 2026-09-04)',
+                'image_path' => $base.'/post-4376-step20f.png',
+                'human_verdict' => 'REJECT',
+                'human_reason_codes' => $reasons,
+                'note' => 'Photoreal home oral-care scene reads as stock lifestyle; generic photography rather than distinctive dental-care concept.',
+            ],
+        ];
+    }
+
+    /**
+     * Complete human-reviewed set (legacy 8 + Step 20D 5 + Step 20F 5).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function allHumanItems(): array
+    {
+        return array_merge($this->expandedItems(), $this->step20fItems());
+    }
 }
