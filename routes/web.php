@@ -13,6 +13,7 @@ use App\Http\Controllers\Greplio\ReviewRequestTwilioStopWebhookController;
 use App\Http\Controllers\Greplio\Step20CGptImage2VisualReviewController;
 use App\Http\Controllers\Greplio\Step20CHumanFirstVisualReviewController;
 use App\Http\Controllers\Greplio\Step20CRealMultiLocationPilotReviewController;
+use App\Http\Controllers\Greplio\Step20DTruthConstrainedVisualReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -840,6 +841,30 @@ Route::get('/greplio-review/step20c-real-multilocation-pilot', [Step20CRealMulti
 Route::get('/greplio-review/step20c-real-multilocation-pilot/contact-sheet', [Step20CRealMultiLocationPilotReviewController::class, 'contactSheet'])
     ->middleware(ValidateSignature::relative())
     ->name('review.step20c.realpilot.contact');
+
+Route::get('/greplio-review/step20d-truth-constrained-visual-synthesis', [Step20DTruthConstrainedVisualReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20d.visual');
+
+Route::get('/greplio-review/step20d-truth-constrained-visual-synthesis/image/{kind}/{file}', [Step20DTruthConstrainedVisualReviewController::class, 'image'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20d.visual.image');
+
+Route::get('/review/truth-constrained-visual-synthesis-step20d-latest.txt', function () {
+    $path = storage_path('app/greplio/review/truth-constrained-visual-synthesis-step20d-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Step 20D artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
 
 Route::get('/review/suggestions-step4-latest.txt', function () {
     $path = storage_path('app/greplio/review/suggestions-step4-latest.txt');
