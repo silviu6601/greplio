@@ -17762,6 +17762,128 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP 20G — PREMIUM ABSTRACT / BRANDED-EDITORIAL IMAGE SYSTEM V1
+=========================================================================
+
+HEAD_BEFORE: 40b2149d26369e0c23dd62b752a285ed5716e68c (literal run-start HEAD)
+HEAD_AFTER: a40d9522ceb038504e65af6d13c332a6d7309ae4 (literal after
+implementation + real pilot; final docs commit follows and the artifact
+records the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- a40d9522ceb038504e65af6d13c332a6d7309ae4 feat(images): Step 20G premium
+  abstract / branded-editorial image system V1
+- docs: record Step 20G premium abstract / branded-editorial image system V1
+  (this commit)
+
+STEP20F_HUMAN_REVIEW
+--------------------
+FAIL — visually repetitive (multiple hospitality/table scenes), still too
+photographic, stock/editorial feel remains, some images could imply the
+actual business environment, insufficient brand distinction. The five Step
+20F finals were added to the human Golden Set as rejected examples
+(TOO_SCENE_BASED, REPETITIVE_HOSPITALITY_SCENE, GENERIC_PHOTOGRAPHY,
+INSUFFICIENT_BRAND_DISTINCTION + scene/photo/brand reason taxonomy).
+
+NEW_VISUAL_PRIORITY
+-------------------
+CUSTOMER_SELECTED_REAL_MEDIA -> APPROVED_RELEVANT_LOCATION_MEDIA ->
+APPROVED_RELEVANT_BUSINESS_MEDIA -> PREMIUM_BRANDED_EDITORIAL ->
+PREMIUM_CONCEPTUAL -> NO_IMAGE. People are OPTIONAL, never default.
+
+PREMIUM_BRANDED_EDITORIAL: PASS — text-free AI background + deterministic
+typography overlay (GreplioPostGraphicComposer, GD, no AI call)
+PREMIUM_CONCEPTUAL: PASS — high-end editorial/conceptual mode with visible
+topic cues
+PEOPLE_DEFAULT: NO
+AI_GENERATED_TEXT: 0 (pixel judge confirmed visible_text NO for every
+background)
+DETERMINISTIC_TYPOGRAPHY: YES (DejaVu/Liberation system fonts; version A
+no-text and version B headline rendered; final attachment = version B)
+REAL_LOGO_ONLY: YES (no real logo exists for this tenant, so no logo was
+created or overlaid)
+MOTIF_LIBRARY: PASS — GreplioVisualMotifLibrary keyed by post intent with
+safe motifs/materials/actions/energy/abstraction/unsafe literals
+
+STYLE_ROTATION: style families used across the final set: CINEMATIC_ABSTRACT
+(4372), EDITORIAL_MINIMAL (4373, 4375 — overlap flagged), PREMIUM_ILLUSTRATIVE
+(4374), MATERIAL_MACRO (4376). Motif families ended fully distinct per post:
+CELEBRATION / SERVICE_EXPERIENCE / CUSTOMER_FEEDBACK / VISIT_PLANNING /
+PREVENTIVE_CARE.
+
+PER_LOCATION
+------------
+- 4372 Rooftop Bars NYC | motif CELEBRATION | style CINEMATIC_ABSTRACT |
+  abstraction MEDIUM | headline "Plan Your Celebration" | 1 image call |
+  background 9ca43ace-...png | final step20g-3a92b42f-...-b.png | gate:
+  cue YES, STRONG, premium YES, agency YES, over NO, template NO, random NO,
+  fake NO, risk LOW, publishable YES
+- 4373 Berăria Veche | motif SERVICE_EXPERIENCE | style EDITORIAL_MINIMAL |
+  abstraction MEDIUM-HIGH | headline "Vă mulțumim pentru răbdare" | 2 image
+  calls (first-run CUSTOMER_FEEDBACK mis-assignment corrected) | final
+  step20g-851c47b3-...-b.png | gate clean
+- 4374 La Umbreluțe | motif CUSTOMER_FEEDBACK | style PREMIUM_ILLUSTRATIVE |
+  abstraction HIGH | headline "Feedback-ul tău contează" | 1 image call |
+  final step20g-5e540c87-...-b.png | gate clean
+- 4375 RoofTop at Exchange Place | motif VISIT_PLANNING | style
+  EDITORIAL_MINIMAL | abstraction MEDIUM-HIGH | headline "Planning Your Visit"
+  | 2 image calls (first-run CUSTOMER_FEEDBACK mis-assignment corrected) |
+  final step20g-cbe3860a-...-b.png | gate clean
+- 4376 Dental Clinic Demo Postify | motif PREVENTIVE_CARE | style
+  MATERIAL_MACRO | abstraction MEDIUM | headline "Îngrijire dentară în
+  septembrie" | 1 image call | final step20g-f04d1214-...-b.png | gate clean
+
+PIPELINE_NOTE
+-------------
+Initial motif resolution sent 4373/4375 to CUSTOMER_FEEDBACK because their
+copy mentions feedback. Intent priority fixed (booking/visit and
+wait/service before feedback); both posts corrected within their 2-image
+budget. Prior Step 20G feedback-family composites preserved as evidence under
+storage/app/greplio/review/step20g/evidence/.
+
+REAL_GPT_IMAGE_2_CALLS: 7 (4372 1 · 4373 2 · 4374 1 · 4375 2 · 4376 1; all
+accepted; model gpt-image-2, quality high, size 1024x1024)
+PIXEL_VISION_CALLS: 8 (7 candidate premium-judge calls + 1 blind-match audit)
+BLIND_MATCH_AUDIT: 2/5 (celebration and dental clearly matched; hospitality
+trio ambiguous) — honestly reported, not a pass claim
+AI_FAILURES: 0 gate rejections among corrected candidates (2 first-run
+backgrounds replaced for motif mis-assignment, preserved as evidence)
+
+GOOGLE_PUBLICATIONS: 0
+GOOGLE_PROFILE_WRITES: 0
+EMAIL: 0
+SMS: 0
+PUBLISHED_AT: NULL (posts 4372-4376 remain draft; copy unchanged)
+
+TESTS: Step 20G suite 6 tests / 41 assertions PASS; combined Step 20G/20E/20D
+and Google Posts/image regressions 173 tests / 724 assertions PASS
+PINT: PASS
+PHPSTAN: 0 errors on Step 20G touched files
+BROWSER: PASS — gallery desktop + 390px (5 cards with Step20F evidence +
+Step20G background + final composite), two contact sheets 200 image/png,
+edit pages 5/5 with final composite; 0 console errors, 0 page errors, 0 5xx
+
+REVIEW_URL: https://dev.greplio.com/review/latest.txt
+COMPARISON_REVIEW_URL: https://dev.greplio.com/greplio-review/step20g-premium-abstract
+CONTACT_SHEET_URLS: step20g-step20f-vs-step20g-contact-sheet.png and
+step20g-no-text-vs-headline-contact-sheet.png
+REVIEW_PDF: premium-abstract-editorial-step20g-review.pdf
+STEP_ARTIFACT: storage/app/greplio/review/premium-abstract-editorial-step20g-latest.txt
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — five premium Step 20G composites attached (all
+drafts). Human review of copy + background + composite (A vs B) is required.
+Blind-match audit 2/5 and two shared style families are flagged for review.
+Nothing was published.
+
+NEXT
+----
+STOP. Do not publish.
+
+=========================================================================
 GREPLIO STEP 20F — REAL END-TO-END 5-LOCATION GENERATION
 =========================================================================
 

@@ -9076,3 +9076,51 @@ locations of user tomtoe6600@gmail.com (tenant 49d2c5a6-...):
 - Blind post<->image matching: 5/5 correct (accuracy 1.0);
   CROSS_BATCH_VISUAL_SIMILARITY reported HIGH (three hospitality table
   scenes) - flagged for human review; no publication.
+
+## STEP 20G — PREMIUM ABSTRACT / BRANDED-EDITORIAL IMAGE SYSTEM V1
+
+Human review of Step 20F = FAIL: visually repetitive hospitality/table
+scenes, still too photographic, stock/editorial feel, weak brand
+distinction. Step 20G replaces scene recreation with premium conceptual /
+branded-editorial creative when no approved real business photo exists.
+
+- New visual priority: CUSTOMER_SELECTED_REAL_MEDIA ->
+  APPROVED_RELEVANT_LOCATION_MEDIA -> APPROVED_RELEVANT_BUSINESS_MEDIA ->
+  PREMIUM_BRANDED_EDITORIAL -> PREMIUM_CONCEPTUAL -> NO_IMAGE. People are
+  optional, never the default; PHOTOREAL_GENERIC_PEOPLE is not a fallback.
+- New representation modes: PREMIUM_BRANDED_EDITORIAL (AI visual background
+  + deterministic Greplio typography overlay) and PREMIUM_CONCEPTUAL
+  (high-end editorial/conceptual creative, no branding). AI backgrounds are
+  text-free (no words/letters/business name/logo/signage/pseudo-text);
+  AI_GENERATED_TEXT = 0.
+- GreplioVisualMotifLibrary: motif families by POST INTENT (CELEBRATION,
+  HOSPITALITY, SERVICE_EXPERIENCE, CUSTOMER_FEEDBACK, VISIT_PLANNING,
+  PREVENTIVE_CARE, INTRODUCTION, COMMUNITY, GENERAL) with SAFE_MOTIFS /
+  SAFE_MATERIALS / SAFE_ACTIONS / VISUAL_ENERGY / ABSTRACTION_LEVEL /
+  UNSAFE_LITERAL_INTERPRETATIONS.
+- GreplioPremiumEditorialPlanner: style families rotated deterministically
+  (EDITORIAL_MINIMAL, CINEMATIC_ABSTRACT, TACTILE_STILL_LIFE,
+  LUXURY_GEOMETRIC, SOFT_GRADIENT_EDITORIAL, MATERIAL_MACRO,
+  PREMIUM_ILLUSTRATIVE); each concept carries abstraction level, layout,
+  TEXT_SAFE_AREA and a deterministic short headline derived from the semantic
+  kernel.
+- GreplioPostGraphicComposer: deterministic GD compositor (no AI call)
+  overlays headline / optional business name / AI_STYLE_PALETTE accent on the
+  text-free background, using system fonts (DejaVu/Liberation). Real uploaded
+  logos only; when no logo exists none is created. Outputs version A
+  (no text) and version B (headline) with background/overlay/final-composite
+  provenance; final size 1024x1024.
+- Premium pixel judge + gate: topic cue visible, STRONG relevance,
+  premium/agency quality, no overdesign/template/random-abstract, no fake
+  business reality, customer-publishable; headline is composed
+  deterministically, never AI-generated.
+- Five existing Step 20F posts (4372-4376) reused; Step 20F finals preserved
+  as evidence under storage/app/greplio/review/step20g/evidence/; new Step 20G
+  composites attached after the premium gate passed. Motif families ended
+  distinct per post (CELEBRATION, SERVICE_EXPERIENCE, CUSTOMER_FEEDBACK,
+  VISIT_PLANNING, PREVENTIVE_CARE). Blind-match audit 2/5 (celebration and
+  dental clear; hospitality trio ambiguous) — honestly flagged for human
+  review.
+- Review surfaces: signature-protected gallery (STEP20F vs STEP20G background
+  vs final composite), two contact sheets (F-vs-G and no-text-vs-headline),
+  large print/PDF pages. No provider calls on render.
