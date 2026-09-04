@@ -17525,3 +17525,100 @@ https://dev.greplio.com/review/full-product-regression-step19a-latest.txt
 NEXT
 ----
 STOP. This regression must be reviewed before further product work.
+
+=========================================================================
+GREPLIO STEP 20C — REAL PILOT OWNERSHIP VERIFICATION
+=========================================================================
+
+HEAD_BEFORE: 5a5f404985b155c943d5303bd29282a374396135 (literal run-start HEAD)
+HEAD_AFTER: 5a5f404985b155c943d5303bd29282a374396135 (no code changed this
+run; verification docs commit follows)
+BRANCH: greplio/original-product-evolution
+
+HISTORY_EXPLANATION
+-------------------
+- Current HEAD is 5a5f4049 ("docs: record Step 20C real pilot ownership
+  verification (HEAD before/after literal run state)").
+- The previously reported pilot HEAD_BEFORE=3c27ace9 is an ANCESTOR of the
+  current HEAD, not the tip. Current chain from that base: 3c27ace9 ->
+  2846b1cb (GenericVisualIntent + actual-pixel reality gate) -> c1bd4809
+  (pilot marker override for fresh runs) -> 5182bc87 (record final accepted
+  retry intent mode) -> ea448b1b + 5a5f4049 (Step 20C ownership verification
+  docs). All earlier Step 20C commits (a366547b and later human-first work
+  through 3c27ace9) are present in this branch history.
+- No divergent/incorrect branch; no merge/rebase/cherry-pick performed this
+  run.
+
+INTENDED_USER: tomtoe6600@gmail.com
+INTENDED_USER_ID: 4
+INTENDED_USER_EXISTS: YES (is_blocked = 0)
+TYPO_USER: tegoe6600@gmail.com
+TYPO_USER_EXISTS: NO
+TENANT_UUID: 49d2c5a6-157a-406a-a547-84cc376fd2c8
+TENANT_ID: 2 (Tom Toe workspace #1)
+TENANT_MATCH: YES — user id 4 is a member of tenant id 2 with tenant role
+admin; LocationAccessService reports canViewAllLocations=true and accessible
+ids 9,10,11,12,30.
+
+LOCATIONS_VERIFIED: 5/5
+--------------------------------
+- 9  | Rooftop Bars NYC          | tenant 2 | active | authorized for tomtoe6600@gmail.com
+- 10 | Berăria Veche             | tenant 2 | active | authorized
+- 11 | La Umbreluțe              | tenant 2 | active | authorized
+- 12 | RoofTop at Exchange Place | tenant 2 | active | authorized
+- 30 | Dental Clinic Demo Postify| tenant 2 | active | authorized
+
+POSTS_VERIFIED: 5/5 (all publish_status=draft, published_at NULL)
+--------------------------------
+- 4211 | tenant 2 | loc 9  | Rooftop Bars NYC          | draft | published_at NULL | marker GENERIC_PIXEL_REALITY_VALIDATION_20260903 | image google-posts/2026/09/03/dda99b9b-2272-47b5-a15f-5ece6b40c3d9.png
+- 4207 | tenant 2 | loc 10 | Berăria Veche             | draft | published_at NULL | marker GENERIC_PIXEL_REALITY_VALIDATION_20260903 | image google-posts/2026/09/03/547778da-c4cc-46ca-b16a-9897842494e7.png
+- 4208 | tenant 2 | loc 11 | La Umbreluțe              | draft | published_at NULL | marker GENERIC_PIXEL_REALITY_VALIDATION_20260903 | image google-posts/2026/09/03/83338347-eb79-490a-b7ab-d5e1368b9f85.png
+- 4209 | tenant 2 | loc 12 | RoofTop at Exchange Place | draft | published_at NULL | marker GENERIC_PIXEL_REALITY_VALIDATION_20260903 | image google-posts/2026/09/03/7fd46c3a-b870-41b3-8463-9f4c4adf5c7e.png
+- 4210 | tenant 2 | loc 30 | Dental Clinic Demo Postify| draft | published_at NULL | marker GENERIC_PIXEL_REALITY_VALIDATION_20260903 | image google-posts/2026/09/03/7c822392-8176-4429-9d66-1c134e016f27.png
+
+POST_LOCATION_MAPPING: PASS (4211->9, 4207->10, 4208->11, 4209->12, 4210->30)
+CROSS_LOCATION_MISMATCHES: 0
+CROSS_TENANT_POSTS: 0
+PUBLISHED_AT: NULL for all 5
+GOOGLE_PUBLICATIONS: 0 (provider_post_id, publish_attempted_at,
+provider_confirmed_at, bundle_upload_id, bundle_media_url all NULL)
+
+LANGUAGE_MATCH: PASS — driven by actual location/business configuration
+(location.country via GooglePostCopyContextBuilder: RO->ro, US->en)
+- 4211 en (US) MATCH
+- 4207 ro (RO) MATCH
+- 4208 ro (RO) MATCH
+- 4209 en (US) MATCH
+- 4210 ro (RO) MATCH
+
+IMAGES_VERIFIED: 5/5
+FILES_EXIST: 5/5 (1024x1024 PNG on storage/app/public)
+PIXEL_GATE_FINAL_PASS: 5/5 (persisted metadata manager.image.pixel_gate=PASS;
+attempts 1-3)
+REALITY_RISK_LOW: 5/5 (persisted metadata
+pixel_business_reality_risk=LOW)
+IMAGE_POST_OWNERSHIP_MISMATCHES: 0 (each image path referenced only by its own
+post; 0 other rows share any path)
+
+DUPLICATE_PILOT_POSTS: 0 (verified marker
+GENERIC_PIXEL_REALITY_VALIDATION_20260903: exactly one per location, 5 total)
+DUPLICATE_PILOT_IMAGES: 0 (5 unique image paths)
+NOTE: the earlier cohort 4191-4195 carries marker
+STEP20C_REAL_MULTILOCATION_PILOT_20260903 and remains as prior-run evidence;
+distinct marker, distinct images, not counted against this verified cohort.
+
+BROWSER: PASS — Google Posts list shows all five (rows Draft, scheduled
+dates, image thumbnails matching DB paths); each edit page opened for
+4211/4207/4208/4209/4210 with HTTP 200, correct location, correct image
+preview, draft state; 0 console errors, 0 page errors, 0 5xx; no edits made.
+Screenshots: .browser-qa/screenshots/run-20260904T053549Z/step20c-verify and
+run-20260904T053656Z/step20c-verify.
+
+AI_CALLS_THIS_RUN: TEXT 0 | IMAGE 0 | PIXEL 0 | GOOGLE_WRITES 0 | EMAILS 0 |
+SMS 0
+
+REVIEW_URL: https://dev.greplio.com/review/latest.txt
+
+FINAL_STATUS: PASS
+
+NEXT: STOP.
