@@ -17762,6 +17762,167 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP 20F — REAL END-TO-END 5-LOCATION GENERATION
+=========================================================================
+
+HEAD_BEFORE: 7bd30c3f55d8a9151319b5d9d818c0aa4682d7ad (literal run-start HEAD)
+HEAD_AFTER: 4ff6dd78c9e29c20053f07b29c5fa9b02f816a22 (literal after
+implementation + real run; final docs commit follows and the artifact records
+the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 4ff6dd78c9e29c20053f07b29c5fa9b02f816a22 feat(posts): Step 20F real end-to-
+  end 5-location content + image run
+- docs: record Step 20F real end-to-end 5-location generation (this commit)
+
+USER
+----
+USER_FOUND: YES · USER_ID: 4 · USER_EMAIL: tomtoe6600@gmail.com
+TENANT_ID: 2 · TENANT_UUID: 49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+LOCATIONS
+---------
+ACTIVE_AUTHORIZED_LOCATIONS: 5
+- 9 Rooftop Bars NYC · 10 Berăria Veche · 11 La Umbreluțe ·
+  12 RoofTop at Exchange Place · 30 Dental Clinic Demo Postify
+
+CANONICAL_ENTRYPOINT
+--------------------
+greplio:step20f-real-end-to-end (internal command). PIPELINE_SERVICES_USED:
+LocationAccessService (authorization), GooglePostCopyContextBuilder +
+GreplioAiRouter (real configured text provider) + GooglePostCopyValidator
+(copy), canonical draft persistence (GoogleContentManagerPreparationService
+row/provenance conventions), GreplioStep20EVisualPilotService (semantic
+kernel -> truth envelope -> hook -> representation mode -> 3 concepts ->
+gpt-image-2 -> SemanticHookPixelJudge -> gate -> attach).
+
+POSTS CREATED
+-------------
+Five NEW drafts (ids 4372-4376), marker STEP20F_REAL_END_TO_END_20260904.
+Historical Step20C/D/E pilot drafts (4191-4195, 4207-4211) were moved to the
+safe `archived` state with evidence preserved; the customer list now clearly
+shows the five new Step20F drafts.
+
+PER-LOCATION COPY
+-----------------
+- 4372 Rooftop Bars NYC (en) | topic: guest-experience visit-planning post |
+  text: profile-check/visit-planning angle grounded in party-planning and
+  service/timing feedback | scheduled 2026-09-06 09:00 | 323 chars
+- 4373 Berăria Veche (ro) | topic: transparent wait-time communication |
+  text: waits can vary in busy periods; thanks for patience/feedback |
+  scheduled 2026-09-07 09:00 | 240 chars
+- 4374 La Umbreluțe (ro) | topic: review-led atmosphere/team feedback thanks
+  | scheduled 2026-09-08 09:00 | 335 chars
+- 4375 RoofTop at Exchange Place (en) | topic: service-and-booking confidence
+  | text: feedback about service/booking; current visit info kept on profile
+  | scheduled 2026-09-09 09:00 | 187 chars
+- 4376 Dental Clinic Demo Postify (ro) | topic: useful early-September local
+  update | text: ask us about dental care/visit details; contact before
+  planning | scheduled 2026-09-10 09:00 | 270 chars
+
+TEXT_PROVIDER: deepseek · TEXT_MODEL: deepseek-v4-flash ·
+REAL_TEXT_AI_CALLS: 7 (4372/4373/4375 one attempt each; 4374/4376 two
+attempts after one empty-response retry each)
+LANGUAGES: en (4372, 4375) · ro (4373, 4374, 4376) — from database/config.
+DUPLICATE_CHECK: PASS per location; maximum measured copy Jaccard vs prior
+posts 0.32 (4372 vs 4211); NEW_DUPLICATE_POSTS: 0.
+
+SEMANTIC HOOKS / REPRESENTATION MODES / FINAL IMAGES
+----------------------------------------------------
+- 4372 Rooftop Bars NYC | hook: visible celebration preparation | mode
+  MACRO_DETAIL | unique: hands arranging an elegant event table before guests
+  arrive | image c38227f4-....png | attempts 1 | gate STRONG/LOW/NO/LOW/YES
+- 4373 Berăria Veche | hook: visible hospitality action | mode
+  EDITORIAL_ILLUSTRATION | unique: welcoming arrival at a prepared evening
+  table in an anonymous space | image 2cb3ee7b-....png | attempts 2 (macro
+  attempt rejected as interchangeable) | gate STRONG/LOW/NO/LOW/YES
+- 4374 La Umbreluțe | hook: visible hospitality action | mode MACRO_DETAIL |
+  unique: a table readiness detail conveying attentive hospitality before
+  guests sit | image 1304487f-....png | gate STRONG/LOW/NO/LOW/YES
+- 4375 RoofTop at Exchange Place | hook: visible hospitality action | mode
+  MACRO_DETAIL | unique: a table readiness detail conveying attentive
+  hospitality before guests sit | image 83ea3f7c-....png | gate
+  STRONG/LOW/NO/LOW/YES
+- 4376 Dental Clinic Demo Postify | hook: everyday oral-care ritual visibly
+  dental | mode PHOTOREAL_EDITORIAL | unique: morning oral-care routine with
+  a toothbrush and water in clean home light | image 9231bb90-....png |
+  attempts 1 | gate STRONG/LOW/NO/LOW/YES
+
+PIPELINE_DEFECT_CORRECTED
+-------------------------
+Two posts (4374, 4375) were initially misrouted to the oral-wellness
+direction because the English bank token "care" collided with Romanian
+"care" ("which/that"); the mis-targeted images were accepted by the gate
+because the judge context came from the wrong kernel. Root cause fixed in
+GreplioVisualSemanticKernelService: language-scoped word banks + bounded
+loanword list + dental-marker-strong oral routing; regression tests added
+(RO "pe care o oferim" and EN service copy). Posts 4374/4375 were corrected
+with their second (final allowed) generation; previous images preserved as
+evidence.
+
+IMAGE_ATTEMPTS (real, per post, max 2): 4372 1 · 4373 2 · 4374 2 · 4375 2 ·
+4376 1. AI_FAILURES (gate-rejected candidates): 1 (4373 macro attempt) plus
+the two mis-targeted defect images that were replaced, not deleted.
+FINAL_IMAGES: 5/5 · BRANDED_GRAPHIC_FALLBACKS: 0
+
+BLIND_MATCH_ACCURACY: 5/5 (accuracy 1.0)
+CROSS_BATCH_VISUAL_SIMILARITY: HIGH (three hospitality table scenes; flagged
+for human review — not a pass/fail claim)
+IMAGE_MODEL: gpt-image-2 · QUALITY: high · SIZE: 1024x1024
+IMAGE_SOURCE: ai_generated (provenance persisted)
+
+REAL_AI_CALL_COUNTS
+-------------------
+REAL_TEXT_AI_CALLS: 7
+REAL_GPT_IMAGE_2_CALLS: 8 (4372 1, 4373 2, 4374 2, 4375 2, 4376 1)
+REAL_PIXEL_VISION_CALLS: 9 (8 candidate judge calls + 1 blind matching)
+Per-image output price evidence: project docs record GPT Image 2 at
+1024x1024 high approximately $0.211/image output cost; no fabricated total
+bill.
+
+IDEMPOTENCE: PASS — marker rows exactly 5; rerun of the same entrypoint adds
+0 posts (verified during the image phase rerun) and no extra images.
+NEW_DUPLICATE_POSTS: 0 · CROSS_TENANT_POSTS: 0 ·
+CROSS_LOCATION_MISMATCHES: 0
+PUBLISHED_AT: NULL for all five posts
+
+GOOGLE_PUBLICATIONS: 0
+GOOGLE_PROFILE_WRITES: 0
+REVIEW_REPLY_PUBLICATIONS: 0
+REVIEW_REQUEST_SENDS: 0
+REAL_EXTERNAL_EMAILS: 0
+REAL_TEAM_SMS: 0
+REAL_SUBSCRIPTION_CHANGES: 0
+
+REVIEW_GALLERY: https://dev.greplio.com/greplio-review/step20f-real-end-to-end
+REVIEW_PDF: storage/app/greplio/review/step20f-real-5-location-review.pdf
+CONTACT_SHEET: storage/app/greplio/review/step20f-real-5-location-contact-sheet.png
+GOOGLE_POSTS_URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+TESTS: 192 passed / 772 assertions (Step 20E 16 tests incl RO/EN kernel
+language regression, Step 20D 17, Google Posts/Content Manager/image
+regressions). PINT: PASS. PHPSTAN: 0 errors on Step 20F touched files.
+BROWSER: PASS — Google Posts list shows the five new drafts with scheduled
+dates (old pilots archived), all five edit pages HTTP 200 with correct
+location/image, Step20F gallery desktop + 390px (5 cards, images 1024),
+contact sheet 200 image/png; 0 console errors, 0 5xx.
+
+REVIEW_URL: https://dev.greplio.com/review/latest.txt
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — five real posts + five final images, all drafts.
+Human review of copy+image together (gallery, PDF, Google Posts UI) is the
+required next step. Cross-batch similarity HIGH noted for review. Nothing
+was published.
+
+NEXT
+----
+STOP. Do not publish.
+
+=========================================================================
 GREPLIO STEP 20E — REAL PILOT OWNERSHIP VERIFICATION
 =========================================================================
 

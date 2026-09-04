@@ -9042,3 +9042,37 @@ the semantic-hook gate passes. Review surfaces: signature-protected gallery
 individual review page per post, and a full-width GD contact sheet
 (STEP20D FAILED row vs STEP20E NEW row, non-overlapping labels).
 Page render performs no provider calls.
+
+## STEP 20F — REAL END-TO-END 5-LOCATION GENERATION PROOF
+
+Executed the canonical Greplio product flow for real on the five active
+locations of user tomtoe6600@gmail.com (tenant 49d2c5a6-...):
+
+- Entrypoint: `greplio:step20f-real-end-to-end` (internal command composing
+  the same canonical services as the controlled content runs:
+  LocationAccessService, GooglePostCopyContextBuilder, GreplioAiRouter with
+  the configured real text provider, GooglePostCopyValidator, canonical
+  draft persistence, then GreplioStep20EVisualPilotService for images).
+- Five new Google Post drafts (ids 4372-4376, marker
+  STEP20F_REAL_END_TO_END_20260904), one per active location, distinct from
+  the Step20C/D/E evidence posts (maximum measured copy Jaccard similarity
+  0.32 against prior posts; zero near-duplicates).
+- Real text: 7 DeepSeek (deepseek-v4-flash) calls via GreplioAiRouter
+  (max 2 attempts/location, empty-response retry handled). Real images:
+  gpt-image-2 high 1024x1024 through the Step 20E semantic-hook pipeline
+  with actual-pixel judge (8 generations, 5 final attachments, 3
+  rejected/replaced candidates).
+- Pipeline defect found and fixed during the run: the semantic kernel's
+  English "care" token collided with Romanian "care" ("which/that"),
+  misrouting two hospitality posts to the oral-wellness direction. Kernel
+  banks are now language-scoped with a bounded loanword list, and oral
+  routing requires dental category or a strong dental marker score.
+  Regression tests cover both Romanian "pe care o oferim" and English
+  service copy.
+- All five posts remain DRAFT/PENDING APPROVAL, scheduled 2026-09-06 through
+  2026-09-10, published_at NULL; historical Step20C/D/E pilot drafts were
+  moved to the safe `archived` state (evidence preserved) so the customer
+  Google Posts list clearly shows the five new Step20F drafts.
+- Blind post<->image matching: 5/5 correct (accuracy 1.0);
+  CROSS_BATCH_VISUAL_SIMILARITY reported HIGH (three hospitality table
+  scenes) - flagged for human review; no publication.
