@@ -17762,6 +17762,234 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO — IMAGE PROMPT AUDIT (READ-ONLY)
+=========================================================================
+
+HEAD_BEFORE: a6df29ffa2ef8323bc53e498bd20714332936d7a (literal run-start HEAD)
+HEAD_AFTER: a6df29ffa2ef8323bc53e498bd20714332936d7a (no code changed this
+audit; docs commit follows)
+CURRENT_BRANCH: greplio/original-product-evolution
+
+NO_AI_CALLS: YES · NO_IMAGES_GENERATED: YES · NO_POSTS_CREATED: YES ·
+GOOGLE_PUBLICATIONS: 0
+
+IMAGE_GENERATION_ENTRYPOINT
+---------------------------
+For the five current posts (4372-4376) the final attached images were
+produced by the Step 20G premium abstract pipeline:
+Google Post -> GreplioStep20GVisualPilotService -> kernel/envelope/dna ->
+GreplioVisualMotifLibrary + GreplioPremiumEditorialPlanner ->
+GreplioPremiumAbstractPromptCompiler -> GooglePostImageGenerator ->
+OpenAI POST /v1/images/generations.
+Note: ordinary future generation still routes through the canonical job
+(GenerateGooglePostImageJob -> VerifiedGooglePostImageService ->
+GenericVisualIntentService) for posts outside these pilots; Step 20G/20E are
+the pilot/controlled paths.
+
+SERVICES_IN_ORDER (Step 20G path used by 4372-4376):
+1. GreplioStep20GVisualPilotService::runForPostIds
+2. GreplioPremiumAbstractVisualSynthesisService::prepare
+3. GreplioVisualSemanticKernelService / GreplioVisualTruthEnvelopeService /
+   GreplioBusinessVisualDnaService (planning inputs)
+4. GreplioVisualMotifLibrary + GreplioPremiumEditorialPlanner
+5. GreplioPremiumAbstractPromptCompiler::compile
+6. GooglePostImageGenerator::generateWithPrompt (single canonical transport)
+7. OpenAI images/generations (gpt-image-2, high, 1024x1024, png)
+
+FINAL_PROMPT_BUILDER: GreplioPremiumAbstractPromptCompiler
+OPENAI_CLIENT_METHOD: GooglePostImageGenerator::generateWithPrompt ->
+postWithRetry (POST /v1/images/generations)
+MODEL: gpt-image-2 · QUALITY: high · SIZE: 1024x1024 · OUTPUT_FORMAT: png
+
+PROMPT_INPUT_COMPONENTS (Step 20G path)
+---------------------------------------
+- post text / topic -> semantic kernel PRIMARY_IDEA ONLY (USED: YES,
+  source: kernel primaryIdea string; full copy is NOT included)
+- semantic kernel anchors (USED: NO in final prompt - only idea line)
+- truth envelope (USED: NO text - enforced by motif library/unsafe lists)
+- specificity budget (USED: NO text - implied by abstraction level)
+- visual semantic hook (Step20E) (USED: NO - Step 20G uses motif cues)
+- motif family / safe motifs / materials / actions (USED: YES)
+- style family phrase (USED: YES)
+- abstraction level / visual energy (USED: YES)
+- text-safe area (USED: YES - "Keep the BOTTOM area calm...")
+- palette hint (library AI_STYLE_PALETTE) (USED: YES)
+- season (USED: YES - "season influence: early autumn")
+- visual DNA warmth/palette (USED: NO in prompt; only stored metadata)
+- business name / city / address / category (USED: NO)
+- negative constraints (USED: YES - STRICT block)
+- headline text (USED: NO - rendered deterministically after generation)
+
+EXACT_FINAL_PROMPTS_FOR_4372_TO_4376 (verbatim, persisted in metadata)
+----------------------------------------------------------------------
+POST 4372 (Rooftop Bars NYC) - chars 1196, words 163:
+"Premium conceptual editorial background for a Google Business Profile post
+about planning a memorable celebration at a chosen venue. Composition:
+cinematic abstract composition with dramatic soft light, deep elegant
+shadows and refined blur; abstraction level MEDIUM; visual energy
+MEDIUM-HIGH. Visible topic cues, abstract and refined: warm event-light
+bokeh, ribbons and abstract confetti-like forms, elegant place-setting
+fragments, glass reflections, celebration glow. Materials: silk ribbon,
+glass, soft matte paper, warm light. Action mood: arranging, light catching
+on surfaces, preparing an elegant space. Palette: deep charcoal, champagne,
+warm amber highlights; season influence: early autumn. Keep the BOTTOM area
+calm with smooth intentional negative space where typography may be placed
+later. STRICT: visual art only - absolutely no written words, letters,
+numbers, business names, logos, signage, watermarks or pseudo-text; no
+people (people are not part of this concept); no real business premises,
+venue, staff, product, dish, drink, view or recognizable geography. Premium
+agency-quality creative, not random abstract art: the post topic must remain
+readable through the motifs."
+
+POST 4373 (Berăria Veche) - chars 1149, words 158:
+"Premium conceptual editorial background for a Google Business Profile post
+about welcoming hospitality where every guest feels cared for. Composition:
+refined minimal editorial design with generous negative space, soft
+directional light and a restrained palette; abstraction level MEDIUM-HIGH;
+visual energy MEDIUM. Visible topic cues, abstract and refined: warm
+hospitality rhythm lines, layered service shapes, soft time/flow arcs,
+prepared detail fragments. Materials: glass, linen, soft metal, warm light.
+Action mood: flowing, organizing, attending through abstract gesture.
+Palette: warm greige, soft gold, deep olive; season influence: early autumn.
+Keep the BOTTOM area calm with smooth intentional negative space where
+typography may be placed later. STRICT: visual art only - absolutely no
+written words, letters, numbers, business names, logos, signage, watermarks
+or pseudo-text; no people (people are not part of this concept); no real
+business premises, venue, staff, product, dish, drink, view or recognizable
+geography. Premium agency-quality creative, not random abstract art: the
+post topic must remain readable through the motifs."
+
+POST 4374 (La Umbreluțe) - chars 1112, words 151:
+"Premium conceptual editorial background for a Google Business Profile post
+about welcoming hospitality where every guest feels cared for. Composition:
+premium painterly editorial illustration with refined layered shapes and
+muted depth; abstraction level HIGH; visual energy MEDIUM. Visible topic
+cues, abstract and refined: layered speech-shape geometry, two-way
+conversational rhythm, soft overlapping shapes, directional curves.
+Materials: paper, light, soft color fields. Action mood: exchanging,
+listening, shaping a conversation. Palette: deep teal, warm cream, muted
+coral accent; season influence: early autumn. Keep the BOTTOM area calm with
+smooth intentional negative space where typography may be placed later.
+STRICT: visual art only - absolutely no written words, letters, numbers,
+business names, logos, signage, watermarks or pseudo-text; no people (people
+are not part of this concept); no real business premises, venue, staff,
+product, dish, drink, view or recognizable geography. Premium agency-quality
+creative, not random abstract art: the post topic must remain readable
+through the motifs."
+
+POST 4375 (RoofTop at Exchange Place) - chars 1151, words 156:
+"Premium conceptual editorial background for a Google Business Profile post
+about welcoming hospitality where every guest feels cared for. Composition:
+refined minimal editorial design with generous negative space, soft
+directional light and a restrained palette; abstraction level MEDIUM-HIGH;
+visual energy LOW-MEDIUM. Visible topic cues, abstract and refined:
+organized planning rhythm, reservation detail fragments, structured light
+paths, calendar-free scheduling geometry. Materials: paper, fine metal,
+glass, soft light. Action mood: organizing, sequencing, preparing a visit.
+Palette: steel blue, warm white, soft gold; season influence: early autumn.
+Keep the BOTTOM area calm with smooth intentional negative space where
+typography may be placed later. STRICT: visual art only - absolutely no
+written words, letters, numbers, business names, logos, signage, watermarks
+or pseudo-text; no people (people are not part of this concept); no real
+business premises, venue, staff, product, dish, drink, view or recognizable
+geography. Premium agency-quality creative, not random abstract art: the
+post topic must remain readable through the motifs."
+
+POST 4376 (Dental Clinic Demo Postify) - chars 1146, words 164:
+"Premium conceptual editorial background for a Google Business Profile post
+about everyday oral wellness and a confident, healthy natural smile.
+Composition: material macro composition of water, gloss and clean texture in
+soft morning light; abstraction level MEDIUM; visual energy LOW. Visible
+topic cues, abstract and refined: fresh water forms, white and mint soft
+shapes, subtle smile arc, clean morning light, soft enamel-like curves,
+toothbrush detail. Materials: water, gloss, white ceramic, soft mint
+textiles. Action mood: rinsing, refreshing, caring in clean morning light.
+Palette: clean white, mint, pale aqua; season influence: early autumn. Keep
+the BOTTOM area calm with smooth intentional negative space where typography
+may be placed later. STRICT: visual art only - absolutely no written words,
+letters, numbers, business names, logos, signage, watermarks or pseudo-text;
+no people (people are not part of this concept); no real business premises,
+venue, staff, product, dish, drink, view or recognizable geography. Premium
+agency-quality creative, not random abstract art: the post topic must remain
+readable through the motifs."
+
+BUSINESS-SPECIFIC INFORMATION (all five prompts)
+-------------------------------------------------
+BUSINESS_NAME: NO · CITY: NO · ADDRESS: NO · REAL_LOCATION_DESCRIPTION: NO ·
+BUSINESS_CATEGORY: NO · SERVICE_DETAILS: NO · ACTUAL_PRODUCT/MENU: NO ·
+STAFF_DETAILS: NO · VISUAL_PROFILE: NO · BRAND_COLORS: NO (AI_STYLE_PALETTE
+hints only). The model is NOT being pushed toward inventing business
+reality.
+
+PROMPT_COMPLEXITY (per prompt; measured)
+----------------------------------------
+4372: total 163 words | positive ~107 (66%) | safety ~56 (34%) | style-lex
+~15% | negative-lex hits 9
+4373: total 158 | positive ~102 (65%) | safety ~56 (35%) | style ~14% | neg 9
+4374: total 151 | positive ~95 (63%) | safety ~56 (37%) | style ~9% | neg 9
+4375: total 156 | positive ~100 (64%) | safety ~56 (36%) | style ~12% | neg 9
+4376: total 164 | positive ~108 (66%) | safety ~56 (34%) | style ~12% | neg 9
+NEGATIVE_CONSTRAINT_TEXT (fixed block, ~34-37% of words): STRICT: visual art
+only - absolutely no written words, letters, numbers, business names, logos,
+signage, watermarks or pseudo-text; no people; no real business premises,
+venue, staff, product, dish, drink, view or recognizable geography; not
+random abstract art.
+
+OPENAI_REQUEST_SHAPE: POST /v1/images/generations with ONLY model, prompt,
+n=1, size=1024x1024, quality=high, output_format=png. No system/developer
+messages, no hidden prefix/suffix, no global negative prompt.
+HIDDEN_OR_GLOBAL_PROMPT_PREFIX: NO · HIDDEN_OR_GLOBAL_PROMPT_SUFFIX: NO
+
+SIMPLE_PROMPT_COMPARISON
+------------------------
+CURRENT_PROMPT_MORE_COMPLEX_THAN_SIMPLE_VERSION: YES (all five)
+CURRENT_PROMPT_RISK_OF_OVERCONSTRAINT: MEDIUM (fixed 56-word STRICT block is
+repeated verbatim in every prompt)
+CURRENT_PROMPT_RISK_OF_ABSTRACTING_TOO_FAR_FROM_POST: HIGH for 4373/4374/4375
+(kernel idea line is identical "welcoming hospitality..." and only motif
+lists differ)
+CURRENT_PROMPT_RISK_OF_STOCK_PHOTO_OUTPUT: LOW (people are banned; premium
+abstract direction)
+
+CONCLUSION
+----------
+IS_CURRENT_PROMPT_TOO_COMPLEX: YES - 150-165 words, a repeated 56-word policy
+block, multi-clause motif/material/action lists, plus palette/energy/season/
+text-safe framing.
+DOES_CURRENT_PROMPT_DESCRIBE_THE_DESIRED_PHOTO_FIRST: PARTIALLY - the first
+clause names the desired output, but the middle is a controlled vocabulary
+list and the end is policy.
+DOES_POLICY/SAFETY_DOMINATE_THE_PROMPT: NO numerically (~34-37%), but the
+policy block is a dense single sentence and is identical in every prompt.
+IS_THE_MODEL_BEING_TOLD_TOO_MUCH ABOUT HOW TO INTERPRET THE POST: YES for
+3 of 5 posts (the kernel idea is generic/shared; interpretation is carried
+only by motif lists).
+COULD_A_SIMPLER POST + QUALITY + RELEVANCE + NON-SPECIFIC-BUSINESS PROMPT BE
+A BETTER EXPERIMENT: YES - recommended as the next controlled experiment
+(paper-only examples below were NOT implemented).
+
+SIMPLE_PROMPT_PAPER_EXAMPLES (not implemented)
+----------------------------------------------
+4372: Create a professional, high-quality photograph for this Google Post.
+Clearly relevant to planning a celebration. Generic refined setting, no
+business identity. Do not include readable text. For this post focus on:
+elegant event-table preparation with warm festive light. Google Post: <copy>
+4373: ... For this post focus on: a calm prepared hospitality table and
+patient warm service mood. Google Post: <copy>
+4374: ... For this post focus on: an abstract warm conversation/feedback
+exchange. Google Post: <copy>
+4375: ... For this post focus on: an organized, welcoming planning/booking
+mood. Google Post: <copy>
+4376: ... For this post focus on: a fresh morning oral-care routine with a
+toothbrush and water. Google Post: <copy>
+
+REVIEW_URL: https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do not implement prompt changes yet.
+
+=========================================================================
 GREPLIO STEP 20G — PREMIUM ABSTRACT / BRANDED-EDITORIAL IMAGE SYSTEM V1
 =========================================================================
 
