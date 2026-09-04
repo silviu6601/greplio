@@ -43,8 +43,6 @@ final class Step20IContactSheetRenderer
             $this->text($sheet, mb_strimwidth((string) ($row['location'] ?? ''), 0, 54, '…'), $x + 18, $titleHeight + 16, $ink, 5);
             $this->text($sheet, 'post '.$row['post_id'], $x + 18, $titleHeight + 40, $muted, 4);
             $this->paste($sheet, (string) ($row['image_path'] ?? ''), $x, $imageY, $cell);
-            $this->text($sheet, 'STEP20I_SIMPLE_V1', $x + 18, $imageY + $cell + 16, $muted, 4);
-            $this->text($sheet, 'post '.$row['post_id'], $x + 18, $imageY + $cell + 40, $muted, 4);
         }
         $this->save($sheet, $outputPath);
 
