@@ -17762,6 +17762,103 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP 20E — REAL PILOT OWNERSHIP VERIFICATION
+=========================================================================
+
+HEAD_BEFORE: 8e9574ca0539f8c6060520b0d314c694d753736e (literal run-start HEAD)
+HEAD_AFTER: 8e9574ca0539f8c6060520b0d314c694d753736e (no code changed this
+verification run; verification docs commit follows)
+BRANCH: greplio/original-product-evolution
+
+HISTORY_EXPLANATION
+-------------------
+- Step 20E is present at the current HEAD chain:
+  2c0de883 (feat(images): Step 20E semantic-hook visual system V1)
+  -> 8e9574ca (docs: record Step 20E semantic-hook visual system V1).
+- No divergent/incorrect branch; no merge/rebase/cherry-pick performed.
+- This run verified ownership/state only: no implementation change, no new
+  posts, no new image generation, no publication.
+
+IMPLEMENTATION_VERIFIED
+-----------------------
+GreplioVisualSemanticHookService, VisualRepresentationMode +
+GreplioVisualRepresentationModeService, mode-diverse three-concept planner
+with diversity hard gate and generic people/diner rejection, concise
+semantic-hook prompt compiler, SemanticHookPixelJudge (VISIBLE_EVIDENCE,
+SEMANTIC_ANCHOR_COVERAGE, STOCK_PHOTO_CLICHE, interchangeability),
+SemanticHookVisualGateDecisionService (STRONG + LOW + YES required),
+PairwiseImageRankingService, BlindPostImageMatchingService (confusion matrix
+and cross-batch similarity), expanded 13-item Golden Set, semantic-hook
+calibration, pilot service/command with calibration guard, signature-
+protected comparison gallery + large individual review pages + full-width
+GD contact sheet. Single existing provider transport reused.
+
+FIVE_LOCATION_DB_STATE
+----------------------
+- 4207 Berăria Veche | draft | STEP20E ACCEPTED | EDITORIAL_ILLUSTRATION |
+  hook YES | anchors STRONG | inter LOW | risk LOW | publishable YES
+- 4208 La Umbreluțe | draft | STEP20E NO_CANDIDATE (both attempts rejected
+  as interchangeable) | Step 20D image retained | published_at NULL
+- 4209 RoofTop at Exchange Place | draft | STEP20E ACCEPTED | MACRO_DETAIL |
+  hook YES | anchors STRONG | inter LOW | risk LOW | publishable YES
+- 4210 Dental Clinic Demo Postify | draft | STEP20E ACCEPTED |
+  PHOTOREAL_EDITORIAL | hook YES | anchors STRONG | inter LOW | risk LOW |
+  publishable YES
+- 4211 Rooftop Bars NYC | draft | STEP20E ACCEPTED | MACRO_DETAIL | hook YES
+  | anchors STRONG | inter LOW | risk LOW | publishable YES
+
+POSTS_VERIFIED: 5/5 (draft, published_at NULL, copy unchanged, no provider
+publication fields)
+NEW_IMAGES_VERIFIED: 4/4 Step 20E candidates unique 1024x1024 PNGs on
+storage/app/public (4207/4209/4210/4211); 4208 retains Step 20D image
+80c1e8c8-...png
+STEP20D_EVIDENCE_VERIFIED: 4/4 preserved under storage/app/greplio/review/
+step20e/evidence/ for replaced posts
+DUPLICATE_PILOT_POSTS: 0
+DUPLICATE_PILOT_IMAGES: 0
+CROSS_TENANT_POSTS: 0
+CROSS_LOCATION_MISMATCHES: 0
+
+RECALIBRATION_RECORD_VERIFIED
+-----------------------------
+Expanded Golden Set 13 items; agreement 0.6923 (9/13); false accepts 0;
+false rejects 4 (limitation recorded); STEP20D rejected by new judge 5/5.
+
+LINK_SHA_VERIFICATION
+---------------------
+latest.txt sha256 dca3a0f6314ec53aecaf6d7559087a3c916f3bcb3f8de6b826097e0ddfbb5a20
+identical across storage, public mirror, http://127.0.0.1:8000 and
+https://dev.greplio.com. Step artifact
+semantic-hook-visual-system-step20e-latest.txt sha256
+034164f01c3723d764857f3bfd9745f01d477af5af014f09eed5eb48cef906c9 identical
+across the same four sources. Gallery URL HTTP 200; contact sheet HTTP 200
+image/png; large review pages HTTP 200. Browser screenshots preserved at
+.browser-qa/screenshots/run-20260904T073611Z/step20e-verify/ (desktop +
+390px gallery, contact sheet, five large pages, five edit pages; 0 console
+errors, 0 5xx in the recorded run).
+
+AI_CALLS_THIS_VERIFICATION_RUN
+------------------------------
+TEXT 0 | IMAGE 0 | PIXEL 0 | GOOGLE_WRITES 0 | EMAILS 0 | SMS 0
+Previous pipeline evidence (recorded at the Step 20E run): 7 real gpt-image-2
+high calls (4 accepted, 3 rejected-and-deleted), 22 vision calls
+(13 recalibration + 7 candidate judge + 2 blind matching); accepted-set
+blind matching 4/4.
+
+REVIEW_URL: https://dev.greplio.com/review/latest.txt
+STEP_ARTIFACT: storage/app/greplio/review/semantic-hook-visual-system-step20e-latest.txt
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — unchanged. Human visual review of the comparison
+gallery, contact sheet and large pages (including the La Umbreluțe no-
+candidate case) is the required next step. Nothing was published.
+
+NEXT
+----
+STOP. Do not publish.
+
+=========================================================================
 GREPLIO STEP 20E — SEMANTIC-HOOK VISUAL SYSTEM V1
 =========================================================================
 
