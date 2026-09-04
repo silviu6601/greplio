@@ -33,7 +33,7 @@ final class GreplioStep20EVisualPilotService
      * @param  array<int, int>  $postIds
      * @return array<string, mixed>
      */
-    public function runForPostIds(array $postIds, bool $dryRun = false): array
+    public function runForPostIds(array $postIds, bool $dryRun = false, ?int $maxAttempts = null): array
     {
         $results = [];
         $counts = ['accepted' => 0, 'rejected' => 0, 'failed' => 0, 'skipped' => 0, 'dry_run' => 0];
@@ -62,7 +62,7 @@ final class GreplioStep20EVisualPilotService
             }
 
             try {
-                $result = $this->synthesis->prepare($post);
+                $result = $this->synthesis->prepare($post, $maxAttempts);
             } catch (Throwable $exception) {
                 $counts['failed']++;
                 $results[] = $this->postResult($post, 'failed', null, 'synthesis_exception:'.$exception->getMessage());
@@ -213,7 +213,7 @@ final class GreplioStep20EVisualPilotService
             return 'missing:'.$previousPath;
         }
 
-        $relative = self::EVIDENCE_DIR.'/post-'.$post->id.'-step20d-'.Str::uuid().'.png';
+        $relative = self::EVIDENCE_DIR.'/post-'.$post->id.'-step20e-'.Str::uuid().'.png';
         Storage::disk('local')->put($relative, (string) $disk->get($previousPath));
 
         return $relative;

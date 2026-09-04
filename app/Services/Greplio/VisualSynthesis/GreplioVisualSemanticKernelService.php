@@ -235,7 +235,13 @@ final class GreplioVisualSemanticKernelService
 
         foreach (self::BANKS as $bank => $words) {
             $scores[$bank] = 0;
-            foreach (array_merge($words['en'], $words['ro']) as $word) {
+            $bankWords = $language === 'ro' ? $words['ro'] : $words['en'];
+            if ($language === 'ro') {
+                // Romanian copy commonly borrows a small set of English terms;
+                // 'care' is deliberately excluded (it means "which/that" in RO).
+                $bankWords = array_merge($bankWords, $this->sharedLoanWordsFor($bank));
+            }
+            foreach ($bankWords as $word) {
                 $word = mb_strtolower(trim($word));
                 if ($word === '') {
                     continue;
@@ -259,11 +265,30 @@ final class GreplioVisualSemanticKernelService
     }
 
     /**
+     * Shared loanwords used by Romanian business copy, per bank. Never
+     * includes ambiguous English words that collide with Romanian words
+     * (e.g. "care").
+     *
+     * @return array<int, string>
+     */
+    private function sharedLoanWordsFor(string $bank): array
+    {
+        return match ($bank) {
+            'celebration' => ['party', 'parties', 'event', 'festive'],
+            'planning' => ['plan', 'plans', 'booking', 'book', 'schedule'],
+            'hospitality' => ['feedback', 'service', 'staff', 'welcome', 'experience', 'community'],
+            'dining' => ['cocktail', 'menu', 'drink'],
+            'destination' => ['rooftop', 'city', 'view'],
+            default => [],
+        };
+    }
+
+    /**
      * @param  array<string, int>  $scores
      */
     private function directionFor(array $scores, string $categoryGroup): string
     {
-        $oral = strtolower($categoryGroup) === 'dental' || $scores['oral_wellness'] >= 2;
+        $oral = strtolower($categoryGroup) === 'dental' || $scores['oral_wellness'] >= 3;
         $celebrationPlanning = $scores['celebration'] >= 1 && $scores['planning'] >= 1;
         $welcome = $scores['welcome_intro'] >= 2;
         $hospitality = $scores['hospitality'] >= 1 || in_array(strtolower($categoryGroup), ['restaurant', 'bar', 'hospitality'], true);

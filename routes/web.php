@@ -15,6 +15,7 @@ use App\Http\Controllers\Greplio\Step20CHumanFirstVisualReviewController;
 use App\Http\Controllers\Greplio\Step20CRealMultiLocationPilotReviewController;
 use App\Http\Controllers\Greplio\Step20DTruthConstrainedVisualReviewController;
 use App\Http\Controllers\Greplio\Step20ESemanticHookVisualReviewController;
+use App\Http\Controllers\Greplio\Step20FRealRunReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -883,6 +884,34 @@ Route::get('/review/semantic-hook-visual-system-step20e-latest.txt', function ()
     $path = storage_path('app/greplio/review/semantic-hook-visual-system-step20e-latest.txt');
     if (! file_exists($path)) {
         return response('No Step 20E artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
+Route::get('/greplio-review/step20f-real-end-to-end', [Step20FRealRunReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20f.realrun');
+
+Route::get('/greplio-review/step20f-real-end-to-end/print', [Step20FRealRunReviewController::class, 'print'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20f.realrun.print');
+
+Route::get('/greplio-review/step20f-real-end-to-end/contact-sheet', [Step20FRealRunReviewController::class, 'contactSheet'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20f.realrun.contact');
+
+Route::get('/review/step20f-real-5-location-run-latest.txt', function () {
+    $path = storage_path('app/greplio/review/step20f-real-5-location-run-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Step 20F artifact available yet.', 200, [
             'Content-Type' => 'text/plain; charset=utf-8',
         ]);
     }

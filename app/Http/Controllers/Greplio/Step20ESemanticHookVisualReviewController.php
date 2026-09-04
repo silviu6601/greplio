@@ -131,7 +131,7 @@ class Step20ESemanticHookVisualReviewController
 
     private function postIdFromFile(string $file): ?int
     {
-        if (! preg_match('/^post-(\d+)-step20d-/', $file, $matches)) {
+        if (! preg_match('/^post-(\d+)-(?:step20d|step20e)-/', $file, $matches)) {
             return null;
         }
 

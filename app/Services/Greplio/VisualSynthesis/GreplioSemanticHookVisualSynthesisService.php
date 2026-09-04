@@ -35,7 +35,7 @@ final class GreplioSemanticHookVisualSynthesisService
     /**
      * @return array<string, mixed>
      */
-    public function prepare(LocationSeoSuggestion $post): array
+    public function prepare(LocationSeoSuggestion $post, ?int $maxAttemptsOverride = null): array
     {
         $envelope = $this->envelopeService->envelopeFor($post);
         $resolved = $this->envelopeService->resolveCategory($post);
@@ -79,7 +79,8 @@ final class GreplioSemanticHookVisualSynthesisService
         }
 
         $attemptOrder = $this->attemptOrder($eligible, $modePlan['preferred']);
-        $maxAttempts = min(self::MAX_GENERATIONS_PER_POST, max(1, (int) config('services.greplio.google_post_image_max_generations_per_post', self::MAX_GENERATIONS_PER_POST)));
+        $configured = $maxAttemptsOverride ?? (int) config('services.greplio.google_post_image_max_generations_per_post', self::MAX_GENERATIONS_PER_POST);
+        $maxAttempts = min(self::MAX_GENERATIONS_PER_POST, max(1, $configured));
         $attempts = 0;
         $imagesGenerated = 0;
         $records = [];

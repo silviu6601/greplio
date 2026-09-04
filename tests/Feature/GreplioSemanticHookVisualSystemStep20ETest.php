@@ -81,6 +81,34 @@ class GreplioSemanticHookVisualSystemStep20ETest extends FeatureTest
         $this->assertGreaterThanOrEqual(4, count(array_unique($hooks)));
     }
 
+    public function test_romanian_care_word_never_routes_to_oral_wellness(): void
+    {
+        [, , $post] = $this->postFor(
+            'La Umbreluțe',
+            'Atmosfera, echipa și serviciul sunt în centrul experienței pe care o oferim zilnic. Mulțumim pentru feedback.',
+            'restaurant',
+            'ro',
+        );
+        $kernel = app(GreplioVisualSemanticKernelService::class)->kernelFor($post, 'restaurant', 'ro');
+
+        $this->assertSame(GreplioVisualSemanticKernelService::DIRECTION_HOSPITALITY_SOCIAL, $kernel->direction);
+        $this->assertNotSame(GreplioVisualSemanticKernelService::DIRECTION_ORAL_WELLNESS, $kernel->direction);
+    }
+
+    public function test_english_service_copy_with_care_substrings_is_not_misrouted(): void
+    {
+        [, , $post] = $this->postFor(
+            'RoofTop at Exchange Place',
+            'Guests often share feedback about service and booking. Current visit and booking information is kept on this profile.',
+            'restaurant',
+            'en',
+        );
+        $kernel = app(GreplioVisualSemanticKernelService::class)->kernelFor($post, 'restaurant', 'en');
+
+        $this->assertSame(GreplioVisualSemanticKernelService::DIRECTION_HOSPITALITY_SOCIAL, $kernel->direction);
+        $this->assertNotSame(GreplioVisualSemanticKernelService::DIRECTION_ORAL_WELLNESS, $kernel->direction);
+    }
+
     public function test_representation_mode_planning_matches_reality_risk(): void
     {
         [, , $dental] = $this->postFor('Dental Clinic Demo Postify', 'Routine oral care keeps a natural smile healthy.', 'dental', 'ro');
