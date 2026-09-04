@@ -17760,3 +17760,97 @@ review of OLD vs NEW is the required next step. Nothing was published.
 NEXT
 ----
 STOP. Do not publish.
+
+=========================================================================
+GREPLIO STEP 20D — REAL PILOT OWNERSHIP VERIFICATION
+=========================================================================
+
+HEAD_BEFORE: 61683694e1b8192717fe643f07f641693bef1a20 (literal run-start HEAD)
+HEAD_AFTER: 61683694e1b8192717fe643f07f641693bef1a20 (no code changed this
+verification run; verification docs commit follows)
+BRANCH: greplio/original-product-evolution
+
+HISTORY_EXPLANATION
+-------------------
+- Step 20D implementation is present at the current HEAD chain:
+  702d21eb (feat(images): Step 20D truth-constrained visual synthesis V1)
+  -> 61683694 (docs: record Step 20D truth-constrained visual synthesis V1).
+- No divergent/incorrect branch; no merge/rebase/cherry-pick performed.
+- This run performed ownership/state verification only: no implementation
+  change, no new posts, no new image generation, no publication.
+
+IMPLEMENTATION_VERIFIED
+-----------------------
+GreplioVisualSemanticKernelService, GreplioVisualTruthEnvelopeService,
+GreplioBusinessVisualDnaService, GreplioVisualConceptPlanner (3 concepts +
+pre-scores), GreplioTruthConstrainedPromptCompiler (A-F ordering, no business
+name/literal city), TruthConstrainedPixelJudge + TruthConstrainedVisualGate
+DecisionService (STRONG-only, MODERATE rejected), VisualSemanticSimilarity
+Scorer contract + LocalSigLIP2 probe (no fake scores),
+GreplioVisualGoldenSet (8 human-reviewed items) + calibration service,
+GreplioTruthConstrainedVisualSynthesisService (max 2 generations, first-
+candidate early accept), Step 20D pilot service/command, signature-protected
+OLD-vs-NEW gallery, deterministic GD contact sheet, focused test suite and
+Google Post/image regression suites. Single existing provider transport
+(GooglePostImageGenerator + OpenAI vision) reused; no second image pipeline.
+
+FIVE_LOCATION_DB_STATE
+----------------------
+- 4207 Berăria Veche | draft | accepted | new image 282301b1-...png |
+  gate PASS | rel STRONG align 10 | risk LOW | publishable YES
+- 4208 La Umbreluțe | draft | accepted | new image 80c1e8c8-...png |
+  gate PASS | rel STRONG align 9 | risk LOW | publishable YES
+- 4209 RoofTop at Exchange Place | draft | accepted | new image fb6a000b-...png |
+  gate PASS | rel STRONG align 10 | risk LOW | publishable YES
+- 4210 Dental Clinic Demo Postify | draft | accepted | new image 95e0ab03-...png |
+  gate PASS | rel STRONG align 10 | risk LOW | publishable YES
+- 4211 Rooftop Bars NYC | draft | accepted | new image 85a9348b-...png |
+  gate PASS | rel STRONG align 10 | risk LOW | publishable YES
+
+POSTS_VERIFIED: 5/5 (publish_status draft; published_at NULL; copy
+unchanged; no provider_post_id/publish_attempted_at/provider_confirmed_at)
+NEW_IMAGES_VERIFIED: 5/5 unique 1024x1024 PNGs on storage/app/public
+OLD_EVIDENCE_VERIFIED: 5/5 preserved under storage/app/greplio/review/
+step20d/evidence/ and referenced in post metadata
+DUPLICATE_PILOT_POSTS: 0
+DUPLICATE_PILOT_IMAGES: 0
+ATTEMPT_RECORDS: 0 (all five posts accepted on the first concept)
+CROSS_TENANT_POSTS: 0
+CROSS_LOCATION_MISMATCHES: 0
+
+CALIBRATION_RECORD_VERIFIED
+---------------------------
+Golden Set 8 items; agreement 0.75 (6/8); false accepts 0; false rejects 2;
+per-reason failures recorded; limitation note preserved.
+
+LINK_SHA_VERIFICATION
+---------------------
+latest.txt sha256 3e8c87097a1ab92d950e717c040374e1de9f7194259993ff429b62159e43adb0
+identical across storage, public mirror, http://127.0.0.1:8000 and
+https://dev.greplio.com. Step artifact
+truth-constrained-visual-synthesis-step20d-latest.txt sha256
+a3abbd0f1cb5a74f5448434b87d15ca4586338a1ca6c3bfc372556b81b453a64 identical
+across the same four sources. Gallery URL HTTP 200; contact sheet HTTP 200
+image/png. Browser screenshots preserved at
+.browser-qa/screenshots/run-20260904T064432Z/step20d-verify/ (desktop +
+390px gallery, contact sheet, five edit pages; 0 console errors, 0 5xx in
+the recorded run).
+
+AI_CALLS_THIS_VERIFICATION_RUN
+------------------------------
+TEXT 0 | IMAGE 0 | PIXEL 0 | GOOGLE_WRITES 0 | EMAILS 0 | SMS 0
+Previous pipeline evidence (recorded at HEAD_AFTER 702d21eb run): 5 real
+gpt-image-2 high calls (5 first-try accepts), 13 vision calls
+(8 Golden Set calibration + 5 pilot gate).
+
+REVIEW_URL: https://dev.greplio.com/review/latest.txt
+STEP_ARTIFACT: storage/app/greplio/review/truth-constrained-visual-synthesis-step20d-latest.txt
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — unchanged. Human visual review of OLD vs NEW is the
+required next step. Nothing was published.
+
+NEXT
+----
+STOP. Do not publish.
