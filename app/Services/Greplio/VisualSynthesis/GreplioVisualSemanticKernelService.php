@@ -51,6 +51,10 @@ final class GreplioVisualSemanticKernelService
             'en' => ['food', 'meal', 'menu', 'drink', 'drinks', 'cocktail', 'fare', 'dining', 'taste', 'cuisine', 'mâncare'],
             'ro' => ['mâncare', 'mancare', 'meniu', 'băutur', 'bautur', 'cocktail', 'masă', 'masa', 'gust', 'bucătărie', 'bucatarie'],
         ],
+        'destination' => [
+            'en' => ['skyline', 'rooftop', 'view of the city', 'city', 'fare', 'cocktail', 'elevated', 'destination', 'evening lights'],
+            'ro' => ['terasă', 'terasa', 'acoperiș', 'acoperis', 'etaj', 'panoramă', 'panorama'],
+        ],
         'oral_wellness' => [
             'en' => ['dental', 'dentist', 'oral', 'smile', 'teeth', 'tooth', 'hygiene', 'routine', 'care'],
             'ro' => ['dentar', 'dentară', 'dentara', 'stomatolog', 'oral', 'zâmbet', 'zambet', 'dinți', 'dinti', 'îngrijire', 'igienă', 'igiena', 'rutină', 'rutina', 'întrebări', 'intrebari'],
@@ -264,6 +268,7 @@ final class GreplioVisualSemanticKernelService
         $welcome = $scores['welcome_intro'] >= 2;
         $hospitality = $scores['hospitality'] >= 1 || in_array(strtolower($categoryGroup), ['restaurant', 'bar', 'hospitality'], true);
         $dining = $scores['dining'] >= 2;
+        $destination = $scores['destination'] >= 1;
         $local = $scores['local_update'] >= 2;
 
         if ($oral && ! $celebrationPlanning) {
@@ -278,7 +283,7 @@ final class GreplioVisualSemanticKernelService
             return self::DIRECTION_WELCOME_INTRO;
         }
 
-        if ($dining && $hospitality) {
+        if ($dining && ($destination || $scores['dining'] >= $scores['hospitality']) && $hospitality) {
             return self::DIRECTION_DINING_SOCIAL;
         }
 

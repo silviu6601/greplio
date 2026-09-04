@@ -14,6 +14,7 @@ use App\Http\Controllers\Greplio\Step20CGptImage2VisualReviewController;
 use App\Http\Controllers\Greplio\Step20CHumanFirstVisualReviewController;
 use App\Http\Controllers\Greplio\Step20CRealMultiLocationPilotReviewController;
 use App\Http\Controllers\Greplio\Step20DTruthConstrainedVisualReviewController;
+use App\Http\Controllers\Greplio\Step20ESemanticHookVisualReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -854,6 +855,34 @@ Route::get('/review/truth-constrained-visual-synthesis-step20d-latest.txt', func
     $path = storage_path('app/greplio/review/truth-constrained-visual-synthesis-step20d-latest.txt');
     if (! file_exists($path)) {
         return response('No Step 20D artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
+Route::get('/greplio-review/step20e-semantic-hook-visual-system', [Step20ESemanticHookVisualReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20e.visual');
+
+Route::get('/greplio-review/step20e-semantic-hook-visual-system/image/{kind}/{file}', [Step20ESemanticHookVisualReviewController::class, 'image'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20e.visual.image');
+
+Route::get('/greplio-review/step20e-semantic-hook-visual-system/large/{postId}', [Step20ESemanticHookVisualReviewController::class, 'large'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20e.visual.large');
+
+Route::get('/review/semantic-hook-visual-system-step20e-latest.txt', function () {
+    $path = storage_path('app/greplio/review/semantic-hook-visual-system-step20e-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Step 20E artifact available yet.', 200, [
             'Content-Type' => 'text/plain; charset=utf-8',
         ]);
     }

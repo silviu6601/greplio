@@ -27,6 +27,27 @@ final class GreplioVisualGoldenSet
     ];
 
     /**
+     * Step 20E human-review taxonomy additions.
+     */
+    public const STEP20E_REJECT_REASONS = [
+        'BEAUTIFUL_BUT_INTERCHANGEABLE',
+        'BEAUTIFUL_BUT_GENERIC',
+        'INTERCHANGEABLE',
+        'HOOK_MISSING',
+        'STYLE_DOMINATES_CONTENT',
+        'WEAK_VISIBLE_EVIDENCE',
+        'STOCK_CLICHE',
+        'GOOD_RELEVANCE',
+        'TOO_GENERIC',
+        'FAKE_BUSINESS_REALITY',
+        'WRONG_SEASON',
+        'POOR_AESTHETICS',
+        'LITERAL_PRODUCT',
+        'WEAK_TOPIC_MATCH',
+        'GOOD_ABSTRACTION',
+    ];
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function items(): array
@@ -123,5 +144,83 @@ final class GreplioVisualGoldenSet
                 'note' => 'Seasonal lifestyle smile accepted direction.',
             ],
         ];
+    }
+
+    /**
+     * Human-reviewed Golden Set expanded with the five Step 20D final images
+     * (human verdict FAIL: beautiful but interchangeable).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function expandedItems(): array
+    {
+        $items = $this->items();
+        $base = storage_path('app/greplio/review/step20e/golden');
+
+        $step20d = [
+            [
+                'post_id' => 4207,
+                'id' => 'step20d-4207-beraria-interchangeable',
+                'scenario' => 'beraria-veche',
+                'source' => 'Step 20D real pilot (human visual review FAIL, BEAUTIFUL_BUT_INTERCHANGEABLE)',
+                'image_path' => $base.'/post-4207-step20d.png',
+                'human_verdict' => 'REJECT',
+                'human_reason_codes' => ['BEAUTIFUL_BUT_INTERCHANGEABLE', 'HOOK_MISSING', 'STOCK_CLICHE', 'WEAK_VISIBLE_EVIDENCE'],
+                'note' => 'Warm guest-interaction lifestyle image: aesthetically pleasant but interchangeable with other hospitality posts; no visible service/atmosphere hook for this exact post.',
+            ],
+            [
+                'post_id' => 4208,
+                'id' => 'step20d-4208-umbrelute-intro-generic',
+                'scenario' => 'la-umbrelute',
+                'source' => 'Step 20D real pilot (human visual review FAIL, BEAUTIFUL_BUT_INTERCHANGEABLE)',
+                'image_path' => $base.'/post-4208-step20d.png',
+                'human_verdict' => 'REJECT',
+                'human_reason_codes' => ['BEAUTIFUL_BUT_GENERIC', 'STOCK_CLICHE', 'HOOK_MISSING', 'STYLE_DOMINATES_CONTENT'],
+                'note' => 'Open-welcome lifestyle portrait: reads as a random welcoming person rather than a category-level business introduction; no visual purpose hook.',
+            ],
+            [
+                'post_id' => 4209,
+                'id' => 'step20d-4209-exchange-interchangeable',
+                'scenario' => 'rooftop-exchange',
+                'source' => 'Step 20D real pilot (human visual review FAIL, BEAUTIFUL_BUT_INTERCHANGEABLE)',
+                'image_path' => $base.'/post-4209-step20d.png',
+                'human_verdict' => 'REJECT',
+                'human_reason_codes' => ['BEAUTIFUL_BUT_INTERCHANGEABLE', 'HOOK_MISSING', 'STOCK_CLICHE'],
+                'note' => 'Generic shared-table hospitality scene; could illustrate any hospitality post; lacks a post-specific evening/dining hook.',
+            ],
+            [
+                'post_id' => 4210,
+                'id' => 'step20d-4210-dental-generic-smile',
+                'scenario' => 'dental-postify',
+                'source' => 'Step 20D real pilot (human visual review FAIL, BEAUTIFUL_BUT_INTERCHANGEABLE)',
+                'image_path' => $base.'/post-4210-step20d.png',
+                'human_verdict' => 'REJECT',
+                'human_reason_codes' => ['BEAUTIFUL_BUT_GENERIC', 'STOCK_CLICHE', 'HOOK_MISSING', 'WEAK_VISIBLE_EVIDENCE'],
+                'note' => 'Smiling-lifestyle portrait without a visible dental-care hook (no toothbrush/routine/rinse context); style dominates content.',
+            ],
+            [
+                'post_id' => 4211,
+                'id' => 'step20d-4211-rooftop-celebration-generic',
+                'scenario' => 'rooftop-nyc',
+                'source' => 'Step 20D real pilot (human visual review FAIL, BEAUTIFUL_BUT_INTERCHANGEABLE)',
+                'image_path' => $base.'/post-4211-step20d.png',
+                'human_verdict' => 'REJECT',
+                'human_reason_codes' => ['BEAUTIFUL_BUT_INTERCHANGEABLE', 'STOCK_CLICHE', 'HOOK_MISSING', 'STYLE_DOMINATES_CONTENT'],
+                'note' => 'Intimate celebration close-up reads as a generic group celebration; planning/event-setup hook not visibly present.',
+            ],
+        ];
+
+        return array_merge($items, $step20d);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function step20dItems(): array
+    {
+        return array_values(array_filter(
+            $this->expandedItems(),
+            fn (array $item): bool => str_starts_with((string) ($item['id'] ?? ''), 'step20d-'),
+        ));
     }
 }

@@ -23,6 +23,13 @@ final class VisualConcept
         public readonly array $preScores,
         public readonly float $totalScore,
         public readonly string $rationale,
+        public readonly ?VisualRepresentationMode $representationMode = null,
+        public readonly ?string $visualHook = null,
+        public readonly ?string $uniqueVisualIdea = null,
+        public readonly string $hookVisibility = 'PRIMARY',
+        public readonly bool $peoplePresent = false,
+        public readonly string $subjectType = 'scene',
+        public readonly bool $conceptTooGeneric = false,
     ) {}
 
     /**
@@ -43,6 +50,13 @@ final class VisualConcept
             'pre_scores' => $this->preScores,
             'total_score' => $this->totalScore,
             'rationale' => $this->rationale,
+            'representation_mode' => $this->representationMode?->value,
+            'visual_hook' => $this->visualHook,
+            'unique_visual_idea' => $this->uniqueVisualIdea,
+            'hook_visibility' => $this->hookVisibility,
+            'people_present' => $this->peoplePresent,
+            'subject_type' => $this->subjectType,
+            'concept_too_generic' => $this->conceptTooGeneric,
         ];
     }
 }
