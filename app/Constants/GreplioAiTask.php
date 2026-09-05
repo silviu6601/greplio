@@ -23,6 +23,8 @@ class GreplioAiTask
 
     public const SAFE_PHOTO_BRIEF = 'safe_photo_brief';
 
+    public const SANITIZED_VISUAL_MEANING = 'sanitized_visual_meaning';
+
     /**
      * @return array<int, string>
      */
@@ -35,6 +37,7 @@ class GreplioAiTask
             self::BUSINESS_ISSUE_ANALYSIS,
             self::SAFE_VISUAL_FOCUS,
             self::SAFE_PHOTO_BRIEF,
+            self::SANITIZED_VISUAL_MEANING,
         ];
     }
 }
