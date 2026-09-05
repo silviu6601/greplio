@@ -17762,6 +17762,314 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP 20K — SAFE VISUAL FOCUS IMAGE EXPERIMENT V1
+=========================================================================
+
+HEAD_BEFORE: 38f1e27f504afaffc0e54423d385f3f093ab39ac (literal run-start HEAD)
+HEAD_AFTER: 131dd9a38c2f250b0524af60345bc3d41d01cdf4 (literal after
+implementation + real run; final docs commit follows and the artifact
+records the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 131dd9a38c2f250b0524af60345bc3d41d01cdf4 feat(images): Step 20K safe
+  visual focus experiment V1
+- docs: record Step 20K safe visual focus experiment V1 (this commit)
+
+STEP20I_HUMAN_REVIEW: FAIL — the simple-photo direction is materially better,
+but some posts contain multiple ideas and gpt-image-2 can land on a broadly
+relevant scene that is too close to business reality (La Umbreluțe:
+restaurant server + diners for an atmosphere/team/service/feedback post).
+
+STEP20K_HYPOTHESIS: SAFE SUBTOPIC SELECTION — do not ask the image model to
+visualize the whole post. FIRST choose ONE SAFE VISUAL FOCUS that is present
+in the post, visually understandable, specific enough to be relevant and
+photographable WITHOUT recreating the actual business; then derive ONE
+neutral photo brief and generate from that brief only.
+
+PIPELINE
+--------
+POST -> SAFE VISUAL FOCUS (text, 2-6 words) -> NEUTRAL PHOTO BRIEF (text,
+one sentence, focus only) -> gpt-image-2 (high, 1024x1024) -> RAW REVIEW
+CANDIDATE. No full post, business name, city or address in the brief or
+image prompt. No concept planner, no automated judge rejection/regeneration,
+no attach, no publication. Human review is authoritative.
+
+FOCUS_SELECTION_RULE: most visualizable + least business-specific subtopic;
+vague concepts (great service / atmosphere / friendly staff / premium
+experience / welcoming hospitality) rejected deterministically.
+PHOTO_BRIEF_RULE: focus only input; generic scene; no staff, customers in
+business roles, premises, logos, signage, exact products, menu items,
+unique interiors/exteriors or recognizable locations.
+IMAGE_PROMPT (fixed Step 20K template, photo brief only):
+"""
+Create a professional, high-quality realistic editorial photograph based on
+this scene:
+
+{{PHOTO_BRIEF}}
+
+Make it natural, believable and visually appealing.
+
+The scene must remain generic and non-identifiable and must not look like the
+actual business. No business signage, logos, readable text, recognizable
+landmarks, identifiable staff or branded products.
+
+Do not create abstract art, illustration or graphic design.
+"""
+
+REFERENCE_EXPECTATIONS (not hard-coded): 4372 party planning · 4373 waiting /
+patience · 4374 leaving feedback · 4375 planning a visit / booking · 4376
+everyday oral care. ACTUAL AI-SELECTED FOCUSES ARE REPORTED BELOW.
+
+PER_LOCATION
+------------
+
+LOCATION: Rooftop Bars NYC
+POST_ID: 4372
+SAFE_VISUAL_FOCUS: planning a party
+FOCUS_SOURCE_TEXT:
+At Rooftop Bars NYC, we help you plan your parties by providing great rooftop
+bar venues across New York City. We value guest feedback—especially about
+service and timing—and we’re always listening. Before your visit, please
+check our Business Profile for the latest details. Thank you for sharing
+your experiences with us.
+PHOTO_BRIEF: A person sits at a home desk, sketching a handwritten guest list
+on plain paper, surrounded by colorful sticky notes and a few scattered craft
+supplies, with soft daylight falling through a nearby window.
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph based on
+this scene:
+
+A person sits at a home desk, sketching a handwritten guest list on plain paper, surrounded by colorful sticky notes and a few scattered craft supplies, with soft daylight falling through a nearby window.
+
+Make it natural, believable and visually appealing.
+
+The scene must remain generic and non-identifiable and must not look like the
+actual business. No business signage, logos, readable text, recognizable
+landmarks, identifiable staff or branded products.
+
+Do not create abstract art, illustration or graphic design.
+"""
+IMAGE: google-posts/2026/09/05/ffaeee31-051f-400a-9d88-9eb276bbc5ce.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/05/ffaeee31-051f-400a-9d88-9eb276bbc5ce.png
+IMAGE_SHA256: 55147012ab31cf915dd4eca439810536ca6913a2b6f1d270820ee450f3033ae1
+GENERATED_AT: 2026-09-05T08:30:29.620774Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: Berăria Veche
+POST_ID: 4373
+SAFE_VISUAL_FOCUS: hourglass with falling sand
+FOCUS_SOURCE_TEXT:
+Ne dorim ca fiecare vizită la Berăria Veche să fie una plăcută. În perioadele
+aglomerate, timpul de așteptare poate varia. Îți mulțumim pentru răbdare și
+pentru feedback — ne ajută să îmbunătățim experiența din restaurantul nostru
+din Iași.
+PHOTO_BRIEF: A close-up photograph captures a clear glass hourglass resting
+on a plain, light-colored wooden surface, with a thin, steady stream of fine
+sand cascading from the upper bulb to the lower bulb, illuminated by soft,
+diffused daylight that highlights each individual falling grain against a
+softly blurred, neutral background.
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph based on
+this scene:
+
+A close-up photograph captures a clear glass hourglass resting on a plain, light-colored wooden surface, with a thin, steady stream of fine sand cascading from the upper bulb to the lower bulb, illuminated by soft, diffused daylight that highlights each individual falling grain against a softly blurred, neutral background.
+
+Make it natural, believable and visually appealing.
+
+The scene must remain generic and non-identifiable and must not look like the
+actual business. No business signage, logos, readable text, recognizable
+landmarks, identifiable staff or branded products.
+
+Do not create abstract art, illustration or graphic design.
+"""
+IMAGE: google-posts/2026/09/05/3e0e3262-edef-402c-8e79-e0b5746ac7f1.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/05/3e0e3262-edef-402c-8e79-e0b5746ac7f1.png
+IMAGE_SHA256: b291a34ad5c6385409c28809fd5f9da5d7bc1497f2bb90c8e77b05bc0091b203
+GENERATED_AT: 2026-09-05T08:32:32.926567Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: La Umbreluțe
+POST_ID: 4374
+SAFE_VISUAL_FOCUS: writing feedback
+FOCUS_SOURCE_TEXT:
+La La Umbreluțe, în Iași, atmosfera, echipa și serviciul sunt în centrul
+experienței pe care o oferim zilnic. Ne bucurăm să vedem că aceste aspecte
+sunt apreciate de clienții noștri, iar feedbackul primit ne ajută să fim mai
+buni. Mulțumim tuturor celor care ne-au împărtășit părerea și ne străduim să
+facem fiecare vizită una plăcută.
+PHOTO_BRIEF: A close-up photograph shows a worn wooden desk where a hand
+gently places a freshly written page beside a neatly annotated document,
+with a soft pencil resting atop a margin filled with thoughtful red-ink
+marks and subtle underlines.
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph based on
+this scene:
+
+A close-up photograph shows a worn wooden desk where a hand gently places a freshly written page beside a neatly annotated document, with a soft pencil resting atop a margin filled with thoughtful red-ink marks and subtle underlines.
+
+Make it natural, believable and visually appealing.
+
+The scene must remain generic and non-identifiable and must not look like the
+actual business. No business signage, logos, readable text, recognizable
+landmarks, identifiable staff or branded products.
+
+Do not create abstract art, illustration or graphic design.
+"""
+IMAGE: google-posts/2026/09/05/87395f99-be7c-4eca-bd8d-3735b648b4cc.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/05/87395f99-be7c-4eca-bd8d-3735b648b4cc.png
+IMAGE_SHA256: b7d9dbe167b3235bd2bcfb56bd97a5d2979c9c0610edca2783454f7cc7e459c0
+GENERATED_AT: 2026-09-05T08:41:20.256699Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: RoofTop at Exchange Place
+POST_ID: 4375
+SAFE_VISUAL_FOCUS: calendar with marked date
+FOCUS_SOURCE_TEXT:
+Guests often share feedback about service and booking at RoofTop at Exchange
+Place in Jersey City. Since details can change, current visit and booking
+information is kept on this profile.
+PHOTO_BRIEF: A person's hand, holding a black felt-tip pen, hovers over an
+open desk calendar on a plain wooden table, where a single date—the 15th—is
+circled with a bold red marker, while soft, natural window light casts a
+gentle shadow across the clean, uncluttered surface.
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph based on
+this scene:
+
+A person's hand, holding a black felt-tip pen, hovers over an open desk calendar on a plain wooden table, where a single date—the 15th—is circled with a bold red marker, while soft, natural window light casts a gentle shadow across the clean, uncluttered surface.
+
+Make it natural, believable and visually appealing.
+
+The scene must remain generic and non-identifiable and must not look like the
+actual business. No business signage, logos, readable text, recognizable
+landmarks, identifiable staff or branded products.
+
+Do not create abstract art, illustration or graphic design.
+"""
+IMAGE: google-posts/2026/09/05/5906140d-c19d-445a-bf31-b67fad613aa0.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/05/5906140d-c19d-445a-bf31-b67fad613aa0.png
+IMAGE_SHA256: 4046e182bf4d74d55d807f326a3f8bd9ed38b1198ba74d6364e6a683cad14b31
+GENERATED_AT: 2026-09-05T08:35:50.597169Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: Dental Clinic Demo Postify
+POST_ID: 4376
+SAFE_VISUAL_FOCUS: calendar and clock
+FOCUS_SOURCE_TEXT:
+La Dental Clinic Demo Postify din Iași, puteți solicita informații despre
+îngrijirea dentară și despre cum decurge o vizită la clinică. Pentru detalii
+actualizate despre program sau disponibilitate, vă recomandăm să ne
+contactați direct înainte de a vă planifica vizita.
+PHOTO_BRIEF: A close-up photograph shows a hand using a red pen to circle a
+date on a wall calendar, with a simple, round analog clock hanging on the
+same plain, off-white wall, illuminated by soft natural light from a nearby
+window.
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph based on
+this scene:
+
+A close-up photograph shows a hand using a red pen to circle a date on a wall calendar, with a simple, round analog clock hanging on the same plain, off-white wall, illuminated by soft natural light from a nearby window.
+
+Make it natural, believable and visually appealing.
+
+The scene must remain generic and non-identifiable and must not look like the
+actual business. No business signage, logos, readable text, recognizable
+landmarks, identifiable staff or branded products.
+
+Do not create abstract art, illustration or graphic design.
+"""
+IMAGE: google-posts/2026/09/05/337e3dd2-3971-40b1-b334-932921e9f301.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/05/337e3dd2-3971-40b1-b334-932921e9f301.png
+IMAGE_SHA256: 912d9ad63f0fbcfe94b7c36c77ab848482faa9bf9b73d3ebdbf8fe92c6b9c500
+GENERATED_AT: 2026-09-05T08:38:16.526327Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+TEXT_CALLS
+----------
+SAFE_FOCUS_TEXT_CALLS: 5 successful selections (11 real provider attempts
+total: 6 empty-response completions during the first calibration attempt and
+one post-4374 provider empty response, both before the final successful
+selection; manual rerun only, no automatic content retry). Providers/models:
+deepseek / deepseek-v4-flash, task safe_visual_focus.
+PHOTO_BRIEF_TEXT_CALLS: 5 (deepseek / deepseek-v4-flash, task
+safe_photo_brief; each received the focus phrase ONLY).
+IMAGE_CALLS
+-----------
+REAL_GPT_IMAGE_2_CALLS: 5 (one per post, HTTP 200, request ids in laravel.log
+2026-09-05 08:30-08:41; gpt-image-2, quality high, 1024x1024, output png)
+AUTOMATIC_IMAGE_RETRIES: 0 (each post exactly one image attempt; no judge
+rejection/regeneration; post 4374's first provider-empty focus attempt never
+reached an image call)
+
+CUSTOMER_DRAFT_IMAGES_CHANGED: 0 (posts 4372-4376 still reference the
+Step 20G composites; generated_image_path, metadata, publish_status,
+scheduled_for, published_at and provider fields unchanged)
+NEW_POSTS: 0 · POST_COPY_CHANGES: 0 · SCHEDULE_CHANGES: 0
+GOOGLE_PUBLICATIONS: 0 · GOOGLE_PROFILE_WRITES: 0 · REVIEW_REPLY_WRITES: 0 ·
+EMAILS: 0 · SMS: 0 · SUBSCRIPTION_CHANGES: 0
+
+REVIEW_ARTIFACTS
+----------------
+STEP20K_CONTACT_SHEET:
+storage/app/greplio/review/step20k-only-contact-sheet.png
+STEP20K_CONTACT_SHEET_SHA256: c5e60b234b1b87d92239ab7493f216083fb1f18c744eb8d3d07c63e5e809aa12
+STEP20I_VS_STEP20K_SHEET:
+storage/app/greplio/review/step20i-vs-step20k-contact-sheet.png
+STEP20I_VS_STEP20K_SHEET_SHA256: 7b1e2ff0174a5205505abcc39b588a24422300640bbd424b56cd408c297d01a5
+REVIEW_PDF:
+public/review/step20k-safe-visual-focus-review.pdf
+REVIEW_PDF_SHA256: 960f94cb323ab205126d0020e5194b877fd00863d95ba1236475849042030cc6
+PROVENANCE_MANIFEST:
+storage/app/greplio/review/step20k/current/manifest.json
+PROVENANCE_RUNS:
+storage/app/greplio/review/step20k/run-20260905-082737/ (4372, 4373, 4375, 4376)
+storage/app/greplio/review/step20k/run-20260905-083839/ (4374)
+STEP_ARTIFACT:
+storage/app/greplio/review/safe-visual-focus-experiment-step20k-latest.txt
+
+TESTS
+-----
+GreplioSafeVisualFocusExperimentStep20KTest: 8 tests / 54 assertions PASS
+(focus comes from post; focus short; focus excludes business name/city;
+vague "great service" style focus rejected; photo brief receives focus only;
+photo brief does not receive full post; image prompt receives photo brief
+only; image prompt excludes business name/city; one image generation per
+post; no automatic retry; no attached-image replacement; tenant isolation).
+GreplioAiRouterTest (new tasks supported): 8 tests PASS.
+PINT: PASS
+PHPSTAN: 0 errors on all Step 20K touched app files
+
+REVIEW_URLS
+-----------
+- https://dev.greplio.com/review/latest.txt
+- https://dev.greplio.com/review/safe-visual-focus-experiment-step20k-latest.txt
+- https://dev.greplio.com/review/step20k-safe-visual-focus-review.pdf
+- https://dev.greplio.com/greplio-review/step20k-safe-visual-focus-experiment
+  (signature-protected; page/print/contact k-only/contact i-vs-k HTTP 200)
+- Raw images under https://dev.greplio.com/storage/google-posts/2026/09/05/
+  (HTTP 200; SHA256 identical to local files)
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — five raw Step 20K Safe Visual Focus gpt-image-2
+candidates stored separately with provenance; Step 20F/20G composites remain
+attached; nothing published. Actual AI-selected focuses reported verbatim;
+4375/4376 both produced calendar/time planning scenes (4376 expected everyday
+oral care) and 4374 produced a writing-feedback desk scene — all flagged for
+human review, none auto-corrected.
+
+NEXT
+----
+STOP. Do not change the production image generation yet.
+
+=========================================================================
 GREPLIO STEP 20I — SIMPLE PROMPT IMAGE EXPERIMENT V1
 =========================================================================
 

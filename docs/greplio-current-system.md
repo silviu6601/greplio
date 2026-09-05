@@ -9166,3 +9166,53 @@ CURRENT_COMPLEX_PROMPT (Step 20G) vs SIMPLE_POST_PROMPT (this step).
   GOOGLE_PUBLICATIONS: 0. Human visual review is authoritative; the
   automated judge may only inspect candidates for information, never
   reject/regenerate/attach.
+
+## STEP 20K — SAFE VISUAL FOCUS EXPERIMENT
+
+Hypothesis: after Step 20I showed the simple-photo direction is materially
+better, some posts still contain multiple ideas (e.g. La Umbreluțe:
+atmosphere + team + service + appreciation + feedback), and the raw
+gpt-image-2 output can land on a broadly relevant scene that is too close to
+business reality. Step 20K tests a controlled chain:
+POST -> ONE SAFE VISUAL FOCUS -> ONE NEUTRAL PHOTO BRIEF -> gpt-image-2.
+Greplio stops asking the image model to visualize the whole post and instead
+selects ONE part that is genuinely present, visually understandable, specific
+enough to be relevant, and photographable without recreating the business.
+
+- GreplioSafeVisualFocusGenerator (text, through GreplioAiRouter, task
+  safe_visual_focus): reads the exact Google Post and returns one 2-6 word
+  focus. Deterministic backstops reject vague concepts (great service,
+  atmosphere, friendly staff, premium experience, welcoming hospitality),
+  overlong/empty output, and any focus containing the business/location name.
+- GreplioSafeVisualPhotoBriefGenerator (text, task safe_photo_brief):
+  receives ONLY the focus (never the post, business name, city or address)
+  and returns one generic photographic scene sentence.
+- GreplioStep20KSafeVisualFocusExperimentService +
+  `greplio:step20k-safe-visual-focus-experiment`: compiles the final image
+  prompt from the photo brief ONLY (fixed Step 20K template: professional
+  editorial photograph, generic/non-identifiable, no signage/logos/readable
+  text/landmarks/staff/branded products, no abstract art/illustration/
+  graphic design), then makes exactly ONE gpt-image-2 call (high,
+  1024x1024) per post. No concept planner, no automated judge gate before
+  generation, no attach and no publication.
+- Provenance is persisted under
+  storage/app/greplio/review/step20k/{run}/ and current/ (manifest.json):
+  POST_ID, POST_TEXT_HASH, SAFE_VISUAL_FOCUS, FOCUS_SOURCE_TEXT, PHOTO_BRIEF,
+  PROMPT_VERSION STEP20K_SAFE_VISUAL_FOCUS_V1, EXACT_FINAL_PROMPT, MODEL
+  gpt-image-2, QUALITY high, SIZE 1024x1024, GENERATED_AT, IMAGE_SHA256.
+- Review surfaces: signature-protected page/print route
+  /greplio-review/step20k-safe-visual-focus-experiment (location, full post,
+  focus, source text, brief, exact prompt, raw image, blank 13-question
+  human checklist), Step 20K-only contact sheet, the key STEP20I SIMPLE vs
+  STEP20K SAFE FOCUS comparison sheet, and the "Step 20K Safe Visual Focus
+  Human Review PDF" (one A4 page per location). Render performs no provider
+  calls.
+- Real run 2026-09-05: 5/5 raw candidates generated for posts 4372-4376.
+  Actual AI-selected focuses: 4372 planning a party, 4373 hourglass with
+  falling sand, 4374 writing feedback, 4375 calendar with marked date,
+  4376 calendar and clock. 4375/4376 both landed on calendar/time planning
+  concepts (4376 expected everyday oral care) — flagged honestly for human
+  review, not auto-corrected. Posts remain draft with Step 20G composites
+  attached; CUSTOMER_DRAFT_IMAGES_CHANGED: 0; GOOGLE_PUBLICATIONS: 0.
+  Human review is authoritative; the automated judge may only inspect
+  candidates for information, never reject/regenerate/attach.
