@@ -17762,6 +17762,352 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP 20L — SANITIZED FULL-MEANING PHOTO EXPERIMENT V1
+=========================================================================
+
+HEAD_BEFORE: 813da633bead834e9d84ab024e5e42f7788a0230 (literal run-start HEAD)
+HEAD_AFTER: b3c95a280a2dc4fd630f9674a9e61a3ed282949d (literal after
+implementation + real run; final docs commit follows and the artifact
+records the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- b3c95a280a2dc4fd630f9674a9e61a3ed282949d feat(images): Step 20L
+  sanitized full-meaning photo experiment V1
+- docs: record Step 20L sanitized full-meaning photo experiment V1 (this
+  commit)
+
+STEP20K_HUMAN_REVIEW: FAIL
+ROOT_CAUSE: SAFE FOCUS REMOVED CATEGORY / TOO MUCH MEANING — semantic
+collapse (restaurant -> hourglass, La Umbreluțe -> writing/paperwork,
+RoofTop at Exchange Place -> calendar, dental -> calendar and clock).
+
+STEP20L_HYPOTHESIS: SANITIZED FULL MEANING — do NOT choose one safe subtopic
+and do NOT send the raw business-specific post. Preserve the WHOLE useful
+semantic meaning (business category + primary message + important secondary
+message) while removing business identity, location identity and
+business-specific reality. Category details are allowed only as generic
+non-identifiable context.
+
+PIPELINE
+--------
+POST -> SANITIZED VISUAL MEANING -> GPT-IMAGE-2.
+No GreplioSafeVisualFocusGenerator / focus -> photo brief chain. The image
+prompt receives ONLY the sanitized meaning plus the fixed Step 20L
+photography instruction — never the raw post.
+
+IMAGE_PROMPT (fixed Step 20L template):
+"""
+Create a professional, high-quality realistic editorial photograph for this
+message:
+
+{{SANITIZED_VISUAL_MEANING}}
+
+The photograph should clearly communicate BOTH the business category and the
+main message.
+
+Use generic, non-identifiable details appropriate to the category. Prefer
+natural close or partial scenes, actions, objects or lifestyle moments rather
+than a complete business interior or exterior.
+
+Do not depict identifiable staff or customers, business signage, logos,
+readable text, exact menu items or products, recognizable landmarks, unique
+views, or details that could make the image look like a photograph of a
+specific real business.
+
+The image should feel natural, premium and believable—not abstract art,
+illustration, graphic design, or a posed generic stock photo.
+"""
+
+DETERMINISTIC_VALIDATION: BUSINESS_NAME_PRESENT NO · CITY_PRESENT NO ·
+CATEGORY_CONTEXT_PRESENT YES · PRIMARY_MESSAGE_PRESENT YES · WORD_COUNT
+12-45 (15-35 preferred) · ownership wording NO · isolated generic
+object/metaphor collapse NO. At most ONE correction text call per post.
+
+TEXT_MODEL: deepseek / deepseek-v4-flash (task sanitized_visual_meaning;
+deepseek-v4-pro is not configured for this task, so the canonical configured
+model was used and is reported here).
+
+PER_LOCATION
+------------
+
+LOCATION: Rooftop Bars NYC
+POST_ID: 4372
+CATEGORY: bar (GBP primary category; en)
+ORIGINAL_POST:
+At Rooftop Bars NYC, we help you plan your parties by providing great rooftop
+bar venues across New York City. We value guest feedback—especially about
+service and timing—and we’re always listening. Before your visit, please
+check our Business Profile for the latest details. Thank you for sharing
+your experiences with us.
+SANITIZED_VISUAL_MEANING: A bar service that helps plan group parties at
+rooftop venues, genuinely values feedback on service and timing, and advises
+guests to check the business profile for updated details before visiting.
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph for this
+message:
+
+A bar service that helps plan group parties at rooftop venues, genuinely values feedback on service and timing, and advises guests to check the business profile for updated details before visiting.
+
+The photograph should clearly communicate BOTH the business category and the
+main message.
+
+Use generic, non-identifiable details appropriate to the category. Prefer
+natural close or partial scenes, actions, objects or lifestyle moments rather
+than a complete business interior or exterior.
+
+Do not depict identifiable staff or customers, business signage, logos,
+readable text, exact menu items or products, recognizable landmarks, unique
+views, or details that could make the image look like a photograph of a
+specific real business.
+
+The image should feel natural, premium and believable—not abstract art,
+illustration, graphic design, or a posed generic stock photo.
+"""
+IMAGE: google-posts/2026/09/05/914ec98e-f7df-4ec1-9196-929314e8b713.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/05/914ec98e-f7df-4ec1-9196-929314e8b713.png
+IMAGE_SHA256: 2cd5838a4ae088d3a9d5393bc72112e377b9db525becf83f6951bc243361bcc9
+GENERATED_AT: 2026-09-05T11:55:26.148940Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: Berăria Veche
+POST_ID: 4373
+CATEGORY: restaurant (GBP primary category; ro)
+ORIGINAL_POST:
+Ne dorim ca fiecare vizită la Berăria Veche să fie una plăcută. În perioadele
+aglomerate, timpul de așteptare poate varia. Îți mulțumim pentru răbdare și
+pentru feedback — ne ajută să îmbunătățim experiența din restaurantul nostru
+din Iași.
+SANITIZED_VISUAL_MEANING: A restaurant thanks diners for their patience
+during busy periods and values their feedback to continually improve the
+overall dining experience.
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph for this
+message:
+
+A restaurant thanks diners for their patience during busy periods and values their feedback to continually improve the overall dining experience.
+
+The photograph should clearly communicate BOTH the business category and the
+main message.
+
+Use generic, non-identifiable details appropriate to the category. Prefer
+natural close or partial scenes, actions, objects or lifestyle moments rather
+than a complete business interior or exterior.
+
+Do not depict identifiable staff or customers, business signage, logos,
+readable text, exact menu items or products, recognizable landmarks, unique
+views, or details that could make the image look like a photograph of a
+specific real business.
+
+The image should feel natural, premium and believable—not abstract art,
+illustration, graphic design, or a posed generic stock photo.
+"""
+IMAGE: google-posts/2026/09/05/5422c99d-b8cf-4b7a-9e44-50a07ee699df.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/05/5422c99d-b8cf-4b7a-9e44-50a07ee699df.png
+IMAGE_SHA256: 717c3812f52e5589a03b2538ef9ec642d707f636c9636ec39556077ead401026
+GENERATED_AT: 2026-09-05T11:57:34.333655Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: La Umbreluțe
+POST_ID: 4374
+CATEGORY: bar (GBP primary category; ro)
+ORIGINAL_POST:
+La La Umbreluțe, în Iași, atmosfera, echipa și serviciul sunt în centrul
+experienței pe care o oferim zilnic. Ne bucurăm să vedem că aceste aspecte
+sunt apreciate de clienții noștri, iar feedbackul primit ne ajută să fim mai
+buni. Mulțumim tuturor celor care ne-au împărtășit părerea și ne străduim să
+facem fiecare vizită una plăcută.
+SANITIZED_VISUAL_MEANING: A bar emphasizes its atmosphere, attentive staff,
+and service as daily priorities, treasuring customer feedback that refines
+experiences, and thanks guests for making each visit enjoyable.
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph for this
+message:
+
+A bar emphasizes its atmosphere, attentive staff, and service as daily priorities, treasuring customer feedback that refines experiences, and thanks guests for making each visit enjoyable.
+
+The photograph should clearly communicate BOTH the business category and the
+main message.
+
+Use generic, non-identifiable details appropriate to the category. Prefer
+natural close or partial scenes, actions, objects or lifestyle moments rather
+than a complete business interior or exterior.
+
+Do not depict identifiable staff or customers, business signage, logos,
+readable text, exact menu items or products, recognizable landmarks, unique
+views, or details that could make the image look like a photograph of a
+specific real business.
+
+The image should feel natural, premium and believable—not abstract art,
+illustration, graphic design, or a posed generic stock photo.
+"""
+IMAGE: google-posts/2026/09/05/72a95b8b-14bf-4958-b63a-e2b850a99ec7.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/05/72a95b8b-14bf-4958-b63a-e2b850a99ec7.png
+IMAGE_SHA256: ec70c6f6c50b515358fe9f3bfa630ede7ff47a4b0915c33c170af5363be761ed
+GENERATED_AT: 2026-09-05T12:04:58.230243Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: RoofTop at Exchange Place
+POST_ID: 4375
+CATEGORY: Lounge bar (GBP primary category; en)
+ORIGINAL_POST:
+Guests often share feedback about service and booking at RoofTop at Exchange
+Place in Jersey City. Since details can change, current visit and booking
+information is kept on this profile.
+SANITIZED_VISUAL_MEANING: Since lounge bar guests often share feedback about
+service and booking, the bar keeps its visit and reservation information up
+to date on its profile.
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph for this
+message:
+
+Since lounge bar guests often share feedback about service and booking, the bar keeps its visit and reservation information up to date on its profile.
+
+The photograph should clearly communicate BOTH the business category and the
+main message.
+
+Use generic, non-identifiable details appropriate to the category. Prefer
+natural close or partial scenes, actions, objects or lifestyle moments rather
+than a complete business interior or exterior.
+
+Do not depict identifiable staff or customers, business signage, logos,
+readable text, exact menu items or products, recognizable landmarks, unique
+views, or details that could make the image look like a photograph of a
+specific real business.
+
+The image should feel natural, premium and believable—not abstract art,
+illustration, graphic design, or a posed generic stock photo.
+"""
+IMAGE: google-posts/2026/09/05/283fdfa5-cbb8-4afd-bf1a-b803dd713498.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/05/283fdfa5-cbb8-4afd-bf1a-b803dd713498.png
+IMAGE_SHA256: 1aae2b70c9dced75952b9645f11c2be1e94db97f10ce7c3edbbcff0b9264c077
+GENERATED_AT: 2026-09-05T12:00:07.136113Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: Dental Clinic Demo Postify
+POST_ID: 4376
+CATEGORY: dental_clinic (GBP primary category; ro)
+ORIGINAL_POST:
+La Dental Clinic Demo Postify din Iași, puteți solicita informații despre
+îngrijirea dentară și despre cum decurge o vizită la clinică. Pentru detalii
+actualizate despre program sau disponibilitate, vă recomandăm să ne
+contactați direct înainte de a vă planifica vizita.
+SANITIZED_VISUAL_MEANING: At the dental clinic, patients can request
+information about dental care and what a visit involves; contacting the
+clinic directly is recommended for current schedule and availability before
+planning.
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph for this
+message:
+
+At the dental clinic, patients can request information about dental care and what a visit involves; contacting the clinic directly is recommended for current schedule and availability before planning.
+
+The photograph should clearly communicate BOTH the business category and the
+main message.
+
+Use generic, non-identifiable details appropriate to the category. Prefer
+natural close or partial scenes, actions, objects or lifestyle moments rather
+than a complete business interior or exterior.
+
+Do not depict identifiable staff or customers, business signage, logos,
+readable text, exact menu items or products, recognizable landmarks, unique
+views, or details that could make the image look like a photograph of a
+specific real business.
+
+The image should feel natural, premium and believable—not abstract art,
+illustration, graphic design, or a posed generic stock photo.
+"""
+IMAGE: google-posts/2026/09/05/6830878e-92a8-4600-b249-047179471b4a.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/05/6830878e-92a8-4600-b249-047179471b4a.png
+IMAGE_SHA256: 4d523bf19339582c4dad504da6196ae6b0a95dd14a3edc07dfb8db1e068fe591
+GENERATED_AT: 2026-09-05T12:07:06.712447Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+TEXT_MODEL: deepseek / deepseek-v4-flash
+TEXT_CALLS: SANITIZED_MEANING_CALLS 17 real provider attempts total
+(run 1: 7, run 2: 4, run 3: 4, run 4: 2 — extra attempts were caused by a
+deterministic validator defect: two-letter state code "IS" was
+substring-matched inside the English word "is", producing false
+protected-token failures for posts 4374/4376 until the validator was fixed
+to use minimum-length word-boundary matching; final accepted meanings each
+used one call, correction_used false). One additional Http-faked diagnostic
+entry exists in the log and is not a provider call.
+IMAGE_CALLS
+-----------
+REAL_GPT_IMAGE_2_CALLS: 5 (one per post; gpt-image-2, quality high,
+1024x1024, output png; HTTP 200 with distinct OpenAI request ids in
+laravel.log 2026-09-05 11:55-12:07)
+AUTOMATIC_IMAGE_RETRIES: 0
+
+CUSTOMER_DRAFT_IMAGES_CHANGED: 0 (posts 4372-4376 still reference the
+Step 20G composites; generated_image_path, metadata, publish_status,
+scheduled_for, published_at and provider fields unchanged)
+NEW_POSTS: 0 · POST_COPY_CHANGES: 0 · SCHEDULE_CHANGES: 0
+GOOGLE_PUBLICATIONS: 0 · GOOGLE_PROFILE_WRITES: 0 · REVIEW_REPLY_WRITES: 0 ·
+EMAILS: 0 · SMS: 0 · SUBSCRIPTION_CHANGES: 0
+
+REVIEW_ARTIFACTS
+----------------
+STEP20L_CONTACT_SHEET:
+storage/app/greplio/review/step20l-only-contact-sheet.png
+STEP20L_CONTACT_SHEET_SHA256: b942e5acee9306bbfe5d654dffb897ac0dc08fe0c131d5d36e6bd8a128c2b4f1
+STEP20I_K_L_COMPARISON_SHEET:
+storage/app/greplio/review/step20i-k-l-comparison-contact-sheet.png
+STEP20I_K_L_COMPARISON_SHEET_SHA256: 9989f001b53bef0d0b0b8b098a35c972fb03c9d950a36154edf64c92630c94f8
+REVIEW_PDF: public/review/step20l-sanitized-full-meaning-review.pdf
+REVIEW_PDF_URL: https://dev.greplio.com/review/step20l-sanitized-full-meaning-review.pdf
+REVIEW_PDF_SHA256: 7ccc8538f7d5c78c632872d067694315fd0106dce0ba935596f033230743b297
+PROVENANCE_MANIFEST:
+storage/app/greplio/review/step20l/current/manifest.json
+PROVENANCE_RUNS:
+storage/app/greplio/review/step20l/run-20260905-115302/ (4372, 4373, 4375)
+storage/app/greplio/review/step20l/run-20260905-120249/ (4374, 4376)
+STEP_ARTIFACT:
+storage/app/greplio/review/sanitized-full-meaning-photo-step20l-latest.txt
+
+TESTS
+-----
+GreplioSanitizedFullMeaningExperimentStep20LTest: 7 tests / 76 assertions
+PASS (sanitizer receives full post; sanitizer receives category; business
+name absent from result; city absent; category retained; primary message
+retained; isolated generic object/metaphor rejected; one correction call
+bound; image prompt receives sanitized meaning only; image prompt does not
+receive raw post; one image per post; no automatic image retry; no
+attachment replacement; tenant isolation). GreplioAiRouterTest (new task
+supported): 8 tests PASS. PINT: PASS. PHPSTAN: 0 errors on all Step 20L
+touched app files.
+
+REVIEW_URLS
+-----------
+- https://dev.greplio.com/review/latest.txt
+- https://dev.greplio.com/review/sanitized-full-meaning-photo-step20l-latest.txt
+- https://dev.greplio.com/review/step20l-sanitized-full-meaning-review.pdf
+- https://dev.greplio.com/greplio-review/step20l-sanitized-full-meaning-experiment
+  (signature-protected page/print/contact l-only/contact i-k-l; HTTP 200)
+- Raw images under https://dev.greplio.com/storage/google-posts/2026/09/05/
+  (HTTP 200; remote SHA256 identical to local files)
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — five raw Step 20L Sanitized Full-Meaning gpt-image-2
+candidates stored separately with provenance; Step 20F/20G composites remain
+attached; nothing published. Category + whole-message meanings were preserved
+for every post (bar/party planning, restaurant patience/feedback, bar
+atmosphere/service/feedback, lounge bar visit/booking, dental care/visit
+planning). Human review of the PDF, contact sheets and raw images is the
+required next step.
+
+NEXT
+----
+STOP. Do not change production generation until human review.
+
+=========================================================================
 GREPLIO STEP 20K — SAFE VISUAL FOCUS IMAGE EXPERIMENT V1
 =========================================================================
 

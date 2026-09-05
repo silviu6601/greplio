@@ -9216,3 +9216,55 @@ enough to be relevant, and photographable without recreating the business.
   attached; CUSTOMER_DRAFT_IMAGES_CHANGED: 0; GOOGLE_PUBLICATIONS: 0.
   Human review is authoritative; the automated judge may only inspect
   candidates for information, never reject/regenerate/attach.
+
+## STEP 20L — SANITIZED FULL-MEANING PHOTO EXPERIMENT
+
+Experiment lineage: STEP20I preserved too much business identity; STEP20K
+removed too much semantic/category meaning (safe but collapsed: hourglass for
+a restaurant, calendar for dental). STEP20L keeps the whole useful meaning —
+category + primary message + important secondary message — while removing
+business identity, location identity and business-specific reality.
+
+- GreplioSanitizedVisualMeaningGenerator (text, through GreplioAiRouter, task
+  sanitized_visual_meaning): input = FULL Google Post + canonical GBP
+  primary category (bar / restaurant / Lounge bar / dental_clinic) + post
+  language. Output = ONE concise sanitized meaning sentence (15-35 words
+  preferred) that keeps the category and the post's message. Deterministic
+  validation before generation checks BUSINESS_NAME_PRESENT NO,
+  CITY_PRESENT NO, CATEGORY_CONTEXT_PRESENT YES, PRIMARY_MESSAGE_PRESENT YES,
+  WORD_COUNT 12-45, no ownership wording, and no isolated generic
+  object/metaphor collapse; at most ONE correction text call is allowed.
+  deepseek-v4-pro is used only when configured; otherwise the canonical
+  configured DeepSeek model (deepseek-v4-flash) is used and reported.
+- GreplioStep20LSanitizedFullMeaningExperimentService +
+  `greplio:step20l-sanitized-full-meaning-experiment`: the final GPT image
+  prompt receives ONLY the sanitized meaning plus the fixed Step 20L
+  photography instruction (category + message must both read; generic
+  non-identifiable details; no staff/customers/signage/logos/readable text/
+  exact products/landmarks/unique views). Exactly ONE gpt-image-2 call
+  (high, 1024x1024) per post. No concept planner, no automated judge
+  rejection/regeneration, no attach, no publication.
+- Provenance is persisted under
+  storage/app/greplio/review/step20l/{run}/ and current/ (manifest.json):
+  POST_ID, POST_TEXT_HASH, BUSINESS_CATEGORY, LANGUAGE_CODE,
+  SANITIZED_VISUAL_MEANING, MEANING_CALLS/CORRECTION_USED,
+  PROMPT_VERSION STEP20L_SANITIZED_VISUAL_MEANING_V1, EXACT_FINAL_PROMPT,
+  MODEL gpt-image-2, QUALITY high, SIZE 1024x1024, GENERATED_AT,
+  IMAGE_SHA256.
+- Review surfaces: signature-protected page/print route
+  /greplio-review/step20l-sanitized-full-meaning-experiment (location, full
+  post, category, sanitized meaning, exact prompt, large raw image, blank
+  14-question human checklist), Step 20L-only contact sheet, the
+  STEP20I vs STEP20K vs STEP20L comparison sheet, and the "Step 20L
+  Sanitized Full-Meaning Human Review PDF" (one A4 page per location).
+  Render performs no provider calls.
+- Real run 2026-09-05: 5/5 raw candidates generated for posts 4372-4376.
+  Sanitized meanings preserved category + message for all five (e.g. dental
+  = dental care/visit planning instead of calendar; La Umbreluțe = bar
+  atmosphere/service/feedback). A deterministic validator defect (two-letter
+  state code "IS" substring-matched the English word "is") caused manual
+  reruns of posts 4374/4376 before the boundary-match fix; final accepted
+  meanings each used one call. Posts remain draft with Step 20G composites
+  attached; CUSTOMER_DRAFT_IMAGES_CHANGED: 0; GOOGLE_PUBLICATIONS: 0.
+  Human review is authoritative; the automated judge may only inspect
+  candidates for information, never reject/regenerate/attach.
