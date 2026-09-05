@@ -19,6 +19,10 @@ class GreplioAiTask
 
     public const BUSINESS_ISSUE_ANALYSIS = 'business_issue_analysis';
 
+    public const SAFE_VISUAL_FOCUS = 'safe_visual_focus';
+
+    public const SAFE_PHOTO_BRIEF = 'safe_photo_brief';
+
     /**
      * @return array<int, string>
      */
@@ -29,6 +33,8 @@ class GreplioAiTask
             self::REVIEW_REPLY,
             self::MANAGER_REASONING,
             self::BUSINESS_ISSUE_ANALYSIS,
+            self::SAFE_VISUAL_FOCUS,
+            self::SAFE_PHOTO_BRIEF,
         ];
     }
 }

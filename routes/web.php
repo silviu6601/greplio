@@ -18,6 +18,7 @@ use App\Http\Controllers\Greplio\Step20ESemanticHookVisualReviewController;
 use App\Http\Controllers\Greplio\Step20FRealRunReviewController;
 use App\Http\Controllers\Greplio\Step20GPremiumAbstractReviewController;
 use App\Http\Controllers\Greplio\Step20ISimplePromptReviewController;
+use App\Http\Controllers\Greplio\Step20KSafeVisualFocusReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -974,6 +975,34 @@ Route::get('/review/simple-image-prompt-experiment-step20i-latest.txt', function
     $path = storage_path('app/greplio/review/simple-image-prompt-experiment-step20i-latest.txt');
     if (! file_exists($path)) {
         return response('No Step 20I artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
+Route::get('/greplio-review/step20k-safe-visual-focus-experiment', [Step20KSafeVisualFocusReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20k.safe');
+
+Route::get('/greplio-review/step20k-safe-visual-focus-experiment/print', [Step20KSafeVisualFocusReviewController::class, 'print'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20k.safe.print');
+
+Route::get('/greplio-review/step20k-safe-visual-focus-experiment/contact/{sheet}', [Step20KSafeVisualFocusReviewController::class, 'contact'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20k.safe.contact');
+
+Route::get('/review/safe-visual-focus-experiment-step20k-latest.txt', function () {
+    $path = storage_path('app/greplio/review/safe-visual-focus-experiment-step20k-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Step 20K artifact available yet.', 200, [
             'Content-Type' => 'text/plain; charset=utf-8',
         ]);
     }
