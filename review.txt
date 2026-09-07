@@ -17762,6 +17762,287 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP20N — REAL MULTI-LOCATION M.3 PRODUCTION RUN
+=========================================================================
+
+HEAD_BEFORE: f75e796b7cb8787cbd4a84338614dab8fa17c798 (literal run-start HEAD)
+HEAD_AFTER: ab693fb98bc57e37d99ac36105e7c5654308bdeb (literal after
+implementation + real run; final docs commit follows and the artifact
+records the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- bbc45283a5c8ffc486ca794cc28a809b1e250a2e feat(images): canonical
+  Step20M.3 production image strategy + Step20N real run operator
+- ab693fb98bc57e37d99ac36105e7c5654308bdeb feat(review): Step 20N
+  production review gallery, PDF and contact sheet
+- docs: record Step20N real M.3 production run (this commit)
+
+USER: tomtoe6600@gmail.com
+USER_ID: 4
+TENANT_ID: 2
+TENANT_UUID: 49d2c5a6-157a-406a-a547-84cc376fd2c8
+ROLE: admin
+
+LOCATIONS_FOUND: 5/5 (canonical LocationAccessService canViewAllLocations +
+active status)
+  9  Rooftop Bars NYC            | category bar         | en | active
+  10 Berăria Veche               | category restaurant  | ro | active
+  11 La Umbreluțe                | category bar         | ro | active
+  12 RoofTop at Exchange Place   | category Lounge bar  | en | active
+  30 Dental Clinic Demo Postify  | category dental_clinic | ro | active
+GOOGLE_CONNECTION_STATE: verified destination not required for local draft
+preparation; no publication performed.
+
+CANONICAL_IMAGE_STRATEGY: STEP20M3_THEME_FIRST
+ACTIVE_EXPERIMENTAL_IMAGE_ROUTES: 0 (Step 20N canonical path only; Step
+20G/K/L and older motif/abstraction experimental classes/tests/artifacts
+remain historical evidence only)
+
+REAL_ENTRYPOINT: php artisan greplio:step20n-real-m3-production-run
+(thin operator command over canonical product services)
+SERVICES_USED: LocationAccessService, GooglePostCopyContextBuilder,
+GreplioAiRouter (google_post_copy), GooglePostCopyValidator, canonical
+LocationSeoSuggestion persistence + scheduling, GreplioCanonicalM3PostImage
+Service, GooglePostImageGenerator (gpt-image-2), GreplioPostCategoryContext
+Service, GreplioPrimaryPostThemeGenerator (primary_post_theme)
+
+NEW_POSTS_CREATED: 5 (4836-4840; one per active location)
+FINAL_IMAGES: 5/5 (all posts have one attached final image)
+NEW_DUPLICATE_POSTS: 0 (fresh candidate queue + near-duplicate title guard +
+distinct sources)
+VISIBLE_CURRENT_NEW_POSTS: 5
+HISTORICAL_EXPERIMENTAL_POSTS_VISIBLE_AS_ACTIVE: 0 (Step 20C-M pilot drafts
+archived: 4372-4376 and any other STEP20 pilot drafts still in active states)
+
+REAL_ENTRYPOINT_IMAGE_PROMPT (fixed Step 20M.3 theme-first template; exact
+per-post prompt = template with Category context + Post theme lines):
+"""
+Create a professional, high-quality realistic editorial photograph for a
+Google Business Profile post.
+
+Category context:
+{{CATEGORY_CONTEXT}}
+
+Post theme:
+{{PRIMARY_POST_THEME}}
+
+The MAIN subject or visible action of the photograph must clearly represent
+the POST THEME.
+
+Use the CATEGORY CONTEXT only as subtle supporting context so the image still
+feels appropriate to the type of business. Do not substitute a generic
+category scene for the theme.
+
+Keep the scene generic and non-identifiable. When the category normally
+involves premises, professional staff or service delivery, prefer the
+customer/consumer side of the topic.
+
+Use natural lifestyle moments, actions, relevant generic objects, close or
+partial framing and softly blurred environments where appropriate.
+
+Do not show a complete business interior or exterior, actual-looking staff or
+customers/patients in business roles, signage, logos, exact menu items or
+products, recognizable landmarks or distinctive views.
+
+The photograph should be premium, natural and believable, not abstract art,
+illustration, graphic design or posed stock photography.
+
+Do not include readable text.
+"""
+
+PER_LOCATION
+------------
+
+LOCATION: Rooftop Bars NYC
+POST_ID: 4836
+LOCATION_ID: 9
+TENANT_ID: 2
+LANGUAGE: en
+TOPIC: Share a service-and-atmosphere focused update
+POST_TEXT:
+At Rooftop Bars NYC, your feedback about service, food quality, atmosphere,
+and wait times helps shape what we do. We hear you—especially on wait-time
+and service experiences—and we appreciate the positive notes you've shared.
+Our team continues to focus on creating a welcoming bar experience in New
+York, whether we're helping plan your party or connecting you with top
+rooftop venues. Thank you for taking the time to share your thoughts; it
+guides how we refine your time with us.
+CHARACTER_COUNT: 484
+CATEGORY_CONTEXT: hospitality / nightlife
+PRIMARY_POST_THEME: customer feedback
+IMAGE_PROMPT: fixed Step 20M.3 template; Category context "hospitality /
+nightlife"; Post theme "customer feedback".
+IMAGE_ATTEMPTS: 1
+STATUS: DRAFT / PENDING_APPROVAL
+SCHEDULED_FOR: 2026-09-09 09:00:00
+IMAGE_SOURCE: ai_generated (STEP20M3_THEME_FIRST)
+IMAGE_MODEL: gpt-image-2 high 1024x1024
+IMAGE: google-posts/2026/09/07/4f117fd2-20bf-48df-be83-4e8895eab7ed.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/07/4f117fd2-20bf-48df-be83-4e8895eab7ed.png
+IMAGE_SHA256: 6cea5f44e7f9796a49c6760e270dc8341b2b050173cfaf28aa50761de8f2ef86
+
+LOCATION: Berăria Veche
+POST_ID: 4837
+LOCATION_ID: 10
+TENANT_ID: 2
+LANGUAGE: ro
+TOPIC: Highlight guest-valued service and atmosphere
+POST_TEXT:
+La Berăria Veche, apreciem fiecare oaspete care își face timp să ne
+împărtășească experiența. Feedback-ul recent al clienților noștri menționează
+frecvent serviciul, calitatea mâncării și atmosfera. Fiecare recenzie ne
+ajută să înțelegem ce contează pentru tine. Îți mulțumim că alegi să petreci
+timp la noi, pe Strada Sărărie 212.
+CHARACTER_COUNT: 331
+CATEGORY_CONTEXT: restaurant hospitality
+PRIMARY_POST_THEME: appreciating customer feedback
+IMAGE_PROMPT: fixed Step 20M.3 template; Category context "restaurant
+hospitality"; Post theme "appreciating customer feedback".
+IMAGE_ATTEMPTS: 1
+STATUS: DRAFT / PENDING_APPROVAL
+SCHEDULED_FOR: 2026-09-10 09:00:00
+IMAGE_SOURCE: ai_generated (STEP20M3_THEME_FIRST)
+IMAGE_MODEL: gpt-image-2 high 1024x1024
+IMAGE: google-posts/2026/09/07/2d7496e3-72c6-4707-93ad-133a9a638c12.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/07/2d7496e3-72c6-4707-93ad-133a9a638c12.png
+IMAGE_SHA256: e0d8a47b2704d9f6239b2abba3950f8438cb806a4ca08e894a5c2bd552489c94
+
+LOCATION: La Umbreluțe
+POST_ID: 4838
+LOCATION_ID: 11
+TENANT_ID: 2
+LANGUAGE: ro
+TOPIC: Post axat pe experiența clienților și feedback
+POST_TEXT:
+Vă mulțumim pentru feedback-ul acordat La Umbreluțe! Apreciem observațiile
+voastre despre atmosferă, servire, personal, mâncare și prețuri. Totodată,
+suntem atenți și la sugestiile legate de timpul de așteptare, pentru a
+îmbunătăți experiența fiecărei vizite. Părerile voastre contează și ne ajută
+să devenim mai buni. Vă mulțumim că ne sunteți alături!
+CHARACTER_COUNT: 353
+CATEGORY_CONTEXT: hospitality / nightlife
+PRIMARY_POST_THEME: customer feedback
+IMAGE_PROMPT: fixed Step 20M.3 template; Category context "hospitality /
+nightlife"; Post theme "customer feedback".
+IMAGE_ATTEMPTS: 1
+STATUS: DRAFT / PENDING_APPROVAL
+SCHEDULED_FOR: 2026-09-11 09:00:00
+IMAGE_SOURCE: ai_generated (STEP20M3_THEME_FIRST)
+IMAGE_MODEL: gpt-image-2 high 1024x1024
+IMAGE: google-posts/2026/09/07/a5e6d49a-47cc-488c-8256-7eb00aae0a8f.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/07/a5e6d49a-47cc-488c-8256-7eb00aae0a8f.png
+IMAGE_SHA256: 9ea5f183d9fb86cc0446b1cdfdc124128220609ff6b5aa45eaf1b67b041089ff
+
+LOCATION: RoofTop at Exchange Place
+POST_ID: 4839
+LOCATION_ID: 12
+TENANT_ID: 2
+LANGUAGE: en
+TOPIC: Highlight guest-valued atmosphere, food, and service
+POST_TEXT:
+At RoofTop at Exchange Place, guests often highlight the welcoming
+atmosphere, quality food, attentive service, and overall value. Our
+contemporary space features a retractable glass roof and skyline views,
+making it a distinct spot for American fare and cocktails in Jersey City.
+We're grateful for the 4.2-star rating from over 3,600 reviews and look
+forward to welcoming you. Please check our current details before your visit.
+CHARACTER_COUNT: 430
+CATEGORY_CONTEXT: lounge / hospitality
+PRIMARY_POST_THEME: appreciating guest feedback
+IMAGE_PROMPT: fixed Step 20M.3 template; Category context "lounge /
+hospitality"; Post theme "appreciating guest feedback".
+IMAGE_ATTEMPTS: 1
+STATUS: DRAFT / PENDING_APPROVAL
+SCHEDULED_FOR: 2026-09-12 09:00:00
+IMAGE_SOURCE: ai_generated (STEP20M3_THEME_FIRST)
+IMAGE_MODEL: gpt-image-2 high 1024x1024
+IMAGE: google-posts/2026/09/07/ce04327a-9f6a-4171-888e-782cf3636b8b.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/07/ce04327a-9f6a-4171-888e-782cf3636b8b.png
+IMAGE_SHA256: c032c6e67e4b55ac6a1702cc03cb72902b0e3bf30d0bbee3bed98eaa07dcd221
+NOTE: first theme extraction for this post transiently failed validation
+(no image was generated); one manual canonical retry produced the accepted
+theme and final image (3 total primary_post_theme calls for this post).
+
+LOCATION: Dental Clinic Demo Postify
+POST_ID: 4840
+LOCATION_ID: 30
+TENANT_ID: 2
+LANGUAGE: ro
+TOPIC: Înlocuiți postările de test cu un mesaj de profil util
+POST_TEXT:
+Bine ați venit la Dental Clinic Demo Postify! Suntem o clinică stomatologică
+în Iași, pe Strada Neculau 2, 700522. Pe acest profil Google puteți vedea
+programul de lucru (zilnic, 09:00–17:00) și datele de contact necesare pentru
+o eventuală vizită.
+CHARACTER_COUNT: 248
+CATEGORY_CONTEXT: dental wellness / oral care
+PRIMARY_POST_THEME: daily hours and contact info
+IMAGE_PROMPT: fixed Step 20M.3 template; Category context "dental wellness /
+oral care"; Post theme "daily hours and contact info".
+IMAGE_ATTEMPTS: 1
+STATUS: DRAFT / PENDING_APPROVAL
+SCHEDULED_FOR: 2026-09-13 09:00:00
+IMAGE_SOURCE: ai_generated (STEP20M3_THEME_FIRST)
+IMAGE_MODEL: gpt-image-2 high 1024x1024
+IMAGE: google-posts/2026/09/07/b0a1bd9b-d4d6-4c21-9117-078c6b2e0e00.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/07/b0a1bd9b-d4d6-4c21-9117-078c6b2e0e00.png
+IMAGE_SHA256: fa89bbd39ca342416131b72b3b04fd40a1b8be7e03e579cbed37016d16d7978b
+
+REAL_TEXT_AI_CALLS: 5 (google_post_copy, deepseek-v4-flash; one accepted per
+location)
+REAL_PRIMARY_THEME_CALLS: 7 (primary_post_theme; 4836/37/38/40 one accepted
+each, 4839 two transient validation calls + one accepted retry)
+REAL_GPT_IMAGE_2_CALLS: 5 (one final image per post, attempts 1 each)
+REAL_PIXEL_VISION_CALLS: 0 (no automated judge; pixel_gate HUMAN_REVIEW)
+
+IDEMPOTENCE: PASS — second identical run created 0 new posts, 0 text calls,
+0 image calls; marker rows 5/5
+CROSS_TENANT_POSTS: 0
+CROSS_LOCATION_MISMATCHES: 0
+
+HISTORICAL_PILOT_CLEANUP: archived active Step20C-M experimental drafts
+(4372-4376 plus any other STEP20 pilot drafts still in draft/ready/scheduled
+states); production posts excluded from cleanup by marker
+
+REAL_GOOGLE_POST_PUBLICATIONS: 0
+REAL_GOOGLE_PROFILE_WRITES: 0
+REAL_REVIEW_REPLY_WRITES: 0
+REAL_REVIEW_REQUEST_SENDS: 0
+REAL_EXTERNAL_EMAILS: 0
+REAL_TEAM_SMS: 0
+REAL_SUBSCRIPTION_CHANGES: 0
+
+GOOGLE_POSTS_URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+REVIEW_GALLERY_URL: https://dev.greplio.com/greplio-review/step20n-real-m3-production-run
+REVIEW_PDF_URL: https://dev.greplio.com/review/step20n-real-m3-production-run-review.pdf
+CONTACT_SHEET_URL: https://dev.greplio.com/greplio-review/step20n-real-m3-production-run/contact/sheet
+CONTACT_SHEET_SHA256: 1b8cdfc07e45b2cb9fea61492e084937fb7ddca01607cbf76cc9d793c5ad71c6
+REVIEW_PDF_SHA256: 4baad51b9192e91390051dad5be57fd0b689e9dfb73247097d8be2fe3124b747
+PROVENANCE_MANIFEST: storage/app/greplio/review/step20n/current/manifest.json
+STEP_ARTIFACT: storage/app/greplio/review/step20n-real-m3-production-run-latest.txt
+
+BROWSER: PASS — Google Posts list desktop + 390px shows only the five new
+posts; five edit pages HTTP 200 with correct location/copy image (1024);
+gallery 5 cards with 1024px images; 0 console errors, 0 page errors, 0 5xx.
+Screenshots under .browser-qa/screenshots/run-20260907T122841Z/step20n-verify/
+
+TESTS: GreplioStep20NProductionImageTest 4 tests / 29 assertions PASS
+(canonical M.3 generate + attach + provenance; real-media priority skips
+AI; generator default uses canonical prompt with metadata; no retired visual
+systems in prompt). Step 20M.3 + pixel-gate + human-first visual regressions
+29 tests PASS. PINT: PASS. PHPSTAN: 0 errors on all Step 20N touched app
+files.
+
+FINAL_STATUS: READY_FOR_HUMAN_REVIEW — five real M.3 Google Post drafts
+(4836-4840) with five canonical theme-first images; nothing published.
+
+NEXT
+----
+STOP. Do not publish.
+
+=========================================================================
 GREPLIO STEP 20M.3 — THEME-FIRST PHOTOGRAPHIC HIERARCHY
 =========================================================================
 

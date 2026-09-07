@@ -9492,3 +9492,79 @@ SECONDARY SUPPORTING CONTEXT.
   step. If human review gives 4/5 or 5/5 publishable AND 4372 finally
   clearly depicts planning/preparation rather than generic celebrating,
   Step 20M.3 should become the canonical Greplio AI-image strategy.
+
+## STEP 20N — M.3 CANONICAL PRODUCTION RUN
+
+Step 20N promotes Step 20M.3 from the experimental candidate path to the
+canonical Greplio AI-image generation strategy and runs the real
+multi-location Google Post production flow for the exact user
+tomtoe6600@gmail.com (tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8).
+
+### Canonical image strategy
+
+POST -> CATEGORY_CONTEXT + PRIMARY_POST_THEME -> GPT-IMAGE-2, with:
+- PRIMARY_POST_THEME drives the MAIN foreground subject/action;
+- CATEGORY_CONTEXT is secondary supporting context;
+- CONSUMER-SIDE is preferred over provider-side/service-delivery imagery;
+- BUSINESS IDENTITY stays non-specific (no premises, staff, business-role
+  customers/patients, signage, logos, exact products, landmarks, distinctive
+  views).
+
+Customer-selected real media remains the highest priority; approved relevant
+location/business media comes next; Step 20M.3 GPT-Image generation is used
+only when no relevant approved real media is selected and AI images are
+enabled.
+
+### Canonical code path
+
+- GreplioCanonicalM3PostImageService: real-media priority, AI policy check,
+  category context normalization, PRIMARY_POST_THEME extraction (canonical
+  GreplioAiRouter task primary_post_theme, bounded correction), fixed
+  theme-first consumer-side prompt, gpt-image-2 high 1024x1024, at most 2
+  generations per post limited to hard-failure retries, and production
+  attach (generated_image_path/post_image_url/manager.image metadata with
+  image_strategy STEP20M3_THEME_FIRST, pixel_gate HUMAN_REVIEW).
+- GooglePostImageGenerator default prompt resolution now prefers the
+  canonical Step 20M.3 prompt whenever a post carries canonical category
+  context + primary theme metadata; legacy rows without that metadata keep
+  the historical business-generic visual intent default.
+- GreplioStep20NRealM3ProductionRunCommand (`greplio:step20n-real-m3-
+  production-run`): thin operator command composing the canonical product
+  services — LocationAccessService (authorization), GooglePostCopyContext-
+  Builder + GreplioAiRouter (google_post_copy) + GooglePostCopyValidator
+  (copy), canonical draft persistence/scheduling, GreplioCanonicalM3Post-
+  ImageService (images). Marker STEP20N_REAL_M3_PRODUCTION_20260907 in post
+  metadata makes reruns idempotent (0 new posts, 0 extra images).
+
+### Retired experimental routing
+
+Step 20G premium-abstract default, Step 20K safe-focus object collapse,
+Step 20L sanitized-full-meaning rewrite and older motif/abstraction visual
+experimental selection are no longer used by the active Step 20N production
+path. Their historical classes/tests/artifacts remain as evidence only.
+ACTIVE_EXPERIMENTAL_IMAGE_ROUTES: 0 for the Step 20N canonical path.
+
+### Real run (2026-09-07)
+
+- 5 active authorized locations: Rooftop Bars NYC (9), Berăria Veche (10),
+  La Umbreluțe (11), RoofTop at Exchange Place (12), Dental Clinic Demo
+  Postify (30).
+- 5 NEW production Google Post records 4836-4840 (one per location), all
+  DRAFT/PENDING APPROVAL, scheduled 2026-09-09..2026-09-13 09:00.
+- Real copy: deepseek / deepseek-v4-flash through GreplioAiRouter
+  (google_post_copy), 5 text calls, one accepted call per location.
+- Real themes: primary_post_theme deepseek calls 7 (4 accepted in run + 2
+  transient validation failures for post 4839 + 1 manual accepted retry).
+- Real images: 5 gpt-image-2 high 1024x1024 generations (one final image per
+  post, attempts 1, image_strategy STEP20M3_THEME_FIRST, pixel gate left to
+  HUMAN_REVIEW).
+- Historical Step 20C-M experimental drafts in the customer's active view
+  were archived (4372-4376 and any other STEP20 pilot drafts still active);
+  customer Google Posts list now shows only the five new real posts.
+- Idempotence verified: a second identical run created 0 posts and 0 extra
+  images (marker rows 5/5).
+- Review surfaces: signature-protected gallery/print
+  /greplio-review/step20n-real-m3-production-run, Step 20N contact sheet,
+  customer-quality Step 20N review PDF, provenance manifest under
+  storage/app/greplio/review/step20n/current/manifest.json. Nothing was
+  published; REAL_GOOGLE_POST_PUBLICATIONS: 0.
