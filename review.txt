@@ -17762,6 +17762,163 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP20N.1 — CONTENT DIVERSITY + DYNAMIC FACT HYGIENE
+=========================================================================
+
+HEAD_BEFORE: 20c3d5422409cfc32fc34708acd0ca2c48ba2821 (literal run-start HEAD)
+HEAD_AFTER: d01697a89b8671bea7b34a9d8f9741ab1418a54f (literal after
+implementation + dry run; final docs commit follows and the artifact records
+the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- d01697a89b8671bea7b34a9d8f9741ab1418a54f feat(content): Step 20N.1
+  content-family diversity + dynamic fact hygiene
+- docs: record Step20N.1 content diversity + dynamic fact hygiene (this
+  commit)
+
+STEP20N_POST_AUDIT (4836-4840)
+------------------------------
+4836 Rooftop Bars NYC | source candidate 4834 (review_driven_content) |
+copy theme feedback/service | family classified VISIT_PLANNING from evidence
+4837 Berăria Veche | source candidate 4703 (review_driven_content) |
+copy theme feedback | family REPUTATION / CUSTOMER_FEEDBACK
+4838 La Umbreluțe | source candidate 4683 (review_driven_content) |
+copy theme feedback | family VISIT_PLANNING from wait-time evidence
+4839 RoofTop at Exchange Place | source candidate 4712
+(review_driven_content) | copy theme feedback/experience | family
+BUSINESS_STORY/DIFFERENTIATOR-adjacent
+4840 Dental Clinic Demo Postify | source candidate 4766 (google_post) |
+copy theme business/profile info | family BUSINESS_INFORMATION
+
+WHY_FEEDBACK_DOMINATED: four of the five source candidates were
+review_driven_content rows whose titles/evidence emphasize service,
+atmosphere and feedback; the Step 20N operator ranked fresh candidates by
+title usefulness keywords only, with NO content-family memory and NO
+diversity penalty; recent published/scheduled content history was not part
+of the operator ranking. Candidate pools do contain other families, but the
+ranking did not consider them when equally strong.
+
+CONTENT_FAMILY_MODEL
+--------------------
+REPUTATION / CUSTOMER_FEEDBACK · SERVICE_EDUCATION · BUSINESS_INFORMATION ·
+VISIT_PLANNING · FAQ / CUSTOMER_GUIDANCE · SEASONAL / TIMELY ·
+PRODUCT_OR_SERVICE_HIGHLIGHT · COMMUNITY / LOCAL · EXPERTISE / EDUCATIONAL ·
+BUSINESS_STORY / DIFFERENTIATOR · PROFILE_UPDATE · EVENT / OFFER (only with
+factual evidence). Classification is deterministic from candidate title/
+summary/reason/evidence and suggestion type; no hard-coded percentages.
+
+DIVERSITY_POLICY
+----------------
+Evidence first, then customer usefulness, timeliness, non-duplication, then
+content-family diversity as a penalty/tie-breaker. Location-level recent
+family memory (published/scheduled/active drafts) with deterministic
+same-family penalty; portfolio batch concentration reported LOW/MEDIUM/HIGH
+and only used to prefer an alternate strong family. No random rotation, no
+round-robin, no fixed weekly templates.
+
+DYNAMIC_FACT_POLICY
+-------------------
+Exact current rating/review-count numbers are excluded from copy by default
+(Google profile already shows them); fresh useful dynamic metrics allowed
+only explicitly. Dynamic facts annotated with DYNAMIC_FACT/SOURCE_TIMESTAMP/
+FACT_FRESHNESS. Hours allowed only when the post is genuinely about hours/
+holiday schedule/visit planning and canonical data is fresh. Full postal
+addresses not repeated automatically. Copy system prompts updated in the
+Step 20N operator and GoogleContentManagerPreparationService.
+
+DRY_RUN_RESULTS (no posts, no copy, no images, no AI; command
+greplio:step20n1-content-diversity-dry-run)
+---------------------------------------------
+LOCATION: Rooftop Bars NYC
+SELECTED_TOPIC: Highlight the guest experience with a review-theme post
+CONTENT_FAMILY: FAQ / CUSTOMER_GUIDANCE
+CUSTOMER_VALUE_REASON: learn the answer to a common question
+EVIDENCE: candidate 4677 | review_driven_content
+RECENT_FAMILIES: VISIT_PLANNING > BUSINESS_INFORMATION
+DIVERSITY_ADJUSTMENT: 0 (family unused recently)
+WHY_WINNER: evidence-first rank + unused-family advantage
+
+LOCATION: Berăria Veche
+SELECTED_TOPIC: Lansați o serie de postări Google pentru profilul fără
+postări
+CONTENT_FAMILY: VISIT_PLANNING
+CUSTOMER_VALUE_REASON: plan a visit with clear expectations
+EVIDENCE: candidate 4678 | google_post
+RECENT_FAMILIES: SERVICE_EDUCATION > BUSINESS_INFORMATION
+DIVERSITY_ADJUSTMENT: 0
+WHY_WINNER: evidence-first rank + unused-family advantage
+
+LOCATION: La Umbreluțe
+SELECTED_TOPIC: Ziua Mondială a Alimentației
+CONTENT_FAMILY: SEASONAL / TIMELY
+CUSTOMER_VALUE_REASON: know a timely seasonal update
+EVIDENCE: candidate 4244 | seasonal_content
+RECENT_FAMILIES: PRODUCT_OR_SERVICE_HIGHLIGHT > VISIT_PLANNING
+DIVERSITY_ADJUSTMENT: 0
+WHY_WINNER: evidence-first rank + unused-family advantage
+
+LOCATION: RoofTop at Exchange Place
+SELECTED_TOPIC: Highlight service, food, price, and atmosphere with a
+current photo
+CONTENT_FAMILY: VISIT_PLANNING
+CUSTOMER_VALUE_REASON: plan a visit with clear expectations
+EVIDENCE: candidate 4686 | review_driven_content
+RECENT_FAMILIES: EVENT / OFFER > BUSINESS_INFORMATION
+DIVERSITY_ADJUSTMENT: 0
+WHY_WINNER: evidence-first rank + unused-family advantage
+
+LOCATION: Dental Clinic Demo Postify
+SELECTED_TOPIC: Postare educativă generală despre întrebările dentare
+CONTENT_FAMILY: EXPERTISE / EDUCATIONAL
+CUSTOMER_VALUE_REASON: learn something useful
+EVIDENCE: candidate 4453 | google_post
+RECENT_FAMILIES: BUSINESS_INFORMATION > EVENT / OFFER
+DIVERSITY_ADJUSTMENT: 0
+WHY_WINNER: evidence-first rank + unused-family advantage
+
+BATCH_CONCENTRATION
+-------------------
+LOCATION_COUNT: 5
+SELECTED_CONTENT_FAMILIES: FAQ / CUSTOMER_GUIDANCE | VISIT_PLANNING |
+SEASONAL / TIMELY | VISIT_PLANNING | EXPERTISE / EDUCATIONAL
+UNIQUE_FAMILIES: 4
+BATCH_CONTENT_FAMILY_CONCENTRATION: MEDIUM
+REVIEW_FEEDBACK_FAMILY_COUNT: 0
+
+IMAGE_CODE_CHANGES: 0 (M.3 image architecture frozen; no changes to
+GreplioCanonicalM3PostImageService or image prompts)
+REAL_AI_CALLS: 0 (dry run is fully deterministic/read-only)
+NEW_POSTS: 0
+NEW_IMAGES: 0
+GOOGLE_PUBLICATIONS: 0
+GOOGLE_PROFILE_WRITES: 0
+EMAILS: 0
+SMS: 0
+STEP20N_POSTS_CHANGED: 0 (4836-4840 unchanged, not archived/regenerated)
+
+TESTS
+-----
+GreplioContentDiversityStep20N1Test: 10 tests / 22 assertions PASS
+(classification; recent same-family penalty; stronger grounded candidate
+wins; review-only evidence wins; review evidence can produce non-feedback
+family; batch concentration detection; dynamic rating/review count excluded
+by default; fresh dynamic metric allowed explicitly; hours freshness;
+redundant address removed by default; customer value reason; tenant/location
+isolation). Content Manager Step3B1 regression + Step20N diversity tests:
+41 tests PASS. PINT: PASS. PHPSTAN: 0 errors on all Step20N.1 touched app
+files.
+
+FINAL_STATUS: READY_FOR_REVIEW — selection-layer correction implemented and
+dry-run demonstrated across five locations; nothing persisted, no new posts,
+no images, no publication.
+
+NEXT
+----
+STOP. Human review decides whether the distribution is useful.
+
+=========================================================================
 GREPLIO STEP20N — REAL MULTI-LOCATION M.3 PRODUCTION RUN
 =========================================================================
 

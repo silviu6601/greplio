@@ -9568,3 +9568,60 @@ ACTIVE_EXPERIMENTAL_IMAGE_ROUTES: 0 for the Step 20N canonical path.
   customer-quality Step 20N review PDF, provenance manifest under
   storage/app/greplio/review/step20n/current/manifest.json. Nothing was
   published; REAL_GOOGLE_POST_PUBLICATIONS: 0.
+
+## STEP20N.1 — CONTENT DIVERSITY + DYNAMIC FACT HYGIENE
+
+Step 20N engineering passed (five real posts 4836-4840), but four of five
+posts were principally feedback/review/service/guest-experience themed.
+Review evidence is individually reasonable yet weak as a recurring customer
+content strategy. Step 20N.1 corrects the real Content Manager topic-selection
+layer without touching the frozen M.3 image architecture
+(IMAGE_CODE_CHANGES: 0).
+
+### Evidence-first diversity
+
+- GreplioContentFamilyDiversityService maps every candidate to a broad
+  CONTENT_FAMILY (REPUTATION / CUSTOMER_FEEDBACK, SERVICE_EDUCATION,
+  BUSINESS_INFORMATION, VISIT_PLANNING, FAQ / CUSTOMER_GUIDANCE, SEASONAL /
+  TIMELY, PRODUCT_OR_SERVICE_HIGHLIGHT, COMMUNITY / LOCAL, EXPERTISE /
+  EDUCATIONAL, BUSINESS_STORY / DIFFERENTIATOR, PROFILE_UPDATE, EVENT /
+  OFFER only when factual evidence exists).
+- Location-level RECENT_FAMILY_MEMORY reads published/scheduled/active-draft
+  posts before selection. A recent same-family occurrence applies a
+  deterministic penalty, never a quota and never random rotation.
+- Selection priority remains: factual evidence -> customer usefulness ->
+  timeliness -> non-duplication -> content-family diversity. A strong
+  grounded review candidate still wins when it is the best available
+  evidence; review themes may also support non-feedback families (visit
+  guidance, FAQ, expectations, education) where factually appropriate.
+- Batch concentration is detected (LOW / MEDIUM / HIGH) with dominant family
+  count; diversification only replaces a pick when an alternate strong
+  factual candidate exists (score within a bounded range).
+- Step20N operator candidate ranking now uses the same diversity layer.
+
+### Dynamic fact hygiene
+
+- GooglePostDynamicFactPolicy annotates profile dynamic facts (rating,
+  review_count, work_hours) with DYNAMIC_FACT, SOURCE_TIMESTAMP and
+  FACT_FRESHNESS, and flags the default policy: exact current rating/
+  review-count numbers are NOT repeated in post copy (the Google profile
+  already displays them). Fresh useful dynamic metrics may be allowed only
+  explicitly when a post is genuinely about that fact.
+- GooglePostCopyValidator strips exact rating/review-count phrases by default
+  (allowExactDynamicMetrics opt-in); full postal addresses are not repeated
+  automatically.
+- Copy system prompts now instruct: do not repeat exact rating/review counts;
+  prefer "Thank you for the feedback you continue to share"; do not
+  automatically repeat full postal addresses.
+- Hours may appear only when the post is actually about hours/holiday
+  schedule/visit planning and canonical hours data is fresh.
+
+### Dry run (no posts, no copy, no images, no AI)
+
+`greplio:step20n1-content-diversity-dry-run` for the same five locations
+reported one next candidate per location without persisting anything:
+FAQ / CUSTOMER_GUIDANCE (Rooftop Bars NYC), VISIT_PLANNING (Berăria Veche),
+SEASONAL / TIMELY (La Umbreluțe), VISIT_PLANNING (RoofTop at Exchange Place),
+EXPERTISE / EDUCATIONAL (Dental Clinic Demo Postify). Unique families 4,
+BATCH_CONTENT_FAMILY_CONCENTRATION MEDIUM, REVIEW_FEEDBACK_FAMILY_COUNT 0.
+Existing Step 20N posts 4836-4840 were not changed.
