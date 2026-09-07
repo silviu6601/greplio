@@ -20,6 +20,7 @@ use App\Http\Controllers\Greplio\Step20GPremiumAbstractReviewController;
 use App\Http\Controllers\Greplio\Step20ISimplePromptReviewController;
 use App\Http\Controllers\Greplio\Step20KSafeVisualFocusReviewController;
 use App\Http\Controllers\Greplio\Step20LSanitizedFullMeaningReviewController;
+use App\Http\Controllers\Greplio\Step20M1ConsumerSideReviewController;
 use App\Http\Controllers\Greplio\Step20MCategoryPostThemeReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
@@ -1061,6 +1062,34 @@ Route::get('/review/category-post-theme-photo-step20m-latest.txt', function () {
     $path = storage_path('app/greplio/review/category-post-theme-photo-step20m-latest.txt');
     if (! file_exists($path)) {
         return response('No Step 20M artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
+Route::get('/greplio-review/step20m1-consumer-side-experiment', [Step20M1ConsumerSideReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20m1.consumer');
+
+Route::get('/greplio-review/step20m1-consumer-side-experiment/print', [Step20M1ConsumerSideReviewController::class, 'print'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20m1.consumer.print');
+
+Route::get('/greplio-review/step20m1-consumer-side-experiment/contact/{sheet}', [Step20M1ConsumerSideReviewController::class, 'contact'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20m1.consumer.contact');
+
+Route::get('/review/category-post-theme-photo-step20m1-latest.txt', function () {
+    $path = storage_path('app/greplio/review/category-post-theme-photo-step20m1-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Step 20M.1 artifact available yet.', 200, [
             'Content-Type' => 'text/plain; charset=utf-8',
         ]);
     }
