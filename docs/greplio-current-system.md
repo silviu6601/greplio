@@ -9625,3 +9625,56 @@ SEASONAL / TIMELY (La Umbreluțe), VISIT_PLANNING (RoofTop at Exchange Place),
 EXPERTISE / EDUCATIONAL (Dental Clinic Demo Postify). Unique families 4,
 BATCH_CONTENT_FAMILY_CONCENTRATION MEDIUM, REVIEW_FEEDBACK_FAMILY_COUNT 0.
 Existing Step 20N posts 4836-4840 were not changed.
+
+## STEP20N.1 — CONTENT DIVERSITY + FINAL IMAGE REALITY GUARDS
+
+Human review of the real Step 20N batch: 4836 Rooftop Bars NYC IMAGE PASS,
+4838 La Umbreluțe IMAGE PASS, 4840 Dental Clinic Demo Postify IMAGE PASS;
+4837 Berăria Veche IMAGE REGENERATE (generated visible rating stars and a
+specific-looking plated dish); 4839 RoofTop at Exchange Place IMAGE
+REGENERATE (generated visible rating stars) + COPY EDIT (copy contained
+"4.2-star rating from over 3,600 reviews"). The M.3 image architecture is
+APPROVED AND FROZEN: CATEGORY_CONTEXT + PRIMARY_POST_THEME + theme-first
+subject/action + category secondary + consumer-side + business anonymity.
+
+### M.3 micro output guards (only prompt wording, no architecture change)
+
+- AI-generated images must not depict rating stars, review scores, review
+  interfaces or quantitative reputation indicators (these could imply real
+  quantitative reputation data; real rating graphics would be rendered
+  deterministically from verified fresh data, never invented by GPT-Image).
+- AI-generated specific dish/cocktail/retail-product visuals must not be a
+  prominent hero subject that could imply "this is what the business sells";
+  generic incidental blurred category objects remain allowed.
+- Customer-selected/approved real media is unaffected and may accurately
+  show real dishes/drinks/products/venue.
+- GreplioCanonicalM3PostImageService::regenerate() performs bounded
+  regeneration after a human hard-failure flag, preserves the previous image
+  as review evidence (metadata manager.image.previous_image_* +
+  step20n corrections) and uses the same canonical prompt with the micro
+  guards; at most 1-2 attempts, no artistic retry.
+
+### Real bounded corrections (2026-09-07)
+
+- 4837 regenerated (1 gpt-image-2 call): restaurant hospitality +
+  appreciating customer feedback retained; previous image preserved.
+- 4839 regenerated (1 gpt-image-2 call): lounge/hospitality + appreciating
+  guest feedback retained; no rating stars/review UI/cocktail-hero; previous
+  image preserved.
+- 4839 copy corrected with one bounded deepseek correction through the
+  canonical GreplioAiRouter + GooglePostCopyValidator: the dynamic
+  rating/review-count sentence was removed while useful verified business
+  information was preserved; previous copy stored as metadata
+  copy_corrections.
+- 4836, 4838, 4840 unchanged (same images/copy/shas). Step20N review gallery
+  and PDF now show OLD vs CORRECTED for 4837/4839.
+- Real call budget used: 2 gpt-image-2 + 1 deepseek copy correction; no other
+  AI calls. NEW_POSTS: 0; GOOGLE_PUBLICATIONS: 0.
+
+### Content diversity (previous Step20N.1 layer retained)
+
+Evidence-first content-family diversity, location-level recent-family memory
+and batch concentration detection remain in place; the next-post dry run for
+the five locations still reports FAQ / CUSTOMER_GUIDANCE, VISIT_PLANNING,
+SEASONAL / TIMELY, VISIT_PLANNING, EXPERTISE / EDUCATIONAL (4 unique
+families, MEDIUM concentration, 0 CUSTOMER_FEEDBACK).

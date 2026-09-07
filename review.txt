@@ -17762,6 +17762,137 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP20N.1 — CONTENT DIVERSITY + FINAL IMAGE REALITY GUARDS
+=========================================================================
+
+HEAD_BEFORE: 2a1e2a9d9233a494f47b06e542f59480d0f5d4ea (literal run-start HEAD)
+HEAD_AFTER: 99165528910711faf8dc59341cc5acc6026deb1f (literal after
+implementation + bounded corrections; final docs commit follows and the
+artifact records the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 99165528910711faf8dc59341cc5acc6026deb1f feat(images): Step20N.1 image
+  reality micro-guards + bounded regeneration
+- docs: record Step20N.1 content diversity + final image reality guards
+  (this commit)
+
+STEP20N_HUMAN_IMAGE_REVIEW: 3/5 PASS (4836, 4838, 4840) · 2/5 REGENERATE
+(4837 Berăria Veche, 4839 RoofTop at Exchange Place)
+4837 REASON: generated visible rating stars + specific-looking plated dish
+4839 REASON: generated visible rating stars; copy unnecessarily contains
+dynamic rating/review-count metrics ("4.2-star rating from over 3,600
+reviews")
+
+M3_IMAGE_ARCHITECTURE: FROZEN
+M3_ARCHITECTURE_CODE_CHANGES: 0 except minimal prompt output guard wording
+CANONICAL_IMAGE_STRATEGY: CATEGORY_CONTEXT + PRIMARY_POST_THEME + theme-first
+subject/action + category secondary + consumer-side + business anonymity
+
+CONTENT_SELECTION_ROOT_CAUSE: four of five Step20N source candidates were
+review_driven_content whose titles/evidence emphasize service, atmosphere
+and feedback; the previous operator ranking used title-usefulness keywords
+with no content-family memory and no diversity penalty and did not consider
+recent published/scheduled history. Candidate pools contain other strong
+families, but the ranking did not use them when equally strong.
+
+CONTENT_FAMILY_DIVERSITY: location-level recent-family memory +
+evidence-first ranking (factual grounding -> usefulness -> timeliness ->
+duplication avoidance -> family diversity) + batch concentration detection;
+no quotas/round-robin; review evidence may support FAQ/expectations/visit
+planning/service education rather than only feedback posts.
+
+DYNAMIC_FACT_POLICY: exact rating/review-count metrics excluded from copy by
+default (profile already displays them); dynamic facts annotated with
+DYNAMIC_FACT/SOURCE_TIMESTAMP/FACT_FRESHNESS; fresh useful exceptions
+allowed only explicitly; hours used only for hours/holiday/visit-planning
+posts with fresh data; full postal addresses not repeated automatically.
+
+IMAGE_MICRO_GUARDS (canonical prompt wording only):
+"Do not depict rating stars, review scores, review interfaces or
+quantitative reputation indicators. Do not make a specific dish, cocktail or
+product the prominent hero subject." Real approved customer media unaffected.
+
+4837_CORRECTION: regenerated via GreplioCanonicalM3PostImageService::
+regenerate() (1 gpt-image-2 call; restaurant hospitality + appreciating
+customer feedback retained; rating stars/review UI/hero dish prohibited;
+previous image preserved). NEW IMAGE:
+google-posts/2026/09/07/a46084ef-5409-475a-bb25-ee6ef8ac78d1.png
+NEW IMAGE_SHA256: 0e76942a4dc7b0eff830ebd80090ce462b43364d4987ff6925b1be6c1ed5b3df
+PREVIOUS_IMAGE: google-posts/2026/09/07/2d7496e3-72c6-4707-93ad-133a9a638c12.png
+
+4839_CORRECTION (image): regenerated via GreplioCanonicalM3PostImageService::
+regenerate() (1 gpt-image-2 call; lounge/hospitality + appreciating guest
+feedback retained; no rating stars/review UI/cocktail-hero; previous image
+preserved). NEW IMAGE:
+google-posts/2026/09/07/a3760d47-cd52-4c2d-a12d-c387e5eac25b.png
+NEW IMAGE_SHA256: c83cabb52ed6d25eb4d70506a8f942b394e3473ddf8226a40f3fef6155e69a02
+PREVIOUS_IMAGE: google-posts/2026/09/07/ce04327a-9f6a-4171-888e-782cf3636b8b.png
+
+4839_CORRECTION (copy): one bounded deepseek correction through canonical
+GreplioAiRouter (google_post_copy) + GooglePostCopyValidator
+(allowExactDynamicMetrics=false). Dynamic rating/review-count sentence
+removed; useful verified business info preserved; previous copy stored in
+metadata copy_corrections. CORRECTED COPY:
+At RoofTop at Exchange Place, guests often highlight the welcoming
+atmosphere, quality food, attentive service, and overall value. Our
+contemporary space features a retractable glass roof and skyline views,
+making it a distinct spot for American fare and cocktails in Jersey City.
+We look forward to welcoming you. Please check our current details before
+your visit.
+
+UNCHANGED: 4836, 4838, 4840 (same images/copy/shas as Step20N).
+
+NEXT_POST_DRY_RUN (read-only, no copy/images/AI):
+Rooftop Bars NYC: Highlight the guest experience with a review-theme post |
+FAQ / CUSTOMER_GUIDANCE
+Berăria Veche: Lansați o serie de postări Google pentru profilul fără postări
+| VISIT_PLANNING
+La Umbreluțe: Ziua Mondială a Alimentației | SEASONAL / TIMELY
+RoofTop at Exchange Place: Highlight service, food, price, and atmosphere
+with a current photo | VISIT_PLANNING
+Dental Clinic Demo Postify: Postare educativă generală despre întrebările
+dentare | EXPERTISE / EDUCATIONAL
+UNIQUE_CONTENT_FAMILIES: 4
+CUSTOMER_FEEDBACK_FAMILY_COUNT: 0
+BATCH_CONTENT_FAMILY_CONCENTRATION: MEDIUM
+
+REAL_AI_CALLS: GPT_IMAGE_2_CALLS 2 (4837 + 4839) · TEXT_COPY_CORRECTION 1
+(4839) · topic-selection dry run 0
+NEW_POSTS: 0
+NEW_POSTS_CREATED: 0
+REAL_GOOGLE_POST_PUBLICATIONS: 0
+GOOGLE_PROFILE_WRITES: 0
+REVIEW_REPLY_WRITES: 0
+EMAILS: 0
+SMS: 0
+
+UPDATED_REVIEW_PACKAGE: Step20N gallery now shows OLD vs CORRECTED for
+4837/4839; contact sheet refreshed; review PDF regenerated (5 pages).
+CONTACT_SHEET_SHA256: 795210be27fdd1675c3c0ca5c420310cc0cddd7ccd26a19d199966ea6f08d603
+REVIEW_PDF_SHA256: b05527285c47c2be203532e9701b4d0afe64b0effcc144312c0d44be045baa2a
+
+TESTS
+-----
+GreplioStep20NProductionImageTest + GreplioContentDiversityStep20N1Test +
+GooglePostsStep3: 99 tests / 405 assertions PASS (canonical prompt includes
+rating-star/review-UI/hero-product guards; theme-first hierarchy retained;
+bounded regeneration preserves previous image; dynamic metrics excluded by
+default; fresh metric exception; address/hours hygiene; recent-family
+penalty; strong factual candidate wins; review-only evidence wins; batch
+concentration; tenant isolation; Google Posts regression). PINT: PASS.
+PHPSTAN: 0 errors on all touched app files.
+
+FINAL_STATUS: READY_FOR_FINAL_HUMAN_REVIEW — 4837 and 4839 corrected
+(image + copy), 4836/4838/4840 unchanged; nothing published.
+
+NEXT
+----
+STOP. Human review of the corrected images/copy is required before any
+publication.
+
+=========================================================================
 GREPLIO STEP20N.1 — CONTENT DIVERSITY + DYNAMIC FACT HYGIENE
 =========================================================================
 
