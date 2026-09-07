@@ -9442,3 +9442,53 @@ describe category or combine unrelated ideas with "and".
   composites attached; CUSTOMER_DRAFT_IMAGES_CHANGED: 0;
   GOOGLE_PUBLICATIONS: 0. Human review determines acceptance; production
   image generation is NOT changed in this step.
+
+## STEP 20M.3 — THEME-FIRST PHOTOGRAPHIC HIERARCHY
+
+Human review of Step 20M.2: 4373 "ACCEPTABLE but theme expression weak",
+4374 PASS, 4375 PASS, 4376 PASS, and 4372 FAIL — theme "planning a
+celebration" but the image showed people raising/drinking glasses, i.e. the
+CATEGORY/occasion rather than the PRIMARY THEME/ACTION of PLANNING. Root
+cause: the prompt said "clearly combines the category context with the post
+theme", giving category and theme equal visual weight, so GPT-Image often
+chose the easier category cliche (nightlife -> drinks, restaurant -> diner,
+dental -> clinic). Step 20M.3 adds a FINAL VISUAL HIERARCHY: PRIMARY_POST_
+THEME MUST DRIVE THE MAIN SUBJECT/ACTION; CATEGORY_CONTEXT ONLY PROVIDES
+SECONDARY SUPPORTING CONTEXT.
+
+- Step 20M.3 preserves POST -> CATEGORY_CONTEXT + PRIMARY_POST_THEME ->
+  gpt-image-2, the consumer-side rule, gpt-image-2 high 1024x1024 and one
+  generation per post. PRIMARY_POST_THEME extraction is unchanged (approved
+  Step 20M.2 themes are reused from the Step 20M.2 manifest by default;
+  --theme-source=extract exercises the normal primary_post_theme path).
+- GreplioStep20M3ThemeFirstExperimentService +
+  `greplio:step20m3-theme-first-experiment`: the image prompt replaces the
+  "clearly combines" sentence with: "The MAIN subject or visible action of
+  the photograph must clearly represent the POST THEME. Use the CATEGORY
+  CONTEXT only as subtle supporting context so the image still feels
+  appropriate to the type of business. Do not substitute a generic category
+  scene for the theme." No other rules were added; no semantic kernel,
+  visual hooks, motif library, Visual DNA, representation modes,
+  abstraction or three-concept planning.
+- Provenance is persisted under
+  storage/app/greplio/review/step20m3/{run}/ and current/ (manifest.json)
+  with PROMPT_VERSION STEP20M3_THEME_FIRST_V1, category context, primary
+  post theme, theme source, exact prompt, model/quality/size and image
+  sha256.
+- Review surfaces: signature-protected page/print route
+  /greplio-review/step20m3-theme-first-experiment (category context,
+  PRIMARY_POST_THEME, M.2 image vs M.3 image, exact prompt, blank
+  8-question human checklist), Step 20M.3-only contact sheet, STEP20M.2 vs
+  STEP20M.3 comparison sheet, and the "Step 20M.3 Theme-First Human Review
+  PDF" (one A4 page per location). Render performs no provider calls.
+- Real run 2026-09-07: 5/5 raw candidates generated for posts 4372-4376
+  reusing the approved Step 20M.2 themes (theme_source
+  step20m2_current_manifest; 0 new theme calls): 4372 "planning a
+  celebration", 4373 "patience during busy periods", 4374 "appreciating
+  customer feedback", 4375 "planning and booking a visit", 4376 "planning
+  dental care". Posts remain draft with Step 20G composites attached;
+  CUSTOMER_DRAFT_IMAGES_CHANGED: 0; GOOGLE_PUBLICATIONS: 0. Human review
+  determines acceptance; production image generation is NOT changed in this
+  step. If human review gives 4/5 or 5/5 publishable AND 4372 finally
+  clearly depicts planning/preparation rather than generic celebrating,
+  Step 20M.3 should become the canonical Greplio AI-image strategy.
