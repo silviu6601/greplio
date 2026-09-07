@@ -9387,3 +9387,58 @@ customer/consumer side of the message, not the provider/business side.
   0; GOOGLE_PUBLICATIONS: 0. Human review determines acceptance; no
   automated judge rejection/regeneration, no production change in this
   step.
+
+## STEP 20M.2 — PRIMARY POST THEME FINAL REFINEMENT
+
+Human review of Step 20M.1: 4373/4374/4375/4376 ACCEPTABLE; 4372 Rooftop
+Bars NYC REGENERATE because its POST_THEME ("valuing guest feedback and
+planning celebrations") combined two different ideas and GPT-Image selected
+the easiest broad visual (people socializing in nightlife), losing PLANNING.
+The Step 20M.1 architecture is approved and preserved; Step 20M.2 changes
+only the theme task: POST_THEME becomes PRIMARY_POST_THEME — ONE primary
+visual message, not a summary of every idea in the post. CATEGORY_CONTEXT
+already preserves the business/category world, so the theme does not need to
+describe category or combine unrelated ideas with "and".
+
+- GreplioPrimaryPostThemeGenerator (text, through GreplioAiRouter, task
+  primary_post_theme): reads the exact FULL Google Post and returns ONE
+  concise phrase of approximately 3-8 words. Deterministic validation
+  checks ONE_DOMINANT_IDEA YES, MULTIPLE_INDEPENDENT_IDEAS NO (planning/
+  celebration/booking ideas joined with feedback/service/patience ideas are
+  rejected), OBJECT/SCENE NO, BUSINESS_IDENTITY NO, CATEGORY_DUPLICATION NO
+  (the category phrase and category-world words such as nightlife/
+  hospitality/restaurant/lounge must not be repeated in the theme). At most
+  ONE bounded text correction is allowed.
+- GreplioStep20M2PrimaryThemeExperimentService +
+  `greplio:step20m2-primary-theme-experiment`: the final image prompt is
+  the Step 20M.1 consumer-side wrapper with POST_THEME replaced by
+  PRIMARY_POST_THEME (nothing else changed). Exactly ONE gpt-image-2 call
+  (high, 1024x1024) per post; no semantic kernel, visual hooks, safe-focus
+  or sanitized-meaning services, motif library, Visual DNA, representation
+  modes, abstraction or three-concept planning; no attach and no
+  publication. --themes-only extracts and reports the five themes with no
+  image calls.
+- Provenance is persisted under
+  storage/app/greplio/review/step20m2/{run}/ and current/ (manifest.json)
+  with PROMPT_VERSION STEP20M2_PRIMARY_POST_THEME_V1, category context,
+  primary post theme, theme calls, exact prompt, model/quality/size and
+  image sha256.
+- Review surfaces: signature-protected page/print route
+  /greplio-review/step20m2-primary-theme-experiment (post, category
+  context, OLD POST_THEME, NEW PRIMARY_POST_THEME, OLD IMAGE, NEW IMAGE,
+  exact prompt, blank 8-question human checklist), Step 20M.2-only contact
+  sheet, STEP20M.1 vs STEP20M.2 comparison sheet, and the "Step 20M.2
+  Primary Post Theme Human Review PDF" (one A4 page per location). Render
+  performs no provider calls.
+- Phase 1 (themes only, no image calls) 2026-09-07: 4372 "planning a
+  party", 4373 "patience during busy periods", 4374 "customer feedback",
+  4375 "current visit and booking information", 4376 "planning dental
+  care" — all validated with one call each, no corrections.
+- Real image run 2026-09-07: 5/5 raw candidates generated for posts
+  4372-4376 with the primary themes: 4372 "planning a celebration", 4373
+  "patience during busy periods", 4374 "appreciating customer feedback",
+  4375 "planning and booking a visit", 4376 "planning dental care" (one
+  theme call per post, no corrections). Posts remain draft with Step 20G
+  composites attached; CUSTOMER_DRAFT_IMAGES_CHANGED: 0;
+  GOOGLE_PUBLICATIONS: 0. Human review determines acceptance; production
+  image generation is NOT changed in this step.
