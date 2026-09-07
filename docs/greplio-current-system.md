@@ -9678,3 +9678,50 @@ and batch concentration detection remain in place; the next-post dry run for
 the five locations still reports FAQ / CUSTOMER_GUIDANCE, VISIT_PLANNING,
 SEASONAL / TIMELY, VISIT_PLANNING, EXPERTISE / EDUCATIONAL (4 unique
 families, MEDIUM concentration, 0 CUSTOMER_FEEDBACK).
+
+## STEP20N.2 — CONTENT FAMILY SEMANTIC INTEGRITY
+
+Final human review: Step20N production images 5/5 PASS (4836-4840); the M.3
+image architecture is FROZEN and Step20N.1 image reality guards are approved.
+The remaining question was whether CONTENT_FAMILY labels are semantically
+true — whether the family reflects what the customer-facing post is actually
+about, not which evidence source produced the candidate.
+
+### Semantic classification correction
+
+- CONTENT_FAMILY assignment now classifies from FINAL TOPIC SEMANTICS (the
+  candidate title, widening to summary/reason only when the title is
+  uninformative). SOURCE TYPE no longer influences the family label: a
+  review_driven_content source may produce CUSTOMER_FEEDBACK,
+  CUSTOMER_GUIDANCE, VISIT_PLANNING, SERVICE_HIGHLIGHT, SERVICE_EDUCATION or
+  FAQ depending on the actual topic.
+- Added a repository-native SERVICE_HIGHLIGHT family so "Highlight service,
+  food, price, and atmosphere" is not forced into VISIT_PLANNING; "review-
+  theme" topics are labeled CUSTOMER_FEEDBACK rather than FAQ merely to
+  improve diversity; profile/cadence topics are not labeled VISIT_PLANNING.
+- Truth over diversity: no quotas, round-robin or random rotation; a
+  strongly grounded repeated-family candidate can still win.
+- GreplioContentFamilyDiversityService now also exposes the service-highlight
+  family and deterministic first-match classification for the next-topic dry
+  run; tenant/location isolation is preserved.
+
+### Reclassification check (five previously reported dry-run topics)
+
+Rooftop Bars NYC "Highlight the guest experience with a review-theme post":
+was FAQ / CUSTOMER_GUIDANCE -> semantic CUSTOMER_FEEDBACK (review-theme
+social proof) — corrected.
+Berăria Veche "Lansați o serie de postări Google...": was VISIT_PLANNING ->
+semantic BUSINESS_INFORMATION/PROFILE_UPDATE (posting-routine update) —
+corrected.
+La Umbreluțe "Ziua Mondială a Alimentației": SEASONAL / TIMELY — correct.
+RoofTop at Exchange Place "Highlight service, food, price, and atmosphere":
+was VISIT_PLANNING -> semantic SERVICE_HIGHLIGHT — corrected.
+Dental Clinic Demo Postify "Postare educativă generală despre întrebările
+dentare": EXPERTISE / EDUCATIONAL — correct.
+
+Next-topic dry-run after correction (read-only): Rooftop Bars NYC
+CUSTOMER_FEEDBACK, Berăria Veche CUSTOMER_FEEDBACK, La Umbreluțe SEASONAL /
+TIMELY, RoofTop at Exchange Place SEASONAL / TIMELY, Dental EXPERTISE /
+EDUCATIONAL — UNIQUE 3, CUSTOMER_FEEDBACK 2, BATCH_CONCENTRATION MEDIUM,
+customer-feel repetition BORDERLINE (two feedback + two seasonal labels;
+human review decides actual copy variety). No posts/images/copy generated.

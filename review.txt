@@ -17762,6 +17762,115 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP20N.2 — CONTENT FAMILY SEMANTIC INTEGRITY
+=========================================================================
+
+HEAD_BEFORE: 661590185d3193852cc9218d47ea84599fbcfb25 (literal run-start HEAD)
+HEAD_AFTER: 7387daa567b7d01d21143fce5d2432afba9dbc61 (literal after
+implementation + dry run; final docs commit follows and the artifact records
+the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 7387daa567b7d01d21143fce5d2432afba9dbc61 feat(content): Step20N.2
+  semantic content-family classification (source decoupled)
+- docs: record Step20N.2 content family semantic integrity (this commit)
+
+FINAL_STEP20N_IMAGE_HUMAN_REVIEW: 5/5 PASS (4836-4840)
+M3_IMAGE_ARCHITECTURE: FROZEN
+STEP20N.1 IMAGE REALITY GUARDS: APPROVED / FROZEN
+
+CONTENT_FAMILY_ASSIGNMENT_AUDIT
+-------------------------------
+ASSIGNER: GreplioContentFamilyDiversityService::classify()
+INPUTS (before): candidate suggestion_type + title + summary + reason +
+evidence, keyword cues over combined text.
+PROBLEM: suggestion_type was part of the classified text, so source tokens
+(e.g. "review" inside review_driven_content) could leak into family cues;
+combined summary/evidence often contained visit/wait language that pulled
+profile/feedback topics toward VISIT_PLANNING; and cue ordering could label
+"review-theme" posts as FAQ or service posts as VISIT_PLANNING.
+SOURCE_TYPE_INFLUENCED_FAMILY: YES (before correction) -> NO (after)
+
+SOURCE_VS_FAMILY
+----------------
+CONTENT_FAMILY = what the customer-facing post is actually about, not where
+the idea came from. review_driven_content may produce CUSTOMER_FEEDBACK,
+CUSTOMER_GUIDANCE, VISIT_PLANNING, SERVICE_HIGHLIGHT, SERVICE_EDUCATION or
+FAQ depending on topic semantics. Classification now reads FINAL TOPIC
+SEMANTICS (title first; summary/reason only when title is uninformative),
+with a new SERVICE_HIGHLIGHT family; deterministic, no new AI subsystem.
+
+FIVE_RECLASSIFICATIONS (topics reported in the Step20N.1 dry run)
+-----------------------------------------------------------------
+Rooftop Bars NYC | Highlight the guest experience with a review-theme post |
+source review_driven_content | was FAQ / CUSTOMER_GUIDANCE | semantic
+CUSTOMER_FEEDBACK | MATCH NO | reason: review-theme social proof, not FAQ
+Berăria Veche | Lansați o serie de postări Google pentru profilul fără
+postări | source google_post | was VISIT_PLANNING | semantic
+BUSINESS_INFORMATION/PROFILE_UPDATE | MATCH NO | reason: posting-routine/
+profile topic, not visit planning
+La Umbreluțe | Ziua Mondială a Alimentației | source seasonal_content | was
+SEASONAL / TIMELY | semantic SEASONAL / TIMELY | MATCH YES
+RoofTop at Exchange Place | Highlight service, food, price, and atmosphere
+with a current photo | source review_driven_content | was VISIT_PLANNING |
+semantic SERVICE_HIGHLIGHT | MATCH NO | reason: highlights strengths/
+experience, not visit guidance
+Dental Clinic Demo Postify | Postare educativă generală despre întrebările
+dentare | source google_post | was EXPERTISE / EDUCATIONAL | semantic
+EXPERTISE / EDUCATIONAL | MATCH YES
+SEMANTIC_FAMILY_MATCHES: 2/5 for previously labeled dry-run winners;
+corrected labels now truth-based.
+
+CORRECTED_DIVERSITY_METRICS (dry-run winners after semantic correction)
+-----------------------------------------------------------------------
+Rooftop Bars NYC: Highlight the guest experience with a review-theme post |
+CUSTOMER_FEEDBACK | evidence candidate 4677 review_driven_content
+Berăria Veche: Postare foto axată pe experiența apreciată de clienți |
+CUSTOMER_FEEDBACK | evidence candidate 4679 review_driven_content
+La Umbreluțe: Ziua Mondială a Alimentației | SEASONAL / TIMELY | candidate
+4244 seasonal_content
+RoofTop at Exchange Place: Create a food-focused World Food Day update |
+SEASONAL / TIMELY | candidate 4386 seasonal_content
+Dental Clinic Demo Postify: Postare educativă generală despre întrebările
+dentare | EXPERTISE / EDUCATIONAL | candidate 4453 google_post
+UNIQUE_CONTENT_FAMILIES: 3
+CUSTOMER_FEEDBACK_FAMILY_COUNT: 2
+BATCH_CONTENT_FAMILY_CONCENTRATION: MEDIUM
+CUSTOMER_FEED_REPETITION: BORDERLINE — two CUSTOMER_FEEDBACK and two
+SEASONAL / TIMELY labels in one batch; actual copy intent would differ but a
+customer could still perceive thematic repetition; human review decides.
+
+NEXT_TOPIC_DRY_RUN: read-only command greplio:step20n1-content-diversity-
+dry-run; no posts/copy/images persisted; no AI calls.
+
+IMAGE_CALLS: 0
+NEW_POSTS: 0
+POST_COPY_CHANGES: 0
+POST_IMAGE_CHANGES: 0
+GOOGLE_PUBLICATIONS: 0
+GOOGLE_PROFILE_WRITES: 0
+EMAILS: 0
+SMS: 0
+STEP20N_POSTS_UNCHANGED: 4836-4840
+
+TESTS: GreplioContentFamilySemanticStep20N2Test (source decoupled; review ->
+feedback when feedback; review -> guidance when guidance; topic semantics
+override source metadata; service/food/atmosphere not VISIT_PLANNING;
+profile cadence not VISIT_PLANNING; tenant isolation) + Step20N.1 diversity +
+Content Manager Step3B1 regression: 48 tests / 143 assertions PASS. PINT:
+PASS. PHPSTAN: 0 errors on all touched app files.
+
+FINAL_STATUS: PASS — content family labels are now semantic (what the post is
+about), source and family are decoupled, and diversity metrics reflect true
+topic families. Image system untouched and approved.
+
+NEXT
+----
+STOP.
+
+=========================================================================
 STEP20N.1 FINAL STATE RECONCILIATION
 =========================================================================
 
