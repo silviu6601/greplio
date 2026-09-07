@@ -25,6 +25,8 @@ class GreplioAiTask
 
     public const SANITIZED_VISUAL_MEANING = 'sanitized_visual_meaning';
 
+    public const POST_THEME = 'post_theme';
+
     /**
      * @return array<int, string>
      */
@@ -38,6 +40,7 @@ class GreplioAiTask
             self::SAFE_VISUAL_FOCUS,
             self::SAFE_PHOTO_BRIEF,
             self::SANITIZED_VISUAL_MEANING,
+            self::POST_THEME,
         ];
     }
 }
