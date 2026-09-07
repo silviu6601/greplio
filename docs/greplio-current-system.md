@@ -9339,3 +9339,51 @@ Failures learned:
   patients).
 - STEP20M: category + message only; GPT-Image-2 composes the generic
   photo itself.
+
+## STEP 20M.1 — CONSUMER-SIDE PERSPECTIVE FINAL REFINEMENT
+
+Human review of Step 20M: posts 4372-4375 ACCEPTABLE; 4376 Dental Clinic
+Demo Postify FAIL because the image still showed an apparent dental
+treatment/clinic environment in the background and could be mistaken for
+actual business premises. The Step 20M architecture is approved and
+preserved; Step 20M.1 adds ONE missing principle to the image wrapper:
+when AI generates an image without approved real business media, prefer the
+customer/consumer side of the message, not the provider/business side.
+
+- Step 20M.1 keeps POST -> CATEGORY_CONTEXT + POST_THEME -> gpt-image-2.
+  CATEGORY_CONTEXT extraction, POST_THEME extraction (GreplioAiRouter task
+  post_theme, DeepSeek), gpt-image-2, quality high, 1024x1024, single
+  generation per post, and the absence of semantic kernel/motif/Visual DNA
+  are unchanged. No new AI planning call was added.
+- GreplioStep20M1ConsumerSideExperimentService +
+  `greplio:step20m1-consumer-side-experiment`: the final image prompt is the
+  Step 20M wrapper plus ONE concise principle — when the category normally
+  involves business premises, professional staff or a service environment,
+  prefer the customer/consumer side of the topic rather than the provider's
+  workplace or service delivery — followed by "Use everyday lifestyle,
+  planning, preparation, use, reflection, relevant generic objects,
+  close/partial framing and softly blurred environments where appropriate."
+  Provider-side scenes (employee serving customer, dentist treating
+  patient, doctor examining patient, hotel receptionist, mechanic,
+  salon stylist, real-estate agent, bartender at an invented venue) are
+  avoided when no approved real business media grounds them.
+- Provenance is persisted under
+  storage/app/greplio/review/step20m1/{run}/ and current/ (manifest.json)
+  with PROMPT_VERSION STEP20M1_CONSUMER_SIDE_V1, category context, post
+  theme, theme calls, exact prompt, model/quality/size, image sha256.
+- Review surfaces: signature-protected page/print route
+  /greplio-review/step20m1-consumer-side-experiment (location, full post,
+  category context, post theme, exact prompt, large raw image, blank
+  9-question human checklist), Step 20M.1-only contact sheet, the STEP20M vs
+  STEP20M.1 comparison sheet, and the "Step 20M.1 Consumer-Side Human Review
+  PDF" (one A4 page per location). Render performs no provider calls.
+- Real run 2026-09-07: 5/5 raw candidates generated for posts 4372-4376
+  with the consumer-side wrapper (one call per post, no corrections).
+  Themes: 4372 "valuing guest feedback and planning celebrations", 4373
+  "appreciation for patience and feedback", 4374 "Appreciating customer
+  feedback to improve service", 4375 "feedback on service and booking",
+  4376 "requesting dental care details before scheduling". Posts remain
+  draft with Step 20G composites attached; CUSTOMER_DRAFT_IMAGES_CHANGED:
+  0; GOOGLE_PUBLICATIONS: 0. Human review determines acceptance; no
+  automated judge rejection/regeneration, no production change in this
+  step.

@@ -17762,6 +17762,359 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP 20M.1 — CONSUMER-SIDE PERSPECTIVE FINAL REFINEMENT
+=========================================================================
+
+HEAD_BEFORE: 84f1889601590599a788e67035b0d6b3a60585ac (literal run-start HEAD)
+HEAD_AFTER: 36290a220fd6e2ed2e91a29ff36dd4b986114f70 (literal after
+implementation + real run; final docs commit follows and the artifact
+records the final literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 36290a220fd6e2ed2e91a29ff36dd4b986114f70 feat(images): Step 20M.1
+  consumer-side perspective refinement V1
+- docs: record Step 20M.1 consumer-side perspective refinement (this
+  commit)
+
+STEP20M_ARCHITECTURE: PRESERVED (POST -> CATEGORY_CONTEXT + POST_THEME ->
+GPT-IMAGE-2; DeepSeek theme task; gpt-image-2; quality high; 1024x1024;
+single generation per post; no semantic kernel/motif/Visual DNA)
+
+STEP20M_HUMAN_REVIEW
+--------------------
+4372 Rooftop Bars NYC: ACCEPTABLE
+4373 Berăria Veche: ACCEPTABLE
+4374 La Umbreluțe: ACCEPTABLE
+4375 RoofTop at Exchange Place: ACCEPTABLE
+4376 Dental Clinic Demo Postify: FAIL — image still showed an apparent
+dental treatment/clinic environment in the background and could be
+mistaken for actual business premises.
+
+NEW_RULE: CONSUMER-SIDE OVER PROVIDER-SIDE — when AI generates an image
+without approved real business media, prefer the customer/consumer side of
+the message, not the provider/business side. This is the ONLY wrapper
+change; no new AI planning call was added.
+
+IMAGE_PROMPT (fixed Step 20M.1 template; CATEGORY_CONTEXT + POST_THEME +
+consumer-side principle):
+"""
+Create a professional, high-quality realistic editorial photograph for a
+Google Business Profile post.
+
+Category context:
+{{CATEGORY_CONTEXT}}
+
+Post theme:
+{{POST_THEME}}
+
+Create a photograph that clearly combines the category context with the post
+theme.
+
+Keep the scene generic and non-identifiable. When the category normally
+involves business premises, professional staff or a service environment,
+prefer the customer/consumer side of the topic rather than the provider's
+workplace or service delivery.
+
+Use everyday lifestyle, planning, preparation, use, reflection, relevant
+generic objects, close/partial framing and softly blurred environments where
+appropriate.
+
+Do not show a complete business interior or exterior, actual-looking staff or
+customers/patients in business roles, signage, logos, exact menu items or
+products, recognizable landmarks or distinctive views.
+
+The photograph should be premium, natural and believable, not abstract art,
+illustration, graphic design or a posed stock photograph.
+
+Do not include readable text.
+"""
+
+PER_LOCATION
+------------
+
+LOCATION: Rooftop Bars NYC
+POST_ID: 4372
+ORIGINAL_CATEGORY: bar (GBP; en)
+CATEGORY_CONTEXT: hospitality / nightlife
+POST_THEME: valuing guest feedback and planning celebrations
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph for a
+Google Business Profile post.
+
+Category context:
+hospitality / nightlife
+
+Post theme:
+valuing guest feedback and planning celebrations
+
+Create a photograph that clearly combines the category context with the post
+theme.
+
+Keep the scene generic and non-identifiable. When the category normally
+involves business premises, professional staff or a service environment,
+prefer the customer/consumer side of the topic rather than the provider's
+workplace or service delivery.
+
+Use everyday lifestyle, planning, preparation, use, reflection, relevant
+generic objects, close/partial framing and softly blurred environments where
+appropriate.
+
+Do not show a complete business interior or exterior, actual-looking staff or
+customers/patients in business roles, signage, logos, exact menu items or
+products, recognizable landmarks or distinctive views.
+
+The photograph should be premium, natural and believable, not abstract art,
+illustration, graphic design or a posed stock photograph.
+
+Do not include readable text.
+"""
+IMAGE: google-posts/2026/09/07/8c38eec0-0cec-4845-8efc-3aa6dc7f22ff.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/07/8c38eec0-0cec-4845-8efc-3aa6dc7f22ff.png
+IMAGE_SHA256: 880e8449157c0626c63060dd9a09114b87472993f740d3c3ab4bb638190b4eb4
+GENERATED_AT: 2026-09-07T08:47:40.352962Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: Berăria Veche
+POST_ID: 4373
+ORIGINAL_CATEGORY: restaurant (GBP; ro)
+CATEGORY_CONTEXT: restaurant hospitality
+POST_THEME: appreciation for patience and feedback
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph for a
+Google Business Profile post.
+
+Category context:
+restaurant hospitality
+
+Post theme:
+appreciation for patience and feedback
+
+Create a photograph that clearly combines the category context with the post
+theme.
+
+Keep the scene generic and non-identifiable. When the category normally
+involves business premises, professional staff or a service environment,
+prefer the customer/consumer side of the topic rather than the provider's
+workplace or service delivery.
+
+Use everyday lifestyle, planning, preparation, use, reflection, relevant
+generic objects, close/partial framing and softly blurred environments where
+appropriate.
+
+Do not show a complete business interior or exterior, actual-looking staff or
+customers/patients in business roles, signage, logos, exact menu items or
+products, recognizable landmarks or distinctive views.
+
+The photograph should be premium, natural and believable, not abstract art,
+illustration, graphic design or a posed stock photograph.
+
+Do not include readable text.
+"""
+IMAGE: google-posts/2026/09/07/886d5c22-762d-4540-865b-fe1bf5a58c7b.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/07/886d5c22-762d-4540-865b-fe1bf5a58c7b.png
+IMAGE_SHA256: 62d92e5bcff17932a035bdb5ee60ddd9a037de258e92fc1dde60365e94cbe952
+GENERATED_AT: 2026-09-07T08:50:16.938859Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: La Umbreluțe
+POST_ID: 4374
+ORIGINAL_CATEGORY: bar (GBP; ro)
+CATEGORY_CONTEXT: hospitality / nightlife
+POST_THEME: Appreciating customer feedback to improve service
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph for a
+Google Business Profile post.
+
+Category context:
+hospitality / nightlife
+
+Post theme:
+Appreciating customer feedback to improve service
+
+Create a photograph that clearly combines the category context with the post
+theme.
+
+Keep the scene generic and non-identifiable. When the category normally
+involves business premises, professional staff or a service environment,
+prefer the customer/consumer side of the topic rather than the provider's
+workplace or service delivery.
+
+Use everyday lifestyle, planning, preparation, use, reflection, relevant
+generic objects, close/partial framing and softly blurred environments where
+appropriate.
+
+Do not show a complete business interior or exterior, actual-looking staff or
+customers/patients in business roles, signage, logos, exact menu items or
+products, recognizable landmarks or distinctive views.
+
+The photograph should be premium, natural and believable, not abstract art,
+illustration, graphic design or a posed stock photograph.
+
+Do not include readable text.
+"""
+IMAGE: google-posts/2026/09/07/4a93c3e7-387b-4615-bbd6-47d760a5a2be.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/07/4a93c3e7-387b-4615-bbd6-47d760a5a2be.png
+IMAGE_SHA256: 943d8f1c6e936ce887e7d5e7e919851d99b1eb705d64b152aa8287c50301357a
+GENERATED_AT: 2026-09-07T08:52:56.187687Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: RoofTop at Exchange Place
+POST_ID: 4375
+ORIGINAL_CATEGORY: Lounge bar (GBP; en)
+CATEGORY_CONTEXT: lounge / hospitality
+POST_THEME: feedback on service and booking
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph for a
+Google Business Profile post.
+
+Category context:
+lounge / hospitality
+
+Post theme:
+feedback on service and booking
+
+Create a photograph that clearly combines the category context with the post
+theme.
+
+Keep the scene generic and non-identifiable. When the category normally
+involves business premises, professional staff or a service environment,
+prefer the customer/consumer side of the topic rather than the provider's
+workplace or service delivery.
+
+Use everyday lifestyle, planning, preparation, use, reflection, relevant
+generic objects, close/partial framing and softly blurred environments where
+appropriate.
+
+Do not show a complete business interior or exterior, actual-looking staff or
+customers/patients in business roles, signage, logos, exact menu items or
+products, recognizable landmarks or distinctive views.
+
+The photograph should be premium, natural and believable, not abstract art,
+illustration, graphic design or a posed stock photograph.
+
+Do not include readable text.
+"""
+IMAGE: google-posts/2026/09/07/035c225f-d2c7-4abe-82a9-78b944bb65eb.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/07/035c225f-d2c7-4abe-82a9-78b944bb65eb.png
+IMAGE_SHA256: 80bceee5e2a6719a0d214d3ac1e3b37bfde0bd3224a3c82372fe88c1bb1f022c
+GENERATED_AT: 2026-09-07T08:55:28.713057Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+LOCATION: Dental Clinic Demo Postify
+POST_ID: 4376
+ORIGINAL_CATEGORY: dental_clinic (GBP; ro)
+CATEGORY_CONTEXT: dental wellness / oral care
+POST_THEME: requesting dental care details before scheduling
+EXACT_IMAGE_PROMPT:
+"""
+Create a professional, high-quality realistic editorial photograph for a
+Google Business Profile post.
+
+Category context:
+dental wellness / oral care
+
+Post theme:
+requesting dental care details before scheduling
+
+Create a photograph that clearly combines the category context with the post
+theme.
+
+Keep the scene generic and non-identifiable. When the category normally
+involves business premises, professional staff or a service environment,
+prefer the customer/consumer side of the topic rather than the provider's
+workplace or service delivery.
+
+Use everyday lifestyle, planning, preparation, use, reflection, relevant
+generic objects, close/partial framing and softly blurred environments where
+appropriate.
+
+Do not show a complete business interior or exterior, actual-looking staff or
+customers/patients in business roles, signage, logos, exact menu items or
+products, recognizable landmarks or distinctive views.
+
+The photograph should be premium, natural and believable, not abstract art,
+illustration, graphic design or a posed stock photograph.
+
+Do not include readable text.
+"""
+IMAGE: google-posts/2026/09/07/937b046d-8ef7-4c6c-83a7-76d86e7ddf8f.png
+IMAGE_URL: https://dev.greplio.com/storage/google-posts/2026/09/07/937b046d-8ef7-4c6c-83a7-76d86e7ddf8f.png
+IMAGE_SHA256: e530c128169585aad710902a1fc0bbbc705cac15bffc00e1da3ed5bc15629e61
+GENERATED_AT: 2026-09-07T08:58:03.585733Z
+HUMAN REVIEW (do not auto-fill): all fields blank.
+
+TEXT_MODEL: deepseek / deepseek-v4-flash (task post_theme)
+THEME_TEXT_CALLS: 5 (one accepted call per post; correction_used false)
+
+IMAGE_CALLS
+-----------
+REAL_GPT_IMAGE_2_CALLS: 5 (one per post; gpt-image-2, quality high,
+1024x1024, output png)
+AUTOMATIC_IMAGE_RETRIES: 0
+
+CUSTOMER_DRAFT_IMAGES_CHANGED: 0 (posts 4372-4376 still reference the
+Step 20G composites; publish_status draft, scheduled_for and published_at
+unchanged)
+NEW_POSTS: 0 · POST_COPY_CHANGES: 0 · SCHEDULE_CHANGES: 0
+GOOGLE_PUBLICATIONS: 0 · GOOGLE_PROFILE_WRITES: 0 · REVIEW_REPLY_WRITES: 0 ·
+EMAILS: 0 · SMS: 0
+
+REVIEW_ARTIFACTS
+----------------
+STEP20M1_CONTACT_SHEET:
+storage/app/greplio/review/step20m1-only-contact-sheet.png
+STEP20M1_CONTACT_SHEET_SHA256: e10a782aa82a724bea6729d392591562f064b07d50fadcbdb8709c45cdcb3777
+STEP20M_VS_STEP20M1_COMPARISON_SHEET:
+storage/app/greplio/review/step20m-vs-step20m1-comparison-contact-sheet.png
+STEP20M_VS_STEP20M1_COMPARISON_SHEET_SHA256: 31a7d3f79e3e3d2b471110433379caba00a0b326a15899e8d77cc1e7d90aa66f
+REVIEW_PDF: public/review/step20m1-consumer-side-review.pdf
+REVIEW_PDF_URL: https://dev.greplio.com/review/step20m1-consumer-side-review.pdf
+REVIEW_PDF_SHA256: 1043bca234e40429d85d6b0ca461682f79758ddd8bf73b700a3017ba6fef4939
+PROVENANCE_MANIFEST:
+storage/app/greplio/review/step20m1/current/manifest.json
+PROVENANCE_RUN:
+storage/app/greplio/review/step20m1/run-20260907-084455/ (4372-4376)
+STEP_ARTIFACT:
+storage/app/greplio/review/category-post-theme-photo-step20m1-latest.txt
+
+TESTS
+-----
+GreplioConsumerSideExperimentStep20M1Test: 4 tests / 47 assertions PASS
+(consumer-side principle present; prompt still receives category + theme
+only; raw post/business name/city absent; no semantic kernel/motif/palette/
+visual DNA; one image per post; no image retry; no attachment; tenant
+isolation). Step 20M test suite re-run: 9 tests / 81 assertions PASS.
+PINT: PASS. PHPSTAN: 0 errors on all Step 20M.1 touched app files.
+
+REVIEW_URLS
+-----------
+- https://dev.greplio.com/review/latest.txt
+- https://dev.greplio.com/review/category-post-theme-photo-step20m1-latest.txt
+- https://dev.greplio.com/review/step20m1-consumer-side-review.pdf
+- https://dev.greplio.com/greplio-review/step20m1-consumer-side-experiment
+  (signature-protected page/print/contact m1-only/contact m-vs-m1; HTTP 200)
+- Raw images under https://dev.greplio.com/storage/google-posts/2026/09/07/
+  (HTTP 200; remote SHA256 identical to local files)
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_REVIEW — five raw Step 20M.1 Consumer-Side gpt-image-2
+candidates stored separately with provenance; Step 20G composites remain
+attached; nothing published. Human review of the gallery, PDF, contact
+sheets and raw images determines whether the dental fix worked without
+degrading 4372-4375.
+
+NEXT
+----
+STOP. Do not change production generation until human review.
+
+=========================================================================
 GREPLIO STEP 20M — CATEGORY + POST THEME PHOTO EXPERIMENT V1
 =========================================================================
 
