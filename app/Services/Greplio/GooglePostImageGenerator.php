@@ -103,8 +103,20 @@ class GooglePostImageGenerator
 
     private function promptFor(LocationSeoSuggestion $post): string
     {
-        // Legacy callers may still pass a direction; the canonical pipeline now
-        // routes every AI prompt through the business-generic visual intent.
+        $metadata = is_array($post->metadata) ? $post->metadata : [];
+        $manager = is_array($metadata['manager'] ?? null) ? $metadata['manager'] : [];
+        $imageMeta = is_array($manager['image'] ?? null) ? $manager['image'] : [];
+        $categoryContext = trim((string) ($imageMeta['category_context'] ?? ''));
+        $theme = trim((string) ($imageMeta['primary_post_theme'] ?? ''));
+
+        // Canonical Step 20M.3 theme-first prompt for posts prepared through
+        // the canonical path (category context + primary theme persisted).
+        // Legacy rows without canonical image metadata keep the historical
+        // business-generic visual intent default.
+        if ($categoryContext !== '' && $theme !== '') {
+            return app(GreplioCanonicalM3PostImageService::class)->compileImagePrompt($categoryContext, $theme);
+        }
+
         return app(GenericVisualIntentService::class)->prompt($post);
     }
 
