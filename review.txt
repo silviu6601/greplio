@@ -17762,6 +17762,103 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+STEP20N.1 FINAL STATE RECONCILIATION
+=========================================================================
+
+HEAD_BEFORE: 661590185d3193852cc9218d47ea84599fbcfb25 (literal run-start HEAD)
+HEAD_AFTER: <final docs commit follows> (literal final HEAD recorded in the
+artifact)
+BRANCH: greplio/original-product-evolution
+
+ROOT_CAUSE: database and customer UI already contained the corrected Step20N.1
+state, but the review PDF that reached the human reviewer had been generated
+from the pre-correction Step 20N state (or was an earlier cached upload). The
+Step20N.1 manifest was also stale at that time because it is a generated
+artifact file, not the live post state. No DB/UI correction was missing.
+
+4837_DB:
+COPY: La Berăria Veche, apreciem fiecare oaspete care își face timp să ne
+împărtășească experiența... (unchanged feedback/service copy)
+COPY_SHA256: 4a2406296729f21789a030726f0d0eff31faed34d4cd930fd007d5900f5d70f9
+IMAGE_PATH: google-posts/2026/09/07/a46084ef-5409-475a-bb25-ee6ef8ac78d1.png
+IMAGE_SHA256: 0e76942a4dc7b0eff830ebd80090ce462b43364d4987ff6925b1be6c1ed5b3df
+PROVENANCE: STEP20M3_THEME_FIRST, correction_reason
+human_hard_failure_regeneration, previous image preserved
+4837_UI: edit page shows same copy and image a46084ef / sha
+0e76942a4dc7b0eff830ebd80090ce462b43364d4987ff6925b1be6c1ed5b3df
+4837_UI_MATCHES_DB: YES
+4837_PDF: rebuilt from current DB; page shows corrected image
+
+4839_DB:
+COPY: At RoofTop at Exchange Place, guests often highlight the welcoming
+atmosphere, quality food, attentive service, and overall value. Our
+contemporary space features a retractable glass roof and skyline views,
+making it a distinct spot for American fare and cocktails in Jersey City.
+We look forward to welcoming you. Please check our current details before
+your visit.
+COPY_SHA256: c87b5e44b47b0b3d398e99667f9c03e2aa5d45f1db36c0bfde43760bbbd0349f
+DYNAMIC_RATING_IN_DB: NO (no 4.2-star / 3,600 reviews)
+IMAGE_PATH: google-posts/2026/09/07/a3760d47-cd52-4c2d-a12d-c387e5eac25b.png
+IMAGE_SHA256: c83cabb52ed6d25eb4d70506a8f942b394e3473ddf8226a40f3fef6155e69a02
+PROVENANCE: STEP20M3_THEME_FIRST, correction_reason
+human_hard_failure_regeneration, previous image preserved
+4839_UI: edit page shows same copy and image a3760d47 / sha
+c83cabb52ed6d25eb4d70506a8f942b394e3473ddf8226a40f3fef6155e69a02
+4839_UI_MATCHES_DB: YES
+4839_PDF: rebuilt from current DB; corrected copy, no dynamic metrics
+
+FOUR_WAY_RECONCILIATION
+-----------------------
+POST | SOURCE | COPY_HASH | IMAGE_PATH | IMAGE_SHA | STATE
+4837 | DATABASE | 4a240629... | google-posts/2026/09/07/a46084ef-...png |
+0e76942a... | CURRENT
+4837 | CUSTOMER UI | 4a240629... | google-posts/2026/09/07/a46084ef-...png |
+0e76942a... | CURRENT
+4837 | STEP20N.1 MANIFEST (current) | 4a240629... |
+google-posts/2026/09/07/a46084ef-...png | 0e76942a... | CURRENT
+4837 | REVIEW PDF (rebuilt) | text verified current | page image from DB |
+current | CURRENT
+4839 | DATABASE | c87b5e44... | google-posts/2026/09/07/a3760d47-...png |
+c83cabb5... | CURRENT
+4839 | CUSTOMER UI | c87b5e44... | google-posts/2026/09/07/a3760d47-...png |
+c83cabb5... | CURRENT
+4839 | STEP20N.1 MANIFEST (current) | c87b5e44... |
+google-posts/2026/09/07/a3760d47-...png | c83cabb5... | CURRENT
+4839 | REVIEW PDF (rebuilt) | text verified current | page image from DB |
+current | CURRENT
+
+STALE_REVIEW_ARTIFACT: YES (the previously uploaded PDF predated the
+corrected rebuild; now rebuilt from current DB)
+REVIEW_PACKAGE_REBUILT: YES (gallery reads DB live; contact sheet + review
+PDF rebuilt deterministically; view cache cleared)
+DYNAMIC_RATING_IN_FINAL_PDF: NO
+PDF pages: 5
+UPDATED_PDF_SHA256: ae9223bc0453652ff4c41657abff4f26c6d7a2e34cbbfdf35e51fa25775055a0
+CONTACT_SHEET_SHA256: 795210be27fdd1675c3c0ca5c420310cc0cddd7ccd26a19d199966ea6f08d603
+
+FINAL_VISUAL_GUARDS: automated pixel/VLM inspection was not run (PIXEL_AI_CALLS
+0 by contract); visual confirmation of rating stars / review UI / hero dish or
+drink / fake staff / venue identity remains a human visual-review step. Image
+files are the corrected Step20N.1 assets and the prompts used to generate them
+carry the micro guards.
+
+AI_CALLS: TEXT 0 · GPT_IMAGE 0 · PIXEL 0
+NEW_POSTS: 0
+GOOGLE_PUBLICATIONS: 0
+GOOGLE_PROFILE_WRITES: 0
+EMAILS: 0
+SMS: 0
+
+FINAL_STATUS: PASS (data state reconciled) — DB, customer UI, current manifest
+and rebuilt review PDF all carry the corrected Step20N.1 state; nothing was
+published.
+
+NEXT
+----
+STOP. Human visual confirmation of the two corrected images is the remaining
+review step.
+
+=========================================================================
 GREPLIO STEP20N.1 — CONTENT DIVERSITY + FINAL IMAGE REALITY GUARDS
 =========================================================================
 
