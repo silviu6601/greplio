@@ -24,6 +24,7 @@ use App\Http\Controllers\Greplio\Step20M1ConsumerSideReviewController;
 use App\Http\Controllers\Greplio\Step20M2PrimaryThemeReviewController;
 use App\Http\Controllers\Greplio\Step20M3ThemeFirstReviewController;
 use App\Http\Controllers\Greplio\Step20MCategoryPostThemeReviewController;
+use App\Http\Controllers\Greplio\Step20NProductionReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -1148,6 +1149,34 @@ Route::get('/review/theme-first-photo-step20m3-latest.txt', function () {
     $path = storage_path('app/greplio/review/theme-first-photo-step20m3-latest.txt');
     if (! file_exists($path)) {
         return response('No Step 20M.3 artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
+Route::get('/greplio-review/step20n-real-m3-production-run', [Step20NProductionReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20n.production');
+
+Route::get('/greplio-review/step20n-real-m3-production-run/print', [Step20NProductionReviewController::class, 'print'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20n.production.print');
+
+Route::get('/greplio-review/step20n-real-m3-production-run/contact/{sheet}', [Step20NProductionReviewController::class, 'contact'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step20n.production.contact');
+
+Route::get('/review/step20n-real-m3-production-run-latest.txt', function () {
+    $path = storage_path('app/greplio/review/step20n-real-m3-production-run-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Step 20N artifact available yet.', 200, [
             'Content-Type' => 'text/plain; charset=utf-8',
         ]);
     }
