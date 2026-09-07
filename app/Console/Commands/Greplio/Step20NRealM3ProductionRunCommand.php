@@ -17,6 +17,7 @@ use App\Services\Greplio\GoogleContentManagerPreparationService;
 use App\Services\Greplio\GooglePostCopyContextBuilder;
 use App\Services\Greplio\GooglePostCopyValidator;
 use App\Services\Greplio\GreplioCanonicalM3PostImageService;
+use App\Services\Greplio\GreplioContentFamilyDiversityService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -59,6 +60,7 @@ class Step20NRealM3ProductionRunCommand extends Command
         private readonly GooglePostCopyContextBuilder $contextBuilder,
         private readonly GooglePostCopyValidator $validator,
         private readonly GreplioCanonicalM3PostImageService $canonicalImageService,
+        private readonly GreplioContentFamilyDiversityService $diversityService,
     ) {
         parent::__construct();
     }
@@ -308,55 +310,26 @@ class Step20NRealM3ProductionRunCommand extends Command
             ->where('status', 'suggested')
             ->whereNull('publish_status')
             ->orderByDesc('id')
-            ->get()
-            ->sortByDesc(fn (LocationSeoSuggestion $candidate): int => $this->candidatePreference((string) $candidate->title))
-            ->values();
+            ->get();
 
         foreach ($candidates as $candidate) {
-            if (count($found) >= 2) {
+            if (count($found) >= 12) {
                 break;
             }
             if (in_array((int) $candidate->id, $consumed, true)
                 || in_array((int) $candidate->id, $pilotSourceIds, true)
-                || in_array((int) $candidate->id, array_map(fn (LocationSeoSuggestion $c): int => (int) $c->id, $found), true)
                 || $this->isNearDuplicateTitle((string) $candidate->title, $recentTitles)) {
                 continue;
             }
             $found[] = $candidate;
         }
 
-        return $found;
-    }
+        $ranked = $this->diversityService->rankCandidates($location, collect($found));
 
-    /**
-     * Prefer genuinely useful non-conditional topics (service/experience/
-     * feedback/visit/profile/local) over date-conditional menu features when
-     * selecting the fresh candidate. Deterministic; not per-location
-     * hard-coding.
-     */
-    private function candidatePreference(string $title): int
-    {
-        $lower = mb_strtolower($title);
-        $conditional = ['conditional', 'coffee day', 'world food day', 'menu', 'food-focused', 'drink', 'condiționată', 'condiționat', 'cafelei', 'alimentației', 'preparate'];
-        foreach ($conditional as $needle) {
-            if (str_contains($lower, $needle)) {
-                return 0;
-            }
-        }
-        $intro = ['primul', 'prima', 'first', 'relans', 'lans', 'restart', 'inactive', 'cadence', 'prezență', 'prezenta', 'welcome', 'bun venit', 'revenire'];
-        foreach ($intro as $needle) {
-            if (str_contains($lower, $needle)) {
-                return 1;
-            }
-        }
-        $useful = ['service', 'feedback', 'experience', 'visit', 'planning', 'atmosphere', 'profile', 'local', 'mesaj', 'postare', 'actualizare', 'informații', 'informaţii'];
-        foreach ($useful as $needle) {
-            if (str_contains($lower, $needle)) {
-                return 3;
-            }
-        }
-
-        return 2;
+        return $ranked->take(2)
+            ->map(fn (array $row): LocationSeoSuggestion => $row['candidate'])
+            ->values()
+            ->all();
     }
 
     /**
@@ -583,6 +556,12 @@ Rules:
   "Order today", "Buy tickets", "Sign up", "Shop now") unless
   approved_capabilities explicitly lists that capability.
 - Do NOT suggest a call to action or include any URL.
+- Do NOT repeat exact current rating or review-count numbers in the post
+  text (the Google profile already displays them). Prefer language such as
+  "Thank you for the feedback you continue to share".
+- Do NOT automatically repeat the full postal address; a business/location
+  name plus natural copy is cleaner unless the address is genuinely useful
+  to the message.
 - Keep the post under 1500 characters, natural, specific, and customer-safe.
 - Write in the language code "{$language}" (e.g. ro = Romanian, en = English)
   using the location's business language when supplied.

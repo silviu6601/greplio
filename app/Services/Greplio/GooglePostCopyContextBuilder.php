@@ -114,6 +114,7 @@ class GooglePostCopyContextBuilder
                 'domain' => $post->source_domain,
             ],
             'brand_voice' => $brandVoice ? $brandVoice->summary() : null,
+            'dynamic_facts' => app(GooglePostDynamicFactPolicy::class)->annotate($snapshot),
             'approved_capabilities' => $this->capabilitiesFor([
                 'idea' => $idea,
                 'suggestion' => $sourceSuggestion,

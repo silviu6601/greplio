@@ -76,8 +76,10 @@ class GooglePostCopyValidator
         string $expectedLanguage,
         array $capabilities,
         GooglePostCopyContextBuilder $contextBuilder,
+        bool $allowExactDynamicMetrics = false,
     ): array {
         $sanitized = $contextBuilder->sanitizeTransactionalClaims($text, $capabilities);
+        $sanitized = app(GooglePostDynamicFactPolicy::class)->sanitize($sanitized, $allowExactDynamicMetrics);
 
         return $this->validate($sanitized, $expectedLanguage, $capabilities);
     }

@@ -437,6 +437,11 @@ Rules:
   "Order today", "Buy tickets", "Sign up", "Shop now") unless
   approved_capabilities explicitly lists that capability.
 - Do NOT suggest a call to action or include any URL.
+- Do NOT repeat exact current rating or review-count numbers in the post
+  text (the Google profile already displays them). Prefer language such as
+  "Thank you for the feedback you continue to share".
+- Do NOT automatically repeat the full postal address unless it is genuinely
+  useful to the message.
 - Keep the post under 1500 characters, natural, specific, and customer-safe.
 - Write in the language code "{$language}" (e.g. ro = Romanian, en = English)
   using the location's business language when supplied.
