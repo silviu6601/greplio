@@ -27,6 +27,8 @@ class GreplioAiTask
 
     public const POST_THEME = 'post_theme';
 
+    public const PRIMARY_POST_THEME = 'primary_post_theme';
+
     /**
      * @return array<int, string>
      */
@@ -41,6 +43,7 @@ class GreplioAiTask
             self::SAFE_PHOTO_BRIEF,
             self::SANITIZED_VISUAL_MEANING,
             self::POST_THEME,
+            self::PRIMARY_POST_THEME,
         ];
     }
 }
