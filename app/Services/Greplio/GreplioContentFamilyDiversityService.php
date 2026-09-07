@@ -43,6 +43,8 @@ final class GreplioContentFamilyDiversityService
 
     public const FAMILY_EVENT_OFFER = 'EVENT / OFFER';
 
+    public const FAMILY_SERVICE_HIGHLIGHT = 'SERVICE_HIGHLIGHT';
+
     private const RECENT_LIMIT = 6;
 
     /**
@@ -58,10 +60,11 @@ final class GreplioContentFamilyDiversityService
         self::FAMILY_FAQ_GUIDANCE => ['faq', 'questions', 'question', 'explica', 'understand', 'know what', 'ce înseamnă', 'ghid'],
         self::FAMILY_VISIT_PLANNING => ['visit', 'planning', 'plan', 'book', 'booking', 'expectations', 'wait-time', 'wait time', 'arrival', 'planific', 'vizit', 'programare', 'așteptare', 'aşteptare'],
         self::FAMILY_SEASONAL_TIMELY => ['coffee day', 'world food day', 'seasonal', 'summer', 'winter', 'autumn', 'fall', 'holiday', 'weekend', 'septembrie', 'august', 'sezonier', 'cafelei', 'alimentației', 'alimentaţiei', 'back to school'],
+        self::FAMILY_REPUTATION_FEEDBACK => ['feedback', 'review', 'reviews', 'recenzii', 'mulțumim', 'mulţumim', 'mulțumesc', 'mulţumesc', 'thank', 'appreciat', 'aprecier', 'rating', 'oaspeți', 'oaspeti', 'clienți', 'clienti', 'feedback-ul', 'experiența', 'experienta', 'experienţă'],
+        self::FAMILY_SERVICE_HIGHLIGHT => ['highlight', 'feature', 'spotlight', 'praise', 'punctele forte'],
         self::FAMILY_PRODUCT_HIGHLIGHT => ['menu', 'dish', 'food', 'drink', 'cocktail', 'preparate', 'mâncare', 'mancare', 'servire', 'băuturi', 'bauturi'],
         self::FAMILY_BUSINESS_INFORMATION => ['hours', 'program', 'contact', 'address', 'adresă', 'profil', 'profile', 'local information', 'mesaj de profil', 'informații', 'informaţii', 'test posts', 'postările de test'],
         self::FAMILY_SERVICE_EDUCATION => ['service', 'serviciu', 'serviciile', 'servici', 'how we', 'what to expect', 'process'],
-        self::FAMILY_REPUTATION_FEEDBACK => ['feedback', 'review', 'reviews', 'recenzii', 'mulțumim', 'mulţumim', 'mulțumesc', 'mulţumesc', 'thank', 'appreciat', 'aprecier', 'rating', 'oaspeți', 'oaspeti', 'clienți', 'clienti', 'feedback-ul', 'experiența', 'experienta', 'experienţă'],
         self::FAMILY_BUSINESS_STORY => ['rooftop', 'skyline', 'story', 'venue', 'atmosphere', 'distinct', 'contemporary', 'glass roof', 'locatar', 'istor'],
         self::FAMILY_COMMUNITY_LOCAL => ['community', 'local', 'neighborhood', 'cartier', 'jersey city', 'new york', 'iași', 'iasi', 'comunitate'],
         self::FAMILY_PROFILE_UPDATE => ['first post', 'primul', 'prima', 'first', 'profile update', 'cadence', 'relans', 'lans', 'intro', 'bun venit', 'welcome', 'revenire', 'actualizare'],
@@ -72,32 +75,24 @@ final class GreplioContentFamilyDiversityService
      */
     public function classify(LocationSeoSuggestion $suggestion): array
     {
-        $text = implode(' ', array_values(array_filter([
-            (string) $suggestion->suggestion_type,
-            (string) $suggestion->title,
-            (string) $suggestion->summary,
-            (string) $suggestion->reason,
-            is_array($suggestion->evidence) ? (string) json_encode($suggestion->evidence, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
-        ], fn (mixed $value): bool => is_string($value) && filled($value))));
+        // CONTENT_FAMILY describes what the customer-facing topic is ABOUT.
+        // The candidate SOURCE TYPE never influences the family label.
+        $title = trim((string) $suggestion->title);
+        $text = $title;
         $lower = mb_strtolower($text);
         $signals = [];
 
-        foreach (self::FAMILY_CUES as $family => $cues) {
-            foreach ($cues as $cue) {
-                if (str_contains($lower, $cue)) {
-                    $signals[] = $cue;
-
-                    break;
-                }
-            }
-        }
-
-        $family = self::FAMILY_BUSINESS_INFORMATION;
-        foreach (self::FAMILY_CUES as $candidateFamily => $cues) {
-            if ($this->hasAnyCue($lower, $cues)) {
-                $family = $candidateFamily;
-
-                break;
+        $family = $this->matchFamily($lower, $signals);
+        if ($signals === [] && $title !== '') {
+            $summaryText = implode(' ', array_values(array_filter([
+                (string) $suggestion->summary,
+                (string) $suggestion->reason,
+                is_array($suggestion->evidence) ? (string) json_encode($suggestion->evidence, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
+            ], fn (mixed $value): bool => is_string($value) && filled($value))));
+            if (trim($summaryText) !== '') {
+                $text = $title.' '.$summaryText;
+                $lower = mb_strtolower($text);
+                $family = $this->matchFamily($lower, $signals);
             }
         }
         $reviewCues = ['feedback', 'review', 'recenzii', 'feedback-ul', 'mulțumim', 'mulţumim', 'aprecier'];
@@ -108,6 +103,30 @@ final class GreplioContentFamilyDiversityService
         }
 
         return ['family' => $family, 'signals' => array_values(array_unique($signals))];
+    }
+
+    /**
+     * Deterministic first-match family from topic semantics.
+     *
+     * @param  array<int, string>  $signals
+     */
+    private function matchFamily(string $lower, array &$signals): string
+    {
+        foreach (self::FAMILY_CUES as $candidateFamily => $cues) {
+            if ($this->hasAnyCue($lower, $cues)) {
+                foreach ($cues as $cue) {
+                    if (str_contains($lower, $cue)) {
+                        $signals[] = $cue;
+
+                        break;
+                    }
+                }
+
+                return $candidateFamily;
+            }
+        }
+
+        return self::FAMILY_BUSINESS_INFORMATION;
     }
 
     /**
@@ -277,6 +296,7 @@ final class GreplioContentFamilyDiversityService
             self::FAMILY_FAQ_GUIDANCE => 'learn the answer to a common question',
             self::FAMILY_SEASONAL_TIMELY => 'know a timely seasonal update',
             self::FAMILY_PRODUCT_HIGHLIGHT => 'discover a service or offering',
+            self::FAMILY_SERVICE_HIGHLIGHT => 'see a factual strength or what customers appreciate',
             self::FAMILY_COMMUNITY_LOCAL => 'connect with the local community',
             self::FAMILY_EXPERTISE_EDUCATIONAL => 'learn something useful',
             self::FAMILY_BUSINESS_STORY => 'understand what makes the business different',
