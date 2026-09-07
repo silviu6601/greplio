@@ -9268,3 +9268,74 @@ business identity, location identity and business-specific reality.
   attached; CUSTOMER_DRAFT_IMAGES_CHANGED: 0; GOOGLE_PUBLICATIONS: 0.
   Human review is authoritative; the automated judge may only inspect
   candidates for information, never reject/regenerate/attach.
+
+## STEP 20M — CATEGORY + POST THEME PHOTO EXPERIMENT V1
+
+Experiment lineage: STEP20I kept too much business identity; STEP20K removed
+too much semantic/category meaning (restaurant -> hourglass, dental ->
+calendar); STEP20L kept category + whole-message meaning but the sanitized
+natural-language rewrite still recreated business roles ("attentive staff",
+"diners", "guests", "bar", "dental clinic", "patients"), encouraging
+business scenes. STEP20M tests the smallest model that still keeps category:
+POST -> CATEGORY_CONTEXT + POST_THEME -> gpt-image-2. No business story is
+written and no object is chosen; GPT-Image-2 itself chooses people, hands,
+objects, composition and environment from exactly TWO inputs.
+
+- GreplioPostCategoryContextService (deterministic, no AI call): normalizes
+  the canonical GBP/business primary category (bar / restaurant / Lounge
+  bar / dental_clinic) into ONE broad visual category phrase
+  ("hospitality / nightlife", "restaurant hospitality", "lounge /
+  hospitality", "dental wellness / oral care"). CATEGORY_CONTEXT is NOT a
+  scene: it never says "inside a restaurant", "inside a bar" or "at a
+  rooftop".
+- GreplioPostThemeGenerator (text, through GreplioAiRouter, task
+  post_theme): reads the exact FULL Google Post and returns ONE concise
+  central communication phrase (approximately 3-10 words, English).
+  Deterministic validation rejects business/location names and city,
+  scene/role wording (diners, patients, staff, waiters, dentist, "guests
+  at", "at the bar", premises phrases) and isolated object collapse
+  (hourglass, calendar, clock, phone, paper/paperwork, pencil, glass,
+  table, toothbrush, ...). At most ONE correction text call is allowed.
+- GreplioStep20MCategoryPostThemeExperimentService +
+  `greplio:step20m-category-post-theme-experiment`: compiles the final
+  image prompt from the fixed Step 20M wrapper + CATEGORY_CONTEXT +
+  POST_THEME ONLY (never the raw post, business name, city or address),
+  then makes exactly ONE gpt-image-2 call (high, 1024x1024) per post. No
+  concept planner, no semantic kernel, no motif, no palette, no visual DNA,
+  no automated judge rejection/regeneration, no attach and no publication.
+- Provenance is persisted under
+  storage/app/greplio/review/step20m/{run}/ and current/ (manifest.json):
+  POST_ID, POST_TEXT_HASH, BUSINESS_CATEGORY, CATEGORY_CONTEXT, POST_THEME,
+  THEME_CALLS/CORRECTION_USED, PROMPT_VERSION STEP20M_CATEGORY_POST_THEME_V1,
+  EXACT_FINAL_PROMPT, MODEL gpt-image-2, QUALITY high, SIZE 1024x1024,
+  GENERATED_AT, IMAGE_SHA256.
+- Review surfaces: signature-protected page/print route
+  /greplio-review/step20m-category-post-theme-experiment (location, full
+  post, original category, category context, post theme, exact prompt,
+  large raw image, blank 14-question human checklist from the Step 20M
+  contract), Step 20M-only contact sheet, the STEP20I vs STEP20K vs
+  STEP20L vs STEP20M comparison sheet, and the "Step 20M Category + Post
+  Theme Human Review PDF" (one A4 page per location). Render performs no
+  provider calls.
+- Real run 2026-09-07: 5/5 raw candidates generated for posts 4372-4376.
+  Themes (one call each, no corrections): 4372 "party planning and valuing
+  customer feedback", 4373 "customer patience and feedback appreciated",
+  4374 "Appreciating customer feedback and improving service quality",
+  4375 "guest feedback on service and booking", 4376 "requesting dental
+  care details before scheduling a visit". Category contexts retained
+  hospitality/nightlife, restaurant, bar/nightlife, lounge, and dental
+  wellness meaning. Posts remain draft with Step 20G composites attached;
+  CUSTOMER_DRAFT_IMAGES_CHANGED: 0; GOOGLE_PUBLICATIONS: 0. Human review
+  is authoritative; the automated judge may only inspect candidates for
+  information, never reject/regenerate/attach.
+
+Failures learned:
+- STEP20I: too much identity (raw post with business name, city, rooftop,
+  clinic, restaurant, business relationships).
+- STEP20K: too little category/meaning (isolated safe object: hourglass,
+  calendar, clock).
+- STEP20L: natural-language sanitized rewrite still recreated business
+  roles/scenes (attentive staff, diners, guests, bar, dental clinic,
+  patients).
+- STEP20M: category + message only; GPT-Image-2 composes the generic
+  photo itself.
