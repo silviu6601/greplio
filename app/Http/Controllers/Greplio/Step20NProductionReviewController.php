@@ -74,6 +74,12 @@ class Step20NProductionReviewController
                 ? $metadata[Step20NRealM3ProductionRunCommand::STEP.'.images']
                 : [];
             $imageRecord = is_array(end($imageRecords)) ? end($imageRecords) : [];
+            $corrections = is_array($metadata[Step20NRealM3ProductionRunCommand::STEP.'.corrections'] ?? null)
+                ? $metadata[Step20NRealM3ProductionRunCommand::STEP.'.corrections']
+                : [];
+            $correction = is_array(end($corrections)) ? end($corrections) : [];
+            $copyCorrection = is_array($metadata['copy_corrections'] ?? null) ? $metadata['copy_corrections'] : [];
+            $copyCorrectionRow = is_array(end($copyCorrection)) ? end($copyCorrection) : [];
             $snapshot = BusinessProfileSnapshot::query()
                 ->where('location_id', $post->location_id)
                 ->latest('id')
@@ -102,6 +108,10 @@ class Step20NProductionReviewController
                 'image_attempts' => (int) ($imageMeta['attempts'] ?? 0),
                 'image_sha256' => $imagePath !== '' ? hash_file('sha256', (string) Storage::disk('public')->path($imagePath)) : null,
                 'image_url' => $imagePath !== '' ? Storage::disk('public')->url($imagePath) : null,
+                'previous_image_url' => (string) ($correction['previous_image_url'] ?? $imageMeta['previous_image_url'] ?? '') !== ''
+                    ? Storage::disk('public')->url((string) ($correction['previous_image_path'] ?? $imageMeta['previous_image_path'] ?? ''))
+                    : null,
+                'previous_copy' => (string) ($copyCorrectionRow['previous_copy'] ?? ''),
             ];
         }
 

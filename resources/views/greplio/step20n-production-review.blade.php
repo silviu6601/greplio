@@ -42,6 +42,12 @@
                     <div class="label">Google Post copy (full exact text)</div>
                     <div class="copy">{{ $row['post_text'] }}</div>
                 </div>
+                @if ($row['previous_copy'])
+                    <div class="block">
+                        <div class="label">Previous copy (corrected — dynamic metrics removed)</div>
+                        <div class="copy">{{ $row['previous_copy'] }}</div>
+                    </div>
+                @endif
                 <div class="block">
                     <div class="label">CATEGORY_CONTEXT (secondary)</div>
                     <div class="pill">{{ $row['category_context'] ?: '—' }}</div>
@@ -62,6 +68,11 @@
                     <b>SHA256:</b> {{ $row['image_sha256'] ?: '—' }}
                 </div>
                 @if ($row['image_url'])
+                    @if ($row['previous_image_url'])
+                        <div class="label" style="margin-top:10px;">OLD IMAGE (human-regenerated — hard failure)</div>
+                        <img src="{{ $row['previous_image_url'] }}" alt="Previous Step 20N image post {{ $row['post_id'] }}">
+                        <div class="label" style="margin-top:10px;">CORRECTED IMAGE</div>
+                    @endif
                     <img src="{{ $row['image_url'] }}" alt="Step 20N final image post {{ $row['post_id'] }}">
                 @else
                     <div class="copy">NO IMAGE</div>

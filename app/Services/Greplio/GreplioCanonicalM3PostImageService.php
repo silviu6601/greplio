@@ -75,6 +75,10 @@ products, recognizable landmarks or distinctive views.
 The photograph should be premium, natural and believable, not abstract art,
 illustration, graphic design or posed stock photography.
 
+Do not depict rating stars, review scores, review interfaces or quantitative
+reputation indicators. Do not make a specific dish, cocktail or product the
+prominent hero subject.
+
 Do not include readable text.
 PROMPT;
 
@@ -91,6 +95,84 @@ PROMPT;
         $prompt = str_replace(self::THEME_PLACEHOLDER, trim($theme), $prompt);
 
         return trim($prompt);
+    }
+
+    /**
+     * Bounded regeneration of one post image after a human-flagged hard
+     * failure (e.g. generated rating stars or a hero product). The canonical
+     * M.3 strategy and prompt are unchanged apart from the fixed micro
+     * output guards; the previous image is preserved as review evidence.
+     *
+     * @return array<string, mixed>
+     */
+    public function regenerate(LocationSeoSuggestion $post, ?Tenant $tenant = null, int $maxAttempts = 1): array
+    {
+        $tenant = $tenant ?? Tenant::query()->find($post->tenant_id);
+        if ($tenant === null) {
+            return $this->result($post, 'failed', null, null, 0, 'tenant_missing');
+        }
+        $metadata = is_array($post->metadata) ? $post->metadata : [];
+        $manager = is_array($metadata['manager'] ?? null) ? $metadata['manager'] : [];
+        $imageMeta = is_array($manager['image'] ?? null) ? $manager['image'] : [];
+        $categoryContext = trim((string) ($imageMeta['category_context'] ?? ''));
+        $theme = trim((string) ($imageMeta['primary_post_theme'] ?? ''));
+        if ($categoryContext === '' || $theme === '') {
+            return $this->result($post, 'failed', null, null, 0, 'missing_canonical_image_metadata');
+        }
+        $prompt = $this->compileImagePrompt($categoryContext, $theme);
+        $previousPath = (string) ($post->generated_image_path ?? '');
+        $previousUrl = (string) ($post->post_image_url ?? '');
+        $image = null;
+        $attempts = 0;
+        $lastReason = null;
+
+        for ($attempt = 1; $attempt <= max(1, min(2, $maxAttempts)); $attempt++) {
+            $attempts = $attempt;
+            try {
+                $image = $this->imageGenerator->generateWithPrompt($post, $prompt);
+
+                break;
+            } catch (Throwable $exception) {
+                $lastReason = 'image_provider:'.$exception->getMessage();
+            }
+        }
+        if ($image === null) {
+            return $this->result($post, 'failed', $categoryContext, ['ok' => true, 'theme' => $theme, 'calls' => 0], $attempts, (string) ($lastReason ?? 'image_failed'), $prompt);
+        }
+
+        $metadata = is_array($post->metadata) ? $post->metadata : [];
+        $manager = is_array($metadata['manager'] ?? null) ? $metadata['manager'] : [];
+        $corrections = is_array($metadata[self::STEP.'.corrections'] ?? null) ? $metadata[self::STEP.'.corrections'] : [];
+        $corrections[] = [
+            'post_id' => (int) $post->id,
+            'reason' => 'human_hard_failure_regeneration',
+            'previous_image_path' => $previousPath,
+            'previous_image_url' => $previousUrl,
+            'image_path' => $image['path'],
+            'image_url' => $image['url'],
+            'prompt_version' => self::IMAGE_PROMPT_VERSION,
+            'exact_prompt' => $prompt,
+            'attempts' => $attempts,
+            'corrected_at' => now()->toISOString(),
+        ];
+        $metadata[self::STEP.'.corrections'] = $corrections;
+        $post->forceFill(['metadata' => $metadata])->save();
+
+        $result = $this->result($post, 'ready', $categoryContext, ['ok' => true, 'theme' => $theme, 'calls' => 0], $attempts, null, $prompt, $image);
+        $this->attach($post, $result, (string) ($imageMeta['category'] ?? ''), $categoryContext, ['ok' => true, 'theme' => $theme, 'calls' => 0, 'provider' => 'canonical_metadata', 'model' => 'n/a'], $prompt, $image, $attempts);
+
+        $post->refresh();
+        $metadata = is_array($post->metadata) ? $post->metadata : [];
+        $manager = is_array($metadata['manager'] ?? null) ? $metadata['manager'] : [];
+        if (is_array($manager['image'] ?? null)) {
+            $manager['image']['previous_image_path'] = $previousPath;
+            $manager['image']['previous_image_url'] = $previousUrl;
+            $manager['image']['correction_reason'] = 'human_hard_failure_regeneration';
+        }
+        $metadata['manager'] = $manager;
+        $post->forceFill(['metadata' => $metadata])->save();
+
+        return $result + ['previous_image_path' => $previousPath, 'previous_image_url' => $previousUrl];
     }
 
     /**

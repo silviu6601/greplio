@@ -123,6 +123,48 @@ class GreplioStep20NProductionImageTest extends FeatureTest
             $this->assertStringNotContainsString($forbidden, mb_strtolower($prompt));
         }
         $this->assertStringContainsString('MAIN subject or visible action', $prompt);
+        $this->assertStringContainsString('rating stars', $prompt);
+        $this->assertStringContainsString('review interfaces', $prompt);
+        $this->assertStringContainsString('prominent hero subject', $prompt);
+        $this->assertStringContainsString('customer/consumer side', $prompt);
+    }
+
+    public function test_regeneration_uses_canonical_metadata_and_preserves_previous_image(): void
+    {
+        Http::fake([
+            'https://openai.test/v1/images/generations' => Http::response([
+                'data' => [['b64_json' => base64_encode($this->png())]],
+            ]),
+        ]);
+        $tenant = $this->createTenant();
+        [, , $post] = $this->postFor('Berăria Veche', 'Vă mulțumim pentru feedback la restaurant.', 'restaurant', 'ro', $tenant);
+        $post->forceFill([
+            'generated_image_path' => 'google-posts/2026/09/07/previous.png',
+            'post_image_url' => 'https://dev.greplio.com/storage/google-posts/2026/09/07/previous.png',
+        ])->save();
+        $metadata = is_array($post->metadata) ? $post->metadata : [];
+        $metadata['manager']['image'] = [
+            'image_strategy' => 'STEP20M3_THEME_FIRST',
+            'category' => 'restaurant',
+            'category_context' => 'restaurant hospitality',
+            'primary_post_theme' => 'appreciating customer feedback',
+        ];
+        $post->forceFill(['metadata' => $metadata])->save();
+
+        $result = app(GreplioCanonicalM3PostImageService::class)->regenerate($post, $tenant);
+
+        $this->assertSame('ready', $result['status']);
+        $this->assertSame(1, $result['attempts']);
+        $this->assertSame('google-posts/2026/09/07/previous.png', $result['previous_image_path']);
+        $post->refresh();
+        $this->assertNotSame('google-posts/2026/09/07/previous.png', $post->generated_image_path);
+        $image = data_get($post->metadata, 'manager.image');
+        $this->assertSame('google-posts/2026/09/07/previous.png', $image['previous_image_path']);
+        $corrections = (array) ($post->metadata['step20n_real_m3_production_run.corrections'] ?? []);
+        $this->assertCount(1, $corrections);
+        $requests = collect(Http::recorded());
+        $this->assertSame(0, $requests->filter(fn ($pair) => str_ends_with((string) $pair[0]->url(), '/responses'))->count());
+        $this->assertSame(1, $requests->filter(fn ($pair) => str_ends_with((string) $pair[0]->url(), '/images/generations'))->count());
     }
 
     /**
