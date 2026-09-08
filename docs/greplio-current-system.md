@@ -9850,3 +9850,113 @@ GreplioSalesDemoStep21ATest (9 tests / 35 assertions) cover every activation
 state, tenant isolation, demo idempotency/labels/persistence, write guards and
 the SaaSykit billing no-change invariant. Browser QA (Chromium) passed with 0
 console errors, 0 page errors, 0 5xx and no overflow at 1440px and 390px.
+
+## STEP21A.1 — SALES DEMO DEPTH FINAL ACCEPTANCE
+
+Step 21A.1 deepens the Step 21A sales demo workspace without touching the
+approved activation architecture, demo tenancy, external-write guard, billing,
+entitlements, or notification design. Everything stays synthetic, persisted,
+clearly labeled sample data, tenant isolated, and rendered by the existing real
+product pages. The Step 20N.2 content + image loop remains frozen: no AI copy,
+no image generation, no new Google post content was created.
+
+### Demo portfolio story (persisted, idempotent)
+
+Per-user demo tenant `bb63457c-3e69-49b5-bc77-38ab1abe82cd` ("Sample Business
+(Demo)") now carries four fictional "- Demo" locations plus Profile Health,
+Local Visibility, Outcome, and notification sample state:
+
+- Fern & Ember Bistro — Demo (Austin): unanswered critical review + prepared
+  reply draft; wait-time business issue with a prepared operational task; Local
+  Visibility priority "bistro austin" strong near the venue (#2) but much
+  weaker at the market reference (#28, moved from #24).
+- Cedarline Dental Studio — Demo (Denver): profile gaps (phone, website, logo,
+  photos, no posts) and a market-reference visibility gap ("dentist denver" not
+  found in the market sample) -> Profile Health human-review opportunity.
+- Golden Harbor Taproom — Demo (Portland): prepared Google post draft plus a
+  market-declining visibility opportunity ("bar portland" #5 -> #7) retained
+  for the next eligible content cycle; no duplicate work is created.
+- Aster Lane Pet Clinic — Demo (Austin): strong healthy comparison (found #1/#2
+  at both measured origins), recent positive review context, and one resolved,
+  stable historical wait-time issue with a completed operational action.
+
+### Local Visibility sample state
+
+Persisted through the real Step 4A/4A.1/4A.2/4B.1/4B.2/4C models: 8 grounded
+tracked terms, 19 near-premises + market-reference snapshots (plus one
+like-for-like historical market snapshot for trend context), and 132 normalized
+result rows with stable fictional competitor identities. The real Local
+Visibility page renders measured observations, like-for-like origins, the
+deterministic manager decisions, and the Step 4C action states:
+needs_attention (Cedarline, profile completeness, human review), opportunity
+(Fern & Ember content relevance, deferred until the background chain runs;
+Golden Harbor content relevance, retained), and healthy (Aster Lane, monitor).
+No precision is faked: all values are clearly synthetic sample observations
+with no real provider request and no guaranteed-outcome wording.
+
+### Outcome sample state (Step 17A semantics)
+
+Persisted durable business issues + reputation tasks produce a real
+Issue -> Action -> Outcome chain:
+
+- Aster Lane Pet Clinic — Demo: wait-time issue (baseline 2 mentions) ->
+  completed wait-time investigation (2026-07-04) -> 0 mentions in the post
+  window -> improving with sustained temporal association -> resolved and
+  stable for 60 days with no recurrence. Causality stays not_claimed.
+- Fern & Ember Bistro — Demo: current wait-time issue with an open prepared
+  operational task (needs you), outcome window not yet available.
+
+The real Growth & Issues page shows "Outcome history" with baseline/post
+signals, association strength, and the not-claimed causality boundary; HQ
+Intelligence shows "Outcomes & learning" (1 resolved & stable, 1 action with
+outcome data). Data maturity remains an honest derived band, not a score.
+
+### Notifications sample state
+
+The demo seeds a small in-app-only history (3 alerts + 3 in_app delivery rows):
+critical review alert, prepared reply awaiting approval, and Google profile
+issue. No external channel row exists and no send is possible; GreplioAlert and
+AlertNotificationDelivery surfaces render useful sample history. Notification
+preferences and Step 20A/B channel architecture are unchanged.
+
+### Two-minute demo path
+
+Sales Demo entry -> Demo Dashboard (one attention item) -> Reviews (critical
+review + positive context) -> Google Profile Health (issues + healthy
+comparison) -> Google Posts (prepared draft) -> Local Visibility (opportunity,
+strong comparison, manager actions) -> Manager / Next Best Action -> HQ
+Intelligence -> Outcomes (Growth & Issues). The Sales Demo entry page lists
+this recommended path with direct links once the workspace is provisioned and
+keeps the single restrained CTA "Set up my real business" / "Start with my
+business" that enters the real Step 21A activation path.
+
+### External-write safety
+
+No real provider reads, Google writes, post publications, review reply writes,
+review request sends, emails, web push, ntfy, SMS, or subscription changes are
+possible from demo data. GreplioDemoGuardService boundaries are unchanged and
+re-verified by tests and browser QA. Real tenant
+`49d2c5a6-157a-406a-a547-84cc376fd2c8` row counts were identical before and
+after demo provisioning for every demo-touched table. Provisioning re-runs are
+idempotent: second runs add 0 tenants, 0 locations, 0 duplicate reviews, posts,
+visibility, outcome, or notification rows.
+
+### Key files
+
+- app/Services/Greplio/Demo/GreplioDemoBusinessService.php (demo depth seeding)
+- app/Services/Greplio/Outcomes/GreplioOutcomeIntelligenceService.php
+  (days-without-recurrence display fix: resolved_at -> now, never negative)
+- app/Filament/Dashboard/Pages/SalesDemo.php +
+  resources/views/filament/dashboard/pages/sales-demo.blade.php (path copy)
+- tests/Feature/GreplioSalesDemoDepthStep21A1Test.php (10 tests / 60 assertions)
+
+Tests: new suite 10 passed / 60 assertions; Step 21A activation + demo suites,
+Step 17A Outcome, Local Visibility page/manager/foundation/action-bridge
+regressions 120 passed / 447 assertions; Local Visibility Step 4A/4A.1/4A.2/
+4B.2, Competitive Step 15A, NBA Step 5A, Profile Health, and Google Business
+Post regressions 186 passed / 592 assertions (6 pre-existing
+environment-gated GreplioDemoDataCommand failures require DataForSEO
+credentials; unrelated baseline). Pint pass; PHPStan 0 errors on all new/
+touched non-legacy files. Browser QA (real Chromium) passed on all 11 demo
+surfaces at 1440px and 390px: 0 console errors, 0 page errors, 0 5xx, no
+overflow, demo banner visible on every demo page.
