@@ -2,7 +2,9 @@
 
 namespace App\Filament\Dashboard\Pages;
 
+use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Models\Tenant;
 use App\Services\Greplio\Demo\GreplioDemoBusinessService;
 use BackedEnum;
@@ -62,6 +64,24 @@ class SalesDemo extends Page
             'provisioned' => $demo !== null,
             'demo_url' => $demo !== null ? Dashboard::getUrl([], true, 'dashboard', tenant: $demo) : null,
             'demo_tenant_name' => $demo?->name,
+            'path' => $demo !== null ? $this->demoPath($demo) : [],
+        ];
+    }
+
+    /**
+     * @return array<int, array{label: string, url: string}>
+     */
+    private function demoPath(Tenant $demo): array
+    {
+        return [
+            ['label' => __('Demo dashboard'), 'url' => Dashboard::getUrl([], true, 'dashboard', tenant: $demo)],
+            ['label' => __('Reviews'), 'url' => ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $demo)],
+            ['label' => __('Google Profile Health'), 'url' => GoogleProfileHealth::getUrl([], true, 'dashboard', tenant: $demo)],
+            ['label' => __('Google Posts'), 'url' => GooglePostResource::getUrl('index', [], true, 'dashboard', tenant: $demo)],
+            ['label' => __('Local Visibility'), 'url' => LocalVisibility::getUrl([], true, 'dashboard', tenant: $demo)],
+            ['label' => __('Manager & next best action'), 'url' => Overview::getUrl([], true, 'dashboard', tenant: $demo)],
+            ['label' => __('HQ Intelligence'), 'url' => HqIntelligence::getUrl([], true, 'dashboard', tenant: $demo)],
+            ['label' => __('Outcomes (Growth & Issues)'), 'url' => GrowthAndIssues::getUrl([], true, 'dashboard', tenant: $demo)],
         ];
     }
 

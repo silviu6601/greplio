@@ -104,7 +104,7 @@ class GreplioOutcomeIntelligenceService
                     'current_period_count' => (int) ($issue->current_period_count ?? 0),
                 ],
                 'days_without_recurrence' => $issue->resolved_at !== null
-                    ? max(0, (int) $now->diffInDays($issue->resolved_at))
+                    ? max(0, (int) $issue->resolved_at->diffInDays($now))
                     : null,
                 'reopened' => $issue->status !== BusinessIssue::STATUS_RESOLVED && ($reopens > 0 || $previouslyResolved),
                 'reopen_count' => $reopens,

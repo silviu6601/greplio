@@ -9,10 +9,12 @@
                 <p class="text-sm text-gray-700 dark:text-gray-300">
                     {{ __('You will get your own isolated sample workspace with a multi-location sample business: reviews, profile health, Google post drafts, a prepared reply, manager findings and HQ views — using the same Greplio pages you will use for your real business.') }}
                 </p>
+                <p class="text-sm font-medium text-gray-800 dark:text-gray-200">{{ __('Explore a sample Greplio workspace: see what Greplio found, what it prepared, what needs you, and how outcomes are tracked afterward.') }}</p>
                 <ul class="space-y-2 text-sm text-gray-700 dark:text-gray-300">
                     <li class="flex gap-2"><x-filament::icon icon="heroicon-o-check-circle" class="h-5 w-5 text-emerald-600" /> {{ __('Clearly labeled DEMO / SAMPLE DATA everywhere') }}</li>
                     <li class="flex gap-2"><x-filament::icon icon="heroicon-o-check-circle" class="h-5 w-5 text-emerald-600" /> {{ __('No Google connection, no provider calls, no external sends') }}</li>
                     <li class="flex gap-2"><x-filament::icon icon="heroicon-o-check-circle" class="h-5 w-5 text-emerald-600" /> {{ __('Publishing and reply actions are blocked with an explanation') }}</li>
+                    <li class="flex gap-2"><x-filament::icon icon="heroicon-o-check-circle" class="h-5 w-5 text-emerald-600" /> {{ __('Local Visibility and Outcome pages include synthetic sample data') }}</li>
                 </ul>
                 @if (($state['provisioned'] ?? false) && ($state['demo_url'] ?? null))
                     <div class="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200">
@@ -33,13 +35,25 @@
         </x-filament::section>
 
         <x-filament::section>
-            <p class="text-sm font-medium text-gray-950 dark:text-white">{{ __('What you will see') }}</p>
-            <ol class="mt-3 space-y-3 text-sm text-gray-700 dark:text-gray-300">
-                <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-semibold text-white">1</span>{{ __('A problem detected (an unanswered critical review)') }}</li>
-                <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-semibold text-white">2</span>{{ __('An action prepared (a review reply draft and a Google post draft)') }}</li>
-                <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-semibold text-white">3</span>{{ __('Something needing your approval before anything goes out') }}</li>
-                <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-semibold text-white">4</span>{{ __('The same dashboard, Reviews, Profile Health, Google Posts and HQ surfaces you would use for your business') }}</li>
-            </ol>
+            <p class="text-sm font-medium text-gray-950 dark:text-white">{{ __('Two-minute demo path') }}</p>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('A short recommended route through the real product pages, all on sample data.') }}</p>
+            @if (($state['provisioned'] ?? false) && count($state['path'] ?? []) > 0)
+                <ol class="mt-3 space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                    @foreach ($state['path'] as $step)
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-600 text-[11px] font-semibold text-white">{{ $loop->iteration }}</span>
+                            <a href="{{ $step['url'] }}" class="underline decoration-teal-600/50 underline-offset-2 hover:text-teal-700 dark:hover:text-teal-300">{{ $step['label'] }}</a>
+                        </li>
+                    @endforeach
+                </ol>
+            @else
+                <ol class="mt-3 space-y-3 text-sm text-gray-700 dark:text-gray-300">
+                    <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-semibold text-white">1</span>{{ __('See what Greplio found — a critical review and a local visibility gap') }}</li>
+                    <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-semibold text-white">2</span>{{ __('See what Greplio prepared — a reply draft and a Google post draft') }}</li>
+                    <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-semibold text-white">3</span>{{ __('See what needs you — approvals and profile details') }}</li>
+                    <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-semibold text-white">4</span>{{ __('See how outcomes are tracked — resolved issues and completed actions') }}</li>
+                </ol>
+            @endif
         </x-filament::section>
     </div>
 </x-filament-panels::page>
