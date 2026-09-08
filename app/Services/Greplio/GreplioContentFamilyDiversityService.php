@@ -50,15 +50,21 @@ final class GreplioContentFamilyDiversityService
     /**
      * Family keyword cues (English + Romanian). Ordered: earlier families in
      * this array win on ties so a review-driven experience post is not
-     * mislabeled as generic.
+     * mislabeled as generic. A cue prefixed with "^" matches only at a word
+     * start so source words such as "preventiv"/"prevent" cannot trigger the
+     * EVENT / OFFER family through the accidental substring "event". Bare
+     * planning stems ("plan", "planning", "planific") are intentionally NOT
+     * visit cues: content-planning scaffolding ("Plan a ... post", "Plan
+     * content for ...") describes where an idea comes from, not a customer
+     * visit, and genuine visit topics carry visit/booking/expectation words.
      *
      * @var array<string, array<int, string>>
      */
     private const FAMILY_CUES = [
-        self::FAMILY_EVENT_OFFER => ['event', 'offer', 'promotion', 'discount', 'eveniment', 'ofertă', 'reducere'],
+        self::FAMILY_EVENT_OFFER => ['^event', 'offer', 'promotion', 'discount', 'eveniment', 'ofertă', 'reducere'],
         self::FAMILY_EXPERTISE_EDUCATIONAL => ['educational', 'learn', 'myths', 'facts', 'explain', 'guide', 'tips', 'întrebări', 'întrebările', 'educational', 'sănătate dentară'],
         self::FAMILY_FAQ_GUIDANCE => ['faq', 'questions', 'question', 'explica', 'understand', 'know what', 'ce înseamnă', 'ghid'],
-        self::FAMILY_VISIT_PLANNING => ['visit', 'planning', 'plan', 'book', 'booking', 'expectations', 'wait-time', 'wait time', 'arrival', 'planific', 'vizit', 'programare', 'așteptare', 'aşteptare'],
+        self::FAMILY_VISIT_PLANNING => ['visit', 'book', 'booking', 'expectations', 'wait-time', 'wait time', 'arrival', 'vizit', 'programare', 'așteptare', 'aşteptare'],
         self::FAMILY_SEASONAL_TIMELY => ['coffee day', 'world food day', 'seasonal', 'summer', 'winter', 'autumn', 'fall', 'holiday', 'weekend', 'septembrie', 'august', 'sezonier', 'cafelei', 'alimentației', 'alimentaţiei', 'back to school'],
         self::FAMILY_REPUTATION_FEEDBACK => ['feedback', 'review', 'reviews', 'recenzii', 'mulțumim', 'mulţumim', 'mulțumesc', 'mulţumesc', 'thank', 'appreciat', 'aprecier', 'rating', 'oaspeți', 'oaspeti', 'clienți', 'clienti', 'feedback-ul', 'experiența', 'experienta', 'experienţă'],
         self::FAMILY_SERVICE_HIGHLIGHT => ['highlight', 'feature', 'spotlight', 'praise', 'punctele forte'],
@@ -76,31 +82,17 @@ final class GreplioContentFamilyDiversityService
     public function classify(LocationSeoSuggestion $suggestion): array
     {
         // CONTENT_FAMILY describes what the customer-facing topic is ABOUT.
-        // The candidate SOURCE TYPE never influences the family label.
+        // Classification is deterministic from the FINAL TOPIC TITLE only.
+        // The candidate source type, raw evidence metadata, summary and
+        // reason never influence the family label: those fields describe
+        // where the idea came from and how it was grounded, and routinely
+        // contain denial/analytics language ("no events planned", "planned
+        // services", "review topics") that would otherwise corrupt the label.
         $title = trim((string) $suggestion->title);
-        $text = $title;
-        $lower = mb_strtolower($text);
+        $lower = mb_strtolower($title);
         $signals = [];
 
         $family = $this->matchFamily($lower, $signals);
-        if ($signals === [] && $title !== '') {
-            $summaryText = implode(' ', array_values(array_filter([
-                (string) $suggestion->summary,
-                (string) $suggestion->reason,
-                is_array($suggestion->evidence) ? (string) json_encode($suggestion->evidence, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
-            ], fn (mixed $value): bool => is_string($value) && filled($value))));
-            if (trim($summaryText) !== '') {
-                $text = $title.' '.$summaryText;
-                $lower = mb_strtolower($text);
-                $family = $this->matchFamily($lower, $signals);
-            }
-        }
-        $reviewCues = ['feedback', 'review', 'recenzii', 'feedback-ul', 'mulțumim', 'mulţumim', 'aprecier'];
-        if ($suggestion->suggestion_type === 'review_driven_content'
-            && $this->hasAnyCue($lower, $reviewCues)
-            && ! $this->hasAnyCue($lower, self::FAMILY_CUES[self::FAMILY_VISIT_PLANNING])) {
-            $family = self::FAMILY_REPUTATION_FEEDBACK;
-        }
 
         return ['family' => $family, 'signals' => array_values(array_unique($signals))];
     }
@@ -113,16 +105,12 @@ final class GreplioContentFamilyDiversityService
     private function matchFamily(string $lower, array &$signals): string
     {
         foreach (self::FAMILY_CUES as $candidateFamily => $cues) {
-            if ($this->hasAnyCue($lower, $cues)) {
-                foreach ($cues as $cue) {
-                    if (str_contains($lower, $cue)) {
-                        $signals[] = $cue;
+            foreach ($cues as $cue) {
+                if ($this->cueMatches($lower, $cue)) {
+                    $signals[] = $cue;
 
-                        break;
-                    }
+                    return $candidateFamily;
                 }
-
-                return $candidateFamily;
             }
         }
 
@@ -375,17 +363,14 @@ final class GreplioContentFamilyDiversityService
         return implode('+', $parts);
     }
 
-    /**
-     * @param  array<int, string>  $cues
-     */
-    private function hasAnyCue(string $lower, array $cues): bool
+    private function cueMatches(string $lower, string $cue): bool
     {
-        foreach ($cues as $cue) {
-            if (str_contains($lower, $cue)) {
-                return true;
-            }
+        if (str_starts_with($cue, '^')) {
+            $needle = substr($cue, 1);
+
+            return preg_match('/(?<![\p{L}\p{N}_])'.preg_quote($needle, '/').'/u', $lower) === 1;
         }
 
-        return false;
+        return str_contains($lower, $cue);
     }
 }

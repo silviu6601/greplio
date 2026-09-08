@@ -38,6 +38,16 @@ class GreplioContentFamilySemanticStep20N2Test extends FeatureTest
         $this->assertSame(GreplioContentFamilyDiversityService::FAMILY_FAQ_GUIDANCE, app(GreplioContentFamilyDiversityService::class)->classify($candidate)['family']);
     }
 
+    public function test_review_source_cannot_force_feedback_family_for_educational_topic(): void
+    {
+        $service = app(GreplioContentFamilyDiversityService::class);
+        $fromReviews = $this->suggestion('Educational guide about understanding guest feedback', 'review_driven_content');
+        $fromPlanner = $this->suggestion('Educational guide about understanding guest feedback', 'google_post');
+
+        $this->assertSame($service->classify($fromReviews)['family'], $service->classify($fromPlanner)['family']);
+        $this->assertSame(GreplioContentFamilyDiversityService::FAMILY_EXPERTISE_EDUCATIONAL, $service->classify($fromReviews)['family']);
+    }
+
     public function test_topic_semantics_override_source_metadata_for_highlight(): void
     {
         $candidate = $this->suggestion('Highlight service, food, price, and atmosphere with a current photo', 'review_driven_content');
@@ -76,6 +86,77 @@ class GreplioContentFamilySemanticStep20N2Test extends FeatureTest
         $this->assertNotContains(GreplioContentFamilyDiversityService::FAMILY_REPUTATION_FEEDBACK, $service->recentFamilies($locB));
     }
 
+    public function test_content_planning_scaffold_does_not_become_visit_planning(): void
+    {
+        $service = app(GreplioContentFamilyDiversityService::class);
+        foreach ([
+            'Plan a food-focused World Food Day post',
+            'Plan content for World Food Day',
+            'Plan an International Coffee Day post with verified details',
+        ] as $title) {
+            $candidate = $this->suggestion($title, 'seasonal_content');
+            $this->assertSame(GreplioContentFamilyDiversityService::FAMILY_SEASONAL_TIMELY, $service->classify($candidate)['family']);
+            $this->assertNotSame(GreplioContentFamilyDiversityService::FAMILY_VISIT_PLANNING, $service->classify($candidate)['family']);
+        }
+    }
+
+    public function test_wait_time_guidance_with_event_substring_is_not_event_offer(): void
+    {
+        $service = app(GreplioContentFamilyDiversityService::class);
+        foreach ([
+            'Răspunde preventiv la tema timpilor de așteptare',
+            'Prevent wait-time frustration with clear expectations',
+        ] as $title) {
+            $candidate = $this->suggestion($title, 'review_driven_content');
+            $this->assertSame(GreplioContentFamilyDiversityService::FAMILY_VISIT_PLANNING, $service->classify($candidate)['family']);
+            $this->assertNotSame(GreplioContentFamilyDiversityService::FAMILY_EVENT_OFFER, $service->classify($candidate)['family']);
+        }
+    }
+
+    public function test_raw_evidence_metadata_never_drives_family(): void
+    {
+        $candidate = $this->evidenceSuggestion(
+            'Postare informativă despre comunicarea cu clinica',
+            'Mesaj simplu pentru pacienți care invită la contact direct',
+            ['detail' => 'Nu sunt indicate servicii, produse, oferte sau evenimente planificate.'],
+        );
+        $family = app(GreplioContentFamilyDiversityService::class)->classify($candidate)['family'];
+        $this->assertNotSame(GreplioContentFamilyDiversityService::FAMILY_EVENT_OFFER, $family);
+        $this->assertSame(GreplioContentFamilyDiversityService::FAMILY_BUSINESS_INFORMATION, $family);
+    }
+
+    public function test_dental_educational_and_seasonal_topics_keep_semantic_families(): void
+    {
+        $service = app(GreplioContentFamilyDiversityService::class);
+        $dental = $this->suggestion('Postare educativă generală despre întrebările dentare', 'google_post');
+        $this->assertSame(GreplioContentFamilyDiversityService::FAMILY_EXPERTISE_EDUCATIONAL, $service->classify($dental)['family']);
+
+        $seasonal = $this->suggestion('Ziua Mondială a Alimentației', 'seasonal_content');
+        $this->assertSame(GreplioContentFamilyDiversityService::FAMILY_SEASONAL_TIMELY, $service->classify($seasonal)['family']);
+    }
+
+    public function test_diversity_metrics_use_semantic_families(): void
+    {
+        $service = app(GreplioContentFamilyDiversityService::class);
+        $corrected = [
+            GreplioContentFamilyDiversityService::FAMILY_SEASONAL_TIMELY,
+            GreplioContentFamilyDiversityService::FAMILY_VISIT_PLANNING,
+            GreplioContentFamilyDiversityService::FAMILY_VISIT_PLANNING,
+            GreplioContentFamilyDiversityService::FAMILY_SEASONAL_TIMELY,
+            GreplioContentFamilyDiversityService::FAMILY_EXPERTISE_EDUCATIONAL,
+        ];
+        $concentration = $service->batchConcentration($corrected);
+        $this->assertSame(3, $concentration['unique_count']);
+        $this->assertSame('MEDIUM', $concentration['concentration']);
+        $this->assertSame(2, $concentration['dominant_count']);
+
+        $tenant = $this->createTenant();
+        $location = $this->location($tenant, 'Rooftop Bars NYC', 'bar');
+        $candidate = $this->suggestion('Plan a food-focused World Food Day post', 'seasonal_content');
+        $ranked = $service->rankCandidates($location, collect([$candidate]));
+        $this->assertSame(GreplioContentFamilyDiversityService::FAMILY_SEASONAL_TIMELY, $ranked->first()['family']);
+    }
+
     private function suggestion(string $title, string $type = 'google_post'): LocationSeoSuggestion
     {
         $tenant = $this->createTenant();
@@ -92,6 +173,25 @@ class GreplioContentFamilySemanticStep20N2Test extends FeatureTest
             'reason' => 'evidence notes',
             'evidence' => ['reason' => 'evidence notes'],
             'post_source_record_id' => 999999,
+        ]);
+    }
+
+    private function evidenceSuggestion(string $title, string $summary, array $evidence): LocationSeoSuggestion
+    {
+        $tenant = $this->createTenant();
+        $location = $this->location($tenant, 'Test Location', 'dental_clinic');
+
+        return LocationSeoSuggestion::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'product_service',
+            'priority' => 'high',
+            'status' => 'suggested',
+            'title' => $title,
+            'summary' => $summary,
+            'reason' => 'Fără afirmații specifice',
+            'evidence' => [$evidence],
+            'post_source_record_id' => 999997,
         ]);
     }
 
