@@ -17766,16 +17766,16 @@ GREPLIO STEP21A.1 — SALES DEMO DEPTH FINAL ACCEPTANCE
 =========================================================================
 
 HEAD_BEFORE: f1dbf8ecc0b2f7535636801943279ad267936aab (literal run-start HEAD)
-HEAD_AFTER: <docs record commit follows> (literal final HEAD recorded in the
-artifact)
+HEAD_AFTER: 4a42eb64fa62d342ee7dbffa3e6c70aa28b6d01e (docs record; literal
+final HEAD recorded in the artifact)
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
 - ac591a790506d6901abd3307c2af8bba89faf9b2 feat(demo): Step21A.1 sales demo
   depth — Local Visibility + Outcome + notification sample state
-- <docs record commit follows> docs: record Step21A.1 sales demo depth final
-  acceptance (this record)
+- 4a42eb64fa62d342ee7dbffa3e6c70aa28b6d01e docs: record Step21A.1 sales demo
+  depth final acceptance (this record)
 
 STEP21A_CORE
 ------------
