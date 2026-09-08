@@ -17875,15 +17875,17 @@ GREPLIO STEP20N.2 — CONTENT FAMILY SEMANTIC INTEGRITY (ACCEPTANCE RE-RUN)
 =========================================================================
 
 HEAD_BEFORE: 8c5549857df321f0094e2638b33071857ead7545 (literal run-start HEAD)
-HEAD_AFTER: <code+docs commit follows> (literal final HEAD recorded in the
-artifact)
+HEAD_AFTER: 8430aaaa80719ccb0efda5189a5bcde396b19ed1 (literal final HEAD;
+code commit 2f2ac123, docs commit 8430aaaa)
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
 - feat(content): Step20N.2 semantic content-family classification final
-  corrections (title-only semantic family; residual live mislabels fixed)
-- docs: record Step20N.2 acceptance re-run (this commit)
+  corrections (2f2ac123) — title-only semantic family; residual live
+  mislabels fixed
+- docs: record Step20N.2 acceptance re-run (this record; final docs commit
+  8430aaaa)
 
 FINAL_STEP20N_IMAGE_HUMAN_REVIEW: 5/5 PASS (4836-4840)
 M3_IMAGE_ARCHITECTURE: FROZEN
