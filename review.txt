@@ -17766,9 +17766,15 @@ GREPLIO STEP21A — TRIAL-TO-VALUE + SALES DEMO EXPERIENCE V1
 =========================================================================
 
 HEAD_BEFORE: b4f365d7cea8b691a46473f2cf65c282d4c8d7bc (literal run-start HEAD)
-HEAD_AFTER: <code+docs commit follows> (literal final HEAD recorded in the
-artifact)
+HEAD_AFTER: c110c3e88b9e7b0ce7851d52f0bc0cf35e9f56ca (docs record; literal
+final HEAD recorded in the artifact)
 BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 30e630453b4c9f78b9e52e3bec4b77273cef45f6 feat(activation): Step21A
+  trial-to-value journey + sales demo V1
+- c110c3e88b9e7b0ce7851d52f0bc0cf35e9f56ca docs: record Step21A (this record)
 
 CURRENT_FIRST_RUN_AUDIT
 -----------------------
