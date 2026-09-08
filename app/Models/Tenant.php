@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property bool $is_demo
+ */
 class Tenant extends Model
 {
     use HasFactory;
@@ -27,6 +30,7 @@ class Tenant extends Model
         'activation_completed_at',
         'setup_profile',
         'activation_progress',
+        'is_demo',
     ];
 
     protected function casts(): array
@@ -36,6 +40,7 @@ class Tenant extends Model
             'activation_started_at' => 'datetime',
             'activation_completed_at' => 'datetime',
             'activation_progress' => 'array',
+            'is_demo' => 'boolean',
         ];
     }
 

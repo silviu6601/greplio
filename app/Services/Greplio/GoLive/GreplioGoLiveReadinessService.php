@@ -125,9 +125,11 @@ class GreplioGoLiveReadinessService
 
         $prefsReady = $this->tenantHasNotificationPrefs($location->tenant);
         $dimensions['notifications'] = $this->dimension(
-            $prefsReady ? GreplioReadinessState::READY : GreplioReadinessState::ACTION_REQUIRED,
-            $prefsReady ? 'Notification preferences are configured.' : 'Configure notification recipients so owners get task reminders and HQ reports.',
-            true,
+            $prefsReady ? GreplioReadinessState::READY : GreplioReadinessState::OPTIONAL,
+            $prefsReady
+                ? 'Notification preferences are configured.'
+                : 'Optional — configure email, push, or SMS notification recipients whenever you want alerts.',
+            false,
         );
 
         $autonomy = $this->autonomyState($location->tenant, $location);

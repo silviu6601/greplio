@@ -17,6 +17,7 @@ use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestSendingSetting;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Demo\GreplioDemoGuardService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -335,6 +336,9 @@ class ReviewRequestCampaignService
         $campaign->loadMissing('tenant.reviewRequestSendingSetting');
         $setting = $campaign->tenant->reviewRequestSendingSetting;
 
+        app(GreplioDemoGuardService::class)
+            ->assertNotDemo($campaign->tenant, 'review request send');
+
         if (! (bool) config('services.greplio.review_request_sending.enabled', false)) {
             throw new \RuntimeException('Review request sending is disabled. Enable GREPLIO_REVIEW_REQUEST_SENDING_ENABLED before sending.');
         }
@@ -402,6 +406,10 @@ class ReviewRequestCampaignService
     public function sendCampaignRecipient(ReviewRequestCampaignRecipient $campaignRecipient, ReviewRequestSendingSetting $setting): void
     {
         $campaignRecipient->loadMissing('campaign', 'recipient');
+        $campaignRecipient->campaign?->loadMissing('tenant');
+        app(GreplioDemoGuardService::class)
+            ->assertNotDemo($campaignRecipient->campaign?->tenant, 'review request recipient send');
+
         $skipReason = $this->skipReason($campaignRecipient);
 
         if ($skipReason !== null) {

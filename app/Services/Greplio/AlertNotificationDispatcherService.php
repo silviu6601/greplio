@@ -12,6 +12,7 @@ use App\Models\StaffWorkingSchedule;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\Demo\GreplioDemoGuardService;
 use App\Services\Greplio\Notifications\GreplioNotificationDeliveryService;
 use App\Services\Greplio\Notifications\GreplioNotificationRoutingService;
 use App\Services\Greplio\Tasks\ReputationTaskEscalationService;
@@ -90,6 +91,11 @@ class AlertNotificationDispatcherService
     {
         if ($alert->tenant_id !== $tenant->id) {
             throw new \InvalidArgumentException('Alert must belong to the tenant.');
+        }
+
+        if (in_array($channel, AlertNotificationChannel::EXTERNAL_CHANNELS, true)) {
+            app(GreplioDemoGuardService::class)
+                ->assertNotDemo($tenant, 'external notification');
         }
 
         $preference = $this->preferenceService->effectivePreference($tenant, $user, $channel, $alert->alert_type);

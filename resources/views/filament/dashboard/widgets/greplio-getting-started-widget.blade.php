@@ -1,6 +1,7 @@
 <x-filament-widgets::widget>
     @php
         $summary = $this->setupSummary();
+        $journey = $this->activationJourney();
         $percent = $summary === null ? 0 : max(0, min(100, (int) $summary['percent']));
         $complete = (bool) ($summary['complete'] ?? false);
         $primaryUrl = $this->primarySetupUrl($summary);
@@ -69,6 +70,39 @@
                         </li>
                     @endforeach
                     </ol>
+                </div>
+            @endif
+
+            @if ($journey !== null)
+                <div class="mt-4 rounded-lg border border-teal-200 bg-teal-50 p-4 dark:border-teal-500/20 dark:bg-teal-500/10" data-greplio-activation-journey>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-teal-800 dark:text-teal-300">{{ __('GET GREPLIO WORKING') }}</p>
+                    <div class="mt-2 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div class="min-w-0">
+                            <p class="text-sm text-gray-800 dark:text-gray-200">
+                                <span class="font-medium text-gray-950 dark:text-white">{{ $journey['stage_label'] }}</span>
+                                @if ($journey['next_copy'])
+                                    — {{ $journey['next_copy'] }}
+                                @endif
+                            </p>
+                            @if (count($journey['completed'] ?? []))
+                                <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                                    {{ __('Complete: :list', ['list' => implode(' · ', array_column($journey['completed'], 'label'))]) }}
+                                </p>
+                            @endif
+                        </div>
+                        @if (($journey['primary_cta']['url'] ?? null) !== null)
+                            <a href="{{ $journey['primary_cta']['url'] }}" class="inline-flex shrink-0 items-center gap-2 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400" data-activation-primary-cta>
+                                {{ $journey['primary_cta']['label'] }}
+                                <x-filament::icon icon="heroicon-o-arrow-right" class="h-4 w-4" />
+                            </a>
+                        @endif
+                    </div>
+                    <p class="mt-3 text-xs text-gray-600 dark:text-gray-400">
+                        {{ __('Notifications are optional — you can add email, web push, or mobile app alerts anytime.') }}
+                        @if ($journey['stage'] === 'account_ready')
+                            · <a href="{{ $this->salesDemoUrl() }}" class="font-medium text-teal-800 underline dark:text-teal-300">{{ __('Or explore a sample business first') }}</a>
+                        @endif
+                    </p>
                 </div>
             @endif
         </div>

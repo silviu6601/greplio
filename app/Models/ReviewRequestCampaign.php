@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
+/**
+ * @property-read Tenant|null $tenant
+ */
 class ReviewRequestCampaign extends Model
 {
     /** @use HasFactory<ReviewRequestCampaignFactory> */

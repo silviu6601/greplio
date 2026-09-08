@@ -3,9 +3,12 @@
 namespace App\Filament\Dashboard\Pages;
 
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Filament\Dashboard\Widgets\GreplioDemoBannerWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
+use App\Models\Tenant;
+use App\Services\Greplio\Activation\GreplioActivationJourneyService;
 use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
@@ -23,7 +26,7 @@ class Dashboard extends \Filament\Pages\Dashboard
      */
     public function getWidgets(): array
     {
-        $widgets = [GreplioManagerWidget::class, LocationPerformanceTableWidget::class];
+        $widgets = [GreplioDemoBannerWidget::class, GreplioManagerWidget::class, LocationPerformanceTableWidget::class];
 
         if (! $this->isSetupComplete()) {
             array_unshift($widgets, GreplioGettingStartedWidget::class);
@@ -34,11 +37,23 @@ class Dashboard extends \Filament\Pages\Dashboard
 
     private function isSetupComplete(): bool
     {
+        /** @var Tenant|null $tenant */
         $tenant = Filament::getTenant();
         $user = auth()->user();
 
         if ($tenant === null || $user === null) {
             return false;
+        }
+
+        if ((bool) $tenant->is_demo) {
+            return true;
+        }
+
+        if ($user->canAccessTenant($tenant)) {
+            $journey = app(GreplioActivationJourneyService::class)->journeyFor($tenant, $user);
+            if (in_array($journey['stage'] ?? null, ['ready_to_go_live', 'live'], true)) {
+                return true;
+            }
         }
 
         $service = app(GreplioOnboardingChecklistService::class);

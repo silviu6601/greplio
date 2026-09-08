@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Constants\ReviewReplyAutomationMode;
 use App\Constants\TenancyPermissionConstants;
+use App\Exceptions\GreplioDemoWriteBlockedException;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Models\Location;
 use App\Models\SocialDestination;
@@ -350,6 +351,10 @@ class ConnectGoogleForLocation extends ViewRecord
 
         if ($tenant === null || $user === null || ! $user->canAccessTenant($tenant)) {
             abort(403);
+        }
+
+        if ((bool) $tenant->is_demo) {
+            throw new GreplioDemoWriteBlockedException('google connection');
         }
 
         if (! app(TenantPermissionService::class)->tenantUserHasPermissionTo(

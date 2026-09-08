@@ -202,7 +202,7 @@ class AddLocationFromGoogle extends Page
 
     public static function canAccess(array $parameters = []): bool
     {
-        if (Filament::getTenant() === null || auth()->user() === null) {
+        if (Filament::getTenant() === null || auth()->user() === null || (bool) Filament::getTenant()->is_demo) {
             return false;
         }
 

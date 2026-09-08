@@ -3,7 +3,9 @@
 namespace App\Filament\Dashboard\Widgets;
 
 use App\Filament\Dashboard\Pages\GreplioDocumentation;
+use App\Filament\Dashboard\Pages\SalesDemo;
 use App\Filament\Dashboard\Pages\SetupGreplio;
+use App\Services\Greplio\Activation\GreplioActivationJourneyService;
 use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
@@ -128,6 +130,36 @@ class GreplioGettingStartedWidget extends Widget
     public function setupUrl(): string
     {
         return SetupGreplio::getUrl();
+    }
+
+    /**
+     * Step 21A — GET GREPLIO WORKING journey card for owner users.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function activationJourney(): ?array
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+        if ($tenant === null || $user === null) {
+            return null;
+        }
+
+        $checklist = app(GreplioOnboardingChecklistService::class);
+        if (! $checklist->canViewChecklist($tenant, $user) || ! $checklist->isOwnerSetupUser($tenant, $user)) {
+            return null;
+        }
+
+        $journey = app(GreplioActivationJourneyService::class)->journeyFor($tenant, $user);
+
+        return ($journey['available'] ?? false) && ! ($journey['is_demo'] ?? false)
+            ? $journey
+            : null;
+    }
+
+    public function salesDemoUrl(): string
+    {
+        return SalesDemo::getUrl();
     }
 
     public function primarySetupUrl(?array $summary): string
