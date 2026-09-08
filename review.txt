@@ -17762,6 +17762,195 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP21A — TRIAL-TO-VALUE + SALES DEMO EXPERIENCE V1
+=========================================================================
+
+HEAD_BEFORE: b4f365d7cea8b691a46473f2cf65c282d4c8d7bc (literal run-start HEAD)
+HEAD_AFTER: <code+docs commit follows> (literal final HEAD recorded in the
+artifact)
+BRANCH: greplio/original-product-evolution
+
+CURRENT_FIRST_RUN_AUDIT
+-----------------------
+CURRENT_ENTRY_ROUTE: /dashboard/{tenant:uuid} (Filament Dashboard)
+CURRENT_SETUP_ROUTES: /dashboard/{tenant:uuid}/setup-greplio (guided checklist)
+and /dashboard/{tenant:uuid}/setup-go-live (portfolio readiness + activation)
+CURRENT_GOOGLE_CONNECT_ROUTE:
+/dashboard/{tenant:uuid}/locations/{record}/connect-google
+CURRENT_LOCATION_CREATION_FLOW:
+/dashboard/{tenant:uuid}/locations/add-from-google (primary) and
+/locations/create (manual) + bulk import on Setup & Go-Live
+CURRENT_INITIAL_SYNC_FLOW: LocationInitialSetupSyncService dispatches
+DataForSEO review/profile sync jobs + SyncLocationSeoData/GenerateSuggestions/
+DiscoverEvents/BootstrapMonitoring jobs; LocationInitialSetupSyncRun persists
+per-location run state (queued via queues, never blocking the browser)
+CURRENT_GO_LIVE_FLOW: Setup & Go-Live -> GreplioActivationService (Step 12A)
+queues RunGreplioGoLiveForTenantJob; go_live_state on tenants
+CURRENT_FIRST_VALUE_SURFACE: Dashboard manager widgets, Next Best Action,
+Reviews, Profile Health, Google Posts
+CURRENT_BLOCKERS: no single journey view of factual activation state; the
+dashboard checklist used a percent over optional steps; Go-Live readiness
+treated notification preferences as required
+CURRENT_DEAD_ENDS: OAuth return landed on a generic connection page rather
+than an activation state; sync status was split across several pages
+CURRENT_DUPLICATED_SETUP_UI: Getting-started widget (6-step compact) vs
+Setup Greplio checklist (8-step) vs Setup & Go-Live — now unified behind one
+canonical journey (GreplioActivationJourneyService); full checklists remain
+as deep setup guides
+
+ACTIVATION_SERVICE
+------------------
+GreplioActivationJourneyService (new) derives the customer journey from
+persisted product state only. GreplioActivationService (Step 12A) remains the
+go-live writer. No fake progress percentage; no disconnected duplicate state.
+
+ACTIVATION_STATES
+-----------------
+ACCOUNT_READY -> BUSINESS_CREATED -> GOOGLE_CONNECTION_PENDING ->
+GOOGLE_CONNECTED -> INITIAL_SYNC_RUNNING -> INITIAL_SYNC_COMPLETE ->
+REAL_FINDINGS_AVAILABLE -> FIRST_ACTION_PREPARED -> READY_TO_GO_LIVE -> LIVE.
+Each state is backed by canonical rows (locations, verified Google binding,
+sync runs/profile snapshots, critical unanswered reviews/risk alerts,
+reply-draft or post-draft work, go-live readiness, tenant go_live_state).
+
+PRIMARY_CTA_BY_STATE
+--------------------
+ACCOUNT_READY: Add your business -> add-from-google
+GOOGLE_CONNECTION_PENDING: Connect Google -> connect-google
+GOOGLE_CONNECTED/INITIAL_SYNC_RUNNING: Start sync / See sync status
+INITIAL_SYNC_COMPLETE: Check for findings
+REAL_FINDINGS_AVAILABLE: Review your first finding
+FIRST_ACTION_PREPARED: Review your prepared action
+READY_TO_GO_LIVE: Go Live -> setup-go-live
+LIVE: complete (no CTA)
+
+INITIAL_SYNC
+------------
+Reuses existing queues/jobs and LocationInitialSetupSyncRun; truthful
+"queued/running/complete" sync_state derived from persisted runs and
+profile/review sync evidence. No provider work on page render.
+
+FIRST_VALUE
+-----------
+First useful surface reuses existing managers: critical unanswered
+reviews/risk alerts -> Reviews; prepared reply draft / draft Google post ->
+Review Reply Drafts / Google Posts; manager widgets + Next Best Action remain
+the evidence-first recommendation layer. No new recommendation engine.
+
+GO_LIVE
+-------
+Go Live uses Setup & Go-Live (Step 12A) activation. Required core:
+business/location active, verified Google connection, initial sync evidence,
+operations owner, background jobs operational. Optional features (content,
+visibility, review growth, profile health, notifications) never block.
+NOTIFICATIONS_REQUIRED_FOR_GO_LIVE: NO (readiness dimension now OPTIONAL).
+Go Live means Greplio is operational; approval/autonomy controls remain
+authoritative (nothing auto-publishes).
+
+DEMO_ARCHITECTURE
+-----------------
+Per-user isolated demo tenant (tenants.is_demo = true, "Sample Business
+(Demo)"), provisioned on explicit click from the Sales Demo page; real
+product models persist 4 "- Demo" locations and synthetic reviews/snapshots/
+sync runs/reply draft/post draft. Provisioning idempotent; demo tenant never
+mixes with real tenant data; existing demo reset tooling can reseed.
+
+DEMO_LOCATIONS
+--------------
+1. Fern & Ember Bistro — Demo (critical unanswered review + prepared reply)
+2. Cedarline Dental Studio — Demo (profile/cadence gap)
+3. Golden Harbor Taproom — Demo (prepared Google post)
+4. Aster Lane Pet Clinic — Demo (strong performer)
+
+DEMO_GUARDS
+-----------
+GreplioDemoGuardService + GreplioDemoWriteBlockedException block external
+writes at service boundaries: Google post publish, review reply
+publish/automation, review request sends, external notification channels;
+connect-Google and add-from-Google pages are disabled in demo tenants.
+Customer-facing message: "This is sample data. Connect your real business to
+use this action."
+
+DEMO_VALUE_FLOW
+---------------
+Dashboard demo banner -> Reviews (problem) -> Review Reply Draft (prepared) ->
+Google Posts (draft) -> Manager/Next Best Action -> HQ/Setup surfaces. CTA
+"Set up my real business" returns to the real tenant activation flow.
+
+SAASYKIT_BILLING_REUSE: YES (canonical only)
+ENTITLEMENTS: Step18A location entitlements consumed for copy only
+NOTIFICATIONS_OPTIONAL: YES (email/web push/ntfy/SMS never required)
+TENANT_ISOLATION: PASS (per-user demo tenants; tests prove no cross-demo or
+cross-tenant access; real tenant rows untouched)
+
+REAL_PROVIDER_CALLS: 0
+REAL_EXTERNAL_WRITES: 0
+DEMO_PROVIDER_CALLS: 0
+DEMO_GOOGLE_WRITES: 0
+DEMO_EXTERNAL_EMAILS: 0
+DEMO_SMS: 0
+DEMO_SUBSCRIPTION_CHANGES: 0
+REAL_SUBSCRIPTION_CHANGES: 0
+PAGE_RENDER_AI_CALLS: 0
+PAGE_RENDER_PROVIDER_CALLS: 0
+
+TESTS
+-----
+- GreplioActivationJourneyStep21ATest: 12 tests / 40 assertions PASS (new
+  account, business created, Google pending/connected, sync queued/running/
+  complete, findings, first action, ready-to-go-live without notifications,
+  live complete, demo journey, multi-location portfolio, tenant isolation)
+- GreplioSalesDemoStep21ATest: 9 tests / 35 assertions PASS (idempotent
+  provisioning, persisted models, clear demo labels, external write guards
+  for posts/replies/notifications/campaigns, isolation, real tenant
+  unaffected, SaaSykit billing unchanged)
+- Regressions (per-file, fresh DB): GreplioOnboardingDashboardTest +
+  GreplioGoLiveSetupStep12ATest 37 passed / 132 assertions; onboarding Ux
+  20/24 passed (4 pre-existing HEAD failures verified against git HEAD:
+  stale source-scan assertions and an undefined $component in one Livewire
+  test); GoogleBusinessPostWorkflow + BundleReviewReply scoping/manual post
+  26/27 passed (batch-DB artifact; file passes 8/8 standalone);
+  AlertNotificationLocationGuard + RiskAlertRouting 11 passed;
+  ReviewRequestCampaignTest 4 passed; demo seeder suite remains
+  environment-gated on DataForSEO credentials (pre-existing, unrelated).
+PINT: PASS
+PHPSTAN: 0 errors on all Step21A files; legacy guard-touched services show no
+new errors vs HEAD baseline (35 vs 36 pre-existing errors after adding two
+model @property annotations)
+BROWSER QA: PASS (Chromium) — dashboard smoke/reviews/notifications/mobile
+flows 46 pages, 0 console errors, 0 page errors, 0 5xx, no overflow;
+additional activation/setup/go-live/demo dashboard/demo reviews/demo
+google-posts/sales-demo checks at 1440px and 390px all HTTP 200, 0 console
+errors, 0 overflow. Screenshots under .browser-qa/screenshots and /tmp.
+
+EXACT_DEV_URLS (uuid: 49d2c5a6-157a-406a-a547-84cc376fd2c8 real,
+bb63457c-3e69-49b5-bc77-38ab1abe82cd demo)
+--------------------------------------------------
+Activation/setup: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/setup-greplio
+Go Live: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/setup-go-live
+Demo entry: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/sales-demo
+Demo dashboard: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd
+Demo reviews: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/reviews
+Demo Google Posts: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/google-posts
+Demo manager/NBA: Dashboard manager widgets + overview
+(https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/overview)
+Demo HQ: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/hq-intelligence
+
+STEP20N.2: CONTENT + IMAGE LOOP FROZEN (no image/copy/post changes)
+M3_IMAGE_ARCHITECTURE_CHANGED: NO
+NEW_POSTS: 0
+GOOGLE_PUBLICATIONS: 0
+
+FINAL_STATUS: PASS — canonical factual activation journey (one primary CTA
+per state, async initial sync, notifications optional, Go Live only when
+operationally ready) plus a clearly labeled, write-guarded, tenant-isolated
+4-location sales demo using real product pages. No billing duplication, no
+provider calls, no external writes.
+NEXT
+----
+STOP.
+
+=========================================================================
 GREPLIO STEP20N.2 — CONTENT FAMILY SEMANTIC INTEGRITY
 =========================================================================
 

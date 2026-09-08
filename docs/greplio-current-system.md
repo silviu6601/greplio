@@ -9755,3 +9755,98 @@ VISIT_PLANNING labels; copy intent differs but the two rooftop and two
 wait-time topics sit close together — human review decides actual variety;
 no diversity forcing applied). Step20N posts 4836-4840 unchanged; no new
 posts, images or copy generated.
+
+## STEP21A — TRIAL-TO-VALUE + SALES DEMO EXPERIENCE V1
+
+Goal: a new customer reaches real value quickly (business -> connect Google ->
+async initial sync -> real findings -> first prepared action -> Go Live), and
+a prospect who is not ready to connect Google can explore a clearly labeled
+DEMO workspace that shows the real product. No new onboarding wizard was
+built: Step 21A evolves and connects the existing Setup Greplio, Setup &
+Go-Live, location creation, Google connection, dashboard, manager layers and
+Next Best Action. Step20N.2 content + image loop remains FROZEN/APPROVED
+(zero image/copy/post changes).
+
+### Canonical activation journey (GreplioActivationJourneyService)
+
+The journey is DERIVED from persisted product truth on every call — it never
+writes on render and never produces a fake percentage. Stages:
+ACCOUNT_READY -> BUSINESS_CREATED -> GOOGLE_CONNECTION_PENDING ->
+GOOGLE_CONNECTED -> INITIAL_SYNC_RUNNING -> INITIAL_SYNC_COMPLETE ->
+REAL_FINDINGS_AVAILABLE -> FIRST_ACTION_PREPARED -> READY_TO_GO_LIVE -> LIVE.
+
+Every completed checkpoint is backed by real state:
+- business/location rows (Location, status active),
+- verified Google Business destination (BundleGoogleBusinessConnectionService),
+- sync evidence (ReviewSyncRun completed/success or BusinessProfileSnapshot)
+  and LocationInitialSetupSyncRun recent dispatch for the running state,
+- real findings (unanswered critical/risky reviews, open risk alerts),
+- prepared action (pending review-reply draft or draft/ready Google post),
+- Go-Live readiness (GreplioGoLiveReadinessService; notifications are now
+  OPTIONAL and never block Go Live),
+- LIVE = canonical tenant go_live_state live/live_with_exceptions.
+
+Each state exposes ONE primary CTA ("Add your business", "Connect Google",
+"See sync status", "Check for findings", "Review your first finding",
+"Review your prepared action", "Go Live") plus concise "what Greplio will do
+after that" copy. The Dashboard "GET GREPLIO WORKING" section renders from the
+same journey for owner users; existing activated customers (READY_TO_GO_LIVE/
+LIVE, or demo workspaces) no longer see the onboarding card. Initial sync
+reuses the existing LocationInitialSetupSyncService/jobs — provider work is
+async and never blocks the browser. Failure/retry semantics reuse the
+existing run records and 15-minute duplicate guards.
+
+### Entitlements / SaaSykit / notifications
+
+SaaSykit remains canonical for auth, tenants, subscription, trial, plan and
+billing lifecycle (no duplicated trial/subscription/billing state; no
+subscription writes from activation or demo). Step18A-style location
+entitlements are consumed only for copy. Notifications (Email, Web Push,
+ntfy Mobile App, client-owned SMS) are optional at every stage; no channel is
+required for activation or Go Live.
+
+### Sales demo (GreplioDemoBusinessService + GreplioDemoGuardService)
+
+"Explore the demo" (Sales Demo page under Documentation) provisions, on an
+explicit button click, a per-user isolated DEMO tenant named "Sample Business
+(Demo)" with `tenants.is_demo = true`. The demo portfolio persists 4 clearly
+fictional "- Demo" locations through real product models (locations, Google
+profile snapshots, review sync runs, reviews with greplio-demo- ids, a
+prepared review-reply draft, a draft Google post) so the real pages render:
+- Fern & Ember Bistro — Demo: strong rating + unanswered critical review
+  (NEEDS YOU: prepared reply draft),
+- Cedarline Dental Studio — Demo: profile/cadence gap,
+- Golden Harbor Taproom — Demo: prepared Google post draft,
+- Aster Lane Pet Clinic — Demo: strong performer benchmark.
+
+Demo workspaces are clearly labeled (tenant name, dashboard DEMO/SAMPLE DATA
+banner with "Set up my real business" CTA, "- Demo" location names). The demo
+tenant never contains real customer data and never touches the user's real
+tenants. GreplioDemoGuardService blocks every potentially external write at
+the canonical service boundary — Google post publish, review reply
+publish/automation, review request sends, external notification channels —
+with "This is sample data. Connect your real business to use this action."
+Google connect/add-location-from-Google pages are also disabled inside demo
+workspaces. Provisioning is deterministic and idempotent (repeated
+provisioning returns the existing demo tenant); safe reset is available
+through the existing demo reset tooling. No provider reads/writes, emails or
+SMS are possible from demo data (verified by tests and browser QA).
+
+### Key files
+
+- app/Services/Greplio/Activation/GreplioActivationJourneyService.php
+- app/Constants/GreplioActivationStage.php
+- app/Services/Greplio/Demo/GreplioDemoBusinessService.php
+- app/Services/Greplio/Demo/GreplioDemoGuardService.php
+- app/Exceptions/GreplioDemoWriteBlockedException.php
+- app/Filament/Dashboard/Pages/SalesDemo.php
+- app/Filament/Dashboard/Widgets/GreplioDemoBannerWidget.php
+- app/Services/Greplio/GoLive/GreplioGoLiveReadinessService.php (notifications
+  optional)
+- database/migrations/2026_09_08_000000_add_demo_flag_to_tenants_table.php
+
+Tests: GreplioActivationJourneyStep21ATest (12 tests / 40 assertions) and
+GreplioSalesDemoStep21ATest (9 tests / 35 assertions) cover every activation
+state, tenant isolation, demo idempotency/labels/persistence, write guards and
+the SaaSykit billing no-change invariant. Browser QA (Chromium) passed with 0
+console errors, 0 page errors, 0 5xx and no overflow at 1440px and 390px.
