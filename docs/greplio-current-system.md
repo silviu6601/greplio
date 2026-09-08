@@ -9690,15 +9690,21 @@ about, not which evidence source produced the candidate.
 ### Semantic classification correction
 
 - CONTENT_FAMILY assignment now classifies from FINAL TOPIC SEMANTICS (the
-  candidate title, widening to summary/reason only when the title is
-  uninformative). SOURCE TYPE no longer influences the family label: a
-  review_driven_content source may produce CUSTOMER_FEEDBACK,
-  CUSTOMER_GUIDANCE, VISIT_PLANNING, SERVICE_HIGHLIGHT, SERVICE_EDUCATION or
-  FAQ depending on the actual topic.
+  candidate title only). SOURCE TYPE, raw evidence metadata, summary and
+  reason never influence the family label — those fields describe where the
+  idea came from and how it was grounded, and routinely contain denial/
+  analytics language ("no events planned", "planned services", "review
+  topics") that would corrupt the label. A review_driven_content source may
+  produce CUSTOMER_FEEDBACK, CUSTOMER_GUIDANCE, VISIT_PLANNING,
+  SERVICE_HIGHLIGHT, SERVICE_EDUCATION or FAQ depending on the actual topic.
 - Added a repository-native SERVICE_HIGHLIGHT family so "Highlight service,
   food, price, and atmosphere" is not forced into VISIT_PLANNING; "review-
   theme" topics are labeled CUSTOMER_FEEDBACK rather than FAQ merely to
   improve diversity; profile/cadence topics are not labeled VISIT_PLANNING.
+  Bare planning stems ("plan", "planning", "planific") are not VISIT cues:
+  "Plan a ... post" / "Plan content for ..." scaffolding is not customer
+  visit intent, and the EVENT cue "event" matches only at a word start so
+  "preventiv"/"prevent" cannot produce EVENT / OFFER.
 - Truth over diversity: no quotas, round-robin or random rotation; a
   strongly grounded repeated-family candidate can still win.
 - GreplioContentFamilyDiversityService now also exposes the service-highlight
@@ -9719,9 +9725,33 @@ was VISIT_PLANNING -> semantic SERVICE_HIGHLIGHT — corrected.
 Dental Clinic Demo Postify "Postare educativă generală despre întrebările
 dentare": EXPERTISE / EDUCATIONAL — correct.
 
-Next-topic dry-run after correction (read-only): Rooftop Bars NYC
-CUSTOMER_FEEDBACK, Berăria Veche CUSTOMER_FEEDBACK, La Umbreluțe SEASONAL /
-TIMELY, RoofTop at Exchange Place SEASONAL / TIMELY, Dental EXPERTISE /
-EDUCATIONAL — UNIQUE 3, CUSTOMER_FEEDBACK 2, BATCH_CONCENTRATION MEDIUM,
-customer-feel repetition BORDERLINE (two feedback + two seasonal labels;
-human review decides actual copy variety). No posts/images/copy generated.
+### Acceptance verification run (2026-09-08)
+
+Re-running the read-only dry run against live data found three residual
+semantic false labels and fixed them deterministically (tests added):
+
+- "Plan a food-focused World Food Day post" / "Plan a menu-verified World
+  Food Day food post" were labeled VISIT_PLANNING only because of the bare
+  "plan" scaffolding cue; they are SEASONAL / TIMELY topics.
+- "Răspunde preventiv la tema timpilor de așteptare" (wait-time guidance)
+  was labeled EVENT / OFFER because "preventiv" contains the substring
+  "event"; it is VISIT_PLANNING/expectation guidance.
+- Raw evidence metadata (e.g. a growth-plan denial "nu sunt indicate ...
+  evenimente planificate") could flip an uninformative title to EVENT / OFFER
+  or VISIT_PLANNING; family classification now reads the final topic title
+  only, so candidate metadata can never drive the label.
+
+Next-topic dry run (read-only, 2026-09-08, no posts/copy/images/AI): Rooftop
+Bars NYC "Highlight the guest experience with a review-theme post"
+CUSTOMER_FEEDBACK; Berăria Veche "Address wait-time expectations
+constructively" VISIT_PLANNING; La Umbreluțe "Răspunde preventiv la tema
+timpilor de așteptare" VISIT_PLANNING; RoofTop at Exchange Place "Create a
+service-and-food review appreciation post" CUSTOMER_FEEDBACK; Dental Clinic
+Demo Postify "Postare educativă generală despre întrebările dentare"
+EXPERTISE / EDUCATIONAL. UNIQUE_CONTENT_FAMILIES 3,
+CUSTOMER_FEEDBACK_FAMILY_COUNT 2, BATCH_CONTENT_FAMILY_CONCENTRATION MEDIUM,
+customer-feel repetition BORDERLINE (two CUSTOMER_FEEDBACK + two
+VISIT_PLANNING labels; copy intent differs but the two rooftop and two
+wait-time topics sit close together — human review decides actual variety;
+no diversity forcing applied). Step20N posts 4836-4840 unchanged; no new
+posts, images or copy generated.

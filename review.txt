@@ -17871,6 +17871,124 @@ NEXT
 STOP.
 
 =========================================================================
+GREPLIO STEP20N.2 — CONTENT FAMILY SEMANTIC INTEGRITY (ACCEPTANCE RE-RUN)
+=========================================================================
+
+HEAD_BEFORE: 8c5549857df321f0094e2638b33071857ead7545 (literal run-start HEAD)
+HEAD_AFTER: <code+docs commit follows> (literal final HEAD recorded in the
+artifact)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- feat(content): Step20N.2 semantic content-family classification final
+  corrections (title-only semantic family; residual live mislabels fixed)
+- docs: record Step20N.2 acceptance re-run (this commit)
+
+FINAL_STEP20N_IMAGE_HUMAN_REVIEW: 5/5 PASS (4836-4840)
+M3_IMAGE_ARCHITECTURE: FROZEN
+STEP20N.1 IMAGE REALITY GUARDS: APPROVED / FROZEN
+
+CONTENT_FAMILY_ASSIGNMENT_AUDIT
+-------------------------------
+ASSIGNER: GreplioContentFamilyDiversityService::classify()
+INPUTS BEFORE: suggestion_type + title + summary + reason + raw evidence
+JSON combined into one cue text; keyword cues over combined text; a
+source-type override could force review_driven_content to CUSTOMER_FEEDBACK.
+PROBLEM: source tokens leaked through suggestion_type; denial/analytics
+language in reason/evidence ("nu sunt indicate ... evenimente planificate",
+"servicii planificate", "subiecte din recenzii") flipped labels to EVENT /
+OFFER / VISIT_PLANNING / CUSTOMER_FEEDBACK; bare "plan" made content-
+planning scaffolding ("Plan a ... post", "Plan content for ...") look like
+customer visit planning; "event" inside "preventiv"/"prevent" produced
+EVENT / OFFER.
+SOURCE_TYPE_INFLUENCED_FAMILY: YES (before correction) -> NO (after)
+
+SOURCE_VS_FAMILY
+----------------
+CONTENT_FAMILY = what the customer-facing post is actually about, not where
+the idea came from. Classification is now deterministic from the FINAL TOPIC
+TITLE ONLY. Source type, evidence metadata, summary and reason never feed
+the label. review_driven_content may produce CUSTOMER_FEEDBACK,
+CUSTOMER_GUIDANCE, VISIT_PLANNING, SERVICE_HIGHLIGHT, SERVICE_EDUCATION or
+FAQ depending on actual topic semantics. Bare planning stems are not visit
+cues; "event" matches only at a word start.
+
+FIVE_RECLASSIFICATIONS (previously reported Step20N.1 dry-run topics,
+verified on live rows)
+-----------------------------------------------------------------
+Rooftop Bars NYC | Highlight the guest experience with a review-theme post |
+source review_driven_content | was FAQ / CUSTOMER_GUIDANCE | semantic
+CUSTOMER_FEEDBACK | MATCH NO | reason: review-theme social proof, not FAQ
+Berăria Veche | Lansați o serie de postări Google pentru profilul fără
+postări | source google_post | was VISIT_PLANNING | semantic
+BUSINESS_INFORMATION | MATCH NO | reason: posting-routine/profile topic, not
+visit planning
+La Umbreluțe | Ziua Mondială a Alimentației | source seasonal_content | was
+SEASONAL / TIMELY | semantic SEASONAL / TIMELY | MATCH YES
+RoofTop at Exchange Place | Highlight service, food, price, and atmosphere
+with a current photo | source review_driven_content | was VISIT_PLANNING |
+semantic SERVICE_HIGHLIGHT | MATCH NO | reason: factual strength highlight,
+not visit guidance
+Dental Clinic Demo Postify | Postare educativă generală despre întrebările
+dentare | source google_post | was EXPERTISE / EDUCATIONAL | semantic
+EXPERTISE / EDUCATIONAL | MATCH YES
+SEMANTIC_FAMILY_MATCHES: 2/5 on previously reported dry-run topics; the 3
+non-matches were the documented Step20N.2 corrections and remain corrected.
+
+CORRECTED_DIVERSITY_METRICS (live next-topic dry run, 2026-09-08)
+-----------------------------------------------------------------
+Rooftop Bars NYC: Highlight the guest experience with a review-theme post |
+CUSTOMER_FEEDBACK | candidate 4677 review_driven_content
+Berăria Veche: Address wait-time expectations constructively |
+VISIT_PLANNING | candidate 4544 review_driven_content
+La Umbreluțe: Răspunde preventiv la tema timpilor de așteptare |
+VISIT_PLANNING | candidate 4383 review_driven_content
+RoofTop at Exchange Place: Create a service-and-food review appreciation
+post | CUSTOMER_FEEDBACK | candidate 4533 review_driven_content
+Dental Clinic Demo Postify: Postare educativă generală despre întrebările
+dentare | EXPERTISE / EDUCATIONAL | candidate 4453 google_post
+UNIQUE_CONTENT_FAMILIES: 3
+CUSTOMER_FEEDBACK_FAMILY_COUNT: 2
+BATCH_CONTENT_FAMILY_CONCENTRATION: MEDIUM
+CUSTOMER_FEED_REPETITION: BORDERLINE — two CUSTOMER_FEEDBACK (both rooftop
+locations) and two VISIT_PLANNING wait-time topics (both Iași locations);
+labels are truthful, no diversity forcing applied, human review decides
+actual copy variety.
+
+NEXT_TOPIC_DRY_RUN: read-only command greplio:step20n1-content-diversity-
+dry-run; no posts/copy/images persisted; no AI calls.
+
+IMAGE_CALLS: 0
+PIXEL_VISION_CALLS: 0
+NEW_POSTS: 0
+POST_COPY_CHANGES: 0
+POST_IMAGE_CHANGES: 0
+GOOGLE_PUBLICATIONS: 0
+GOOGLE_PROFILE_WRITES: 0
+EMAILS: 0
+SMS: 0
+STEP20N_POSTS_UNCHANGED: 4836-4840 (draft, published_at NULL, image strategy
+STEP20M3_THEME_FIRST, updated_at 2026-09-07)
+
+TESTS: GreplioContentFamilySemanticStep20N2Test (+ source-type override
+cannot force feedback on educational topic; content-planning scaffolding is
+not VISIT_PLANNING; preventiv/wait-time guidance is not EVENT / OFFER; raw
+evidence metadata never drives family; seasonal/educational topics keep
+semantic families; diversity metrics use semantic families) + Step20N.1
+diversity + Content Manager Step3B1 regression: 54 tests / 163 assertions
+PASS. PINT: PASS. PHPSTAN: 0 errors on touched app files.
+
+FINAL_STATUS: PASS — content family labels are semantically true for the
+live dry-run winners; source type, evidence metadata and analytics text are
+decoupled from the label; diversity metrics reflect actual topic families.
+Image system untouched and approved.
+
+NEXT
+----
+STOP.
+
+=========================================================================
 STEP20N.1 FINAL STATE RECONCILIATION
 =========================================================================
 
