@@ -10027,3 +10027,104 @@ the intended Local Visibility demo evidence without any row-count change.
 - External-write safety re-proven: 0 provider calls, 0 Google writes,
   0 review reply writes, 0 review request sends, 0 emails/web push/ntfy/SMS,
   0 subscription changes; page render makes 0 AI/provider calls.
+
+## STEP22A — FIRST 30 DAYS CUSTOMER SUCCESS & RETENTION LOOP V1
+
+STEP21A: FROZEN. Step22A composes existing managers, schedules, notification
+semantics, and persistence. It does NOT build another agent, chatbot, task
+system, dashboard engine, notification engine, scheduler, billing lifecycle,
+or onboarding wizard. It also does not reopen Step 20 content/image loops or
+Step 21A activation/demo architecture.
+
+### Post-Go-Live audit (current behavior reused)
+
+CURRENT_DAILY_WORK: greplio:monitor-daily (02:00) for review + profile sync;
+location-seo sync (03:00) and suggestions (03:40); operations refresh (03:30);
+portfolio operating cycle (05:30) coordinating issues, review growth,
+autonomy, outcomes, and executive aggregation; agency aggregation when
+enabled; advanced-monitoring watchdog hourly; autonomy loop hourly; review
+request campaign sends every minute; overdue task reminders hourly.
+CURRENT_WEEKLY_WORK: HQ executive weekly report + delivery (Mon 08:00);
+local visibility weekly scan when the feature gate is enabled.
+CURRENT_EVENT_DRIVEN_WORK: review sync pings, Google post reconciliation
+(every 5 minutes), DataForSEO task polling (every 5 minutes), alert-driven
+dispatch through the Step 20A/B notification core.
+CURRENT_PERIODIC_PROVIDER_READS: DataForSEO review/profile task checks
+(provider reads), Google post status reconciliation, local visibility scans
+when enabled.
+CURRENT_SAFE_AUTOMATIC_PREPARATION: review reply drafts, Google Post drafts,
+BusinessIssues, ReputationTasks, manager decisions, campaign preparation,
+autonomy execution under policies, outcome follow-up/trust records.
+CURRENT_HUMAN_APPROVAL_POINTS: review replies, Google Posts, profile changes,
+review growth campaigns, autonomy exceptions, assignment decisions.
+CURRENT_CUSTOMER_SUMMARY_SURFACES: Greplio Manager widget, Overview,
+Growth & Issues, HQ Intelligence (incl. "Outcomes & learning"), Trust
+Activity, weekly HQ reports, proof-of-value counts.
+CURRENT_OPERATIONAL_FAILURE_HANDLING: review/profile sync failure alerts,
+advanced monitoring watchdog, portfolio run failure isolation, autonomy
+trust failures.
+CURRENT_GAPS: no persisted customer-facing weekly brief or first-month
+summary; lifecycle presentation was not windowed; no "since Go Live"
+compact dashboard story; no material fingerprint for customer summaries.
+
+### Lifecycle windows (canonical age)
+
+GreplioCustomerLifecycleService derives the age from persisted factual truth
+only: tenants.go_live_at first, then activation_completed_at, then the
+earliest ACTIVATION_COMPLETED trust record. Never from logins/visits.
+Windows: DAY_0_1, DAY_2_7, DAY_8_14, DAY_15_30, ESTABLISHED. Windows steer
+presentation emphasis only; they never manufacture work.
+
+### Customer success loop composition
+
+GreplioCustomerSuccessLoopService is a small read-only composition service:
+WHAT CHANGED (from the persisted brief), WHAT GREPLIO PREPARED, NEEDS YOU
+(reuses Step 13A GreplioNeedsYouService + stale-approval read model),
+WHAT HAPPENS NEXT (NBA priority), and GREPLIO OPERATIONAL HEALTH vs BUSINESS
+HEALTH (GreplioOperationalHealthService). No manager is replaced.
+
+### Weekly brief + first-month summary (persisted)
+
+One canonical WEEKLY GREPLIO BRIEF per tenant/week and one FIRST MONTH WITH
+GREPLIO summary per tenant are persisted as weekly_reports rows (period_type
+customer_weekly / first_month) with a deterministic material fingerprint over
+the factual subset. Customer language is deterministic (V1: no AI prose);
+unchanged facts cost 0 AI calls and 0 duplicate notifications. Sections only
+render when meaningful and only for entitled features (Step 18A).
+Notifications use the Step 20A/B WEEKLY_REPORT alert semantics and respect
+recipient preferences, quiet hours, dedupe, and severity; critical events
+stay immediate and are never delayed to a brief.
+
+### Needs You + stale approvals
+
+NEEDS YOU reuses the Step 13A single-priority aggregation; resolved,
+cancelled, rejected, superseded, and completed work never appears there.
+GreplioStaleApprovalService detects meaningful aging (important reply
+drafts waiting, prepared Google Posts past their planned window) from real
+timestamps/severity without daily nagging.
+
+### Customer absence + 30-day fixture
+
+Backend-only command greplio:customer-success:run --all-tenants (scheduled
+07:30 daily, demo tenants excluded) generates weekly briefs and month-one
+summaries without any customer login or page render. The test fixture proves
+Day 0 Go Live -> Day 7 weekly brief -> Day 14 week-two brief -> Day 30
+first-month summary with CUSTOMER_LOGINS_REQUIRED_FOR_WORK: 0 and no invented
+causality/ROI.
+
+### UI surfaces
+
+- Dashboard "Since Greplio went live" compact widget for LIVE (and demo)
+  tenants with lifecycle window, key facts, Needs You, operational health,
+  and a link to the full summary.
+- "Your summary" page (Reputation Overview -> Your summary): persisted weekly
+  brief + first-month summary, mobile friendly, demo-safe (SAMPLE label).
+- Sales demo seeds clearly labeled SAMPLE weekly + first-month summaries from
+  the existing Step 21A.1 synthetic data with zero notifications.
+
+### SaaSykit / entitlements / demo behavior
+
+SaaSykit remains canonical for trial/billing/subscription (read-only here;
+DUPLICATED_BILLING_LIFECYCLE: NO). Step 18A entitlements gate which sections
+appear. Demo behavior: sample summaries only, no external notifications, demo
+guard unchanged.
