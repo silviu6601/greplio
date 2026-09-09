@@ -17766,14 +17766,14 @@ GREPLIO STEP21A.1 — SALES DEMO DEPTH FINAL ACCEPTANCE (RE-VERIFICATION RUN)
 =========================================================================
 
 HEAD_BEFORE: 177f1f09b62ed876c023a4e109f96c901d88d5c8 (literal run-start HEAD)
-HEAD_AFTER: <docs record commit follows> (docs record; literal final HEAD
-recorded in the artifact)
+HEAD_AFTER: a6be9d943194dbf79b9a183913aa15468bbea7c2 (docs record; literal
+final HEAD recorded in the artifact)
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
-- <docs record commit follows> docs: record Step21A.1 final acceptance
-  re-verification (this record; no code changed this run)
+- a6be9d943194dbf79b9a183913aa15468bbea7c2 docs: record Step21A.1 final
+  acceptance re-verification (this record; no code changed this run)
 
 STEP21A_CORE
 ------------
