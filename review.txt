@@ -17762,6 +17762,198 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP21A.1 — SALES DEMO DEPTH FINAL ACCEPTANCE (RE-VERIFICATION RUN)
+=========================================================================
+
+HEAD_BEFORE: 177f1f09b62ed876c023a4e109f96c901d88d5c8 (literal run-start HEAD)
+HEAD_AFTER: <docs record commit follows> (docs record; literal final HEAD
+recorded in the artifact)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- <docs record commit follows> docs: record Step21A.1 final acceptance
+  re-verification (this record; no code changed this run)
+
+STEP21A_CORE
+------------
+APPROVED — no redesign of the activation journey, Setup Greplio, Setup &
+Go-Live, Google connection, initial sync, manager architecture, billing,
+entitlements, notifications, demo tenancy, or demo external-write guard.
+
+DEMO_TENANT
+-----------
+bb63457c-3e69-49b5-bc77-38ab1abe82cd ("Sample Business (Demo)", tenants id 43,
+is_demo = true, domain greplio-demo-4, per-user workspace for the reference
+operator user id 4). Current database truth wins and was re-verified on this
+run.
+
+DEMO_LOCATIONS
+--------------
+4 locations, all "- Demo" and tenant isolated:
+1. Fern & Ember Bistro — Demo (Austin, TX) — critical unanswered review +
+   prepared reply; wait-time issue with prepared task; visibility opportunity.
+2. Cedarline Dental Studio — Demo (Denver, CO) — profile gaps (phone/website/
+   logo/photos/posts) + market-reference visibility gap.
+3. Golden Harbor Taproom — Demo (Portland, OR) — prepared Google post draft +
+   market-declining visibility opportunity retained (no duplicate work).
+4. Aster Lane Pet Clinic — Demo (Austin, TX) — strong healthy comparison;
+   resolved + stable wait-time issue with completed action.
+
+EXISTING_DEMO_REVIEWS: 19 persisted synthetic reviews; critical unanswered
+review (rating 1, greplio-demo- external id) with a pending_review reply draft
+("a human would review and approve this before anything is published") and
+enough positive/normal context that the dashboard is not artificially
+all-negative.
+EXISTING_PROFILE_HEALTH_DATA: 4 synthetic LocationSeoSnapshot rows +
+BusinessProfileSnapshots (Cedarline missing phone/website/logo/photos/posts;
+Fern & Golden posting-cadence stale; Aster complete/healthy). The demo SEO
+snapshot rows are refreshed by the deterministic reseed so the cadence story
+stays authoritative (see DEMO_STORY note).
+EXISTING_GOOGLE_POST_DATA: 1 prepared demo Google post draft for Golden Harbor
+(unchanged; Step20N.2 content + image loop frozen).
+EXISTING_MANAGER_WORK: review reply draft, prepared Google post draft,
+open wait-time operational task (Fern), completed wait-time investigation
+(Aster), Local Visibility manager decisions + Step 4C action states.
+EXISTING_HQ_DATA: HQ Intelligence renders the four locations, the attention
+item, and "Outcomes & learning" (1 resolved & stable + 1 action with outcome
+data).
+EXISTING_LOCAL_VISIBILITY_DATA: 8 grounded tracked terms, 19 near-premises +
+market-reference snapshots, 132 normalized result rows; manager decisions
+needs_attention (Cedarline, profile completeness, human review) / opportunity
+(Fern & Ember and Golden Harbor, content relevance, deferred until eligible) /
+healthy (Aster Lane, monitor).
+EXISTING_OUTCOME_DATA: 2 BusinessIssues + 2 ReputationTasks; Aster Lane chain
+action -> baseline 2 -> post 0 -> improving -> resolved and stable 60 days
+(causality not_claimed); Fern & Ember action_prepared issue with no outcome
+window yet.
+EXISTING_NOTIFICATION_DATA: 3 GreplioAlerts + 3 in_app AlertNotificationDeliveries
+(critical review alert, prepared reply awaiting approval, profile issue);
+no external channel rows.
+
+DEMO_STORY
+----------
+Coherent multi-location portfolio: one location needing attention (Fern —
+critical review + prepared reply; visibility opportunity), one with profile/
+cadence needs (Cedarline), one with prepared content (Golden Harbor), and one
+strong performer with a resolved outcome (Aster Lane). All persisted through
+real product models, clearly sample/demo labeled, no real business claims.
+
+Operational note: scheduled background profile snapshot rows (internal
+read-model rows, no external write) written 2026-09-09 had become newer than
+the demo's seeded cadence snapshot and temporarily hid the content-relevance
+manager evidence. The deterministic reseed (0 new rows) refreshes the seeded
+synthetic snapshot as the latest row and restores the intended Local
+Visibility evidence; this run documents that behavior rather than changing
+code.
+
+DEMO_LOCAL_VISIBILITY: PASS — actual demo Local Visibility route
+(https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/local-visibility)
+renders non-empty measured synthetic observations (8 tracked searches, found
+8), one healthy strong-both comparison, one needs-attention profile
+opportunity bridged to Profile Health, and content-relevance opportunities
+with deterministic manager actions; no provider calls, no precision claims.
+DEMO_OUTCOME_INTELLIGENCE: PASS — actual demo Growth & Issues route renders
+"Outcome history" with the Aster Lane action -> follow-up -> outcome chain and
+HQ renders "Outcomes & learning", using Step 17A semantics (association and
+not-claimed causality only).
+DEMO_NOTIFICATIONS: USEFUL — customer-visible in-app history surfaces
+(alert-notification-deliveries + greplio-alerts) render the 3 sample alerts +
+3 in_app deliveries; no email/web push/ntfy/SMS rows or sends.
+DEMO_2_MINUTE_PATH: PASS — Sales Demo entry lists the recommended path
+(Dashboard -> Reviews -> Profile Health -> Google Posts -> Local Visibility ->
+Manager/Next Best Action -> HQ -> Outcomes) with direct links once provisioned
+and concise guidance ("See what Greplio found / prepared / needs attention /
+how outcomes are tracked").
+DEMO_PRIMARY_VALUE: Greplio finds the one important item (critical review,
+visibility gap), prepares drafts and operational work, separates what needs a
+human from what is ready, and shows whether completed actions are followed by
+better signals — on the same pages a real customer uses.
+DEMO_CTA: one restrained conversion action — "Set up my real business" /
+"Start with my business" -> real Step 21A activation path; billing unchanged.
+
+DEMO_PROVIDER_CALLS: 0
+DEMO_GOOGLE_POST_PUBLICATIONS: 0
+DEMO_REVIEW_REPLY_WRITES: 0
+DEMO_PROFILE_WRITES: 0
+DEMO_REVIEW_REQUEST_SENDS: 0
+DEMO_EMAIL_SENDS: 0
+DEMO_WEB_PUSH_SENDS: 0
+DEMO_NTFY_SENDS: 0
+DEMO_SMS_SENDS: 0
+DEMO_SUBSCRIPTION_CHANGES: 0
+DEMO_EXTERNAL_WRITES: 0
+REAL_TENANT_ROWS_CHANGED: 0 — real tenant
+49d2c5a6-157a-406a-a547-84cc376fd2c8 (id 2) counts identical before/after two
+deterministic provisioning runs for locations, profile snapshots, reviews,
+sync runs, reply drafts, suggestions, seo snapshots, visibility
+terms/snapshots/results, issues, tasks, alerts, and deliveries; tenant stayed
+is_demo = false.
+
+IDEMPOTENCE: PASS — two provisioning runs against the live dev DB for the
+reference operator returned the same tenant (id 43), added 0 new demo tenants,
+and produced 0 row deltas on all demo-touched tables on both runs; the
+focused reseed test also passes (0 duplicate reviews/posts/visibility/outcome/
+notification rows).
+
+PAGE_RENDER_AI_CALLS: 0
+PAGE_RENDER_PROVIDER_CALLS: 0
+
+EXACT_DEV_URLS
+--------------
+Sales Demo entry: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/sales-demo
+Demo dashboard: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd
+Demo reviews: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/reviews
+Demo profile health: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/google-profile-health
+Demo google posts: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/google-posts
+Demo local visibility: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/local-visibility
+Demo manager/NBA: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/overview
+Demo HQ: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/hq-intelligence
+Demo outcomes: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/growth-and-issues
+Demo notification history: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/alert-notification-deliveries
+Demo alerts: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/greplio-alerts
+
+TESTS
+-----
+- GreplioSalesDemoDepthStep21A1Test: 10 tests / 60 assertions PASS — Local
+  Visibility records persisted + page non-empty; Outcome records persisted +
+  page non-empty + coherent action/issue chain; in-app-only notification
+  history; reseed idempotence; real tenant unchanged; pages make zero
+  provider/mail/notification calls; demo write guards unchanged; manager
+  brief + sales CTA point to activation.
+- Focused combined run (Step21A activation + Step21A.1 depth + Step17A
+  Outcome + Local Visibility page/manager/foundation/action-bridge + NBA
+  Step5A + Competitive Step15A + Profile Health cadence + Google Business
+  Post workflow): 191 passed / 677 assertions.
+- Environment-gated GreplioDemoDataCommand suite (DataForSEO credentials)
+  was not part of this run; it is a pre-existing unrelated baseline.
+
+PINT: PASS
+PHPSTAN: 0 errors on Step21A/Step21A.1 new non-legacy files
+(GreplioDemoBusinessService, GreplioDemoGuardService, SalesDemo page,
+GreplioActivationJourneyService); GreplioOutcomeIntelligenceService retains
+its pre-existing legacy baseline errors (Step21A.1 touched one line only).
+
+BROWSER QA: PASS (real Chromium, fresh run 2026-09-09) — 11 demo surfaces at
+1440px and 390px (sales-demo, dashboard, reviews, profile health, google
+posts, local visibility, overview/manager, HQ, outcomes/growth-and-issues,
+notification history, alerts): 0 console errors, 0 page errors, 0 5xx, no
+horizontal overflow, DEMO/SAMPLE banner visible on every demo page; content
+assertions confirmed real product copy (Local Visibility opportunity/healthy,
+Outcome history, prepared sample post) and demo labels. Screenshots:
+.browser-qa/screenshots/run-demo-depth-desktop-1788940309623 and
+.browser-qa/screenshots/run-demo-depth-mobile-1788940338570.
+
+FINAL_STATUS: PASS — re-verification confirms the Step21A.1 sales demo depth
+acceptance: real Local Visibility and Outcome surfaces render non-empty on
+the actual demo workspace, the synthetic portfolio tells one coherent
+two-minute value story, demo data remains clearly labeled, tenant isolated,
+idempotent, and externally safe.
+NEXT
+----
+STOP.
+
+=========================================================================
 GREPLIO STEP21A.1 — SALES DEMO DEPTH FINAL ACCEPTANCE
 =========================================================================
 

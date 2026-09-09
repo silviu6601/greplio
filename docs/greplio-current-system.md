@@ -9960,3 +9960,70 @@ credentials; unrelated baseline). Pint pass; PHPStan 0 errors on all new/
 touched non-legacy files. Browser QA (real Chromium) passed on all 11 demo
 surfaces at 1440px and 390px: 0 console errors, 0 page errors, 0 5xx, no
 overflow, demo banner visible on every demo page.
+
+## STEP21A.1 — FINAL ACCEPTANCE RE-VERIFICATION (2026-09-09)
+
+A literal re-verification run was executed at
+HEAD 177f1f09b62ed876c023a4e109f96c901d88d5c8 (the approved Step21A.1
+implementation, already committed). No code, activation architecture, demo
+tenancy, external-write guard, billing, or notification design changed; this
+run re-verified persisted state truth and refreshed demo evidence on the
+live dev database.
+
+### Current DB truth (demo tenant bb63457c-3e69-49b5-bc77-38ab1abe82cd, id 43)
+
+- Demo locations: 4 (Fern & Ember Bistro — Demo, Cedarline Dental Studio —
+  Demo, Golden Harbor Taproom — Demo, Aster Lane Pet Clinic — Demo).
+- Reviews: 19 persisted synthetic rows (1 critical unanswered review with a
+  pending_review reply draft + positive/normal context).
+- Profile Health: 4 synthetic LocationSeoSnapshot rows (Cedarline missing
+  phone/website/logo/photos/posts; Fern & Golden posting-cadence stale;
+  Aster complete/healthy) plus the matching BusinessProfileSnapshots.
+- Google Posts: 1 prepared demo draft for Golden Harbor (Step 20N.2 content +
+  image loop untouched).
+- Local Visibility: 8 grounded tracked terms, 19 snapshots, 132 normalized
+  results; manager decisions needs_attention (Cedarline profile completeness),
+  opportunity + content relevance (Fern & Ember and Golden Harbor), healthy
+  (Aster Lane).
+- Outcomes: 2 BusinessIssues + 2 ReputationTasks; Aster Lane resolved and
+  stable 60 days with a completed action followed by improving signal
+  (baseline 2 -> post 0, causality not_claimed); Fern & Ember action prepared.
+- Notifications: 3 in-app-only GreplioAlerts + 3 in_app deliveries (critical
+  review alert, prepared reply awaiting approval, profile issue).
+
+### Deterministic reseed and idempotence
+
+The demo provisioning service was run twice against the live dev database for
+the reference operator (user id 4). Both runs returned the existing demo
+tenant (id 43), added 0 new tenants and 0 new rows on every demo-touched table
+(locations, profile snapshots, review sync runs, reviews, analysis results,
+reply drafts, SEO snapshots/suggestions, visibility terms/snapshots/results,
+issues, tasks, alerts, deliveries). Real tenant
+49d2c5a6-157a-406a-a547-84cc376fd2c8 (id 2) row counts were identical before
+and after for all of those tables and stayed non-demo.
+
+Operational note: scheduled background profile snapshot rows (internal
+read-model rows, no external write) written on 2026-09-09 had become newer
+than the demo's seeded cadence snapshot, which temporarily hid the
+content-relevance manager evidence. The deterministic reseed refreshes the
+seeded synthetic snapshot as the latest row (update, not insert), restoring
+the intended Local Visibility demo evidence without any row-count change.
+
+### Verification evidence
+
+- Local Visibility, Growth & Issues (Outcomes), HQ Intelligence, Google Posts,
+  Profile Health, Reviews, notification history, and the Sales Demo entry all
+  render non-empty real product content at
+  https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/...
+  with the DEMO/SAMPLE banner visible on every demo page.
+- Tests: GreplioSalesDemoDepthStep21A1Test 10/60 PASS; combined Step21A +
+  Step21A.1 + Step17A Outcome + Local Visibility + NBA Step5A + Competitive
+  Step15A + Profile Health + Google Business Post focused run 191/677 PASS.
+- Pint PASS; PHPStan 0 errors on Step21A/21A.1 new non-legacy files
+  (GreplioOutcomeIntelligenceService keeps its pre-existing legacy baseline).
+- Browser QA (real Chromium, fresh run 2026-09-09): 11 demo surfaces at
+  1440px and 390px, 0 console errors, 0 page errors, 0 5xx, no horizontal
+  overflow, demo banner present on every demo page.
+- External-write safety re-proven: 0 provider calls, 0 Google writes,
+  0 review reply writes, 0 review request sends, 0 emails/web push/ntfy/SMS,
+  0 subscription changes; page render makes 0 AI/provider calls.
