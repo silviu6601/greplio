@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Pages;
 
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Filament\Dashboard\Widgets\GreplioCustomerSuccessWidget;
 use App\Filament\Dashboard\Widgets\GreplioDemoBannerWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
@@ -26,7 +27,7 @@ class Dashboard extends \Filament\Pages\Dashboard
      */
     public function getWidgets(): array
     {
-        $widgets = [GreplioDemoBannerWidget::class, GreplioManagerWidget::class, LocationPerformanceTableWidget::class];
+        $widgets = [GreplioDemoBannerWidget::class, GreplioCustomerSuccessWidget::class, GreplioManagerWidget::class, LocationPerformanceTableWidget::class];
 
         if (! $this->isSetupComplete()) {
             array_unshift($widgets, GreplioGettingStartedWidget::class);

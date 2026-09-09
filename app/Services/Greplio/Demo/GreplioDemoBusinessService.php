@@ -7,8 +7,11 @@ use App\Constants\AlertNotificationDeliveryStatus;
 use App\Constants\GreplioAlertSeverity;
 use App\Constants\GreplioAlertStatus;
 use App\Constants\GreplioAlertType;
+use App\Constants\GreplioGoLiveState;
 use App\Constants\GreplioOperationsActionType;
 use App\Constants\LocationStatus;
+use App\Constants\ReportLocationScope;
+use App\Constants\ReportPeriodType;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReputationTaskType;
 use App\Constants\ReviewReplyDraftStatus;
@@ -35,7 +38,10 @@ use App\Models\ReviewSyncRun;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\User;
+use App\Models\WeeklyReport;
+use App\Services\Greplio\CustomerSuccess\GreplioCustomerSummaryService;
 use App\Services\Greplio\Operations\GreplioOperationsActionService;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -217,7 +223,120 @@ final class GreplioDemoBusinessService
                 $storyLocations['critical_unanswered_review'] ?? null,
                 $storyLocations['profile_and_cadence_gap'] ?? null,
             );
+            $this->demoCustomerSuccessSummaries($tenant, $user);
         }
+    }
+
+    /**
+     * Step 22A — clearly labeled SAMPLE weekly brief + first-month summary for
+     * the demo workspace. The weekly row is generated through the real
+     * summary service from the persisted demo facts (notify disabled); the
+     * first-month row is a hand-curated SAMPLE mirroring the demo story so the
+     * real summary surface never looks empty and can never be mistaken for a
+     * real client month. Zero external writes/notifications.
+     */
+    private function demoCustomerSuccessSummaries(Tenant $tenant, User $user): void
+    {
+        if (! (bool) $tenant->is_demo) {
+            return;
+        }
+
+        $now = now();
+        $tenant->update([
+            'go_live_state' => GreplioGoLiveState::LIVE,
+            'go_live_at' => $now->copy()->subDays(31)->setTime(9, 0),
+            'activation_completed_at' => $now->copy()->subDays(31)->setTime(9, 0),
+        ]);
+
+        $summaries = app(GreplioCustomerSummaryService::class);
+        $summaries->generateWeeklyBrief($tenant, $user, now: CarbonImmutable::instance($now), notify: false);
+
+        $monthStart = Carbon::instance($now)->subDays(31)->setTime(9, 0);
+        $monthEnd = Carbon::instance($now)->subDays(1)->endOfDay();
+        $facts = [
+            'period_start' => $monthStart->toDateString(),
+            'period_end' => $monthEnd->toDateString(),
+            'window' => 'DAY_15_30',
+            'first_month' => true,
+            'sample_data' => true,
+            'location_count' => 4,
+            'single_location' => false,
+            'generated_at' => $now->toDateTimeString(),
+            'changes' => [
+                'new_reviews' => 19,
+                'important_new_reviews' => 1,
+                'unanswered_new_reviews' => 1,
+            ],
+            'prepared' => [
+                'reply_drafts' => 1,
+                'replies_completed' => 0,
+                'google_post_drafts' => 1,
+                'google_posts_published' => 0,
+                'issues_found' => 2,
+                'issues_resolved' => 1,
+                'tasks_created' => 2,
+                'tasks_completed' => 1,
+            ],
+            'open_state' => [
+                'issues_open' => 1,
+                'tasks_open' => 1,
+            ],
+            'outcomes' => [
+                'resolved_stable' => 1,
+                'improving' => 1,
+                'no_measurable_change' => 0,
+                'causality' => 'not_claimed',
+            ],
+            'needs_you' => [
+                'priority_action' => 'review_reply',
+                'priority_title' => 'Approve the reply to a critical review',
+                'secondary_count' => 2,
+            ],
+            'business_health' => [
+                'status' => 'needs_attention',
+                'attention_locations' => 1,
+                'profile_health_issues' => 2,
+            ],
+            'operational_health' => [
+                'attention_count' => 0,
+                'items' => [],
+            ],
+            'visibility' => [
+                'observations' => 19,
+                'measured' => true,
+            ],
+            'sections' => ['outcomes', 'visibility'],
+        ];
+
+        $fingerprint = $summaries->fingerprint($facts);
+        $text = 'Sample data: First month with Greplio — this is a synthetic sample summary. '
+            .'Found 19 sample reviews (1 critical). Prepared 1 reply draft, 1 Google Post draft, and 2 actions. '
+            .'1 issue resolved and stable after action (observed, not claimed as caused). '
+            .'Needs you: approve the reply to a critical review.';
+
+        WeeklyReport::query()->updateOrCreate([
+            'tenant_id' => $tenant->id,
+            'period_type' => ReportPeriodType::FIRST_MONTH,
+            'period_start' => $monthStart->toDateString(),
+            'period_end' => $monthEnd->toDateString(),
+            'location_scope_key' => ReportLocationScope::ALL,
+        ], [
+            'location_scope' => ReportLocationScope::ALL,
+            'location_ids' => null,
+            'summary_text' => $text,
+            'metrics' => $facts,
+            'facts' => $facts,
+            'recommended_actions' => [
+                ['title' => 'Approve the reply to a critical review', 'kind' => 'needs_you'],
+                ['title' => 'Nothing else needs you right now', 'kind' => 'monitor'],
+            ],
+            'generated_at' => $now,
+            'material_fingerprint' => $fingerprint,
+            'lifecycle_window' => 'DAY_15_30',
+            'status' => 'current',
+            'ai_used' => false,
+            'ai_model' => null,
+        ]);
     }
 
     /**

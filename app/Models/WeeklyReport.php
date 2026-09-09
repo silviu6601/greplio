@@ -19,6 +19,12 @@ class WeeklyReport extends Model
         'metrics',
         'recommended_actions',
         'generated_at',
+        'material_fingerprint',
+        'facts',
+        'lifecycle_window',
+        'status',
+        'ai_used',
+        'ai_model',
     ];
 
     protected function casts(): array
@@ -29,7 +35,9 @@ class WeeklyReport extends Model
             'period_end' => 'date',
             'metrics' => 'array',
             'recommended_actions' => 'array',
+            'facts' => 'array',
             'generated_at' => 'datetime',
+            'ai_used' => 'boolean',
         ];
     }
 

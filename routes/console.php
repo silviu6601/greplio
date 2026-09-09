@@ -77,6 +77,16 @@ Schedule::command('greplio:send-weekly-reports')
     ->withoutOverlapping();
 
 /*
+ * Step 22A — customer-success summaries (weekly brief + first month).
+ * Deterministic, persisted, idempotent, zero AI/provider calls. Runs daily so
+ * customers who do not log in still get briefs and month summaries on
+ * schedule; fingerprint checks prevent duplicate briefs/notifications.
+ */
+Schedule::command('greplio:customer-success:run --all-tenants')
+    ->dailyAt('07:30')
+    ->withoutOverlapping();
+
+/*
  * Step 4A.1 — conservative weekly local visibility measurement.
  *
  * Registered ONLY when the feature gate is enabled (production default
