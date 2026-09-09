@@ -17766,16 +17766,16 @@ GREPLIO STEP22A — FIRST 30 DAYS CUSTOMER SUCCESS & RETENTION LOOP V1
 =========================================================================
 
 HEAD_BEFORE: 22b36f9af8772978aa2bce76234d16dd074a1c46 (literal run-start HEAD)
-HEAD_AFTER: <docs record commit follows> (docs record; literal final HEAD
-recorded in the artifact)
+HEAD_AFTER: cd627064840be5bed1f7c1abb68c6f3728e19225 (docs record; literal
+final HEAD recorded in the artifact)
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
-- <implementation commit follows> feat(customer-success): Step22A first-30-days
-  retention loop V1
-- <docs record commit follows> docs: record Step22A customer success loop
-  (this record)
+- 4e3359b32c9d3bc6583e5192c887c8e2cb55bf49 feat(customer-success): Step22A
+  first-30-days retention loop V1
+- cd627064840be5bed1f7c1abb68c6f3728e19225 docs: record Step22A customer
+  success loop (this record)
 
 STEP21A: FROZEN — Step21A activation/trial-to-value and Step21A.1 sales demo
 were not reopened; the Step 20 content + image loop stays frozen.
