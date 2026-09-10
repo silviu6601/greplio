@@ -10128,3 +10128,15 @@ SaaSykit remains canonical for trial/billing/subscription (read-only here;
 DUPLICATED_BILLING_LIFECYCLE: NO). Step 18A entitlements gate which sections
 appear. Demo behavior: sample summaries only, no external notifications, demo
 guard unchanged.
+
+### Re-verification (2026-09-10)
+
+Re-verified against the live environment without code changes. The scheduled
+`greplio:customer-success:run --all-tenants` job (daily 07:30) had already
+produced a persisted customer weekly brief for the reference tenant with zero
+customer logins, `ai_used = 0`, lifecycle window DAY_8_14, and in-app-only
+delivery (external channels skipped by preference). Focused Step22A tests
+(12 tests / 92 assertions) and the related regression set (94 tests / 387
+assertions) pass; real-Chromium QA on live and demo dashboard + summary
+surfaces at 1440px and 390px shows 0 console errors, 0 5xx, and no horizontal
+overflow. STEP21A stays FROZEN.
