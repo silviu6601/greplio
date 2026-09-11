@@ -17913,6 +17913,17 @@ language (honest DEV connection state), sync_freshness = ok, background_jobs
 = ok, business health kept separate.
 
 CUSTOMER_LOGINS_REQUIRED_FOR_WORK: 0
+LIVE IDEMPOTENCE RE-RUN (internal only, no external writes)
+-----------------------------------------------------------
+After the fix, the canonical command was re-run against the reference tenant:
+greplio:customer-success:run --tenant=2 reported 1 tenant, 1 weekly brief
+(created 0, updated 0, unchanged 1), 0 first-month summary, 0 notification
+events and 0 AI calls. weekly_reports row 144 was marked superseded, row 145
+remained the single current brief for the week (2026-09-08 -> 2026-09-11,
+fingerprint a1df403b…), no new row was created and the weekly alert count
+stayed at 1. BRIEFS_CREATED_SECOND_RUN: 0, AI_CALLS_SECOND_RUN: 0,
+NOTIFICATIONS_SECOND_RUN: 0.
+
 DAY_7_SAFE_WORK_PREPARED: PASS — fixture Day 2 important review -> Day 4 reply
 draft prepared -> Day 6 approved -> Day 7 weekly brief persisted with the
 correct Needs You state (no stale approvals left); live tenant brief persisted
