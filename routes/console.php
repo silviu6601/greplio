@@ -87,6 +87,17 @@ Schedule::command('greplio:customer-success:run --all-tenants')
     ->withoutOverlapping();
 
 /*
+ * Step 23A — executive monthly value review + renewal proof.
+ * Deterministic, persisted, idempotent, zero AI/provider calls. Runs daily
+ * shortly after the customer-success job and materializes the previous
+ * tenant-local calendar month once it has closed; the material fingerprint
+ * prevents duplicate reviews and notifications.
+ */
+Schedule::command('greplio:monthly-value-review:run --all-tenants')
+    ->dailyAt('07:45')
+    ->withoutOverlapping();
+
+/*
  * Step 4A.1 — conservative weekly local visibility measurement.
  *
  * Registered ONLY when the feature gate is enabled (production default

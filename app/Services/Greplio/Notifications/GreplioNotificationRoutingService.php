@@ -201,7 +201,7 @@ class GreplioNotificationRoutingService
             return 'receives_tasks';
         }
 
-        if ($eventType === GreplioAlertType::WEEKLY_REPORT || $eventType === 'hq_report') {
+        if (in_array($eventType, [GreplioAlertType::WEEKLY_REPORT, GreplioAlertType::MONTHLY_REPORT, 'hq_report'], true)) {
             return 'receives_reports';
         }
 
@@ -215,6 +215,7 @@ class GreplioNotificationRoutingService
     {
         if (in_array($eventType, [
             GreplioAlertType::WEEKLY_REPORT,
+            GreplioAlertType::MONTHLY_REPORT,
             'hq_report',
             GreplioAlertType::RISKY_REVIEW_DETECTED,
             GreplioAlertType::REVIEW_SYNC_FAILED,
@@ -234,7 +235,7 @@ class GreplioNotificationRoutingService
     private function preferenceAlertType(string $eventType): string
     {
         return match ($eventType) {
-            'hq_report' => GreplioAlertType::WEEKLY_REPORT,
+            'hq_report', GreplioAlertType::MONTHLY_REPORT => GreplioAlertType::WEEKLY_REPORT,
             default => $eventType,
         };
     }

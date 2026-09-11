@@ -4,10 +4,14 @@
         $loop = $data['loop'] ?? [];
         $weekly = $data['weekly'] ?? null;
         $firstMonth = $data['first_month'] ?? null;
+        $monthly = $data['monthly'] ?? null;
+        $monthlyUrl = $data['monthly_url'] ?? null;
+        $monthlyHistoryUrl = $data['monthly_history_url'] ?? null;
         $tenant = $data['tenant'] ?? null;
         $demo = $tenant?->is_demo === true;
         $weeklyFacts = $weekly?->facts ?? ($weekly?->metrics ?? []);
         $monthFacts = $firstMonth?->facts ?? ($firstMonth?->metrics ?? []);
+        $monthsFacts = $monthly?->facts ?? ($monthly?->metrics ?? []);
     @endphp
 
     <div class="space-y-6">
@@ -38,6 +42,74 @@
                         <span class="inline-flex items-center rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 ring-1 ring-teal-600/20 dark:bg-teal-500/10 dark:text-teal-300">{{ __('Generated automatically') }}</span>
                     </div>
                     <pre class="whitespace-pre-wrap font-sans text-sm text-gray-700 dark:text-gray-300">{{ $weekly->summary_text }}</pre>
+                </x-filament::section>
+            @endif
+
+            @if ($monthly !== null)
+                <x-filament::section data-greplio-monthly-review>
+                    <div class="mb-4 flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg font-semibold text-gray-950 dark:text-white">{{ __('Monthly Greplio value review') }}</h2>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">
+                                {{ $monthsFacts['period_label'] ?? '' }} · {{ $monthsFacts['period_start'] ?? '' }} — {{ $monthsFacts['period_end'] ?? '' }}
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            @if ($monthlyUrl !== null)
+                                <a href="{{ $monthlyUrl }}" class="inline-flex items-center gap-2 rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
+                                    {{ __('Open monthly review') }}
+                                </a>
+                            @endif
+                            @if ($monthlyHistoryUrl !== null)
+                                <a href="{{ $monthlyHistoryUrl }}" class="inline-flex items-center gap-2 rounded-md bg-gray-100 px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-200 dark:bg-white/10 dark:text-gray-100">
+                                    {{ __('All monthly reviews') }}
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                    <pre class="whitespace-pre-wrap font-sans text-sm text-gray-700 dark:text-gray-300">{{ $monthly->summary_text }}</pre>
+                    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-950">
+                            <p class="text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Greplio found') }}</p>
+                            <ul class="mt-1 space-y-0.5 text-sm text-gray-800 dark:text-gray-200">
+                                @forelse (($monthsFacts['executive_summary']['found'] ?? []) as $row)
+                                    <li>{{ $row }}</li>
+                                @empty
+                                    <li class="text-gray-500 dark:text-gray-400">{{ __('Nothing material') }}</li>
+                                @endforelse
+                            </ul>
+                        </div>
+                        <div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-950">
+                            <p class="text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Greplio prepared') }}</p>
+                            <ul class="mt-1 space-y-0.5 text-sm text-gray-800 dark:text-gray-200">
+                                @forelse (($monthsFacts['executive_summary']['prepared'] ?? []) as $row)
+                                    <li>{{ $row }}</li>
+                                @empty
+                                    <li class="text-gray-500 dark:text-gray-400">{{ __('Nothing new') }}</li>
+                                @endforelse
+                            </ul>
+                        </div>
+                        <div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-950">
+                            <p class="text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Your team completed') }}</p>
+                            <ul class="mt-1 space-y-0.5 text-sm text-gray-800 dark:text-gray-200">
+                                @forelse (($monthsFacts['executive_summary']['completed'] ?? []) as $row)
+                                    <li>{{ $row }}</li>
+                                @empty
+                                    <li class="text-gray-500 dark:text-gray-400">{{ __('None recorded') }}</li>
+                                @endforelse
+                            </ul>
+                        </div>
+                        <div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-950">
+                            <p class="text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Still needs attention') }}</p>
+                            <ul class="mt-1 space-y-0.5 text-sm text-gray-800 dark:text-gray-200">
+                                @forelse (($monthsFacts['executive_summary']['needs_attention'] ?? []) as $row)
+                                    <li>{{ $row }}</li>
+                                @empty
+                                    <li class="text-gray-500 dark:text-gray-400">{{ __('Nothing needs you right now') }}</li>
+                                @endforelse
+                            </ul>
+                        </div>
+                    </div>
                 </x-filament::section>
             @endif
 

@@ -50,6 +50,13 @@ class GreplioAlertType
 
     public const WEEKLY_REPORT = 'weekly_report';
 
+    /**
+     * Step 23A — the persisted executive monthly value review is ready for the
+     * customer. Delivery reuses the canonical report notification routing and
+     * preference semantics.
+     */
+    public const MONTHLY_REPORT = 'monthly_report';
+
     public const PROFILE_ISSUE = 'profile_issue';
 
     public const NO_NEW_REVIEWS_DETECTED = 'no_new_reviews_detected';
@@ -84,6 +91,7 @@ class GreplioAlertType
         self::TASK_ASSIGNED,
         self::TASK_ESCALATED,
         self::WEEKLY_REPORT,
+        self::MONTHLY_REPORT,
         self::PROFILE_ISSUE,
         self::NO_NEW_REVIEWS_DETECTED,
         self::NO_NEW_REVIEWS,

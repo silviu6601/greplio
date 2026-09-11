@@ -23,6 +23,13 @@ class ReportPeriodType
     public const FIRST_MONTH = 'first_month';
 
     /**
+     * Step 23A — canonical executive monthly value review + renewal proof.
+     * One persisted review per tenant/month/scope, rendered on the customer
+     * "Monthly review" surface and derived from the same weekly_reports table.
+     */
+    public const MONTHLY_VALUE_REVIEW = 'monthly_value_review';
+
+    /**
      * @return array<string, string>
      */
     public static function options(): array

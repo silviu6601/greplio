@@ -4,6 +4,8 @@
     $window = $state['lifecycle']['window_label'] ?? null;
     $priority = $state['what_happens_next'] ?? null;
     $summaryUrl = $this->summaryUrl();
+    $monthlyReviewUrl = $this->monthlyReviewUrl();
+    $monthlyReviewLabel = $this->monthlyReviewLabel();
 @endphp
 
 <x-filament-widgets::widget>
@@ -81,6 +83,18 @@
                     @endif
                 </div>
             </div>
+
+            @if ($monthlyReviewUrl !== null)
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-teal-50 px-3 py-2 ring-1 ring-teal-600/10 dark:bg-teal-500/10" data-greplio-monthly-review-cta>
+                    <p class="text-sm font-medium text-teal-900 dark:text-teal-200">
+                        {{ $monthlyReviewLabel !== null ? __('Your :period Greplio review is ready', ['period' => $monthlyReviewLabel]) : __('Your monthly Greplio review is ready') }}
+                    </p>
+                    <a href="{{ $monthlyReviewUrl }}" class="inline-flex items-center gap-2 rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
+                        {{ __('Open monthly review') }}
+                        <x-filament::icon icon="heroicon-o-arrow-right" class="h-4 w-4" />
+                    </a>
+                </div>
+            @endif
             </div>
         </x-filament::section>
     @endif

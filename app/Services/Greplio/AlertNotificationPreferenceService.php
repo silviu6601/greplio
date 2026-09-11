@@ -181,6 +181,7 @@ class AlertNotificationPreferenceService
             GreplioAlertType::BUSINESS_PROFILE_CHANGED,
             GreplioAlertType::BUSINESS_PROFILE_SYNC_FAILED => [GreplioAlertType::PROFILE_ISSUE],
             GreplioAlertType::NO_NEW_REVIEWS_DETECTED => [GreplioAlertType::NO_NEW_REVIEWS],
+            GreplioAlertType::MONTHLY_REPORT => [GreplioAlertType::WEEKLY_REPORT],
             GreplioAlertType::RATING_DROP_DETECTED,
             GreplioAlertType::LOW_AVERAGE_RATING,
             GreplioAlertType::LOCATION_SCORE_HIGH_RISK => [GreplioAlertType::LOW_SCORE_DROP],

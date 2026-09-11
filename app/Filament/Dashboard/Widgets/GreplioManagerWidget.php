@@ -50,6 +50,15 @@ class GreplioManagerWidget extends Widget
             return null;
         }
 
+        return self::linkUrlFor($key, $tenant);
+    }
+
+    /**
+     * Step 23A — shared deep-link resolver for manager/Next Best Action keys
+     * (used by the monthly value review surface as well).
+     */
+    public static function linkUrlFor(string $key, Tenant $tenant): ?string
+    {
         return match ($key) {
             'reviews' => ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'risk_alerts' => ReviewRiskAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),

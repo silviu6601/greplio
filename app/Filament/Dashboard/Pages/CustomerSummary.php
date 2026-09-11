@@ -3,12 +3,15 @@
 namespace App\Filament\Dashboard\Pages;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\MonthlyValueReviews\MonthlyValueReviewResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WeeklyReport;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\CustomerSuccess\GreplioCustomerSuccessLoopService;
 use App\Services\Greplio\CustomerSuccess\GreplioCustomerSummaryService;
+use App\Services\Greplio\CustomerSuccess\GreplioMonthlyValueReviewService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -74,11 +77,22 @@ class CustomerSummary extends Page
             ->latest('generated_at')
             ->first();
 
+        $monthlyService = app(GreplioMonthlyValueReviewService::class);
+        $canSeePortfolio = app(LocationAccessService::class)->canViewAllLocations($user, $tenant);
+        $monthly = $canSeePortfolio ? $monthlyService->currentReview($tenant) : null;
+
         return [
             'available' => $loop['available'] ?? false,
             'loop' => $loop,
             'weekly' => $weekly,
             'first_month' => $firstMonth,
+            'monthly' => $monthly,
+            'monthly_url' => $monthly !== null
+                ? MonthlyValueReviewResource::getUrl('view', ['record' => $monthly], true, 'dashboard', tenant: $tenant)
+                : null,
+            'monthly_history_url' => $canSeePortfolio
+                ? MonthlyValueReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant)
+                : null,
             'tenant' => $tenant,
         ];
     }

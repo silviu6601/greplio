@@ -40,6 +40,7 @@ use App\Models\TenantUser;
 use App\Models\User;
 use App\Models\WeeklyReport;
 use App\Services\Greplio\CustomerSuccess\GreplioCustomerSummaryService;
+use App\Services\Greplio\CustomerSuccess\GreplioMonthlyValueReviewService;
 use App\Services\Greplio\Operations\GreplioOperationsActionService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
@@ -333,6 +334,175 @@ final class GreplioDemoBusinessService
             'generated_at' => $now,
             'material_fingerprint' => $fingerprint,
             'lifecycle_window' => 'DAY_15_30',
+            'status' => 'current',
+            'ai_used' => false,
+            'ai_model' => null,
+        ]);
+
+        $this->demoMonthlyValueReview($tenant, $summaries, $now);
+    }
+
+    /**
+     * Step 23A — clearly labeled SAMPLE Monthly Greplio Value Review for the
+     * demo workspace. Hand-curated from the same synthetic demo story so the
+     * real monthly review surface never looks empty; zero notifications and
+     * zero external writes.
+     */
+    private function demoMonthlyValueReview(Tenant $tenant, GreplioCustomerSummaryService $summaries, \DateTimeInterface $now): void
+    {
+        $reference = CarbonImmutable::instance($now)->subMonthNoOverflow()->startOfMonth();
+        $periodStart = $reference->startOfMonth()->startOfDay();
+        $periodEnd = $reference->endOfMonth()->endOfDay();
+        $periodDays = (int) $periodStart->diffInDays($periodEnd) + 1;
+
+        $facts = [
+            'period_type' => ReportPeriodType::MONTHLY_VALUE_REVIEW,
+            'period_start' => $periodStart->toDateString(),
+            'period_end' => $periodEnd->toDateString(),
+            'period_label' => $periodStart->format('F Y'),
+            'timezone' => 'UTC',
+            'generated_at' => CarbonImmutable::instance($now)->toDateTimeString(),
+            'sample_data' => true,
+            'location_count' => 4,
+            'single_location' => false,
+            'monitoring' => [
+                'period_days' => $periodDays,
+                'locations_expected' => 4,
+                'locations_monitored' => 4,
+                'review_sync_days' => $periodDays,
+                'profile_sync_days' => $periodDays,
+                'covered_days' => $periodDays,
+                'interruption_days' => 0,
+                'interrupted' => false,
+                'failed_sync_runs' => 0,
+                'last_successful_sync_at' => null,
+                'connection_state' => 'ok',
+                'connection_label' => 'Google connection healthy',
+                'connection_detail' => null,
+                'connection_action' => null,
+            ],
+            'reputation' => [
+                'owner_metrics' => [
+                    'available' => true,
+                    'locations_with_metrics' => 4,
+                    'rating_start' => 4.6,
+                    'rating_end' => 4.7,
+                    'review_count_start' => 318,
+                    'review_count_end' => 337,
+                ],
+                'new_reviews' => 19,
+                'important_reviews' => 1,
+                'awaiting_reply' => 1,
+                'replies_prepared' => 1,
+                'replies_approved' => 0,
+            ],
+            'profile_health' => [
+                'issues_found' => 1,
+                'issues_resolved' => 1,
+                'issues_open' => 0,
+                'current_issue' => null,
+            ],
+            'google_posts' => [
+                'prepared' => 1,
+                'approved' => 0,
+                'published' => 0,
+                'failed' => 0,
+                'cancelled' => 0,
+            ],
+            'issues_tasks' => [
+                'issues_found' => 2,
+                'issues_resolved' => 1,
+                'issues_open' => 1,
+                'tasks_created' => 2,
+                'tasks_completed' => 1,
+                'tasks_open' => 1,
+            ],
+            'outcomes' => [
+                'horizon' => '30d',
+                'resolved_stable' => 1,
+                'improving' => 1,
+                'no_measurable_change' => 0,
+                'worsening' => 0,
+                'follow_up_due' => 0,
+                'causality' => 'not_claimed',
+            ],
+            'local_visibility' => [
+                'observations' => 19,
+                'locations_covered' => 4,
+                'gaps_observed' => 2,
+                'measured' => true,
+            ],
+            'needs_you' => [
+                'priority_title' => 'Approve the reply to a critical review',
+                'priority_summary' => 'A critical review for the downtown location still needs a reply.',
+                'priority_link' => 'reviews',
+                'priority_needs_human' => true,
+                'secondary_count' => 1,
+                'secondary' => [
+                    ['type' => 'approve_campaign', 'title' => 'Approve review growth campaign', 'detail' => 'Sample location'],
+                ],
+            ],
+            'business_health' => [
+                'status' => 'needs_attention',
+                'attention_locations' => 1,
+                'profile_health_issues' => 1,
+            ],
+            'operational_health' => [
+                'attention_count' => 0,
+                'critical_count' => 0,
+                'interrupted' => false,
+                'items' => [
+                    ['type' => 'google_connection', 'state' => 'ok', 'label' => 'Google connection healthy', 'detail' => 'Sample data — monitoring is running normally.'],
+                ],
+            ],
+            'next_month' => [
+                'priority_title' => 'Approve the reply to a critical review',
+                'priority_summary' => 'A critical review for the downtown location still needs a reply.',
+                'priority_link' => 'reviews',
+                'supporting' => [
+                    ['title' => 'Review the prepared Google post', 'link' => 'google_posts'],
+                ],
+            ],
+            'sections' => ['monitoring', 'reputation', 'profile_health', 'google_posts', 'issues_tasks', 'outcomes', 'local_visibility'],
+        ];
+
+        $facts['executive_summary'] = [
+            'found' => ['1 important review found', '1 profile issue found'],
+            'prepared' => ['1 reply draft prepared', '1 Google Post draft prepared', '2 actions prepared'],
+            'completed' => ['1 profile issue resolved', '1 action completed'],
+            'outcomes' => ['1 issue resolved and stable after action (observed, not claimed as caused)'],
+            'needs_attention' => ['Approve the reply to a critical review'],
+            'next' => ['Approve the reply to a critical review'],
+        ];
+
+        $facts['summary_text'] = 'Sample data: Monthly Greplio value review — '.$periodStart->format('F Y')
+            .' ('.$periodStart->toDateString().' to '.$periodEnd->toDateString().').'
+            ."\n".'Monitoring coverage: confirmed monitoring on '.$periodDays.' of '.$periodDays.' day(s).'
+            ."\n".'What Greplio found: 1 important review found; 1 profile issue found.'
+            ."\n".'What Greplio prepared: 1 reply draft prepared; 1 Google Post draft prepared; 2 actions prepared.'
+            ."\n".'Your team completed: 1 profile issue resolved; 1 action completed.'
+            ."\n".'Observed: 1 issue resolved and stable after action (observed, not claimed as caused).'
+            ."\n".'Needs attention: Approve the reply to a critical review.'
+            ."\n".'Next month: Approve the reply to a critical review.';
+
+        WeeklyReport::query()->updateOrCreate([
+            'tenant_id' => $tenant->id,
+            'period_type' => ReportPeriodType::MONTHLY_VALUE_REVIEW,
+            'period_start' => $periodStart->toDateString(),
+            'period_end' => $periodEnd->toDateString(),
+            'location_scope_key' => ReportLocationScope::ALL,
+        ], [
+            'location_scope' => ReportLocationScope::ALL,
+            'location_ids' => null,
+            'summary_text' => (string) $facts['summary_text'],
+            'metrics' => $facts,
+            'facts' => $facts,
+            'recommended_actions' => [
+                ['title' => 'Approve the reply to a critical review', 'kind' => 'next_month', 'url' => 'reviews'],
+            ],
+            'generated_at' => CarbonImmutable::instance($now),
+            'material_fingerprint' => app(GreplioMonthlyValueReviewService::class)->fingerprint($facts),
+            'lifecycle_window' => null,
             'status' => 'current',
             'ai_used' => false,
             'ai_model' => null,

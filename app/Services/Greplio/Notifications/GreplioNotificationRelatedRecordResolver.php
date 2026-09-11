@@ -6,6 +6,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
 use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\MonthlyValueReviews\MonthlyValueReviewResource;
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
@@ -25,6 +26,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WeeklyReport;
 use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\CustomerSuccess\GreplioMonthlyValueReviewService;
 use App\Services\Greplio\HqReportLocationScopeService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
@@ -112,6 +114,7 @@ class GreplioNotificationRelatedRecordResolver
         return match (true) {
             $record instanceof ReputationTask => ReputationTaskResource::getUrl('edit', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof ReviewRequestCampaign => ReviewRequestCampaignResource::getUrl('edit', ['record' => $record], true, 'dashboard', tenant: $tenant),
+            $record instanceof WeeklyReport && $record->period_type === GreplioMonthlyValueReviewService::KIND => MonthlyValueReviewResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof WeeklyReport => WeeklyReportResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof Location => LocationResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof BusinessProfileSnapshot => BusinessProfileSnapshotResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
