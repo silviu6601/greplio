@@ -320,21 +320,28 @@ class GreplioCustomerSummaryService
         bool $notify,
     ): array {
         $fingerprint = $this->fingerprint($facts);
+        // Step 22A: one canonical brief per tenant + period. The first-month
+        // windows use a rolling week-to-date period_end, so period_end must
+        // never be part of the brief identity or every daily run would create
+        // a second brief for the same week.
         $key = [
             'tenant_id' => $tenant->id,
             'period_type' => $kind,
             'period_start' => $periodStart->toDateString(),
-            'period_end' => $periodEnd->toDateString(),
             'location_scope_key' => ReportLocationScope::ALL,
         ];
-        $existing = WeeklyReport::query()->where($key)->first();
+        $existing = $this->canonicalExistingSummary($key);
+        $fingerprintChanged = $existing === null || $existing->material_fingerprint !== $fingerprint;
 
         if ($existing !== null && $existing->material_fingerprint === $fingerprint) {
+            $this->refreshPeriodEnd($existing, $periodEnd);
+
             return ['status' => 'unchanged', 'brief' => $existing, 'notification_created' => false, 'ai_calls' => 0];
         }
 
         $summaryText = $this->summaryText($facts, $kind);
-        $brief = WeeklyReport::query()->updateOrCreate($key, [
+        $values = [
+            'period_end' => $periodEnd->toDateString(),
             'location_scope' => ReportLocationScope::ALL,
             'location_ids' => null,
             'summary_text' => $summaryText,
@@ -347,14 +354,63 @@ class GreplioCustomerSummaryService
             'status' => 'current',
             'ai_used' => false,
             'ai_model' => null,
-        ]);
+        ];
+
+        if ($existing instanceof WeeklyReport) {
+            $existing->forceFill($values)->save();
+            $brief = $existing;
+        } else {
+            $brief = WeeklyReport::query()->create(array_merge($key, $values));
+        }
 
         $notificationCreated = false;
-        if ($notify && ! (bool) $tenant->is_demo && $existing?->material_fingerprint !== $fingerprint) {
+        if ($notify && ! (bool) $tenant->is_demo && $fingerprintChanged) {
             $notificationCreated = $this->notifyBriefReady($tenant, $brief, $kind, $fingerprint);
         }
 
         return ['status' => $existing === null ? 'created' : 'updated', 'brief' => $brief, 'notification_created' => $notificationCreated, 'ai_calls' => 0];
+    }
+
+    /**
+     * Keep the week-to-date window current without creating another brief or
+     * emitting another notification.
+     */
+    private function refreshPeriodEnd(WeeklyReport $brief, CarbonImmutable $periodEnd): void
+    {
+        $endDate = $periodEnd->toDateString();
+
+        if (CarbonImmutable::parse((string) $brief->period_end)->toDateString() === $endDate) {
+            return;
+        }
+
+        $brief->forceFill(['period_end' => $endDate])->save();
+    }
+
+    /**
+     * Resolve the single canonical brief for a tenant + period. Rows created
+     * before the stable week identity existed are kept as history but marked
+     * superseded so exactly one current brief keeps updating.
+     *
+     * @param  array<string, mixed>  $key
+     */
+    private function canonicalExistingSummary(array $key): ?WeeklyReport
+    {
+        $rows = WeeklyReport::query()
+            ->where($key)
+            ->orderByDesc('generated_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $staleIds = $rows
+            ->skip(1)
+            ->filter(fn (WeeklyReport $row): bool => $row->status !== 'superseded')
+            ->pluck('id');
+
+        if ($staleIds->isNotEmpty()) {
+            WeeklyReport::query()->whereIn('id', $staleIds->all())->update(['status' => 'superseded']);
+        }
+
+        return $rows->first();
     }
 
     private function notifyBriefReady(Tenant $tenant, WeeklyReport $brief, string $kind, string $fingerprint): bool

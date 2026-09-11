@@ -7,6 +7,7 @@ use App\Constants\GreplioCapability;
 use App\Constants\GreplioGoLiveState;
 use App\Constants\GreplioTrustEventType;
 use App\Constants\LocationStatus;
+use App\Constants\ReportLocationScope;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\TenancyPermissionConstants;
@@ -126,6 +127,110 @@ class GreplioCustomerSuccessStep22ATest extends FeatureTest
             ->where('tenant_id', $tenant->id)
             ->where('period_type', GreplioCustomerSummaryService::KIND_WEEKLY)
             ->count());
+    }
+
+    /**
+     * Step 22A: the first-month windows use a rolling week-to-date period, so
+     * a later daily run in the same week must update the existing brief
+     * instead of creating a second canonical brief for that week.
+     */
+    public function test_same_week_daily_runs_keep_one_canonical_brief(): void
+    {
+        [$tenant, $user, $location] = $this->liveTenantWithLocation();
+        $goLive = CarbonImmutable::parse('2026-08-01 09:00:00');
+        $tenant->update([
+            'go_live_at' => $goLive->toDateTimeString(),
+            'activation_completed_at' => $goLive->toDateTimeString(),
+        ]);
+        $service = app(GreplioCustomerSummaryService::class);
+
+        Carbon::setTestNow($goLive->addDays(2)->setTime(8, 0));
+        $first = $service->generateWeeklyBrief($tenant, $user, now: CarbonImmutable::instance(now()));
+        $this->assertSame('created', $first['status']);
+        $alertsAfterFirstRun = GreplioAlert::query()->where('tenant_id', $tenant->id)->count();
+
+        Carbon::setTestNow($goLive->addDays(3)->setTime(8, 0));
+        $second = $service->generateWeeklyBrief($tenant, $user, now: CarbonImmutable::instance(now()));
+
+        $this->assertSame('unchanged', $second['status']);
+        $this->assertSame(0, $second['ai_calls']);
+        $this->assertFalse($second['notification_created']);
+        $this->assertSame(1, WeeklyReport::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('period_type', GreplioCustomerSummaryService::KIND_WEEKLY)
+            ->count());
+        $this->assertSame($alertsAfterFirstRun, GreplioAlert::query()->where('tenant_id', $tenant->id)->count());
+        $this->assertSame(
+            $goLive->addDays(3)->toDateString(),
+            $second['brief']->fresh()->period_end->toDateString()
+        );
+        Http::assertNothingSent();
+    }
+
+    /**
+     * Step 22A: briefs persisted before the stable week identity existed (one
+     * row per daily run because period_end was part of the key) are kept as
+     * history but consolidated to one current canonical brief.
+     */
+    public function test_legacy_duplicate_week_rows_consolidate_to_one_current_brief(): void
+    {
+        [$tenant, $user] = $this->liveTenantWithLocation();
+        $goLive = CarbonImmutable::parse('2026-08-01 09:00:00');
+        $tenant->update([
+            'go_live_at' => $goLive->toDateTimeString(),
+            'activation_completed_at' => $goLive->toDateTimeString(),
+        ]);
+        $service = app(GreplioCustomerSummaryService::class);
+
+        Carbon::setTestNow($goLive->addDays(3)->setTime(8, 0));
+        $first = $service->generateWeeklyBrief($tenant, $user, now: CarbonImmutable::instance(now()));
+        $this->assertSame('created', $first['status']);
+
+        // The pre-fix code created a second row for the same week on the next
+        // daily run because period_end was part of the brief identity.
+        Carbon::setTestNow($goLive->addDays(4)->setTime(7, 30));
+        $legacy = WeeklyReport::query()->create([
+            'tenant_id' => $tenant->id,
+            'period_type' => GreplioCustomerSummaryService::KIND_WEEKLY,
+            'period_start' => $first['brief']->period_start->toDateString(),
+            'period_end' => $goLive->addDays(4)->toDateString(),
+            'location_scope' => ReportLocationScope::ALL,
+            'location_scope_key' => ReportLocationScope::ALL,
+            'summary_text' => 'legacy duplicate',
+            'metrics' => [],
+            'facts' => [],
+            'recommended_actions' => [],
+            'generated_at' => now(),
+            'material_fingerprint' => $first['brief']->material_fingerprint,
+            'lifecycle_window' => $first['brief']->lifecycle_window,
+            'status' => 'current',
+            'ai_used' => false,
+        ]);
+
+        Carbon::setTestNow($goLive->addDays(4)->setTime(8, 0));
+        $second = $service->generateWeeklyBrief($tenant, $user, now: CarbonImmutable::instance(now()));
+
+        $weeklyRows = WeeklyReport::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('period_type', GreplioCustomerSummaryService::KIND_WEEKLY);
+
+        $this->assertSame('unchanged', $second['status']);
+        $this->assertSame($legacy->id, $second['brief']->id);
+        $this->assertSame(2, (clone $weeklyRows)->count());
+        $this->assertSame(1, (clone $weeklyRows)->where('status', 'current')->count());
+        $this->assertSame('superseded', WeeklyReport::query()->findOrFail($first['brief']->id)->status);
+        $this->assertSame($goLive->addDays(4)->toDateString(), $second['brief']->fresh()->period_end->toDateString());
+
+        // The next daily run keeps the same canonical row and only advances the
+        // week-to-date window.
+        Carbon::setTestNow($goLive->addDays(5)->setTime(8, 0));
+        $third = $service->generateWeeklyBrief($tenant, $user, now: CarbonImmutable::instance(now()));
+
+        $this->assertSame('unchanged', $third['status']);
+        $this->assertSame($legacy->id, $third['brief']->id);
+        $this->assertSame(2, (clone $weeklyRows)->count());
+        $this->assertSame(1, (clone $weeklyRows)->where('status', 'current')->count());
+        $this->assertSame($goLive->addDays(5)->toDateString(), $third['brief']->fresh()->period_end->toDateString());
     }
 
     public function test_material_change_updates_brief_and_creates_single_alert(): void
