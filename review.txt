@@ -17767,14 +17767,16 @@ GREPLIO STEP22A — FIRST 30 DAYS CUSTOMER SUCCESS & RETENTION LOOP V1
 =========================================================================
 
 HEAD_BEFORE: 5f4a66059fa05f20d60194fa16954fcfa9d0482a (literal run-start HEAD)
-HEAD_AFTER: <docs commit follows> (literal final HEAD recorded in the artifact
-header and in the final response)
+HEAD_AFTER: e084f8389d2527c7e2187753ab2a3eeb5fb0ce45 (docs record; the literal
+final HEAD is recorded in the artifact header and in the final response)
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
-- fix(customer-success): Step22A one canonical weekly brief per tenant/week
-- docs: record Step22A re-verification + idempotence fix (follows)
+- af28de27 fix(customer-success): Step22A one canonical weekly brief per
+  tenant/week
+- e084f8389d2527c7e2187753ab2a3eeb5fb0ce45 docs: record Step22A re-verification
+  + weekly-brief idempotence fix
 - Re-verified unchanged implementation:
   - 4e3359b32c9d3bc6583e5192c887c8e2cb55bf49 feat(customer-success): Step22A
     first-30-days retention loop V1
