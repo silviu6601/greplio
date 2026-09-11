@@ -17763,6 +17763,267 @@ STOP. Do not publish.
 
 =========================================================================
 GREPLIO STEP22A — FIRST 30 DAYS CUSTOMER SUCCESS & RETENTION LOOP V1
+(RE-VERIFICATION + WEEKLY-BRIEF IDEMPOTENCE FIX RUN)
+=========================================================================
+
+HEAD_BEFORE: 5f4a66059fa05f20d60194fa16954fcfa9d0482a (literal run-start HEAD)
+HEAD_AFTER: <docs commit follows> (literal final HEAD recorded in the artifact
+header and in the final response)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- fix(customer-success): Step22A one canonical weekly brief per tenant/week
+- docs: record Step22A re-verification + idempotence fix (follows)
+- Re-verified unchanged implementation:
+  - 4e3359b32c9d3bc6583e5192c887c8e2cb55bf49 feat(customer-success): Step22A
+    first-30-days retention loop V1
+  - cd627064840be5bed1f7c1abb68c6f3728e19225 docs: record Step22A customer
+    success loop
+
+STEP: Greplio Step22A — First 30 Days Customer Success & Retention Loop V1
+STEP21A: FROZEN — activation/trial-to-value and sales demo were not reopened;
+the Step 20 content + image loop stays frozen.
+CURRENT_POST_GO_LIVE_LOOP_AUDITED: YES
+
+CURRENT_POST_GO_LIVE_AUDIT
+--------------------------
+CURRENT_DAILY_WORK: greplio:monitor-daily (00:00) review + profile sync;
+greplio:reconcile-google-posts and the DataForSEO review/profile task checks
+every 5 minutes; scheduled review-request campaign sends every minute;
+overdue-task reminders hourly; advanced-monitoring watchdog hourly; autonomy
+run hourly; location-seo sync (03:00), event discovery (03:20), suggestions
+(03:40), content-manager automation (03:50); operations refresh (03:30);
+portfolio operating cycle (05:30); Step22A customer-success run (07:30);
+metrics beat, subscription cleanup/sync, sitemap jobs.
+CURRENT_WEEKLY_WORK: HQ executive weekly report + delivery (Mon 08:00); local
+visibility weekly scan when the feature gate is enabled; the customer weekly
+brief is materialized by the Step22A daily run and is fingerprint-gated.
+CURRENT_EVENT_DRIVEN_WORK: review sync pingback, Google post reconciliation,
+DataForSEO task polling, alert-driven dispatch through the Step 20A/B
+notification core.
+CURRENT_PERIODIC_PROVIDER_READS: DataForSEO review/profile task checks,
+Google post status reconciliation, local visibility scans when enabled.
+CURRENT_SAFE_AUTOMATIC_PREPARATION: review reply drafts, Google Post drafts,
+BusinessIssues, ReputationTasks, manager decisions, campaign preparation,
+autonomy execution under policies, outcome follow-up/trust records, persisted
+customer weekly brief + first-month summary.
+CURRENT_HUMAN_APPROVAL_POINTS: review replies, Google Posts, profile changes,
+review growth campaigns, autonomy exceptions, assignment decisions.
+CURRENT_CUSTOMER_SUMMARY_SURFACES: Greplio Manager widget, Overview,
+Growth & Issues, HQ Intelligence ("Outcomes & learning"), Trust & Activity,
+weekly HQ reports, Step22A "Since Greplio went live" widget + "Your summary"
+page (weekly brief / first month).
+CURRENT_OPERATIONAL_FAILURE_HANDLING: review/profile sync failure alerts,
+advanced monitoring watchdog, portfolio run failure isolation, autonomy trust
+failures, Step22A operational health (connection / sync freshness /
+background jobs), stale-approval detection.
+CURRENT_GAPS: no blocking gap. This run closed one real idempotence gap: the
+first-month windows use a rolling week-to-date period_end, and period_end was
+part of the brief identity, so every daily run created a second
+weekly_reports row for the same week.
+
+CUSTOMER_SUCCESS_LOOP
+---------------------
+GreplioCustomerSuccessLoopService (read-only composition) answers WHAT
+CHANGED / WHAT MATTERS / WHAT GREPLIO PREPARED / NEEDS YOU / WHAT HAPPENS
+NEXT by composing the Step 13A GreplioNeedsYouService, the Next Best Action
+priority, the stale-approval read model, the persisted weekly/month summaries
+and GreplioOperationalHealthService. It owns no jobs and replaces no managers.
+
+LIFECYCLE_TIMESTAMP_SOURCE
+--------------------------
+tenants.go_live_at (canonical) -> activation_completed_at -> earliest
+ACTIVATION_COMPLETED GreplioTrustRecord (GreplioCustomerLifecycleService).
+Never logins/visits/sessions/browser state. The live reference tenant
+(49d2c5a6-157a-406a-a547-84cc376fd2c8) resolves to go_live_at
+2026-09-01 10:23:09 and therefore to DAY_8_14 on 2026-09-11.
+
+LIFECYCLE_WINDOWS
+-----------------
+DAY_0_1, DAY_2_7, DAY_8_14, DAY_15_30, ESTABLISHED
+(GreplioCustomerSuccessWindow; presentation emphasis only, never manufactures
+work).
+
+DAY_0_1
+-------
+Reuses the Step 21A handoff into the normal product; Greplio confirms
+operational health and surfaces the first real finding / prepared action
+through existing managers. No onboarding rebuild.
+
+DAY_2_7
+-------
+The week-one brief persists changes (new important reviews, reply work),
+prepared items, Needs You and operational notes. The isolated fixture proves
+the work happens with zero customer logins.
+
+DAY_8_14
+--------
+Week-two brief reflects resolved work moved out of Needs You, profile issue
+state and outcomes with Step 17A semantics (no invented causality). The live
+tenant is in this window and its persisted brief shows "Needs you: A review
+needs your decision."
+
+DAY_15_30
+---------
+First-month summary at day 30 covers monitored facts, important changes,
+prepared/completed work, resolved/open items, post evidence, operational
+notes and next action — no fake ROI.
+
+WEEKLY_BRIEF: PASS
+FIRST_MONTH_SUMMARY: PASS
+NEEDS_YOU: PASS
+MATERIAL_FINGERPRINT: PASS
+MATERIAL_CHANGE_SUPPRESSION: PASS
+
+FIX IN THIS RUN (in-scope idempotence defect)
+---------------------------------------------
+Evidence: live weekly_reports rows 144 (2026-09-10, period_end 2026-09-10)
+and 145 (2026-09-11, period_end 2026-09-11) share tenant 2,
+period_type customer_weekly, period_start 2026-09-08 and material fingerprint
+a1df403b… — a second brief for the same week, created by the rolling
+week-to-date period_end being part of the brief identity.
+
+Fix: GreplioCustomerSummaryService now resolves one canonical brief per
+tenant + period_type + period_start + location scope (newest generated_at),
+refreshes the week-to-date period_end in place, and marks older pre-fix
+duplicate rows superseded (history preserved, no deletion). Unchanged
+material facts still produce 0 new briefs, 0 AI calls and 0 notifications.
+Regression tests: test_same_week_daily_runs_keep_one_canonical_brief,
+test_legacy_duplicate_week_rows_consolidate_to_one_current_brief.
+
+LIVE PRODUCT EVIDENCE (read-only, this run)
+-------------------------------------------
+The scheduled greplio:customer-success:run --all-tenants (daily 07:30, cron
+schedule:run every minute) produced weekly_reports id 145 for the reference
+tenant on 2026-09-11 07:30:06 with period_type customer_weekly, lifecycle
+window DAY_8_14, ai_used 0 and material fingerprint a1df403b…, with zero
+customer logins or page renders. Exactly one GreplioAlert exists for that
+week/fingerprint (id 587, alert_key customer-success:customer_weekly:2:
+2026-09-08:a1df403b89fe82…), so the second daily run created no duplicate
+customer noise; external channels were skipped by recipient preference.
+Demo tenant bb63457c-3e69-49b5-bc77-38ab1abe82cd has persisted
+SAMPLE-labelled weekly (id 142) and first-month (id 143) summaries with
+ai_used 0. The live summary surface renders the persisted brief ("2026-09-08
+— 2026-09-11") and an operational note computed by
+GreplioOperationalHealthService: google_connection = critical with reconnect
+language (honest DEV connection state), sync_freshness = ok, background_jobs
+= ok, business health kept separate.
+
+CUSTOMER_LOGINS_REQUIRED_FOR_WORK: 0
+DAY_7_SAFE_WORK_PREPARED: PASS — fixture Day 2 important review -> Day 4 reply
+draft prepared -> Day 6 approved -> Day 7 weekly brief persisted with the
+correct Needs You state (no stale approvals left); live tenant brief persisted
+with reply work pending. No logins required.
+DAY_30_SUMMARY: PASS — the 30-day fixture persists exactly one first-month
+summary with the correct facts and no causal ROI language; the demo tenant
+has a persisted SAMPLE first-month row. The live tenant's first month is not
+yet due (age 10 days), which is the correct honest state.
+
+NOTIFICATION_BEHAVIOR
+---------------------
+Weekly/first-month alerts use the existing WEEKLY_REPORT alert type and the
+Step 20A/B dispatcher; preferences, quiet hours, dedupe, severity and
+material-change suppression are respected; critical events stay immediate and
+are never delayed to a brief. Real external sends this run: 0.
+
+OPERATIONAL_HEALTH: separate service (Google connection, sync freshness,
+background jobs) — never blended with business health.
+BUSINESS_HEALTH: stays in domain managers; never blended.
+GOOGLE_CONNECTION_FAILURE_HANDLING: PASS — the live tenant currently reports
+an expired/attention Google connection as a critical operational item with
+reconnect language while dependent work stops honestly.
+MULTI_LOCATION: PASS — one portfolio-level brief with location counts and
+Needs You; no default 20-page report.
+SINGLE_LOCATION: PASS — same system without empty HQ/portfolio clutter.
+SAASYKIT_BILLING_CANONICAL: YES
+DUPLICATED_BILLING_LIFECYCLE: NO
+ENTITLEMENTS: Step 18A gates sections; locked modules are omitted, never
+advertised.
+DEMO_BEHAVIOR: sample weekly + first-month summaries only, SAMPLE-labelled,
+zero notifications, demo guard unchanged.
+
+30_DAY_FIXTURE: PASS — isolated real-model fixture with time travel, customer
+absence proved, Day 7/14/30 acceptance checks pass, no fake causal ROI.
+REAL_TEXT_AI_CALLS: 0
+REAL_PROVIDER_CALLS: 0
+GPT_IMAGE_CALLS: 0
+REAL_GOOGLE_WRITES: 0
+REAL_REVIEW_REPLY_WRITES: 0
+REAL_EXTERNAL_EMAILS: 0
+REAL_WEB_PUSH: 0
+REAL_NTFY: 0
+REAL_SMS: 0
+DEMO_EXTERNAL_WRITES: 0
+PAGE_RENDER_AI_CALLS: 0
+PAGE_RENDER_PROVIDER_CALLS: 0
+
+TESTS
+-----
+- Step22A focused suite (incl. the two new idempotence tests): 14 tests /
+  112 assertions PASS (vendor/bin/phpunit).
+  Coverage: lifecycle source + windows, weekly brief persistence, unchanged
+  rerun free, same-week daily runs keep one canonical brief, legacy duplicate
+  consolidation, material change + single alert, first-month due at day 30,
+  stale approvals excluding completed, operational vs business health, single
+  vs multi location, demo sample-only summaries, full 30-day customer-absence
+  fixture, page render 0 AI/provider + SaaSykit untouched, entitlement-aware
+  sections, quiet hours + critical bypass.
+- Related regressions: Step21A activation, Step21A sales demo, Step21A.1 demo
+  depth, Step17A outcome intelligence, Step7A HQ intelligence, Step5A Next
+  Best Action, Step13A portfolio autopilot, WeeklyReport service + scheduled
+  command + delivery channels — 153 tests / 671 assertions PASS (combined run
+  with the Step22A suite).
+
+PINT: PASS (vendor/bin/pint --dirty --format agent)
+PHPSTAN: 0 errors (vendor/bin/phpstan analyse
+app/Services/Greplio/CustomerSuccess --level=3)
+NEW_PHPSTAN_ERRORS_INTRODUCED: 0
+
+BROWSER QA: PASS — real headless Chromium this run.
+- Harness smoke/mobile (--smoke --mobile): login PASS, 46 pages inspected,
+  0 console errors, 0 network issues, 0 external actions, 0 AI calls.
+- Focused Step22A surfaces at 1440px and 390px: live dashboard, live "Your
+  summary", demo dashboard, demo "Your summary" — 8 page loads, all HTTP 200,
+  0 console errors, 0 page errors, 0 5xx/network issues, no horizontal
+  overflow, 0 external provider/notification requests, 0 internal jargon
+  (fingerprint / manager_reasoning / DataForSEO / provider run / work item
+  id). The live dashboard shows the "Since Greplio went live" block, the live
+  summary shows the persisted weekly brief, and the demo surfaces show the
+  SAMPLE label plus the sample first-month summary.
+- Screenshots: .browser-qa/screenshots/run-step22a-verify-20260911T074034Z
+  (4 surfaces x desktop + 390px) and .browser-qa/screenshots/
+  run-20260911T074140Z (harness smoke/mobile).
+
+DEV RUNTIME FRESHNESS
+---------------------
+git HEAD verified before/after; php artisan optimize:clear, config:clear,
+view:clear and filament:optimize-clear executed; public/hot absent (no Vite
+loopback regression); nginx/php8.5-fpm/greplio-app/greplio-horizon/
+greplio-queue/greplio-ntfy active; Horizon reports running; cron drives
+schedule:run every minute (Step22A command next due 07:30).
+
+EXACT_DEV_URLS
+--------------
+EXACT_LIVE_DASHBOARD_URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+EXACT_WEEKLY_BRIEF_URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/customer-summary
+EXACT_FIRST_MONTH_SUMMARY_URL:
+https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/customer-summary
+(live first month not yet due — correct honest state; the demo tenant shows
+the SAMPLE first-month summary on this surface)
+EXACT_MULTI_LOCATION_SUMMARY_URL:
+https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/customer-summary
+EXACT_DEMO_MONTH_SUMMARY_URL:
+https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/customer-summary
+
+FINAL_STATUS: PASS
+NEXT
+----
+STOP.
+=========================================================================
+GREPLIO STEP22A — FIRST 30 DAYS CUSTOMER SUCCESS & RETENTION LOOP V1
 (RE-VERIFICATION RUN)
 =========================================================================
 

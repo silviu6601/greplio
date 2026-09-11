@@ -10140,3 +10140,31 @@ delivery (external channels skipped by preference). Focused Step22A tests
 assertions) pass; real-Chromium QA on live and demo dashboard + summary
 surfaces at 1440px and 390px shows 0 console errors, 0 5xx, and no horizontal
 overflow. STEP21A stays FROZEN.
+
+### Re-verification + weekly-brief idempotence fix (2026-09-11)
+
+Re-verified against the live environment. Live evidence: the scheduled
+`greplio:customer-success:run --all-tenants` job (daily 07:30, driven by
+`schedule:run`) persisted customer weekly brief 145 for the reference tenant
+on 2026-09-11 07:30:06 with zero customer logins, `ai_used = 0`, lifecycle
+window DAY_8_14 and material fingerprint `a1df403b…`, plus exactly one
+`weekly_report` alert for that week/fingerprint and in-app-only delivery
+(external channels skipped by preference). The live "Your summary" surface
+renders that persisted brief, and Greplio operational health surfaces the
+current expired Google connection as a critical reconnect item while sync
+freshness and background monitoring stay `ok`; business health remains a
+separate manager concern.
+
+One in-scope idempotence defect was found and fixed. The first-month windows
+use a rolling week-to-date `period_end`, and `period_end` was part of the
+brief identity, so every daily run inside the same week created a second
+`weekly_reports` row for that week (live rows 144 and 145, same
+`period_start` 2026-09-08). Brief identity is now tenant + `period_type` +
+`period_start` + location scope: the newest row is canonical, the
+week-to-date `period_end` is refreshed in place, and older pre-fix duplicate
+rows are kept as history but marked `superseded`. Unchanged material facts
+still cost 0 new briefs, 0 AI calls and 0 notifications. Two regression tests
+cover same-week daily runs and legacy duplicate consolidation. Focused
+Step22A tests are now 14 tests / 112 assertions, the combined related
+regression run is 153 tests / 671 assertions, Pint passes and PHPStan reports
+0 errors on the touched service directory. STEP21A stays FROZEN.
