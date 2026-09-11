@@ -17762,6 +17762,227 @@ NEXT
 STOP. Do not publish.
 
 =========================================================================
+GREPLIO STEP23A — EXECUTIVE MONTHLY VALUE REVIEW + RENEWAL PROOF V1
+=========================================================================
+
+HEAD_BEFORE: 376e65d0b54d768598f9f5fa59eca6c4a5be27da (literal run-start HEAD)
+HEAD_AFTER: <docs commit follows> (the literal final HEAD is recorded in the
+artifact header and in the final response)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- feat(reporting): Step23A executive monthly value review + renewal proof V1
+- docs: record Step23A executive monthly value review + renewal proof
+- docs: fill Step23A HEAD_AFTER
+
+STEP: Greplio Step23A — Executive Monthly Value Review + Renewal Proof V1
+STEP22A: FROZEN — the first-30-days customer success loop (weekly brief,
+first-month summary, Needs You, material-change suppression, operational vs
+business health) was not reopened; Step20 content/image and Step21A
+activation/demo stay frozen as well.
+CURRENT_REPORTING_AUDITED: YES
+
+CURRENT_REPORTING_AUDIT
+-----------------------
+CURRENT_MONTHLY_REPORTING: ReputationReportService::generateMonthlyReport
+(generic weekly_reports rows, period type "monthly") and the weekly HQ
+executive report were the only periodic reports. No customer-facing executive
+monthly value review existed.
+CURRENT_EXECUTIVE_SURFACES: HQ Intelligence ("Outcomes & learning"),
+Growth & Issues, Manager widget, Trust & Activity, weekly HQ reports, and the
+Step22A "Your summary" page.
+CURRENT_SHAREABLE_REPORTING: authenticated HQ report detail (WeeklyReports
+resource) with an existing dompdf "Download PDF" + email action; no public
+unauthenticated report surface.
+CURRENT_HQ_REPORTING: GreplioWeeklyExecutiveReportBuilder +
+GreplioHqIntelligenceService (portfolio scoring, attention, evidence).
+CURRENT_OUTCOME_PROOF: Step17A issue stability + action-outcome associations
+with causality = not_claimed.
+CURRENT_REPORT_PERSISTENCE: weekly_reports rows (metrics, summary_text, and
+since Step22A facts/material_fingerprint/status/ai_used).
+CURRENT_DUPLICATION_RISK: report identity keyed on period_end created one row
+per daily run inside the same period (already closed for Step22A briefs).
+CURRENT_GAPS: no client-ready monthly value review, no monthly history, no
+monthly renewal-proof notification, no monthly material-change idempotence.
+
+MONTHLY_VALUE_REVIEW: PASS
+MONTH_IDENTITY: tenant + period_type "monthly_value_review" + period_start +
+location_scope_key ("all"); period_end is never part of the identity, so a
+re-run can never create a second current review. Persisted in weekly_reports
+(no schema change needed). One current canonical review per tenant/month/scope;
+legacy duplicates would be kept as history but marked "superseded".
+MONTH_BOUNDARY_RULE: previous tenant-local calendar month. Timezone =
+tenants.timezone when present, else the earliest active location timezone,
+else config('app.timezone'). Local month edges are converted to UTC instants
+for querying and stored as local date strings (no UTC/local mixing).
+
+EXECUTIVE_SUMMARY: top block with THIS MONTH Greplio found / Greplio prepared
+/ Your team completed / Results observed / Still needs attention / Next
+priority, all derived from the persisted fact bundle.
+MONITORING_COVERAGE: PASS — locations monitored, days with confirmed
+monitoring, last confirmed sync and interruption days derived from completed
+review/profile sync runs per tenant-local day.
+REPUTATION: PASS — Google owner metrics (rating and total reviews at period
+start/end from business_profile_snapshots, weighted by owner review count),
+new reviews, important reviews, replies prepared/approved and reviews still
+awaiting a reply. Incomplete review task samples are never averaged.
+PROFILE_HEALTH: PASS — issues found/resolved/open plus the current open issue,
+only from real BusinessIssue rows.
+GOOGLE_POSTS: PASS — prepared / approved / published (provider-confirmed
+within the period) / failed / cancelled, from persisted LocationSeoSuggestion
+rows; demo and archived experiments stay excluded from real-tenant facts.
+LOCAL_VISIBILITY: OMITTED_WHEN_UNAVAILABLE — rendered only with real
+LocationVisibilitySnapshot observations; omitted otherwise, no synthetic
+values.
+OUTCOMES: PASS — Step17A states (resolved and stable, improving, no measurable
+change, follow-up due) with causality = "not_claimed".
+NEEDS_YOU: PASS — reuses Step22A/Step13A Needs You: at most one dominant
+priority plus up to three secondary items, deep-linked to real work.
+OPERATIONAL_HEALTH_DISCLOSURE: PASS — separate operational section (Google
+connection, sync freshness, background jobs, failures). An interrupted month
+states the interruption explicitly and never claims continuous monitoring.
+NEXT_MONTH: PASS — Step5A Next Best Action winner + one supporting priority;
+no new strategy engine.
+SINGLE_LOCATION: PASS — same report without HQ/portfolio wording.
+MULTI_LOCATION: PASS — one portfolio review (location counts, aggregated
+owner metrics, Needs You); no per-location dump.
+REPORT_HISTORY: PASS — "Monthly review" list shows one row per month
+(August 2026, …) with month, what Greplio found, Needs you and generated date.
+CLIENT_READY_EXPORT: PASS — print-friendly detail page + "Download PDF" via
+the existing dompdf stack (no new PDF stack, no public unauthenticated URL).
+
+MATERIAL_FINGERPRINT: PASS — deterministic sha256 over the material fact
+subset (monitoring, reputation, profile health, posts, issues/tasks, outcomes,
+visibility, Needs You, business health, operational items, next month).
+IDEMPOTENCE: PASS — live reference tenant: first run created 1 review with
+1 alert; second run created 0, updated 0, unchanged 1, 0 notification events,
+0 AI calls, still exactly 1 row and 1 alert. Fixture tests cover unchanged
+re-runs and material-change updates (fingerprint changes, one current row).
+
+CUSTOMER_LOGINS_REQUIRED_FOR_MONTHLY_REVIEW: 0
+LIVE EVIDENCE (internal writes only, no external sends)
+-------------------------------------------------------
+- Reference tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8:
+  greplio:monthly-value-review:run --tenant=2 created weekly_reports id 148
+  (period_type monthly_value_review, 2026-08-01 → 2026-08-31, ai_used 0,
+  material_fingerprint dfd2be2a…) with zero customer logins or page renders.
+  The second run reported created 0 / updated 0 / unchanged 1 /
+  0 notification events / 0 AI calls.
+- The monthly notification (GreplioAlert 590, type monthly_report) delivered
+  in-app only; email/sms/slack/teams were recorded as SKIPPED with reason
+  preference_disabled. No real external email, SMS, push or ntfy send.
+- Live August facts: single location, monitoring 31/31 days, 5 new reviews,
+  owner rating 4.5 → 4.5 with 190 → 194 owner reviews, 5 reply drafts
+  prepared, 1 Google Post draft prepared, 1 business issue detected,
+  Next Best Action "A review needs your decision"; Google connection currently
+  needs reconnect and is reported as an operational item.
+
+EXECUTIVE_HUMAN_QUALITY_CHECK (reading the rendered live review as an owner /
+HQ executive / agency)
+----------------------------------------------------------
+CAN_UNDERSTAND_VALUE_IN_3_MINUTES: YES
+WHAT_GREPLIO_FOUND_IS_CLEAR: YES
+WHAT_GREPLIO_DID_IS_CLEAR: YES
+WHAT_CUSTOMER_DID_IS_CLEAR: YES (the block explicitly reports when nothing
+was completed in the period)
+OUTCOMES_ARE_CLEAR: YES
+WHAT_NEEDS_ATTENTION_IS_CLEAR: YES
+NEXT_MONTH_IS_CLEAR: YES
+FAKE_ROI_PRESENT: NO
+
+PAGE_RENDER_AI_CALLS: 0
+PAGE_RENDER_PROVIDER_CALLS: 0
+REAL_TEXT_AI_CALLS: 0
+FIXTURE_TEXT_AI_CALLS: 0
+REAL_PROVIDER_CALLS: 0
+GPT_IMAGE_CALLS: 0
+M3_IMAGE_ARCHITECTURE_CHANGED: NO
+REAL_GOOGLE_WRITES: 0
+REAL_REVIEW_REPLY_WRITES: 0
+REAL_PROFILE_WRITES: 0
+REAL_EXTERNAL_EMAILS: 0
+REAL_WEB_PUSH: 0
+REAL_NTFY: 0
+REAL_SMS: 0
+REAL_SUBSCRIPTION_CHANGES: 0
+DEMO_EXTERNAL_WRITES: 0
+
+TESTS
+-----
+- New focused suite tests/Feature/GreplioMonthlyValueReviewStep23ATest.php:
+  22 tests / 135 assertions PASS. Covers monthly identity, tenant-timezone
+  month boundaries, same-month idempotence (0 rows/AI/notifications on the
+  second run), material change → updated review + single alert, historical
+  snapshot stability after source deletion, prepared vs completed vs
+  resolved vs open separation, Needs You / Next Best Action reuse, Google
+  owner-metric semantics, Google Post status buckets, Local Visibility
+  omission and presence, outcome causality, operational interruption
+  disclosure, connection expiry as operational (not business) health,
+  continuous-monitoring statement, single vs multi location, demo
+  sample-only/no-notification safety, entitlement-aware sections, report
+  page + history + summary render with 0 AI/provider calls and untouched
+  billing, cross-tenant denial, the scheduled command, and no fake ROI
+  language.
+- Related regressions (Step22A, Step21A, Step21A.1, Step17A, Step16A,
+  Step13A, Step11A, Step7A, Step5A/5B, weekly report service/schedule/
+  delivery, notification routing, notification preferences, Step18A
+  entitlements): 305 tests / 1236 assertions with one PRE-EXISTING,
+  unrelated failure in GreplioOperationsIssueResolutionStep11ATest
+  (test_override_respected, business-day date). It reproduces in an
+  18-file run with the same file list excluding the Step23A suite, and it
+  passes in isolation and in smaller combinations; Step23A does not touch
+  operations or business-day logic. The same 18-file run including Step23A
+  passes 304/305.
+
+PINT: PASS (vendor/bin/pint --dirty --format agent)
+PHPSTAN: 0 errors on every Step23A-touched path
+(app/Services/Greplio/CustomerSuccess, app/Filament/Dashboard/Resources/
+MonthlyValueReviews, GreplioMonthlyValueReviewRunCommand,
+GreplioCustomerSuccessWidget, CustomerSummary, app/Services/Greplio/Demo).
+NEW_PHPSTAN_ERRORS_INTRODUCED: 0
+
+BROWSER_QA: PASS — real headless Chromium.
+- Focused Step23A surfaces at 1440px and 390px: live dashboard (monthly CTA
+  "Your August 2026 Greplio review is ready"), live monthly review, live
+  monthly history, demo dashboard, demo monthly review (SAMPLE DATA banner),
+  demo monthly history — 12 page loads, all HTTP 200, 0 console errors,
+  0 page errors, 0 network issues, no horizontal overflow, 0 external
+  provider/notification requests, no internal jargon in visible copy, no
+  fake-ROI wording. The "Download PDF" action produced
+  greplio-monthly-review-2026-08-01.pdf (882 KB, %PDF header).
+- Harness smoke/mobile: login PASS, 46 pages inspected, 0 console errors,
+  0 network issues, 0 external actions, 0 AI calls.
+- Screenshots: .browser-qa/screenshots/run-step23a-verify-20260911T125317Z
+  and .browser-qa/screenshots/run-20260911T125439Z.
+
+DEV RUNTIME FRESHNESS
+---------------------
+php artisan optimize:clear / config:clear / view:clear / filament:optimize-clear
+executed; public/hot absent; nginx, php8.5-fpm, greplio-app, greplio-horizon,
+greplio-queue and greplio-ntfy active; Horizon running; cron drives
+schedule:run every minute with greplio:monthly-value-review:run --all-tenants
+next due 07:45.
+
+EXACT_DEV_URLS
+--------------
+EXACT_MONTHLY_REVIEW_URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/monthly-value-reviews/148
+EXACT_REPORT_HISTORY_URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/monthly-value-reviews
+EXACT_MULTI_LOCATION_REVIEW_URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/monthly-value-reviews/148
+(reference tenant review; the demo workspace carries the 4-location sample)
+EXACT_DEMO_MONTHLY_REVIEW_URL:
+https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd/monthly-value-reviews/147
+EXACT_LIVE_DASHBOARD_URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+FINAL_STATUS: PASS
+NEXT
+----
+STOP.
+=========================================================================
 GREPLIO STEP22A — FIRST 30 DAYS CUSTOMER SUCCESS & RETENTION LOOP V1
 (RE-VERIFICATION + WEEKLY-BRIEF IDEMPOTENCE FIX RUN)
 =========================================================================

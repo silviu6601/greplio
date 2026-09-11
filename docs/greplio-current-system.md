@@ -10168,3 +10168,110 @@ cover same-week daily runs and legacy duplicate consolidation. Focused
 Step22A tests are now 14 tests / 112 assertions, the combined related
 regression run is 153 tests / 671 assertions, Pint passes and PHPStan reports
 0 errors on the touched service directory. STEP21A stays FROZEN.
+
+## STEP23A — EXECUTIVE MONTHLY VALUE REVIEW + RENEWAL PROOF V1
+
+STEP22A: FROZEN. Step23A composes existing reporting, managers, outcomes,
+notifications and persistence. It does NOT build another dashboard, agent,
+notification engine, scheduler, billing lifecycle, outcome engine, weekly
+brief or fake ROI calculator. The Step 20 content/image loop stays frozen and
+the M3 image architecture is unchanged.
+
+### Post-Go-Live reporting audit (reused)
+
+CURRENT_MONTHLY_REPORTING: `ReputationReportService::generateMonthlyReport`
+(generic `weekly_reports` rows of period type `monthly`) and the weekly HQ
+executive report are the only periodic reports; there was no customer-facing
+executive monthly value review.
+CURRENT_EXECUTIVE_SURFACES: HQ Intelligence ("Outcomes & learning"),
+Growth & Issues, Manager widget, Trust & Activity, weekly HQ reports and the
+Step22A "Your summary" page.
+CURRENT_SHAREABLE_REPORTING: authenticated HQ report detail with an existing
+dompdf PDF download/email action (`WeeklyReports` resource) — no public
+unauthenticated reports.
+CURRENT_HQ_REPORTING: `GreplioWeeklyExecutiveReportBuilder` +
+`GreplioHqIntelligenceService` (portfolio scoring, attention and evidence).
+CURRENT_OUTCOME_PROOF: Step 17A Outcome Intelligence issue stability and
+action-outcome associations, always `causality = not_claimed`.
+CURRENT_REPORT_PERSISTENCE: `weekly_reports` rows persisted with metrics,
+summary text and (since Step22A) facts, material fingerprint and status.
+CURRENT_DUPLICATION_RISK: report identity keyed on `period_end` produced one
+row per daily run inside the same period (closed for Step22A briefs); the
+generic `weekly`/`monthly` report types stay owned by
+`ReputationReportService`.
+CURRENT_GAPS: no client-ready monthly value review, no monthly history
+surface, no monthly renewal-proof notification, no monthly material-change
+idempotence.
+
+### Monthly identity, boundary rule and persistence
+
+One canonical review per tenant + `monthly_value_review` + period_start +
+location scope, persisted as a `weekly_reports` row (no schema change needed:
+`facts`, `material_fingerprint`, `status`, `ai_used` already exist).
+`period_end` is never part of the identity — a repeated generation can never
+create a second current review; older pre-fix duplicates are kept as history
+but marked `superseded`.
+
+MONTH_BOUNDARY_RULE: the previous **tenant-local calendar month**. The tenant
+timezone is `tenants.timezone` when present, otherwise the earliest active
+location timezone, otherwise `config('app.timezone')`. Local month edges are
+converted to UTC instants for querying and stored as local date strings, so
+UTC and tenant-local dates are never mixed.
+
+### Fact bundle and sections (deterministic first)
+
+The report is built as a deterministic, persisted fact bundle before any
+narrative: MONITORING COVERAGE, REPUTATION (Google owner metrics from
+`business_profile_snapshots`, never averaged review rows), PROFILE HEALTH,
+GOOGLE POSTS, LOCAL VISIBILITY (omitted when no real observations exist),
+ISSUES / TASKS, Step 17A OUTCOMES, NEEDS YOU, separate OPERATIONAL HEALTH and
+NEXT MONTH (Next Best Action + runner-up). Only sections with supported data
+render. V1 is fully deterministic: `ai_used = false`, zero AI calls, no
+render-time AI or provider work. The persisted facts are the historical
+snapshot, so a monthly review keeps its meaning even if source records later
+change.
+
+### Monitoring honesty + operational vs business health
+
+COVERAGE: confirmed monitoring days are derived from completed review/profile
+sync runs per tenant-local day; interruption days are the remainder of the
+month. An interrupted month says so explicitly ("Monitoring coverage:
+interrupted for N of M day(s)") and never claims continuous monitoring.
+Operational health (Google connection, sync freshness, background jobs,
+failures) stays a separate section from business health (reviews, profile
+issues, visibility, outcomes); an expired Google connection is reported as a
+critical operational item with reconnect language.
+
+### Notifications, schedule and idempotence
+
+`greplio:monthly-value-review:run --all-tenants` runs daily at 07:45 (after
+the Step22A customer-success job) and materializes the previous tenant-local
+calendar month for live tenants; demo tenants are never touched by the
+command. Notification uses the Step 20A/B architecture with the new
+`monthly_report` alert type (routed through the existing *reports*
+preferences and quiet hours/dedupe rules) and a fingerprint-scoped alert key,
+so unchanged facts cost 0 new rows, 0 notifications and 0 AI calls. Critical
+events remain immediate and are never delayed to the monthly review.
+
+### UI, history, export and demo
+
+- Dashboard: the Step22A "Since Greplio went live" widget shows a compact
+  "Your :period Greplio review is ready" CTA when a persisted review exists.
+- Reputation Overview → "Monthly review": report history (one row per month)
+  plus a customer-ready detail page with the executive summary, what Greplio
+  watched/found/prepared, your team completed, results observed, Needs You,
+  operational health and Next month, with deep links into Reviews, Google
+  Posts, Profile Health, Local Visibility, Growth & Issues and manager work.
+- CLIENT_READY_EXPORT: the detail page is print-friendly and reuses the
+  existing dompdf stack for a "Download PDF" action; no new PDF stack and no
+  public unauthenticated report.
+- Sales demo: the demo workspace keeps a clearly labeled SAMPLE monthly
+  value review (period, monitoring, found/prepared/completed/needs-you/next),
+  with zero notifications and zero external writes.
+
+### Authorization, SaaSykit and entitlements
+
+The resource is tenant-scoped and permission-gated (`view reviews`), so
+altering the URL UUID cannot read another tenant's review. SaaSykit remains
+canonical for trial/subscription/billing (read-only here) and Step 18A
+entitlements gate the outcome and visibility sections.
