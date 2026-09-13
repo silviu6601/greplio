@@ -10380,3 +10380,121 @@ EXTERNAL_WRITE_SAFETY and TENANT_ISOLATION are PASS.
 `docs/greplio-production-pilot-runbook.md` documents preflight, connect,
 daily operator check, disconnect/provider-failure/failed-job handling, pause,
 resume, write-gate policy and backup expectations.
+
+================================================================
+STEP24A — AT-A-GLANCE EXECUTIVE DASHBOARD V1
+================================================================
+
+STEP23A: FROZEN. The Step 22A customer-success loop, Step 23A monthly value
+review, Step 21A activation, Step 21A.1 sales demo, Step 20 content/image
+production, Reviews, Google Posts, Profile Health, Local Visibility, Outcome
+Intelligence, Next Best Action, HQ Intelligence, Portfolio Autopilot, Agency
+Command Center, notifications, billing and entitlements are unchanged.
+
+PRODUCTION PILOT: DEFERRED TO STEP25A. The read-only readiness tooling added
+earlier (`php artisan greplio:production-readiness`,
+`GreplioExternalWriteGate`) remains in the codebase and unchanged; the formal
+real-customer pilot epic is deferred.
+
+### Purpose and information architecture
+
+The home dashboard is an executive cockpit, not an analytics report. A first
+time customer must be able to answer, within about five seconds: is anything
+wrong, what needs me, what changed, and what has Greplio done. The hierarchy is:
+
+1. LEVEL 1 — status hero (one dominant state + at most one primary CTA), four
+   headline KPI cards, one global trend period selector.
+2. LEVEL 2 — at most two primary charts (Google rating trend, review
+   activity), then “What Greplio did for you”, locations needing attention
+   (or single-location signals), and one compact monthly-review/summary entry.
+3. LEVEL 3 — detailed analytics live behind existing drill-down surfaces, not
+   on the home page.
+
+### Dashboard composition (single story, no duplicated summaries)
+
+`App\Services\Greplio\GreplioExecutiveDashboardService` composes existing
+canonical sources and owns no facts and no new scoring:
+
+- overall status from `GreplioManagerBriefService` (action required /
+  attention needed / healthy / onboarding) plus the Step 22A operational
+  health items, with an operational Google connection problem outranking
+  ordinary growth work;
+- period facts (what changed, what was prepared, Needs You) from the Step 22A
+  `GreplioCustomerSummaryService::factsFor()` for the selected period;
+- current owner metrics and per-location attention counts from
+  `LocationPerformanceTableService::executiveSummary()` (the same canonical
+  snapshot/review math as the full matrix, without running the matrix);
+- the Step 23A `GreplioMonthlyValueReviewService::currentReview()` entry.
+
+The previous “Since Greplio went live” block, the standalone “Greplio
+Manager” block and the five-period performance matrix are gone from the home
+dashboard; their underlying services and widgets still exist and are used by
+Overview, HQ, Customer Summary and the monthly review. `GREPLIO_EXECUTIVE_DASHBOARD_ENABLED=false`
+restores the previous widget layout without a deploy.
+
+### Status hero, KPIs and primary CTA
+
+- States: ACTION REQUIRED, ATTENTION NEEDED, MONITORING NORMALLY, SETUP
+  REQUIRED, CONNECTION PROBLEM. No opaque score, no AI, no invented ranking.
+- Exactly one primary CTA when action is needed (the canonical Needs You /
+  Next Best Action link); zero primary CTAs in the calm healthy state, which
+  instead says “Everything important is under control”.
+- Maximum four headline KPIs: Google rating (canonical
+  `business_profile_snapshots` owner metric, never averaged from review rows),
+  new reviews in the selected period, low-star / important reviews in the
+  period, and either “X / Y locations monitored” (multi-location) or “Last
+  Google sync” (single location).
+- A subtle factual freshness line (“Google data updated 12 min ago”) is shown
+  from the persisted profile snapshot; provider internals are never exposed.
+
+### Trend period and charts
+
+One compact selector replaces the simultaneous 1d/7d/3m/6m/12m periods:
+7 days, 30 days (default), 90 days. It affects trend charts and period KPI/
+work facts only; current-state facts (Needs You, connection health, pending
+approvals) never change with it.
+
+Two Filament chart widgets (reusing the project’s existing Chart.js stack):
+
+- Google rating trend — line chart from persisted `business_profile_snapshots`
+  observations. Buckets without a real observation stay empty and an
+  insufficient-history state is shown instead of a fabricated curve.
+- Review activity — bar chart of synced review volume with a small low-star
+  (1–2★) series.
+
+### Work, attention and reports
+
+- “What Greplio did for you” lists up to four period-labelled, high-value facts
+  (replies prepared, Google posts prepared, posts published, issues resolved,
+  actions completed) and never surfaces raw SEO/notification volume.
+- “Locations needing attention” shows at most three locations using the
+  manager brief’s canonical unhealthy locations and location-named findings,
+  each with one action; ordering reuses existing evidence, not a new score.
+  Single-location tenants see “Signals to look at” with manager signals and no
+  portfolio or HQ wording.
+- One compact report entry per dashboard: the monthly value review when it
+  exists, otherwise the latest customer summary. “View detailed analytics”
+  links to Overview.
+
+### Progressive disclosure destinations (nothing removed)
+
+- Detailed 1d/7d/3m/6m/12m matrix, star breakdown and per-location historical
+  detail: Overview (`LocationPerformanceTableWidget` registered as its footer
+  widget).
+- Location comparison / portfolio intelligence: HQ Intelligence.
+- All locations: Locations.
+- Monthly review: Monthly value reviews. Weekly/first-month summary: Customer
+  Summary. Reviews, Profile Health, Google Posts, Local Visibility and Growth
+  & Issues keep their own pages.
+
+### Mobile, accessibility and performance
+
+- At 390px the status hero, the primary action and a two-column KPI grid
+  (four cards) are visible in the first viewport; charts resize, attention
+  rows stack, and no horizontal scrolling is introduced.
+- Status is never colour-only (icon + text label), headings are semantic,
+  links/buttons are keyboard focusable, and the chart widgets keep their
+  accessible data-table fallback.
+- `PAGE_RENDER_AI_CALLS: 0` and `PAGE_RENDER_PROVIDER_CALLS: 0`: the cockpit
+  reads only persisted data, and the heavy analytics queries no longer execute
+  on the home page (they moved behind Overview).

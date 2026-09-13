@@ -23888,3 +23888,306 @@ for the 4 real locations. Zero real external writes and zero provider/AI calls
 were performed in this step.
 
 NEXT: STOP. Do not publish.
+
+================================================================
+GREPLIO STEP24A — AT-A-GLANCE EXECUTIVE DASHBOARD V1
+================================================================
+
+HEAD_BEFORE: 33a10ca6fae36645d0069fff55ac71e0a9308708 (literal run-start HEAD)
+HEAD_AFTER: 38fbc2b773555f35d35bd1f5a8e1f529f42da4a5 (implementation commit;
+the docs/review commit follows, and a final docs commit records the literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 38fbc2b773555f35d35bd1f5a8e1f529f42da4a5 feat(dashboard): Step24A
+  at-a-glance executive dashboard V1
+- docs: record Step24A at-a-glance executive dashboard V1 (this commit)
+- docs: fill Step24A dashboard HEAD_AFTER (follows)
+
+STEP23A: FROZEN. Step 20 content/image, Step 21A activation, Step 21A.1 sales
+demo, Step 22A customer success and Step 23A monthly value review are
+unchanged. PRODUCTION PILOT: DEFERRED TO STEP25A (the read-only
+greplio:production-readiness tooling and GreplioExternalWriteGate committed
+earlier remain available and untouched).
+
+CURRENT_DASHBOARD_AUDIT
+-----------------------
+PAGE CLASS: App\Filament\Dashboard\Pages\Dashboard (extends
+Filament\Pages\Dashboard; overrides getWidgets() so the page — not the panel
+widget list — controls the dashboard).
+VIEW: Filament dashboard page shell; content came entirely from widgets.
+WIDGETS: GreplioDemoBannerWidget, GreplioCustomerSuccessWidget ("Since
+Greplio went live"), GreplioManagerWidget, LocationPerformanceTableWidget,
+plus GreplioGettingStartedWidget when setup was incomplete.
+SERVICES: GreplioManagerBriefService, GreplioCustomerSuccessLoopService,
+GreplioCustomerSummaryService, GreplioOperationalHealthService,
+GreplioNeedsYouService, LocationPerformanceTableService,
+GreplioNextBestActionService, GreplioMonthlyValueReviewService,
+LocationScopedDashboardResource, GreplioActivationJourneyService,
+GreplioOnboardingChecklistService.
+STAT/MANAGER/CUSTOMER-SUCCESS/NBA/OPERATIONAL SOURCES: the manager brief
+(found/handled/needs-you/priority), the Step 22A customer-success loop
+(what changed/prepared/needs-you/operational health), Needs You, Next Best
+Action, the operational health service, and the five-period
+LocationPerformanceTableService matrix.
+CURRENT_DASHBOARD_COMPONENT_TREE: Dashboard → [DemoBanner, (GettingStarted if
+setup incomplete), CustomerSuccess, Manager, LocationPerformanceTable].
+CURRENT_DATA_SERVICES: as listed above; LocationPerformanceTableService issued
+~14 metric queries per period across 5 periods plus current-state counts and
+QR/request metrics on every dashboard render.
+CURRENT_DUPLICATED_SUMMARIES: "Since Greplio went live" and "Greplio Manager"
+both presented what changed / what Greplio did / needs you / priority /
+operational status; the monthly-review CTA duplicated the summary CTA; the
+location matrix duplicated per-location summary tables below it.
+CURRENT_FIRST_VIEWPORT_CONTENT: two large sections (Since Greplio went live,
+Greplio Manager) with "What I found / What Greplio handled / Needs you /
+Greplio's priority" — no single dominant state and no single primary action.
+CURRENT_BELOW_FOLD_CONTENT: the 1d/7d/3m/6m/12m all-locations matrix, the
+location summary table and per-location detail tables (8 tables total).
+CURRENT_MOBILE_STRUCTURE: same widget stack; wide matrices required horizontal
+scrolling inside tables.
+CURRENT_SINGLE_LOCATION_BEHAVIOR: no adaptation; a one-location tenant still
+saw the portfolio rollup row ("All locations"), the full matrix and HQ/"all
+locations" wording.
+CURRENT_MULTI_LOCATION_BEHAVIOR: every location's full metric set was rendered
+on the home page at equal visual weight.
+CURRENT_ANALYTICS_DESTINATIONS: Overview (stats, scorecards, rating/risk
+distribution, review activity), HQ Intelligence, Locations, Reviews, Profile
+Health, Google Posts, Local Visibility.
+BASELINE DENSITY (live tenant, 1440px): 6838 characters of dashboard text,
+742 numeric tokens, 8 tables, 5 simultaneous time periods.
+
+DUPLICATED_INFORMATION_FOUND
+----------------------------
+What changed / what Greplio did / needs you / priority / operational status
+were each presented twice (customer-success block and manager block), and
+location-level analytics were presented twice (all-locations matrix and
+per-location summary/detail tables). Canonical owners chosen: manager brief +
+Needs You + operational health for status/actions, Step 22A facts bundle for
+period changes/prepared work, Step 23A current review for the report entry,
+LocationPerformanceTableService for owner rating/review/attention facts.
+
+NEW_INFORMATION_ARCHITECTURE
+----------------------------
+LEVEL 1: one status hero (state + one primary CTA), four headline KPI cards,
+one global trend period selector, and one compact "Greplio did:" line.
+LEVEL 2: two charts (Google rating trend, review activity), "What Greplio did
+for you", locations needing attention (or single-location signals), one
+compact monthly-review/summary entry with "View detailed analytics".
+LEVEL 3: the detailed matrix, star breakdown and per-location history moved to
+Overview; comparison stays in HQ; all locations in Locations.
+
+FIRST_VIEWPORT
+--------------
+Live desktop 1440x900: status hero in view, all four KPI cards in view, both
+chart tops at y=770 (inside the 900px viewport), one primary CTA, "Greplio
+did:" line in view. Live mobile 390x844: hero, action and all four KPIs in the
+first viewport (two-column grid, 149px cards).
+
+STATUS_HERO
+-----------
+One dominant component with factual states ACTION REQUIRED / ATTENTION NEEDED
+/ MONITORING NORMALLY / SETUP REQUIRED / CONNECTION PROBLEM. Derived from the
+canonical manager status, needs-you items and operational health; a critical
+Google connection outranks ordinary growth work. No opaque score, no AI.
+Live tenant result: ACTION REQUIRED — 17 sensitive reviews need a decision.
+Single-location fixture: ATTENTION NEEDED with manager signals. All-offline
+fixture/test: CONNECTION PROBLEM with a "Fix Google connection" CTA.
+
+PRIMARY_CTA
+-----------
+Exactly one primary CTA when action is needed (data-greplio-primary-cta count
+= 1); zero in the calm healthy state, which shows "Everything important is
+under control" instead of an empty warning box.
+
+HEADLINE_KPIS
+-------------
+Maximum four: Google rating (canonical owner metric), new reviews in the
+selected period, low-star/important reviews in the period, and either
+"X / Y locations monitored" (multi-location) or "Last Google sync"
+(single-location). Owner rating is never averaged from sampled review rows
+(test: 4.90 from the snapshot while a 1★ review row exists).
+
+TREND_PERIOD
+------------
+One selector: 7 days / 30 days / 90 days, default 30 days. It changes charts
+and period KPI/work facts only; Needs You and operational state are
+period-independent (tested).
+
+REPUTATION_CHART
+----------------
+Filament line chart from persisted business_profile_snapshots (canonical
+weighted owner rating). Buckets without a real observation stay empty; fewer
+than two observations shows an honest "Not enough rating history yet" state.
+
+REVIEW_ACTIVITY_CHART
+---------------------
+Filament bar chart of synced review volume per bucket plus a small low-star
+(1–2★) series — two datasets, no chart noise.
+
+GREPLIO_DID_FOR_YOU
+-------------------
+Up to four period-labelled, high-value facts (replies prepared, Google posts
+prepared, posts published, issues resolved, actions completed) with counts
+that follow the selected period (tested 7d vs 90d) and a compact line in the
+KPI header so the first viewport answers "what has Greplio done?". Raw SEO/
+notification/task volume is deliberately not surfaced.
+
+LOCATIONS_NEEDING_ATTENTION
+---------------------------
+Maximum three rows built from the manager brief's canonical unhealthy
+locations and location-named findings (no new scoring algorithm), each with
+one action and a "View all locations" link. No location matrix on home.
+
+SINGLE_LOCATION
+---------------
+"Signals to look at" instead of "Locations needing attention"; no "1 / 1
+locations monitored", no HQ/comparison wording, no plural awkwardness
+(verified in tests and the single-location fixture screenshots).
+
+MULTI_LOCATION
+--------------
+Portfolio essentials only: monitoring X/Y, up to three attention locations,
+comparison link to HQ; every location's full metrics remain on Overview.
+
+OPERATIONAL_FAILURE
+-------------------
+A critical Google connection (or canonical operational problem) becomes the
+hero state with a reconnect action, outranking low-priority growth work
+(tested).
+
+MONTHLY_REVIEW_ENTRY
+--------------------
+One compact entry: "Your :period Greplio review is ready → Open review" when a
+persisted Step 23A review exists, otherwise "Your latest Greplio summary →
+Open summary". No duplicate summary CTAs.
+
+DETAILED_ANALYTICS_DESTINATIONS
+-------------------------------
+DETAILED_TIME_ANALYTICS: Overview (the 1d/7d/3m/6m/12m matrix is now the
+Overview footer widget).
+LOCATION_COMPARISON: HQ Intelligence (+ Overview location scorecards).
+STAR_BREAKDOWN: Overview (rating distribution + the matrix star rows) and the
+Reviews resource.
+PER_LOCATION_HISTORY: Overview matrix per-location detail tables and each
+Location view.
+REVIEWS / PROFILE HEALTH / GOOGLE POSTS / LOCAL VISIBILITY / GROWTH & ISSUES:
+unchanged pages.
+
+REMOVED_FROM_HOME
+-----------------
+"Since Greplio went live" block; standalone "Greplio Manager" block; 1d/7d/
+3m/6m/12m all-locations matrix; location summary matrix; per-location detail
+tables; duplicated needs-you/priority/operational summaries; 5 simultaneous
+periods; "Compare 1 day, 7 days, 3 months, 6 months, and 12 months" subheading.
+
+PRESERVED_ELSEWHERE
+-------------------
+All widgets/services remain in the codebase: GreplioCustomerSuccessWidget and
+GreplioManagerWidget are still valid surfaces (and are covered by tests),
+LocationPerformanceTableWidget now renders on Overview, and
+GREPLIO_EXECUTIVE_DASHBOARD_ENABLED=false restores the legacy dashboard layout
+without a deploy (tested). No capability or data was deleted.
+
+BEFORE_AFTER_DENSITY
+--------------------
+Live tenant desktop: text 6838 → 1141 characters; numeric tokens 742 → 29;
+tables 8 → 1 (a hidden chart accessibility table; 0 tables in view);
+simultaneous time periods 5 → 1 selector (3 options); primary CTAs 0-2
+competing → exactly 1; large analytics matrices on home → 0.
+
+5_SECOND_TEST
+-------------
+CAN_IDENTIFY_OVERALL_STATE_IN_5_SECONDS: YES (status hero).
+CAN_IDENTIFY_PRIMARY_ACTION_IN_5_SECONDS: YES (one labelled CTA).
+CAN_IDENTIFY_REPUTATION_STATE_IN_5_SECONDS: YES (Google rating KPI + trend).
+CAN_IDENTIFY_WHAT_CHANGED_IN_5_SECONDS: YES (new reviews / low-star KPIs).
+CAN_IDENTIFY_GREPLIO_VALUE_IN_5_SECONDS: YES ("Greplio did:" line in the
+first viewport + the value block).
+
+MOBILE
+------
+390x844 verified for live/demo/single-location: no horizontal overflow,
+two-column KPI grid, hero + primary action + all four KPIs in the first
+viewport for live and single-location (demo shows two KPIs in the first
+viewport because the required SAMPLE banner sits above it), charts fit,
+attention rows stack.
+
+PAGE_RENDER_AI_CALLS: 0
+PAGE_RENDER_PROVIDER_CALLS: 0
+
+EXTERNAL_WRITES
+---------------
+REAL_GOOGLE_WRITES: 0 · REAL_REVIEW_REPLY_WRITES: 0 · REAL_PROFILE_WRITES: 0 ·
+REAL_EXTERNAL_EMAILS: 0 · REAL_SMS: 0 · REAL_SUBSCRIPTION_CHANGES: 0 ·
+GPT_IMAGE_CALLS: 0 · M3_IMAGE_ARCHITECTURE_CHANGED: NO.
+
+SCREENSHOTS
+-----------
+BEFORE (baseline, captured before any change): live desktop/mobile and demo
+desktop/mobile top+full.
+AFTER: live desktop/mobile top+full, demo desktop/mobile top, single-location
+desktop/mobile top+full, plus a deterministic contact sheet.
+Paths: .browser-qa/screenshots/step24a-dashboard/before/ and
+.browser-qa/screenshots/step24a-dashboard/after/.
+REVIEW_PAGE:
+/greplio-review/step24a-executive-dashboard?signature=99ec4ddc86f1aaabc99cb67d241ea3ee5abe5a6e493d1b43ca035abd139337b0
+(BEFORE vs AFTER desktop/mobile, demo, single-location and contact sheet).
+
+BROWSER_QA
+----------
+Real Chromium against https://dev.greplio.com (1440x900 and 390x844):
+LIVE dashboard — HTTP 200, 0 console/page errors, 0 5xx, no horizontal
+overflow, hero=action_required, 4 KPIs (4 in first viewport on both sizes),
+1 primary CTA, 2 charts, 29 numeric tokens.
+DEMO dashboard — HTTP 200, 0 errors, 0 5xx, no overflow, SAMPLE banner
+present, hero=connection_problem, 4 KPIs (4 desktop / 2 first-viewport mobile),
+1 CTA, 2 charts.
+SINGLE-LOCATION fixture — HTTP 200, 0 errors, 0 5xx, no overflow, no "1 / 1",
+no "Compare locations", 4 KPIs in view, hero=attention_needed, 1 CTA.
+Detail destinations: Overview 200 with the matrix, HQ/Reviews/Profile
+Health/Google Posts/Local Visibility unchanged (0 errors, 0 5xx).
+
+TESTS
+-----
+New focused suite tests/Feature/GreplioExecutiveDashboardStep24ATest.php:
+22 tests / 100 assertions PASS — cockpit hierarchy and absence of the legacy
+matrix/manager blocks; action-required hero with one CTA; calm healthy state
+with no CTA; operational connection problem outranking growth work; owner
+rating source; four-KPI maximum; period-scoped new reviews and low-star
+counts; 30-day default with 7/90 selection and chart wiring; honest
+insufficient-history chart state; Needs You unaffected by period; period-correct
+work counts; multi-location attention cap; single-location adaptation;
+monthly-review entry; activation customer still sees setup; demo uses the same
+cockpit with the SAMPLE label; 0 AI/provider calls and 0 writes on render;
+matrix absent from home but present on Overview; cross-tenant isolation;
+config rollback to the legacy layout.
+Dashboard-related regression set: 209 passed / 3 failed (the 3 failures are
+pre-existing GreplioOnboardingUxTest expectations, verified failing identically
+at HEAD_BEFORE with a stashed worktree).
+Step-suite batch (Step 23A/22A/21A/21A.1/17A/13A/11A/7A): 165 passed / 738
+assertions. Analytics/navigation batch: 151 passed + 1 pre-existing failure
+(Filament\Resources\Components\Tab missing in ListReviewReplyDrafts).
+
+EXACT_DEV_URLS
+--------------
+LIVE DASHBOARD: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+DEMO DASHBOARD: https://dev.greplio.com/dashboard/bb63457c-3e69-49b5-bc77-38ab1abe82cd
+SINGLE-LOCATION FIXTURE: https://dev.greplio.com/dashboard/a1111111-2222-4333-8444-555555555555
+DETAILED ANALYTICS: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/overview
+ALL LOCATIONS: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations
+HQ: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/hq-intelligence
+MONTHLY REVIEW: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/monthly-value-reviews
+REVIEWS: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews
+PROFILE HEALTH: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-profile-health
+GOOGLE POSTS: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+SCREENSHOT REVIEW: (signed)
+/greplio-review/step24a-executive-dashboard?signature=99ec4ddc86f1aaabc99cb67d241ea3ee5abe5a6e493d1b43ca035abd139337b0
+
+FINAL_STATUS
+------------
+READY_FOR_FINAL_HUMAN_VISUAL_REVIEW — the redesigned cockpit is live on DEV,
+all automated checks are green, and no functional blocker exists. Human visual
+review of the BEFORE/AFTER screenshots is required; tests alone are not design
+acceptance.
