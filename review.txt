@@ -23894,15 +23894,16 @@ GREPLIO STEP24A — AT-A-GLANCE EXECUTIVE DASHBOARD V1
 ================================================================
 
 HEAD_BEFORE: 33a10ca6fae36645d0069fff55ac71e0a9308708 (literal run-start HEAD)
-HEAD_AFTER: 38fbc2b773555f35d35bd1f5a8e1f529f42da4a5 (implementation commit;
-the docs/review commit follows, and a final docs commit records the literal HEAD)
+HEAD_AFTER: 9609bcbf2a11574b238d2b8789560298f5540f49 (docs record commit; the
+literal final HEAD is recorded in the artifact header and the final response)
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
 - 38fbc2b773555f35d35bd1f5a8e1f529f42da4a5 feat(dashboard): Step24A
   at-a-glance executive dashboard V1
-- docs: record Step24A at-a-glance executive dashboard V1 (this commit)
+- 9609bcbf2a11574b238d2b8789560298f5540f49 docs: record Step24A at-a-glance
+  executive dashboard V1
 - docs: fill Step24A dashboard HEAD_AFTER (follows)
 
 STEP23A: FROZEN. Step 20 content/image, Step 21A activation, Step 21A.1 sales
