@@ -19,9 +19,15 @@
                     <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Current review distribution') }}</h2>
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                         {{ __('All-time Google reviews from the latest profile data.') }}
+                        @if (($distribution['coverage_locations'] ?? 0) < ($distribution['coverage_total'] ?? 0))
+                            {{ __('Based on :covered of :total locations with Google review distribution.', [
+                                'covered' => $distribution['coverage_locations'],
+                                'total' => $distribution['coverage_total'],
+                            ]) }}
+                        @endif
                         @if (($distribution['period_low_star_percent'] ?? null) !== null)
-                            {{ __('Last :period: :percent% of new reviews were 1–2★.', [
-                                'period' => strtolower($distribution['period_label']),
+                            {{ __(':period: :percent% of observed reviews were 1–2★.', [
+                                'period' => $distribution['period_label'],
                                 'percent' => $distribution['period_low_star_percent'],
                             ]) }}
                         @endif

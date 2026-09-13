@@ -50,7 +50,7 @@ class GreplioReviewActivityChart extends ChartWidget
         }
 
         return trans_choice(
-            '{1} :count review in :period|[2,*] :count reviews in :period',
+            '{1} :count review observed in :period|[2,*] :count reviews observed in :period',
             $series['total_count'],
             ['count' => $series['total_count'], 'period' => strtolower($this->executiveDashboard()->periodLabel($this->trendPeriod))],
         );
@@ -68,12 +68,12 @@ class GreplioReviewActivityChart extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => __('Reviews'),
+                    'label' => __('Observed reviews'),
                     'data' => $series['total'],
                     'backgroundColor' => 'rgba(13, 148, 136, 0.7)',
                 ],
                 [
-                    'label' => __('Low-star reviews'),
+                    'label' => __('Observed low-star reviews (1–2★)'),
                     'data' => $series['low_star'],
                     'backgroundColor' => 'rgba(234, 88, 12, 0.7)',
                 ],

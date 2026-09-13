@@ -359,9 +359,15 @@ class GreplioExecutiveDashboardService
         $periodLabel = $this->periodLabel($period);
         $rating = $performance['rating'];
         $ratingChange = $performance['rating_change'];
-        $newReviews = (int) ($facts['changes']['new_reviews'] ?? 0);
-        $lowStarReviews = (int) ($facts['changes']['important_new_reviews'] ?? 0);
+        $ownerDelta = $performance['review_growth_absolute'];
         $reviewGrowth = $performance['review_growth_percent'];
+        // Step 24A.2.1 — ONE canonical period low-star metric: 1★ + 2★ rows
+        // observed in the selected period, same scope and boundary as the
+        // distribution context and the All Locations table.
+        $lowStarReviews = (int) ($performance['star_counts'][1] ?? 0) + (int) ($performance['star_counts'][2] ?? 0);
+        // Same source as the numerator: observed period reviews with a 1★–5★
+        // rating (the denominator for the low-star share everywhere).
+        $periodReviews = (int) array_sum($performance['star_counts'] ?? []);
         $ratingSemantic = $this->movementSemantic($ratingChange, materialAt: 0.05);
         $growthSemantic = $this->movementSemantic($reviewGrowth, materialAt: 0.05);
 
@@ -380,22 +386,24 @@ class GreplioExecutiveDashboardService
             ],
             [
                 'key' => 'new_reviews',
-                'value' => (string) $newReviews,
-                'label' => __('New reviews'),
+                'value' => $ownerDelta === null
+                    ? '—'
+                    : ($ownerDelta > 0 ? '+' : '').number_format($ownerDelta),
+                'label' => __('Total review growth'),
                 'context' => $this->reviewGrowthContext($reviewGrowth, $periodLabel),
                 'direction' => $this->movementDirection($reviewGrowth, materialAt: 0.05),
                 'semantic' => $growthSemantic,
-                'tooltip' => __('Growth in total Google reviews during the selected period.'),
+                'tooltip' => __('Change in the total number of Google reviews during the selected period.'),
                 'tone' => $growthSemantic,
             ],
             [
                 'key' => 'low_star',
                 'value' => (string) $lowStarReviews,
                 'label' => __('Low-star reviews'),
-                'context' => $this->lowStarContext($lowStarReviews, $newReviews, $periodLabel),
+                'context' => $this->lowStarContext($lowStarReviews, $periodReviews, $periodLabel),
                 'direction' => null,
                 'semantic' => $lowStarReviews > 0 ? 'warning' : 'neutral',
-                'tooltip' => __('1★ and 2★ reviews in the selected period.'),
+                'tooltip' => __('1★ and 2★ reviews observed in the selected period.'),
                 'tone' => $lowStarReviews > 0 ? 'warning' : 'neutral',
             ],
         ];
@@ -480,6 +488,8 @@ class GreplioExecutiveDashboardService
                 'period_low_star_percent' => $periodTotal > 0
                     ? (int) round(($periodLowStar / $periodTotal) * 100)
                     : null,
+                'coverage_locations' => (int) ($performance['current_distribution_locations'] ?? 0),
+                'coverage_total' => (int) ($performance['locations_count'] ?? 0),
                 'aria_label' => $total === 0
                     ? __('No Google review distribution available yet.')
                     : __('Current Google review distribution: :distribution.', [
@@ -504,10 +514,11 @@ class GreplioExecutiveDashboardService
             $performance = $this->performance($tenant, $locationIds, $period);
             $managerLocations = collect($this->managerBrief($tenant, $user)['locations'] ?? [])
                 ->keyBy('id');
+            $managerAttention = $this->managerAttentionByLocation($tenant, $user);
             $staleBefore = CarbonImmutable::now()->subDays(7);
 
             $rows = collect($performance['locations'] ?? [])
-                ->map(function (array $row) use ($managerLocations, $staleBefore, $tenant): array {
+                ->map(function (array $row) use ($managerLocations, $managerAttention, $staleBefore, $tenant): array {
                     $lastSync = $row['last_profile_sync_at'] ?? null;
                     $lastSyncAt = $lastSync === null ? null : CarbonImmutable::instance($lastSync);
                     $healthy = (bool) ($managerLocations->get($row['location_id'])['healthy'] ?? false);
@@ -517,9 +528,10 @@ class GreplioExecutiveDashboardService
                     $monitoringIssue = $lastSyncAt === null || $lastSyncAt->lt($staleBefore);
 
                     $status = match (true) {
+                        ($managerAttention[$row['location_id']]['level'] ?? null) === 'action_required' => 'action_required',
                         $monitoringIssue => 'monitoring_issue',
-                        (int) ($row['open_risk_alerts'] ?? 0) > 0 => 'action_required',
-                        $managerKnown && ! $healthy, (int) ($row['unanswered_reviews'] ?? 0) > 0 => 'needs_attention',
+                        ($managerAttention[$row['location_id']]['level'] ?? null) === 'needs_attention',
+                        $managerKnown && ! $healthy => 'needs_attention',
                         default => 'healthy',
                     };
 
@@ -539,6 +551,7 @@ class GreplioExecutiveDashboardService
                         'rating_change_direction' => $this->movementDirection($row['rating_change'], materialAt: 0.005),
                         'rating_change_semantic' => $this->movementSemantic($row['rating_change'], materialAt: 0.05),
                         'total_reviews' => $row['total_reviews'],
+                        'review_growth_absolute' => $row['review_growth_absolute'],
                         'new_reviews' => (int) ($row['reviews_in_period'] ?? 0),
                         'review_growth_percent' => $row['review_growth_percent'],
                         'review_growth_direction' => $this->movementDirection($row['review_growth_percent'], materialAt: 0.05),
@@ -672,65 +685,31 @@ class GreplioExecutiveDashboardService
         $rowsByName = [];
 
         $locations = collect($performance['locations'] ?? [])
-            ->sortByDesc(fn (array $row): int => mb_strlen((string) $row['location_name']))
-            ->values();
+            ->keyBy('location_id');
 
-        foreach (($brief['found'] ?? []) as $item) {
-            $text = (string) ($item['text'] ?? '');
+        foreach ($this->managerAttentionByLocation($tenant, $user) as $locationId => $attention) {
+            $performanceRow = $locations->get($locationId);
 
-            if ($text === '') {
+            if ($performanceRow === null) {
                 continue;
             }
 
-            $matched = $locations->first(
-                fn (array $row): bool => mb_stripos($text, (string) $row['location_name']) !== false,
-            );
+            $reason = $attention['reason'] !== ''
+                ? ['text' => $attention['reason'], 'tone' => $attention['tone'], 'link' => $attention['link']]
+                : $this->attentionReason($performanceRow);
 
-            if ($matched === null) {
+            if ($reason === null) {
                 continue;
             }
 
-            $rowsByName[$matched['location_id']] = [
-                'location_id' => $matched['location_id'],
-                'location_name' => $matched['location_name'],
-                'city' => $matched['city'],
-                'reason' => $text,
-                'tone' => ($item['tone'] ?? null) === 'danger' ? 'danger' : 'warning',
-                'url' => $this->link($this->foundLinkKey((string) ($item['key'] ?? 'reviews')), $tenant, $matched),
+            $rowsByName[$locationId] = [
+                'location_id' => $locationId,
+                'location_name' => $performanceRow['location_name'],
+                'city' => $performanceRow['city'],
+                'reason' => $reason['text'],
+                'tone' => $reason['tone'],
+                'url' => $this->link($reason['link'], $tenant, $performanceRow),
             ];
-        }
-
-        if (! $singleLocation) {
-            foreach (($brief['locations'] ?? []) as $locationRow) {
-                if (($locationRow['healthy'] ?? true) === true) {
-                    continue;
-                }
-
-                if (isset($rowsByName[$locationRow['id']])) {
-                    continue;
-                }
-
-                $performanceRow = $locations->firstWhere('location_id', $locationRow['id']);
-
-                if ($performanceRow === null) {
-                    continue;
-                }
-
-                $reason = $this->attentionReason($performanceRow);
-
-                if ($reason === null) {
-                    continue;
-                }
-
-                $rowsByName[$performanceRow['location_id']] = [
-                    'location_id' => $performanceRow['location_id'],
-                    'location_name' => $performanceRow['location_name'],
-                    'city' => $performanceRow['city'],
-                    'reason' => $reason['text'],
-                    'tone' => $reason['tone'],
-                    'url' => $this->link($reason['link'], $tenant, $performanceRow),
-                ];
-            }
         }
 
         $rows = array_slice(array_values($rowsByName), 0, 3);
@@ -742,6 +721,70 @@ class GreplioExecutiveDashboardService
             'has_rows' => $singleLocation ? false : $rows !== [],
             'view_all_url' => $this->allLocationsUrl($tenant),
         ];
+    }
+
+    /**
+     * Canonical per-location manager attention evidence. The attention block
+     * and the All Locations status column both read this map, so a location
+     * can never be "Healthy" in one place and "Action required" in another.
+     *
+     * @return array<int, array{level: string, reason: string, tone: string, link: string}>
+     */
+    private function managerAttentionByLocation(Tenant $tenant, User $user): array
+    {
+        $brief = $this->managerBrief($tenant, $user);
+        $named = collect($brief['locations'] ?? [])
+            ->mapWithKeys(fn (array $row): array => [(int) $row['id'] => (string) $row['name']])
+            ->sortByDesc(fn (string $name): int => mb_strlen($name));
+        $map = [];
+
+        foreach (($brief['found'] ?? []) as $item) {
+            $text = (string) ($item['text'] ?? '');
+
+            if ($text === '') {
+                continue;
+            }
+
+            $locationId = $named->keys()->first(
+                fn (int $id): bool => mb_stripos($text, (string) $named->get($id)) !== false,
+            );
+
+            if ($locationId === null) {
+                continue;
+            }
+
+            $level = ($item['key'] ?? null) === 'reviews_decision' ? 'action_required' : 'needs_attention';
+
+            // Keep the strongest evidence for a location: a decision-grade
+            // finding must not be downgraded by a later softer finding.
+            if (($map[$locationId]['level'] ?? null) === 'action_required') {
+                continue;
+            }
+
+            $map[$locationId] = [
+                'level' => $level,
+                'reason' => $text,
+                'tone' => ($item['tone'] ?? null) === 'danger' ? 'danger' : 'warning',
+                'link' => $this->foundLinkKey((string) ($item['key'] ?? 'reviews')),
+            ];
+        }
+
+        foreach (($brief['locations'] ?? []) as $locationRow) {
+            $locationId = (int) $locationRow['id'];
+
+            if (($locationRow['healthy'] ?? true) === true || isset($map[$locationId])) {
+                continue;
+            }
+
+            $map[$locationId] = [
+                'level' => 'needs_attention',
+                'reason' => '',
+                'tone' => 'warning',
+                'link' => 'reviews',
+            ];
+        }
+
+        return $map;
     }
 
     private function ratingContext(?float $ratingChange, string $periodLabel): string
@@ -770,7 +813,7 @@ class GreplioExecutiveDashboardService
             return __('No change in total reviews · :period', ['period' => strtolower($periodLabel)]);
         }
 
-        return __(':change% total review growth · :period', [
+        return __(':change% · :period', [
             'change' => ($growth > 0 ? '+' : '').number_format($growth, 1, '.', ''),
             'period' => strtolower($periodLabel),
         ]);
@@ -782,7 +825,7 @@ class GreplioExecutiveDashboardService
             return __('1–2★ · :period', ['period' => strtolower($periodLabel)]);
         }
 
-        return __(':percent% of new reviews · :period', [
+        return __(':percent% of observed reviews · :period', [
             'percent' => (int) round(($lowStar / $newReviews) * 100),
             'period' => strtolower($periodLabel),
         ]);

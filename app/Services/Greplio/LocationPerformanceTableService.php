@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Constants\AlertNotificationDeliveryStatus;
+use App\Constants\LocationStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewRiskAlertStatus;
@@ -169,6 +170,9 @@ class LocationPerformanceTableService
         $locations = Location::query()
             ->where('tenant_id', $tenantId)
             ->whereIn('id', $locationIds)
+            // Step 24A.2.1 — archived locations are excluded from dashboard
+            // intelligence (inactive/closed-but-monitored locations stay).
+            ->where('status', '!=', LocationStatus::ARCHIVED)
             ->orderBy('name')
             ->get(['id', 'uuid', 'name', 'tenant_id', 'city']);
 
@@ -187,8 +191,10 @@ class LocationPerformanceTableService
                 'star_counts' => $this->emptyStarCounts(),
                 'current_star_counts' => $this->emptyStarCounts(),
                 'start_total_reviews' => null,
+                'review_growth_absolute' => null,
                 'review_growth_percent' => null,
                 'last_profile_sync_at' => null,
+                'current_distribution_locations' => 0,
             ];
         }
 
@@ -224,6 +230,9 @@ class LocationPerformanceTableService
         $startTotalReviews = $previousSnapshots->isEmpty()
             ? null
             : (int) $previousSnapshots->sum(fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count);
+        $currentDistributionLocations = $latestSnapshots
+            ->filter(fn (BusinessProfileSnapshot $snapshot): bool => array_sum($this->starCountsFromDistribution($snapshot->rating_distribution)) > 0)
+            ->count();
 
         $rows = $locations->map(function (Location $location) use ($snapshotsByLocation, $previousSnapshots, $currentCounts, $reviewCounts, $starCounts, $repliesPrepared, $postsPrepared, $postsPublished): array {
             $locationId = $location->id;
@@ -242,6 +251,9 @@ class LocationPerformanceTableService
                 'rating_change' => $this->ratingChange($latest?->rating, $previous?->rating),
                 'total_reviews' => $latest?->review_count,
                 'start_total_reviews' => $previous?->review_count,
+                'review_growth_absolute' => $latest?->review_count === null || $previous?->review_count === null
+                    ? null
+                    : (int) $latest->review_count - (int) $previous->review_count,
                 'review_growth_percent' => $this->reviewGrowthPercent(
                     $latest?->review_count === null || $previous?->review_count === null ? null : (int) $latest->review_count - (int) $previous->review_count,
                     $previous?->review_count === null ? null : (int) $previous->review_count,
@@ -270,6 +282,9 @@ class LocationPerformanceTableService
             'rating_change' => $this->ratingChange($currentRating, $previousRating),
             'total_reviews' => $endTotalReviews,
             'start_total_reviews' => $startTotalReviews,
+            'review_growth_absolute' => $endTotalReviews === null || $startTotalReviews === null
+                ? null
+                : $endTotalReviews - $startTotalReviews,
             'review_growth_percent' => $this->reviewGrowthPercent(
                 $endTotalReviews === null || $startTotalReviews === null ? null : $endTotalReviews - $startTotalReviews,
                 $startTotalReviews,
@@ -279,6 +294,7 @@ class LocationPerformanceTableService
             'star_counts' => $periodStarCounts,
             'current_star_counts' => $currentStarCounts,
             'current_distribution_total' => array_sum($currentStarCounts),
+            'current_distribution_locations' => $currentDistributionLocations,
             'last_profile_sync_at' => $latestSnapshots->max('synced_at'),
         ];
     }

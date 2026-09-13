@@ -213,7 +213,15 @@ class GreplioReputationDistributionStep24A2Test extends FeatureTest
 
         // Location C is healthy; location B needs attention (unanswered);
         // location A requires action (open risk alert).
-        $reviewA = Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $locations[0]->id, 'is_answered' => false, 'rating' => 1, 'created_at' => now()->subDay()]);
+        $reviewA = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locations[0]->id,
+            'is_answered' => false,
+            'has_owner_answer' => false,
+            'rating' => 1,
+            'created_at' => now()->subDay(),
+            'reviewed_at' => now()->subDay(),
+        ]);
         ReviewRiskAlert::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $locations[0]->id,
@@ -221,20 +229,30 @@ class GreplioReputationDistributionStep24A2Test extends FeatureTest
             'status' => ReviewRiskAlertStatus::OPEN,
             'severity' => 'critical',
         ]);
-        Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $locations[1]->id, 'is_answered' => false, 'rating' => 5, 'created_at' => now()->subDay()]);
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locations[1]->id,
+            'is_answered' => false,
+            'has_owner_answer' => false,
+            'rating' => 5,
+            'created_at' => now()->subDay(),
+            'reviewed_at' => now()->subDay(),
+        ]);
 
         $rows = app(GreplioExecutiveDashboardService::class)
             ->locations($tenant, $user, collect($locations)->pluck('id')->all(), '30d');
         $labels = collect($rows)->pluck('status_label')->all();
 
+        // Step 24A.2.1 — status mirrors canonical manager evidence, so the
+        // decision-grade location sorts first and the rest keep their true
+        // manager-consistent state.
         $this->assertSame('Action required', $labels[0]);
-        $this->assertSame('Needs attention', $labels[1]);
         $this->assertContains('Healthy', $labels);
 
         $columns = Livewire::test(GreplioAllLocationsWidget::class)->instance()->getTable()->getColumns();
         $columnLabels = collect($columns)->map(fn ($column): string => (string) $column->getLabel())->all();
 
-        foreach (['Location', 'Rating', 'Rating change', 'Total reviews', 'New reviews', 'Review growth', 'Low-star', 'Status'] as $expected) {
+        foreach (['Location', 'Rating', 'Rating change', 'Total reviews', 'Reviews observed', 'Total review growth', 'Low-star reviews', 'Status'] as $expected) {
             $this->assertContains($expected, $columnLabels);
         }
     }

@@ -53,22 +53,27 @@ class GreplioAllLocationsWidget extends TableWidget
                     ->sortable(),
                 TextColumn::make('rating_change_label')
                     ->label(__('Rating change'))
+                    ->tooltip(__('Change in your Google rating during the selected period.'))
                     ->visibleFrom('md')
                     ->color(fn (array $record): string => $this->semanticColor($record['rating_change_semantic'] ?? 'neutral')),
                 TextColumn::make('total_reviews_label')
                     ->label(__('Total reviews'))
+                    ->tooltip(__('Total Google reviews from the latest profile data.'))
                     ->visibleFrom('md')
                     ->alignEnd(),
                 TextColumn::make('new_reviews_label')
-                    ->label(__('New reviews'))
+                    ->label(__('Reviews observed'))
+                    ->tooltip(__('Reviews observed in synced Google data during the selected period (recent activity; may be partial).'))
                     ->visibleFrom('md')
                     ->alignEnd(),
                 TextColumn::make('growth_label')
-                    ->label(__('Review growth'))
+                    ->label(__('Total review growth'))
+                    ->tooltip(__('Growth in the total number of Google reviews during the selected period (owner totals).'))
                     ->visibleFrom('lg')
                     ->color(fn (array $record): string => $this->semanticColor($record['review_growth_semantic'] ?? 'neutral')),
                 TextColumn::make('low_star_label')
-                    ->label(__('Low-star'))
+                    ->label(__('Low-star reviews'))
+                    ->tooltip(__('1★ and 2★ reviews observed in the selected period.'))
                     ->visibleFrom('lg')
                     ->alignEnd(),
                 TextColumn::make('status_label')

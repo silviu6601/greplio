@@ -42,14 +42,7 @@
                             data-greplio-location-detail="{{ $detail['location_id'] }}"
                         >
                             <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
-                                <span class="flex min-w-0 items-center gap-3">
-                                    <span class="min-w-0">
-                                        <span class="block truncate text-sm font-semibold text-gray-950 dark:text-white">{{ $detail['name'] }}</span>
-                                        <span class="block text-xs text-gray-500 dark:text-gray-400">
-                                            {{ $detail['rating_label'] }} {{ __('rating') }} · {{ $detail['total_reviews_label'] }} {{ __('reviews') }}
-                                        </span>
-                                    </span>
-                                </span>
+                                <span class="min-w-0 truncate text-sm font-semibold text-gray-950 dark:text-white">{{ $detail['name'] }}</span>
                                 <span class="flex shrink-0 items-center gap-2">
                                     <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 {{ $statusToneClasses[$detail['status_tone']] ?? $statusToneClasses['neutral'] }}">
                                         {{ $detail['status_label'] }}

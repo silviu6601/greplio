@@ -184,7 +184,7 @@ class GreplioExecutiveDashboardStep24ATest extends FeatureTest
         $this->assertSame('3 / 3', $kpis[3]['value']);
     }
 
-    public function test_new_reviews_and_low_star_kpis_follow_the_selected_period(): void
+    public function test_low_star_kpi_and_observed_activity_follow_the_selected_period(): void
     {
         [$tenant, $user, $locations] = $this->liveTenantWithLocations(1, healthy: true);
         $location = $locations[0];
@@ -192,6 +192,21 @@ class GreplioExecutiveDashboardStep24ATest extends FeatureTest
         Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $location->id, 'rating' => 5, 'created_at' => now()->subDays(3)]);
         Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $location->id, 'rating' => 2, 'created_at' => now()->subDays(10)]);
         Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $location->id, 'rating' => 1, 'created_at' => now()->subDays(60)]);
+        // Owner totals for the growth card (Step 24A.2.1 semantics).
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 4.5,
+            'review_count' => 100,
+            'synced_at' => now()->subDays(40),
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 4.5,
+            'review_count' => 103,
+            'synced_at' => now()->subMinutes(5),
+        ]);
         $this->act($tenant, $user);
 
         $service = app(GreplioExecutiveDashboardService::class);
@@ -199,12 +214,19 @@ class GreplioExecutiveDashboardStep24ATest extends FeatureTest
         $thirty = $service->kpis($tenant, $user, [$location->id], '30d');
         $ninety = $service->kpis($tenant, $user, [$location->id], '90d');
 
-        $this->assertSame('1', collect($seven)->firstWhere('key', 'new_reviews')['value']);
         $this->assertSame('0', collect($seven)->firstWhere('key', 'low_star')['value']);
-        $this->assertSame('2', collect($thirty)->firstWhere('key', 'new_reviews')['value']);
         $this->assertSame('1', collect($thirty)->firstWhere('key', 'low_star')['value']);
-        $this->assertSame('3', collect($ninety)->firstWhere('key', 'new_reviews')['value']);
         $this->assertSame('2', collect($ninety)->firstWhere('key', 'low_star')['value']);
+
+        // Owner-total growth card: absolute delta + percentage for the period.
+        $this->assertSame('+3', collect($seven)->firstWhere('key', 'new_reviews')['value']);
+        $this->assertStringContainsString('+3.0%', collect($seven)->firstWhere('key', 'new_reviews')['context']);
+        $this->assertSame('Total review growth', collect($seven)->firstWhere('key', 'new_reviews')['label']);
+
+        // Observed activity stays in the review activity trend.
+        $activity = app(GreplioDashboardTrendService::class)->reviewActivity((int) $tenant->id, [$location->id], '90d');
+        $this->assertSame(3, $activity['total_count']);
+        $this->assertSame(2, $activity['low_star_count']);
     }
 
     public function test_trend_period_defaults_to_thirty_days_and_offers_seven_ninety(): void
