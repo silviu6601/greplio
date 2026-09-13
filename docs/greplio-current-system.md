@@ -10592,3 +10592,92 @@ multi-location workspaces see 11 destinations including HQ Intelligence and
 Location Groups. Access rules are unchanged: HQ Intelligence and Location
 Groups register in navigation only when the user can access more than one
 location.
+
+================================================================
+STEP24A.2 — REPUTATION DISTRIBUTION + LOCATION INTELLIGENCE V1
+================================================================
+
+Step 24A / 24A.1 are frozen: the status hero, one dominant CTA, four headline
+KPI cards, the 7/30/90 selector, two compact primary charts, the value block,
+the attention list, the simplified navigation and progressive disclosure are
+unchanged, and the first viewport keeps the approved layout. The new
+reputation and location intelligence sits BELOW the executive cockpit.
+
+### Authoritative metric sources
+
+| Metric | Source | Owner or sample | As-of semantics |
+| --- | --- | --- | --- |
+| Current Google rating | `business_profile_snapshots.rating` (latest row per location) | Owner | Latest confirmed Google profile sync |
+| Historical owner rating | earlier `business_profile_snapshots` rows | Owner | Latest row at or before the period start |
+| Total review count | `business_profile_snapshots.review_count` | Owner | Latest confirmed sync |
+| Historical total review count | earlier `business_profile_snapshots` rows | Owner | Latest row at or before the period start |
+| New reviews | `reviews` rows created in the period | Sample activity | Recent synced rows only |
+| 1★–5★ counts | `business_profile_snapshots.rating_distribution` | Owner | Latest confirmed sync |
+| Location monitoring status | latest profile snapshot + `LocationConnectionHealthService`/operational health | Owner-derived state | 30h freshness contract |
+
+The business rating is never derived by averaging incomplete review samples,
+and the star distribution never comes from synced review rows.
+
+### KPI enrichment and semantic colours
+
+The four cards keep their identities and gained restrained context only:
+
+- Google rating: absolute delta for the selected period (`+0.04`, `-0.10`,
+  "No change"), never a percentage. Materiality step 0.05; increases are
+  positive (green), decreases attention (yellow), no change neutral (gray).
+- New reviews: the synced-review count plus owner-total review growth
+  `(end_total - start_total) / start_total × 100`, rounded to one decimal.
+  Growth up = green, no change = gray, decline = yellow. Missing or zero start
+  totals render "No earlier total to compare" instead of dividing by zero.
+- Low-star reviews: 1★ + 2★ in the period plus the share of that period's new
+  reviews ("26% of new reviews"), with the number emphasised in amber when
+  greater than zero.
+- Monitoring: `X / Y` locations with current Google profile data, green when
+  all current, yellow when partial, red when a critical connection problem
+  exists.
+
+Every state carries an arrow glyph (▲/▼), a screen-reader word and a tooltip
+("Change in your Google rating during the selected period.", "Growth in total
+Google reviews during the selected period."), so colour is never the only
+signal.
+
+### Current review distribution (secondary visualisation)
+
+"Current review distribution" shows the canonical all-time owner distribution
+as a CSS donut (5★ green, 4★ soft green, 3★ yellow, 2★ orange, 1★ red) with the
+total review count in the centre, plus five labelled bars showing star, count
+and percentage. A small line adds the selected-period context ("Last 30 days:
+26% of new reviews were 1–2★"). The distribution is all-time owner truth and
+does not change with the period selector. It is a secondary visualisation: the
+primary chart count stays 2.
+
+### All locations and per-location detail
+
+`GreplioAllLocationsWidget` renders one Filament table from array records
+(no model query, no N+1, no 1d/7d/3m/6m/12m matrix): Location, Rating, Rating
+change (absolute), Total reviews, New reviews, Review growth %, Low-star,
+Status and one Open action. It is paginated (10/25/50), sortable and
+`stackedOnMobile()`; lower-priority columns only appear from `md`/`lg`.
+Default order is attention-first: Action required → Monitoring issue → Needs
+attention → Healthy, then low-star count and name.
+
+Status reuses existing evidence only (no new location score): an open risk
+alert is "Action required"; a missing or >7-day-stale profile snapshot is
+"Monitoring issue"; an unhealthy manager location or unanswered reviews is
+"Needs attention"; otherwise "Healthy".
+
+Below the table, every location has a collapsed-by-default `<details>` panel
+with grouped facts: REPUTATION (rating, rating change, total reviews, new
+reviews, growth, compact 5★→1★ bars), CUSTOMER ATTENTION (low-star, reviews
+needing replies, open alerts, replies awaiting approval) and GREPLIO WORK
+(replies prepared, posts prepared, posts published). Nothing is expanded by
+default and the content uses data already loaded for the table (plus two
+grouped period-count queries), so no per-location detail table is rendered
+while collapsed.
+
+### Single vs multi-location
+
+Single-location workspaces keep the distribution and hide the portfolio table
+(a one-row portfolio table adds no value); multi-location workspaces get the
+portfolio distribution and the all-locations table. The top attention block
+remains the immediate decision surface in both cases.

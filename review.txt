@@ -24414,3 +24414,211 @@ READY_FOR_FINAL_HUMAN_VISUAL_REVIEW — rating semantics proven consistent,
 charts compact, duplicate value line removed, navigation consolidated with
 zero badge noise, all routes preserved. Human visual review of the updated
 contact sheet and navigation screenshots is required.
+
+================================================================
+GREPLIO STEP24A.2 — REPUTATION DISTRIBUTION + LOCATION INTELLIGENCE V1
+================================================================
+
+HEAD_BEFORE: c07220fdc97849b9f23911e54528b9c7cd396406 (literal run-start HEAD)
+HEAD_AFTER: 2a35b2669a1ca687d77763e7899db591db80a6d2 (implementation commit;
+the docs/review commit follows, and a final docs commit records the literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 2a35b2669a1ca687d77763e7899db591db80a6d2 feat(dashboard): Step24A.2
+  reputation distribution + location intelligence V1
+- docs: record Step24A.2 reputation distribution + location intelligence (this commit)
+- docs: fill Step24A.2 HEAD_AFTER (follows)
+
+STEP24A/24A.1: FROZEN. Status hero, one dominant CTA, 4 headline KPI cards,
+7/30/90 selector, 2 compact primary charts (190px/155px), "What Greplio did
+for you", locations needing attention, simplified navigation and progressive
+disclosure are unchanged. The first viewport measurements are identical to
+Step 24A.1 (hero 200–365, KPIs 389–596, charts 725–915, work row 963 at
+1440×900); the new sections sit below at 1401 (distribution) and 1633
+(all locations).
+
+AUTHORITATIVE_METRIC_SOURCES
+----------------------------
+current Google rating — business_profile_snapshots.rating (latest row per
+location) — OWNER — latest confirmed Google profile sync.
+historical owner rating — earlier business_profile_snapshots rows — OWNER —
+latest row at or before the period start.
+total review count — business_profile_snapshots.review_count — OWNER — latest
+confirmed sync.
+historical total review count — earlier business_profile_snapshots rows —
+OWNER — latest row at or before the period start.
+new reviews — reviews rows created in the period — SAMPLE activity only.
+1★–5★ counts — business_profile_snapshots.rating_distribution — OWNER — latest
+confirmed sync.
+location monitoring status — latest profile snapshot + connection
+health/operational freshness — OWNER-derived — 30h freshness contract.
+The business rating is never averaged from sampled review rows and the star
+distribution never uses synced review rows.
+
+TOP_KPI_ENRICHMENT
+------------------
+Four cards only. Google rating 4.34 · "No change in last 30 days" (absolute
+delta, never a percentage). New reviews 76 · "▲ +0.9% total review growth ·
+last 30 days". Low-star 20 · "26% of new reviews · last 30 days". Monitoring
+5 / 5 · "Monitoring: 5 of 5 locations have current Google profile data."
+
+COLOR_SEMANTICS
+---------------
+GREEN positive material movement / all monitored; YELLOW attention or watch
+(partial monitoring, rating decrease, review decline, low-star present); RED
+danger (critical connection problem, action-required status pill); GRAY
+neutral / no change / insufficient data. Every state also renders an arrow
+glyph, a screen-reader word and a tooltip, so colour is never the only signal.
+No arbitrary scoring thresholds: materiality is the 0.05 rounding step for
+rating and 0.05% for review growth.
+
+RATING_CHANGE
+-------------
+Absolute delta of the canonical weighted owner rating between the latest
+snapshot and the latest snapshot at/before the period start. Reference tenant:
+4.34 vs 4.34 → 0.00 → "No change in last 30 days", neutral, no arrow.
+Per-location example (La Umbreluțe): 3.70 → 3.80 = ▲ +0.10 (positive).
+Tooltip: "Change in your Google rating during the selected period."
+
+REVIEW_GROWTH
+-------------
+Formula: (end_total_reviews - start_total_reviews) / start_total_reviews × 100
+using authoritative owner totals. Reference tenant: 7,018 → 7,081 = +0.9%.
+Portfolio value is computed from summed totals, never by averaging per-location
+percentages (tested: 1,100 → 1,115 = +1.4%, not +5.25%). A zero start total or
+a missing start snapshot returns no percentage ("No earlier total to compare")
+with no divide-by-zero. Tooltip: "Growth in total Google reviews during the
+selected period."
+
+REVIEW_DISTRIBUTION
+-------------------
+"Current review distribution" — all-time owner distribution, explicitly
+labelled, unchanged by the period selector. Reference tenant: 7,081 total.
+
+STAR_SOURCE
+-----------
+business_profile_snapshots.rating_distribution from the latest snapshot per
+location, summed across the accessible portfolio (owner-level). Synced review
+rows never drive it (tested with a deliberately different sample mix).
+Locations without distribution data contribute nothing.
+
+5_STAR: 4,483 · 63.3%
+4_STAR: 1,419 · 20.0%
+3_STAR: 523 · 7.4%
+2_STAR: 221 · 3.1%
+1_STAR: 435 · 6.1%
+(sums to 7,081 and 99.9% within rounding)
+
+DONUT: PASS — CSS conic-gradient donut with the accessible semantic
+progression 5★ #059669, 4★ #34d399, 3★ #f59e0b, 2★ #f97316, 1★ #dc2626 and the
+total review count in the centre (accessible aria-label lists star
+percentages).
+
+DISTRIBUTION_BARS: PASS — five labelled bars with star, count and percentage
+(4,483 · 63.3% … 435 · 6.1%). Exact numbers and visual proportions together.
+SECONDARY_REPUTATION_VISUALIZATIONS: 1 donut + 5 distribution bars.
+PRIMARY_CHART_COUNT: 2 (unchanged; the distribution is not a primary chart).
+
+ALL_LOCATIONS
+-------------
+PASS — one Filament table built from array records (attention-first default
+order, paginated 10/25/50, sortable, stackedOnMobile, no N+1, no 1d/7d/3m/6m/
+12m matrix). Hidden for single-location workspaces.
+ALL_LOCATIONS_COLUMNS: Location · Rating · Rating change · Total reviews ·
+New reviews · Review growth · Low-star · Status · Open action (rating change /
+totals / new reviews from md, growth / low-star from lg).
+LOCATION_DEFAULT_SORT: attention-first (Action required → Monitoring issue →
+Needs attention → Healthy, then low-star count, then name).
+
+LOCATION_SORTING
+----------------
+Default attention-first ordering from the status rank, with user sorting
+available on the table columns (records closure honours Filament's injected
+sort column/direction).
+
+LOCATION_STATUS
+---------------
+Reuses existing evidence only (no new location score): open risk alert →
+"Action required" (red); missing or >7-day-stale profile snapshot →
+"Monitoring issue" (yellow); unhealthy manager location or unanswered reviews
+→ "Needs attention" (yellow); otherwise "Healthy" (green). Rendered as a small
+status pill, not a coloured row.
+
+LOCATION_DETAILS
+----------------
+COLLAPSED — every location renders a collapsed `<details>` panel (verified
+0 open by default in tests and browser QA). Expanded content: REPUTATION
+(rating, absolute change, total reviews, new reviews, growth %, compact 5★→1★
+bars), CUSTOMER ATTENTION (low-star, reviews needing replies, open alerts,
+replies awaiting approval) and GREPLIO WORK (replies prepared, posts prepared,
+posts published). Content uses data already loaded for the table plus two
+grouped period queries — no per-location historical matrices, no eager render
+of 25 panels.
+
+SINGLE_LOCATION: PASS — distribution donut + bars render for the single
+location; the portfolio table is hidden; hero and action remain the immediate
+surface (browser QA: hero attention_needed, donut present, no all-locations
+section, no overflow).
+
+MULTI_LOCATION: PASS — portfolio distribution plus the all-locations table and
+per-location details (browser QA: 5 collapsed details, table fits without
+horizontal overflow, 5★–1★ bars present).
+
+MOBILE
+------
+390×844: top dashboard unchanged (hero, 1 CTA, 4 KPIs in view, compact charts);
+donut 160×160 and stacked bars; the table switches to stacked cards with no
+horizontal overflow (table scrollWidth = clientWidth) and lower-priority
+columns hidden; the expanded location detail stacks cleanly (647px tall, no
+overflow).
+
+PERFORMANCE
+-----------
+The intelligence sections reuse the memoized Step 24A composition
+(executiveSummary for owner rating/review totals/star distribution/attention
+counts + two grouped period queries for prepared work). No model-backed table
+queries, no N+1, no per-location detail queries while collapsed, and the heavy
+Overview matrix remains off the dashboard.
+
+PAGE_RENDER_AI_CALLS: 0
+PAGE_RENDER_PROVIDER_CALLS: 0
+
+EXTERNAL_WRITES
+---------------
+REAL_GOOGLE_WRITES: 0 · REAL_REVIEW_REPLY_WRITES: 0 · REAL_PROFILE_WRITES: 0 ·
+REAL_EXTERNAL_EMAILS: 0 · REAL_SMS: 0 · REAL_SUBSCRIPTION_CHANGES: 0 ·
+GPT_IMAGE_CALLS: 0 · M3_IMAGE_ARCHITECTURE_CHANGED: NO.
+
+SCREENSHOTS
+-----------
+.browser-qa/screenshots/step24a2-dashboard/after/: live desktop top/full,
+distribution, all-locations, expanded location detail; live mobile top/full,
+distribution, all-locations, expanded detail; demo desktop top/distribution/
+locations; single-location desktop top/full/distribution and mobile top/full.
+storage/app/greplio/review/step24a2-dashboard/: review package plus
+contact-sheet.png.
+REVIEW_PAGE:
+/greplio-review/step24a2-reputation-location-intelligence?signature=33aa7c74d4dc477da2e75b7d0dfc1c2908e7af521859a05aa6b70d7613b69f5b
+
+TESTS
+-----
+New suite tests/Feature/GreplioReputationDistributionStep24A2Test.php:
+14 tests / 78 assertions PASS — summed-total portfolio growth; zero/missing
+start handling; absolute rating change and no-change state; positive/negative/
+neutral semantics; monitoring warning; owner star distribution vs sample rows;
+donut gradient + bars; table columns and attention-first order; per-location
+delta/growth/low-star/distribution; collapsed-by-default details and
+single-location hiding; frozen top contract with no old matrix; zero
+AI/provider calls and writes on render; tenant isolation.
+Step24A + 24A.1 + dashboard/navigation regression set: 207 passed with 1
+pre-existing failure (GreplioNavigationSmokeTest Filament `Tab` class, verified
+at HEAD_BEFORE). Analytics/Step-suite batches: 84 passed and 225 passed.
+
+FINAL_STATUS
+------------
+READY_FOR_FINAL_HUMAN_VISUAL_REVIEW — reputation distribution, semantic KPI
+context, all-locations intelligence and collapsed per-location detail are live
+on DEV with the frozen executive cockpit intact. Human visual review of the
+contact sheet is required.
