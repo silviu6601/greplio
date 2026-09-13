@@ -418,11 +418,11 @@ class GreplioExecutiveDashboardService
         $prepared = $facts['prepared'] ?? [];
 
         $candidates = [
-            ['key' => 'reply_drafts', 'label' => __('Replies prepared'), 'link' => 'reviews'],
-            ['key' => 'google_post_drafts', 'label' => __('Google posts prepared'), 'link' => 'google_posts'],
-            ['key' => 'google_posts_published', 'label' => __('Posts published'), 'link' => 'google_posts'],
-            ['key' => 'issues_resolved', 'label' => __('Issues resolved'), 'link' => 'growth_and_issues'],
-            ['key' => 'tasks_completed', 'label' => __('Actions completed'), 'link' => 'staff_tasks'],
+            ['key' => 'reply_drafts', 'label' => __('Replies prepared'), 'line_label' => __('replies prepared'), 'link' => 'reviews'],
+            ['key' => 'google_post_drafts', 'label' => __('Google posts prepared'), 'line_label' => __('Google posts prepared'), 'link' => 'google_posts'],
+            ['key' => 'google_posts_published', 'label' => __('Posts published'), 'line_label' => __('posts published'), 'link' => 'google_posts'],
+            ['key' => 'issues_resolved', 'label' => __('Issues resolved'), 'line_label' => __('issues resolved'), 'link' => 'growth_and_issues'],
+            ['key' => 'tasks_completed', 'label' => __('Actions completed'), 'line_label' => __('actions completed'), 'link' => 'staff_tasks'],
         ];
 
         $items = [];
@@ -437,6 +437,7 @@ class GreplioExecutiveDashboardService
             $items[] = [
                 'key' => $candidate['key'],
                 'label' => $candidate['label'],
+                'line_label' => $candidate['line_label'],
                 'value' => $count,
                 'url' => $this->link($candidate['link'], $tenant),
             ];

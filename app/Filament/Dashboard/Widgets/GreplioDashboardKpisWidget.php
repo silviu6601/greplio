@@ -82,7 +82,7 @@ class GreplioDashboardKpisWidget extends Widget
 
         $parts = collect($value['items'])
             ->take(2)
-            ->map(fn (array $item): string => strtolower((string) $item['value'].' '.$item['label']))
+            ->map(fn (array $item): string => $item['value'].' '.($item['line_label'] ?? $item['label']))
             ->all();
 
         return __('Greplio did: :items · :period', [
