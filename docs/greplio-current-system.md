@@ -10770,3 +10770,39 @@ count for the covered locations (7,081 = 4,483 + 1,419 + 523 + 221 + 435).
   "Healthy"). The strongest finding for a location wins, so a location can
   never read "Healthy" while another dashboard surface marks it as action
   required. Archived locations are excluded from dashboard intelligence.
+
+## STEP24B — COMPLETE PRODUCT SURFACE + NAVIGATION AUDIT
+
+RESEARCH / DISCOVERY ONLY. No navigation, product-feature or schema code was
+changed. The full evidence base lives in
+`docs/greplio-product-surface-audit.md`.
+
+- The customer dashboard exposes **40 primary-navigation destinations** in 9
+  named groups (2 ungrouped + Reputation, Growth, Reports, Portfolio, More,
+  Team Management, Settings, Billing, Documentation) plus **24 hidden-but-
+  routable customer surfaces** (hub pages, per-domain history resources,
+  approval/config resources, and location sub-pages).
+- A second Filament panel (`/agency`, 5 pages) provides the agency/franchise
+  surface. SaaSykit owns the account/commercial surfaces (checkout,
+  subscription, orders, payments, users, invitations, teams, roles, tenant
+  settings, 2FA).
+- Sidebar badges are currently absent (Step24A.1); large counts (Alerts 472,
+  Staff Tasks 326, Greplio Notifications 2,619, Risk Alerts 81) appear only
+  inside page tables and are historical/volume measures, not current-attention
+  signals.
+- Major duplication found: Dashboard vs Overview (Overview is titled
+  "Dashboard" and renders a 10-table/175-row legacy matrix), the three-inbox
+  reporting set (Your summary / Monthly review / HQ Reports), the four
+  review "inboxes" (Reviews / Reportable Reviews / Risk Alerts / Alerts), the
+  content pipeline (Google Posts / Ideas & Sources / Suggestions / local-event
+  surfaces), and the setup pair (Setup & Go-Live / Setup Greplio).
+- One pre-existing customer-panel defect: `/review-reply-drafts` returns HTTP
+  500 (`Class "Filament\Resources\Components\Tab" not found`), the same root
+  class as the known `GreplioNavigationSmokeTest` failure. Hidden from
+  navigation; deferred, not fixed in this audit.
+- Recommended direction (not implemented): eight product destinations
+  (Dashboard, Locations, Reviews, Google Profile, Google Posts, Get More
+  Reviews, Reports, Settings) plus a separate account/billing area.
+
+STEP24A / STEP24A.1 / STEP24A.2 / STEP24A.2.1: FROZEN.
+PRODUCTION PILOT: DEFERRED UNTIL THE KISS NAVIGATION EPIC (post-Step24B).

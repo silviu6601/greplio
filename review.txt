@@ -24809,3 +24809,201 @@ PASS — READY_FOR_FINAL_HUMAN_VISUAL_REVIEW. One canonical period low-star
 metric, owner-total growth presentation, coverage honesty, clarified table
 labels, reduced detail duplication and consistent statuses are live on DEV
 with the approved visual design unchanged.
+
+================================================================
+GREPLIO STEP24B — COMPLETE PRODUCT SURFACE + NAVIGATION AUDIT
+================================================================
+
+HEAD_BEFORE: 567e7896302a056b152906f629532b77b06279bb (literal run-start HEAD)
+HEAD_AFTER: TBD
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- docs: record Step24B product surface + navigation audit (TBD)
+- docs: fill Step24B HEAD_AFTER (follows)
+
+STEP: Step24B Product Surface + Navigation Audit
+
+NO_PRODUCT_IMPLEMENTATION: YES — research/discovery only. No navigation code,
+no product feature code, no schema changed. Documentation + review artifacts
+only.
+
+TOTAL_CUSTOMER_VISIBLE_SURFACES
+--------------------------------
+40 primary-navigation destinations (customer Dashboard panel) + 24 hidden-but-
+routable customer surfaces = 64 in the customer panel, plus a 5-page Agency
+panel and the SaaSykit account surfaces reachable outside the sidebar.
+
+CURRENT_NAV_GROUP_COUNT: 9 named groups (Reputation, Growth, Reports,
+Portfolio, More, Team Management, Settings, Billing, Documentation) plus 2
+ungrouped items (Dashboard, Locations).
+
+GREPLIO_SURFACE_COUNT: 40 primary + non-billing Greplio surfaces today.
+SAASYKIT_SURFACE_COUNT: 14 surfaces (Plan & Usage wrapper, Subscriptions,
+Orders, Payments, Users, Invitations, Teams, Roles, Workspace Settings, My
+Profile, 2FA/recovery, Create Workspace, checkout/subscription/invoice routes,
+tenant switching).
+
+NO numeric sidebar badges remain (Step24A.1 removed them). In-page counts seen:
+Alerts 472 (548 raw greplio_alerts), Risk Alerts 81 (197 raw), Staff Tasks 326,
+Greplio Notifications 2,619, Reviews 106 suggested replies, Reportable Reviews
+168 analyses, Review Import History 394, Profile Data Updates 405, Google Live
+Checks 39 pages. These are volume/history counts, not current-attention badges.
+
+TOP_DUPLICATIONS (ranked)
+-------------------------
+1. Dashboard ↔ Overview — both titled "Dashboard"; Overview is a legacy
+   10-table/175-row matrix (highest confusion, largest legacy artefact).
+2. Alerts ↔ Risk Alerts ↔ Greplio Notifications ↔ Dashboard "Needs you" —
+   four "attention" surfaces over overlapping findings.
+3. Reviews ↔ Reportable Reviews ↔ Risk Alerts (+ hidden Reply Drafts/Approvals)
+   — four review inboxes over the same review records.
+4. Your summary ↔ Monthly review ↔ HQ Reports ↔ Dashboard reporting — one
+   proof-of-value story split across four destinations.
+5. Google Profile Health ↔ Suggestions ↔ Growth & Issues (+ hidden Business
+   Facts) — same finding → fix loop in three places.
+6. Google Posts ↔ Ideas & Sources ↔ local-event pipeline (3 hidden surfaces,
+   two of which render identical card walls) ↔ hidden Google Content hub.
+7. Setup & Go-Live ↔ Setup Greplio ↔ onboarding widget.
+8. Customer Data Sources ↔ Review Sources ↔ Social Accounts — three source
+   config surfaces.
+9. Staff Tasks ↔ Growth & Issues ↔ Alerts ↔ Needs You.
+10. Locations ↔ Location Groups ↔ HQ Intelligence ↔ Overview scorecards.
+
+TOP_COMPLEXITY_SOURCES
+----------------------
+1. 40 visible destinations / 9 groups for ~8 real customer jobs.
+2. Legacy Overview duplicating Dashboard with a different presentation.
+3. Three overlapping "inbox" concepts (Alert / Risk Alert / Notification).
+4. Background/operator systems exposed as destinations (sync history, live
+   checks, monitoring diagnostics).
+5. Three report products (summary, monthly, HQ) plus the dashboard.
+6. Six content surfaces for one Posts workflow.
+7. SaaSykit account pages mixed into product groups (Billing with 4 entries).
+8. Hidden-but-routable surfaces that no customer can find (Google Content,
+   Business Facts, AI Draft Rules, report history).
+9. Technical vocabulary (autonomy, monitoring, source, trust) in customer nav.
+10. Single-location vs multi-location concepts (HQ/Portfolio) rendered for a
+    tenant with 5 locations; already gated by >1 accessible location.
+
+CORE_CUSTOMER_JOBS (ranked)
+---------------------------
+1. Monitor reputation (Dashboard) · 2. Respond to reviews (Reviews) ·
+3. Improve Google profile (Google Profile Health) · 4. Create/publish Google
+Posts (Google Posts) · 5. Get more reviews (Review Requests + QR assets) ·
+6. Report proof of value (Your summary + Monthly review) · 7. Manage locations
+(Locations) · 8. Coordinate team + settings (Users/Invitations/Staff Tasks/
+Settings) · 9. Multi-location HQ (HQ Intelligence/Reports — multi only) ·
+10. Account/billing (SaaSykit).
+
+MISSING_FROM_USER_PROPOSED_FLOW
+-------------------------------
+- Local visibility / SEO (Local Visibility + Suggestions + SEO event pipeline).
+- Operational/connection health (Advanced Monitoring, sync runs, live checks).
+- Outcome/verification of actions (Growth & Issues + Outcome Intelligence).
+- Multi-location HQ + RBAC (HQ Intelligence, HQ Reports, Location Groups).
+- Review reportability / Google policy (Reportable Reviews).
+- Review-request compliance (sending settings, suppression, opt-out, consent).
+- Billing/account/entitlements (SaaSykit).
+- Sources and data connections (Customer Data Sources, Review Sources, Social
+  Accounts).
+- Help/documentation/demo.
+- Audit/trust history (Trust & Activity).
+- Content sources + brand voice (Ideas & Sources, Business Facts, Brand Voice).
+- Staff scheduling (Staff Schedules).
+
+8_DESTINATION_THOUGHT_EXPERIMENT
+--------------------------------
+1. Dashboard · 2. Locations · 3. Reviews · 4. Google Profile · 5. Google Posts ·
+6. Get More Reviews · 7. Reports · 8. Settings — plus a separate account/billing
+area. Each existing surface was mapped into exactly one of these eight in the
+audit document (section 18); no new capability is required.
+
+SAASYKIT_BOUNDARY
+-----------------
+SAASYKIT_OWNED: authentication, checkout/subscription/invoice routes, Orders,
+Subscriptions, Payments, Users, Invitations, Teams, Roles, Workspace Settings,
+My Profile, 2FA, create-workspace, tenant switching.
+GREPLIO_OWNED: Dashboard, Overview, Locations, Reviews + review sub-resources,
+Google Profile Health, Google Posts, Local Visibility, Review Requests + QR
+assets + recipients/templates/settings, Review Sources, Customer Data Sources,
+Social Accounts, Staff Tasks/Schedules, Location Groups, HQ Intelligence, HQ
+Reports, Your summary, Monthly review, Growth & Issues, Suggestions, Ideas &
+Sources, SEO event pipeline, Trust & Activity, Advanced Monitoring, Alerts,
+Greplio Notifications, Risk Alerts, Autonomy, Brand Voice, Notification
+Preferences, Setup & Go-Live, Setup Greplio, How Greplio Works, demo, Agency.
+MIXED: Plan & Usage (Greplio page over SaaSykit billing + entitlements),
+Users/Invitations (SaaSykit + Greplio location access), TenantSettings
+(SaaSykit tenancy + Greplio settings), Billing nav group.
+
+BROWSER_AUDIT
+-------------
+Real Chromium, DEV, tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8, all 78
+/dashboard routes walked. Statuses 200 / 403 (permission-gated) / 405
+(form-only routes probed with GET) / one 500. Sidebar DOM dumped: 40
+destinations, 9 groups, zero badges. No horizontal overflow; no provider calls;
+no AI calls; no writes.
+
+Defects found (reported, not fixed — documentation-only step):
+- /review-reply-drafts → HTTP 500, `Class "Filament\Resources\Components\Tab"
+  not found` (ListReviewReplyDrafts.php:39). Pre-existing; hidden surface.
+- /overview page title is literally "Dashboard" (duplicate naming).
+- /location-seo-event-opportunities and /local-event-post-ideas-page render the
+  same card wall (hidden duplicates).
+- /subscriptions/paddle/update-payment-details emits a JS page error (SaaSykit
+  payment page).
+
+EXACT_URLS (verified 200 on DEV, tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8)
+---------------------------------------------------------------------------
+DASHBOARD:            https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+OVERVIEW:             https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/overview
+LOCATIONS:            https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations
+REVIEWS:              https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews
+PROFILE HEALTH:       https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-profile-health
+GOOGLE POSTS:         https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+LOCAL VISIBILITY:     https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/local-visibility
+MONTHLY REVIEW:       https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/monthly-value-reviews
+YOUR SUMMARY:         https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/customer-summary
+HQ REPORTS:           https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-reports
+HQ INTELLIGENCE:      https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/hq-intelligence
+LOCATION GROUPS:      https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-groups
+REVIEW REQUESTS:      https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-campaigns
+QR REVIEW ASSETS:     https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-assets
+ALERTS:               https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/greplio-alerts
+RISK ALERTS:          https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts
+REPORTABLE REVIEWS:   https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses
+NOTIFICATIONS:        https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-deliveries
+STAFF TASKS:          https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reputation-tasks
+GROWTH & ISSUES:      https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/growth-and-issues
+SUGGESTIONS:          https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+IDEAS & SOURCES:      https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+TRUST & ACTIVITY:     https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/trust-activity
+SETUP & GO-LIVE:      https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/setup-go-live
+SETUP GREPLIO:        https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/setup-greplio
+HOW GREPLIO WORKS:    https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/greplio-documentation
+DEMO:                 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/sales-demo
+AUTONOMY:             https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/autonomy-settings
+BRAND VOICE:          https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/brand-voice-settings
+NOTIFICATIONS PREFS:  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-preferences
+ADV MONITORING:       https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/advanced-monitoring
+PLAN & USAGE:         https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/plan-and-usage
+SUBSCRIPTIONS:        https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/subscriptions
+ORDERS:               https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/orders
+PAYMENTS:             https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/transactions
+REPLY DRAFTS (500):   https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reply-drafts
+
+AI_CALLS: 0
+PROVIDER_CALLS: 0
+EXTERNAL_WRITES: 0
+
+FINAL_STATUS
+------------
+PASS — audit complete. NO_PRODUCT_IMPLEMENTATION: YES. The master audit
+document (docs/greplio-product-surface-audit.md) plus this record give the next
+KISS information-architecture epic everything it needs without rerunning
+discovery.
+
+STEP24A / STEP24A.1 / STEP24A.2 / STEP24A.2.1: FROZEN.
+PRODUCTION PILOT: DEFERRED (Step25A) until the navigation/product
+simplification epic is designed.
