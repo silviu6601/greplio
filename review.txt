@@ -23519,15 +23519,16 @@ GREPLIO STEP24A — REAL CUSTOMER PRODUCTION PILOT + OPERATIONAL READINESS V1
 ================================================================
 
 HEAD_BEFORE: 33b0ef575fb64461e80b93b5f2412adaff384993 (literal run-start HEAD)
-HEAD_AFTER: 095220015f2c85464b06ef4939cb2db99ec23a7a (implementation commit;
-the docs/review commit follows, and a final docs commit records the literal HEAD)
+HEAD_AFTER: b6da0831e476a25d6cd44a64d99c4a11504b7ff8 (docs record commit; the
+literal final HEAD is recorded in the artifact header and the final response)
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
 - 095220015f2c85464b06ef4939cb2db99ec23a7a feat(operations): Step24A real
   customer production pilot readiness + canonical write gate V1
-- docs: record Step24A production pilot readiness (this commit)
+- b6da0831e476a25d6cd44a64d99c4a11504b7ff8 docs: record Step24A real customer
+  production pilot + operational readiness
 - docs: fill Step24A HEAD_AFTER (follows)
 
 STEP23A: FROZEN. Step 20 content/image, Step 21A activation, Step 21A.1 sales
