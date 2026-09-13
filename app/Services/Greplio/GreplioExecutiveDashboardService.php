@@ -1,0 +1,692 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Filament\Dashboard\Pages\CustomerSummary;
+use App\Filament\Dashboard\Pages\HqIntelligence;
+use App\Filament\Dashboard\Pages\Overview;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\MonthlyValueReviews\MonthlyValueReviewResource;
+use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\WeeklyReport;
+use App\Services\Greplio\CustomerSuccess\GreplioCustomerSummaryService;
+use App\Services\Greplio\CustomerSuccess\GreplioMonthlyValueReviewService;
+use Carbon\CarbonImmutable;
+
+/**
+ * Step 24A — at-a-glance executive dashboard COMPOSITION.
+ *
+ * Owns no facts and no new scoring: it composes the canonical manager brief,
+ * the Step 22A customer-success facts bundle and the canonical location
+ * performance math into the small amount of view data the executive cockpit
+ * needs. Pure reads; zero AI, zero provider calls, zero writes on render.
+ * Repeated calls inside one request are memoized with once() so several
+ * widgets on the same page share the same queries.
+ */
+class GreplioExecutiveDashboardService
+{
+    /**
+     * Request-scoped memoization. The service is registered as a singleton, so
+     * the widgets rendering in the same request share these reads.
+     *
+     * @var array<string, mixed>
+     */
+    private array $memo = [];
+
+    public function __construct(
+        private readonly GreplioManagerBriefService $manager,
+        private readonly GreplioCustomerSummaryService $summaries,
+        private readonly LocationPerformanceTableService $performance,
+        private readonly GreplioDashboardTrendService $trend,
+        private readonly GreplioMonthlyValueReviewService $monthlyReviews,
+    ) {}
+
+    public function isValidPeriod(string $period): bool
+    {
+        return GreplioDashboardTrendService::isValidPeriod($period);
+    }
+
+    public function periodLabel(string $period): string
+    {
+        return GreplioDashboardTrendService::periodLabel($period);
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    public function facts(Tenant $tenant, User $user, array $locationIds, string $period): array
+    {
+        return $this->remember('facts', [$tenant->id, $user->id, $period, $locationIds], function () use ($tenant, $user, $locationIds, $period): array {
+            $now = CarbonImmutable::now();
+
+            return $this->summaries->factsFor(
+                $tenant,
+                $user,
+                $locationIds,
+                GreplioDashboardTrendService::periodStart($period, $now),
+                $now,
+                $now,
+                null,
+                false,
+            );
+        });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function managerBrief(Tenant $tenant, User $user): array
+    {
+        return $this->remember(
+            'manager',
+            [$tenant->id, $user->id],
+            fn (): array => $this->manager->briefFor($tenant, $user),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    public function performance(Tenant $tenant, array $locationIds, string $period): array
+    {
+        return $this->remember(
+            'performance',
+            [$tenant->id, $period, $locationIds],
+            fn (): array => $this->performance->executiveSummary(
+                (int) $tenant->id,
+                $locationIds,
+                GreplioDashboardTrendService::periodStart($period),
+            ),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    public function reputationTrend(Tenant $tenant, array $locationIds, string $period): array
+    {
+        return $this->remember(
+            'reputation_trend',
+            [$tenant->id, $period, $locationIds],
+            fn (): array => $this->trend->reputationTrend((int) $tenant->id, $locationIds, $period),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    public function reviewActivity(Tenant $tenant, array $locationIds, string $period): array
+    {
+        return $this->remember(
+            'review_activity',
+            [$tenant->id, $period, $locationIds],
+            fn (): array => $this->trend->reviewActivity((int) $tenant->id, $locationIds, $period),
+        );
+    }
+
+    public function currentMonthlyReview(Tenant $tenant): ?WeeklyReport
+    {
+        return $this->remember(
+            'monthly_review',
+            [$tenant->id],
+            fn (): ?WeeklyReport => $this->monthlyReviews->currentReview($tenant),
+        );
+    }
+
+    /**
+     * @param  array<int, mixed>  $keyParts
+     */
+    private function remember(string $bucket, array $keyParts, callable $callback): mixed
+    {
+        $key = $bucket.'|'.implode('|', array_map(
+            static fn (mixed $part): string => is_array($part) ? implode(',', $part) : (string) $part,
+            $keyParts,
+        ));
+
+        return $this->memo[$key] ??= $callback();
+    }
+
+    public function summaryUrl(Tenant $tenant): string
+    {
+        return CustomerSummary::getUrl([], true, 'dashboard', tenant: $tenant);
+    }
+
+    public function monthlyReviewUrl(Tenant $tenant): ?string
+    {
+        $review = $this->currentMonthlyReview($tenant);
+
+        return $review === null
+            ? null
+            : MonthlyValueReviewResource::getUrl('view', ['record' => $review], true, 'dashboard', tenant: $tenant);
+    }
+
+    public function monthlyReviewLabel(Tenant $tenant): ?string
+    {
+        $facts = (array) ($this->currentMonthlyReview($tenant)?->facts ?? []);
+
+        return $facts['period_label'] ?? null;
+    }
+
+    public function locationComparisonUrl(Tenant $tenant): string
+    {
+        return HqIntelligence::getUrl([], true, 'dashboard', tenant: $tenant);
+    }
+
+    public function allLocationsUrl(Tenant $tenant): string
+    {
+        return LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant);
+    }
+
+    public function detailedAnalyticsUrl(Tenant $tenant): string
+    {
+        return Overview::getUrl([], true, 'dashboard', tenant: $tenant);
+    }
+
+    /**
+     * Overall status for the dashboard hero. Uses existing canonical signals:
+     * operational connection health outranks ordinary growth work, then the
+     * manager action/attention state, then a calm monitoring state.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    public function status(Tenant $tenant, User $user, array $locationIds, string $period): array
+    {
+        $brief = $this->managerBrief($tenant, $user);
+        $facts = $this->facts($tenant, $user, $locationIds, $period);
+        $needsYou = array_values($brief['needs_you'] ?? []);
+        $actions = $this->canonicalActions($brief);
+        $primaryNeed = $actions[0] ?? null;
+
+        $criticalOperational = collect($facts['operational_health']['items'] ?? [])
+            ->first(fn (array $row): bool => ($row['state'] ?? null) === 'critical');
+        $connectionNeed = collect($needsYou)->firstWhere('key', 'google_connection');
+
+        if ($criticalOperational !== null) {
+            return [
+                'key' => 'connection_problem',
+                'label' => __('Connection problem'),
+                'headline' => __('Google connection needs attention'),
+                'detail' => __('Greplio cannot confirm current Google data for your business. Reconnect to keep monitoring accurate.'),
+                'tone' => 'danger',
+                'can_identify_action' => true,
+                'primary_cta' => [
+                    'label' => __('Fix Google connection'),
+                    'url' => $this->link($connectionNeed['link'] ?? 'locations', $tenant),
+                ],
+                'secondary_links' => [],
+            ];
+        }
+
+        $status = (string) ($brief['status'] ?? 'unknown');
+
+        if ($status === GreplioManagerBriefService::STATUS_ACTION_REQUIRED || ($primaryNeed['tone'] ?? null) === 'danger') {
+            return [
+                'key' => 'action_required',
+                'label' => __('Action required'),
+                'headline' => (string) ($primaryNeed['title'] ?? $brief['summary_line'] ?? __('Some reviews need your decision')),
+                'detail' => (string) ($primaryNeed['detail'] ?? ($brief['summary_line'] ?? '')),
+                'tone' => 'danger',
+                'can_identify_action' => true,
+                'primary_cta' => $primaryNeed !== null
+                    ? ['label' => __('Review now'), 'url' => $this->link((string) $primaryNeed['link'], $tenant)]
+                    : null,
+                'secondary_links' => $this->secondaryActions($actions, $tenant),
+            ];
+        }
+
+        if ($status === GreplioManagerBriefService::STATUS_NEEDS_ATTENTION || $needsYou !== []) {
+            return [
+                'key' => 'attention_needed',
+                'label' => __('Attention needed'),
+                'headline' => (string) ($primaryNeed['title'] ?? $brief['summary_line'] ?? __('A few things could use a look')),
+                'detail' => (string) ($primaryNeed['detail'] ?? ''),
+                'tone' => 'warning',
+                'can_identify_action' => true,
+                'primary_cta' => $primaryNeed !== null
+                    ? ['label' => __('Open'), 'url' => $this->link((string) $primaryNeed['link'], $tenant)]
+                    : null,
+                'secondary_links' => $this->secondaryActions($actions, $tenant),
+            ];
+        }
+
+        if ($status === GreplioManagerBriefService::STATUS_ONBOARDING || ($brief['empty'] ?? false) === true) {
+            return [
+                'key' => 'setup_required',
+                'label' => __('Setup required'),
+                'headline' => (string) ($brief['summary_line'] ?? __('Finish setup to start monitoring Google')),
+                'detail' => __('Add a location and connect its Google profile so Greplio can monitor it.'),
+                'tone' => 'neutral',
+                'can_identify_action' => true,
+                'primary_cta' => [
+                    'label' => __('Add location'),
+                    'url' => $this->link('add_location', $tenant),
+                ],
+                'secondary_links' => [],
+            ];
+        }
+
+        return [
+            'key' => 'monitoring_normally',
+            'label' => __('Monitoring normally'),
+            'headline' => __('Everything important is under control'),
+            'detail' => trans_choice(
+                '{1} Greplio is monitoring your location and will flag anything that needs you.|[2,*] Greplio is monitoring all :count locations and will flag anything that needs you.',
+                count($locationIds),
+                ['count' => count($locationIds)],
+            ),
+            'tone' => 'positive',
+            'can_identify_action' => false,
+            'primary_cta' => null,
+            'secondary_links' => [],
+        ];
+    }
+
+    /**
+     * Canonical action list for the hero: manager "needs you" items first,
+     * then the manager's location-named findings. Nothing new is derived.
+     *
+     * @param  array<string, mixed>  $brief
+     * @return array<int, array{title: string, detail: string, link: string}>
+     */
+    private function canonicalActions(array $brief): array
+    {
+        $actions = [];
+
+        foreach (($brief['needs_you'] ?? []) as $item) {
+            if (blank($item['title'] ?? null)) {
+                continue;
+            }
+
+            $actions[] = [
+                'title' => (string) $item['title'],
+                'detail' => (string) ($item['detail'] ?? ''),
+                'link' => (string) ($item['link'] ?? 'reviews'),
+            ];
+        }
+
+        foreach (($brief['found'] ?? []) as $item) {
+            $text = (string) ($item['text'] ?? '');
+
+            if ($text === '') {
+                continue;
+            }
+
+            $actions[] = [
+                'title' => $text,
+                'detail' => '',
+                'link' => $this->foundLinkKey((string) ($item['key'] ?? 'reviews')),
+            ];
+        }
+
+        return array_values(array_filter($actions, static fn (array $action): bool => $action['title'] !== ''));
+    }
+
+    private function foundLinkKey(string $foundKey): string
+    {
+        return match ($foundKey) {
+            'reviews_decision', 'recent_unanswered' => 'reviews',
+            'profile_health' => 'profile_health',
+            'content_gap' => 'google_posts',
+            'no_locations' => 'add_location',
+            default => 'reviews',
+        };
+    }
+
+    /**
+     * Maximum four headline KPIs. Owner rating and monitoring facts come from
+     * canonical owner/profile data; review counts are synced review activity.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function kpis(Tenant $tenant, User $user, array $locationIds, string $period): array
+    {
+        $facts = $this->facts($tenant, $user, $locationIds, $period);
+        $performance = $this->performance($tenant, $locationIds, $period);
+        $periodLabel = $this->periodLabel($period);
+        $rating = $performance['rating'];
+        $ratingChange = $performance['rating_change'];
+
+        $cards = [
+            [
+                'key' => 'rating',
+                'value' => $rating === null ? '—' : number_format((float) $rating, 2, '.', ''),
+                'label' => __('Google rating'),
+                'context' => $rating === null
+                    ? __('Waiting for Google profile data')
+                    : $this->ratingContext($ratingChange, $periodLabel),
+                'tone' => 'neutral',
+            ],
+            [
+                'key' => 'new_reviews',
+                'value' => (string) (int) ($facts['changes']['new_reviews'] ?? 0),
+                'label' => __('New reviews'),
+                'context' => $periodLabel,
+                'tone' => 'neutral',
+            ],
+            [
+                'key' => 'low_star',
+                'value' => (string) (int) ($facts['changes']['important_new_reviews'] ?? 0),
+                'label' => __('Low-star reviews'),
+                'context' => __('1–2★, :period', ['period' => strtolower($periodLabel)]),
+                'tone' => (int) ($facts['changes']['important_new_reviews'] ?? 0) > 0 ? 'warning' : 'neutral',
+            ],
+        ];
+
+        if ((bool) ($facts['single_location'] ?? false)) {
+            $lastSync = $performance['last_profile_sync_at'];
+            $cards[] = [
+                'key' => 'google_sync',
+                'value' => $lastSync !== null
+                    ? CarbonImmutable::instance($lastSync)->diffForHumans(short: true)
+                    : __('Not yet'),
+                'label' => __('Last Google sync'),
+                'context' => $lastSync !== null ? __('Google profile data') : __('Waiting for first sync'),
+                'tone' => 'neutral',
+            ];
+
+            return $cards;
+        }
+
+        $cards[] = [
+            'key' => 'monitoring',
+            'value' => (int) $performance['monitored_count'].' / '.(int) $performance['locations_count'],
+            'label' => __('Locations monitored'),
+            'context' => (string) $performance['status_line'],
+            'tone' => (int) $performance['monitored_count'] >= (int) $performance['locations_count'] ? 'positive' : 'warning',
+        ];
+
+        return $cards;
+    }
+
+    /**
+     * High-value work Greplio prepared during the selected period.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array{period_label: string, items: array<int, array<string, mixed>>, has_items: bool, summary_url: string}
+     */
+    public function valueBlock(Tenant $tenant, User $user, array $locationIds, string $period): array
+    {
+        $facts = $this->facts($tenant, $user, $locationIds, $period);
+        $prepared = $facts['prepared'] ?? [];
+
+        $candidates = [
+            ['key' => 'reply_drafts', 'label' => __('Replies prepared'), 'link' => 'reviews'],
+            ['key' => 'google_post_drafts', 'label' => __('Google posts prepared'), 'link' => 'google_posts'],
+            ['key' => 'google_posts_published', 'label' => __('Posts published'), 'link' => 'google_posts'],
+            ['key' => 'issues_resolved', 'label' => __('Issues resolved'), 'link' => 'growth_and_issues'],
+            ['key' => 'tasks_completed', 'label' => __('Actions completed'), 'link' => 'staff_tasks'],
+        ];
+
+        $items = [];
+
+        foreach ($candidates as $candidate) {
+            $count = (int) ($prepared[$candidate['key']] ?? 0);
+
+            if ($count <= 0) {
+                continue;
+            }
+
+            $items[] = [
+                'key' => $candidate['key'],
+                'label' => $candidate['label'],
+                'value' => $count,
+                'url' => $this->link($candidate['link'], $tenant),
+            ];
+        }
+
+        return [
+            'period_label' => $this->periodLabel($period),
+            'items' => array_slice($items, 0, 4),
+            'has_items' => $items !== [],
+            'summary_url' => $this->summaryUrl($tenant),
+        ];
+    }
+
+    /**
+     * Locations needing attention, ordered from the canonical manager brief
+     * (unhealthy locations first) and described with the manager's own
+     * location-named findings. No second location-scoring algorithm.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array{is_single_location: bool, rows: array<int, array<string, mixed>>, signals: array<int, array<string, mixed>>, has_rows: bool, view_all_url: string}
+     */
+    public function attention(Tenant $tenant, User $user, array $locationIds, string $period): array
+    {
+        $brief = $this->managerBrief($tenant, $user);
+        $facts = $this->facts($tenant, $user, $locationIds, $period);
+        $performance = $this->performance($tenant, $locationIds, $period);
+        $singleLocation = (bool) ($facts['single_location'] ?? false);
+        $rowsByName = [];
+
+        $locations = collect($performance['locations'] ?? [])
+            ->sortByDesc(fn (array $row): int => mb_strlen((string) $row['location_name']))
+            ->values();
+
+        foreach (($brief['found'] ?? []) as $item) {
+            $text = (string) ($item['text'] ?? '');
+
+            if ($text === '') {
+                continue;
+            }
+
+            $matched = $locations->first(
+                fn (array $row): bool => mb_stripos($text, (string) $row['location_name']) !== false,
+            );
+
+            if ($matched === null) {
+                continue;
+            }
+
+            $rowsByName[$matched['location_id']] = [
+                'location_id' => $matched['location_id'],
+                'location_name' => $matched['location_name'],
+                'city' => $matched['city'],
+                'reason' => $text,
+                'tone' => ($item['tone'] ?? null) === 'danger' ? 'danger' : 'warning',
+                'url' => $this->link($this->foundLinkKey((string) ($item['key'] ?? 'reviews')), $tenant, $matched),
+            ];
+        }
+
+        if (! $singleLocation) {
+            foreach (($brief['locations'] ?? []) as $locationRow) {
+                if (($locationRow['healthy'] ?? true) === true) {
+                    continue;
+                }
+
+                if (isset($rowsByName[$locationRow['id']])) {
+                    continue;
+                }
+
+                $performanceRow = $locations->firstWhere('location_id', $locationRow['id']);
+
+                if ($performanceRow === null) {
+                    continue;
+                }
+
+                $reason = $this->attentionReason($performanceRow);
+
+                if ($reason === null) {
+                    continue;
+                }
+
+                $rowsByName[$performanceRow['location_id']] = [
+                    'location_id' => $performanceRow['location_id'],
+                    'location_name' => $performanceRow['location_name'],
+                    'city' => $performanceRow['city'],
+                    'reason' => $reason['text'],
+                    'tone' => $reason['tone'],
+                    'url' => $this->link($reason['link'], $tenant, $performanceRow),
+                ];
+            }
+        }
+
+        $rows = array_slice(array_values($rowsByName), 0, 3);
+
+        return [
+            'is_single_location' => $singleLocation,
+            'rows' => $singleLocation ? [] : $rows,
+            'signals' => $singleLocation ? $this->singleLocationSignals($brief, $facts, $tenant) : [],
+            'has_rows' => $singleLocation ? false : $rows !== [],
+            'view_all_url' => $this->allLocationsUrl($tenant),
+        ];
+    }
+
+    private function ratingContext(?float $ratingChange, string $periodLabel): string
+    {
+        if ($ratingChange === null) {
+            return __('No earlier rating to compare yet');
+        }
+
+        if (abs($ratingChange) < 0.005) {
+            return __('No change in :period', ['period' => strtolower($periodLabel)]);
+        }
+
+        return __(':change in :period', [
+            'change' => ($ratingChange > 0 ? '+' : '').number_format($ratingChange, 2, '.', ''),
+            'period' => strtolower($periodLabel),
+        ]);
+    }
+
+    /**
+     * @param  array<int, array{title: string, detail: string, link: string}>  $actions
+     * @return array<int, array<string, string>>
+     */
+    private function secondaryActions(array $actions, Tenant $tenant): array
+    {
+        return collect(array_slice($actions, 1, 2))
+            ->map(fn (array $item): array => [
+                'label' => $item['title'],
+                'url' => $this->link($item['link'], $tenant),
+            ])
+            ->filter(fn (array $item): bool => $item['label'] !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array{text: string, tone: string, link: string}|null
+     */
+    private function attentionReason(array $row): ?array
+    {
+        if ((int) $row['unanswered_reviews'] > 0) {
+            return [
+                'text' => trans_choice(
+                    '{1} :count review still needs a reply|[2,*] :count reviews still need replies',
+                    (int) $row['unanswered_reviews'],
+                    ['count' => (int) $row['unanswered_reviews']],
+                ),
+                'tone' => 'warning',
+                'link' => 'reviews',
+            ];
+        }
+
+        if ((int) $row['open_risk_alerts'] > 0) {
+            return [
+                'text' => trans_choice(
+                    '{1} open review alert|[2,*] :count open review alerts',
+                    (int) $row['open_risk_alerts'],
+                    ['count' => (int) $row['open_risk_alerts']],
+                ),
+                'tone' => 'danger',
+                'link' => 'risk_alerts',
+            ];
+        }
+
+        if ((int) $row['pending_reply_drafts'] > 0) {
+            return [
+                'text' => trans_choice(
+                    '{1} reply is waiting for your approval|[2,*] :count replies are waiting for your approval',
+                    (int) $row['pending_reply_drafts'],
+                    ['count' => (int) $row['pending_reply_drafts']],
+                ),
+                'tone' => 'warning',
+                'link' => 'reviews',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Single-location tenants get the same canonical manager signals without
+     * portfolio wording: what needs you, plus what changed in the period.
+     *
+     * @param  array<string, mixed>  $brief
+     * @param  array<string, mixed>  $facts
+     * @return array<int, array<string, mixed>>
+     */
+    private function singleLocationSignals(array $brief, array $facts, Tenant $tenant): array
+    {
+        $signals = [];
+
+        foreach (array_slice($this->canonicalActions($brief), 0, 2) as $item) {
+            $signals[] = [
+                'text' => $item['title'],
+                'url' => $this->link($item['link'], $tenant),
+            ];
+        }
+
+        if ((int) ($facts['changes']['important_new_reviews'] ?? 0) > 0) {
+            $signals[] = [
+                'text' => trans_choice(
+                    '{1} low-star or sensitive review arrived :period|[2,*] :count low-star or sensitive reviews arrived :period',
+                    (int) $facts['changes']['important_new_reviews'],
+                    [
+                        'count' => (int) $facts['changes']['important_new_reviews'],
+                        'period' => strtolower($this->periodLabelFromFacts($facts)),
+                    ],
+                ),
+                'url' => $this->link('reviews', $tenant),
+            ];
+        }
+
+        return array_slice($signals, 0, 3);
+    }
+
+    /**
+     * @param  array<string, mixed>  $facts
+     */
+    private function periodLabelFromFacts(array $facts): string
+    {
+        $start = $facts['period_start'] ?? null;
+        $end = $facts['period_end'] ?? null;
+
+        return is_string($start) && is_string($end)
+            ? __('last :count days', ['count' => CarbonImmutable::parse($start)->diffInDays(CarbonImmutable::parse($end)) + 1])
+            : __('recently');
+    }
+
+    /**
+     * @param  array<string, mixed>  $locationRow
+     */
+    private function link(string $key, Tenant $tenant, array $locationRow = []): string
+    {
+        $managerLink = GreplioManagerWidget::linkUrlFor($key, $tenant);
+
+        if ($managerLink !== null) {
+            return $managerLink;
+        }
+
+        $locationId = $locationRow['location_id'] ?? null;
+
+        return match ($key) {
+            'monthly_review' => $this->monthlyReviewUrl($tenant) ?? $this->summaryUrl($tenant),
+            'customer_summary' => $this->summaryUrl($tenant),
+            'hq' => $this->locationComparisonUrl($tenant),
+            'overview' => $this->detailedAnalyticsUrl($tenant),
+            'locations', 'add_location' => $locationId !== null
+                ? LocationResource::getUrl('view', ['record' => $locationId], true, 'dashboard', tenant: $tenant)
+                : $this->allLocationsUrl($tenant),
+            default => $this->allLocationsUrl($tenant),
+        };
+    }
+}

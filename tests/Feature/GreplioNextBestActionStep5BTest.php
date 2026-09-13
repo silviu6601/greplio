@@ -292,8 +292,11 @@ class GreplioNextBestActionStep5BTest extends FeatureTest
     public function test_dashboard_uses_persisted_explanation_with_zero_render_calls(): void
     {
         Http::fake(['https://deepseek.test/responses' => Http::response($this->aiResponse($this->acceptingOutput()))]);
-        $tenant = $this->createTenant();
+        $tenant = $this->markTenantLive($this->createTenant());
         $this->reviewDecisionFixture($tenant);
+        $this->connectVerifiedGoogleDestination(
+            Location::query()->where('tenant_id', $tenant->id)->firstOrFail(),
+        );
         $user = $this->adminFor($tenant);
         $this->explanation()->prepare($tenant, $user);
         Http::assertSentCount(1);
@@ -306,7 +309,7 @@ class GreplioNextBestActionStep5BTest extends FeatureTest
         $html = (string) $this->get(Dashboard::getUrl(tenant: $tenant))->getContent();
 
         $this->assertStringContainsString('needs your decision', $html);
-        $this->assertStringContainsString('Why now', $html);
+        $this->assertStringContainsString('data-greplio-primary-cta', $html);
         Http::assertSentCount(1);
         $this->assertSame($before, NextBestActionExplanation::query()->count());
     }

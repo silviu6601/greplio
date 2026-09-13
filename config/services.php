@@ -436,6 +436,16 @@ return [
         ],
 
         /*
+         * Step 24A — at-a-glance executive dashboard.
+         *
+         * When enabled (default), a LIVE workspace (or the sales demo) sees
+         * the executive cockpit instead of the previous data-dense dashboard.
+         * Pre-live workspaces keep the Step 21A activation experience. Set to
+         * false for an immediate rollback to the legacy widget layout.
+         */
+        'executive_dashboard_enabled' => (bool) env('GREPLIO_EXECUTIVE_DASHBOARD_ENABLED', true),
+
+        /*
          * Step 11A — reputation-driven operations.
          *
          * Deterministic operating defaults, NOT contractual SLAs. Due dates

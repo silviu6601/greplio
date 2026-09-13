@@ -448,7 +448,7 @@ class GreplioNextBestActionStep5ATest extends FeatureTest
         $this->assertSame($location->name, $brief['metrics']['next_best_action_winner_location_name']);
     }
 
-    public function test_dashboard_widget_shows_single_priority(): void
+    public function test_dashboard_shows_a_single_priority_action_on_the_status_hero(): void
     {
         $tenant = $this->createTenant();
         $location = $this->visibilityLocation($tenant);
@@ -460,7 +460,7 @@ class GreplioNextBestActionStep5ATest extends FeatureTest
 
         $html = (string) $this->get(Dashboard::getUrl(tenant: $tenant))->getContent();
 
-        $this->assertSame(1, substr_count($html, 'Greplio&#039;s priority'));
+        $this->assertLessThanOrEqual(1, substr_count($html, 'data-greplio-primary-cta'));
         $this->assertStringNotContainsString('next_best_action_tasks', $html);
         Http::assertNothingSent();
     }

@@ -25,6 +25,7 @@ use App\Http\Controllers\Greplio\Step20M2PrimaryThemeReviewController;
 use App\Http\Controllers\Greplio\Step20M3ThemeFirstReviewController;
 use App\Http\Controllers\Greplio\Step20MCategoryPostThemeReviewController;
 use App\Http\Controllers\Greplio\Step20NProductionReviewController;
+use App\Http\Controllers\Greplio\Step24AExecutiveDashboardReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -108,6 +109,14 @@ Route::get('/review/production-pilot-readiness-step24a-latest.txt', function () 
         'Expires' => '0',
     ]);
 });
+
+Route::get('/greplio-review/step24a-executive-dashboard', [Step24AExecutiveDashboardReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step24a.dashboard');
+
+Route::get('/greplio-review/step24a-executive-dashboard/image/{file}', [Step24AExecutiveDashboardReviewController::class, 'image'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step24a.dashboard.image');
 
 Route::get('/review/google-growth-samples-latest.txt', function () {
     $path = storage_path('app/greplio/review/google-growth-samples-latest.txt');

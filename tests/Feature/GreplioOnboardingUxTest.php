@@ -329,10 +329,12 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         $this->assertStringNotContainsString('AccountWidget::class', $provider);
         $this->assertStringContainsString('GreplioGettingStartedWidget::class', $dashboard);
-        $this->assertStringContainsString('ReviewOperationsOverviewWidget::class', $dashboard);
-        $this->assertStringContainsString('GreplioAttentionWidget::class', $dashboard);
-        $this->assertLessThan(strpos($dashboard, 'ReviewOperationsOverviewWidget::class'), strpos($dashboard, 'GreplioGettingStartedWidget::class'));
-        $this->assertLessThan(strpos($dashboard, 'GreplioAttentionWidget::class'), strpos($dashboard, 'ReviewOperationsOverviewWidget::class'));
+        // Step 24A: activation stays first; the mature executive cockpit is
+        // registered after it and only renders once setup is complete.
+        $this->assertStringContainsString('GreplioDashboardStatusHeroWidget::class', $dashboard);
+        $this->assertStringContainsString('GreplioDashboardKpisWidget::class', $dashboard);
+        $this->assertStringContainsString('GreplioDashboardWorkWidget::class', $dashboard);
+        $this->assertLessThan(strpos($dashboard, 'GreplioDashboardStatusHeroWidget::class'), strpos($dashboard, 'GreplioGettingStartedWidget::class'));
         $this->assertStringContainsString('GreplioGettingStartedWidget::class', $provider);
         $this->assertStringContainsString('GreplioAttentionWidget::class', $provider);
         $this->assertStringContainsString('ReviewOperationsOverviewWidget::class', $provider);

@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\User;
 use App\Services\Greplio\BundleSocial\BundleSocialClientInterface;
 use App\Services\Greplio\BundleSocial\BundleSocialClientSelector;
+use App\Services\Greplio\GreplioExecutiveDashboardService;
 use App\Services\Greplio\LocalVisibility\Contracts\LocalVisibilityProvider;
 use App\Services\Greplio\LocalVisibility\DataForSeoLocalVisibilityProvider;
 use App\Services\Greplio\LocationSeoEvents\DataForSeoLocalEventDiscoveryProvider;
@@ -36,6 +37,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Step 24A — share one executive-dashboard read set across the widgets
+        // rendered in a single request (the service memoizes its own reads).
+        $this->app->singleton(GreplioExecutiveDashboardService::class);
+
         if ($this->app->environment('local')) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
             $this->app->register(TelescopeServiceProvider::class);

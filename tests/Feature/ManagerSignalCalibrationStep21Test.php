@@ -281,10 +281,11 @@ class ManagerSignalCalibrationStep21Test extends FeatureTest
     {
         Http::fake();
 
-        $tenant = $this->createTenant();
+        $tenant = $this->markTenantLive($this->createTenant());
         $user = $this->adminFor($tenant);
         $this->actingAsDashboardUser($user, $tenant);
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->connectVerifiedGoogleDestination($location);
         BusinessProfileSnapshot::factory()->create([
             'location_id' => $location->id,
             'synced_at' => now(),
@@ -307,9 +308,8 @@ class ManagerSignalCalibrationStep21Test extends FeatureTest
 
         $this->get(Dashboard::getUrl(tenant: $tenant))
             ->assertOk()
-            ->assertSee('Greplio Manager')
-            ->assertSee('What I found')
-            ->assertSee('What Greplio handled');
+            ->assertSee('data-greplio-status-hero', false)
+            ->assertSee('data-greplio-work', false);
 
         $this->get(ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertOk()

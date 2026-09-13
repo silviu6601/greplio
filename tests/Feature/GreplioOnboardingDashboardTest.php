@@ -100,7 +100,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->assertStringContainsString('Finish setup to start monitoring', $html);
         $this->assertStringContainsString('Add Location', $html);
         $this->assertStringContainsString('data-primary-onboarding-cta', $html);
-        $this->assertStringContainsString('No locations yet', $html);
+        $this->assertStringContainsString('View setup guide', $html);
     }
 
     public function test_panel_dashboard_preserves_role_aware_onboarding_notice(): void

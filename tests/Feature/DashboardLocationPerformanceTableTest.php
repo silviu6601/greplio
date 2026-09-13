@@ -2066,7 +2066,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $this->assertStringNotContainsString('Setup path', $html);
         $this->assertStringNotContainsString('Setup progress', $html);
-        $this->assertStringContainsString('Compare 1 day, 7 days, 3 months, 6 months, and 12 months.', $html);
+        $this->assertStringContainsString('Your Google reputation at a glance.', $html);
     }
 
     public function test_incomplete_setup_shows_compact_guidance(): void
@@ -2079,7 +2079,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $html = $this->get(DashboardPage::getUrl(tenant: $tenant))->getContent();
 
         $this->assertStringContainsString('data-greplio-getting-started-card', $html);
-        $this->assertStringContainsString('No locations yet', $html);
+        $this->assertStringContainsString('View setup guide', $html);
     }
 
     public function test_zero_values_are_rendered_as_zero(): void

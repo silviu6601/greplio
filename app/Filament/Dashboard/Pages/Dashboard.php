@@ -4,9 +4,14 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Widgets\GreplioCustomerSuccessWidget;
+use App\Filament\Dashboard\Widgets\GreplioDashboardKpisWidget;
+use App\Filament\Dashboard\Widgets\GreplioDashboardStatusHeroWidget;
+use App\Filament\Dashboard\Widgets\GreplioDashboardWorkWidget;
 use App\Filament\Dashboard\Widgets\GreplioDemoBannerWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
+use App\Filament\Dashboard\Widgets\GreplioReputationTrendChart;
+use App\Filament\Dashboard\Widgets\GreplioReviewActivityChart;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Models\Tenant;
 use App\Services\Greplio\Activation\GreplioActivationJourneyService;
@@ -27,11 +32,39 @@ class Dashboard extends \Filament\Pages\Dashboard
      */
     public function getWidgets(): array
     {
-        $widgets = [GreplioDemoBannerWidget::class, GreplioCustomerSuccessWidget::class, GreplioManagerWidget::class, LocationPerformanceTableWidget::class];
+        $widgets = [GreplioDemoBannerWidget::class];
 
-        if (! $this->isSetupComplete()) {
-            array_unshift($widgets, GreplioGettingStartedWidget::class);
+        /*
+         * Config rollback: GREPLIO_EXECUTIVE_DASHBOARD_ENABLED=false restores
+         * the previous widget layout immediately without a deploy.
+         */
+        if (! config('services.greplio.executive_dashboard_enabled', true)) {
+            $legacy = [GreplioCustomerSuccessWidget::class, GreplioManagerWidget::class, LocationPerformanceTableWidget::class];
+
+            if (! $this->isSetupComplete()) {
+                array_unshift($legacy, GreplioGettingStartedWidget::class);
+            }
+
+            return array_merge($widgets, $legacy);
         }
+
+        /*
+         * Step 24A — activation takes precedence. Until the workspace is live
+         * (or it is the sales demo), the dashboard stays the Step 21A
+         * activation experience and does not show the mature executive
+         * cockpit. The detailed analytics live behind Overview/HQ.
+         */
+        if (! $this->isSetupComplete()) {
+            $widgets[] = GreplioGettingStartedWidget::class;
+
+            return $widgets;
+        }
+
+        $widgets[] = GreplioDashboardStatusHeroWidget::class;
+        $widgets[] = GreplioDashboardKpisWidget::class;
+        $widgets[] = GreplioReputationTrendChart::class;
+        $widgets[] = GreplioReviewActivityChart::class;
+        $widgets[] = GreplioDashboardWorkWidget::class;
 
         return $widgets;
     }
@@ -80,26 +113,19 @@ class Dashboard extends \Filament\Pages\Dashboard
         $tenant = Filament::getTenant();
         $user = auth()->user();
 
-        if ($tenant === null || $user === null) {
+        if (! $tenant instanceof Tenant || $user === null) {
             return __('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
         }
 
-        $service = app(GreplioOnboardingChecklistService::class);
-
-        if (! $service->canViewChecklist($tenant, $user)) {
-            return __('Review risks, replies, tasks, and growth opportunities across your locations.');
+        if ((bool) $tenant->is_demo) {
+            return __('Sample business overview — see what needs attention and what Greplio has done.');
         }
 
-        $items = $service->checklistForTenant($tenant, $user);
-        $total = count($items);
-        $completed = collect($items)->where('completed', true)->count();
-        $complete = $total > 0 && $completed === $total;
-
-        if ($complete) {
-            return __('Location performance at a glance. Compare 1 day, 7 days, 3 months, 6 months, and 12 months.');
+        if (! $this->isSetupComplete()) {
+            return __('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
         }
 
-        return __('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
+        return __('Your Google reputation at a glance.');
     }
 
     public function getTitle(): string

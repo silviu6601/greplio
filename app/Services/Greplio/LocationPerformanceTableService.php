@@ -153,6 +153,101 @@ class LocationPerformanceTableService
     }
 
     /**
+     * Step 24A — bounded executive facts for the at-a-glance home dashboard.
+     *
+     * Reuses the same canonical snapshot/review math as build() without
+     * loading the multi-period matrix or the per-location detail metrics, so
+     * the home dashboard does not execute the heavy analytics queries.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    public function executiveSummary(int $tenantId, array $locationIds, CarbonImmutable $periodStart, ?CarbonImmutable $now = null): array
+    {
+        $now = $now ?? CarbonImmutable::now();
+
+        $locations = Location::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('id', $locationIds)
+            ->orderBy('name')
+            ->get(['id', 'uuid', 'name', 'tenant_id', 'city']);
+
+        if ($locations->isEmpty()) {
+            return [
+                'status_line' => __('No locations yet. Add a location to see performance data.'),
+                'locations' => [],
+                'locations_count' => 0,
+                'monitored_count' => 0,
+                'rating' => null,
+                'previous_rating' => null,
+                'rating_change' => null,
+                'total_reviews' => null,
+                'reviews_in_period' => 0,
+                'low_star_in_period' => 0,
+                'star_counts' => $this->emptyStarCounts(),
+                'last_profile_sync_at' => null,
+            ];
+        }
+
+        $snapshotsByLocation = $this->snapshotsByLocation($tenantId, $locationIds);
+        $currentCounts = [
+            'open_risk_alerts' => $this->openRiskAlertsByLocation($tenantId, $locationIds),
+            'unanswered_reviews' => $this->unansweredReviewsByLocation($tenantId, $locationIds),
+            'pending_reply_drafts' => $this->pendingReplyDraftsByLocation($tenantId, $locationIds),
+        ];
+        $reviewCounts = $this->reviewCountsByLocation($tenantId, $locationIds, $periodStart, $now);
+        $starCounts = $this->starCountsByLocation($tenantId, $locationIds, $periodStart, $now);
+
+        $latestSnapshots = $snapshotsByLocation
+            ->map(fn (Collection $snapshots): ?BusinessProfileSnapshot => $snapshots->first())
+            ->filter()
+            ->values();
+
+        $previousSnapshots = $this->previousSnapshotsForPeriod($snapshotsByLocation, $periodStart);
+        $currentRating = $this->weightedRating($latestSnapshots);
+        $previousRating = $this->weightedRating($previousSnapshots);
+        $periodStarCounts = $this->sumStarCounts($starCounts);
+
+        $rows = $locations->map(function (Location $location) use ($snapshotsByLocation, $currentCounts, $reviewCounts, $starCounts): array {
+            $locationId = $location->id;
+            $latest = $snapshotsByLocation->get($locationId, collect())->first();
+            $locationStars = $starCounts[$locationId] ?? $this->emptyStarCounts();
+
+            return [
+                'location_id' => $locationId,
+                'location_uuid' => $location->uuid,
+                'location_name' => $location->name,
+                'city' => $location->city,
+                'current_rating' => $latest?->rating,
+                'total_reviews' => $latest?->review_count,
+                'last_profile_sync_at' => $latest?->synced_at,
+                'reviews_in_period' => (int) ($reviewCounts[$locationId] ?? 0),
+                'low_star_in_period' => $this->lowStarCount($locationStars),
+                'unanswered_reviews' => (int) ($currentCounts['unanswered_reviews'][$locationId] ?? 0),
+                'pending_reply_drafts' => (int) ($currentCounts['pending_reply_drafts'][$locationId] ?? 0),
+                'open_risk_alerts' => (int) ($currentCounts['open_risk_alerts'][$locationId] ?? 0),
+            ];
+        })->values()->all();
+
+        return [
+            'status_line' => $this->monitoringStatusLine($locations, $snapshotsByLocation),
+            'locations' => $rows,
+            'locations_count' => $locations->count(),
+            'monitored_count' => $snapshotsByLocation->count(),
+            'rating' => $currentRating,
+            'previous_rating' => $previousRating,
+            'rating_change' => $this->ratingChange($currentRating, $previousRating),
+            'total_reviews' => $latestSnapshots->isEmpty()
+                ? null
+                : (int) $latestSnapshots->sum(fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count),
+            'reviews_in_period' => $this->sumCountMap($reviewCounts),
+            'low_star_in_period' => $this->lowStarCount($periodStarCounts),
+            'star_counts' => $periodStarCounts,
+            'last_profile_sync_at' => $latestSnapshots->max('synced_at'),
+        ];
+    }
+
+    /**
      * @param  array<int, int>  $locationIds
      * @return Collection<int, Collection<int, BusinessProfileSnapshot>>
      */

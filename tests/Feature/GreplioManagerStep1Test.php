@@ -26,15 +26,17 @@ use App\Services\Greplio\GreplioManagerBriefService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 
 class GreplioManagerStep1Test extends FeatureTest
 {
-    public function test_manager_renders_on_dashboard(): void
+    public function test_manager_outcomes_render_on_the_executive_dashboard(): void
     {
-        $tenant = $this->createTenant();
+        $tenant = $this->markTenantLive($this->createTenant());
         $user = $this->adminFor($tenant);
         $this->actingAsDashboardUser($user, $tenant);
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->connectVerifiedGoogleDestination($location);
         $review = Review::factory()->create([
             'location_id' => $location->id,
             'created_at' => now()->subDay(),
@@ -42,9 +44,14 @@ class GreplioManagerStep1Test extends FeatureTest
         ReviewReplyDraft::factory()->create(['review_id' => $review->id]);
 
         $this->get(Dashboard::getUrl(tenant: $tenant))
-            ->assertSee('Greplio Manager')
-            ->assertSee('AI Google Reputation & Growth Manager')
-            ->assertSee('Grow and protect your business on Google.')
+            ->assertOk()
+            ->assertSee('data-greplio-status-hero', false)
+            ->assertSee('data-greplio-work', false);
+
+        // Step 24A: the manager briefing remains a real surface, but the home
+        // dashboard composes its outcomes into one hierarchy instead of
+        // rendering a second parallel summary.
+        Livewire::test(GreplioManagerWidget::class)
             ->assertSee('What I found')
             ->assertSee('What Greplio handled');
     }
@@ -316,12 +323,13 @@ class GreplioManagerStep1Test extends FeatureTest
         $this->assertSame(0, $brief['metrics']['locations_total']);
     }
 
-    public function test_dashboard_render_shows_manager_status_and_healthy_summary(): void
+    public function test_dashboard_render_shows_the_calm_healthy_state(): void
     {
-        $tenant = $this->createTenant();
+        $tenant = $this->markTenantLive($this->createTenant());
         $user = $this->adminFor($tenant);
         $this->actingAsDashboardUser($user, $tenant);
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->connectVerifiedGoogleDestination($location);
         BusinessProfileSnapshot::factory()->create([
             'location_id' => $location->id,
             'synced_at' => now(),
@@ -337,8 +345,9 @@ class GreplioManagerStep1Test extends FeatureTest
         ]);
 
         $this->get(Dashboard::getUrl(tenant: $tenant))
-            ->assertSee('Healthy')
-            ->assertSee('All 1 locations are healthy');
+            ->assertOk()
+            ->assertSee('data-status="monitoring_normally"', false)
+            ->assertSee('Everything important is under control');
     }
 
     private function riskyReviewAt(Tenant $tenant, ?string $name = null, ?Location $location = null): void

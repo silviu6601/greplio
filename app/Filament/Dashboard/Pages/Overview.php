@@ -7,6 +7,7 @@ use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
+use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\Location;
@@ -23,6 +24,7 @@ use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Filament\Widgets\Widget;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
@@ -53,6 +55,19 @@ class Overview extends Page
     {
         $this->date_from ??= now()->startOfMonth()->toDateString();
         $this->date_until ??= now()->endOfMonth()->toDateString();
+    }
+
+    /**
+     * Step 24A — the detailed all-locations period matrix (1d/7d/3m/6m/12m,
+     * star breakdown and per-location history) moved off the home dashboard.
+     * It stays available here as the analytics drill-down; no capability was
+     * removed.
+     *
+     * @return array<class-string<Widget>>
+     */
+    protected function getFooterWidgets(): array
+    {
+        return [LocationPerformanceTableWidget::class];
     }
 
     public function getSubheading(): string|Htmlable|null
