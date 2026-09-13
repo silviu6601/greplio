@@ -10498,3 +10498,97 @@ Two Filament chart widgets (reusing the project’s existing Chart.js stack):
 - `PAGE_RENDER_AI_CALLS: 0` and `PAGE_RENDER_PROVIDER_CALLS: 0`: the cockpit
   reads only persisted data, and the heavy analytics queries no longer execute
   on the home page (they moved behind Overview).
+
+================================================================
+STEP24A.1 — EXECUTIVE DASHBOARD FINAL VISUAL CLARITY + NAVIGATION
+================================================================
+
+The Step 24A architecture is approved and unchanged: one status hero, exactly
+one dominant CTA, maximum four headline KPIs, one 7/30/90-day period selector,
+maximum two charts, the value block, locations needing attention, progressive
+disclosure, single/multi-location adaptation, activation precedence and demo
+reuse. Step 24A.1 is a focused visual/semantic correction.
+
+### Google rating source and semantics (KPI vs trend)
+
+- Headline KPI: latest `business_profile_snapshots` row per accessible
+  location, weighted by that row's `review_count` (canonical owner rating).
+  Sampled review rows are never averaged into it.
+- Trend chart: the same canonical owner metric, plotted as-of each observation
+  bucket. For every bucket the chart takes the latest snapshot per location at
+  or before the bucket end, so a location contributes exactly once per point.
+  Previously every snapshot inside a bucket was averaged, which double-counted
+  locations that synced twice in a two-day bucket (the reported 4.34 KPI vs
+  4.29 chart end). The trend end point now equals the headline rating whenever
+  the latest snapshot falls inside the final bucket; buckets without a real
+  observation stay empty (no fabricated points), and fewer than two
+  observations shows an honest "not enough history" state.
+
+### Rating chart scale and chart sizing
+
+- The rating axis is a stable reputation range, not a zoomed window: 3.0–5.0
+  when the lowest plotted rating is at least 3.5, otherwise 1.0–5.0, with
+  0.5 steps. A 0.07 movement therefore renders as a 0.07 movement. The range
+  is stated in the chart description (e.g. "Last 30 days · rating axis
+  3.0–5.0").
+- Both charts are capped at 210px of chart content on desktop (155px at
+  390px), so they stay readable and clearly secondary to the action. Legend,
+  axis ticks and the 7/30/90-day series remain legible; review activity keeps
+  the low-star series.
+
+### Removed duplication
+
+The compact "Greplio did: …" line above the KPI cards was removed. The
+"What Greplio did for you" block is the single authoritative place for those
+period-labelled facts; the KPI header is simply "At a glance" plus the trend
+period control.
+
+### Customer navigation hierarchy
+
+The sidebar now answers customer jobs instead of exposing every subsystem:
+
+- Top level: Dashboard, Locations.
+- Reputation: Reviews (renamed from "Reviews & A.I. Replies"; the page itself
+  explains AI reply assistance), Google Profile Health.
+- Growth: Google Posts, Local Visibility.
+- Reports: Your summary, Monthly review, HQ Reports.
+- Portfolio (multi-location only): HQ Intelligence, Location Groups.
+- Collapsed: More (Alerts, Risk Alerts, Reportable Reviews, Trust & Activity,
+  Staff Tasks, Staff Schedules, Greplio Notifications, Growth & Issues,
+  Ideas & Sources, Suggestions, Customer Data Sources, Review Sources, QR
+  Review Assets, Review Requests, Overview), Team Management, Settings
+  (Setup & Go-Live, Brand Voice, Autonomy, Notification Preferences, Advanced
+  Monitoring), Billing and Documentation.
+
+Every route is unchanged and still reachable; hidden diagnostic resources keep
+their internal grouping. No page or capability was removed.
+
+### Attention badges and single attention language
+
+The Dashboard status hero is the single "what needs me?" surface. The six
+customer-visible sidebar badges were removed because they rendered historical
+volume rather than the current decision:
+
+| Badge (before) | Source | Meaning | Actionable |
+| --- | --- | --- | --- |
+| Alerts 471 | `greplio_alerts.status = pending` | lifetime pending alert backlog | no (historical) |
+| Reviews & A.I. Replies 107 | all unanswered `reviews` rows | lifetime unanswered sample | no (dashboard names the 17 decisions) |
+| Reportable Reviews 15 | reportability rows still needing action | possible report decisions | partly; folded into the dashboard count |
+| Risk Alerts 81 | distinct reviews with open risk alerts | open alert backlog | partly; folded into the dashboard count |
+| Staff Tasks 326 | open/in-progress/overdue tasks | task backlog | no (historical) |
+| Greplio Notifications 2,619 | unread in-app notifications | delivery history backlog | no (historical) |
+
+The underlying counts remain canonical product facts (for example
+`ReviewResource::unansweredReviewCount()`,
+`ReviewRiskAlertResource::openAlertReviewCount()`,
+`ReviewReportabilityAnalysisResource::actionableCount()`,
+`ReputationTaskResource::openTaskCount()`) and are covered by tests; only the
+competing navigation badges were removed.
+
+### Single vs multi-location navigation
+
+Single-location workspaces see 9 destinations and no Portfolio group;
+multi-location workspaces see 11 destinations including HQ Intelligence and
+Location Groups. Access rules are unchanged: HQ Intelligence and Location
+Groups register in navigation only when the user can access more than one
+location.

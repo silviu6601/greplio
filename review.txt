@@ -24192,3 +24192,223 @@ READY_FOR_FINAL_HUMAN_VISUAL_REVIEW — the redesigned cockpit is live on DEV,
 all automated checks are green, and no functional blocker exists. Human visual
 review of the BEFORE/AFTER screenshots is required; tests alone are not design
 acceptance.
+
+================================================================
+GREPLIO STEP24A.1 — EXECUTIVE DASHBOARD FINAL VISUAL CLARITY + NAVIGATION
+================================================================
+
+HEAD_BEFORE: a34bbc109f1dc7563bbe8928ac199ccb033b61a9 (literal run-start HEAD)
+HEAD_AFTER: __HEAD_AFTER__ (implementation + docs commits; literal value from
+git rev-parse HEAD at the end of the run)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- feat(dashboard): Step24A.1 final visual clarity + navigation consolidation
+- docs: record Step24A.1 dashboard clarity + navigation
+- docs: fill Step24A.1 HEAD_AFTER (follows)
+
+STEP24A_ARCHITECTURE: APPROVED — unchanged. Status hero, one dominant CTA,
+4-KPI maximum, 7/30/90 period selector, 2-chart maximum, "What Greplio did for
+you", locations needing attention, progressive disclosure, activation
+precedence, demo reuse and the Step 22A/23A foundations remain as approved.
+
+RATING_KPI_SOURCE
+-----------------
+KPI_VALUE: 4.34 (live reference tenant, 30-day default)
+KPI_SOURCE: latest business_profile_snapshots row per accessible location,
+weighted by that row's review_count (canonical Google owner rating).
+KPI_SOURCE_RECORD: locations 9 (4.50/197), 10 (4.50/3199), 11 (3.80/40),
+12 (4.20/3645); location 30 has no rating and is excluded by the null guard.
+KPI_AS_OF: 2026-09-13 00:01–00:03 local sync timestamps.
+Sampled review rows are never averaged into the rating.
+
+RATING_CHART_SOURCE
+-------------------
+CHART_SOURCE: GreplioDashboardTrendService::reputationTrend over the same
+canonical business_profile_snapshots owner metric.
+CHART_POINT_SOURCE: per bucket, the latest snapshot per location at or before
+the bucket end (one contribution per location per point).
+CHART_LAST_POINT: 4.34 (30 days) — identical to the headline KPI.
+CHART_LAST_POINT_AS_OF: 2026-09-13 00:03 (latest snapshot inside the final
+bucket).
+
+RATING_SEMANTIC_CONSISTENCY
+---------------------------
+BEFORE: the chart averaged every snapshot inside a bucket, double-counting
+locations that synced twice in a two-day bucket (locations 11 and 12), which
+produced a 4.29 chart end against the 4.34 KPI.
+AFTER: as-of bucketing, one latest observation per location per point →
+chart end 4.34 = KPI 4.34.
+SAME_METRIC_SEMANTICS: YES. SAME_OWNER_METRIC_SOURCE: YES.
+Buckets without a real observation stay empty (no fabricated points); fewer
+than two observations shows the honest "not enough rating history" state.
+
+CHART_SCALE
+-----------
+RATING_CHART_SCALE: stable reputation range 3.0–5.0 (0.5 steps), or 1.0–5.0
+when the lowest plotted rating is below 3.5; the range is printed in the chart
+description ("Last 30 days · rating axis 3.0–5.0"). A 0.07 movement renders as
+0.07 of 2.0 rating points (~3.5% of the axis), not a catastrophic drop.
+
+CHART_HEIGHT
+------------
+CHART_HEIGHT: 190px chart content on desktop (1440×900) and 155px at 390px,
+down from the dominant panels; axis ticks, the low-star series and the 7/30/90
+day series remain legible and the charts read as secondary to the action.
+
+FIRST_VIEWPORT
+--------------
+1440×900 (live tenant): page header 64–200; status hero 200–365 (full);
+4 KPI cards 389–596 (full); both charts 725–915 (~92% visible, only the axis
+row sits just below the 900px fold); "What Greplio did for you" / locations
+needing attention row starts at 963 (one short scroll, not a second page).
+390×844: hero, primary action and all four KPIs are in the first viewport;
+compact charts follow.
+
+DUPLICATE_VALUE_LINE
+--------------------
+REMOVED: the "Greplio did: 51 replies prepared, 11 Google posts prepared ·
+last 30 days" line above the KPI cards is gone; the KPI header is "At a
+glance" plus the period control. "What Greplio did for you" is the single
+authoritative block for those facts (verified absent/present in tests and in
+the browser DOM).
+
+NAVIGATION_BEFORE
+-----------------
+40 visible sidebar items in 12 groups, all expanded except 4: Dashboard,
+Locations | Reputation Overview (Overview, HQ Intelligence, Your summary,
+Monthly review, Trust & Activity, HQ Reports, Alerts 471, Google Profile
+Health) | Growth (Customer Data Sources) | Content (Ideas & Sources,
+Suggestions) | Google Posts | Review Management (Reviews & A.I. Replies 107,
+Reportable Reviews 15, Risk Alerts 81) | Locations (Location Groups, Local
+Visibility) | Growth Assets (Setup & Go-Live, Review Sources, QR Review
+Assets, Review Requests, Growth & Issues, Autonomy) | Operations (Staff Tasks
+326, Staff Schedules, Greplio Notifications 2619) | Team Management | Settings
+| Billing | Documentation.
+
+NAVIGATION_AFTER
+----------------
+Top level: Dashboard, Locations. Reputation: Reviews (renamed from "Reviews &
+A.I. Replies"), Google Profile Health. Growth: Google Posts, Local Visibility.
+Reports: Monthly review, Your summary, HQ Reports. Portfolio (multi-location
+only): HQ Intelligence, Location Groups. Collapsed groups: More (Overview,
+Alerts, Risk Alerts, Reportable Reviews, Trust & Activity, Staff Tasks, Staff
+Schedules, Greplio Notifications, Growth & Issues, Ideas & Sources,
+Suggestions, Customer Data Sources, Review Sources, QR Review Assets, Review
+Requests), Team Management, Settings (Setup & Go-Live, Brand Voice, Autonomy,
+Notification Preferences, Advanced Monitoring), Billing, Documentation.
+VISIBLE_PRIMARY_NAV_DESTINATIONS: 11 for multi-location, 9 for single-location
+(measured in the real browser: 11/9 visible items, 9 group headers, 0 badges).
+All routes are unchanged and still 200; hidden diagnostic resources keep their
+internal grouping.
+
+BADGE_AUDIT
+-----------
+Alerts 471 — SOURCE greplio_alerts.status=pending; MEANING lifetime pending
+alert backlog; HISTORICAL; ACTIONABLE: no.
+Reviews 107 — SOURCE all unanswered review rows; MEANING lifetime unanswered
+sample; HISTORICAL; ACTIONABLE: partly (dashboard names the 17 current
+decisions).
+Reportable Reviews 15 — SOURCE reportability rows needing action; MEANING
+possible report decisions; CURRENT; ACTIONABLE: partly, folded into the
+dashboard decision count.
+Risk Alerts 81 — SOURCE distinct reviews with open risk alerts; MEANING open
+alert backlog; HISTORICAL/CURRENT; ACTIONABLE: partly, folded into the
+dashboard decision count.
+Staff Tasks 326 — SOURCE open/in-progress/overdue tasks; MEANING task backlog;
+HISTORICAL; ACTIONABLE: no.
+Greplio Notifications 2619 — SOURCE unread in-app notifications; MEANING
+delivery history backlog; HISTORICAL; ACTIONABLE: no.
+
+BADGE_CHANGES
+-------------
+HISTORICAL_BADGE_NOISE_REMOVED: YES — all six customer-visible sidebar badges
+return null. The Dashboard status hero is the single attention surface. The
+canonical counts remain available as product facts and are covered by tests
+(ReviewResource::unansweredReviewCount, ReviewRiskAlertResource::
+openAlertReviewCount, ReviewReportabilityAnalysisResource::actionableCount,
+ReputationTaskResource::openTaskCount,
+AlertNotificationDeliveryResource::unreadNotificationCount).
+
+SINGLE_LOCATION_NAV
+-------------------
+PASS — 9 visible destinations, no Portfolio group, no HQ Intelligence or
+Location Groups items (shouldRegisterNavigation false with one accessible
+location).
+
+MULTI_LOCATION_NAV
+------------------
+PASS — 11 visible destinations including the Portfolio group with HQ
+Intelligence and Location Groups.
+
+5_SECOND_TEST
+-------------
+CAN_SEE_STATUS_IMMEDIATELY: YES (status hero fully in the first viewport).
+CAN_SEE_PRIMARY_ACTION_IMMEDIATELY: YES (one CTA).
+CAN_READ_4_KPIS_IMMEDIATELY: YES (all four KPI cards in the first viewport,
+desktop and 390px).
+CHARTS_VISUALLY_SECONDARY: YES (190px chart content; ~92% visible at 900px).
+WHAT_GREPLIO_DID_VISIBLE_WITHOUT_EXCESSIVE_SCROLL: YES (one short scroll; the
+row begins 63px below the 900px fold and is not a second page).
+ATTENTION_LOCATIONS_VISIBLE_WITHOUT_EXCESSIVE_SCROLL: YES (same row).
+
+PAGE_RENDER_AI_CALLS: 0
+PAGE_RENDER_PROVIDER_CALLS: 0
+
+EXTERNAL_WRITES
+---------------
+REAL_GOOGLE_WRITES: 0 · REAL_REVIEW_REPLY_WRITES: 0 · REAL_PROFILE_WRITES: 0 ·
+REAL_EXTERNAL_EMAILS: 0 · REAL_SMS: 0 · REAL_SUBSCRIPTION_CHANGES: 0 ·
+GPT_IMAGE_CALLS: 0 · M3_IMAGE_ARCHITECTURE_CHANGED: NO.
+
+SCREENSHOTS
+-----------
+.browser-qa/screenshots/step24a1-dashboard/after/: live desktop top+full, live
+mobile top+full, demo desktop top, demo mobile top, navigation desktop,
+navigation mobile.
+storage/app/greplio/review/step24a1-dashboard/: the same package plus
+single-desktop-top.png (single-location fixture captured before the QA session
+was detached from the fixture) and contact-sheet.png.
+REVIEW_PAGE: /greplio-review/step24a1-executive-dashboard-clarity?signature=
+b89c98b63776e650cb45b6e3ab750b9597c1d8a3b489b66ef3731f74307529ae
+
+BROWSER_QA
+----------
+Real Chromium on dev.greplio.com (fresh customer session, cleared group
+preferences): LIVE desktop and 390px, DEMO desktop and 390px, single-location
+desktop/mobile — all HTTP 200, 0 console errors, 0 page errors, 0 5xx, no
+horizontal overflow, hero + 1 CTA + 4 KPIs, charts 190px/155px, 0 sidebar
+badges. Desktop and mobile sidebar screenshots captured after opening the
+mobile drawer. Detail destinations all HTTP 200 with 0 console errors and
+0 5xx: Overview, HQ Intelligence, Reviews, Google Profile Health, Google
+Posts, Local Visibility, Your summary, Monthly review, Locations, Alerts,
+Risk Alerts, Reportable Reviews, Staff Tasks, Greplio Notifications.
+
+TESTS
+-----
+New suite tests/Feature/GreplioExecutiveDashboardClarityStep24A1Test.php:
+14 tests / 94 assertions PASS — KPI and trend end point share the canonical
+owner metric; per-bucket latest-observation semantics (double counting fixed);
+no sample-averaged rating; truthful axis range and low-rating widening; compact
+190px chart height; duplicate value line absent while the value block remains;
+4 KPIs / ≤2 charts / ≤1 CTA / no large analytics tables; consolidated
+navigation groups and labels; badge removal with canonical counts retained;
+single-location nav adaptation; multi-location Portfolio; route preservation;
+dashboard as the primary attention surface; demo navigation safety; 0
+AI/provider calls and 0 writes on render.
+Step 24A dashboard suite still green (22 tests / 100 assertions).
+Dashboard + navigation regression set: 273 passed; 5 failures are all
+pre-existing at HEAD_BEFORE (GreplioNavigationSmokeTest Filament Tab class;
+three GreplioOnboardingUxTest copy/flow expectations; FilamentReviewUiFoundation
+stale table expectations verified at baseline).
+Step-suite batch (23A/22A/21A/21A.1/17A/13A/11A/7A): 165 passed.
+Analytics batch (Overview/Reputation Overview/Scorecards/Full width/Reviews
+header/Profile health/Google Posts/Local Visibility): 147 passed.
+
+FINAL_STATUS
+------------
+READY_FOR_FINAL_HUMAN_VISUAL_REVIEW — rating semantics proven consistent,
+charts compact, duplicate value line removed, navigation consolidated with
+zero badge noise, all routes preserved. Human visual review of the updated
+contact sheet and navigation screenshots is required.
