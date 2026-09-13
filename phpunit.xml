@@ -32,5 +32,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <!-- Step 24A: tests opt in to exercising canonical external-write paths. Production default stays closed. -->
+        <env name="GREPLIO_EXTERNAL_WRITES_ENABLED" value="true"/>
     </php>
 </phpunit>

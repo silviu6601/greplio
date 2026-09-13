@@ -19,6 +19,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\Demo\GreplioDemoGuardService;
+use App\Services\Greplio\Operations\GreplioExternalWriteGate;
 use App\Services\TenantPermissionService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,9 @@ class BundleReviewReplyPublisher
      */
     public function publish(Review $review, User $user, Tenant $tenant, ?string $replyText = null): array
     {
+        app(GreplioExternalWriteGate::class)
+            ->assertOpen((int) $tenant->id, GreplioExternalWriteGate::WORKFLOW_REVIEW_REPLY, $review);
+
         app(GreplioDemoGuardService::class)
             ->assertNotDemo($tenant, 'review reply publish');
 
@@ -59,6 +63,9 @@ class BundleReviewReplyPublisher
      */
     public function publishAutomation(Review $review, Tenant $tenant, string $replyText): array
     {
+        app(GreplioExternalWriteGate::class)
+            ->assertOpen((int) $tenant->id, GreplioExternalWriteGate::WORKFLOW_REVIEW_REPLY, $review);
+
         app(GreplioDemoGuardService::class)
             ->assertNotDemo($tenant, 'review reply publish automation');
 

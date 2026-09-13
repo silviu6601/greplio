@@ -413,6 +413,29 @@ return [
         ],
 
         /*
+         * Step 24A — canonical pilot write gate (kill switch).
+         *
+         * DEFAULT SAFE: closed. While closed, no real Google post, review
+         * reply, profile write, review request email or review request SMS can
+         * leave Greplio, regardless of which service path invokes it. The
+         * gate does not replace human approval, autonomy settings or provider
+         * readiness; it is an additional operator-level lock.
+         *
+         * tenant_allowlist / paused_tenants accept tenant ids or UUIDs.
+         */
+        'external_writes' => [
+            'enabled' => (bool) env('GREPLIO_EXTERNAL_WRITES_ENABLED', false),
+            'tenant_allowlist' => array_values(array_filter(array_map(
+                'trim',
+                explode(',', (string) env('GREPLIO_EXTERNAL_WRITE_TENANTS', '')),
+            ))),
+            'paused_tenants' => array_values(array_filter(array_map(
+                'trim',
+                explode(',', (string) env('GREPLIO_EXTERNAL_WRITE_PAUSED_TENANTS', '')),
+            ))),
+        ],
+
+        /*
          * Step 11A — reputation-driven operations.
          *
          * Deterministic operating defaults, NOT contractual SLAs. Due dates

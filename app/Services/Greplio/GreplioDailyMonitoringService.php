@@ -44,7 +44,7 @@ class GreplioDailyMonitoringService
      *     seo_suggestion_jobs_dispatched: int
      * }
      */
-    public function dispatchDailyMonitoring(int $recentWindowMinutes = 1380): array
+    public function dispatchDailyMonitoring(int $recentWindowMinutes = 1380, ?int $tenantId = null): array
     {
         $counts = [
             'eligible_locations' => 0,
@@ -62,7 +62,7 @@ class GreplioDailyMonitoringService
 
         $recentCutoff = now()->subMinutes($recentWindowMinutes);
 
-        $this->eligibleLocationsQuery()
+        $this->eligibleLocationsQuery($tenantId)
             ->with(['monitoringSetting', 'tenant'])
             ->chunkById(100, function ($locations) use (&$counts, $recentCutoff): void {
                 foreach ($locations as $location) {
@@ -119,9 +119,10 @@ class GreplioDailyMonitoringService
         return $counts;
     }
 
-    private function eligibleLocationsQuery(): Builder
+    private function eligibleLocationsQuery(?int $tenantId = null): Builder
     {
         return Location::query()
+            ->when($tenantId !== null, fn (Builder $query) => $query->where('tenant_id', $tenantId))
             ->where('status', LocationStatus::ACTIVE)
             ->whereHas('externalLocationIdentities', function (Builder $query): void {
                 $query->where('provider_slug', 'google')

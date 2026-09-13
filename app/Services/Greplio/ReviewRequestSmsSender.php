@@ -5,12 +5,16 @@ namespace App\Services\Greplio;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestSendingSetting;
+use App\Services\Greplio\Operations\GreplioExternalWriteGate;
 use Illuminate\Support\Facades\Http;
 
 class ReviewRequestSmsSender
 {
     public function send(ReviewRequestCampaignRecipient $campaignRecipient, ReviewRequestSendingSetting $setting): ?string
     {
+        app(GreplioExternalWriteGate::class)
+            ->assertOpen((int) $setting->tenant_id, GreplioExternalWriteGate::WORKFLOW_REVIEW_REQUEST, $campaignRecipient);
+
         return $this->sendMessage(
             setting: $setting,
             to: (string) $campaignRecipient->destination_phone,
@@ -20,6 +24,9 @@ class ReviewRequestSmsSender
 
     public function sendTest(ReviewRequestSendingSetting $setting, string $recipientPhone, string $message): ?string
     {
+        app(GreplioExternalWriteGate::class)
+            ->assertOpen((int) $setting->tenant_id, GreplioExternalWriteGate::WORKFLOW_REVIEW_REQUEST);
+
         return $this->sendMessage($setting, ReviewRequestRecipient::normalizePhone($recipientPhone) ?? $recipientPhone, $message);
     }
 

@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Schedule;
 |
 */
 
-Schedule::command('app:generate-sitemap')->everyOddHour();
+Schedule::command('app:generate-sitemap')->everyOddHour()->withoutOverlapping();
 
-Schedule::command('app:metrics-beat')->dailyAt('00:01');
+Schedule::command('app:metrics-beat')->dailyAt('00:01')->withoutOverlapping();
 
 Schedule::command('greplio:reconcile-google-posts')
     ->everyFiveMinutes()
@@ -62,10 +62,6 @@ Schedule::command('greplio:check-dataforseo-business-profile-tasks')
 
 Schedule::command('greplio:send-scheduled-review-request-campaigns')
     ->everyMinute()
-    ->withoutOverlapping();
-
-Schedule::command('greplio:send-overdue-task-reminders')
-    ->hourly()
     ->withoutOverlapping();
 
 Schedule::command('greplio:advanced-monitoring-watchdog --max-review-age-hours=30 --max-profile-age-hours=30 --max-live-check-age-hours=30 --max-policy-cache-age-hours=168 --cooldown-hours=6')
@@ -162,8 +158,8 @@ if (config('services.greplio.agency.enabled', false)) {
         ->withoutOverlapping(30);
 }
 
-Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');
+Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01')->withoutOverlapping();
 
-Schedule::command('app:cleanup-local-subscription-statuses')->hourly();
+Schedule::command('app:cleanup-local-subscription-statuses')->hourly()->withoutOverlapping();
 
-Schedule::command('app:sync-seat-based-subscription-quantities')->hourly();
+Schedule::command('app:sync-seat-based-subscription-quantities')->hourly()->withoutOverlapping();

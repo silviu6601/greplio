@@ -6,12 +6,16 @@ use App\Mail\Greplio\ReviewRequestMail;
 use App\Mail\Greplio\ReviewRequestTestMail;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestSendingSetting;
+use App\Services\Greplio\Operations\GreplioExternalWriteGate;
 use Illuminate\Support\Facades\Mail;
 
 class ReviewRequestEmailSender
 {
     public function send(ReviewRequestCampaignRecipient $campaignRecipient, ReviewRequestSendingSetting $setting): void
     {
+        app(GreplioExternalWriteGate::class)
+            ->assertOpen((int) $setting->tenant_id, GreplioExternalWriteGate::WORKFLOW_REVIEW_REQUEST, $campaignRecipient);
+
         $campaignRecipient->loadMissing('campaign.location.tenant', 'recipient');
 
         $mailer = Mail::mailer($this->configureTenantMailer($setting));
@@ -28,6 +32,9 @@ class ReviewRequestEmailSender
 
     public function sendTest(ReviewRequestSendingSetting $setting, string $recipientEmail, string $subject, string $message): void
     {
+        app(GreplioExternalWriteGate::class)
+            ->assertOpen((int) $setting->tenant_id, GreplioExternalWriteGate::WORKFLOW_REVIEW_REQUEST);
+
         $mailer = Mail::mailer($this->configureTenantMailer($setting));
 
         $mailer->to($recipientEmail)->send(

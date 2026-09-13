@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio\BundleSocial;
 
+use App\Services\Greplio\Operations\GreplioExternalWriteGate;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -35,6 +36,9 @@ class BundleSocialPostClient
      */
     public function createPost(array $payload): array
     {
+        app(GreplioExternalWriteGate::class)
+            ->assertGloballyEnabled(GreplioExternalWriteGate::WORKFLOW_GOOGLE_POST);
+
         return $this->request('post', 'post', $payload);
     }
 

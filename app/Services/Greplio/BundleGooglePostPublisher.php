@@ -11,6 +11,7 @@ use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
 use App\Services\Greplio\BundleSocial\ResolvedSocialDestination;
 use App\Services\Greplio\BundleSocial\SocialRoutingException;
 use App\Services\Greplio\Demo\GreplioDemoGuardService;
+use App\Services\Greplio\Operations\GreplioExternalWriteGate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -146,6 +147,9 @@ class BundleGooglePostPublisher
      */
     public function publish(LocationSeoSuggestion $post, string $mode = 'now'): LocationSeoSuggestion
     {
+        app(GreplioExternalWriteGate::class)
+            ->assertOpen((int) $post->tenant_id, GreplioExternalWriteGate::WORKFLOW_GOOGLE_POST, $post);
+
         app(GreplioDemoGuardService::class)
             ->assertNotDemoTenantId((int) $post->tenant_id, 'google post publish');
 

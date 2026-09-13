@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio\BundleSocial;
 
+use App\Services\Greplio\Operations\GreplioExternalWriteGate;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -68,6 +69,9 @@ class BundleGoogleReviewClient
      */
     public function reply(string $reviewId, array $payload): array
     {
+        app(GreplioExternalWriteGate::class)
+            ->assertGloballyEnabled(GreplioExternalWriteGate::WORKFLOW_REVIEW_REPLY);
+
         return $this->request(
             'put',
             '/api/v1/misc/google-business/reviews/'.$reviewId.'/reply',
@@ -81,6 +85,9 @@ class BundleGoogleReviewClient
      */
     public function deleteReply(string $reviewId, array $payload): array
     {
+        app(GreplioExternalWriteGate::class)
+            ->assertGloballyEnabled(GreplioExternalWriteGate::WORKFLOW_REVIEW_REPLY);
+
         return $this->request(
             'delete',
             '/api/v1/misc/google-business/reviews/'.$reviewId.'/reply',

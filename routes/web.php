@@ -93,6 +93,22 @@ Route::get('/review/doc.txt', function () {
     ]);
 });
 
+Route::get('/review/production-pilot-readiness-step24a-latest.txt', function () {
+    $path = storage_path('app/greplio/review/production-pilot-readiness-step24a-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Step 24A production pilot readiness artifact yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/review/google-growth-samples-latest.txt', function () {
     $path = storage_path('app/greplio/review/google-growth-samples-latest.txt');
     if (! file_exists($path)) {

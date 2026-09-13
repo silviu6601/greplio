@@ -41,7 +41,8 @@ class GreplioScheduledCommandsTest extends FeatureTest
         $this->assertStringContainsString("Schedule::command('greplio:check-dataforseo-review-tasks')", $scheduleSource);
         $this->assertStringContainsString("Schedule::command('greplio:check-dataforseo-business-profile-tasks')", $scheduleSource);
         $this->assertStringContainsString("Schedule::command('greplio:send-scheduled-review-request-campaigns')", $scheduleSource);
-        $this->assertStringContainsString("Schedule::command('greplio:send-overdue-task-reminders')", $scheduleSource);
+        $this->assertStringContainsString("Schedule::command('greplio:send-overdue-task-reminders --cooldown-hours=24')", $scheduleSource);
+        $this->assertSame(1, substr_count($scheduleSource, "Schedule::command('greplio:send-overdue-task-reminders"), 'Step 24A: overdue task reminders must be scheduled exactly once.');
         $this->assertStringContainsString("Schedule::command('greplio:send-weekly-reports')", $scheduleSource);
         $this->assertStringContainsString('weeklyOn(1, \'08:00\')', $scheduleSource);
         $this->assertGreaterThanOrEqual(6, substr_count($scheduleSource, 'withoutOverlapping()'));
