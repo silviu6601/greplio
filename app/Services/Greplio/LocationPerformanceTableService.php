@@ -185,6 +185,9 @@ class LocationPerformanceTableService
                 'reviews_in_period' => 0,
                 'low_star_in_period' => 0,
                 'star_counts' => $this->emptyStarCounts(),
+                'current_star_counts' => $this->emptyStarCounts(),
+                'start_total_reviews' => null,
+                'review_growth_percent' => null,
                 'last_profile_sync_at' => null,
             ];
         }
@@ -197,6 +200,9 @@ class LocationPerformanceTableService
         ];
         $reviewCounts = $this->reviewCountsByLocation($tenantId, $locationIds, $periodStart, $now);
         $starCounts = $this->starCountsByLocation($tenantId, $locationIds, $periodStart, $now);
+        $repliesPrepared = $this->replyDraftsPreparedByLocation($tenantId, $locationIds, $periodStart, $now);
+        $postsPrepared = $this->googlePostsPreparedByLocation($tenantId, $locationIds, $periodStart, $now);
+        $postsPublished = $this->googlePostsPublishedByLocation($tenantId, $locationIds, $periodStart, $now);
 
         $latestSnapshots = $snapshotsByLocation
             ->map(fn (Collection $snapshots): ?BusinessProfileSnapshot => $snapshots->first())
@@ -207,11 +213,24 @@ class LocationPerformanceTableService
         $currentRating = $this->weightedRating($latestSnapshots);
         $previousRating = $this->weightedRating($previousSnapshots);
         $periodStarCounts = $this->sumStarCounts($starCounts);
+        $currentStarCounts = $this->sumStarCounts(
+            $latestSnapshots->mapWithKeys(fn (BusinessProfileSnapshot $snapshot): array => [
+                $snapshot->location_id => $this->starCountsFromDistribution($snapshot->rating_distribution),
+            ])->all(),
+        );
+        $endTotalReviews = $latestSnapshots->isEmpty()
+            ? null
+            : (int) $latestSnapshots->sum(fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count);
+        $startTotalReviews = $previousSnapshots->isEmpty()
+            ? null
+            : (int) $previousSnapshots->sum(fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count);
 
-        $rows = $locations->map(function (Location $location) use ($snapshotsByLocation, $currentCounts, $reviewCounts, $starCounts): array {
+        $rows = $locations->map(function (Location $location) use ($snapshotsByLocation, $previousSnapshots, $currentCounts, $reviewCounts, $starCounts, $repliesPrepared, $postsPrepared, $postsPublished): array {
             $locationId = $location->id;
             $latest = $snapshotsByLocation->get($locationId, collect())->first();
+            $previous = $previousSnapshots->get($locationId);
             $locationStars = $starCounts[$locationId] ?? $this->emptyStarCounts();
+            $locationCurrentStars = $this->starCountsFromDistribution($latest?->rating_distribution);
 
             return [
                 'location_id' => $locationId,
@@ -219,13 +238,25 @@ class LocationPerformanceTableService
                 'location_name' => $location->name,
                 'city' => $location->city,
                 'current_rating' => $latest?->rating,
+                'previous_rating' => $previous?->rating,
+                'rating_change' => $this->ratingChange($latest?->rating, $previous?->rating),
                 'total_reviews' => $latest?->review_count,
+                'start_total_reviews' => $previous?->review_count,
+                'review_growth_percent' => $this->reviewGrowthPercent(
+                    $latest?->review_count === null || $previous?->review_count === null ? null : (int) $latest->review_count - (int) $previous->review_count,
+                    $previous?->review_count === null ? null : (int) $previous->review_count,
+                ),
                 'last_profile_sync_at' => $latest?->synced_at,
                 'reviews_in_period' => (int) ($reviewCounts[$locationId] ?? 0),
                 'low_star_in_period' => $this->lowStarCount($locationStars),
+                'star_counts' => $locationCurrentStars,
+                'period_star_counts' => $locationStars,
                 'unanswered_reviews' => (int) ($currentCounts['unanswered_reviews'][$locationId] ?? 0),
                 'pending_reply_drafts' => (int) ($currentCounts['pending_reply_drafts'][$locationId] ?? 0),
                 'open_risk_alerts' => (int) ($currentCounts['open_risk_alerts'][$locationId] ?? 0),
+                'replies_prepared' => (int) ($repliesPrepared[$locationId] ?? 0),
+                'posts_prepared' => (int) ($postsPrepared[$locationId] ?? 0),
+                'posts_published' => (int) ($postsPublished[$locationId] ?? 0),
             ];
         })->values()->all();
 
@@ -237,14 +268,88 @@ class LocationPerformanceTableService
             'rating' => $currentRating,
             'previous_rating' => $previousRating,
             'rating_change' => $this->ratingChange($currentRating, $previousRating),
-            'total_reviews' => $latestSnapshots->isEmpty()
-                ? null
-                : (int) $latestSnapshots->sum(fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count),
+            'total_reviews' => $endTotalReviews,
+            'start_total_reviews' => $startTotalReviews,
+            'review_growth_percent' => $this->reviewGrowthPercent(
+                $endTotalReviews === null || $startTotalReviews === null ? null : $endTotalReviews - $startTotalReviews,
+                $startTotalReviews,
+            ),
             'reviews_in_period' => $this->sumCountMap($reviewCounts),
             'low_star_in_period' => $this->lowStarCount($periodStarCounts),
             'star_counts' => $periodStarCounts,
+            'current_star_counts' => $currentStarCounts,
+            'current_distribution_total' => array_sum($currentStarCounts),
             'last_profile_sync_at' => $latestSnapshots->max('synced_at'),
         ];
+    }
+
+    /**
+     * Canonical owner star distribution for one snapshot (1★…5★ counts).
+     *
+     * @return array<int, int>
+     */
+    private function starCountsFromDistribution(mixed $distribution): array
+    {
+        $counts = $this->emptyStarCounts();
+
+        if (! is_array($distribution)) {
+            return $counts;
+        }
+
+        foreach (range(1, 5) as $star) {
+            $counts[$star] = max(0, (int) ($distribution[$star] ?? $distribution[(string) $star] ?? 0));
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
+    private function replyDraftsPreparedByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        return $this->countByLocation(
+            ReviewReplyDraft::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->where('created_at', '>=', $start)
+                ->where('created_at', '<', $end),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
+    private function googlePostsPreparedByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        return $this->countByLocation(
+            LocationSeoSuggestion::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->where('suggestion_type', 'google_post')
+                ->whereNotNull('publish_status')
+                ->where('created_at', '>=', $start)
+                ->where('created_at', '<', $end),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
+    private function googlePostsPublishedByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        return $this->countByLocation(
+            LocationSeoSuggestion::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->where('publish_status', 'published')
+                ->whereNotNull('provider_confirmed_at')
+                ->where('provider_confirmed_at', '>=', $start)
+                ->where('provider_confirmed_at', '<', $end),
+        );
     }
 
     /**
@@ -262,7 +367,7 @@ class LocationPerformanceTableService
             ->whereIn('location_id', $locationIds)
             ->orderByDesc('synced_at')
             ->orderByDesc('id')
-            ->get(['id', 'location_id', 'rating', 'review_count', 'synced_at'])
+            ->get(['id', 'location_id', 'rating', 'review_count', 'rating_distribution', 'synced_at'])
             ->groupBy('location_id');
     }
 
@@ -489,9 +594,9 @@ class LocationPerformanceTableService
         return round(($ratingChange / $previous) * 100, 1);
     }
 
-    private function reviewGrowthPercent(int $reviewsGained, ?int $previousTotal): ?float
+    private function reviewGrowthPercent(?int $reviewsGained, ?int $previousTotal): ?float
     {
-        if ($previousTotal === null || $previousTotal === 0) {
+        if ($reviewsGained === null || $previousTotal === null || $previousTotal === 0) {
             return null;
         }
 

@@ -28,6 +28,12 @@ use Carbon\CarbonImmutable;
 class GreplioExecutiveDashboardService
 {
     /**
+     * Mirrors GreplioOperationalHealthService::SYNC_STALE_HOURS — the Step 22A
+     * freshness contract for a confirmed Google profile sync.
+     */
+    private const STALE_SYNC_HOURS = 30;
+
+    /**
      * Request-scoped memoization. The service is registered as a singleton, so
      * the widgets rendering in the same request share these reads.
      *
@@ -353,6 +359,11 @@ class GreplioExecutiveDashboardService
         $periodLabel = $this->periodLabel($period);
         $rating = $performance['rating'];
         $ratingChange = $performance['rating_change'];
+        $newReviews = (int) ($facts['changes']['new_reviews'] ?? 0);
+        $lowStarReviews = (int) ($facts['changes']['important_new_reviews'] ?? 0);
+        $reviewGrowth = $performance['review_growth_percent'];
+        $ratingSemantic = $this->movementSemantic($ratingChange, materialAt: 0.05);
+        $growthSemantic = $this->movementSemantic($reviewGrowth, materialAt: 0.05);
 
         $cards = [
             [
@@ -362,48 +373,241 @@ class GreplioExecutiveDashboardService
                 'context' => $rating === null
                     ? __('Waiting for Google profile data')
                     : $this->ratingContext($ratingChange, $periodLabel),
-                'tone' => 'neutral',
+                'direction' => $this->movementDirection($ratingChange, materialAt: 0.005),
+                'semantic' => $ratingSemantic,
+                'tooltip' => __('Change in your Google rating during the selected period.'),
+                'tone' => $ratingSemantic,
             ],
             [
                 'key' => 'new_reviews',
-                'value' => (string) (int) ($facts['changes']['new_reviews'] ?? 0),
+                'value' => (string) $newReviews,
                 'label' => __('New reviews'),
-                'context' => $periodLabel,
-                'tone' => 'neutral',
+                'context' => $this->reviewGrowthContext($reviewGrowth, $periodLabel),
+                'direction' => $this->movementDirection($reviewGrowth, materialAt: 0.05),
+                'semantic' => $growthSemantic,
+                'tooltip' => __('Growth in total Google reviews during the selected period.'),
+                'tone' => $growthSemantic,
             ],
             [
                 'key' => 'low_star',
-                'value' => (string) (int) ($facts['changes']['important_new_reviews'] ?? 0),
+                'value' => (string) $lowStarReviews,
                 'label' => __('Low-star reviews'),
-                'context' => __('1–2★, :period', ['period' => strtolower($periodLabel)]),
-                'tone' => (int) ($facts['changes']['important_new_reviews'] ?? 0) > 0 ? 'warning' : 'neutral',
+                'context' => $this->lowStarContext($lowStarReviews, $newReviews, $periodLabel),
+                'direction' => null,
+                'semantic' => $lowStarReviews > 0 ? 'warning' : 'neutral',
+                'tooltip' => __('1★ and 2★ reviews in the selected period.'),
+                'tone' => $lowStarReviews > 0 ? 'warning' : 'neutral',
             ],
         ];
 
         if ((bool) ($facts['single_location'] ?? false)) {
             $lastSync = $performance['last_profile_sync_at'];
+            $stale = $lastSync !== null
+                && CarbonImmutable::instance($lastSync)->lt(CarbonImmutable::now()->subHours(self::STALE_SYNC_HOURS));
             $cards[] = [
                 'key' => 'google_sync',
                 'value' => $lastSync !== null
                     ? CarbonImmutable::instance($lastSync)->diffForHumans(short: true)
                     : __('Not yet'),
                 'label' => __('Last Google sync'),
-                'context' => $lastSync !== null ? __('Google profile data') : __('Waiting for first sync'),
-                'tone' => 'neutral',
+                'context' => $lastSync === null
+                    ? __('Waiting for first sync')
+                    : ($stale ? __('Data may be out of date') : __('Google profile data current')),
+                'direction' => null,
+                'semantic' => $stale ? 'warning' : 'neutral',
+                'tooltip' => __('Latest confirmed Google profile data for your business.'),
+                'tone' => $stale ? 'warning' : 'neutral',
             ];
 
             return $cards;
         }
+
+        $criticalOperational = collect($facts['operational_health']['items'] ?? [])
+            ->contains(fn (array $row): bool => ($row['state'] ?? null) === 'critical');
+        $allMonitored = (int) $performance['monitored_count'] >= (int) $performance['locations_count'];
+        $monitoringSemantic = $criticalOperational ? 'danger' : ($allMonitored ? 'positive' : 'warning');
 
         $cards[] = [
             'key' => 'monitoring',
             'value' => (int) $performance['monitored_count'].' / '.(int) $performance['locations_count'],
             'label' => __('Locations monitored'),
             'context' => (string) $performance['status_line'],
-            'tone' => (int) $performance['monitored_count'] >= (int) $performance['locations_count'] ? 'positive' : 'warning',
+            'direction' => null,
+            'semantic' => $monitoringSemantic,
+            'tooltip' => __('Locations with current Google profile data.'),
+            'tone' => $monitoringSemantic,
         ];
 
         return $cards;
+    }
+
+    /**
+     * Current (all-time) owner star distribution plus a light period context.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    public function distribution(Tenant $tenant, array $locationIds, string $period): array
+    {
+        return $this->remember('distribution', [$tenant->id, $period, $locationIds], function () use ($tenant, $locationIds, $period): array {
+            $performance = $this->performance($tenant, $locationIds, $period);
+            $counts = $performance['current_star_counts'] ?? [];
+            $total = (int) array_sum($counts);
+
+            $rows = collect(range(5, 1))
+                ->map(function (int $star) use ($counts, $total): array {
+                    $count = (int) ($counts[$star] ?? 0);
+
+                    return [
+                        'star' => $star,
+                        'count' => $count,
+                        'percent' => $total > 0 ? round(($count / $total) * 100, 1) : null,
+                    ];
+                })
+                ->values()
+                ->all();
+
+            $periodCounts = $performance['star_counts'] ?? [];
+            $periodTotal = (int) array_sum($periodCounts);
+            $periodLowStar = (int) ($periodCounts[1] ?? 0) + (int) ($periodCounts[2] ?? 0);
+
+            return [
+                'total' => $total,
+                'has_data' => $total > 0,
+                'rows' => $rows,
+                'period_label' => $this->periodLabel($period),
+                'period_new_reviews' => $periodTotal,
+                'period_low_star_percent' => $periodTotal > 0
+                    ? (int) round(($periodLowStar / $periodTotal) * 100)
+                    : null,
+                'aria_label' => $total === 0
+                    ? __('No Google review distribution available yet.')
+                    : __('Current Google review distribution: :distribution.', [
+                        'distribution' => collect($rows)
+                            ->map(fn (array $row): string => $row['star'].' stars '.number_format((float) $row['percent'], 1).' percent')
+                            ->implode(', '),
+                    ]),
+            ];
+        });
+    }
+
+    /**
+     * All-locations table + collapsed per-location detail rows, ordered
+     * attention-first using existing signals (no new location score).
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function locations(Tenant $tenant, User $user, array $locationIds, string $period): array
+    {
+        return $this->remember('locations', [$tenant->id, $user->id, $period, $locationIds], function () use ($tenant, $user, $locationIds, $period): array {
+            $performance = $this->performance($tenant, $locationIds, $period);
+            $managerLocations = collect($this->managerBrief($tenant, $user)['locations'] ?? [])
+                ->keyBy('id');
+            $staleBefore = CarbonImmutable::now()->subDays(7);
+
+            $rows = collect($performance['locations'] ?? [])
+                ->map(function (array $row) use ($managerLocations, $staleBefore, $tenant): array {
+                    $lastSync = $row['last_profile_sync_at'] ?? null;
+                    $lastSyncAt = $lastSync === null ? null : CarbonImmutable::instance($lastSync);
+                    $healthy = (bool) ($managerLocations->get($row['location_id'])['healthy'] ?? false);
+                    $managerKnown = $managerLocations->has($row['location_id']);
+                    $stars = $row['star_counts'] ?? [];
+                    $total = (int) ($row['total_reviews'] ?? 0);
+                    $monitoringIssue = $lastSyncAt === null || $lastSyncAt->lt($staleBefore);
+
+                    $status = match (true) {
+                        $monitoringIssue => 'monitoring_issue',
+                        (int) ($row['open_risk_alerts'] ?? 0) > 0 => 'action_required',
+                        $managerKnown && ! $healthy, (int) ($row['unanswered_reviews'] ?? 0) > 0 => 'needs_attention',
+                        default => 'healthy',
+                    };
+
+                    $statusMeta = match ($status) {
+                        'action_required' => ['label' => __('Action required'), 'tone' => 'danger', 'rank' => 0],
+                        'monitoring_issue' => ['label' => __('Monitoring issue'), 'tone' => 'warning', 'rank' => 1],
+                        'needs_attention' => ['label' => __('Needs attention'), 'tone' => 'warning', 'rank' => 2],
+                        default => ['label' => __('Healthy'), 'tone' => 'positive', 'rank' => 3],
+                    };
+
+                    return [
+                        'location_id' => (int) $row['location_id'],
+                        'name' => (string) $row['location_name'],
+                        'city' => $row['city'],
+                        'rating' => $row['current_rating'],
+                        'rating_change' => $row['rating_change'],
+                        'rating_change_direction' => $this->movementDirection($row['rating_change'], materialAt: 0.005),
+                        'rating_change_semantic' => $this->movementSemantic($row['rating_change'], materialAt: 0.05),
+                        'total_reviews' => $row['total_reviews'],
+                        'new_reviews' => (int) ($row['reviews_in_period'] ?? 0),
+                        'review_growth_percent' => $row['review_growth_percent'],
+                        'review_growth_direction' => $this->movementDirection($row['review_growth_percent'], materialAt: 0.05),
+                        'review_growth_semantic' => $this->movementSemantic($row['review_growth_percent'], materialAt: 0.05),
+                        'low_star_reviews' => (int) ($row['low_star_in_period'] ?? 0),
+                        'status' => $status,
+                        'status_label' => $statusMeta['label'],
+                        'status_tone' => $statusMeta['tone'],
+                        'attention_rank' => $statusMeta['rank'],
+                        'last_profile_sync_at' => $lastSync,
+                        'monitored' => $lastSyncAt !== null,
+                        'unanswered_reviews' => (int) ($row['unanswered_reviews'] ?? 0),
+                        'pending_reply_drafts' => (int) ($row['pending_reply_drafts'] ?? 0),
+                        'open_risk_alerts' => (int) ($row['open_risk_alerts'] ?? 0),
+                        'replies_prepared' => (int) ($row['replies_prepared'] ?? 0),
+                        'posts_prepared' => (int) ($row['posts_prepared'] ?? 0),
+                        'posts_published' => (int) ($row['posts_published'] ?? 0),
+                        'star_rows' => collect(range(5, 1))->map(function (int $star) use ($stars, $total): array {
+                            $count = (int) ($stars[$star] ?? 0);
+
+                            return [
+                                'star' => $star,
+                                'count' => $count,
+                                'percent' => $total > 0 ? round(($count / $total) * 100, 1) : null,
+                            ];
+                        })->values()->all(),
+                        'url' => LocationResource::getUrl('view', ['record' => (int) $row['location_id']], true, 'dashboard', tenant: $tenant),
+                    ];
+                })
+                ->sortBy([
+                    ['attention_rank', 'asc'],
+                    ['low_star_reviews', 'desc'],
+                    ['name', 'asc'],
+                ])
+                ->values()
+                ->all();
+
+            return $rows;
+        });
+    }
+
+    private function movementDirection(float|int|null $value, float $materialAt): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $value = (float) $value;
+
+        return match (true) {
+            $value >= $materialAt => 'up',
+            $value <= -$materialAt => 'down',
+            default => 'flat',
+        };
+    }
+
+    private function movementSemantic(float|int|null $value, float $materialAt): string
+    {
+        if ($value === null) {
+            return 'neutral';
+        }
+
+        $value = (float) $value;
+
+        return match (true) {
+            $value >= $materialAt => 'positive',
+            $value <= -$materialAt => 'warning',
+            default => 'neutral',
+        };
     }
 
     /**
@@ -552,6 +756,34 @@ class GreplioExecutiveDashboardService
 
         return __(':change in :period', [
             'change' => ($ratingChange > 0 ? '+' : '').number_format($ratingChange, 2, '.', ''),
+            'period' => strtolower($periodLabel),
+        ]);
+    }
+
+    private function reviewGrowthContext(?float $growth, string $periodLabel): string
+    {
+        if ($growth === null) {
+            return __('No earlier total to compare · :period', ['period' => strtolower($periodLabel)]);
+        }
+
+        if (abs($growth) < 0.05) {
+            return __('No change in total reviews · :period', ['period' => strtolower($periodLabel)]);
+        }
+
+        return __(':change% total review growth · :period', [
+            'change' => ($growth > 0 ? '+' : '').number_format($growth, 1, '.', ''),
+            'period' => strtolower($periodLabel),
+        ]);
+    }
+
+    private function lowStarContext(int $lowStar, int $newReviews, string $periodLabel): string
+    {
+        if ($newReviews <= 0) {
+            return __('1–2★ · :period', ['period' => strtolower($periodLabel)]);
+        }
+
+        return __(':percent% of new reviews · :period', [
+            'percent' => (int) round(($lowStar / $newReviews) * 100),
             'period' => strtolower($periodLabel),
         ]);
     }

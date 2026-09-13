@@ -26,6 +26,7 @@ use App\Http\Controllers\Greplio\Step20M3ThemeFirstReviewController;
 use App\Http\Controllers\Greplio\Step20MCategoryPostThemeReviewController;
 use App\Http\Controllers\Greplio\Step20NProductionReviewController;
 use App\Http\Controllers\Greplio\Step24A1DashboardClarityReviewController;
+use App\Http\Controllers\Greplio\Step24A2ReputationIntelligenceReviewController;
 use App\Http\Controllers\Greplio\Step24AExecutiveDashboardReviewController;
 use App\Http\Controllers\Greplio\WebPushSubscriptionController;
 use App\Http\Controllers\InvitationController;
@@ -126,6 +127,14 @@ Route::get('/greplio-review/step24a1-executive-dashboard-clarity', [Step24A1Dash
 Route::get('/greplio-review/step24a1-executive-dashboard-clarity/image/{file}', [Step24A1DashboardClarityReviewController::class, 'image'])
     ->middleware(ValidateSignature::relative())
     ->name('review.step24a1.dashboard.image');
+
+Route::get('/greplio-review/step24a2-reputation-location-intelligence', [Step24A2ReputationIntelligenceReviewController::class, 'show'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step24a2.dashboard');
+
+Route::get('/greplio-review/step24a2-reputation-location-intelligence/image/{file}', [Step24A2ReputationIntelligenceReviewController::class, 'image'])
+    ->middleware(ValidateSignature::relative())
+    ->name('review.step24a2.dashboard.image');
 
 Route::get('/review/google-growth-samples-latest.txt', function () {
     $path = storage_path('app/greplio/review/google-growth-samples-latest.txt');

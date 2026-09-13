@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Pages;
 
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Filament\Dashboard\Widgets\GreplioAllLocationsWidget;
 use App\Filament\Dashboard\Widgets\GreplioCustomerSuccessWidget;
 use App\Filament\Dashboard\Widgets\GreplioDashboardKpisWidget;
 use App\Filament\Dashboard\Widgets\GreplioDashboardStatusHeroWidget;
@@ -12,6 +13,7 @@ use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
 use App\Filament\Dashboard\Widgets\GreplioReputationTrendChart;
 use App\Filament\Dashboard\Widgets\GreplioReviewActivityChart;
+use App\Filament\Dashboard\Widgets\GreplioReviewDistributionWidget;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Models\Tenant;
 use App\Services\Greplio\Activation\GreplioActivationJourneyService;
@@ -65,6 +67,8 @@ class Dashboard extends \Filament\Pages\Dashboard
         $widgets[] = GreplioReputationTrendChart::class;
         $widgets[] = GreplioReviewActivityChart::class;
         $widgets[] = GreplioDashboardWorkWidget::class;
+        $widgets[] = GreplioReviewDistributionWidget::class;
+        $widgets[] = GreplioAllLocationsWidget::class;
 
         return $widgets;
     }
