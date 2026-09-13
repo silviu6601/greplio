@@ -10681,3 +10681,92 @@ Single-location workspaces keep the distribution and hide the portfolio table
 (a one-row portfolio table adds no value); multi-location workspaces get the
 portfolio distribution and the all-locations table. The top attention block
 remains the immediate decision surface in both cases.
+
+================================================================
+STEP24A.2.1 — DASHBOARD METRIC SEMANTIC RECONCILIATION
+================================================================
+
+The Step 24A.2 visual design is frozen and unchanged. This step corrects metric
+semantics so every surface tells the same truthful story.
+
+### The reconciled 20 vs 18 discrepancy (proven, not guessed)
+
+- The headline KPI previously read `important_new_reviews` (rating ≤ 2 **or**
+  `is_risky = true`) and was labelled "Low-star reviews" → 20.
+- The distribution period context and the All Locations column read strict
+  1★ + 2★ rows in the period → 18.
+- The two extra rows were review ids 296 and 358: both RoofTop at Exchange
+  Place, both 5★, both flagged `is_risky = true`, created 2026-08-28 and
+  2026-09-12. Same tenant, same accessible location scope, same date window —
+  no duplicates, no archived location, no timezone or boundary difference.
+- Resolution: the headline now uses the strict 1★+2★ metric. The risk signal
+  is not lost — it remains canonical manager evidence in the hero
+  needs-you/decision language.
+
+### Owner totals vs observed period reviews (two distinct measures)
+
+- OWNER TOTAL REVIEWS: `business_profile_snapshots.review_count` from the
+  latest Google profile snapshot per location. Authoritative.
+- PERIOD OBSERVED REVIEWS: `reviews` rows created in the selected period
+  (recent synced provider activity; the provider fetch is depth-limited, so it
+  is a sample of activity, not the complete Google history).
+- REVIEW GROWTH: `(end_total_reviews − start_total_reviews) / start_total_reviews
+  × 100` using owner totals (start = latest snapshot at or before the period
+  start). Portfolio growth sums the owner totals first and never averages
+  per-location percentages.
+
+Presentation decision (Option A, owner metric first): the headline card shows
+the owner-total delta (`+63`) with the label "Total review growth" and the
+context `+0.9% · last 30 days`. The observed count (`76`) is never presented as
+the cause of that percentage; it stays in the Review activity chart ("Observed
+reviews"), the distribution's period context and the table's "Reviews
+observed" column.
+
+### One canonical period low-star metric
+
+PERIOD_LOW_STAR_REVIEWS = 1★ + 2★ rows observed in the selected period, scoped
+to the accessible dashboard locations, using the canonical deduped review
+identity. The same value drives the headline KPI, the KPI percentage, the
+distribution period context and the All Locations column, so:
+
+- headline low-star count = Σ location low-star count (18 = 15+2+1+0+0);
+- percentage = period low-star / period observed reviews, from the same query
+  (18/76 = 24%);
+- per period: 30 days 18/76 = 24%, 7 days 4/20 = 20%, 90 days 67/256 = 26%.
+
+### Period boundary contract
+
+One canonical boundary for all period-based dashboard metrics:
+start = `now()->subDays(days)->startOfDay()` (7/30/90) in the application
+timezone (UTC in this deployment), end = now, review date field = `reviews.
+created_at` (a UTC instant), boundary `[start, end)`. A row created exactly at
+the start instant is included; one second earlier is excluded. The 7/30/90
+selector therefore cannot mean different windows in different widgets.
+
+### Current star distribution and coverage
+
+The portfolio donut/bars remain the all-time owner distribution from
+`business_profile_snapshots.rating_distribution` (latest snapshot per
+location), unchanged by the period selector. The section now states coverage
+honestly ("Based on 4 of 5 locations with Google review distribution.") instead
+of implying full portfolio coverage. Σ(5★…1★) equals the owner total review
+count for the covered locations (7,081 = 4,483 + 1,419 + 523 + 221 + 435).
+
+### Location table labels and detail cleanup
+
+- Columns: Location · Rating · Rating change · Total reviews · Reviews observed
+  · Total review growth · Low-star reviews · Status · Open. The two activity
+  columns carry tooltips that state their source explicitly, so "Reviews
+  observed" (synced activity) can never be mistaken for "Total review growth"
+  (owner totals).
+- Location detail accordion headers now show only the location name and its
+  status pill; rating and review counts are no longer repeated from the table.
+  The collapsed drill-down keeps the full grouped detail (reputation, customer
+  attention, Greplio work, compact star bars).
+- Status consistency: the attention block and the location table both read the
+  same canonical manager evidence map (decision-grade finding → "Action
+  required"; manager attention finding or manager-unhealthy → "Needs
+  attention"; missing or >7-day-stale snapshot → "Monitoring issue"; otherwise
+  "Healthy"). The strongest finding for a location wins, so a location can
+  never read "Healthy" while another dashboard surface marks it as action
+  required. Archived locations are excluded from dashboard intelligence.

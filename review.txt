@@ -24623,3 +24623,188 @@ READY_FOR_FINAL_HUMAN_VISUAL_REVIEW — reputation distribution, semantic KPI
 context, all-locations intelligence and collapsed per-location detail are live
 on DEV with the frozen executive cockpit intact. Human visual review of the
 contact sheet is required.
+
+================================================================
+GREPLIO STEP24A.2.1 — DASHBOARD METRIC SEMANTIC RECONCILIATION
+================================================================
+
+HEAD_BEFORE: efe429f436e6bb646626c50b8fa6c22ce8e50365 (literal run-start HEAD)
+HEAD_AFTER: cc37128a6df6b45be68deb1c1bc985e0f035be69 (implementation commit;
+the docs/review commit follows, and a final docs commit records the literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- cc37128a6df6b45be68deb1c1bc985e0f035be69 fix(dashboard): Step24A.2.1 metric
+  semantic reconciliation + location detail cleanup
+- docs: record Step24A.2.1 dashboard metric reconciliation (this commit)
+- docs: fill Step24A.2.1 HEAD_AFTER (follows)
+
+STEP24A_VISUAL_DESIGN: APPROVED / FROZEN. Hero, KPI cards, semantic colours,
+two compact 190px/155px charts, value block, attention block, distribution
+design and navigation are unchanged; only metric copy/values changed.
+
+LOW_STAR_DISCREPANCY_ROOT_CAUSE
+-------------------------------
+PROVEN (not guessed): the headline KPI read `important_new_reviews` =
+rating ≤ 2 OR `is_risky = true` while labelled "Low-star reviews" (20). The
+distribution period context and the All Locations low-star column read strict
+1★ + 2★ (18). The two extra rows are review ids 296 and 358 — both RoofTop at
+Exchange Place (location 12), both 5★, both `is_risky = true`, created
+2026-08-28 and 2026-09-12. Same tenant, same accessible location scope, same
+date window, no duplicate rows, no archived location, no timezone or boundary
+difference (verified by direct queries: strict 1–2★ = 18, rating≤2 OR risky =
+20, period rows = 76).
+
+PERIOD_REVIEW_SEMANTICS
+-----------------------
+PERIOD OBSERVED REVIEWS = `reviews` rows created in the selected period for
+the accessible dashboard locations, canonical deduped review identity
+(unique tenant + location + provider + external_review_id). This is recent
+synced provider activity, not the complete Google history (the provider fetch
+is depth-limited). It is the numerator/denominator basis for the period
+low-star share and the All Locations "Reviews observed" column.
+Boundary contract: start = now()->subDays(7|30|90)->startOfDay() in the
+application timezone (UTC here), end = now, field = `reviews.created_at`
+(UTC instant), range [start, end). A row at exactly the start instant is
+included; one second earlier is excluded (tested with frozen time).
+
+OWNER_TOTAL_SEMANTICS
+---------------------
+Owners totals come from `business_profile_snapshots.review_count` (latest
+snapshot per location). Start = latest snapshot at or before the period start.
+Growth = (end − start) / start × 100. Portfolio growth sums owner totals first
+and never averages per-location percentages.
+
+LOW_STAR_SEMANTICS
+------------------
+ONE canonical PERIOD_LOW_STAR_REVIEWS = 1★ + 2★ observed rows in the selected
+period, same scope and boundary everywhere. It therefore feeds the headline
+KPI value, the KPI percentage, the distribution period context and the All
+Locations column, and the portfolio value equals the sum of the location
+values by construction.
+
+RECONCILIATION_TABLE (live reference tenant)
+--------------------------------------------
+METRIC                          PORTFOLIO   Σ LOCATION VALUES   MATCH
+period observed reviews                76   46+24+4+1+1 = 76    YES
+period low-star (1★+2★)                18   15+2+1+0+0 = 18     YES
+low-star share                   24% (18/76) = 24% (same query) YES
+owner total reviews                  7,081   n/a (owner metric)  n/a
+owner total growth                  +63     +17+22+3+1+20 = +63 YES
+owner total growth %               +0.9%    percentages are NOT additive (documented)
+
+Per-location (30-day): RoofTop at Exchange Place observed 46 · low-star 15 ·
+owner growth +17 (+0.5%); Berăria Veche 24 · 2 · +22 (+0.7%); Rooftop Bars NYC
+4 · 1 · +3 (+1.5%); La Umbreluțe 1 · 0 · +1 (+2.6%); Dental Clinic Demo
+Postify 1 · 0 · no owner history.
+
+NEW_REVIEW_PRESENTATION_DECISION
+--------------------------------
+OPTION A (owner metric first). The headline card is now:
+  +63 · "Total review growth" · "▲ +0.9% · last 30 days"
+with tooltip "Change in the total number of Google reviews during the selected
+period." The observed row count (76) is never presented as the cause of that
+percentage; it stays in the Review activity chart ("Observed reviews"), the
+distribution period context ("24% of observed reviews were 1–2★") and the
+table's "Reviews observed" column. A zero or missing owner start shows "—" with
+"No earlier total to compare" (verified live for the 90-day period).
+
+LOCATION_TABLE_LABELS
+---------------------
+Location · Rating · Rating change · Total reviews · Reviews observed · Total
+review growth · Low-star reviews · Status · Open (unchanged column count).
+Tooltips state each source: rating change = change in your Google rating during
+the selected period; total reviews = latest profile data; reviews observed =
+synced Google data during the period (may be partial); total review growth =
+owner totals; low-star = 1★ and 2★ observed in the period.
+
+LOCATION_DETAIL_CLEANUP
+-----------------------
+The accordion header now shows only the location name + status pill (plus the
+Show/Hide affordance); the duplicated rating/review-count line was removed.
+The collapsed drill-down keeps the grouped detail (reputation with compact
+5★→1★ bars, customer attention, Greplio work). No complex row-expansion system
+was built.
+
+STATUS_CONSISTENCY
+------------------
+PASS. Both the attention block and the location table read the same canonical
+manager-evidence map, and the strongest finding per location wins (a
+decision-grade finding is never downgraded by a softer one). Live: attention
+block names RoofTop at Exchange Place (7 reviews needing a decision, Action
+required in the table), La Umbreluțe (profile attention), Berăria Veche
+(reviews needing replies) — all non-healthy in the table; no location reads
+Healthy while flagged elsewhere. Archived locations are excluded from
+dashboard intelligence.
+
+LIVE_VALUES
+-----------
+30 days: observed 76 · low-star 18 · share 24% · owner +63 (+0.9%) · owner
+total 7,081 · distribution 5★ 4,483 (63.3%) / 4★ 1,419 (20.0%) / 3★ 523 (7.4%)
+/ 2★ 221 (3.1%) / 1★ 435 (6.1%) · coverage 4 of 5 locations.
+7 days: observed 20 · low-star 4 · share 20% · owner +19 (+0.3%).
+90 days: observed 256 · low-star 67 · share 26% · owner growth unavailable
+(no snapshot at/before 90 days) → "— / No earlier total to compare".
+
+PAGE_RENDER_AI_CALLS: 0
+PAGE_RENDER_PROVIDER_CALLS: 0
+
+EXTERNAL_WRITES
+---------------
+REAL_GOOGLE_WRITES: 0 · REAL_REVIEW_REPLY_WRITES: 0 · REAL_PROFILE_WRITES: 0 ·
+REAL_EXTERNAL_EMAILS: 0 · REAL_SMS: 0 · REAL_SUBSCRIPTION_CHANGES: 0 ·
+GPT_IMAGE_CALLS: 0.
+
+TESTS
+-----
+New suite tests/Feature/GreplioDashboardMetricReconciliationStep24A21Test.php:
+12 tests / 53 assertions PASS — risky high-star rows are not low-star (the exact
+20-vs-18 case); identical numerator/denominator across KPI, distribution and
+table; portfolio totals equal the sum of location values; owner-total growth
+card and per-location growth; canonical start-of-day/timezone boundary;
+canonical review-identity dedupe; inaccessible and archived locations excluded;
+status consistency between the attention block and the table; distribution
+coverage and total reconciliation; location detail summary no longer repeats
+table facts; frozen top contract with compact charts; zero AI/provider calls
+and writes on render.
+Dashboard suites: Step24A (22), Step24A.1 (14), Step24A.2 (14) and Step24A.2.1
+(12) = 62 tests / 326 assertions PASS. Dashboard/nav/manager regression batch:
+167 passed with 1 pre-existing failure (NavigationSmoke Filament `Tab` class).
+Step-suite batch (23A/22A/21A/21A.1/17A/13A/11A/7A/Google Posts/Local
+Visibility): 270 passed.
+
+BROWSER_QA
+----------
+Real Chromium, fresh customer session: LIVE desktop and 390px both HTTP 200,
+0 console errors, 0 page errors, 0 5xx, no horizontal overflow, table
+scrollWidth = clientWidth. Visible numbers reconcile in every period —
+30 days: KPI low-star 18 = table Σ 18, observed 76, KPI share 24% = distribution
+share 24%; 7 days: 4 = 4, observed 20, 20% = 20%; 90 days: 67 = 67, observed
+256, 26% = 26%. Owner growth card shows +63/+0.9%, +19/+0.3% and "—" for the
+90-day period. Distribution states coverage "Based on 4 of 5 locations…".
+
+SCREENSHOTS
+-----------
+.browser-qa/screenshots/step24a21-dashboard/after/: live desktop top/full,
+distribution, all locations, location details (one expanded); live mobile
+top/full, distribution, all locations; demo desktop top.
+storage/app/greplio/review/step24a21-dashboard/: same package plus
+contact-sheet.png.
+REVIEW_PAGE:
+/greplio-review/step24a21-metric-reconciliation?signature=50fa48a23fa2cdd6aff54c163f8dd9164d8f539db167dcd8d77a0bfe9d90f1f5
+
+LOW_STAR_METRICS_CONSISTENT: YES
+NEW_REVIEWS_AND_GROWTH_SEMANTICS_CLEAR: YES
+PORTFOLIO_AND_LOCATION_TOTALS_RECONCILE: YES
+OWNER_METRICS_AUTHORITATIVE: YES
+NO_CONTRADICTORY_NUMBERS_VISIBLE: YES
+LOCATION_DETAIL_DUPLICATION_REDUCED: YES
+VISUAL_DESIGN_CHANGED_MATERIALLY: NO
+
+FINAL_STATUS
+------------
+PASS — READY_FOR_FINAL_HUMAN_VISUAL_REVIEW. One canonical period low-star
+metric, owner-total growth presentation, coverage honesty, clarified table
+labels, reduced detail duplication and consistent statuses are live on DEV
+with the approved visual design unchanged.
