@@ -23513,3 +23513,377 @@ required next step. Nothing was published.
 NEXT
 ----
 STOP. Do not publish.
+
+================================================================
+GREPLIO STEP24A — REAL CUSTOMER PRODUCTION PILOT + OPERATIONAL READINESS V1
+================================================================
+
+HEAD_BEFORE: 33b0ef575fb64461e80b93b5f2412adaff384993 (literal run-start HEAD)
+HEAD_AFTER: 095220015f2c85464b06ef4939cb2db99ec23a7a (implementation commit;
+the docs/review commit follows, and a final docs commit records the literal HEAD)
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 095220015f2c85464b06ef4939cb2db99ec23a7a feat(operations): Step24A real
+  customer production pilot readiness + canonical write gate V1
+- docs: record Step24A production pilot readiness (this commit)
+- docs: fill Step24A HEAD_AFTER (follows)
+
+STEP23A: FROZEN. Step 20 content/image, Step 21A activation, Step 21A.1 sales
+demo, Step 22A first-30-days and Step 23A monthly value review are unchanged.
+Step 24A hardens and proves the existing product operationally; no new
+dashboard, manager, report, notification, scheduler or billing system.
+
+CURRENT_PRODUCTION_OPERATING_AUDIT
+----------------------------------
+CURRENT_SCHEDULER: Laravel scheduler in routes/console.php, 22 registered
+entries. Provider reads 02:00 (greplio:monitor-daily), Location SEO
+snapshot/events/suggestions 03:00/03:20/03:40, content manager automation
+03:50 (gate), DataForSEO task polling every 5 min, Google post reconciliation
+every 5 min, watchdog hourly, operations refresh 03:30, portfolio cycle 05:30,
+autonomy hourly (gate), customer-success 07:30, monthly value review 07:45,
+weekly reports Mon 08:00, subscription maintenance hourly/daily.
+CURRENT_QUEUE_WORKERS: Horizon running (1 supervisor, queues default +
+dataforseo + seo); an additional host-managed queue:work redis service also
+runs. QUEUE_CONNECTION=redis, CACHE_STORE=redis, backlog 0 across all queues.
+CURRENT_HORIZON_STATE: php artisan horizon:status = running.
+CURRENT_CRON: user crontab runs schedule:run every minute; a systemd
+greplio-scheduler.timer also runs schedule:run every 60s (two invocation paths
+on this host). All scheduled commands now carry withoutOverlapping() so a
+duplicate invocation cannot double-run work; the runbook documents keeping one
+path.
+CURRENT_PROVIDER_READ_SCHEDULE: DataForSEO review + business profile sync for
+every monitored location daily at 02:00, plus 5-minute task-ready polling.
+CURRENT_MANAGER_SCHEDULE: portfolio operating cycle daily 05:30; operations
+refresh 03:30; autonomy hourly (gate off); managers compose persisted state and
+make no provider calls.
+CURRENT_REPORT_SCHEDULE: customer-success weekly briefs daily 07:30 (one
+canonical brief per tenant/week), monthly value review daily 07:45 (previous
+tenant-local month, fingerprinted), weekly reports Monday 08:00.
+CURRENT_NOTIFICATION_SCHEDULE: review-risk/alert sync with the daily monitor,
+hourly overdue-task reminders (24h cooldown), weekly/monthly report notices;
+quiet hours + category policy + fingerprint dedupe in the Step 20A/B core.
+CURRENT_RETRY_BEHAVIOR: canonical jobs carry tries/timeout/backoff (e.g.
+DataForSeoReviewSyncJob tries=3 timeout=180 backoff [60,300,900]);
+GenerateLocationSeoSuggestionsJob is ShouldBeUnique (uniqueFor 3600);
+per-location cache locks and pending provider-task guards suppress duplicates.
+CURRENT_FAILURE_VISIBILITY: failed_jobs (66 historical rows, newest
+2026-09-07, none for the pilot tenant in the last 7 days), Horizon dashboard,
+monitoring-health and advanced-monitoring-watchdog commands, plus the new
+greplio:production-readiness dimensions.
+CURRENT_OPERATOR_SURFACE: Horizon (/horizon), Filament admin, monitoring
+health/watchdog commands, queue:failed, and the read-only
+greplio:production-readiness command.
+CURRENT_GAPS: (1) Google publish/reply binding is verified only for the sample
+location; the 4 real locations are read_only — the truthful pilot blocker;
+(2) two scheduler invocation paths exist on this host (cron + systemd timer);
+(3) a second standalone queue:work service runs alongside Horizon; (4) no
+per-request monetary provider cost is persisted; (5) database/storage backup is
+host-owned/documented, not automated here.
+
+PILOT_TENANT
+------------
+tenant id 2, uuid 49d2c5a6-157a-406a-a547-84cc376fd2c8, "Tom Toe workspace
+#1", is_demo = 0 (real tenant). Reference user: tomtoe6600@gmail.com.
+
+PILOT_LOCATIONS
+---------------
+5 active locations; 4 real, 1 sample:
+- 9 Rooftop Bars NYC (real, read_only)
+- 10 Berăria Veche (real, read_only)
+- 11 La Umbreluțe (real, read_only)
+- 12 RoofTop at Exchange Place (real, read_only)
+- 30 Dental Clinic Demo Postify (SAMPLE — excluded from real evidence)
+
+REAL_VS_DEMO: the tenant is real; location 30 is treated as sample/demo and is
+excluded from real readiness evidence. The demo tenant (id 43, is_demo=1) is
+never counted as real.
+
+GOOGLE_CONNECTION_STATE
+-----------------------
+4/5 locations have a usable Google read identity and a confirmed provider read
+inside 24h. 0/4 real locations have a verified Google Business
+destination/connection (all read_only); sample location 30 reports connected.
+No credentials were repaired or invented.
+
+REAL_PROVIDER_READS
+-------------------
+0 ad-hoc provider calls were made in this step. Provider health is proven from
+the canonical scheduled cycle that ran 2026-09-13 00:00 (review syncs completed
+00:00:14–00:01:54, business profile syncs 00:01:13–00:05:26). No repeated or
+unnecessary calls were issued.
+
+OWNER_METRIC_SOURCE
+-------------------
+AVERAGE_RATING_SOURCE: latest business_profile_snapshots.rating (DataForSEO
+owner/profile data).
+TOTAL_REVIEWS_SOURCE: latest business_profile_snapshots.review_count.
+STAR_COUNTS_SOURCE: latest business_profile_snapshots.rating_distribution.
+Verified: distributions sum exactly to review_count (197/3199/40/3645 across
+locations 9/10/11/12); synced review rows are a partial recent sample
+(26/64/13/152) and are never averaged into the rating. OWNER_METRICS_CORRECT:
+YES.
+
+FRESHNESS
+---------
+reviews (review_sync_runs) — EXPECTED 30h — LAST_SUCCESS 2026-09-13
+00:00–00:02 (all 4 real locations) — FRESH.
+profile snapshot (business_profile_sync_runs/snapshots) — EXPECTED 30h —
+LAST_SUCCESS 2026-09-13 00:01–00:03 — FRESH.
+connection health — persisted state only; LAST_RECONCILE 2026-08-16 /
+2026-09-02 — READ_ONLY (no verified publish/reply binding), not claimed as
+connected.
+Google Posts status — reconciled every 5 minutes; no pending pilot post work.
+Local Visibility observation — feature gate disabled; no observation claimed.
+
+SCHEDULER
+---------
+PASS. 22 entries; customer-success and monthly value review are genuinely
+scheduled (not only manually invokable). The duplicate
+greplio:send-overdue-task-reminders registration was removed (now scheduled
+exactly once with --cooldown-hours=24); every scheduled command carries an
+overlap lock; the readiness scheduler audit reports no duplicate registration
+and no missing lock.
+
+QUEUE_WORKERS
+-------------
+PASS. Horizon running with 1 supervisor (default, dataforseo, seo); backlog 0;
+0 failed jobs for the pilot tenant in the last 7 days.
+
+FAILED_JOBS
+-----------
+66 historical rows (oldest 2026-06-16, newest 2026-09-07), all for tenants
+31/22 (SEO suggestion jobs) or September image generation jobs —
+historical/provider-side; none for the pilot tenant. Nothing was purged or
+blind-retried.
+
+DUPLICATE_PROTECTION
+--------------------
+PASS. Fresh review/profile runs suppress duplicate jobs; a pending SEO
+provider task suppresses a duplicate scan; report generation is idempotent (one
+customer_weekly brief and one monthly_value_review per period, enforced by the
+weekly_reports unique scope); GenerateLocationSeoSuggestionsJob is
+ShouldBeUnique; review reply drafts are unique per tenant+review.
+
+FAILURE_INJECTION
+-----------------
+PASS (test adapters/fakes only, no destructive real calls): provider timeout
+(single HTTP attempt, failed sync run persisted, sanitized message), 429 rate
+limit (single attempt, bounded, operator-visible), 401-style authorization
+failure (sanitized, no credential leakage, dependent publish surfaces report
+needs-attention), malformed provider payload (invalid JSON rejected, no rows
+persisted), queue exception visibility (failed_jobs per tenant), AI failure
+(existing GreplioAiRouter test: DeepSeek failure does not fall back to OpenAI),
+notification transport failure (Step 20A/B transport failure tests).
+
+RECOVERY
+--------
+PASS. Canonical retry policy preserved (tries=3, timeout=180, backoff
+60/300/900); a failed sync run stays visible, retry yields a single canonical
+result, and duplicate suppression prevents repeated customer work.
+
+AI_FAILURE
+----------
+PASS / NO SILENT FALLBACK. AI text/reasoning failures surface and are
+retryable; no automatic provider switch; partial content is never published.
+
+AI_COST
+-------
+PAGE_RENDER_AI_CALLS: 0. This step: 0 text AI calls, 0 image calls. Persisted
+visibility: review_reply_drafts (219 open, newest 2026-09-12),
+google_post_image_generations (attempt/status history), location_seo_suggestions
+(generated_at/provider). Exact token/monetary cost is not persisted →
+AI_COST_VISIBILITY: ATTENTION (counts yes, no fabricated currency).
+
+PROVIDER_COST
+-------------
+NOT_AVAILABLE. Request volume is persisted (sync runs, provider tasks,
+sanitized raw payloads with retention); DataForSEO/Bundle do not expose
+per-request monetary cost in this repository, so no cost figure is invented and
+no accounting system was built.
+
+EXTERNAL_WRITE_BOUNDARIES
+-------------------------
+- BundleGooglePostPublisher::publish + BundleSocialPostClient::createPost
+  (Google post publication) — tenant-aware gate + global transport lock.
+- BundleReviewReplyPublisher::publish / publishAutomation +
+  BundleGoogleReviewClient::reply / deleteReply (review reply publication) —
+  tenant-aware gate + global transport lock.
+- ReviewRequestEmailSender and ReviewRequestSmsSender (review request email/SMS
+  including test sends) — tenant-aware gate.
+- Profile writes: no profile write path is implemented in this repository.
+Human approval, Step 10A autonomy, review-request readiness and provider
+readiness still apply on top of the gate.
+
+PILOT_WRITE_GATE
+----------------
+PASS. New canonical kill switch
+App\Services\Greplio\Operations\GreplioExternalWriteGate, closed by default
+(GREPLIO_EXTERNAL_WRITES_ENABLED=false,
+services.greplio.external_writes.enabled=false), with optional
+GREPLIO_EXTERNAL_WRITE_TENANTS allowlist and
+GREPLIO_EXTERNAL_WRITE_PAUSED_TENANTS pause list (ids or UUIDs). Blocked
+attempts throw GreplioExternalWriteBlockedException, log
+greplio.external_write.blocked (tenant/workflow/reason, no secrets) and store a
+social_audit_events row (external_write_blocked). Not demo-specific and not
+bypassable by a secondary service path.
+
+NOTIFICATION_READINESS
+----------------------
+PASS / ATTENTION on backlog only. 34 tenant preferences stored (in_app
+enabled; email/sms/slack/teams skipped by policy; ntfy enabled). Historical
+deliveries: in_app 523 sent, email/sms/slack/teams 523 skipped, ntfy 4 sent
+(last 2026-09-02). Alert dedupe: unique (tenant_id, alert_key); 548 rows with
+547 pending are unique per review event — no duplicate keys, but the pending
+backlog is unresolved customer-facing alert work. No real notification was
+sent in this step.
+
+OPERATIONAL_HEALTH
+------------------
+PASS. Step 22A GreplioOperationalHealthService is reused by the readiness
+command; surfaces distinguish MONITORING NORMALLY / ATTENTION REQUIRED /
+GOOGLE DISCONNECTED / SYNC DELAYED / BACKGROUND WORK UNHEALTHY with no blended
+score, and operational health stays separate from business health.
+
+OPERATOR_VISIBILITY
+-------------------
+PASS. Operators can answer which tenants need attention and on which dimension
+(greplio:production-readiness --tenant=), which Google connections are
+read_only/needs_reconnect, which syncs are stale, which jobs failed (Horizon,
+queue:failed), which work waits on the customer (review reply drafts, Google
+post drafts), and which provider/AI workflows repeatedly fail.
+
+25_LOCATION_FIXTURE
+-------------------
+PASS. Isolated synthetic fixture with 25 locations plus identities, monitoring
+settings, completed sync runs, owner profile snapshots, reviews and Google post
+drafts: readiness evaluation, dashboard, Customer Summary, HQ Intelligence and
+portfolio report composition complete with no timeouts, no duplicate work and
+no provider calls; durations are asserted under bounded limits (fixture < 60s,
+readiness < 30s, renders < 60s, composition < 60s) rather than an invented SLA.
+
+TENANT_ISOLATION
+----------------
+PASS. Cross-tenant monthly review/report access is denied via UUID route
+manipulation (404/auth error), report IDs are tenant-scoped, real vs demo
+tenants are distinguished, and the write gate cannot be opened for a tenant
+outside its allowlist.
+
+PRODUCTION_CONFIG
+-----------------
+ATTENTION (DEV). APP_ENV=local, APP_DEBUG=true (acceptable for DEV; production
+requires APP_DEBUG=false). QUEUE_CONNECTION=redis, CACHE_STORE=redis,
+SESSION_DRIVER=file, MAIL_MAILER=smtp, filesystem default=local (public disk
+visibility=public). Credential presence only: DataForSEO login/password set,
+Bundle.social API key set + enabled, DeepSeek key set, OpenAI key set, Twilio
+not configured, ntfy enabled, VAPID keys not set. Gates: local_visibility off,
+review_request_sending off, autonomy off, content manager automation on,
+external writes OFF. Scheduler available. No secret values printed.
+
+SECRET_LOGGING
+--------------
+PASS. The new gate logs tenant/workflow/reason only; provider error messages
+are sanitized (tests assert credentials never appear); raw payload storage is
+sanitized with retention. No accidental token/API-key/authorization-header
+logging was found in touched code.
+
+PILOT_RUNBOOK
+-------------
+PASS. docs/greplio-production-pilot-runbook.md created: preflight, connect
+customer, verify initial sync, verify schedules/workers, daily operator check,
+Google disconnect, provider failure, failed jobs, pause/rollback, resume,
+write-gate policy, weekly/monthly checks, backup/recovery awareness, future
+controlled write.
+
+PAUSE_RESUME
+------------
+PASS. Pause: close the global gate, optionally pause one tenant via
+GREPLIO_EXTERNAL_WRITE_PAUSED_TENANTS, disable that tenant's monitoring
+settings; no data is deleted. Resume: fix the credential/dependency, reopen the
+gate only for that tenant, run one bounded catch-up, verify freshness and
+duplicate suppression, then re-run readiness.
+
+PILOT_GO_NO_GO
+--------------
+CONNECTION: ATTENTION
+BACKGROUND_JOBS: PASS
+PROVIDER_READS: PASS
+INTERNAL_PREPARATION: PASS
+EXTERNAL_WRITE_SAFETY: PASS
+NOTIFICATIONS: PASS (pending-alert backlog noted)
+REPORTING: PASS
+TENANT_ISOLATION: PASS
+PILOT_READY: NO
+PILOT_BLOCKERS: Google Business connection (publish/reply) is not verified for
+any of the 4 real locations (0/4 connected; all read_only). A monitor-only
+pilot is possible today; a publish/reply-capable pilot requires the canonical
+reconnect + reconciliation for each real location.
+
+REAL_EXTERNAL_WRITES
+--------------------
+REAL_GOOGLE_POST_PUBLICATIONS: 0
+REAL_REVIEW_REPLY_PUBLICATIONS: 0
+REAL_PROFILE_WRITES: 0
+REAL_REVIEW_REQUEST_SENDS: 0
+REAL_EXTERNAL_EMAILS: 0
+REAL_WEB_PUSH: 0
+REAL_NTFY: 0
+REAL_SMS: 0
+REAL_SUBSCRIPTION_CHANGES: 0
+REAL_TEXT_AI_CALLS: 0
+REAL_PROVIDER_CALLS: 0 (this step)
+GPT_IMAGE_CALLS: 0
+PAGE_RENDER_AI_CALLS: 0
+PAGE_RENDER_PROVIDER_CALLS: 0
+M3_IMAGE_ARCHITECTURE_CHANGED: NO
+IMAGE_PROMPT_CHANGED: NO
+
+TESTS
+-----
+Step 24A focused suites: GreplioProductionReadinessStep24ATest (10),
+GreplioExternalWriteGateStep24ATest (10), GreplioPilotResilienceStep24ATest (9)
+= 29 tests / 132 assertions PASS. Regression batch 1 (Step 23A/22A/21A/21A.1/
+20A.1/17A/16A/13A) = 155 passed / 701 assertions. Regression batch 2 (Step
+12A/11A/7A/5A, queue/jobs, scheduler, connection health, Google Posts/Bundle/
+provider/review-request/Local Visibility/Reviews/Social provider/Weekly
+report/Profile health) = 313 passed / 1242 assertions with 2 failures:
+GreplioQueueJobSafetyTest (pre-existing baseline:
+GREPLIO_REVIEW_REQUEST_SENDING_ENABLED=false in this DEV .env; verified failing
+identically at HEAD_BEFORE with a stashed worktree) and
+BundleReviewReplyLocationScopingTest (cross-file DB state when many suites run
+in one process; passes standalone).
+
+PINT: PASS (vendor/bin/pint --dirty).
+PHPSTAN: 19 errors across the same pre-existing files at HEAD_BEFORE; 19 after
+the change; 0 errors in the new Step 24A files.
+NEW_PHPSTAN_ERRORS_INTRODUCED: 0.
+BROWSER QA: PASS — bin/greplio-browser-qa --smoke --mobile: 46 pages
+inspected, 0 console errors, 0 network issues, 0 5xx, 0 AI calls, 0
+publications. Explicit read-only route sweep (desktop + 390px): Dashboard,
+Reviews, Profile Health, Google Posts, Local Visibility, Overview, HQ
+Intelligence, Customer Summary, Monthly Value Reviews, Notification Preferences
+all HTTP 200 with 0 console errors and 0 5xx. Screenshots:
+.browser-qa/screenshots/run-20260913T073638Z/.
+
+EXACT_DEV_URLS
+--------------
+DASHBOARD: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+CUSTOMER_SUMMARY: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/customer-summary
+MONTHLY_VALUE_REVIEW: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/monthly-value-reviews
+OPERATOR_HEALTH: https://dev.greplio.com/horizon
+REVIEW: https://dev.greplio.com/review/latest.txt
+
+STEP_ARTIFACT:
+storage/app/greplio/review/production-pilot-readiness-step24a-latest.txt
+
+FINAL_STATUS
+------------
+PASS (truthful NO-GO for a publish-capable pilot). Operational readiness,
+provider reads, duplicate protection, failure/recovery, write safety,
+notifications, reporting, isolation and the 25-location fixture are proven;
+the only pilot blocker is the unverified Google Business publish/reply binding
+for the 4 real locations. Zero real external writes and zero provider/AI calls
+were performed in this step.
+
+NEXT: STOP. Do not publish.

@@ -10275,3 +10275,108 @@ The resource is tenant-scoped and permission-gated (`view reviews`), so
 altering the URL UUID cannot read another tenant's review. SaaSykit remains
 canonical for trial/subscription/billing (read-only here) and Step 18A
 entitlements gate the outcome and visibility sections.
+
+================================================================
+STEP24A — REAL CUSTOMER PRODUCTION PILOT + OPERATIONAL READINESS V1
+================================================================
+
+STEP23A: FROZEN. Step 20 content/image, Step 21A activation/trial-to-value,
+Step 21A.1 sales demo, Step 22A first-30-days and Step 23A monthly value review
+are unchanged. Step 24A hardens and proves the existing system; it adds no new
+dashboard, manager, report, notification, scheduler or billing system.
+
+### Runtime architecture (current production execution)
+
+- Scheduler: Laravel scheduler in `routes/console.php`. Daily provider reads at
+  02:00 (`greplio:monitor-daily`), Location SEO snapshot/events/suggestions at
+  03:00/03:20/03:40, Content Manager automation at 03:50 (gate), DataForSEO
+  task polling every 5 minutes, Google post reconciliation every 5 minutes,
+  advanced monitoring watchdog hourly, operations refresh 03:30, portfolio
+  cycle 05:30, autonomy hourly (gate), customer-success briefs 07:30, monthly
+  value reviews 07:45, weekly reports Monday 08:00.
+- Queue workers: Laravel Horizon (`greplio-horizon.service`) supervises queues
+  `default`, `dataforseo`, `seo`; `QUEUE_CONNECTION=redis`, `CACHE_STORE=redis`.
+  One additional host-managed `queue:work redis` service may run; retry
+  semantics stay owned by the job classes.
+- Every scheduled command now carries `withoutOverlapping()`; the duplicate
+  `greplio:send-overdue-task-reminders` registration was removed so each
+  command is scheduled exactly once.
+- Provider reads are dispatched as canonical jobs
+  (`DataForSeoReviewSyncJob`, `DataForSeoBusinessProfileSyncJob`,
+  `SyncLocationSeoDataJob`, `DiscoverLocationSeoEventsJob`,
+  `GenerateLocationSeoSuggestionsJob`) with `tries`/`timeout`/`backoff`,
+  uniqueness where implemented, per-location cache locks, and pending-task
+  guards that suppress duplicate scans.
+
+### Provider-read readiness and freshness
+
+- Reads: DataForSEO owner/business profile snapshots and recent review rows.
+  Official rating/review count is read from the latest
+  `business_profile_snapshots` row; synced review rows are recent activity only
+  and are never averaged into the rating.
+- Write/reply binding: Bundle.social Google OAuth + explicit reconciliation;
+  `LocationConnectionHealthService` reports `connected` / `read_only` /
+  `needs_reconnect` / `needs_location_mapping` per location from persisted
+  state only.
+- Freshness contract: confirmed review or profile sync within 30 hours is fresh
+  (`GreplioOperationalHealthService::SYNC_STALE_HOURS = 30`). Older or missing
+  data is reported as delayed/unknown and never presented as current. The
+  customer summary, monthly review and manager decisions reuse this contract.
+
+### Canonical pilot write gate (kill switch)
+
+`App\Services\Greplio\Operations\GreplioExternalWriteGate` is the single
+operator-level lock for real external writes during a pilot. It is **closed by
+default** (`GREPLIO_EXTERNAL_WRITES_ENABLED=false`,
+`services.greplio.external_writes.enabled=false`), with optional
+`GREPLIO_EXTERNAL_WRITE_TENANTS` allowlist and
+`GREPLIO_EXTERNAL_WRITE_PAUSED_TENANTS` pause list (ids or UUIDs).
+
+Coverage (tenant-aware at the service boundary, global lock at the transport):
+
+- Google post publication: `BundleGooglePostPublisher::publish` and
+  `BundleSocialPostClient::createPost`.
+- Review reply publication: `BundleReviewReplyPublisher::publish` /
+  `publishAutomation` and `BundleGoogleReviewClient::reply` / `deleteReply`.
+- Review request email/SMS: `ReviewRequestEmailSender`,
+  `ReviewRequestSmsSender`.
+- Profile writes: no profile write path is implemented in this repository, so
+  nothing can bypass the gate.
+
+Blocked attempts throw `GreplioExternalWriteBlockedException`, log
+`greplio.external_write.blocked` (tenant, workflow, reason — no secrets) and
+persist a `social_audit_events` row (`external_write_blocked`) when the tenant is
+known. Human approval, Step 10A autonomy, review-request readiness and provider
+readiness still apply on top; the gate is additive and not demo-specific.
+
+### Failure, recovery and cost visibility
+
+- Provider timeout/429/auth failure: one HTTP attempt per try, sanitized
+  failure persisted on the sync run, job retried with bounded backoff; no tight
+  loop, no duplicate work.
+- DeepSeek/OpenAI text failure: no silent provider fallback; the failure is
+  visible and retryable, and partial content is never published.
+- AI cost: task/model/count visibility exists through persisted generation and
+  draft rows; exact token/monetary cost is not persisted, so readiness reports
+  counts as `ATTENTION` rather than inventing a cost.
+- Provider cost: request identity is persisted (`*_sync_runs`, provider tasks,
+  sanitized raw payload retention), but DataForSEO/Bundle do not expose
+  per-request monetary cost in this repo — reported as `NOT_AVAILABLE`.
+- Page renders perform zero provider and zero AI calls (proven by tests); all
+  customer surfaces read persisted state.
+
+### Operator command and pilot readiness
+
+`php artisan greplio:production-readiness [--tenant=<id|uuid>] [--json]
+[--refresh]` is read-only by default. `--refresh` is the only opt-in provider
+path and requires `--tenant`; it dispatches one bounded canonical read cycle
+through `GreplioDailyMonitoringService`. Dimensions:
+CONNECTION, BACKGROUND_JOBS, PROVIDER_READS, INTERNAL_PREPARATION,
+EXTERNAL_WRITE_SAFETY, NOTIFICATIONS, REPORTING, TENANT_ISOLATION; each is
+PASS / ATTENTION / BLOCKED with a factual detail string. `PILOT_READY = YES`
+only when no dimension is BLOCKED and CONNECTION, PROVIDER_READS,
+EXTERNAL_WRITE_SAFETY and TENANT_ISOLATION are PASS.
+
+`docs/greplio-production-pilot-runbook.md` documents preflight, connect,
+daily operator check, disconnect/provider-failure/failed-job handling, pause,
+resume, write-gate policy and backup expectations.
