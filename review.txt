@@ -25009,3 +25009,136 @@ discovery.
 STEP24A / STEP24A.1 / STEP24A.2 / STEP24A.2.1: FROZEN.
 PRODUCTION PILOT: DEFERRED (Step25A) until the navigation/product
 simplification epic is designed.
+
+================================================================
+STEP: PRE-STEP24C FULL RESTORABLE BACKUP
+================================================================
+
+STEP
+----
+Pre-Step24C Full Restorable Backup
+
+BACKUP_TIMESTAMP
+----------------
+2026-09-13T22:15:51+03:00  (dir stamp: 20260913-221551)
+
+BACKUP_ROOT
+-----------
+/root/backups/greplio/pre-step24c-20260913-221551   (mode 0700, root:root, outside web root)
+
+HEAD
+----
+3d70f32faa1d9051713cfcd441861ee568fc6712  (BACKED_UP_APPLICATION_HEAD)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+BACKUP_GIT_TAG
+--------------
+pre-step24c-kiss-backup-20260913-221551
+TAG_COMMIT: 3d70f32faa1d9051713cfcd441861ee568fc6712
+
+GIT_BUNDLE
+----------
+git/greplio-all.bundle  (43120105 bytes; git bundle verify PASS — complete history)
+GIT_BUNDLE_SHA256: c5fcdc7048c3ea556f71d434edc82d91d4cbb9ada67f64d23840536efe2d884e
+
+DATABASE_BACKUP
+---------------
+database/greplio.sql.gz  (mysqldump 8.4.11, --single-transaction --quick --routines
+--triggers --events --hex-blob --default-character-set=utf8mb4 --no-tablespaces
+--set-gtid-purged=OFF; database "greplio"; 155 tables; 11.49 GB uncompressed)
+DATABASE_BACKUP_SIZE: 1159189123 bytes
+DATABASE_BACKUP_SHA256: a391c73ad460a87d2b4f0e1a985856e929366c2decae9576b1439604e519b0c1
+DATABASE_VERIFY: PASS (gzip -t; dump trailer present; dump table set == live table set, 155/155)
+DATABASE_RESTORE_VALIDATION: STRUCTURAL_ONLY — full temp-DB restore deliberately not run
+(11.5 GB dump, ~20 GB needed, shared production MySQL host with ~39 GB free, no staging instance)
+
+TABLE_COUNTS_CAPTURED
+---------------------
+YES — database/table-counts.txt (row counts for all 155 tables; no PII).
+Product tables at snapshot: users 20, tenants 49, locations 54, reviews 290,
+business_profile_snapshots 412, review_reply_drafts 224, review_reply_approvals 0,
+greplio_alerts 552, reputation_tasks 339, weekly_reports 144,
+location_visibility_results 955, review_request_assets 9, location_business_posts 105.
+Post-dump re-check: only dev-debug telescope tables drifted; all product tables identical.
+
+STORAGE_BACKUP
+--------------
+storage/greplio-storage.tar.gz  (storage/app persistent data: public uploads + google-posts
+images, private/, greplio/review artifacts + exports, invoices, purifier)
+STORAGE_BACKUP_SIZE: 497446711 bytes
+STORAGE_BACKUP_SHA256: 27984512e0e7854da346dc0ec8d7082d2f6869efe4a85367ca354374e98a7e27
+Deliberately excluded as duplicate/disposable: storage/app/backups/,
+storage/app/greplio/db-backups/, storage/app/greplio/code-archives/,
+storage/framework/, storage/logs/, storage/app/tmp/. Documented in manifest.txt.
+
+PROJECT_ARCHIVE
+---------------
+project/greplio-working-tree.tar.gz  (tracked working tree as on disk incl. local
+modifications, important untracked docs, .env, .env.example, AGENTS.md, review.txt,
+composer.lock, package-lock.json; excludes .git/, vendor/, node_modules/, storage/app,
+storage/framework, storage/logs, bootstrap/cache, public/hot)
+PRESERVED UNTRACKED: docs/greplio-original-product-documentation.md, pre-redesign-history.txt
+PROJECT_ARCHIVE_SIZE: 269105553 bytes
+PROJECT_ARCHIVE_SHA256: cc53a526109822c18490de109dd8c5bf83e2dcd6391a2533221f2c6815d0e450
+
+ENV_BACKED_UP
+-------------
+YES — config/.env (values never printed, never hashed into review.txt)
+ENV_PERMISSIONS: 600 root:root
+ENV_SHA256: 208550b29e79430d18fb7233b80be2b3c929e1a49d6d85c0b843c33ec01e7e39
+
+RUNTIME_CONFIG_BACKED_UP
+------------------------
+YES — config/runtime-services.txt (greplio-app/-horizon/-queue/-scheduler/-ntfy/-vite
+status + unit files, secrets redacted), config/scheduler.txt (crontab, systemd timer,
+artisan schedule:list), config/environment-versions.txt (PHP 8.5.4, Composer 2.10.0,
+Node 24.15.0, MySQL 8.4.11, Laravel 13.12.0), config/storage-and-db-identification.txt,
+PUBLIC_STORAGE_SYMLINK: public/storage -> /root/project/greplio/storage/app/public (unchanged)
+
+MIGRATION_STATUS_SNAPSHOT
+-------------------------
+config/migration-status.txt — 205 migrations applied, 0 pending (read-only; nothing run)
+
+RESTORE_DOC
+-----------
+restore.md (20-step recovery procedure; no secret values)
+RUNTIME_CONFIG_ARTIFACTS: manifest.txt, SHA256SUMS, verification.txt,
+config/runtime-services.txt, config/scheduler.txt, config/routes.txt,
+config/migration-status.txt, config/environment-versions.txt,
+database/table-counts.txt, database/restore-validation.txt
+
+SHA256_VERIFICATION
+-------------------
+PASS — sha256sum -c SHA256SUMS, 16/16 artifacts OK (exit code 0)
+
+TOTAL_BACKUP_SIZE
+-----------------
+1.9G  (git 42M, database 1.1G, project 257M, storage 475M, config 104K)
+
+FREE_DISK_AFTER
+---------------
+39G free on / (150G total, 74% used)
+
+AI_CALLS: 0
+PROVIDER_CALLS: 0
+EXTERNAL_WRITES: 0
+GOOGLE_WRITES: 0
+REVIEW_REPLY_WRITES: 0
+PROFILE_WRITES: 0
+EMAILS: 0
+SMS: 0
+SUBSCRIPTION_CHANGES: 0
+MIGRATIONS_RUN: 0
+PRODUCT_CODE_MODIFIED: 0 files (no navigation, no dependencies, no provider config changes)
+PUBLIC_BACKUP_EXPOSED: NO (root-only path, never under public/, public_html/ or storage/app/public)
+
+BACKUP_READY_TO_RESTORE: YES
+
+REVIEW_URL: https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. DO NOT START STEP24C.
