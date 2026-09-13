@@ -24420,15 +24420,16 @@ GREPLIO STEP24A.2 — REPUTATION DISTRIBUTION + LOCATION INTELLIGENCE V1
 ================================================================
 
 HEAD_BEFORE: c07220fdc97849b9f23911e54528b9c7cd396406 (literal run-start HEAD)
-HEAD_AFTER: 2a35b2669a1ca687d77763e7899db591db80a6d2 (implementation commit;
-the docs/review commit follows, and a final docs commit records the literal HEAD)
+HEAD_AFTER: d2c41796c9635ffb09bec1050283b1e0c7083963 (docs record commit; the
+literal final HEAD is recorded in the artifact header and the final response)
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
 - 2a35b2669a1ca687d77763e7899db591db80a6d2 feat(dashboard): Step24A.2
   reputation distribution + location intelligence V1
-- docs: record Step24A.2 reputation distribution + location intelligence (this commit)
+- d2c41796c9635ffb09bec1050283b1e0c7083963 docs: record Step24A.2 reputation
+  distribution + location intelligence
 - docs: fill Step24A.2 HEAD_AFTER (follows)
 
 STEP24A/24A.1: FROZEN. Status hero, one dominant CTA, 4 headline KPI cards,
