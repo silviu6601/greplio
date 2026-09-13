@@ -24629,15 +24629,16 @@ GREPLIO STEP24A.2.1 — DASHBOARD METRIC SEMANTIC RECONCILIATION
 ================================================================
 
 HEAD_BEFORE: efe429f436e6bb646626c50b8fa6c22ce8e50365 (literal run-start HEAD)
-HEAD_AFTER: cc37128a6df6b45be68deb1c1bc985e0f035be69 (implementation commit;
-the docs/review commit follows, and a final docs commit records the literal HEAD)
+HEAD_AFTER: 6415e235bbe245aa1c11552028e577c4e5cee246 (docs/review record commit;
+the following docs commit records this literal HEAD_AFTER)
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
 - cc37128a6df6b45be68deb1c1bc985e0f035be69 fix(dashboard): Step24A.2.1 metric
   semantic reconciliation + location detail cleanup
-- docs: record Step24A.2.1 dashboard metric reconciliation (this commit)
+- 6415e235bbe245aa1c11552028e577c4e5cee246 docs: record Step24A.2.1 dashboard
+  metric reconciliation (HEAD_AFTER)
 - docs: fill Step24A.2.1 HEAD_AFTER (follows)
 
 STEP24A_VISUAL_DESIGN: APPROVED / FROZEN. Hero, KPI cards, semantic colours,
