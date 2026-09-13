@@ -24815,12 +24815,14 @@ GREPLIO STEP24B — COMPLETE PRODUCT SURFACE + NAVIGATION AUDIT
 ================================================================
 
 HEAD_BEFORE: 567e7896302a056b152906f629532b77b06279bb (literal run-start HEAD)
-HEAD_AFTER: TBD
+HEAD_AFTER: 07c35ddf7d29e6f15e30ff8a9cef643aa929f490 (docs record commit; the
+following docs commit records this literal HEAD_AFTER)
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
-- docs: record Step24B product surface + navigation audit (TBD)
+- 07c35ddf7d29e6f15e30ff8a9cef643aa929f490 docs: record Step24B product
+  surface + navigation audit (HEAD_AFTER)
 - docs: fill Step24B HEAD_AFTER (follows)
 
 STEP: Step24B Product Surface + Navigation Audit
