@@ -2,7 +2,6 @@
 
 namespace App\Filament\Dashboard\Resources\GreplioAlerts;
 
-use App\Constants\GreplioAlertStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\GreplioAlerts\Pages\ListGreplioAlerts;
 use App\Filament\Dashboard\Resources\GreplioAlerts\Pages\ViewGreplioAlert;
@@ -122,21 +121,25 @@ class GreplioAlertResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Reputation Overview');
+        return __('More');
     }
 
     public static function getNavigationBadge(): ?string
     {
-        if (! static::canAccess()) {
-            return null;
-        }
+        // Step 24A.1 — pending-alert backlog is historical volume, not the
+        // current decision the Dashboard hero already names.
+        return null;
+    }
 
-        $count = GreplioAlert::query()
+    /**
+     * Canonical pending-alert count (product fact; not rendered in navigation).
+     */
+    public static function pendingAlertCount(): int
+    {
+        return GreplioAlert::query()
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->where('status', GreplioAlertStatus::PENDING)
             ->count();
-
-        return $count > 0 ? (string) $count : null;
     }
 
     public static function getNavigationBadgeColor(): ?string

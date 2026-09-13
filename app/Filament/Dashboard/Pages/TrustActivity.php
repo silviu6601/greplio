@@ -26,7 +26,7 @@ class TrustActivity extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Reputation Overview';
+    protected static string|UnitEnum|null $navigationGroup = 'More';
 
     protected static ?int $navigationSort = 18;
 

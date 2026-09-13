@@ -630,11 +630,13 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertMatchesRegularExpression('/ReviewReportabilityAnalysisResource.*navigationSort = 30/s', $reportabilitySource);
 
         $this->assertStringContainsString('protected static bool $shouldRegisterNavigation = false;', $replyDraftsSource);
-        $this->assertStringContainsString('Reviews & A.I. Replies', ReviewResource::getNavigationLabel());
+        // Step 24A.1 — customer navigation language: the page itself explains
+        // AI reply assistance, so the nav item is simply "Reviews".
+        $this->assertStringContainsString('Reviews', ReviewResource::getNavigationLabel());
         $this->assertStringContainsString('Reportable Reviews', ReviewReportabilityAnalysisResource::getNavigationLabel());
         $this->assertStringContainsString('Risk Alerts', ReviewRiskAlertResource::getNavigationLabel());
         $this->assertSame([
-            'Reviews & A.I. Replies',
+            'Reviews',
             'Reportable Reviews',
             'Risk Alerts',
         ], [
@@ -642,6 +644,9 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ReviewReportabilityAnalysisResource::getNavigationLabel(),
             ReviewRiskAlertResource::getNavigationLabel(),
         ]);
+        $this->assertSame('Reputation', ReviewResource::getNavigationGroup());
+        $this->assertSame('More', ReviewReportabilityAnalysisResource::getNavigationGroup());
+        $this->assertSame('More', ReviewRiskAlertResource::getNavigationGroup());
         $this->assertStringNotContainsString('Reply Drafts', implode(' ', [
             ReviewResource::getNavigationLabel(),
             ReviewReportabilityAnalysisResource::getNavigationLabel(),
@@ -706,7 +711,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString('toggleable(isToggledHiddenByDefault: true)', $reportabilitySource);
     }
 
-    public function test_review_management_navigation_badges_still_render_for_visible_items(): void
+    public function test_review_management_navigation_badges_are_removed_in_favor_of_the_dashboard(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
@@ -745,9 +750,13 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
-        $this->assertSame('1', ReviewResource::getNavigationBadge());
-        $this->assertSame('1', ReviewReportabilityAnalysisResource::getNavigationBadge());
-        $this->assertSame('1', ReviewRiskAlertResource::getNavigationBadge());
+        // Step 24A.1 — the Dashboard status hero is the single attention
+        // surface. The underlying work still exists and is unchanged; the
+        // sidebar no longer renders competing attention counters.
+        $this->assertNull(ReviewResource::getNavigationBadge());
+        $this->assertNull(ReviewReportabilityAnalysisResource::getNavigationBadge());
+        $this->assertNull(ReviewRiskAlertResource::getNavigationBadge());
+        $this->assertDatabaseHas('review_risk_alerts', ['review_id' => $review->id, 'status' => ReviewRiskAlertStatus::OPEN]);
     }
 
     public function test_review_management_related_tables_show_location_address_and_review_date_before_actions(): void

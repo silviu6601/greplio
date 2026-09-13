@@ -38,7 +38,7 @@ class CustomerDataConnectionResource extends Resource
 
     protected static ?string $navigationLabel = 'Customer Data Sources';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Growth';
+    protected static string|UnitEnum|null $navigationGroup = 'More';
 
     protected static ?int $navigationSort = 4;
 

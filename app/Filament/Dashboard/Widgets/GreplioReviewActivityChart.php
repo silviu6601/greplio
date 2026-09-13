@@ -23,6 +23,11 @@ class GreplioReviewActivityChart extends ChartWidget
 
     protected int|string|array $columnSpan = 1;
 
+    /**
+     * Step 24A.1 — charts are secondary to the action; keep the panel compact.
+     */
+    protected ?string $maxHeight = '190px';
+
     public string $trendPeriod = GreplioDashboardTrendService::DEFAULT_PERIOD;
 
     #[On('greplio-trend-period-changed')]
@@ -74,6 +79,25 @@ class GreplioReviewActivityChart extends ChartWidget
                 ],
             ],
             'labels' => $series['labels'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getOptions(): array
+    {
+        return [
+            'maintainAspectRatio' => false,
+            'plugins' => [
+                'legend' => ['display' => true, 'position' => 'bottom'],
+            ],
+            'scales' => [
+                'y' => [
+                    'beginAtZero' => true,
+                    'ticks' => ['precision' => 0],
+                ],
+            ],
         ];
     }
 

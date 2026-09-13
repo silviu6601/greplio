@@ -115,8 +115,10 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'report_status' => ReviewReportStatus::NOT_REPORTED,
         ]);
 
-        $this->assertSame('2', ReviewReportabilityAnalysisResource::getNavigationBadge());
-        $this->assertSame('warning', ReviewReportabilityAnalysisResource::getNavigationBadgeColor());
+        // Step 24A.1 — the actionable count stays a product fact; it is no
+        // longer rendered as a competing sidebar badge.
+        $this->assertSame(2, ReviewReportabilityAnalysisResource::actionableCount());
+        $this->assertNull(ReviewReportabilityAnalysisResource::getNavigationBadge());
     }
 
     public function test_mark_reported_manually_action_updates_status_and_affects_badge(): void
@@ -135,8 +137,8 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'report_status' => ReviewReportStatus::NOT_REPORTED,
         ]);
 
-        // Badge should count this row (Try reporting)
-        $this->assertSame('1', ReviewReportabilityAnalysisResource::getNavigationBadge());
+        // The actionable count includes this row (Try reporting).
+        $this->assertSame(1, ReviewReportabilityAnalysisResource::actionableCount());
 
         // Action source must reference the mark manually reported action
         $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
@@ -151,7 +153,8 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertNotNull($analysis->manually_reported_at);
         $this->assertSame($user->id, $analysis->manually_reported_by);
 
-        // Badge should no longer count this row (already handled)
+        // The actionable count no longer includes this row (already handled).
+        $this->assertSame(0, ReviewReportabilityAnalysisResource::actionableCount());
         $this->assertNull(ReviewReportabilityAnalysisResource::getNavigationBadge());
     }
 

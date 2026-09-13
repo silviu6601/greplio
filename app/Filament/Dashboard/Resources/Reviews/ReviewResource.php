@@ -1447,21 +1447,28 @@ class ReviewResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Management');
+        return __('Reputation');
     }
 
     public static function getNavigationBadge(): ?string
     {
-        if (! static::canAccess()) {
-            return null;
-        }
+        // Step 24A.1 — the Dashboard status hero is the single "what needs me?"
+        // surface. A lifetime unanswered-review count in the sidebar competed
+        // with it (107 here vs 17 decisions on the Dashboard), so navigation
+        // no longer shows attention badges.
+        return null;
+    }
 
-        $count = Review::query()
+    /**
+     * Canonical unanswered-review count. Kept as a product fact (and covered
+     * by tests) even though it is no longer rendered in navigation.
+     */
+    public static function unansweredReviewCount(): int
+    {
+        return Review::query()
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->where('is_answered', false)
             ->count();
-
-        return $count > 0 ? (string) $count : null;
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -1471,7 +1478,7 @@ class ReviewResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Reviews & A.I. Replies');
+        return __('Reviews');
     }
 
     public static function getPluralModelLabel(): string

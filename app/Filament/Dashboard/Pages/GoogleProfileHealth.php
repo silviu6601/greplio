@@ -23,9 +23,9 @@ class GoogleProfileHealth extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHeart;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Reputation Overview';
+    protected static string|UnitEnum|null $navigationGroup = 'Reputation';
 
-    protected static ?int $navigationSort = 35;
+    protected static ?int $navigationSort = 30;
 
     protected string $view = 'filament.dashboard.pages.google-profile-health';
 

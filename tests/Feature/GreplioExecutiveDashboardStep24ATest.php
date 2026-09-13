@@ -89,7 +89,9 @@ class GreplioExecutiveDashboardStep24ATest extends FeatureTest
         $html = $response->getContent();
 
         $this->assertSame(4, substr_count($html, 'data-greplio-kpi='));
-        $this->assertStringContainsString('data-greplio-value-line', $html);
+        // Step 24A.1 — the duplicated "Greplio did:" line above the KPIs was
+        // removed; the value block below is authoritative for those facts.
+        $this->assertStringNotContainsString('data-greplio-value-line', $html);
         $this->assertStringNotContainsString('data-greplio-all-locations-matrix-table', $html);
         $this->assertStringNotContainsString('data-greplio-location-summary-table', $html);
         $this->assertStringNotContainsString('Since Greplio went live', $html);

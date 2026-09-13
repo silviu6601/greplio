@@ -24,6 +24,11 @@ class GreplioReputationTrendChart extends ChartWidget
 
     protected int|string|array $columnSpan = 1;
 
+    /**
+     * Step 24A.1 — charts are secondary to the action; keep the panel compact.
+     */
+    protected ?string $maxHeight = '190px';
+
     public string $trendPeriod = GreplioDashboardTrendService::DEFAULT_PERIOD;
 
     #[On('greplio-trend-period-changed')]
@@ -39,9 +44,17 @@ class GreplioReputationTrendChart extends ChartWidget
 
     public function getDescription(): ?string
     {
-        return $this->series()['has_history']
-            ? $this->executiveDashboard()->periodLabel($this->trendPeriod)
-            : __('Not enough rating history yet');
+        if (! $this->series()['has_history']) {
+            return __('Not enough rating history yet');
+        }
+
+        $range = $this->ratingAxisRange();
+
+        return __(':period · rating axis :min–:max', [
+            'period' => $this->executiveDashboard()->periodLabel($this->trendPeriod),
+            'min' => number_format($range['min'], 1),
+            'max' => number_format($range['max'], 1),
+        ]);
     }
 
     protected function getType(): string
@@ -69,6 +82,51 @@ class GreplioReputationTrendChart extends ChartWidget
                 ],
             ],
             'labels' => $series['labels'],
+        ];
+    }
+
+    /**
+     * Truthful, non-exaggerating reputation axis. A rating portfolio is never
+     * plotted on a zoomed ~4.2–4.4 window: the axis always uses a stable
+     * reputation range so a 0.05 movement looks like a 0.05 movement.
+     *
+     * @return array{min: float, max: float, step: float}
+     */
+    public function ratingAxisRange(): array
+    {
+        $points = array_values(array_filter(
+            $this->series()['data'],
+            static fn (mixed $value): bool => is_numeric($value),
+        ));
+
+        $min = $points === [] ? 3.0 : (float) min($points);
+
+        return [
+            'min' => $min >= 3.5 ? 3.0 : 1.0,
+            'max' => 5.0,
+            'step' => 0.5,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getOptions(): array
+    {
+        $range = $this->ratingAxisRange();
+
+        return [
+            'maintainAspectRatio' => false,
+            'plugins' => [
+                'legend' => ['display' => false],
+            ],
+            'scales' => [
+                'y' => [
+                    'min' => $range['min'],
+                    'max' => $range['max'],
+                    'ticks' => ['stepSize' => $range['step']],
+                ],
+            ],
         ];
     }
 

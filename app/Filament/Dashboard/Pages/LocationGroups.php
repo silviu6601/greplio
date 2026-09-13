@@ -7,6 +7,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Models\Location;
 use App\Models\LocationGroup;
 use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\Agency\LocationGroupService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -30,11 +31,29 @@ class LocationGroups extends Page implements HasActions
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Locations';
+    protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
 
     protected static ?int $navigationSort = 8;
 
     protected string $view = 'filament.dashboard.pages.location-groups';
+
+    /**
+     * Step 24A.1 — portfolio navigation is only offered to multi-location
+     * customers.
+     */
+    public static function shouldRegisterNavigation(): bool
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null) {
+            return false;
+        }
+
+        return app(LocationAccessService::class)
+            ->accessibleLocationIds($user, $tenant)
+            ->count() > 1;
+    }
 
     public string $groupName = '';
 

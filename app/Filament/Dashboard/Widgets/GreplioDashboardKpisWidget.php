@@ -56,41 +56,6 @@ class GreplioDashboardKpisWidget extends Widget
         ];
     }
 
-    /**
-     * One compact line so the first viewport answers "what has Greplio done?"
-     * without adding another card. Period-labelled; no raw internal volume.
-     */
-    public function valueLine(): ?string
-    {
-        $tenant = $this->dashboardTenant();
-        $user = $this->dashboardUser();
-
-        if ($tenant === null || $user === null) {
-            return null;
-        }
-
-        $value = $this->executiveDashboard()->valueBlock(
-            $tenant,
-            $user,
-            $this->dashboardLocationIds(),
-            $this->trendPeriod,
-        );
-
-        if (($value['has_items'] ?? false) !== true) {
-            return null;
-        }
-
-        $parts = collect($value['items'])
-            ->take(2)
-            ->map(fn (array $item): string => $item['value'].' '.($item['line_label'] ?? $item['label']))
-            ->all();
-
-        return __('Greplio did: :items · :period', [
-            'items' => implode(', ', $parts),
-            'period' => strtolower($value['period_label']),
-        ]);
-    }
-
     public function updatedTrendPeriod(string $value): void
     {
         $this->trendPeriod = $this->normalizeTrendPeriod($value);

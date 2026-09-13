@@ -29,7 +29,7 @@ class LocalVisibility extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Locations';
+    protected static string|UnitEnum|null $navigationGroup = 'Growth';
 
     protected static ?int $navigationSort = 25;
 

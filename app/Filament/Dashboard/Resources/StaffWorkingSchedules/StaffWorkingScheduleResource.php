@@ -25,7 +25,7 @@ class StaffWorkingScheduleResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('More');
     }
 
     public static function getNavigationLabel(): string

@@ -623,7 +623,7 @@ class GooglePostResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Google Posts');
+        return __('Growth');
     }
 
     public static function getNavigationLabel(): string

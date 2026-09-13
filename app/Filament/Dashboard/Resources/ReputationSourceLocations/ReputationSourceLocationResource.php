@@ -40,7 +40,7 @@ class ReputationSourceLocationResource extends Resource
 
     protected static ?string $navigationLabel = 'Review Sources';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Growth Assets';
+    protected static string|UnitEnum|null $navigationGroup = 'More';
 
     protected static ?int $navigationSort = 6;
 

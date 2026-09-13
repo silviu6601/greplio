@@ -733,7 +733,10 @@ class ReviewRiskAlertResourceTest extends FeatureTest
 
         $this->actingAsDashboardUser($user, $tenant);
 
-        $this->assertSame('1', ReviewRiskAlertResource::getNavigationBadge());
+        // Step 24A.1 — the count remains a product fact; navigation no longer
+        // renders a competing attention badge.
+        $this->assertSame(1, ReviewRiskAlertResource::openAlertReviewCount());
+        $this->assertNull(ReviewRiskAlertResource::getNavigationBadge());
     }
 
     public function test_risk_alert_customer_view_excludes_provider_debug_and_raw_fields(): void

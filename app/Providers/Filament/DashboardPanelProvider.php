@@ -113,15 +113,16 @@ class DashboardPanelProvider extends PanelProvider
             })
             ->navigationGroups([
                 NavigationGroup::make()
-                    ->label(__('Reputation Overview')),
+                    ->label(__('Reputation')),
                 NavigationGroup::make()
-                    ->label(__('Review Management')),
+                    ->label(__('Growth')),
                 NavigationGroup::make()
-                    ->label(__('Locations')),
+                    ->label(__('Reports')),
                 NavigationGroup::make()
-                    ->label(__('Growth Assets')),
+                    ->label(__('Portfolio')),
                 NavigationGroup::make()
-                    ->label(__('Operations')),
+                    ->label(__('More'))
+                    ->collapsed(),
                 NavigationGroup::make()
                     ->label(__('Team Management'))
                     ->collapsed(),

@@ -110,10 +110,12 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $admin = $this->admin($tenant);
         $this->actingAsDashboardUser($admin, $tenant);
 
-        $this->assertSame('Review Management', ReviewResource::getNavigationGroup());
-        $this->assertSame('Review Management', ReviewReportabilityAnalysisResource::getNavigationGroup());
-        $this->assertSame('Review Management', ReviewRiskAlertResource::getNavigationGroup());
-        $this->assertSame('Review Management', ReviewReplyDraftResource::getNavigationGroup());
+        // Step 24A.1 — one reputation group for the customer-facing workflow;
+        // specialist review drill-downs live in the collapsed More group.
+        $this->assertSame('Reputation', ReviewResource::getNavigationGroup());
+        $this->assertSame('More', ReviewReportabilityAnalysisResource::getNavigationGroup());
+        $this->assertSame('More', ReviewRiskAlertResource::getNavigationGroup());
+        $this->assertSame('More', ReviewReplyDraftResource::getNavigationGroup());
 
         $this->assertSame('Settings', AdvancedMonitoring::getNavigationGroup());
         $this->assertSame('Advanced Monitoring', AdvancedMonitoring::getNavigationLabel());
@@ -128,7 +130,7 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $this->assertStringNotContainsString('DataForSEO', $navigationLabels);
         $this->assertStringNotContainsString('Provider', $navigationLabels);
         $this->assertStringNotContainsString('Debug', $navigationLabels);
-        $this->assertNotSame('Review Management', ReviewSyncRunResource::getNavigationGroup());
+        $this->assertNotSame('Reputation', ReviewSyncRunResource::getNavigationGroup());
         $this->assertNotSame('Locations', BusinessProfileSyncRunResource::getNavigationGroup());
         $this->assertNotSame('Locations', GoogleLiveCheckResource::getNavigationGroup());
 

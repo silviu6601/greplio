@@ -738,22 +738,27 @@ class ReviewRiskAlertResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Management');
+        return __('More');
     }
 
     public static function getNavigationBadge(): ?string
     {
-        if (! static::canAccess()) {
-            return null;
-        }
+        // Step 24A.1 — open risk-alert backlog is already summarised by the
+        // Dashboard's reviews-needing-decision signal.
+        return null;
+    }
 
-        $count = ReviewRiskAlert::query()
+    /**
+     * Canonical count of distinct reviews with open risk alerts (product
+     * fact; not rendered in navigation).
+     */
+    public static function openAlertReviewCount(): int
+    {
+        return ReviewRiskAlert::query()
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->where('status', ReviewRiskAlertStatus::OPEN)
             ->distinct('review_id')
             ->count('review_id');
-
-        return $count > 0 ? (string) $count : null;
     }
 
     public static function getNavigationBadgeColor(): ?string

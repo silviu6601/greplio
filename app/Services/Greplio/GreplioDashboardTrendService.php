@@ -48,7 +48,17 @@ class GreplioDashboardTrendService
     }
 
     /**
-     * Google rating trend from persisted owner metrics.
+     * Step 24A.1 — Google rating trend from persisted owner metrics, as-of
+     * each observation bucket.
+     *
+     * Each emitted bucket uses the latest snapshot per location at or before
+     * the bucket end (the portfolio owner rating as of that moment), so a
+     * location contributes exactly once per point. Averaging every snapshot
+     * inside a bucket double-counted locations that synced more than once and
+     * made the final point disagree with the headline current rating. Buckets
+     * without a real observation stay empty, so sparse history is never
+     * padded, and the last point agrees with the headline KPI whenever the
+     * latest snapshot falls inside it.
      *
      * @param  array<int, int>  $locationIds
      * @return array{labels: array<int, string>, data: array<int, float|null>, has_history: bool, observations: int}
@@ -58,16 +68,20 @@ class GreplioDashboardTrendService
         $now = $now ?? CarbonImmutable::now();
         $buckets = $this->buckets($period, $now);
 
-        if ($locationIds === []) {
+        if ($locationIds === [] || $buckets === []) {
             return ['labels' => [], 'data' => [], 'has_history' => false, 'observations' => 0];
         }
 
-        $snapshots = BusinessProfileSnapshot::query()
+        // A bounded lookback before the period start provides the last known
+        // rating for a location that has not synced again yet.
+        $snapshotsByLocation = BusinessProfileSnapshot::query()
             ->where('tenant_id', $tenantId)
             ->whereIn('location_id', $locationIds)
-            ->where('synced_at', '>=', $buckets[0]['start'] ?? $now->subDays(30))
+            ->where('synced_at', '>=', $buckets[0]['start']->subDays(30))
             ->where('synced_at', '<=', $now)
-            ->get(['location_id', 'rating', 'review_count', 'synced_at']);
+            ->orderBy('synced_at')
+            ->get(['location_id', 'rating', 'review_count', 'synced_at'])
+            ->groupBy('location_id');
 
         $labels = [];
         $data = [];
@@ -75,16 +89,35 @@ class GreplioDashboardTrendService
 
         foreach ($buckets as $bucket) {
             $labels[] = $bucket['label'];
-            $inBucket = $snapshots->filter(
-                function (BusinessProfileSnapshot $snapshot) use ($bucket): bool {
+
+            $hasNewObservation = false;
+            $latestPerLocation = collect();
+
+            foreach ($snapshotsByLocation as $locationSnapshots) {
+                $asOf = $locationSnapshots->filter(function (BusinessProfileSnapshot $snapshot) use ($bucket): bool {
                     $syncedAt = $this->asCarbon($snapshot->synced_at);
 
-                    return $syncedAt !== null
-                        && $syncedAt->gte($bucket['start'])
-                        && $syncedAt->lt($bucket['end']);
-                },
-            );
-            $rating = $this->weightedRating($inBucket);
+                    return $syncedAt !== null && $syncedAt->lt($bucket['end']);
+                });
+
+                if ($asOf->isEmpty()) {
+                    continue;
+                }
+
+                $latestPerLocation->put($asOf->last()->location_id, $asOf->last());
+
+                if (! $hasNewObservation) {
+                    $hasNewObservation = $locationSnapshots->contains(function (BusinessProfileSnapshot $snapshot) use ($bucket): bool {
+                        $syncedAt = $this->asCarbon($snapshot->synced_at);
+
+                        return $syncedAt !== null
+                            && $syncedAt->gte($bucket['start'])
+                            && $syncedAt->lt($bucket['end']);
+                    });
+                }
+            }
+
+            $rating = $hasNewObservation ? $this->weightedRating($latestPerLocation) : null;
 
             if ($rating === null) {
                 $data[] = null;

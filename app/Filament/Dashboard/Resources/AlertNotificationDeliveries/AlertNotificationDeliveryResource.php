@@ -105,16 +105,25 @@ class AlertNotificationDeliveryResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        if (! static::canAccess()) {
-            return null;
+        // Step 24A.1 — notification delivery history (2,619 unread rows here)
+        // is not a navigation-level action indicator.
+        return null;
+    }
+
+    /**
+     * Canonical unread in-app notification count (product fact; not rendered
+     * in navigation).
+     */
+    public static function unreadNotificationCount(): int
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null) {
+            return 0;
         }
 
-        $count = app(InAppNotificationService::class)->unreadCount(
-            Filament::getTenant(),
-            auth()->user(),
-        );
-
-        return $count > 0 ? (string) $count : null;
+        return app(InAppNotificationService::class)->unreadCount($tenant, $user);
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -124,7 +133,7 @@ class AlertNotificationDeliveryResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('More');
     }
 
     public static function getNavigationLabel(): string

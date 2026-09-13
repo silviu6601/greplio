@@ -231,32 +231,32 @@ class GreplioDemoSeederTest extends FeatureTest
     {
         return [
             WeeklyReportResource::class => [
-                'group' => 'Reputation Overview',
+                'group' => 'Reports',
                 'label' => 'HQ Reports',
                 'plural' => 'HQ Reports',
             ],
             GreplioAlertResource::class => [
-                'group' => 'Reputation Overview',
+                'group' => 'More',
                 'label' => 'Alerts',
                 'plural' => 'Alerts',
             ],
             AlertNotificationDeliveryResource::class => [
-                'group' => 'Operations',
+                'group' => 'More',
                 'label' => 'Greplio Notifications',
                 'plural' => 'Greplio Notifications',
             ],
             ReviewResource::class => [
-                'group' => 'Review Management',
-                'label' => 'Reviews & A.I. Replies',
+                'group' => 'Reputation',
+                'label' => 'Reviews',
                 'plural' => 'Reviews',
             ],
             ReviewRiskAlertResource::class => [
-                'group' => 'Review Management',
+                'group' => 'More',
                 'label' => 'Risk Alerts',
                 'plural' => 'Risk Alerts',
             ],
             ReviewReplyDraftResource::class => [
-                'group' => 'Review Management',
+                'group' => 'More',
                 'label' => 'Reply Drafts',
                 'plural' => 'Reply Drafts',
             ],
@@ -281,12 +281,12 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Google Profile Data Updates',
             ],
             ReviewRequestAssetResource::class => [
-                'group' => 'Growth Assets',
+                'group' => 'More',
                 'label' => 'QR Review Assets',
                 'plural' => 'QR Review Assets',
             ],
             ReputationTaskResource::class => [
-                'group' => 'Operations',
+                'group' => 'More',
                 'label' => 'Staff Tasks',
                 'plural' => 'Staff Tasks',
             ],

@@ -341,7 +341,7 @@ class ReputationTaskResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('More');
     }
 
     public static function getNavigationLabel(): string
@@ -361,16 +361,21 @@ class ReputationTaskResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        if (! static::canAccess()) {
-            return null;
-        }
+        // Step 24A.1 — open task backlog is historical volume; the Dashboard
+        // owns the current attention language.
+        return null;
+    }
 
-        $count = ReputationTask::query()
+    /**
+     * Canonical open/overdue task count (product fact; not rendered in
+     * navigation).
+     */
+    public static function openTaskCount(): int
+    {
+        return ReputationTask::query()
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->whereIn('status', [ReputationTaskStatus::OPEN, ReputationTaskStatus::IN_PROGRESS, ReputationTaskStatus::OVERDUE])
             ->count();
-
-        return $count > 0 ? (string) $count : null;
     }
 
     public static function getNavigationBadgeColor(): ?string

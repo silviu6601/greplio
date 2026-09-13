@@ -521,7 +521,11 @@ class GreplioOnboardingUxTest extends FeatureTest
         $source = file_get_contents(app_path('Providers/Filament/DashboardPanelProvider.php'));
 
         $this->assertStringNotContainsString("->label(__('Start Here'))", $source);
-        $this->assertStringContainsString("->label(__('Locations'))", $source);
+        // Step 24A.1 — the customer navigation uses the consolidated groups.
+        $this->assertStringContainsString("->label(__('Reputation'))", $source);
+        $this->assertStringContainsString("->label(__('Growth'))", $source);
+        $this->assertStringContainsString("->label(__('Reports'))", $source);
+        $this->assertStringContainsString("->label(__('Portfolio'))", $source);
         $this->assertLessThan(
             strpos($source, "->label(__('Billing'))"),
             strpos($source, "->label(__('Settings'))"),

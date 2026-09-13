@@ -921,7 +921,7 @@ class ReviewReplyDraftResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Management');
+        return __('More');
     }
 
     public static function getNavigationBadge(): ?string

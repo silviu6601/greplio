@@ -20,7 +20,7 @@ const pages: PageConfig[] = [
     known: true,
   },
   {
-    label: 'Reviews & A.I. Replies',
+    label: 'Reviews',
     path: `/dashboard/${TENANT_UUID}/reviews`,
     filename: 'reviews',
     known: true,

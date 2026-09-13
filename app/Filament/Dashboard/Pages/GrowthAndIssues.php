@@ -30,7 +30,7 @@ class GrowthAndIssues extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Growth Assets';
+    protected static string|UnitEnum|null $navigationGroup = 'More';
 
     protected static ?int $navigationSort = 20;
 

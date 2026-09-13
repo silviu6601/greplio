@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\GreplioHqIntelligenceService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -29,7 +30,7 @@ class HqIntelligence extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPresentationChartLine;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Reputation Overview';
+    protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
 
     protected static ?int $navigationSort = 5;
 
@@ -73,5 +74,33 @@ class HqIntelligence extends Page
         return Filament::getTenant() !== null
             && auth()->user() !== null
             && $tenantPermissionService->tenantUserHasPermissionTo(Filament::getTenant(), auth()->user(), TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS);
+    }
+
+    /**
+     * Step 24A.1 — portfolio navigation is only offered to multi-location
+     * customers; single-location customers keep the dashboard-native view.
+     */
+    public static function shouldRegisterNavigation(): bool
+    {
+        return static::canAccess() && count(self::accessibleLocationIds()) > 1;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private static function accessibleLocationIds(): array
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null) {
+            return [];
+        }
+
+        return app(LocationAccessService::class)
+            ->accessibleLocationIds($user, $tenant)
+            ->map(fn (int|string $id): int => (int) $id)
+            ->values()
+            ->all();
     }
 }

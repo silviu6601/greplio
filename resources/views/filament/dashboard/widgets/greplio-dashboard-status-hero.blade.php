@@ -25,16 +25,16 @@
             data-greplio-status-hero
             data-status="{{ $hero['key'] }}"
             aria-labelledby="greplio-status-headline"
-            class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6 dark:border-gray-800 dark:bg-gray-900"
+            class="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900"
         >
-            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+            <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
                 <div class="min-w-0">
                     <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ring-1 {{ $toneClasses }}">
                         <x-filament::icon :icon="$icon" class="h-4 w-4" aria-hidden="true" />
                         {{ $hero['label'] }}
                     </span>
 
-                    <h2 id="greplio-status-headline" class="mt-3 text-2xl font-semibold leading-tight text-gray-950 sm:text-3xl dark:text-white">
+                    <h2 id="greplio-status-headline" class="mt-2 text-2xl font-semibold leading-tight text-gray-950 sm:text-3xl dark:text-white">
                         {{ $hero['headline'] }}
                     </h2>
 

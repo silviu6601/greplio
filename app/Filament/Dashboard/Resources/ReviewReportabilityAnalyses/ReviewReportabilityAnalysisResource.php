@@ -366,7 +366,7 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Management');
+        return __('More');
     }
 
     public static function getNavigationLabel(): string
@@ -376,16 +376,17 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        if (! static::canAccess()) {
-            return null;
-        }
-
-        $count = static::actionableCount();
-
-        return $count > 0 ? (string) $count : null;
+        // Step 24A.1 — reportable reviews are part of the Dashboard decision
+        // count; the sidebar no longer competes with it.
+        return null;
     }
 
-    private static function actionableCount(): int
+    /**
+     * Step 24A.1 — reportable reviews still needing a decision. The count is
+     * no longer rendered as a sidebar badge (the Dashboard owns attention) but
+     * remains the canonical product fact behind it.
+     */
+    public static function actionableCount(): int
     {
         return ReviewReportabilityAnalysis::query()
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
