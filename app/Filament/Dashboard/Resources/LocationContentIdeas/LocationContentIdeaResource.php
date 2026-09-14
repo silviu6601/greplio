@@ -245,7 +245,8 @@ class LocationContentIdeaResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return true;
+        // Step 24H.4 — contextual inside Google Posts → Sources.
+        return false;
     }
 
     public static function getNavigationGroup(): ?string

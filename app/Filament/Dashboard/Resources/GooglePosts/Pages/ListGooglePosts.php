@@ -3,9 +3,12 @@
 namespace App\Filament\Dashboard\Resources\GooglePosts\Pages;
 
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
+use App\Filament\Dashboard\Resources\LocationContentIdeas\LocationContentIdeaResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Widgets\GoogleContentManagerWidget;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Facades\Filament;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Widgets\Widget;
 use Filament\Widgets\WidgetConfiguration;
@@ -39,6 +42,12 @@ class ListGooglePosts extends ListRecords
         return [
             CreateAction::make()
                 ->label(__('Create Google post')),
+            Action::make('sources')
+                ->label(__('Sources'))
+                ->icon('heroicon-o-light-bulb')
+                ->color('gray')
+                ->tooltip(__('Business facts and ideas Greplio can use to prepare posts.'))
+                ->url(fn (): string => LocationContentIdeaResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant())),
         ];
     }
 }

@@ -226,6 +226,27 @@ class CreateGooglePost extends CreateRecord
             $this->record->forceFill(['metadata' => $metadata])->save();
         }
 
+        // Step 24H.4 — one row, one owner. When a post is prepared from a
+        // suggestion, Google Posts owns that opportunity from now on, so the
+        // source suggestion leaves the Suggestions opportunity queue.
+        $sourceSuggestionId = (int) ($this->record->post_source_record_id ?? 0);
+
+        if ($sourceSuggestionId > 0 && $sourceSuggestionId !== (int) $this->record->getKey()) {
+            $source = LocationSeoSuggestion::query()
+                ->where('tenant_id', $this->record->tenant_id)
+                ->whereKey($sourceSuggestionId)
+                ->first();
+
+            if ($source !== null && $source->suggestion_type !== 'google_post') {
+                $metadata = is_array($source->metadata) ? $source->metadata : [];
+
+                if (($metadata['prepared_as_post_id'] ?? null) === null) {
+                    $metadata['prepared_as_post_id'] = (int) $this->record->getKey();
+                    $source->forceFill(['metadata' => $metadata])->save();
+                }
+            }
+        }
+
         $publishMode = (string) ($this->data['publish_mode'] ?? 'draft');
 
         if (! in_array($publishMode, ['publish_now', 'schedule'], true)) {

@@ -57,7 +57,9 @@ class GoogleContentStep2Test extends FeatureTest
 
     public function test_content_items_visible_in_their_navigation_groups(): void
     {
-        $this->assertTrue(LocationContentIdeaResource::shouldRegisterNavigation());
+        // Step 24H.4 — Ideas & Sources is contextual inside Google Posts →
+        // Sources, so it keeps its label/group but not a primary nav entry.
+        $this->assertFalse(LocationContentIdeaResource::shouldRegisterNavigation());
         $this->assertSame('Growth', LocationContentIdeaResource::getNavigationGroup());
         $this->assertSame('Ideas & Sources', LocationContentIdeaResource::getNavigationLabel());
 

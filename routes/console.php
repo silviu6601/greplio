@@ -141,6 +141,15 @@ Schedule::command('greplio:send-overdue-task-reminders --cooldown-hours=24')
     ->withoutOverlapping(15);
 
 /*
+ * Step 24H.4 — lightweight team review routine. One reminder per opted-in
+ * location per working day; idempotent by location + working date, and gated by
+ * each recipient's notification preferences, quiet hours and working hours.
+ */
+Schedule::command('greplio:team-review-routine:dispatch')
+    ->dailyAt('06:30')
+    ->withoutOverlapping(60);
+
+/*
  * Step 13A — portfolio operating cycle (daily reconciliation after review
  * sync and manager refreshes). One main cycle per tenant; no provider polls.
  */

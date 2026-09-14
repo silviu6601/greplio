@@ -10,7 +10,7 @@
         $ctaLabel = $showGoLive ? __('Go live') : ($summary['next_action']['label'] ?? null);
         $ctaUrl = $showGoLive ? $activation['locations_url'] : ($summary['next_action']['url'] ?? null);
     @endphp
-    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:border-gray-800 dark:bg-gray-900 dark:ring-white/10">
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:border-gray-800 dark:bg-gray-900 dark:ring-white/10" data-greplio-activation-card>
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">{{ __('Activate') }}</p>

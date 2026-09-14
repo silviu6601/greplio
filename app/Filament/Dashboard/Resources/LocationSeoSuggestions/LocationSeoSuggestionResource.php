@@ -187,6 +187,10 @@ class LocationSeoSuggestionResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('suggestion_type', '!=', 'event_post_draft')
+            // Step 24H.4 — one row, one owner: once a post has been prepared
+            // from this suggestion, Google Posts owns it and it leaves this
+            // opportunity queue.
+            ->whereNull('metadata->prepared_as_post_id')
             ->customerContent()
             ->where(function (Builder $q): void {
                 $q->whereNull('content_quality_flags')->orWhereJsonDoesntContain('content_quality_flags', 'not_suitable_for_bar_pub');

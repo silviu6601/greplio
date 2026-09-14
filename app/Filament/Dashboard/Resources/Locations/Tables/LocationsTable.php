@@ -17,6 +17,7 @@ use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
+use App\Models\TeamReviewRoutine;
 use App\Services\Greplio\Activation\LocationActivationSummaryService;
 use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
@@ -34,6 +35,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -295,6 +297,42 @@ class LocationsTable
                         )),
                     EditAction::make()
                         ->visible(fn (Location $record): bool => auth()->user()?->can('update', $record) ?? false),
+                    Action::make('teamReviewRoutine')
+                        ->label(__('Review reminders'))
+                        ->icon('heroicon-o-bell-alert')
+                        ->tooltip(__('Send one short reminder on working days asking staff to invite honest Google reviews.'))
+                        ->visible(fn (Location $record): bool => self::canManageTeamReviewRoutine($record))
+                        ->fillForm(fn (Location $record): array => [
+                            'is_enabled' => (bool) TeamReviewRoutine::query()
+                                ->where('tenant_id', $record->tenant_id)
+                                ->where('location_id', $record->id)
+                                ->value('is_enabled'),
+                        ])
+                        ->schema([
+                            Toggle::make('is_enabled')
+                                ->label(__('Daily review reminder on working days'))
+                                ->helperText(__('Staff who work that day and receive alerts for this location get one short reminder. Preferences, quiet hours and working hours still apply.')),
+                        ])
+                        ->modalHeading(__('Team review reminders'))
+                        ->modalDescription(__('A lightweight nudge — not training. One reminder per working day, with the review link or QR guidance.'))
+                        ->modalSubmitActionLabel(__('Save'))
+                        ->action(function (array $data, Location $record): void {
+                            TeamReviewRoutine::query()->updateOrCreate(
+                                [
+                                    'tenant_id' => $record->tenant_id,
+                                    'location_id' => $record->id,
+                                ],
+                                [
+                                    'is_enabled' => (bool) ($data['is_enabled'] ?? false),
+                                    'created_by_user_id' => auth()->id(),
+                                ],
+                            );
+
+                            Notification::make()
+                                ->title(__('Team review reminders updated.'))
+                                ->success()
+                                ->send();
+                        }),
                     Action::make('seoSuggestions')
                         ->label(__('SEO Suggestions'))
                         ->icon('heroicon-o-sparkles')
@@ -580,6 +618,16 @@ class LocationsTable
     private static function canManageGoogleBusinessConnection(): bool
     {
         return self::canUseAction(TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES);
+    }
+
+    /**
+     * Step 24H.4 — the review routine is review work, so it follows the
+     * review-management permission.
+     */
+    private static function canManageTeamReviewRoutine(Location $record): bool
+    {
+        return $record->tenant_id === Filament::getTenant()?->id
+            && self::canUseAction(TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS);
     }
 
     private static function canUseAction(string $permission): bool
