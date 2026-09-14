@@ -1,3 +1,4 @@
+<x-filament-panels::page>
 <div class="space-y-4">
     <div class="rounded-xl border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
         <div class="grid gap-3 sm:grid-cols-4">
@@ -58,3 +59,4 @@
         </div>
     </div>
 </div>
+</x-filament-panels::page>

@@ -30,6 +30,16 @@ use UnitEnum;
 
 class CustomerDataConnectionResource extends Resource
 {
+    public static function getModelLabel(): string
+    {
+        return __('Customer Data Source');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Customer Data Sources');
+    }
+
     protected static ?string $model = CustomerDataConnection::class;
 
     protected static bool $shouldRegisterNavigation = true;
@@ -38,9 +48,9 @@ class CustomerDataConnectionResource extends Resource
 
     protected static ?string $navigationLabel = 'Customer Data Sources';
 
-    protected static string|UnitEnum|null $navigationGroup = 'More';
+    protected static string|UnitEnum|null $navigationGroup = 'Settings';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 20;
 
     public static function canAccess(): bool
     {

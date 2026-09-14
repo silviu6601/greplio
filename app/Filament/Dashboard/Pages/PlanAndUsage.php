@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Pages;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Services\Greplio\Agency\AgencyAccessService;
@@ -32,13 +33,16 @@ use UnitEnum;
  */
 class PlanAndUsage extends Page implements HasActions
 {
+    use HasPageHelp;
     use InteractsWithActions;
+
+    protected string $pageHelpKey = 'billing';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
     protected static string|UnitEnum|null $navigationGroup = 'Billing';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 10;
 
     protected string $view = 'filament.dashboard.pages.plan-and-usage';
 
@@ -54,7 +58,7 @@ class PlanAndUsage extends Page implements HasActions
 
     public function getSubheading(): string|Htmlable
     {
-        return __('Your current plan, included capabilities, and usage limits. No billing codes.');
+        return $this->subheadingWithHelp(__('Your current plan, included capabilities, and usage limits. No billing codes.'));
     }
 
     public static function canAccess(): bool

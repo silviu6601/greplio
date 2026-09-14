@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Pages;
 use App\Constants\GreplioActionType;
 use App\Constants\GreplioTrustEventType;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
 use App\Services\TenantPermissionService;
@@ -24,11 +25,15 @@ use UnitEnum;
  */
 class TrustActivity extends Page
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'trust_activity';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
-    protected static string|UnitEnum|null $navigationGroup = 'More';
+    protected static string|UnitEnum|null $navigationGroup = 'Activity';
 
-    protected static ?int $navigationSort = 18;
+    protected static ?int $navigationSort = 20;
 
     protected string $view = 'filament.dashboard.pages.trust-activity';
 
@@ -52,7 +57,7 @@ class TrustActivity extends Page
 
     public function getSubheading(): string|Htmlable|null
     {
-        return __('A factual history of what Greplio observed, prepared, approved, executed, and verified. No confidence scores — real lifecycle facts.');
+        return $this->subheadingWithHelp(__('A factual history of what Greplio observed, prepared, approved, executed, and verified. No confidence scores — real lifecycle facts.'));
     }
 
     public static function canAccess(): bool

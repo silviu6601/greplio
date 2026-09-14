@@ -1,3 +1,4 @@
+<x-filament-panels::page>
 <div class="space-y-6">
     <div class="rounded-xl border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
         <p class="text-sm text-gray-600 dark:text-gray-300">
@@ -104,3 +105,4 @@
         <button type="button" wire:click="save" class="btn btn-primary">Save autonomy settings</button>
     </div>
 </div>
+</x-filament-panels::page>

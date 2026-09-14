@@ -14,7 +14,7 @@ class StaffWorkingScheduleResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 40;
 
     public static function getPages(): array
     {
@@ -25,7 +25,7 @@ class StaffWorkingScheduleResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('More');
+        return __('Team');
     }
 
     public static function getNavigationLabel(): string
@@ -35,7 +35,7 @@ class StaffWorkingScheduleResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return __('Staff Working Schedules');
+        return __('Staff Schedules');
     }
 
     public static function getModelLabel(): string

@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Constants\GreplioSetupProfile;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Invitation;
 use App\Models\ReputationTask;
@@ -31,11 +32,15 @@ use UnitEnum;
  */
 class SetupGoLive extends Page
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'setup_go_live';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 
     protected static string|UnitEnum|null $navigationGroup = 'Settings';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 10;
 
     protected string $view = 'filament.dashboard.pages.setup-go-live';
 
@@ -65,7 +70,7 @@ class SetupGoLive extends Page
 
     public function getSubheading(): string|Htmlable|null
     {
-        return __('Get your portfolio running: locations, owners, connections, automation, and activation in one place.');
+        return $this->subheadingWithHelp(__('Get your portfolio running: locations, owners, connections, automation, and activation in one place.'));
     }
 
     public function mount(): void

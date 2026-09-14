@@ -326,9 +326,9 @@
                                 <line x1="{{ $plotLeft }}" y1="{{ $tickY }}" x2="{{ $chartWidth - $plotRight }}" y2="{{ $tickY }}" stroke="currentColor" class="text-gray-200 dark:text-gray-800" stroke-width="1" />
                                 <text x="12" y="{{ $tickY + 4 }}" font-size="11" fill="currentColor" class="text-gray-500">{{ $tick }}</text>
                             @endforeach
-                            <polyline fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="{{ $activityPoints }}" />
+                            <polyline fill="none" stroke="currentColor" class="text-teal-700 dark:text-teal-400" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="{{ $activityPoints }}" />
                             @foreach ($activity as $index => $row)
-                                <circle cx="{{ $xFor($index, count($activity)) }}" cy="{{ $yFor((int) $row['review_count'], max(1, $activityMax)) }}" r="3" fill="#0f766e">
+                                <circle cx="{{ $xFor($index, count($activity)) }}" cy="{{ $yFor((int) $row['review_count'], max(1, $activityMax)) }}" r="3" fill="currentColor" class="text-teal-700 dark:text-teal-400">
                                     <title>{{ $row['label'] }}: {{ __('reviews') }} {{ $row['review_count'] }}</title>
                                 </circle>
                             @endforeach

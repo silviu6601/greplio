@@ -391,16 +391,16 @@ trait HasPageHelp
 </ul>',
             ],
             'staff_working_schedules' => [
-                'description' => __('Define staff working days, hours, and timezones for future notification timing.'),
-                'content' => '<p>'.__('Staff Working Schedules let you define when each staff member normally works — their working days, hours, and timezone.').'</p>
+                'description' => __('Define staff working days and hours.'),
+                'content' => '<p>'.__('Staff Schedules let you define when each staff member normally works — their working days, hours and timezone. Greplio uses these hours to time notifications sensibly for each person.').'</p>
 <p><strong>'.__('How to use it:').'</strong></p>
 <ul>
-<li>'.__('Add a schedule for each staff member who needs location-aware notification timing later.').'</li>
+<li>'.__('Add a schedule for each staff member who should receive notifications during their working hours.').'</li>
 <li>'.__('Choose their timezone — Greplio defaults to the app timezone if you leave it empty.').'</li>
 <li>'.__('Enable the days they work and set start/end times for each enabled day.').'</li>
 <li>'.__('Leave the schedule disabled (Active = No) if you want to pause it without deleting.').'</li>
 </ul>
-<p><strong>'.__('Important:').'</strong> '.__('In this version, schedules are saved for future use. Greplio does not yet delay or suppress notifications based on working schedules. That will be added in a later update.').'</p>',
+<p><strong>'.__('Important:').'</strong> '.__('If a staff member has no active schedule, Greplio sends their notifications at any time.').'</p>',
             ],
             'advanced_monitoring' => [
                 'description' => __('Configure deeper monitoring options.'),
@@ -410,6 +410,71 @@ trait HasPageHelp
 <li>'.__('Review available monitoring options carefully.').'</li>
 <li>'.__('Only enable settings you understand and need.').'</li>
 <li>'.__('Changes may affect how often data is checked and what alerts are generated.').'</li>
+</ul>',
+            ],
+            'monthly_review' => [
+                'description' => __('Your monthly value review.'),
+                'content' => '<p>'.__('Each month Greplio keeps a factual review of what it watched, prepared and completed for your locations.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Open the latest review to see what changed and what Greplio prepared.').'</li>
+<li>'.__('Use previous reviews to show value over time to an owner, HQ or a client.').'</li>
+</ul>',
+            ],
+            'location_groups' => [
+                'description' => __('Group locations and scope access.'),
+                'content' => '<p>'.__('Location Groups let you organise locations and give regional managers access to only the locations they handle.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Group locations by region, brand, or team.').'</li>
+<li>'.__('Use groups when you assign location access to a teammate.').'</li>
+</ul>',
+            ],
+            'trust_activity' => [
+                'description' => __('A factual history of what Greplio did.'),
+                'content' => '<p>'.__('Trust & Activity is a read-only history of what Greplio observed, prepared, approved and completed. It contains no scores and no estimates — only real lifecycle facts.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Filter by activity type, event type or date range to answer "what happened?".').'</li>
+<li>'.__('Use it to verify that a reply, post or follow-up was actually completed.').'</li>
+</ul>',
+            ],
+            'setup_go_live' => [
+                'description' => __('Get your locations ready and turn Greplio on.'),
+                'content' => '<p>'.__('Setup & Go-Live checks that each location is ready, then activates Greplio monitoring for the ones you choose.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Review readiness for every location, including Google connection and review link.').'</li>
+<li>'.__('Import locations in bulk if you manage several at once.').'</li>
+<li>'.__('Activate monitoring when a location is ready — you can add more later.').'</li>
+</ul>',
+            ],
+            'customer_data_sources' => [
+                'description' => __('Connect outside data feeds to Greplio.'),
+                'content' => '<p>'.__('Customer Data Sources let Greplio receive legitimate customer or visit data from a system you already use, so follow-up can reach the right people.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Create a connection and copy the access token once — it is shown only at creation.').'</li>
+<li>'.__('Map external location keys to your Greplio locations so events land in the right place.').'</li>
+<li>'.__('Revoke a connection at any time to stop the feed.').'</li>
+</ul>',
+            ],
+            'review_sources' => [
+                'description' => __('Map extra review platforms to your locations.'),
+                'content' => '<p>'.__('Review Sources record which review platforms belong to each location so Greplio can add reputation intelligence beyond Google.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Add the platform, the external profile ID and its URL for a location.').'</li>
+<li>'.__('Google remains the primary channel — extra sources are read-only in this version.').'</li>
+</ul>',
+            ],
+            'autonomy' => [
+                'description' => __('Choose what Greplio may do without you.'),
+                'content' => '<p>'.__('Autonomy decides which steps Greplio may prepare or run on its own, and which always wait for a human. Nothing is ever published to Google or sent to a customer without the approval you choose here.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Keep public actions on approval while you build trust in the drafts.').'</li>
+<li>'.__('Loosen a setting only for work you are comfortable running automatically.').'</li>
 </ul>',
             ],
             'billing' => [

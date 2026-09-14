@@ -5,8 +5,7 @@
     <button
         type="button"
         x-on:click="$dispatch('open-modal', { id: 'page-help-modal' })"
-        class="fi-link inline-flex items-center gap-1 text-sm font-medium text-custom-600 hover:underline dark:text-custom-400"
-        style="color: #2563eb; cursor: pointer; background: none; border: none; padding: 0;"
+        class="fi-link fi-color-primary ml-1 inline-flex cursor-pointer items-center gap-1 rounded-sm text-sm font-medium text-custom-600 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-custom-400"
     >
         <x-filament::icon
             icon="heroicon-o-information-circle"

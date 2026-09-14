@@ -37,9 +37,9 @@ class Overview extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
-    protected static string|UnitEnum|null $navigationGroup = 'More';
+    protected static string|UnitEnum|null $navigationGroup = 'Reports';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 40;
 
     protected string $view = 'filament.dashboard.pages.overview';
 
@@ -104,7 +104,7 @@ class Overview extends Page
 
     public function getTitle(): string
     {
-        return __('Dashboard');
+        return __('Overview');
     }
 
     /**
@@ -113,8 +113,7 @@ class Overview extends Page
     public function getBreadcrumbs(): array
     {
         return [
-            self::getUrl() => __('Dashboard'),
-            __('Overview'),
+            self::getUrl() => __('Overview'),
         ];
     }
 

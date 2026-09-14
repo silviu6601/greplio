@@ -41,12 +41,12 @@ class CustomerSummary extends Page
 
     public static function getNavigationLabel(): string
     {
-        return __('Your summary');
+        return __('Your Summary');
     }
 
     public function getTitle(): string
     {
-        return __('Your Greplio summary');
+        return __('Your Summary');
     }
 
     public function getSubheading(): string|Htmlable|null

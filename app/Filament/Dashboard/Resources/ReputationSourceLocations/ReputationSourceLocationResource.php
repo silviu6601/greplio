@@ -32,6 +32,16 @@ use UnitEnum;
  */
 class ReputationSourceLocationResource extends Resource
 {
+    public static function getModelLabel(): string
+    {
+        return __('Review Source');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Review Sources');
+    }
+
     protected static ?string $model = ReputationSourceLocation::class;
 
     protected static bool $shouldRegisterNavigation = true;
@@ -40,9 +50,9 @@ class ReputationSourceLocationResource extends Resource
 
     protected static ?string $navigationLabel = 'Review Sources';
 
-    protected static string|UnitEnum|null $navigationGroup = 'More';
+    protected static string|UnitEnum|null $navigationGroup = 'Settings';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema
     {

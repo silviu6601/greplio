@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Constants\LocationGroupType;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Models\Location;
 use App\Models\LocationGroup;
 use App\Models\User;
@@ -27,13 +28,16 @@ use UnitEnum;
  */
 class LocationGroups extends Page implements HasActions
 {
+    use HasPageHelp;
     use InteractsWithActions;
+
+    protected string $pageHelpKey = 'location_groups';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
 
     protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 20;
 
     protected string $view = 'filament.dashboard.pages.location-groups';
 
@@ -76,7 +80,7 @@ class LocationGroups extends Page implements HasActions
 
     public function getSubheading(): string|Htmlable|null
     {
-        return __('Group locations by region, district, brand, or division and give regional managers access to exactly their group.');
+        return $this->subheadingWithHelp(__('Group locations by region, district, brand, or division and give regional managers access to exactly their group.'));
     }
 
     public static function canAccess(): bool

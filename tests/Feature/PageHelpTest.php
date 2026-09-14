@@ -271,10 +271,17 @@ class PageHelpTest extends FeatureTest
         $this->assertStringContainsString('x-on:click', $source);
     }
 
-    public function test_inline_help_trigger_has_blue_info_styling(): void
+    public function test_inline_help_trigger_uses_theme_primary_styling(): void
     {
         $source = file_get_contents(resource_path('views/filament/dashboard/support/inline-help-trigger.blade.php'));
-        $this->assertStringContainsString('#2563eb', $source);
+        // Step 24F — one canonical help treatment: theme primary token, no
+        // hardcoded one-off colors.
+        // Filament's canonical color utilities map the panel color into
+        // --color-* which text-custom-* consumes.
+        $this->assertStringContainsString('fi-color-primary', $source);
+        $this->assertStringContainsString('text-custom-600', $source);
+        $this->assertStringContainsString('dark:text-custom-400', $source);
+        $this->assertStringNotContainsString('#2563eb', $source);
         $this->assertStringContainsString('fi-link', $source);
         $this->assertStringContainsString('information-circle', $source);
     }

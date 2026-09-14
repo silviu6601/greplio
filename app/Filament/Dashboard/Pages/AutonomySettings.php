@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Pages;
 use App\Constants\GreplioActionType;
 use App\Constants\GreplioAutonomyMode;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\GreplioAutonomyPolicy;
 use App\Services\Greplio\Autonomy\GreplioAutonomyPolicyService;
@@ -26,11 +27,15 @@ use UnitEnum;
  */
 class AutonomySettings extends Page
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'autonomy';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
     protected static string|UnitEnum|null $navigationGroup = 'Settings';
 
-    protected static ?int $navigationSort = 21;
+    protected static ?int $navigationSort = 50;
 
     protected string $view = 'filament.dashboard.pages.autonomy-settings';
 
@@ -63,7 +68,7 @@ class AutonomySettings extends Page
 
     public function getSubheading(): string|Htmlable|null
     {
-        return __('Choose what Greplio may do automatically. Review replies and profile changes always require your approval.');
+        return $this->subheadingWithHelp(__('Choose what Greplio may do automatically. Review replies and profile changes always require your approval.'));
     }
 
     public function mount(): void

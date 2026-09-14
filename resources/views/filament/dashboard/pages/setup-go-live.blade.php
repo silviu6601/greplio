@@ -1,3 +1,4 @@
+<x-filament-panels::page>
 <div class="space-y-6">
     <div class="rounded-xl border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -158,3 +159,4 @@
         </div>
     </div>
 </div>
+</x-filament-panels::page>
