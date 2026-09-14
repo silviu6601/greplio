@@ -25348,3 +25348,255 @@ PASS — research-only audit complete; no product or navigation change.
 NEXT
 ----
 STOP. HUMAN DECISION REQUIRED BEFORE ANY MERGE.
+
+================================================================
+GREPLIO — STEP24D.1 CUSTOMER-JOB INDEPENDENCE + DISCOVERABILITY TEST
+CHALLENGING THE CONSOLIDATION THEORY (RESEARCH ONLY)
+================================================================
+
+HEAD_BEFORE
+-----------
+944646c16408aa73fd76df25c66d001433ef2b44
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- docs: record Step24D.1 customer-job independence audit (HEAD_AFTER pending)
+- docs: fill Step24D.1 HEAD_AFTER (follows)
+
+STEP: Step24D.1 Customer-Job Independence + Discoverability Test
+
+HYPOTHESIS
+----------
+A page deserves to remain standalone when it has a distinct customer objective,
+a distinct decision, distinct actions/lifecycle, an intentional "I want to go
+to X" reason, and merging would reduce discoverability or perceived capability.
+Model identity is not a valid IA boundary.
+
+HYPOTHESIS_VERDICT
+------------------
+SUPPORTED — Step24D's model-identity heuristic produced merge recommendations
+that customer-job evidence does not support.
+
+CORE_PRINCIPLE_SUPPORTED
+------------------------
+YES — "group by customer domain, keep separate pages for distinct customer
+jobs, merge only true customer-level duplicates, do not use shared models as IA
+boundaries" matches the actual product.
+
+REPUTATION_VERDICT
+------------------
+KEEP_ALL_THREE_STANDALONE (option A). Reviews, Risk Alerts and Reportable
+Reviews share the Review entity but have different decisions, action sets and
+state machines, and the Reviews page itself hands blocked reviews off to the
+dedicated risk/reportability workflow.
+
+REVIEWS
+-------
+Job: read feedback and prepare/approve/post replies. Decision: should/how do we
+respond. Actions: Review reply, Edit/Copy suggested reply, Generate Suggested
+Replies, Analyze Selected Reviews. Lifecycle: Ready to publish / Needs reply /
+Blocked / Published / Not needed. Frequency: daily. KEEP_STANDALONE_STRONG.
+
+RISK_ALERTS
+-----------
+Job: triage reviews that need manager attention, service recovery or compliance
+review. Decision: is this risky and what handling is appropriate. Actions: View
+triage details, Mark Resolved, Dismiss, Reopen, Open Original Review + bulk.
+Lifecycle: open / acknowledged / resolved / dismissed with detected_at,
+resolved_at, severity and AI triage. Distinct columns: Triage summary, Priority,
+Risk type, Why it matters, Manager action, Status. KEEP_STANDALONE_STRONG.
+
+REPORTABLE_REVIEWS
+------------------
+Job: identify reviews that may violate Google policy and handle reporting.
+Decision: does this violate policy and should we report it. Actions: Check
+reportability, Re-check with current Google categories, Refresh Google policy
+cache, Copy Report Note, Mark reported manually, Update report status, Mark not
+reportable, Export CSV. Two state machines: ReviewReportabilityStatus +
+ReviewReportStatus. Distinct columns: Recommendation, Google category, Why,
+Chance, Tracking. KEEP_STANDALONE_STRONG.
+
+GROWTH_VERDICT
+--------------
+Coherent toolkit of distinct jobs (output, opportunities, inputs, SEO, report).
+No page merges recommended. One row-level duplication to fix later: post-type
+LocationSeoSuggestion rows appear in both Suggestions and Google Posts.
+
+GOOGLE_POSTS
+------------
+Production/publish workflow (create, generate text/image, schedule, archive,
+reconcile). KEEP_STANDALONE_STRONG.
+
+LOCAL_VISIBILITY
+----------------
+Only place real sampled local-search positions are shown. KEEP_STANDALONE_STRONG.
+
+SUGGESTIONS
+-----------
+Genuine cross-domain opportunity center ("what Greplio suggests I plan or
+publish next"); decision = accept/plan/dismiss, not approve/publish. Same model
+as Google Posts does NOT mean same job. KEEP_STANDALONE_WEAK; fix row
+duplication, do not demote to a Posts filter.
+
+IDEAS_AND_SOURCES
+-----------------
+Manual source/asset management (business facts, photos, ideas) feeding AI
+content prep. Keep the page; MOVE_GROUP_ONLY into Settings/source configuration
+so it stops competing with Google Posts.
+
+GROWTH_AND_ISSUES
+-----------------
+Read-only report: no actions at all. Unique longitudinal outcome data justifies
+keeping the page; MOVE_GROUP_ONLY to Reports instead of merging or deleting.
+
+ACTIVITY_VERDICT
+----------------
+KEEP three separate destinations. Alerts = "what needs attention?" (acknowledge/
+resolve/dismiss), Greplio Notifications = "what was sent and what is unread?"
+(read state + delivery), Trust & Activity = "what did Greplio actually do?"
+(audit). GreplioAlert → AlertNotificationDelivery is a delivery pipeline, not a
+reason to merge the pages.
+
+ALERTS
+------
+Cross-domain actionable findings inbox (GreplioAlert) that also creates channel
+deliveries. KEEP_STANDALONE_STRONG.
+
+GREPLIO_NOTIFICATIONS
+---------------------
+Per-user notification inbox + delivery log with mark read/unread/dismiss/retry.
+Weakest of the three but a distinct question; KEEP_STANDALONE_WEAK, do not merge
+into Alerts.
+
+TRUST_AND_ACTIVITY
+------------------
+Read-only audit history of what Greplio did. KEEP page; MOVE_GROUP_ONLY to
+advanced/history framing.
+
+SETUP_VERDICT
+-------------
+NO_LONGER_RECOMMEND merging Setup Greplio into Setup & Go-Live. "Configure/
+activate" (functional console with writes) and "teach me how to set up"
+(role-aware 8-step guide) are naturally distinct and already live under Settings
+vs Help. KEEP both.
+
+CONNECTIONS_VERDICT
+-------------------
+Customer Data Sources (external event-feed ingestion: source_type, location
+mapping, events accepted/invalid/unresolved, recipients created) and Review
+Sources (which review platforms map to which location: external ID/URL, matching
+state, last sync) are different jobs with different models and lifecycles.
+KEEP separate; MOVE_GROUP_ONLY into a Connections sub-heading at most.
+
+OVERVIEW_VERDICT
+----------------
+DEPRECATE_STRONG, conditional on migrating five unique fragments first: top
+locations by QR scans, top locations by review requests, alert severity split,
+free-form calendar date range, data-source legend. Overview remains the only
+true customer-level duplicate (same job as Dashboard; H1 literally "Dashboard").
+
+SAME_MODEL_DISTINCT_JOB_EXAMPLES
+--------------------------------
+1. WeeklyReport — Your Summary + Monthly Review (period_type=monthly) + HQ Reports.
+2. LocationSeoSuggestion — Google Posts (POST_TYPES, publish_status) vs
+   Suggestions (opportunity triage, status).
+3. Review — Reviews reply lifecycle vs ReviewRiskAlert vs
+   ReviewReportabilityAnalysis lifecycles.
+4. Tenant/Location — Dashboard, Locations, HQ Intelligence, Location Groups.
+
+DIFFERENT_MODEL_SAME_JOB_EXAMPLES
+---------------------------------
+1. Review + ReviewReplyDraft + ReviewReplyApproval — one reply-approval job.
+2. GreplioAlert + AlertNotificationDelivery — one event, finding + deliveries.
+3. ReviewRequestCampaign + Recipient + Template + SendingSetting — one campaign job.
+4. ReviewRiskAlert + GreplioAlert — one risk finding, triage workspace + platform alert.
+
+FALSE_KISS_RISKS
+----------------
+HIGH: Risk Alerts → Reviews tab; Reportable Reviews → Reviews tab.
+MEDIUM-HIGH: Suggestions → Posts filter.
+MEDIUM: Setup Greplio embed; Review Sources → Customer Data Sources; Greplio
+Notifications → Alerts tab.
+LOW (if migrated first): Overview removal.
+
+TRUE_CUSTOMER_DUPLICATES
+------------------------
+1. Overview vs Dashboard (same read-only status/analytics job; H1 collision).
+2. Row-level duplication between Suggestions and Google Posts (same
+   LocationSeoSuggestion post rows, two status fields) — fix at row/query level,
+   not by deleting a page.
+
+ORIGINAL_STEP24D_CONSOLIDATIONS
+-------------------------------
+Risk Alerts→Reviews; Reportable Reviews→Reviews; Overview→deprecate; Setup
+Greplio→Setup & Go-Live; Suggestions→Posts/Profile Health; Review Sources→
+Connections; Greplio Notifications→Alerts; Ideas & Sources→contextual; Staff
+Schedules→Notification Preferences; Trust & Activity→advanced/history.
+
+STILL_RECOMMEND
+---------------
+1. Overview → deprecate (after migrating the five unique fragments).
+2. Staff Schedules → Settings/Notification Preferences (unchanged).
+3. Trust & Activity → advanced/history framing (keep page).
+4. Ideas & Sources → MOVE_GROUP_ONLY to Settings/source configuration.
+
+NO_LONGER_RECOMMEND
+-------------------
+1. Risk Alerts → Reviews (distinct decision/actions/state machine).
+2. Reportable Reviews → Reviews (distinct policy-reporting job).
+3. Suggestions → Posts/Profile Health (distinct opportunity-triage job).
+4. Review Sources → Customer Data Sources (distinct job; move group only at most).
+5. Greplio Notifications → Alerts (distinct question; weak but not duplicate).
+6. Setup Greplio → Setup & Go-Live (Settings vs Help split is valid).
+
+UNCERTAIN
+---------
+1. Ownership of post-type rows shared by Suggestions and Google Posts.
+2. Exact home for the Growth & Issues review-growth loop fragment.
+
+CURRENT_NAVIGATION_CHANGED:
+NO
+
+PRODUCT_CODE_CHANGED:
+NO
+
+DATABASE_SCHEMA_CHANGED:
+NO
+
+NEW_FEATURES:
+0
+
+AI_CALLS:
+0
+
+PROVIDER_CALLS:
+0
+
+EXTERNAL_WRITES:
+0
+
+MIGRATIONS_RUN:
+0
+
+MASTER_AUDIT
+------------
+docs/greplio-customer-job-independence-audit.md
+
+STEP_ARTIFACT
+-------------
+storage/app/greplio/review/customer-job-independence-step24d1-latest.txt
+
+FINAL_STATUS
+------------
+PASS — research only; Step24D merge recommendation revised on customer-job
+evidence.
+
+NEXT
+----
+STOP. HUMAN DECISION REQUIRED.
