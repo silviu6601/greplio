@@ -26462,6 +26462,160 @@ NEXT
 STOP. HUMAN REVIEW BEFORE PHASE 2.
 
 ================================================================
+GREPLIO — STEP24H.2.1 DASHBOARD LOCATION UUID LINK FIX
+FOCUSED FIX ONLY
+================================================================
+
+HEAD_BEFORE
+-----------
+e119a38c99e3211884fd19609752c9d8581c09d0
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- e119a38c (HEAD_BEFORE)
+- fix(dashboard): Step24H.2.1 location links use the canonical route key
+- docs: record Step24H.2.1 dashboard location UUID fix (HEAD_AFTER)
+- docs: fill Step24H.2.1 HEAD_AFTER (follows)
+
+STEP: Step24H.2.1 Dashboard Location UUID Link Fix
+
+PRE_EXISTING_WORKTREE_CHANGES
+-----------------------------
+Left untouched and NOT committed:
+- app/Services/Greplio/Billing/GreplioCommercialAuditService.php
+- app/Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php
+- tests/Feature/FeatureTest.php
+- storage/logs/* runtime churn
+- docs/greplio-original-product-documentation.md, pre-redesign-history.txt
+
+BUG_CONFIRMED
+-------------
+YES. `GreplioExecutiveDashboardService::locations()` built the customer-visible
+per-location dashboard link as:
+  LocationResource::getUrl('view', ['record' => (int) $row['location_id']], ...)
+producing `/locations/{numeric-id}`, while `Location::getRouteKeyName()` is
+`uuid`. The URL therefore 404s. Observed live in Step24H.2 QA as
+`404 GET /dashboard/{tenant}/locations/12` and `404 /locations/9|10|11|30`.
+
+ROOT_CAUSE
+----------
+Numeric primary key used for route generation instead of the model's route key.
+Every other location URL builder in the codebase passes a `Location` model (or
+no record), so only this service bypassed the canonical route key.
+
+FILES_CHANGED
+-------------
+- app/Services/Greplio/GreplioExecutiveDashboardService.php
+- tests/Feature/GreplioDashboardLocationLinkStep24H21Test.php (new)
+
+FIX
+---
+The `locations()` composition now resolves the accessible locations once,
+keyed by id, and builds links from `$location->getRouteKey()` (the canonical
+uuid). If a row could not be resolved to a location record, the link safely
+falls back to the Locations index instead of emitting a broken URL. No change
+to `Location::getRouteKeyName()`, no schema change, no dashboard redesign.
+
+SIMILAR_BUGS_FOUND
+------------------
+One confirmed equivalent pattern only. A repo-wide search for
+`LocationResource::getUrl(... 'record' => <numeric>)` found exactly one hit:
+`GreplioExecutiveDashboardService` line ~581. All other call sites pass a
+`Location` model (canonical route key) or an empty record array.
+- LocationsTable, LocationInfolist, ViewLocation, ConnectGoogleForLocation,
+  AddLocationFromGoogle, ListLocations, ReviewResource,
+  LocationSeoSuggestionResource, SocialAccountsRelationManager and
+  GreplioNotificationRelatedRecordResolver all pass the model or no record.
+- Filament route generation itself resolves models through the route key.
+
+SIMILAR_BUGS_FIXED
+------------------
+1 (the single confirmed case). No other site required a change.
+
+DASHBOARD_LINK_BEFORE
+---------------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/12
+→ 404 Not Found
+
+DASHBOARD_LINK_AFTER
+--------------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/b9a84173-03f7-462b-91b0-e3c6230eb875
+→ 200 OK, correct location detail page (H1 "View Berăria Veche")
+
+BROWSER_QA
+----------
+Authenticated Chromium on the DEV reference tenant:
+- Dashboard location links found: 5
+- Numeric-id links: 0
+- Resolved 200 with UUID in the URL: 3/3 sampled (H1 matched the location)
+- HTTP errors while loading the Dashboard: none
+- Standard smoke: 46 pages inspected, 0 console errors, 0 network issues
+  (the previously observed `/locations/{numeric-id}` 404 is gone)
+
+TESTS
+-----
+New tests/Feature/GreplioDashboardLocationLinkStep24H21Test.php — 4 tests /
+16 assertions:
+- dashboard location URLs contain the uuid
+- dashboard location URLs never match `/locations/{digits}`
+- each URL resolves 200 and shows the correct location page
+- links stay inside the accessible locations (another tenant's location uuid
+  and numeric id never appear); route key remains `uuid`
+
+Regression: GreplioDashboardLocationLinkStep24H21 + ExecutiveDashboardClarity
+Step24A1 + DashboardLocationPerformanceTable + DashboardMetricReconciliation
+Step24A21 + LocationScopedResourceAccess + LocationViewPage +
+NavigationSmoke + DashboardSmoke + ActivationParityStep24H2 = 149 passed,
+0 failures.
+
+PINT
+----
+PASS (vendor/bin/pint --dirty --format agent)
+
+PHPSTAN
+-------
+PASS — targeted run on the single changed PHP file returned zero findings.
+
+DATABASE_SCHEMA_CHANGED:
+NO
+
+MIGRATIONS:
+0
+
+NAVIGATION_CHANGED:
+NO
+
+UI_REDESIGNED:
+NO
+
+AI_CALLS:
+0
+
+PROVIDER_CALLS:
+0
+
+EXTERNAL_WRITES:
+0
+
+STEP_ARTIFACT
+-------------
+storage/app/greplio/review/dashboard-location-uuid-fix-step24h21-latest.txt
+
+FINAL_STATUS
+------------
+PASS — confirmed bug fixed, regression-covered and browser-verified.
+
+NEXT
+----
+If PASS, Phase 1 is frozen. Begin Step24H.3 / Phase 2 consolidation.
+
+================================================================
 GREPLIO — STEP24H.2 COMPLETE ACTIVATION PARITY + SETUP RETIREMENT
 PHASE 1 FINALIZATION
 ================================================================
