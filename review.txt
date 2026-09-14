@@ -26889,6 +26889,167 @@ NEXT
 STOP. HUMAN REVIEW BEFORE FINAL GROWTH/AUTOMATION POLISH.
 
 ================================================================
+GREPLIO — STEP24H.4 FINAL CORE PRODUCT POLISH
+================================================================
+
+HEAD_BEFORE
+-----------
+d5753d0cd4bdae7e5216e8df5b2a8c7d4e1eae8a
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- d5753d0c (HEAD_BEFORE)
+- feat(product): Step24H.4 final core polish (Growth ownership + team routine)
+- docs: record Step24H.4 final core polish (HEAD_AFTER)
+- docs: fill Step24H.4 HEAD_AFTER (follows)
+
+STEP: Step24H.4 Final Core Product Polish
+
+PRE_EXISTING_WORKTREE_CHANGES
+-----------------------------
+Left untouched and NOT committed:
+- app/Services/Greplio/Billing/GreplioCommercialAuditService.php
+- app/Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php
+- tests/Feature/FeatureTest.php
+- storage/logs/* runtime churn
+- docs/greplio-original-product-documentation.md, pre-redesign-history.txt
+
+ITEM 1 — IDEAS & SOURCES
+------------------------
+DONE. LocationContentIdeaResource::shouldRegisterNavigation() = false; group and
+label unchanged; route preserved. Google Posts header gained a visible
+"Sources" action linking to it.
+
+ITEM 2 — SUGGESTIONS / GOOGLE POSTS OWNERSHIP
+---------------------------------------------
+DONE. Suggestions queue excludes rows with metadata->prepared_as_post_id.
+CreateGooglePost::afterCreate marks the source suggestion with
+metadata.prepared_as_post_id = <new post id>, so a prepared opportunity leaves
+Suggestions immediately and is owned by Google Posts. No schema change (existing
+metadata JSON column used); no rows deleted.
+
+ITEM 3 — CUSTOMER-EDITABLE REPORT AUTOMATION
+--------------------------------------------
+NOT IMPLEMENTED — BLOCKED. Reports already shows latest/history/outcomes/
+multi-location and can generate Daily/Weekly/Monthly/Custom on demand, but
+customer-editable cadence/recipients requires:
+  a) a new tenant-scoped report_schedules table (tenants have no settings
+     column);
+  b) skip-guards in greplio:send-weekly-reports and
+     greplio:monthly-value-review:run, otherwise an enabled schedule
+     double-sends report emails (explicitly forbidden);
+  c) an external-email delivery path outside WeeklyReportDelivery (user_id is
+     non-nullable with a unique recipient index) plus duplicate-send protection.
+A complete narrow implementation plan (table columns, service, command, guards,
+tests) is recorded in docs/greplio-final-core-polish-h4.md §3.
+REPORT_SCHEDULE_SCHEMA_REQUIRED: YES.
+
+ITEM 4 — TEAM REVIEW ROUTINE
+----------------------------
+DONE. New minimal table team_review_routines (tenant_id + location_id unique,
+is_enabled, created_by_user_id). Locations row action "Review reminders"
+(review-management permission, tenant-scoped) toggles it. Command
+greplio:team-review-routine:dispatch scheduled daily at 06:30:
+  - enabled routines at ACTIVE locations only;
+  - requires an assigned staff member scheduled to work that day
+    (StaffWorkingSchedule day flags + location timezone);
+  - requires an assigned person with receives_alerts;
+  - one short reminder with the location review link (or QR-sign guidance);
+  - delivered via GreplioAlertService::createCustomAlert (canonical alert
+    pipeline: preferences, quiet hours, working-hours gating);
+  - idempotent by alert key team_review_routine:{location}:{working date}.
+No LMS, no new notification system, no new navigation destination.
+
+ITEM 5 — DASHBOARD ONBOARDING VS ACTIVATION
+-------------------------------------------
+VERIFIED. Workspace onboarding card (data-greplio-getting-started-card, "Setup
+progress" checklist) and location activation card (data-greplio-activation-card,
+"Activate" + Connect Google / responsible person) are separate surfaces; exactly
+one of each renders for a new tenant with a location, and a fully activated
+tenant sees no first-time activation. The activation widget is now actually
+registered in Dashboard::getWidgets() (it previously existed but never rendered
+because the Dashboard page overrides the panel widget list).
+
+NAVIGATION
+----------
+VISIBLE_DESTINATIONS_AFTER: 20 (Ideas & Sources left navigation).
+Dashboard, Locations · Reputation (4) · Growth (3) · Get More Reviews (2) ·
+Reports (1) · Team (2) · Settings (4) · Account (1) · Help (1).
+No other destination was added, removed or merged in this step.
+
+DESKTOP_QA
+----------
+PASS — Dashboard, Google Posts (Sources action), Ideas & Sources route and
+Locations at 1440x900: 0 page-level horizontal overflow; sidebar verified live
+at 20 destinations.
+
+TABLET_QA
+---------
+PASS at 768x1024 (same surfaces; no overflow).
+
+MOBILE_QA
+---------
+PASS at 390x844 and 360x800 (same surfaces; no overflow).
+
+TESTS
+-----
+New: GreplioGrowthOwnershipStep24H4Test (5), GreplioTeamReviewRoutineStep24H4Test
+(7), GreplioDashboardOnboardingSeparationStep24H4Test (2).
+Updated: GoogleContentStep2Test (Ideas & Sources now contextual).
+Regression: 133 + 15 passed across the growth/consolidation/navigation/review
+and page-help batches. Pre-existing failures unchanged
+(ReviewReportabilityResourceTest 9, FilamentReviewUiFoundationTest 4,
+GreplioDocumentationPageTest 1, GreplioOnboardingUxTest 3).
+
+PINT
+----
+PASS (vendor/bin/pint --dirty --format agent)
+
+PHPSTAN
+-------
+Targeted on the new command, model, table class and test-adjacent PHP files;
+no Step24H.4-introduced findings.
+
+DATABASE_SCHEMA_CHANGED:
+YES — one table (team_review_routines, tenant-scoped opt-in)
+
+MIGRATIONS:
+1 (2026_09_14_120000_create_team_review_routines_table)
+
+PAGE_RENDER_AI_CALLS:
+0
+
+PAGE_RENDER_PROVIDER_CALLS:
+0
+
+REAL_EXTERNAL_WRITES:
+0 (no report email, post, reply, profile, campaign, SMS, Slack, Teams or billing write)
+
+MASTER_DOC
+----------
+docs/greplio-final-core-polish-h4.md
+
+STEP_ARTIFACT
+-------------
+storage/app/greplio/review/final-core-polish-step24h4-latest.txt
+
+FINAL_STATUS
+------------
+BLOCKED — items 1, 2, 4 and 5 are implemented, tested and verified; item 3
+(customer-editable report automation + external report recipients) is not
+implemented and is documented with a complete narrow follow-up plan.
+
+NEXT
+----
+STOP. HUMAN DECISION ON THE ITEM 3 FOLLOW-UP.
+
+================================================================
 GREPLIO — STEP24H.2 COMPLETE ACTIVATION PARITY + SETUP RETIREMENT
 PHASE 1 FINALIZATION
 ================================================================

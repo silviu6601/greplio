@@ -10949,6 +10949,44 @@ DATABASE_SCHEMA_CHANGED: NO · MIGRATIONS: 0 · PAGE_RENDER_AI_CALLS: 0 ·
 PAGE_RENDER_PROVIDER_CALLS: 0 · REAL_EXTERNAL_WRITES: 0.
 
 ================================================================
+STEP24H.4 — FINAL CORE PRODUCT POLISH
+================================================================
+
+Navigation reached its final target: 20 visible destinations.
+
+DONE
+----
+- Ideas & Sources left primary navigation and is contextual from Google Posts →
+  Sources (route preserved).
+- Suggestions ↔ Google Posts ownership rule enforced: Suggestions excludes rows
+  with `metadata->prepared_as_post_id`; creating a post from a suggestion marks
+  the source as prepared, so one row has exactly one owner.
+- Team Review Routine implemented: per-location opt-in
+  (`team_review_routines`, one minimal tenant-scoped table), a daily command
+  (`greplio:team-review-routine:dispatch`), working-day + assignment +
+  preference/quiet-hour aware, one idempotent reminder per location per working
+  day with the review link or QR guidance, delivered through the canonical
+  alert pipeline. Locations row action "Review reminders" toggles it.
+- Dashboard onboarding (workspace checklist) and location activation
+  (per-location card) verified as clearly separate surfaces; the activation card
+  is now actually registered on the Dashboard page.
+
+NOT IMPLEMENTED
+---------------
+Customer-editable report automation (cadence/recipients + external report-only
+emails). It needs a new `report_schedules` table plus skip-guards in the two
+canonical report schedulers (otherwise enabled schedules double-send), and an
+external email delivery path outside `WeeklyReportDelivery` (non-nullable
+user_id + unique recipient index). Detailed plan:
+`docs/greplio-final-core-polish-h4.md` §3.
+
+SCHEMA
+------
+DATABASE_SCHEMA_CHANGED: YES (1 table: team_review_routines) · MIGRATIONS: 1 ·
+PAGE_RENDER_AI_CALLS: 0 · PAGE_RENDER_PROVIDER_CALLS: 0 ·
+REAL_EXTERNAL_WRITES: 0.
+
+================================================================
 STEP24H.3 — KISS CONSOLIDATION WAVE (PHASE 2)
 ================================================================
 
