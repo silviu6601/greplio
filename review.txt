@@ -25601,3 +25601,238 @@ evidence.
 NEXT
 ----
 STOP. HUMAN DECISION REQUIRED.
+
+================================================================
+GREPLIO — STEP24F PRODUCT-WIDE UI/UX CONSISTENCY + MOBILE QUALITY V1
+================================================================
+
+HEAD_BEFORE
+-----------
+74e7eea0663d104dc4c8ce939577111dc9fdcabe
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 9d14bc79ccd7ba70de7fd5750724ac434f284845 feat(ui): Step24F product-wide
+  UI/UX consistency + mobile quality V1
+- docs: record Step24F UI/UX consistency + mobile quality (HEAD_AFTER)
+- docs: fill Step24F HEAD_AFTER (follows)
+
+STEP: Step24F Product-Wide UI/UX Consistency + Mobile Quality V1
+
+PRE_EXISTING_WORKTREE_CHANGES
+-----------------------------
+The approved navigation regrouping (Step24D.1-era grouping, 40 destinations in
+10 groups) was still present as uncommitted working-tree changes and was
+preserved. Several Step24F-touched files (PlanAndUsage, Overview,
+CustomerSummary, TrustActivity, SetupGoLive, AutonomySettings,
+CustomerDataConnectionResource, ReputationSourceLocationResource,
+StaffWorkingScheduleResource) also carried their approved navigation
+group/sort edits, so those edits are included in the Step24F implementation
+commit. The navigation-only edits to files NOT touched by Step24F remain
+uncommitted.
+
+STEP24F_CHANGES
+---------------
+- Shared "How it works?" link de-hardcoded: removed #2563eb and switched to
+  Filament's panel color utilities (fi-color-primary + text-custom-600 /
+  dark:text-custom-400). Affects 38 pages through one shared view.
+- Added inline help (trait + registry key + subtitle) to Monthly Review,
+  Location Groups, Trust & Activity, Setup & Go-Live, Customer Data Sources,
+  Review Sources, Autonomy and Plan And Usage.
+- Added the canonical <x-filament-panels::page> wrapper to Trust & Activity,
+  Setup & Go-Live and Autonomy, which previously rendered no H1, subtitle or
+  help at all.
+- Aligned H1 titles with navigation labels: Monthly Review, Your Summary,
+  Customer Data Sources, Review Sources, Staff Schedules, Overview (previously
+  titled "Dashboard").
+- Corrected Staff Schedules help copy to describe real behaviour: schedules are
+  read by AlertNotificationDispatcherService to time notifications.
+- Replaced hardcoded SVG teal in the legacy Overview chart with a theme token.
+
+PAGES_AUDITED
+-------------
+40 / 40 visible destinations.
+
+PAGES_UPDATED
+-------------
+21 files (15 page/resource/view classes or views, 1 shared help registry,
+1 shared help view, 2 view wrappers, 2 test files, 1 SVG token).
+
+PAGE_ARCHETYPES
+---------------
+EXECUTIVE_DASHBOARD, MANAGER_WORKSPACE, DATA_TABLE, REPORT,
+CONFIGURATION_TABLE, CONFIGURATION_FORM, SETUP_CONSOLE, BILLING_ACCOUNT,
+HELP_GUIDE, ACCOUNT_SURFACE, LEGACY.
+
+UI_CONTRACT
+-----------
+docs/greplio-ui-ux-system.md
+
+PRIMARY_ACTION_STANDARD
+-----------------------
+One strongest CTA per header; greetingActionStyle::primary() /
+CreateAction::make() with Filament 'primary' (panel Teal). Red is never a
+generic action color.
+
+SECONDARY_ACTION_STANDARD
+-------------------------
+GreplioActionStyle::secondary() / ::tertiary() use Filament 'gray'; bulk and
+table actions follow Filament conventions.
+
+SEMANTIC_COLOR_STANDARD
+-----------------------
+success = active/healthy/complete/published; warning = needs attention/blocked;
+danger = destructive + critical; info = informational/AI-prepared; gray =
+inactive/historical. Color is never the only state signal.
+
+PAGE_HEADER_STANDARD
+--------------------
+Every product page renders inside <x-filament-panels::page>: one H1 from
+getTitle() matching the nav label, one-sentence subtitle from getSubheading(),
+consistent header actions.
+
+HOW_IT_WORKS_STANDARD
+---------------------
+HasPageHelp trait + inline trigger after the subtitle, question-mark icon,
+shared page-help-modal, panel-color styling. No help where it adds no value.
+
+TABLE_STANDARD
+--------------
+Native Filament tables only: default search/filter/bulk/pagination, badge
+status, ActionGroup "Actions", emptyStateHeading + emptyStateDescription that
+state what is missing and the next step.
+
+EMPTY_STATE_STANDARD
+--------------------
+Heading + one sentence of state + one natural next action; empty described as
+normal when it is normal.
+
+MOBILE_STANDARD
+---------------
+No page-level horizontal overflow; one column stacking; tables scroll inside
+their own container; tappable row actions; reachable modal footers.
+
+DASHBOARD_PRESERVED
+-------------------
+YES — no functional or visual redesign.
+
+NAVIGATION_PRESERVED
+--------------------
+YES — no group membership/order changes in this step.
+
+DESKTOP_QA
+----------
+40 / 40 PASS (1440x900)
+
+TABLET_QA
+---------
+9 / 9 PASS (768x1024 spot-check)
+
+MOBILE_QA
+---------
+40 / 40 PASS (390x844)
+
+SMALL_MOBILE_QA
+---------------
+12 / 12 PASS (360x800 spot-check)
+
+PAGES_WITH_DESKTOP_PASS
+-----------------------
+40
+
+PAGES_WITH_MOBILE_PASS
+----------------------
+40
+
+PAGES_BLOCKED
+-------------
+0
+
+HORIZONTAL_OVERFLOW_FAILURES
+----------------------------
+0 at 1440x900, 1280x800, 768x1024, 390x844 and 360x800.
+
+ACCESSIBILITY_FINDINGS
+----------------------
+All header actions have accessible names; the help control is a real button
+with visible text, icon and focus ring; one semantic H1 per page (three pages
+previously rendered none); status is always text/badge as well as color; no
+page-level horizontal scrolling. No WCAG certification claimed.
+
+SHARED_COMPONENTS_CREATED_OR_REUSED
+-----------------------------------
+Reused: HasPageHelp trait, inline-help-trigger view, page-help-modal,
+GreplioActionStyle, native Filament tables/actions/forms.
+Changed: inline-help-trigger now uses panel color tokens.
+No new design-system framework was created.
+
+TESTS
+-----
+New: tests/Feature/GreplioUiConsistencyStep24FTest.php (7 tests).
+Focused regression: PageHelpTest 28, GreplioNavigationSmokeTest 6,
+GreplioMonthlyValueReviewStep23ATest, GreplioGoLiveSetupStep12ATest,
+StaffWorkingScheduleTest, LocationScopedResourceAccessTest,
+GreplioTenantOwnerDashboardAccessTest — all green (117 passed in that batch
+before the help-assertion update, then green after).
+Known pre-existing baseline failures (unchanged, not caused by this step):
+ReviewReportabilityResourceTest 9 (List-page label drift at HEAD),
+FilamentReviewUiFoundationTest 4, GreplioDocumentationPageTest 1,
+GreplioOnboardingUxTest 3.
+
+PINT
+----
+PASS (vendor/bin/pint --dirty --format agent)
+
+PHPSTAN
+-------
+NOT RUN for this step (presentation-only changes; no type-signature changes
+beyond nullable return-type widening on two List pages, covered by PHPUnit).
+
+PAGE_RENDER_AI_CALLS:
+0
+
+PAGE_RENDER_PROVIDER_CALLS:
+0
+
+GPT_IMAGE_CALLS:
+0
+
+REAL_EXTERNAL_WRITES:
+0
+
+NAVIGATION_GROUPS_CHANGED:
+NO
+
+NAVIGATION_ORDER_CHANGED:
+NO
+
+PAGES_MERGED:
+0
+
+PAGES_HIDDEN:
+0
+
+PAGES_DELETED:
+0
+
+NEW_PRODUCT_CAPABILITIES:
+0
+
+SCREENSHOT_PACKAGE
+------------------
+.browser-qa/screenshots/step24f/ (desktop + mobile full-resolution, manifest.json)
+.browser-qa/reports/step24f/ (11 group contact sheets per viewport)
+
+FINAL_STATUS
+------------
+READY_FOR_FINAL_HUMAN_VISUAL_REVIEW
+
+NEXT
+----
+STOP. Human visual review required before any further UI change.

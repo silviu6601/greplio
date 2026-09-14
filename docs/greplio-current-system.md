@@ -10806,3 +10806,83 @@ changed. The full evidence base lives in
 
 STEP24A / STEP24A.1 / STEP24A.2 / STEP24A.2.1: FROZEN.
 PRODUCTION PILOT: DEFERRED UNTIL THE KISS NAVIGATION EPIC (post-Step24B).
+
+================================================================
+STEP24F — PRODUCT-WIDE UI/UX CONSISTENCY + MOBILE QUALITY V1
+================================================================
+
+SCOPE
+-----
+Presentation only. Navigation group membership/order, routes, schema, AI and
+provider architecture, approval workflows, review/risk/reportability state
+machines, Google Posts, review requests, QR assets, dashboard metrics, reports,
+HQ functionality, RBAC and SaaSykit billing are unchanged.
+
+Reference documents:
+- `docs/greplio-ui-ux-system.md` — the shared UI grammar and token contract.
+- `docs/greplio-ui-ux-page-audit.md` — per-page audit matrix (40 destinations).
+
+UI GRAMMAR
+----------
+- Page header: every product page renders inside `<x-filament-panels::page>`,
+  giving exactly one H1 from `getTitle()`, a one-sentence customer-facing
+  subtitle from `getSubheading()`, and header actions.
+- Help: one canonical treatment — the `HasPageHelp` trait plus the inline
+  "How it works?" trigger after the subtitle, opening the shared help modal.
+  The trigger now uses Filament's panel color (`fi-color-primary` +
+  `text-custom-600`), replacing a hardcoded `#2563eb` blue that had been
+  applied on 38 pages.
+- Buttons: `GreplioActionStyle` primary/secondary/tertiary/danger, Filament
+  semantic colors for success/warning/danger/info, gray for neutral.
+- Tables/forms/empty states: native Filament patterns; empty states state what
+  is missing, when it appears, and the next step.
+
+PAGE ARCHETYPES
+---------------
+EXECUTIVE_DASHBOARD (Dashboard), MANAGER_WORKSPACE (Reviews, Google Profile
+Health, Google Posts, Review Requests), DATA_TABLE (Locations, Risk Alerts,
+Reportable Reviews, Suggestions, QR Review Assets, Staff Tasks, Alerts, Greplio
+Notifications), REPORT (Local Visibility, Growth & Issues, Your Summary,
+Monthly Review, HQ Reports, HQ Intelligence, Trust & Activity),
+CONFIGURATION_TABLE/FORM (Ideas & Sources, Location Groups, Staff Schedules,
+Customer Data Sources, Review Sources, Brand Voice, Autonomy, Notification
+Preferences, Advanced Monitoring), SETUP_CONSOLE (Setup & Go-Live),
+BILLING_ACCOUNT (Plan And Usage, Subscriptions, Payments, Orders),
+HELP_GUIDE (Setup Greplio, How Greplio Works, Explore the demo),
+ACCOUNT_SURFACE (Users, Invitations), LEGACY (Overview — retained, pending
+human decision on deprecation).
+
+CHANGES IN THIS STEP
+--------------------
+- Shared help trigger de-hardcoded to the panel color token (38 pages).
+- Inline help added to Monthly Review, Location Groups, Trust & Activity,
+  Setup & Go-Live, Customer Data Sources, Review Sources, Autonomy and
+  Plan And Usage.
+- Canonical Filament page wrapper added to Trust & Activity, Setup & Go-Live
+  and Autonomy, which previously rendered no H1/subtitle/help at all.
+- H1s aligned with navigation labels: Monthly Review, Your Summary,
+  Customer Data Sources, Review Sources, Staff Schedules, Overview (which
+  previously read "Dashboard").
+- Staff Schedules help copy corrected: schedules are consumed by
+  `AlertNotificationDispatcherService` to time notifications for each person
+  (the help previously claimed the feature was not wired up yet).
+- Hardcoded SVG teal in the legacy Overview chart replaced with a theme token.
+
+RESPONSIVE CONTRACT
+-------------------
+Verified with real Chromium: 1440×900 desktop (40/40), 390×844 mobile (40/40),
+768×1024 tablet spot-check (9/9), 360×800 small-mobile spot-check (12/12).
+Zero page-level horizontal overflow; zero failed page loads; 0 console errors
+reported by the capture run.
+
+SCREENSHOTS
+-----------
+`.browser-qa/screenshots/step24f/` — full-resolution desktop and mobile
+captures of all 40 destinations plus `manifest.json`.
+`.browser-qa/reports/step24f/` — group contact sheets
+(`01-start` … `11-help`, desktop and mobile).
+
+STATUS
+------
+READY_FOR_FINAL_HUMAN_VISUAL_REVIEW. Structure and responsive behaviour are
+verified programmatically; final visual approval remains a human decision.
