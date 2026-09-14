@@ -26472,15 +26472,17 @@ d1ed8c8fee5af5febfc5ddd5893a4d7b7899cce0
 
 HEAD_AFTER
 ----------
-PENDING — filled by follow-up docs commit
+fe2aeac6385cb3c3fd237a050a47691869291282 (docs commit; HEAD_AFTER fill follows)
 
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
 - d1ed8c8f (HEAD_BEFORE)
-- feat(activation): Step24H.2 complete activation parity + Setup retirement
-- docs: record Step24H.2 activation parity (HEAD_AFTER)
+- 15280f3750ae31a236e8a7f7ea103938ae164466 feat(activation): Step24H.2 complete
+  activation parity + Setup retirement
+- fe2aeac6385cb3c3fd237a050a47691869291282 docs: record Step24H.2 activation
+  parity (HEAD_AFTER)
 - docs: fill Step24H.2 HEAD_AFTER (follows)
 
 STEP: Step24H.2 Complete Activation Parity + Setup Retirement
