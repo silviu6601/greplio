@@ -8,6 +8,7 @@ use App\Filament\Dashboard\Pages\CreateWorkspace;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\TenantSettings;
 use App\Filament\Dashboard\Pages\TwoFactorAuth\TwoFactorAuth;
+use App\Filament\Dashboard\Widgets\GreplioActivationStatusWidget;
 use App\Filament\Dashboard\Widgets\GreplioAttentionWidget;
 use App\Filament\Dashboard\Widgets\GreplioDemoBannerWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
@@ -91,6 +92,7 @@ class DashboardPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Dashboard/Widgets'), for: 'App\\Filament\\Dashboard\\Widgets')
             ->widgets([
                 GreplioGettingStartedWidget::class,
+                GreplioActivationStatusWidget::class,
                 GreplioDemoBannerWidget::class,
                 GreplioAttentionWidget::class,
                 ReviewOperationsOverviewWidget::class,

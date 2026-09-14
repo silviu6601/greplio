@@ -7,6 +7,8 @@ use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\SocialDestinations\SocialDestinationResource;
 use App\Models\Location;
 use App\Models\LocationInitialSetupSyncRun;
+use App\Models\LocationUserAssignment;
+use App\Services\Greplio\Activation\LocationActivationSummaryService;
 use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
 use App\Services\Greplio\LocationInitialSetupSyncService;
 use App\Services\Greplio\LocationProviderActionService;
@@ -15,6 +17,8 @@ use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
@@ -29,6 +33,88 @@ class ViewLocation extends ViewRecord
         $record = Location::query()->findOrFail($this->getRecord()->getKey());
 
         return [
+            Action::make('responsiblePerson')
+                ->label(__('Responsible person'))
+                ->icon(Heroicon::OutlinedUserCircle)
+                ->color('gray')
+                ->visible(fn (Location $record): bool => self::canManageLocationAssignments($record))
+                ->modalHeading(__('Who is responsible for this location?'))
+                ->modalDescription(__('This person receives alerts, tasks and reports for this location. Until you choose someone, the workspace owner is used.'))
+                ->modalSubmitActionLabel(__('Save responsible person'))
+                ->schema([
+                    Select::make('user_id')
+                        ->label(__('Team member'))
+                        ->options(fn (): array => Filament::getTenant()
+                            ->users()
+                            ->orderBy('name')
+                            ->pluck('name', 'users.id')
+                            ->toArray())
+                        ->searchable()
+                        ->preload()
+                        ->required(),
+                    Checkbox::make('is_primary')
+                        ->label(__('Primary responsible person'))
+                        ->default(true),
+                    Checkbox::make('receives_alerts')
+                        ->label(__('Receives alerts'))
+                        ->default(true),
+                    Checkbox::make('receives_tasks')
+                        ->label(__('Receives tasks'))
+                        ->default(true),
+                    Checkbox::make('receives_reports')
+                        ->label(__('Receives reports'))
+                        ->default(true),
+                ])
+                ->fillForm(function (Location $record): array {
+                    $current = LocationUserAssignment::query()
+                        ->where('tenant_id', $record->tenant_id)
+                        ->where('location_id', $record->id)
+                        ->orderByDesc('is_primary')
+                        ->first();
+
+                    return [
+                        'user_id' => $current?->user_id,
+                        'is_primary' => (bool) ($current?->is_primary ?? true),
+                        'receives_alerts' => (bool) ($current?->receives_alerts ?? true),
+                        'receives_tasks' => (bool) ($current?->receives_tasks ?? true),
+                        'receives_reports' => (bool) ($current?->receives_reports ?? true),
+                    ];
+                })
+                ->action(function (array $data, Location $record): void {
+                    $tenant = Filament::getTenant();
+
+                    if ($tenant === null || $record->tenant_id !== $tenant->id) {
+                        return;
+                    }
+
+                    $assigned = app(LocationActivationSummaryService::class)->assignResponsiblePerson(
+                        $tenant,
+                        $record,
+                        (int) ($data['user_id'] ?? 0),
+                        [
+                            'is_primary' => (bool) ($data['is_primary'] ?? false),
+                            'receives_alerts' => (bool) ($data['receives_alerts'] ?? false),
+                            'receives_tasks' => (bool) ($data['receives_tasks'] ?? false),
+                            'receives_reports' => (bool) ($data['receives_reports'] ?? false),
+                        ],
+                    );
+
+                    if (! $assigned) {
+                        Notification::make()
+                            ->title(__('That person is not part of this workspace.'))
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title(__('Responsible person updated.'))
+                        ->success()
+                        ->send();
+
+                    $this->record->refresh();
+                }),
             Action::make('googleBusinessConnection')
                 ->label(fn (Location $record): string => app(BundleGoogleBusinessConnectionService::class)->forLocation($record)['connected']
                     ? __('Manage Google Business connection')
@@ -155,6 +241,22 @@ class ViewLocation extends ViewRecord
             $tenant,
             $user,
             TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
+        );
+    }
+
+    private static function canManageLocationAssignments(Location $record): bool
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null || ! $user->canAccessTenant($tenant)) {
+            return false;
+        }
+
+        return app(TenantPermissionService::class)->tenantUserHasPermissionTo(
+            $tenant,
+            $user,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_ASSIGNMENTS,
         );
     }
 }

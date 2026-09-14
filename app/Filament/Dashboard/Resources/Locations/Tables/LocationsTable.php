@@ -17,6 +17,7 @@ use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
+use App\Services\Greplio\Activation\LocationActivationSummaryService;
 use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
@@ -72,6 +73,18 @@ class LocationsTable
                     ->badge()
                     ->color(fn (string $state): string => self::statusColor($state))
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
+                TextColumn::make('greplio_status')
+                    ->label(__('Greplio status'))
+                    ->tooltip(__('Ready, needs setup, waiting for data, connection issue, or paused.'))
+                    ->state(fn (Location $record): string => app(LocationActivationSummaryService::class)->statusFor($record)['label'])
+                    ->badge()
+                    ->color(fn (Location $record): string => app(LocationActivationSummaryService::class)->statusFor($record)['color'])
+                    ->sortable(false),
+                TextColumn::make('responsible_person')
+                    ->label(__('Responsible person'))
+                    ->tooltip(__('Who handles important work and receives alerts, tasks and reports for this location.'))
+                    ->state(fn (Location $record): string => app(LocationActivationSummaryService::class)->statusFor($record)['responsible'])
+                    ->sortable(false),
                 TextColumn::make('google_business_connection')
                     ->label(__('Google Business'))
                     ->state(fn (Location $record): string => self::googleBusinessConnectionState($record))
@@ -82,6 +95,7 @@ class LocationsTable
                 TextColumn::make('setup_sync_status')
                     ->label(__('Setup sync'))
                     ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->state(function (Location $record): string {
                         $run = $record->latestSetupSyncRun;
                         if (! $run) {
@@ -126,6 +140,7 @@ class LocationsTable
                     ->state(fn (Location $record): string => self::latestProfileRatingLabel($record))
                     ->badge()
                     ->color(fn (Location $record): string => self::ratingColor(self::latestProfileSnapshot($record)?->rating))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(false),
                 TextColumn::make('scorecard_unanswered_reviews')
                     ->label(__('Unanswered'))
@@ -133,6 +148,7 @@ class LocationsTable
                     ->state(fn (Location $record, LocationScorecardService $service): int => $service->scorecardForLocation(Filament::getTenant(), $record, auth()->user())['metrics']['unanswered_reviews'])
                     ->badge()
                     ->color(fn (int $state): string => self::countColor($state))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(false),
                 TextColumn::make('scorecard_open_risk_alerts')
                     ->label(__('Open Alerts'))
@@ -140,6 +156,7 @@ class LocationsTable
                     ->state(fn (Location $record, LocationScorecardService $service): int => $service->scorecardForLocation(Filament::getTenant(), $record, auth()->user())['metrics']['risky_reviews_open'])
                     ->badge()
                     ->color(fn (int $state): string => self::countColor($state))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(false),
                 TextColumn::make('latest_seo_post_date')
                     ->label(__('Latest SEO Post'))
@@ -192,6 +209,7 @@ class LocationsTable
                     ->label(__('QR scans'))
                     ->tooltip(__('Total QR scan count across all review request assets for this location.'))
                     ->state(fn (Location $record, QrScanMetricsService $service): int => $service->locationMetrics(Filament::getTenant(), $record)['qr_total_scans'])
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(false),
                 TextColumn::make('qr_assets')
                     ->label(__('QR assets'))
@@ -203,11 +221,13 @@ class LocationsTable
                     ->label(__('Last QR scan'))
                     ->tooltip(__('Most recent QR scan date for this location.'))
                     ->state(fn (Location $record, QrScanMetricsService $service): string => self::relativeDate($service->locationMetrics(Filament::getTenant(), $record)['qr_last_scanned_at']))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(false),
                 TextColumn::make('review_requests_sent')
                     ->label(__('Review requests'))
                     ->tooltip(__('Total review requests sent from campaigns for this location.'))
                     ->state(fn (Location $record, ReviewRequestMetricsService $service): int => $service->locationMetrics(Filament::getTenant(), $record)['review_requests_total_sent'])
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(false),
                 TextColumn::make('review_requests_last_sent_at')
                     ->label(__('Last request'))
@@ -215,6 +235,13 @@ class LocationsTable
                     ->state(fn (Location $record, ReviewRequestMetricsService $service): string => self::relativeDate($service->locationMetrics(Filament::getTenant(), $record)['review_requests_last_sent_at']))
                     ->sortable(false)
                     ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('next_step')
+                    ->label(__('Next step'))
+                    ->tooltip(__('The most useful next action for this location.'))
+                    ->state(fn (Location $record): string => (string) (app(LocationActivationSummaryService::class)->statusFor($record)['next_label'] ?? '-'))
+                    ->url(fn (Location $record): ?string => app(LocationActivationSummaryService::class)->statusFor($record)['next_url'])
+                    ->color('primary')
+                    ->sortable(false),
                 TextColumn::make('updated_at')
                     ->label(__('Updated At'))
                     ->dateTime(config('app.datetime_format'))

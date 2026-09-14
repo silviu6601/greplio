@@ -65,6 +65,7 @@ class ReviewRequestAssetResource extends Resource
                                     ->label(__('Location'))
                                     ->helperText(__('Choose the location. The review link will auto-populate when available.'))
                                     ->options(fn () => LocationScopedDashboardResource::locationOptions())
+                                    ->default(fn (): ?int => self::locationIdFromQuery())
                                     ->required()
                                     ->searchable()
                                     ->live()
@@ -330,5 +331,24 @@ class ReviewRequestAssetResource extends Resource
     public static function getModelLabel(): string
     {
         return __('QR Review Asset');
+    }
+
+    /**
+     * Optional deep-link prefill for the activation flow. Only returns a
+     * location id the current user can already access.
+     */
+    private static function locationIdFromQuery(): ?int
+    {
+        $locationId = request()->integer('location_id');
+
+        if ($locationId <= 0) {
+            return null;
+        }
+
+        $allowed = LocationScopedDashboardResource::locationOptions();
+
+        return array_key_exists($locationId, $allowed) || array_key_exists((string) $locationId, $allowed)
+            ? $locationId
+            : null;
     }
 }

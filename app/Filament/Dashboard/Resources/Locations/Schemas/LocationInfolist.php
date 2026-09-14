@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\Locations\Schemas;
 
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Models\Location;
+use App\Services\Greplio\Activation\LocationActivationSummaryService;
 use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
 use App\Services\Greplio\LocationConnectionHealthService;
 use App\Services\Greplio\Reporting\LocationScorecardService;
@@ -23,6 +24,24 @@ class LocationInfolist
     {
         return $schema
             ->components([
+                Section::make(__('Activation'))
+                    ->description(__('The natural first-time flow for this location.'))
+                    ->schema([
+                        ViewEntry::make('activation_summary')
+                            ->hiddenLabel()
+                            ->view(
+                                'filament.dashboard.locations.location-activation-card',
+                                fn (?Location $record): array => [
+                                    'summary' => $record === null
+                                        ? []
+                                        : app(LocationActivationSummaryService::class)->forLocation($record),
+                                ],
+                            )
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(1)
+                    ->columnSpanFull(),
+
                 Section::make(__('Google Business setup'))
                     ->description(__('Check and complete this location’s Google Business connection.'))
                     ->schema([
