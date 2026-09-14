@@ -26618,6 +26618,275 @@ NEXT
 If PASS, Phase 1 is frozen. Begin Step24H.3 / Phase 2 consolidation.
 
 ================================================================
+GREPLIO — STEP24H.3 KISS CONSOLIDATION WAVE (PHASE 2)
+REPORTS + TEAM + SETTINGS + ACTIVITY + ACCOUNT + HELP
+================================================================
+
+HEAD_BEFORE
+-----------
+28a438d50517abc863f4c63a723f2394367fa239
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 28a438d5 (HEAD_BEFORE)
+- feat(navigation): Step24H.3 KISS consolidation wave (Reports + hubs)
+- docs: record Step24H.3 consolidation wave (HEAD_AFTER)
+- docs: fill Step24H.3 HEAD_AFTER (follows)
+
+STEP: Step24H.3 KISS Consolidation Wave
+
+PRE_EXISTING_WORKTREE_CHANGES
+-----------------------------
+Left untouched and NOT committed:
+- app/Services/Greplio/Billing/GreplioCommercialAuditService.php
+- app/Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php
+- tests/Feature/FeatureTest.php
+- storage/logs/* runtime churn
+- docs/greplio-original-product-documentation.md, pre-redesign-history.txt
+
+VISIBLE_DESTINATIONS_BEFORE: 39
+VISIBLE_DESTINATIONS_AFTER: 21
+
+FINAL_NAVIGATION
+----------------
+Dashboard, Locations
+Reputation: Reviews, Google Profile Health, Risk Alerts, Reportable Reviews
+Growth: Google Posts, Local Visibility, Suggestions, Ideas & Sources
+Get More Reviews: Review Requests, QR Review Assets
+Reports: Reports
+Team: Members, Staff Tasks
+Settings: Integrations, Brand Voice, Autonomy, Notification Preferences
+Account: Plan & Billing
+Help: Help & Setup
+
+REMOVED_FROM_PRIMARY_NAV: 23 (Your Summary, Monthly Review, HQ Reports,
+HQ Intelligence, Growth & Issues, Overview, Location Groups, Users,
+Invitations, Staff Schedules, Alerts, Trust & Activity, Greplio Notifications,
+Advanced Monitoring, Customer Data Sources, Review Sources, Plan And Usage,
+Subscriptions, Payments, Orders, Setup Greplio, How Greplio Works,
+Explore the demo)
+NEW_HUBS: 5 (Reports, Members, Integrations, Plan & Billing, Help & Setup)
+CONTEXTUALIZED: Location Groups → Locations action; Alerts → Dashboard "View all
+attention items"; Staff Schedules → Notifications → Working hours.
+TOPBAR_ONLY: Greplio Notifications (topbar inbox).
+ADMIN_SUPPORT_ONLY: Advanced Monitoring; Trust & Activity history.
+
+REPORTS_HUB
+-----------
+/reports — Latest, What changed, Outcomes, Multi-location (multi-location only),
+History, Delivery. Header action "Generate report" reuses
+ReputationReportService (Daily/Weekly/Monthly/Custom × All locations/One
+location). No report engine rewritten; no regeneration on render.
+
+REPORT_TYPES
+------------
+Daily, Weekly, Monthly, Portfolio/Multi-location (inside the hub), Custom range.
+Mapping: weekly + customer_weekly → Weekly; monthly + monthly_value_review +
+first_month → Monthly; daily → Daily; custom → Custom range.
+
+REPORT_SCHEDULES
+----------------
+NOT IMPLEMENTED in this wave. Reports surfaces the existing automatic behaviour
+(weekly report Mondays, monthly review on the first day, delivery to people with
+receives_reports).
+
+REPORT_SCHEDULE_SCHEMA_REQUIRED:
+YES — `tenants` has no settings column and no existing structure represents
+per-tenant cadence; a minimal tenant-scoped schedule row + schedule-aware
+command is required. External email recipients additionally need their own
+deliverability and duplicate-send testing. Recommended narrow follow-up is
+documented in docs/greplio-kiss-consolidation-phase2.md.
+
+REPORT_RECIPIENTS
+-----------------
+Existing behaviour preserved: tenant users with all-location access or
+receives_reports on a location assignment. External email recipients are NOT
+implemented (same reason as above).
+
+REPORT_HISTORY
+--------------
+Reports → History lists recent persisted artifacts with type/period/scope and
+open links to the canonical immutable report view. Viewing never regenerates.
+
+REPORT_OUTCOMES
+---------------
+Growth & Issues left Growth navigation; its longitudinal data now renders as
+Reports → Outcomes via the canonical GrowthAndIssuesSummaryService.
+
+HQ_INTELLIGENCE
+---------------
+Portfolio group removed. HQ intelligence is contextual inside Reports and only
+renders for multi-location tenants; single-location tenants see no empty HQ
+concepts and no fabricated comparisons.
+
+MEMBERS
+-------
+/members composes Users + Invitations; Invite member header CTA; pending
+invitation count. SaaSykit identity, roles, permissions, location access,
+receives_alerts/tasks/reports and invitation lifecycle unchanged. Old routes
+remain routable.
+
+STAFF_TASKS
+-----------
+Unchanged and still standalone (assignment, priority, due dates, overdue,
+completion, escalation).
+
+STAFF_SCHEDULES_NEW_HOME
+------------------------
+Settings → Notifications → Working hours (header action on the Notifications
+page). Same StaffWorkingSchedule model; route hidden but routable.
+
+NOTIFICATIONS_SETTINGS
+----------------------
+Settings → Notification Preferences remains canonical for channels,
+preferences, recommended defaults and working hours. The topbar inbox is not
+mixed into it.
+
+TOPBAR_NOTIFICATIONS
+--------------------
+Greplio Notifications left the sidebar; the existing topbar inbox remains the
+primary access and the delivery-history route stays routable.
+
+INTEGRATIONS
+------------
+/integrations presents Customer data sources and Review sources as separate
+sections over their distinct models (not merged), and states explicitly that the
+per-location Google connection lives in Locations.
+
+ACTIVITY_GROUP_RETIRED
+----------------------
+YES — Portfolio, Activity and Billing groups removed from the sidebar.
+
+ALERTS_NAV_VISIBLE:
+NO
+
+ALERTS_FULL_WORKSPACE_AVAILABLE:
+YES — Dashboard renders a visible "View all attention items" link to the full
+Alerts workspace; the route remains routable and the workspace is unchanged.
+
+TRUST_ACTIVITY_CUSTOMER_NAV_VISIBLE:
+NO (route preserved; records preserved)
+
+ADVANCED_MONITORING_CUSTOMER_NAV_VISIBLE:
+NO (services and route preserved)
+
+PLAN_BILLING
+------------
+/plan-and-billing hub over canonical SaaSykit screens (plan/usage,
+subscription, payments, orders). No billing lifecycle, webhook or entitlement
+change; canonical routes retained.
+
+HELP_SETUP
+----------
+/help-and-setup composes Getting started, How Greplio works and (lifecycle
+gated) Explore the demo. Established live tenants do not see the demo entry;
+demo guards unchanged.
+
+LOCATION_GROUPS_NEW_HOME
+------------------------
+Locations header → Location groups (same page/service/authorization; route
+hidden but routable).
+
+OVERVIEW_RETIRED
+----------------
+YES — Overview left navigation and now redirects to Dashboard. Free-form date
+range and the data-source legend were dropped; QR/review-request rankings remain
+available through Get More Reviews and the alert split through the Dashboard
+attention area.
+
+OLD_ROUTE_COMPATIBILITY
+-----------------------
+Every hidden destination remains routable (verified 200); Overview redirects to
+Dashboard. No blind 404s.
+
+DESKTOP_QA
+----------
+PASS — 1440x900 on Dashboard, Locations, Location groups, Reports, Members,
+Staff Tasks, Notifications, Integrations, Plan & Billing, Help & Setup,
+Alerts workspace and the Setup & Go-Live compatibility route: 0 page-level
+horizontal overflow.
+
+TABLET_QA
+---------
+PASS — 768x1024, same 12 surfaces, 0 overflow.
+
+MOBILE_QA
+---------
+PASS — 390x844 and 360x800, same 12 surfaces, 0 overflow.
+Standard smoke: 37 pages inspected, 0 console errors, 0 network issues.
+Sidebar verified live at 21 destinations.
+
+TESTS
+-----
+New tests/Feature/GreplioKissConsolidationStep24H3Test.php — 14 tests /
+51 assertions (hub access, hidden-route compatibility, Overview redirect,
+Dashboard attention link, report type mapping, single vs multi-location HQ
+suppression, Members, Integrations, Plan & Billing, Help demo lifecycle, Staff
+Schedules, Activity/Monitoring/Location Groups retirement).
+Updated GreplioNavigationSmokeTest (new explicit 21-destination structure),
+GreplioExecutiveDashboardClarityStep24A1Test and GreplioOnboardingUxTest.
+Regression: 93 passed in the navigation/activation/UI/dashboard/access batch,
+plus 133 passed in the reports/trust/billing/demo batch.
+Pre-existing failures unchanged: ReviewReportabilityResourceTest 9,
+FilamentReviewUiFoundationTest 4, GreplioDocumentationPageTest 1,
+GreplioOnboardingUxTest 3.
+
+PINT
+----
+PASS (vendor/bin/pint --dirty --format agent)
+
+PHPSTAN
+-------
+Targeted on the six new/changed hub+dashboard files. Step24H.3-introduced
+findings were fixed (Model::$id / Model::users() on the panel tenant).
+Remaining findings are the pre-existing codebase-wide Larastan noise.
+
+DATABASE_SCHEMA_CHANGED:
+NO
+
+MIGRATIONS:
+0
+
+PAGE_RENDER_AI_CALLS:
+0
+
+PAGE_RENDER_PROVIDER_CALLS:
+0
+
+REAL_EXTERNAL_WRITES:
+0 (no post, reply, profile, campaign, email, SMS, Slack, Teams or billing write)
+
+NAVIGATION_CHANGES
+------------------
+39 → 21 visible destinations; groups Portfolio/Activity/Billing removed;
+Account added; five hubs added; 23 entries hidden but routable; Overview
+redirects to Dashboard.
+
+MASTER_DOC
+----------
+docs/greplio-kiss-consolidation-phase2.md
+
+STEP_ARTIFACT
+-------------
+storage/app/greplio/review/kiss-consolidation-step24h3-latest.txt
+
+FINAL_STATUS
+------------
+PASS — consolidation wave complete and verified. OPEN ITEM: customer-editable
+report scheduling + external email recipients (REPORT_SCHEDULE_SCHEMA_REQUIRED:
+YES) deferred to the narrow follow-up documented in the master doc.
+
+NEXT
+----
+STOP. HUMAN REVIEW BEFORE FINAL GROWTH/AUTOMATION POLISH.
+
+================================================================
 GREPLIO — STEP24H.2 COMPLETE ACTIVATION PARITY + SETUP RETIREMENT
 PHASE 1 FINALIZATION
 ================================================================

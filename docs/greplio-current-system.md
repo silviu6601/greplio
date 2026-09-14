@@ -10947,6 +10947,65 @@ SAFETY
 ------
 DATABASE_SCHEMA_CHANGED: NO · MIGRATIONS: 0 · PAGE_RENDER_AI_CALLS: 0 ·
 PAGE_RENDER_PROVIDER_CALLS: 0 · REAL_EXTERNAL_WRITES: 0.
+
+================================================================
+STEP24H.3 — KISS CONSOLIDATION WAVE (PHASE 2)
+================================================================
+
+Customer navigation reduced from 39 to 21 visible destinations by composing
+existing functionality into hubs. No feature rewritten, no data model merged,
+no route removed.
+
+FINAL NAVIGATION
+----------------
+Dashboard, Locations
+Reputation: Reviews, Google Profile Health, Risk Alerts, Reportable Reviews
+Growth: Google Posts, Local Visibility, Suggestions, Ideas & Sources
+Get More Reviews: Review Requests, QR Review Assets
+Reports: Reports
+Team: Members, Staff Tasks
+Settings: Integrations, Brand Voice, Autonomy, Notification Preferences
+Account: Plan & Billing
+Help: Help & Setup
+
+Groups removed: Portfolio, Activity, Billing. Group added: Account.
+
+HUBS
+----
+- Reports (`/reports`) — Latest, What changed, Outcomes, Multi-location,
+  History and Delivery sections over the canonical report artifacts
+  (`WeeklyReport`, `ReputationReportService`, `GreplioCustomerSuccessLoopService`,
+  `GrowthAndIssuesSummaryService`, `GreplioHqIntelligenceService`), plus a
+  Generate action reusing `ReputationReportService`.
+- Members (`/members`) — Users + Invitations composition; identity untouched.
+- Integrations (`/integrations`) — Customer data sources and review sources as
+  distinct sections; per-location Google connection stays in Locations.
+- Plan & Billing (`/plan-and-billing`) — hub over canonical SaaSykit screens.
+- Help & Setup (`/help-and-setup`) — setup guide, product guide, lifecycle-aware
+  demo.
+
+RETIREMENTS / CONTEXTUALIZATION
+-------------------------------
+Overview redirects to Dashboard. Alerts, Greplio Notifications, Trust & Activity,
+Advanced Monitoring, Staff Schedules, Customer Data Sources, Review Sources,
+Plan/Subscriptions/Payments/Orders, Setup Greplio, How Greplio Works, Explore the
+demo, Users, Invitations, Growth & Issues, HQ Intelligence, Location Groups,
+Monthly Review, Your Summary and HQ Reports left primary navigation but remain
+routable. Dashboard gained a visible "View all attention items" link to the full
+Alerts workspace; Notifications gained a Working hours link; Locations gained a
+Location groups action.
+
+REPORT SCHEDULING
+-----------------
+REPORT_SCHEDULE_SCHEMA_REQUIRED: YES. Customer-editable cadence/recipients and
+external email recipients are NOT implemented in this wave; Reports surfaces the
+existing automatic cadence and recipient rules. See
+`docs/greplio-kiss-consolidation-phase2.md` for the recommended narrow follow-up.
+
+SAFETY
+------
+DATABASE_SCHEMA_CHANGED: NO · MIGRATIONS: 0 · PAGE_RENDER_AI_CALLS: 0 ·
+PAGE_RENDER_PROVIDER_CALLS: 0 · REAL_EXTERNAL_WRITES: 0.
 Approval boundaries (reply publish, post publish, campaign send) unchanged.
 
 ================================================================
