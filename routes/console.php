@@ -150,6 +150,15 @@ Schedule::command('greplio:team-review-routine:dispatch')
     ->withoutOverlapping(60);
 
 /*
+ * Step 24H.4.1 — customer-defined automatic report schedules. Runs hourly so
+ * each tenant's chosen local send time is respected; occurrence idempotence is
+ * enforced by a unique (schedule, occurrence) index, not by the schedule.
+ */
+Schedule::command('greplio:report-schedules:dispatch')
+    ->hourly()
+    ->withoutOverlapping(30);
+
+/*
  * Step 13A — portfolio operating cycle (daily reconciliation after review
  * sync and manager refreshes). One main cycle per tenant; no provider polls.
  */

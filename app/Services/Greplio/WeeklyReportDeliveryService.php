@@ -4,6 +4,7 @@ namespace App\Services\Greplio;
 
 use App\Constants\AlertNotificationChannel;
 use App\Constants\GreplioAlertType;
+use App\Constants\ReportScheduleCadence;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Mail\Greplio\HqReportMail;
 use App\Models\AlertNotificationPreference;
@@ -14,6 +15,8 @@ use App\Models\User;
 use App\Models\WeeklyReport;
 use App\Models\WeeklyReportDelivery;
 use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\Demo\GreplioDemoGuardService;
+use App\Services\Greplio\Reports\ReportScheduleService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -47,6 +50,16 @@ class WeeklyReportDeliveryService
             ->orderBy('id')
             ->each(function (Tenant $tenant) use ($periodStart, $periodEnd, $dryRun, $channels, &$counts): void {
                 $counts['tenants']++;
+
+                // Step 24H.4.1 — a customer-defined weekly (or selected-weekday)
+                // schedule is authoritative for automatic weekly delivery, so the
+                // legacy weekly email must not also go out.
+                if (app(ReportScheduleService::class)
+                    ->hasEnabledOverlappingSchedule($tenant, ReportScheduleCadence::WEEKLY)) {
+                    $counts['skipped']++;
+
+                    return;
+                }
 
                 if (! $tenant->locations()->exists()) {
                     $counts['skipped']++;
@@ -146,6 +159,50 @@ class WeeklyReportDeliveryService
             ->where('enabled', true)
             ->exists()
             && ! $this->explicitPreferenceDisabled($tenant, $user, $channel);
+    }
+
+    /**
+     * Step 24H.4.1 — deliver one canonical report artifact to an internal
+     * recipient. Reuses the canonical email channel and its unique delivery
+     * row, so the same report is never emailed twice to the same person.
+     */
+    public function deliverReportToUser(Tenant $tenant, WeeklyReport $report, User $user, string $channel = AlertNotificationChannel::EMAIL): WeeklyReportDelivery
+    {
+        return $this->deliverReport($tenant, $report, $user, $channel, false);
+    }
+
+    /**
+     * Step 24H.4.1 — deliver a report to an external, report-only email address.
+     *
+     * Never creates a user, membership or access. Uses the canonical report
+     * rendering (same mailable and PDF as internal delivery), so external
+     * recipients get no authenticated links and no unrelated tenant data.
+     *
+     * @return array{status: string, email: string, reason?: string}
+     */
+    public function deliverReportToExternalEmail(Tenant $tenant, WeeklyReport $report, string $email): array
+    {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return ['status' => 'skipped', 'email' => $email, 'reason' => 'invalid_email'];
+        }
+
+        try {
+            app(GreplioDemoGuardService::class)->assertNotDemo($tenant, 'report email');
+
+            Mail::to($email)->send(new HqReportMail(
+                $report,
+                $this->pdfBytes($report),
+                $this->pdfFilename($report),
+            ));
+
+            return ['status' => 'sent', 'email' => $email];
+        } catch (Throwable $throwable) {
+            return [
+                'status' => 'failed',
+                'email' => $email,
+                'reason' => $this->safeError($throwable->getMessage(), [$email]),
+            ];
+        }
     }
 
     private function deliverReport(Tenant $tenant, WeeklyReport $report, User $user, string $channel, bool $dryRun): WeeklyReportDelivery

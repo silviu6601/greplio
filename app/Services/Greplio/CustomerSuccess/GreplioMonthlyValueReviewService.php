@@ -7,6 +7,7 @@ use App\Constants\GreplioAlertType;
 use App\Constants\GreplioCapability;
 use App\Constants\ReportLocationScope;
 use App\Constants\ReportPeriodType;
+use App\Constants\ReportScheduleCadence;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewSyncStatus;
 use App\Models\BusinessIssue;
@@ -31,6 +32,7 @@ use App\Services\Greplio\GreplioManagerBriefService;
 use App\Services\Greplio\GreplioNextBestActionService;
 use App\Services\Greplio\Outcomes\GreplioOutcomeIntelligenceService;
 use App\Services\Greplio\Portfolio\GreplioNeedsYouService;
+use App\Services\Greplio\Reports\ReportScheduleService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -428,6 +430,14 @@ class GreplioMonthlyValueReviewService
      */
     private function notifyReviewReady(Tenant $tenant, WeeklyReport $review, array $facts, string $fingerprint): bool
     {
+        // Step 24H.4.1 — generation still happens, but when the customer has
+        // defined their own monthly automatic report, that schedule owns
+        // delivery and the legacy monthly notification must not also go out.
+        if (app(ReportScheduleService::class)
+            ->hasEnabledOverlappingSchedule($tenant, ReportScheduleCadence::MONTHLY)) {
+            return false;
+        }
+
         $periodStart = (string) ($facts['period_start'] ?? '');
         $periodLabel = (string) ($facts['period_label'] ?? $periodStart);
         $alertKey = 'customer-success:monthly_value_review:'.$tenant->id.':'.$periodStart.':'.$fingerprint;

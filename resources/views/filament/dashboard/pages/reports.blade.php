@@ -137,13 +137,70 @@
             @endif
         </x-filament::section>
 
-        {{-- Delivery --}}
+        {{-- Automatic reports --}}
         <x-filament::section
-            :heading="__('Delivery')"
-            :description="__('Reports are generated automatically and delivered to the people responsible for each location.')"
+            :heading="__('Automatic reports')"
+            :description="__('Choose what Greplio sends automatically, for which locations, when, and to whom.')"
+        >
+            @php $schedules = $this->automaticReports(); @endphp
+
+            @if ($schedules->isEmpty())
+                <p class="text-sm text-gray-700 dark:text-gray-200">
+                    {{ __('Greplio currently sends the standard weekly and monthly reports automatically. Add an automatic report to customize delivery.') }}
+                </p>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    {{ __('If you disable or delete every automatic report, the standard weekly and monthly delivery resumes automatically.') }}
+                </p>
+            @else
+                <div class="divide-y divide-gray-100 dark:divide-white/10">
+                    @foreach ($schedules as $schedule)
+                        <div class="flex flex-wrap items-start justify-between gap-3 py-3">
+                            <div class="min-w-0 space-y-1">
+                                <p class="text-sm font-medium text-gray-950 dark:text-white">
+                                    {{ $schedule['report'] }}
+                                    <x-filament::badge :color="$schedule['enabled'] ? 'success' : 'gray'" class="ml-2">
+                                        {{ $schedule['enabled'] ? __('Enabled') : __('Disabled') }}
+                                    </x-filament::badge>
+                                </p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">
+                                    {{ $schedule['scope'] }} · {{ $schedule['when'] }} ·
+                                    {{ trans_choice(':count recipient|:count recipients', $schedule['recipients'], ['count' => $schedule['recipients']]) }}
+                                </p>
+                                @if ($schedule['enabled'] && $schedule['next'] !== null)
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                                        {{ __('Next delivery') }}: {{ $schedule['next'] }}
+                                    </p>
+                                @endif
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <x-filament::button size="sm" color="gray" wire:click="startEdit({{ $schedule['id'] }})">
+                                    {{ __('Edit') }}
+                                </x-filament::button>
+                                <x-filament::button size="sm" color="gray" wire:click="toggleSchedule({{ $schedule['id'] }})">
+                                    {{ $schedule['enabled'] ? __('Disable') : __('Enable') }}
+                                </x-filament::button>
+                                <x-filament::button
+                                    size="sm"
+                                    color="danger"
+                                    wire:click="deleteSchedule({{ $schedule['id'] }})"
+                                    wire:confirm="{{ __('Delete this automatic report?') }}"
+                                >
+                                    {{ __('Delete') }}
+                                </x-filament::button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </x-filament::section>
+
+        {{-- Delivery defaults --}}
+        <x-filament::section
+            :heading="__('Delivery defaults')"
+            :description="__('Who receives reports when you have not configured an automatic report.')"
         >
             <p class="text-sm text-gray-700 dark:text-gray-200">
-                {{ __('Weekly reports are generated every Monday and the monthly review on the first day of each month.') }}
+                {{ __('The standard weekly report goes out every Monday and the monthly review on the first day of each month, in your business timezone.') }}
             </p>
             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
                 {{ __('Choose who receives reports with the “Receives reports” setting on a person’s location access, under Members.') }}
