@@ -26628,15 +26628,17 @@ HEAD_BEFORE
 
 HEAD_AFTER
 ----------
-PENDING — filled by follow-up docs commit
+b831c0f2f7720e41e1e5694f4e7c558349f85dda (docs commit; HEAD_AFTER fill follows)
 
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
 - 28a438d5 (HEAD_BEFORE)
-- feat(navigation): Step24H.3 KISS consolidation wave (Reports + hubs)
-- docs: record Step24H.3 consolidation wave (HEAD_AFTER)
+- abf15f2aba6e79437d0ab31a0c03a3bc5fcf485e feat(navigation): Step24H.3 KISS
+  consolidation wave (Reports + hubs)
+- b831c0f2f7720e41e1e5694f4e7c558349f85dda docs: record Step24H.3 consolidation
+  wave (HEAD_AFTER)
 - docs: fill Step24H.3 HEAD_AFTER (follows)
 
 STEP: Step24H.3 KISS Consolidation Wave
