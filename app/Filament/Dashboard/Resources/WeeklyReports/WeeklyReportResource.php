@@ -26,6 +26,9 @@ class WeeklyReportResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentChartBar;
 
+    /** Step 24H.3 — HQ Reports now lives inside the Reports destination. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema

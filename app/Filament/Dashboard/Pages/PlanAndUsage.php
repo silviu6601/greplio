@@ -40,6 +40,9 @@ class PlanAndUsage extends Page implements HasActions
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
+    /** Step 24H.3 — surfaced inside Plan & Billing; route preserved. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Billing';
 
     protected static ?int $navigationSort = 10;

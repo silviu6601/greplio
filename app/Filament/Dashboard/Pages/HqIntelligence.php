@@ -30,6 +30,9 @@ class HqIntelligence extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPresentationChartLine;
 
+    /** Step 24H.3 — portfolio intelligence now lives inside Reports (multi-location). */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
 
     protected static ?int $navigationSort = 10;
@@ -82,7 +85,8 @@ class HqIntelligence extends Page
      */
     public static function shouldRegisterNavigation(): bool
     {
-        return static::canAccess() && count(self::accessibleLocationIds()) > 1;
+        // Step 24H.3 — portfolio intelligence is contextual inside Reports.
+        return false;
     }
 
     /**

@@ -123,18 +123,13 @@ class DashboardPanelProvider extends PanelProvider
                 NavigationGroup::make()
                     ->label(__('Reports')),
                 NavigationGroup::make()
-                    ->label(__('Portfolio')),
-                NavigationGroup::make()
                     ->label(__('Team'))
-                    ->collapsed(),
-                NavigationGroup::make()
-                    ->label(__('Activity'))
                     ->collapsed(),
                 NavigationGroup::make()
                     ->label(__('Settings'))
                     ->collapsed(),
                 NavigationGroup::make()
-                    ->label(__('Billing'))
+                    ->label(__('Account'))
                     ->collapsed(),
                 NavigationGroup::make()
                     ->label(__('Help'))

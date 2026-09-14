@@ -26,6 +26,9 @@ class SalesDemo extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
+    /** Step 24H.3 — surfaced inside Help & Setup (lifecycle-aware); route preserved. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Help';
 
     protected static ?int $navigationSort = 30;

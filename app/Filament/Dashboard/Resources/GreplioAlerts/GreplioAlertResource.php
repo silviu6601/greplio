@@ -26,6 +26,9 @@ class GreplioAlertResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
 
+    /** Step 24H.3 — Dashboard is the attention surface; full workspace stays routable. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 10;
 
     public static function form(Schema $schema): Schema

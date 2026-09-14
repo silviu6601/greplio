@@ -41,6 +41,9 @@ class InvitationResource extends Resource
 
     protected static string|null|BackedEnum $navigationIcon = Heroicon::Plus;
 
+    /** Step 24H.3 — surfaced inside the Members destination; route preserved. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 20;
 
     public static function getNavigationGroup(): ?string

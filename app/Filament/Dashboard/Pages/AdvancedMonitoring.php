@@ -26,6 +26,9 @@ class AdvancedMonitoring extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
+    /** Step 24H.3 — operator/support diagnostics, not customer navigation. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Settings';
 
     protected static ?int $navigationSort = 70;

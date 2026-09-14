@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Pages;
 
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Filament\Dashboard\Widgets\GreplioActivationStatusWidget;
 use App\Filament\Dashboard\Widgets\GreplioAllLocationsWidget;
 use App\Filament\Dashboard\Widgets\GreplioCustomerSuccessWidget;
 use App\Filament\Dashboard\Widgets\GreplioDashboardKpisWidget;
@@ -58,10 +59,14 @@ class Dashboard extends \Filament\Pages\Dashboard
          */
         if (! $this->isSetupComplete()) {
             $widgets[] = GreplioGettingStartedWidget::class;
+            $widgets[] = GreplioActivationStatusWidget::class;
 
             return $widgets;
         }
 
+        // Step 24H.3 — surface an operational activation/connection issue for
+        // established tenants without re-running first-time onboarding.
+        $widgets[] = GreplioActivationStatusWidget::class;
         $widgets[] = GreplioDashboardStatusHeroWidget::class;
         $widgets[] = GreplioDashboardKpisWidget::class;
         $widgets[] = GreplioReputationTrendChart::class;

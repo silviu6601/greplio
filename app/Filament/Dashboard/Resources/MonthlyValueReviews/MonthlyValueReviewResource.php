@@ -31,6 +31,9 @@ class MonthlyValueReviewResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPresentationChartLine;
 
+    /** Step 24H.3 — Monthly Review now lives inside the Reports destination. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Reports';
 
     protected static ?int $navigationSort = 20;

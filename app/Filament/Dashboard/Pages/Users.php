@@ -17,6 +17,9 @@ class Users extends Page
 
     protected string $pageHelpKey = 'users';
 
+    /** Step 24H.3 — surfaced inside the Members destination; route preserved. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected string $view = 'filament.dashboard.pages.users';
 
     protected static string|null|BackedEnum $navigationIcon = Heroicon::OutlinedUsers;

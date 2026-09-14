@@ -44,7 +44,8 @@ class ReputationSourceLocationResource extends Resource
 
     protected static ?string $model = ReputationSourceLocation::class;
 
-    protected static bool $shouldRegisterNavigation = true;
+    /** Step 24H.3 — now surfaced inside the Integrations destination. */
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedGlobeAlt;
 

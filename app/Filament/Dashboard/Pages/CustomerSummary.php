@@ -33,6 +33,9 @@ class CustomerSummary extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
+    /** Step 24H.3 — weekly brief now lives inside the Reports destination. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Reports';
 
     protected static ?int $navigationSort = 10;

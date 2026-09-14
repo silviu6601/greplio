@@ -29,6 +29,9 @@ class TransactionResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-currency-dollar';
 
+    /** Step 24H.3 — surfaced inside Plan & Billing; canonical route preserved. */
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function form(Schema $schema): Schema
     {
         return $schema

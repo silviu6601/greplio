@@ -42,9 +42,17 @@
             </x-filament::section>
 
             <x-filament::section>
-                <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                    {{ $singleLocation ? __('Signals to look at') : __('Locations needing attention') }}
-                </h2>
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">
+                        {{ $singleLocation ? __('Signals to look at') : __('Locations needing attention') }}
+                    </h2>
+                    <a
+                        href="{{ \App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource::getUrl('index', [], true, 'dashboard', tenant: \Filament\Facades\Filament::getTenant()) }}"
+                        class="text-sm font-medium text-teal-700 hover:text-teal-600 dark:text-teal-400"
+                    >
+                        {{ __('View all attention items') }}
+                    </a>
+                </div>
 
                 @if ($singleLocation)
                     @if (count($attention['signals'] ?? []) > 0)

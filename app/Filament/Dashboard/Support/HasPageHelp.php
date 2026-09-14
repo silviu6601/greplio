@@ -477,6 +477,16 @@ trait HasPageHelp
 <li>'.__('Loosen a setting only for work you are comfortable running automatically.').'</li>
 </ul>',
             ],
+            'reports' => [
+                'description' => __('What happened, what Greplio prepared, and what changed.'),
+                'content' => '<p>'.__('Reports shows the latest report Greplio generated, the history of earlier reports, outcomes over time, and portfolio priorities for multi-location workspaces.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Read the latest report, or generate one for a daily, weekly, monthly or custom period.').'</li>
+<li>'.__('Use History to open any earlier report.').'</li>
+<li>'.__('Reports are generated automatically and delivered to the people responsible for each location.').'</li>
+</ul>',
+            ],
             'billing' => [
                 'description' => __('Plan, invoices, and payment management.'),
                 'content' => '<p>'.__('Manage your Greplio subscription, review invoices, and update payment details.').'</p>

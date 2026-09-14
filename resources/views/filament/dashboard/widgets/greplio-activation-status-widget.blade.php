@@ -1,5 +1,6 @@
 @php $activation = $this->activation(); @endphp
 
+<div>
 @if ($activation !== null)
     @php
         $summary = $activation['summary'];
@@ -52,3 +53,4 @@
         @endif
     </div>
 @endif
+</div>

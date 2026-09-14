@@ -22,6 +22,9 @@ class SetupGreplio extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 
+    /** Step 24H.3 — surfaced inside Help & Setup; route preserved. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Help';
 
     protected static ?int $navigationSort = 10;

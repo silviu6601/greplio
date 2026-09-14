@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
+use App\Filament\Dashboard\Resources\StaffWorkingSchedules\StaffWorkingScheduleResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Widgets\MobileAppNotificationsGuide;
 use App\Filament\Dashboard\Widgets\NotificationCenterGuide;
@@ -56,6 +57,13 @@ class ListAlertNotificationPreferences extends ListRecords
                         ->success()
                         ->send();
                 }),
+            Action::make('workingHours')
+                ->label(__('Working hours'))
+                ->icon('heroicon-o-clock')
+                ->color('gray')
+                ->tooltip(__('Set the hours Greplio uses to time notifications for each person.'))
+                ->url(fn (): string => StaffWorkingScheduleResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant()))
+                ->visible(fn (): bool => self::canManagePreferences()),
             CreateAction::make(),
         ];
     }

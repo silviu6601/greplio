@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\Locations\Pages;
 use App\Constants\GreplioGoLiveState;
 use App\Constants\GreplioSetupProfile;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\LocationGroups;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Support\GreplioActionStyle;
 use App\Filament\Dashboard\Support\HasPageHelp;
@@ -84,6 +85,14 @@ class ListLocations extends ListRecords
                     ->visible(fn (): bool => LocationResource::canCreate())
             ),
             ActionGroup::make([
+                GreplioActionStyle::secondary(
+                    Action::make('locationGroups')
+                        ->label(__('Location groups'))
+                        ->icon('heroicon-o-map')
+                        ->tooltip(__('Group locations and give regional managers access to only their locations.'))
+                        ->url(fn (): string => LocationGroups::getUrl([], true, 'dashboard', tenant: Filament::getTenant()))
+                        ->visible(fn (): bool => self::canManagePortfolio())
+                ),
                 GreplioActionStyle::secondary(
                     Action::make('businessSettings')
                         ->label(__('Business settings'))

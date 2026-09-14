@@ -30,6 +30,9 @@ class GrowthAndIssues extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
+    /** Step 24H.3 — outcomes now live inside the Reports destination. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Growth';
 
     protected static ?int $navigationSort = 50;

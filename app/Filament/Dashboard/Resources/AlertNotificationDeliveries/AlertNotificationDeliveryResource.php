@@ -25,6 +25,9 @@ class AlertNotificationDeliveryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBell;
 
+    /** Step 24H.3 — topbar inbox is primary; delivery history stays routable. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 30;
 
     public static function infolist(Schema $schema): Schema

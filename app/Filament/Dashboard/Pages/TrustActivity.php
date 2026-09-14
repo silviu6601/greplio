@@ -31,6 +31,9 @@ class TrustActivity extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
+    /** Step 24H.3 — audit history is support/admin access; records preserved. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Activity';
 
     protected static ?int $navigationSort = 20;

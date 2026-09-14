@@ -11,19 +11,30 @@ use App\Constants\SocialPlatform;
 use App\Constants\SocialWorkspaceRole;
 use App\Constants\SocialWorkspaceStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\AutonomySettings;
 use App\Filament\Dashboard\Pages\Dashboard as DashboardPage;
+use App\Filament\Dashboard\Pages\HelpAndSetup;
 use App\Filament\Dashboard\Pages\HqIntelligence;
+use App\Filament\Dashboard\Pages\Integrations;
 use App\Filament\Dashboard\Pages\LocationGroups;
+use App\Filament\Dashboard\Pages\Members;
 use App\Filament\Dashboard\Pages\Overview;
+use App\Filament\Dashboard\Pages\PlanAndBilling;
+use App\Filament\Dashboard\Pages\Reports;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\AlertNotificationDeliveryResource;
+use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
+use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
+use App\Filament\Dashboard\Resources\Invitations\InvitationResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\MonthlyValueReviews\MonthlyValueReviewResource;
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Filament\Dashboard\Resources\Subscriptions\SubscriptionResource;
+use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Filament\Dashboard\Widgets\GreplioReputationTrendChart;
 use App\Filament\Dashboard\Widgets\GreplioReviewActivityChart;
 use App\Models\BusinessProfileSnapshot;
@@ -202,8 +213,7 @@ class GreplioExecutiveDashboardClarityStep24A1Test extends FeatureTest
         $groups = $this->visibleNavigationGroups($tenant);
         $collapsed = $this->collapsedNavigationGroups();
 
-        // Step 24A.1 target: a handful of obvious customer destinations in a
-        // few open groups, with specialist surfaces behind collapsed groups.
+        // Step 24H.3 target: one destination per customer job, with hubs.
         $primaryDestinations = [
             'Dashboard',
             'Locations',
@@ -211,36 +221,49 @@ class GreplioExecutiveDashboardClarityStep24A1Test extends FeatureTest
             'Google Profile Health',
             'Google Posts',
             'Local Visibility',
-            'Your Summary',
-            'Monthly Review',
-            'HQ Reports',
+            'Reports',
         ];
 
-        $this->assertLessThanOrEqual(14, count($primaryDestinations));
+        $this->assertLessThanOrEqual(21, count($primaryDestinations));
         foreach ($primaryDestinations as $label) {
             $this->assertContains($label, $labels, "Primary navigation must expose {$label}.");
         }
 
-        foreach (['Reputation', 'Growth', 'Get More Reviews', 'Reports', 'Portfolio', 'Team', 'Activity', 'Settings', 'Billing', 'Help'] as $group) {
+        // Hub destinations inside collapsed groups are asserted through their
+        // navigation metadata (their items are not in the DOM until expanded).
+        $this->assertSame('Members', Members::getNavigationLabel());
+        $this->assertSame('Staff Tasks', ReputationTaskResource::getNavigationLabel());
+        $this->assertSame('Integrations', Integrations::getNavigationLabel());
+        $this->assertSame('Brand Voice', BrandVoiceSettingResource::getNavigationLabel());
+        $this->assertSame('Autonomy', AutonomySettings::getNavigationLabel());
+        $this->assertSame('Notification Preferences', AlertNotificationPreferenceResource::getNavigationLabel());
+        $this->assertSame('Plan & Billing', PlanAndBilling::getNavigationLabel());
+        $this->assertSame('Help & Setup', HelpAndSetup::getNavigationLabel());
+
+        foreach (['Reputation', 'Growth', 'Get More Reviews', 'Reports', 'Team', 'Settings', 'Account', 'Help'] as $group) {
             $this->assertContains($group, $groups, "Navigation group {$group} must render.");
         }
+
+        // Step 24H.3 — retired groups.
+        $this->assertNotContains('Portfolio', $groups);
+        $this->assertNotContains('Activity', $groups);
+        $this->assertNotContains('Billing', $groups);
 
         $this->assertFalse($collapsed['Reputation'] ?? true);
         $this->assertFalse($collapsed['Growth'] ?? true);
         $this->assertFalse($collapsed['Reports'] ?? true);
         $this->assertFalse($collapsed['Get More Reviews'] ?? true);
-        $this->assertFalse($collapsed['Portfolio'] ?? true);
         $this->assertTrue($collapsed['Team'] ?? false, 'Specialist surfaces must be collapsed by default.');
-        $this->assertTrue($collapsed['Activity'] ?? false);
         $this->assertTrue($collapsed['Settings'] ?? false);
-        $this->assertTrue($collapsed['Billing'] ?? false);
+        $this->assertTrue($collapsed['Account'] ?? false);
         $this->assertTrue($collapsed['Help'] ?? false);
 
         // Label simplification: no implementation technology in navigation.
         $this->assertNotContains('Reviews & A.I. Replies', $labels);
         $this->assertSame('Reviews', ReviewResource::getNavigationLabel());
 
-        // Specialist surfaces stay reachable in their consolidated groups.
+        // Specialist surfaces keep their canonical group labels (hidden from
+        // navigation, reachable through their hub).
         $this->assertSame('Reputation', ReviewRiskAlertResource::getNavigationGroup());
         $this->assertSame('Reputation', ReviewReportabilityAnalysisResource::getNavigationGroup());
         $this->assertSame('Activity', GreplioAlertResource::getNavigationGroup());
@@ -248,6 +271,14 @@ class GreplioExecutiveDashboardClarityStep24A1Test extends FeatureTest
         $this->assertSame('Activity', AlertNotificationDeliveryResource::getNavigationGroup());
         $this->assertSame('Reports', MonthlyValueReviewResource::getNavigationGroup());
         $this->assertSame('Reports', Overview::getNavigationGroup());
+
+        // Hubs are the only visible entry for their consolidated jobs.
+        $this->assertFalse(MonthlyValueReviewResource::shouldRegisterNavigation());
+        $this->assertFalse(WeeklyReportResource::shouldRegisterNavigation());
+        $this->assertFalse(GreplioAlertResource::shouldRegisterNavigation());
+        $this->assertFalse(AlertNotificationDeliveryResource::shouldRegisterNavigation());
+        $this->assertFalse(InvitationResource::shouldRegisterNavigation());
+        $this->assertFalse(SubscriptionResource::shouldRegisterNavigation());
         $this->assertSame('Growth', GooglePostResource::getNavigationGroup());
 
         // No competing attention counters in the sidebar.
@@ -301,18 +332,24 @@ class GreplioExecutiveDashboardClarityStep24A1Test extends FeatureTest
         $this->assertNotContains('Portfolio', $groups);
     }
 
-    public function test_multi_location_navigation_offers_portfolio_when_useful(): void
+    public function test_multi_location_intelligence_is_contextual_inside_reports(): void
     {
         [$tenant, $user] = $this->liveTenantWithLocations(3);
         $this->act($tenant, $user);
 
-        $this->assertTrue(HqIntelligence::shouldRegisterNavigation());
-        $this->assertTrue(LocationGroups::shouldRegisterNavigation());
-
         $labels = $this->visibleNavigationItems($tenant);
         $groups = $this->visibleNavigationGroups($tenant);
-        $this->assertContains('Portfolio', $groups);
-        $this->assertContains('HQ Intelligence', $labels);
+
+        // Step 24H.3 — Portfolio is gone; HQ intelligence is contextual inside
+        // Reports for multi-location tenants only.
+        $this->assertNotContains('Portfolio', $groups);
+        $this->assertNotContains('HQ Intelligence', $labels);
+        $this->assertFalse(HqIntelligence::shouldRegisterNavigation());
+        $this->assertFalse(LocationGroups::shouldRegisterNavigation());
+        $this->assertTrue(HqIntelligence::canAccess());
+
+        Livewire::test(Reports::class)
+            ->assertSee('Multi-location');
     }
 
     public function test_navigation_preserves_every_existing_route(): void
@@ -336,6 +373,13 @@ class GreplioExecutiveDashboardClarityStep24A1Test extends FeatureTest
         ];
 
         foreach (array_unique($routes) as $url) {
+            if ($url === Overview::getUrl([], true, 'dashboard', tenant: $tenant)) {
+                // Step 24H.3 — Overview is retired and redirects to Dashboard.
+                $this->get($url)->assertRedirect(DashboardPage::getUrl(tenant: $tenant));
+
+                continue;
+            }
+
             $this->get($url)->assertSuccessful();
         }
     }

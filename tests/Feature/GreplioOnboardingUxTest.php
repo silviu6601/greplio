@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\SubscriptionStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Pages\SetupGreplio;
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
@@ -304,20 +305,18 @@ class GreplioOnboardingUxTest extends FeatureTest
         [$tenant, $user] = $this->ownerWithSubscription(1);
         $this->actingAsDashboardUser($user, $tenant);
 
-        Livewire::test(Overview::class)
+        // Step 24H.3 — Overview is retired; the start-here experience lives on
+        // the Dashboard (the legacy matrix is gone).
+        Livewire::test(Dashboard::class)
             ->assertSee('Add Location')
             ->assertSee('0 of 6 complete')
             ->assertSee('Next: Add Location')
-            ->assertSee('View setup guide')
             ->assertSee('Create QR assets')
             ->assertSee('Configure requests/team')
-            ->assertSee('What needs attention')
-            ->assertSee('Recent activity')
-            ->assertSee('No action queue yet. Greplio will surface risks after reviews sync.')
-            ->assertSee('Recent activity appears after monitoring starts.')
-            ->assertSee('Your metrics will appear after your location is added and Google profile data is imported.')
-            ->assertSee('Waiting for Google profile data')
             ->assertDontSee('0.00');
+
+        $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))
+            ->assertRedirect(Dashboard::getUrl(tenant: $tenant));
     }
 
     public function test_dashboard_registers_onboarding_first_widgets_without_welcome_card(): void
@@ -452,9 +451,9 @@ class GreplioOnboardingUxTest extends FeatureTest
         [$tenant, $user] = $this->ownerWithSubscription(1);
         $this->actingAsDashboardUser($user, $tenant);
 
-        Livewire::test(Overview::class)
-            ->assertSee('latest Google profile data')
-            ->assertSee('Waiting for Google profile data')
+        // Step 24H.3 — Overview retired; the dashboard must still never expose
+        // internal sync/provider wording.
+        Livewire::test(Dashboard::class)
             ->assertDontSee('Business Profile Snapshots')
             ->assertDontSee('Profile Syncs')
             ->assertDontSee('DataForSEO')
@@ -526,19 +525,17 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString("->label(__('Growth'))", $source);
         $this->assertStringContainsString("->label(__('Get More Reviews'))", $source);
         $this->assertStringContainsString("->label(__('Reports'))", $source);
-        $this->assertStringContainsString("->label(__('Portfolio'))", $source);
         $this->assertStringContainsString("->label(__('Team'))", $source);
-        $this->assertStringContainsString("->label(__('Activity'))", $source);
         $this->assertStringContainsString("->label(__('Settings'))", $source);
-        $this->assertStringContainsString("->label(__('Billing'))", $source);
+        $this->assertStringContainsString("->label(__('Account'))", $source);
         $this->assertStringContainsString("->label(__('Help'))", $source);
         $this->assertLessThan(
-            strpos($source, "->label(__('Billing'))"),
+            strpos($source, "->label(__('Account'))"),
             strpos($source, "->label(__('Settings'))"),
         );
         $this->assertLessThan(
             strpos($source, "->label(__('Help'))"),
-            strpos($source, "->label(__('Billing'))"),
+            strpos($source, "->label(__('Account'))"),
         );
     }
 

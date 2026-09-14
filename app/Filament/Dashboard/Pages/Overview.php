@@ -37,6 +37,9 @@ class Overview extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
+    /** Step 24H.3 — legacy page retired from navigation; route redirects to Dashboard. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Reports';
 
     protected static ?int $navigationSort = 40;
@@ -53,6 +56,10 @@ class Overview extends Page
 
     public function mount(): void
     {
+        // Step 24H.3 — Overview is retired. Its unique fragments moved to
+        // Dashboard / Reports; the old route redirects safely.
+        $this->redirect(Dashboard::getUrl(tenant: Filament::getTenant()), navigate: false);
+
         $this->date_from ??= now()->startOfMonth()->toDateString();
         $this->date_until ??= now()->endOfMonth()->toDateString();
     }

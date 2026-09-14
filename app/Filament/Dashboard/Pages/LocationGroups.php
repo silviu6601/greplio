@@ -8,7 +8,6 @@ use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Models\Location;
 use App\Models\LocationGroup;
 use App\Models\User;
-use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\Agency\LocationGroupService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -35,6 +34,9 @@ class LocationGroups extends Page implements HasActions
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
 
+    /** Step 24H.3 — contextual from Locations; route preserved. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Portfolio';
 
     protected static ?int $navigationSort = 20;
@@ -47,16 +49,8 @@ class LocationGroups extends Page implements HasActions
      */
     public static function shouldRegisterNavigation(): bool
     {
-        $tenant = Filament::getTenant();
-        $user = auth()->user();
-
-        if ($tenant === null || $user === null) {
-            return false;
-        }
-
-        return app(LocationAccessService::class)
-            ->accessibleLocationIds($user, $tenant)
-            ->count() > 1;
+        // Step 24H.3 — contextual from Locations.
+        return false;
     }
 
     public string $groupName = '';

@@ -6,14 +6,20 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\AdvancedMonitoring;
 use App\Filament\Dashboard\Pages\AutonomySettings;
 use App\Filament\Dashboard\Pages\CustomerSummary;
+use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
 use App\Filament\Dashboard\Pages\GreplioDocumentation;
 use App\Filament\Dashboard\Pages\GrowthAndIssues;
+use App\Filament\Dashboard\Pages\HelpAndSetup;
 use App\Filament\Dashboard\Pages\HqIntelligence;
+use App\Filament\Dashboard\Pages\Integrations;
 use App\Filament\Dashboard\Pages\LocalVisibility;
 use App\Filament\Dashboard\Pages\LocationGroups;
+use App\Filament\Dashboard\Pages\Members;
 use App\Filament\Dashboard\Pages\Overview;
+use App\Filament\Dashboard\Pages\PlanAndBilling;
 use App\Filament\Dashboard\Pages\PlanAndUsage;
+use App\Filament\Dashboard\Pages\Reports;
 use App\Filament\Dashboard\Pages\SalesDemo;
 use App\Filament\Dashboard\Pages\SetupGoLive;
 use App\Filament\Dashboard\Pages\SetupGreplio;
@@ -69,7 +75,9 @@ class GreplioNavigationSmokeTest extends FeatureTest
             $this->get($url)->assertSuccessful();
         }
 
-        $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))->assertSuccessful();
+        // Step 24H.3 — Overview is retired and redirects to the Dashboard.
+        $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))
+            ->assertRedirect(Dashboard::getUrl(tenant: $tenant));
     }
 
     public function test_review_request_navigation_stays_simplified(): void
@@ -208,64 +216,81 @@ class GreplioNavigationSmokeTest extends FeatureTest
                 [LocalVisibility::class, 'Local Visibility'],
                 [LocationSeoSuggestionResource::class, 'Suggestions'],
                 [LocationContentIdeaResource::class, 'Ideas & Sources'],
-                [GrowthAndIssues::class, 'Growth & Issues'],
             ],
             'Get More Reviews' => [
                 [ReviewRequestCampaignResource::class, 'Review Requests'],
                 [ReviewRequestAssetResource::class, 'QR Review Assets'],
             ],
             'Reports' => [
-                [CustomerSummary::class, 'Your Summary'],
-                [MonthlyValueReviewResource::class, 'Monthly Review'],
-                [WeeklyReportResource::class, 'HQ Reports'],
-                [Overview::class, 'Overview'],
-            ],
-            'Portfolio' => [
-                [HqIntelligence::class, 'HQ Intelligence'],
-                [LocationGroups::class, 'Location Groups'],
+                [Reports::class, 'Reports'],
             ],
             'Team' => [
-                [Users::class, 'Users'],
-                [InvitationResource::class, 'Invitations'],
+                [Members::class, 'Members'],
                 [ReputationTaskResource::class, 'Staff Tasks'],
-                [StaffWorkingScheduleResource::class, 'Staff Schedules'],
-            ],
-            'Activity' => [
-                [GreplioAlertResource::class, 'Alerts'],
-                [TrustActivity::class, 'Trust & Activity'],
-                [AlertNotificationDeliveryResource::class, 'Greplio Notifications'],
             ],
             'Settings' => [
-                [SetupGoLive::class, 'Setup & Go-Live'],
-                [CustomerDataConnectionResource::class, 'Customer Data Sources'],
-                [ReputationSourceLocationResource::class, 'Review Sources'],
+                [Integrations::class, 'Integrations'],
                 [BrandVoiceSettingResource::class, 'Brand Voice'],
                 [AutonomySettings::class, 'Autonomy'],
                 [AlertNotificationPreferenceResource::class, 'Notification Preferences'],
-                [AdvancedMonitoring::class, 'Advanced Monitoring'],
             ],
-            'Billing' => [
-                [PlanAndUsage::class, 'Plan And Usage'],
-                [SubscriptionResource::class, 'Subscriptions'],
-                [TransactionResource::class, 'Payments'],
-                [OrderResource::class, 'Orders'],
+            'Account' => [
+                [PlanAndBilling::class, 'Plan & Billing'],
             ],
             'Help' => [
-                [SetupGreplio::class, 'Setup Greplio'],
-                [GreplioDocumentation::class, 'How Greplio Works'],
-                [SalesDemo::class, 'Explore the demo'],
+                [HelpAndSetup::class, 'Help & Setup'],
             ],
         ];
 
+        $previousSort = 0;
         foreach ($expected as $group => $items) {
-            foreach ($items as $index => [$class, $label]) {
+            $previousSort = 0;
+            foreach ($items as [$class, $label]) {
                 $this->assertSame($group, $class::getNavigationGroup(), $class.' navigation group');
                 $this->assertSame($label, $class::getNavigationLabel(), $class.' navigation label');
-                $this->assertSame(($index + 1) * 10, $class::getNavigationSort(), $class.' navigation sort');
+                $sort = $class::getNavigationSort();
+                $this->assertGreaterThan($previousSort, $sort, $class.' navigation sort must follow the previous item.');
+                $previousSort = $sort;
             }
         }
 
         $this->assertNull(LocationResource::getNavigationGroup());
+
+        // Step 24H.3 — consolidated jobs are hidden from primary navigation but
+        // remain reachable through their hubs and canonical routes.
+        $hidden = [
+            CustomerSummary::class,
+            MonthlyValueReviewResource::class,
+            WeeklyReportResource::class,
+            HqIntelligence::class,
+            LocationGroups::class,
+            GrowthAndIssues::class,
+            Overview::class,
+            Users::class,
+            InvitationResource::class,
+            StaffWorkingScheduleResource::class,
+            GreplioAlertResource::class,
+            TrustActivity::class,
+            AlertNotificationDeliveryResource::class,
+            CustomerDataConnectionResource::class,
+            ReputationSourceLocationResource::class,
+            PlanAndUsage::class,
+            SubscriptionResource::class,
+            TransactionResource::class,
+            OrderResource::class,
+            SetupGreplio::class,
+            GreplioDocumentation::class,
+            SalesDemo::class,
+            AdvancedMonitoring::class,
+            SetupGoLive::class,
+        ];
+
+        foreach ($hidden as $class) {
+            $this->assertFalse(
+                $class::shouldRegisterNavigation(),
+                $class.' must not be a primary navigation destination after Step24H.3.',
+            );
+        }
     }
 
     /**
