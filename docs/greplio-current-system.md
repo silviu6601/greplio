@@ -10987,6 +10987,52 @@ PAGE_RENDER_AI_CALLS: 0 · PAGE_RENDER_PROVIDER_CALLS: 0 ·
 REAL_EXTERNAL_WRITES: 0.
 
 ================================================================
+STEP24H.4.1 — REPORT AUTOMATION COMPLETION
+================================================================
+
+The last open item from Step24H.4 is implemented: customer-editable automatic
+report scheduling with recipients, reusing the canonical report engine.
+
+WHAT SHIPPED
+------------
+- Reports → **Automatic reports** section: add/edit/enable/disable/delete,
+  human-readable cadence summary, recipient count, next delivery, status.
+- Cadence: Daily, Weekly, Monthly, Selected weekdays; each maps to the canonical
+  report artifact (selected weekdays reuses the weekly artifact).
+- Scope: all locations, one location, or a location group, always intersected
+  with the tenant's (and user's) accessible locations; inactive/deleted targets
+  are skipped with a reason, never cross-tenant.
+- Recipients: responsible people (`receives_reports`), selected workspace
+  members, and external report-only email addresses. Emails are normalized and
+  deduplicated, so one inbox receives one copy per occurrence.
+- External emails reuse the canonical `HqReportMail` rendering (PDF, no
+  authenticated links) and never create a user, membership or access.
+- Runner `greplio:report-schedules:dispatch` (hourly, `withoutOverlapping`),
+  timezone-correct, retry-safe, idempotent per occurrence and per recipient.
+- Legacy duplicate guards: an enabled weekly/selected-weekday schedule suppresses
+  the legacy weekly email; an enabled monthly schedule suppresses the legacy
+  monthly notification while generation continues. Disabling or deleting all
+  custom schedules resumes the defaults automatically.
+
+SCHEMA
+------
+DATABASE_SCHEMA_CHANGED: YES — `report_schedules`,
+`report_schedule_recipients`, `report_schedule_occurrences`
+(MIGRATIONS: 1, `2026_09_14_130000_create_report_schedules_tables`).
+Unique (report_schedule_id, occurrence_key) is the occurrence guarantee;
+unique (report_schedule_id, recipient_key) prevents duplicate recipients.
+
+FULL CONTRACT
+-------------
+docs/greplio-report-automation.md · core summary:
+docs/greplio-final-core-product.md
+
+SAFETY
+------
+PAGE_RENDER_AI_CALLS: 0 · PAGE_RENDER_PROVIDER_CALLS: 0 ·
+REAL_EMAILS: 0 (tests use Mail::fake) · REAL_EXTERNAL_WRITES: 0.
+
+================================================================
 STEP24H.3 — KISS CONSOLIDATION WAVE (PHASE 2)
 ================================================================
 

@@ -27052,6 +27052,231 @@ NEXT
 STOP. HUMAN DECISION ON THE ITEM 3 FOLLOW-UP.
 
 ================================================================
+GREPLIO — STEP24H.4.1 REPORT AUTOMATION COMPLETION
+================================================================
+
+HEAD_BEFORE
+-----------
+515583aa8ee6c2e0825d9dcc056fe45809e28afc
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 515583aa (HEAD_BEFORE)
+- feat(reports): Step24H.4.1 customer-editable report automation
+- docs: record Step24H.4.1 report automation (HEAD_AFTER)
+- docs: fill Step24H.4.1 HEAD_AFTER (follows)
+
+STEP: Step24H.4.1 Report Automation Completion
+
+STEP24H4_PREVIOUS_STATUS: BLOCKED (item 3 only). All other Step24H.4 work was
+approved and frozen; nothing frozen was changed in this step.
+
+PRE_EXISTING_WORKTREE_CHANGES
+-----------------------------
+Left untouched and NOT committed:
+- app/Services/Greplio/Billing/GreplioCommercialAuditService.php
+- app/Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php
+- tests/Feature/FeatureTest.php
+- storage/logs/* runtime churn
+- docs/greplio-original-product-documentation.md, pre-redesign-history.txt
+
+REPORT_AUTOMATION
+-----------------
+Reports → Automatic reports: add / edit / enable / disable / delete, with
+human-readable cadence, scope, recipient count, next delivery and status.
+Reports keeps Latest + History; automatic reports reuse the canonical generator
+and delivery services. No new sidebar destination.
+
+REPORT_SCHEDULE_SCHEMA
+----------------------
+report_schedules — tenant_id (FK cascade), created_by_user_id (FK nullOnDelete),
+cadence, weekdays (json), day_of_week, day_of_month, send_time, timezone,
+scope_type, location_group_id (FK nullOnDelete), location_id (FK nullOnDelete),
+include_responsible_people, is_enabled, timestamps; index (tenant_id, is_enabled).
+
+REPORT_RECIPIENT_SCHEMA
+-----------------------
+report_schedule_recipients — report_schedule_id (FK cascade), recipient_type
+(user|email), user_id (FK nullOnDelete), email, recipient_key;
+unique (report_schedule_id, recipient_key).
+
+REPORT_CADENCE
+--------------
+Daily, Weekly, Monthly, Selected weekdays. Mapping: daily → daily report,
+weekly → weekly report, monthly → monthly report, selected weekdays → weekly
+artifact for that week. No hourly cadence, no cron expressions.
+
+CUSTOM_SEMANTICS
+----------------
+Selected weekdays = a checkbox list of weekdays with one local send time.
+
+REPORT_SCOPE
+------------
+All locations, one location, or a location group (the latter two only offered
+when meaningful). Always intersected with tenant/user access; inactive or
+deleted targets are skipped with a reason; no cross-tenant fallback.
+
+REPORT_RECIPIENTS
+-----------------
+Responsible people (receives_reports, default on) + selected workspace members
++ external report-only email addresses.
+
+EXTERNAL_EMAIL_RECIPIENTS
+-------------------------
+Normalized, validated, tenant-scoped; delivered with the canonical HqReportMail
+rendering (same PDF as internal delivery, no authenticated links). Never creates
+a user, member, invitation or access; demo tenants are refused by the existing
+guard.
+
+RECIPIENT_DEDUPLICATION
+-----------------------
+Emails are lowercased and trimmed; a member and an external address sharing an
+inbox receive exactly one copy per occurrence (test covered).
+
+LEGACY_WEEKLY_GUARD
+-------------------
+Enabled weekly or selected-weekday schedule ⇒
+WeeklyReportDeliveryService::sendScheduledWeeklyReports skips that tenant
+(delivery only; generation untouched).
+
+LEGACY_MONTHLY_GUARD
+--------------------
+Enabled monthly schedule ⇒ GreplioMonthlyValueReviewService::notifyReviewReady
+returns false (notification suppressed; monthly review generation continues).
+
+DEFAULTS_RESUME
+---------------
+Disabling or deleting every custom schedule restores the legacy weekly/monthly
+delivery automatically (test covered).
+
+SCHEDULE_RUNNER
+---------------
+greplio:report-schedules:dispatch (hourly, withoutOverlapping(30)) with
+--tenant/--now/--dry-run options. Finds due schedules, respects the schedule
+timezone, validates scope, reuses ReputationReportService, resolves recipients,
+delivers, and persists the occurrence result.
+
+TIMEZONE
+--------
+Schedule stores the tenant business timezone (first location timezone else
+app.timezone); the runner compares the schedule's local clock to its local send
+time. Test covers the UTC↔Europe/Bucharest boundary.
+
+OCCURRENCE_IDEMPOTENCE
+----------------------
+Stable keys per cadence (D<date>, W<iso-year-Wweek>, M<YYYY-MM>) with
+unique (report_schedule_id, occurrence_key) at database level; completed or
+skipped occurrences short-circuit. A test proves the unique index rejects a
+duplicate insert.
+
+DELIVERY_IDEMPOTENCE
+--------------------
+occurrences.delivered_recipients persists normalized addresses that already
+succeeded, so retries only attempt recipients that have not succeeded; internal
+deliveries additionally rely on weekly_report_deliveries' unique
+(report, user, channel) row.
+
+RETRY_SAFETY
+------------
+Command reruns, queue retries, worker restarts and racing workers are safe:
+occurrence uniqueness prevents regeneration/redelivery, and per-recipient
+tracking prevents resending to recipients who already received the report.
+
+REPORT_HISTORY
+--------------
+Scheduled reports are canonical WeeklyReport rows and appear in the existing
+Reports History with their open link. No second history product; occurrence rows
+record delivery origin internally.
+
+VISIBLE_DESTINATIONS: 20 (unchanged — no navigation change in this step)
+
+FROZEN_H4_WORK_CHANGED: NO (Ideas & Sources contextualization, ownership rule,
+team review routine, dashboard separation and the 20-destination navigation are
+untouched).
+
+DESKTOP_QA
+----------
+PASS — /reports at 1440x900: Automatic reports section, Add automatic report
+action, 0 page-level horizontal overflow.
+
+TABLET_QA
+---------
+PASS — 768x1024, same surface, 0 overflow.
+
+MOBILE_QA
+---------
+PASS — 390x844 and 360x800, same surface, 0 overflow.
+
+TESTS
+-----
+New tests/Feature/GreplioReportAutomationStep24H41Test.php — 15 tests /
+47 assertions (tenancy, CRUD, cadence due/not due, custom weekdays, timezone
+boundary, scope + group scope + inactive target, recipient dedupe, invalid
+email, occurrence uniqueness, runner single delivery per occurrence,
+before-send-time suppression, legacy weekly guard, legacy monthly guard with
+generation continuing, defaults resume, UI + permission gating).
+Regression: 68 passed across the report/monthly/HQ/customer-success suites.
+Pre-existing failures unchanged.
+
+PINT
+----
+PASS (vendor/bin/pint --dirty --format agent)
+
+PHPSTAN
+-------
+Targeted on all new/changed files: zero findings after fixing the issues
+introduced here. The two pre-existing WeeklyReportDeliveryService findings
+(eligibleRecipients generics, toDateString on string) are untouched baseline.
+
+DATABASE_SCHEMA_CHANGED:
+YES
+
+MIGRATIONS:
+1 — 2026_09_14_130000_create_report_schedules_tables (applied on DEV)
+TABLES_ADDED: report_schedules, report_schedule_recipients,
+report_schedule_occurrences.
+INDEXES: (tenant_id, is_enabled) on report_schedules.
+UNIQUE_CONSTRAINTS: report_schedule_recipients_key_unique
+(report_schedule_id, recipient_key); report_schedule_occurrence_unique
+(report_schedule_id, occurrence_key).
+FOREIGN_KEYS: tenant/creator/group/location (nullOnDelete where nullable),
+cascade on schedule-owned rows.
+
+PAGE_RENDER_AI_CALLS:
+0
+
+PAGE_RENDER_PROVIDER_CALLS:
+0
+
+REAL_EXTERNAL_WRITES:
+0 (REAL_EMAILS 0 — Mail::fake in all tests; no SMS/Slack/Teams/post/reply/
+campaign/billing write)
+
+MASTER_DOCS
+-----------
+docs/greplio-report-automation.md · docs/greplio-final-core-product.md ·
+docs/greplio-current-system.md
+
+STEP_ARTIFACT
+-------------
+storage/app/greplio/review/report-automation-step24h41-latest.txt
+
+FINAL_STATUS
+------------
+PASS — the last open item is implemented, tested and verified; Step24H.4 is
+complete and the Greplio core product is ready to freeze.
+
+NEXT
+----
+STOP. Step24H.4 is complete and the Greplio core product is FROZEN.
+
+================================================================
 GREPLIO — STEP24H.2 COMPLETE ACTIVATION PARITY + SETUP RETIREMENT
 PHASE 1 FINALIZATION
 ================================================================
