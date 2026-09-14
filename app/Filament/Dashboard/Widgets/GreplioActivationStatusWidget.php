@@ -2,6 +2,8 @@
 
 namespace App\Filament\Dashboard\Widgets;
 
+use App\Constants\GreplioGoLiveState;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Location;
 use App\Services\Greplio\Activation\LocationActivationSummaryService;
@@ -53,11 +55,28 @@ class GreplioActivationStatusWidget extends Widget
             $summary = $service->forLocation($location);
 
             if ($summary['status'] !== LocationActivationSummaryService::STATUS_READY) {
-                return ['summary' => $summary, 'location' => $location];
+                return [
+                    'summary' => $summary,
+                    'location' => $location,
+                    'tenant_live' => self::tenantIsLive(),
+                    'locations_url' => LocationResource::getUrl('index', tenant: $tenant),
+                ];
             }
         }
 
         return null;
+    }
+
+    private static function tenantIsLive(): bool
+    {
+        $state = Filament::getTenant()?->getAttribute('go_live_state');
+
+        return in_array($state, [
+            GreplioGoLiveState::ACTIVATION_QUEUED,
+            GreplioGoLiveState::ACTIVATING,
+            GreplioGoLiveState::LIVE,
+            GreplioGoLiveState::LIVE_WITH_EXCEPTIONS,
+        ], true);
     }
 
     public static function canView(): bool

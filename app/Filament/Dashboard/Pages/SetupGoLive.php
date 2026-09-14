@@ -36,6 +36,13 @@ class SetupGoLive extends Page
 
     protected string $pageHelpKey = 'setup_go_live';
 
+    /**
+     * Step 24H.2 — activation parity reached: Locations owns add/import,
+     * business settings, responsible people and Go live. The page stays
+     * routable for compatibility but is no longer a navigation destination.
+     */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 
     protected static string|UnitEnum|null $navigationGroup = 'Settings';

@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\Locations\Pages\AddLocationFromGoogle;
 use App\Filament\Dashboard\Resources\Locations\Pages\ConnectGoogleForLocation;
 use App\Filament\Dashboard\Resources\Locations\Pages\CreateLocation;
 use App\Filament\Dashboard\Resources\Locations\Pages\EditLocation;
+use App\Filament\Dashboard\Resources\Locations\Pages\ImportLocations;
 use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
 use App\Filament\Dashboard\Resources\Locations\Pages\ViewLocation;
 use App\Filament\Dashboard\Resources\Locations\RelationManagers\ExternalLocationIdentitiesRelationManager;
@@ -67,6 +68,7 @@ class LocationResource extends Resource
         return [
             'index' => ListLocations::route('/'),
             'add-from-google' => AddLocationFromGoogle::route('/add-from-google'),
+            'import' => ImportLocations::route('/import'),
             'create' => CreateLocation::route('/create'),
             'view' => ViewLocation::route('/{record}'),
             'edit' => EditLocation::route('/{record}/edit'),

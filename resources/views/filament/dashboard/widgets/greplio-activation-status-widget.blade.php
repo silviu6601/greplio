@@ -1,11 +1,18 @@
 @php $activation = $this->activation(); @endphp
 
 @if ($activation !== null)
-    @php $summary = $activation['summary']; $location = $activation['location']; @endphp
+    @php
+        $summary = $activation['summary'];
+        $location = $activation['location'];
+        $allRequiredDone = collect($summary['required'])->every(fn (array $step): bool => $step['done'] === true);
+        $showGoLive = $allRequiredDone && ! $activation['tenant_live'];
+        $ctaLabel = $showGoLive ? __('Go live') : ($summary['next_action']['label'] ?? null);
+        $ctaUrl = $showGoLive ? $activation['locations_url'] : ($summary['next_action']['url'] ?? null);
+    @endphp
     <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:border-gray-800 dark:bg-gray-900 dark:ring-white/10">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">{{ __('Finish setting up Greplio') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">{{ __('Activate') }}</p>
                 <h2 class="mt-1 text-lg font-semibold text-gray-950 dark:text-white">{{ $location->name }}</h2>
                 <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
                     {{ $summary['label'] }}
@@ -14,12 +21,12 @@
                     @endif
                 </p>
             </div>
-            @if ($summary['next_action'] !== null)
+            @if ($ctaUrl !== null && $ctaLabel !== null)
                 <a
-                    href="{{ $summary['next_action']['url'] }}"
+                    href="{{ $ctaUrl }}"
                     class="inline-flex items-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400"
                 >
-                    {{ $summary['next_action']['label'] }}
+                    {{ $ctaLabel }}
                 </a>
             @endif
         </div>
