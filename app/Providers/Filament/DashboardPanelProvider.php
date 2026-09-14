@@ -117,14 +117,16 @@ class DashboardPanelProvider extends PanelProvider
                 NavigationGroup::make()
                     ->label(__('Growth')),
                 NavigationGroup::make()
+                    ->label(__('Get More Reviews')),
+                NavigationGroup::make()
                     ->label(__('Reports')),
                 NavigationGroup::make()
                     ->label(__('Portfolio')),
                 NavigationGroup::make()
-                    ->label(__('More'))
+                    ->label(__('Team'))
                     ->collapsed(),
                 NavigationGroup::make()
-                    ->label(__('Team Management'))
+                    ->label(__('Activity'))
                     ->collapsed(),
                 NavigationGroup::make()
                     ->label(__('Settings'))
@@ -133,7 +135,7 @@ class DashboardPanelProvider extends PanelProvider
                     ->label(__('Billing'))
                     ->collapsed(),
                 NavigationGroup::make()
-                    ->label(__('Documentation'))
+                    ->label(__('Help'))
                     ->collapsed(),
             ])
             ->renderHook(

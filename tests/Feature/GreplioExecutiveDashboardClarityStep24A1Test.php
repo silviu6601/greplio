@@ -211,8 +211,8 @@ class GreplioExecutiveDashboardClarityStep24A1Test extends FeatureTest
             'Google Profile Health',
             'Google Posts',
             'Local Visibility',
-            'Your summary',
-            'Monthly review',
+            'Your Summary',
+            'Monthly Review',
             'HQ Reports',
         ];
 
@@ -221,29 +221,33 @@ class GreplioExecutiveDashboardClarityStep24A1Test extends FeatureTest
             $this->assertContains($label, $labels, "Primary navigation must expose {$label}.");
         }
 
-        foreach (['Reputation', 'Growth', 'Reports', 'Portfolio', 'More'] as $group) {
+        foreach (['Reputation', 'Growth', 'Get More Reviews', 'Reports', 'Portfolio', 'Team', 'Activity', 'Settings', 'Billing', 'Help'] as $group) {
             $this->assertContains($group, $groups, "Navigation group {$group} must render.");
         }
 
         $this->assertFalse($collapsed['Reputation'] ?? true);
         $this->assertFalse($collapsed['Growth'] ?? true);
         $this->assertFalse($collapsed['Reports'] ?? true);
-        $this->assertTrue($collapsed['More'] ?? false, 'Specialist surfaces must be collapsed by default.');
+        $this->assertFalse($collapsed['Get More Reviews'] ?? true);
+        $this->assertFalse($collapsed['Portfolio'] ?? true);
+        $this->assertTrue($collapsed['Team'] ?? false, 'Specialist surfaces must be collapsed by default.');
+        $this->assertTrue($collapsed['Activity'] ?? false);
         $this->assertTrue($collapsed['Settings'] ?? false);
         $this->assertTrue($collapsed['Billing'] ?? false);
+        $this->assertTrue($collapsed['Help'] ?? false);
 
         // Label simplification: no implementation technology in navigation.
         $this->assertNotContains('Reviews & A.I. Replies', $labels);
         $this->assertSame('Reviews', ReviewResource::getNavigationLabel());
 
-        // Specialist surfaces stay reachable, collapsed under More/Settings.
-        $this->assertSame('More', ReviewRiskAlertResource::getNavigationGroup());
-        $this->assertSame('More', ReviewReportabilityAnalysisResource::getNavigationGroup());
-        $this->assertSame('More', GreplioAlertResource::getNavigationGroup());
-        $this->assertSame('More', ReputationTaskResource::getNavigationGroup());
-        $this->assertSame('More', AlertNotificationDeliveryResource::getNavigationGroup());
+        // Specialist surfaces stay reachable in their consolidated groups.
+        $this->assertSame('Reputation', ReviewRiskAlertResource::getNavigationGroup());
+        $this->assertSame('Reputation', ReviewReportabilityAnalysisResource::getNavigationGroup());
+        $this->assertSame('Activity', GreplioAlertResource::getNavigationGroup());
+        $this->assertSame('Team', ReputationTaskResource::getNavigationGroup());
+        $this->assertSame('Activity', AlertNotificationDeliveryResource::getNavigationGroup());
         $this->assertSame('Reports', MonthlyValueReviewResource::getNavigationGroup());
-        $this->assertSame('More', Overview::getNavigationGroup());
+        $this->assertSame('Reports', Overview::getNavigationGroup());
         $this->assertSame('Growth', GooglePostResource::getNavigationGroup());
 
         // No competing attention counters in the sidebar.

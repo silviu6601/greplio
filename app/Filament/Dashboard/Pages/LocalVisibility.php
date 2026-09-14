@@ -31,7 +31,7 @@ class LocalVisibility extends Page
 
     protected static string|UnitEnum|null $navigationGroup = 'Growth';
 
-    protected static ?int $navigationSort = 25;
+    protected static ?int $navigationSort = 20;
 
     protected string $view = 'filament.dashboard.pages.local-visibility';
 

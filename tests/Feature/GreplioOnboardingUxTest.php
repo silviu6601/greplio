@@ -524,27 +524,33 @@ class GreplioOnboardingUxTest extends FeatureTest
         // Step 24A.1 — the customer navigation uses the consolidated groups.
         $this->assertStringContainsString("->label(__('Reputation'))", $source);
         $this->assertStringContainsString("->label(__('Growth'))", $source);
+        $this->assertStringContainsString("->label(__('Get More Reviews'))", $source);
         $this->assertStringContainsString("->label(__('Reports'))", $source);
         $this->assertStringContainsString("->label(__('Portfolio'))", $source);
+        $this->assertStringContainsString("->label(__('Team'))", $source);
+        $this->assertStringContainsString("->label(__('Activity'))", $source);
+        $this->assertStringContainsString("->label(__('Settings'))", $source);
+        $this->assertStringContainsString("->label(__('Billing'))", $source);
+        $this->assertStringContainsString("->label(__('Help'))", $source);
         $this->assertLessThan(
             strpos($source, "->label(__('Billing'))"),
             strpos($source, "->label(__('Settings'))"),
         );
         $this->assertLessThan(
-            strpos($source, "->label(__('Documentation'))"),
+            strpos($source, "->label(__('Help'))"),
             strpos($source, "->label(__('Billing'))"),
         );
     }
 
-    public function test_setup_breadcrumbs_and_navigation_are_under_documentation(): void
+    public function test_setup_breadcrumbs_and_navigation_are_under_help(): void
     {
         [$tenant, $user] = $this->ownerWithSubscription(1);
         $this->actingAsDashboardUser($user, $tenant);
 
         $breadcrumbs = (new SetupGreplio)->getBreadcrumbs();
 
-        $this->assertSame('Documentation', SetupGreplio::getNavigationGroup());
-        $this->assertContains('Documentation', $breadcrumbs);
+        $this->assertSame('Help', SetupGreplio::getNavigationGroup());
+        $this->assertContains('Help', $breadcrumbs);
         $this->assertContains('Setup Greplio', $breadcrumbs);
     }
 

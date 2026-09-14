@@ -236,12 +236,12 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'HQ Reports',
             ],
             GreplioAlertResource::class => [
-                'group' => 'More',
+                'group' => 'Activity',
                 'label' => 'Alerts',
                 'plural' => 'Alerts',
             ],
             AlertNotificationDeliveryResource::class => [
-                'group' => 'More',
+                'group' => 'Activity',
                 'label' => 'Greplio Notifications',
                 'plural' => 'Greplio Notifications',
             ],
@@ -251,7 +251,7 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Reviews',
             ],
             ReviewRiskAlertResource::class => [
-                'group' => 'More',
+                'group' => 'Reputation',
                 'label' => 'Risk Alerts',
                 'plural' => 'Risk Alerts',
             ],
@@ -281,12 +281,12 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Google Profile Data Updates',
             ],
             ReviewRequestAssetResource::class => [
-                'group' => 'More',
+                'group' => 'Get More Reviews',
                 'label' => 'QR Review Assets',
                 'plural' => 'QR Review Assets',
             ],
             ReputationTaskResource::class => [
-                'group' => 'More',
+                'group' => 'Team',
                 'label' => 'Staff Tasks',
                 'plural' => 'Staff Tasks',
             ],

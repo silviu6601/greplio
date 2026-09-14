@@ -30,9 +30,9 @@ class GrowthAndIssues extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
-    protected static string|UnitEnum|null $navigationGroup = 'More';
+    protected static string|UnitEnum|null $navigationGroup = 'Growth';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 50;
 
     protected string $view = 'filament.dashboard.pages.growth-and-issues';
 

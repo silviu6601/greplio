@@ -42,7 +42,7 @@ class ReviewRiskAlertResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedExclamationTriangle;
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema
     {
@@ -738,7 +738,7 @@ class ReviewRiskAlertResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('More');
+        return __('Reputation');
     }
 
     public static function getNavigationBadge(): ?string

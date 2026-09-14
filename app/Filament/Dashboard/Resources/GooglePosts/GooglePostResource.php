@@ -56,7 +56,7 @@ class GooglePostResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedNewspaper;
 
-    protected static ?int $navigationSort = 21;
+    protected static ?int $navigationSort = 10;
 
     public static function form(Schema $schema): Schema
     {

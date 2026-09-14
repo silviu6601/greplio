@@ -33,11 +33,11 @@ class MonthlyValueReviewResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Reports';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 20;
 
     public static function getNavigationLabel(): string
     {
-        return __('Monthly review');
+        return __('Monthly Review');
     }
 
     public static function getModelLabel(): string

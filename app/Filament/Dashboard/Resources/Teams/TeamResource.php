@@ -24,6 +24,8 @@ class TeamResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
+    protected static ?int $navigationSort = 60;
+
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Schema $schema): Schema
@@ -66,7 +68,7 @@ class TeamResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Team Management');
+        return __('Team');
     }
 
     public static function getNavigationLabel(): string

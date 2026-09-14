@@ -4,17 +4,39 @@ namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\AdvancedMonitoring;
+use App\Filament\Dashboard\Pages\AutonomySettings;
+use App\Filament\Dashboard\Pages\CustomerSummary;
+use App\Filament\Dashboard\Pages\GoogleProfileHealth;
+use App\Filament\Dashboard\Pages\GreplioDocumentation;
+use App\Filament\Dashboard\Pages\GrowthAndIssues;
+use App\Filament\Dashboard\Pages\HqIntelligence;
+use App\Filament\Dashboard\Pages\LocalVisibility;
+use App\Filament\Dashboard\Pages\LocationGroups;
 use App\Filament\Dashboard\Pages\Overview;
+use App\Filament\Dashboard\Pages\PlanAndUsage;
+use App\Filament\Dashboard\Pages\SalesDemo;
+use App\Filament\Dashboard\Pages\SetupGoLive;
+use App\Filament\Dashboard\Pages\SetupGreplio;
+use App\Filament\Dashboard\Pages\TrustActivity;
+use App\Filament\Dashboard\Pages\Users;
 use App\Filament\Dashboard\Resources\AiReplySettings\AiReplySettingResource;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\AlertNotificationDeliveryResource;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
+use App\Filament\Dashboard\Resources\CustomerDataConnections\CustomerDataConnectionResource;
 use App\Filament\Dashboard\Resources\GoogleLiveChecks\GoogleLiveCheckResource;
+use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
 use App\Filament\Dashboard\Resources\IndustryOnboardingSettings\IndustryOnboardingSettingResource;
+use App\Filament\Dashboard\Resources\Invitations\InvitationResource;
+use App\Filament\Dashboard\Resources\LocationContentIdeas\LocationContentIdeaResource;
 use App\Filament\Dashboard\Resources\LocationMonitoringSettings\LocationMonitoringSettingResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
+use App\Filament\Dashboard\Resources\MonthlyValueReviews\MonthlyValueReviewResource;
+use App\Filament\Dashboard\Resources\Orders\OrderResource;
+use App\Filament\Dashboard\Resources\ReputationSourceLocations\ReputationSourceLocationResource;
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
@@ -26,6 +48,9 @@ use App\Filament\Dashboard\Resources\ReviewRequestTemplates\ReviewRequestTemplat
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
+use App\Filament\Dashboard\Resources\StaffWorkingSchedules\StaffWorkingScheduleResource;
+use App\Filament\Dashboard\Resources\Subscriptions\SubscriptionResource;
+use App\Filament\Dashboard\Resources\Transactions\TransactionResource;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Models\Tenant;
 use App\Models\User;
@@ -113,8 +138,8 @@ class GreplioNavigationSmokeTest extends FeatureTest
         // Step 24A.1 — one reputation group for the customer-facing workflow;
         // specialist review drill-downs live in the collapsed More group.
         $this->assertSame('Reputation', ReviewResource::getNavigationGroup());
-        $this->assertSame('More', ReviewReportabilityAnalysisResource::getNavigationGroup());
-        $this->assertSame('More', ReviewRiskAlertResource::getNavigationGroup());
+        $this->assertSame('Reputation', ReviewReportabilityAnalysisResource::getNavigationGroup());
+        $this->assertSame('Reputation', ReviewRiskAlertResource::getNavigationGroup());
         $this->assertSame('More', ReviewReplyDraftResource::getNavigationGroup());
 
         $this->assertSame('Settings', AdvancedMonitoring::getNavigationGroup());
@@ -167,6 +192,80 @@ class GreplioNavigationSmokeTest extends FeatureTest
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $admin, TenancyPermissionConstants::ROLE_ADMIN);
 
         return $admin;
+    }
+
+    public function test_dashboard_navigation_matches_target_information_architecture(): void
+    {
+        $expected = [
+            'Reputation' => [
+                [ReviewResource::class, 'Reviews'],
+                [GoogleProfileHealth::class, 'Google Profile Health'],
+                [ReviewRiskAlertResource::class, 'Risk Alerts'],
+                [ReviewReportabilityAnalysisResource::class, 'Reportable Reviews'],
+            ],
+            'Growth' => [
+                [GooglePostResource::class, 'Google Posts'],
+                [LocalVisibility::class, 'Local Visibility'],
+                [LocationSeoSuggestionResource::class, 'Suggestions'],
+                [LocationContentIdeaResource::class, 'Ideas & Sources'],
+                [GrowthAndIssues::class, 'Growth & Issues'],
+            ],
+            'Get More Reviews' => [
+                [ReviewRequestCampaignResource::class, 'Review Requests'],
+                [ReviewRequestAssetResource::class, 'QR Review Assets'],
+            ],
+            'Reports' => [
+                [CustomerSummary::class, 'Your Summary'],
+                [MonthlyValueReviewResource::class, 'Monthly Review'],
+                [WeeklyReportResource::class, 'HQ Reports'],
+                [Overview::class, 'Overview'],
+            ],
+            'Portfolio' => [
+                [HqIntelligence::class, 'HQ Intelligence'],
+                [LocationGroups::class, 'Location Groups'],
+            ],
+            'Team' => [
+                [Users::class, 'Users'],
+                [InvitationResource::class, 'Invitations'],
+                [ReputationTaskResource::class, 'Staff Tasks'],
+                [StaffWorkingScheduleResource::class, 'Staff Schedules'],
+            ],
+            'Activity' => [
+                [GreplioAlertResource::class, 'Alerts'],
+                [TrustActivity::class, 'Trust & Activity'],
+                [AlertNotificationDeliveryResource::class, 'Greplio Notifications'],
+            ],
+            'Settings' => [
+                [SetupGoLive::class, 'Setup & Go-Live'],
+                [CustomerDataConnectionResource::class, 'Customer Data Sources'],
+                [ReputationSourceLocationResource::class, 'Review Sources'],
+                [BrandVoiceSettingResource::class, 'Brand Voice'],
+                [AutonomySettings::class, 'Autonomy'],
+                [AlertNotificationPreferenceResource::class, 'Notification Preferences'],
+                [AdvancedMonitoring::class, 'Advanced Monitoring'],
+            ],
+            'Billing' => [
+                [PlanAndUsage::class, 'Plan And Usage'],
+                [SubscriptionResource::class, 'Subscriptions'],
+                [TransactionResource::class, 'Payments'],
+                [OrderResource::class, 'Orders'],
+            ],
+            'Help' => [
+                [SetupGreplio::class, 'Setup Greplio'],
+                [GreplioDocumentation::class, 'How Greplio Works'],
+                [SalesDemo::class, 'Explore the demo'],
+            ],
+        ];
+
+        foreach ($expected as $group => $items) {
+            foreach ($items as $index => [$class, $label]) {
+                $this->assertSame($group, $class::getNavigationGroup(), $class.' navigation group');
+                $this->assertSame($label, $class::getNavigationLabel(), $class.' navigation label');
+                $this->assertSame(($index + 1) * 10, $class::getNavigationSort(), $class.' navigation sort');
+            }
+        }
+
+        $this->assertNull(LocationResource::getNavigationGroup());
     }
 
     /**

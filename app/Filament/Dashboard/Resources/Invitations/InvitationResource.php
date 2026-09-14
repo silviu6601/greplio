@@ -41,9 +41,11 @@ class InvitationResource extends Resource
 
     protected static string|null|BackedEnum $navigationIcon = Heroicon::Plus;
 
+    protected static ?int $navigationSort = 20;
+
     public static function getNavigationGroup(): ?string
     {
-        return __('Team Management');
+        return __('Team');
     }
 
     public static function form(Schema $schema): Schema

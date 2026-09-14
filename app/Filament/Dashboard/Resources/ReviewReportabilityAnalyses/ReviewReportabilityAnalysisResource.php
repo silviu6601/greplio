@@ -50,7 +50,7 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFlag;
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 40;
 
     public static function form(Schema $schema): Schema
     {
@@ -366,7 +366,7 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('More');
+        return __('Reputation');
     }
 
     public static function getNavigationLabel(): string

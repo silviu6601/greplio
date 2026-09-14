@@ -626,8 +626,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
 
         $this->assertMatchesRegularExpression('/ReviewResource.*navigationSort = 10/s', $reviewsSource);
         $this->assertMatchesRegularExpression('/ReviewReplyDraftResource.*navigationSort = 20/s', $replyDraftsSource);
-        $this->assertMatchesRegularExpression('/ReviewRiskAlertResource.*navigationSort = 40/s', $riskAlertsSource);
-        $this->assertMatchesRegularExpression('/ReviewReportabilityAnalysisResource.*navigationSort = 30/s', $reportabilitySource);
+        $this->assertMatchesRegularExpression('/ReviewRiskAlertResource.*navigationSort = 30/s', $riskAlertsSource);
+        $this->assertMatchesRegularExpression('/ReviewReportabilityAnalysisResource.*navigationSort = 40/s', $reportabilitySource);
 
         $this->assertStringContainsString('protected static bool $shouldRegisterNavigation = false;', $replyDraftsSource);
         // Step 24A.1 — customer navigation language: the page itself explains
@@ -645,8 +645,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ReviewRiskAlertResource::getNavigationLabel(),
         ]);
         $this->assertSame('Reputation', ReviewResource::getNavigationGroup());
-        $this->assertSame('More', ReviewReportabilityAnalysisResource::getNavigationGroup());
-        $this->assertSame('More', ReviewRiskAlertResource::getNavigationGroup());
+        $this->assertSame('Reputation', ReviewReportabilityAnalysisResource::getNavigationGroup());
+        $this->assertSame('Reputation', ReviewRiskAlertResource::getNavigationGroup());
         $this->assertStringNotContainsString('Reply Drafts', implode(' ', [
             ReviewResource::getNavigationLabel(),
             ReviewReportabilityAnalysisResource::getNavigationLabel(),

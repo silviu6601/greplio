@@ -230,7 +230,7 @@ class OrderResource extends Resource
 
     public static function getNavigationSort(): ?int
     {
-        return 1;
+        return 40;
     }
 
     public static function getPluralModelLabel(): string

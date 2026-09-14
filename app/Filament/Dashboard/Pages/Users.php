@@ -21,9 +21,11 @@ class Users extends Page
 
     protected static string|null|BackedEnum $navigationIcon = Heroicon::OutlinedUsers;
 
+    protected static ?int $navigationSort = 10;
+
     public static function getNavigationGroup(): ?string
     {
-        return __('Team Management');
+        return __('Team');
     }
 
     public static function getNavigationLabel(): string

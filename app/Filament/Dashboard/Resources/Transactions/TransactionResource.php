@@ -164,7 +164,7 @@ class TransactionResource extends Resource
 
     public static function getNavigationSort(): ?int
     {
-        return 3;
+        return 30;
     }
 
     public static function getPluralModelLabel(): string

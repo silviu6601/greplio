@@ -33,7 +33,7 @@ class LocationContentIdeaResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedLightBulb;
 
-    protected static ?int $navigationSort = 19;
+    protected static ?int $navigationSort = 40;
 
     public static function form(Schema $schema): Schema
     {
@@ -250,7 +250,7 @@ class LocationContentIdeaResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('More');
+        return __('Growth');
     }
 
     public static function getNavigationLabel(): string

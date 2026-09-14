@@ -33,9 +33,11 @@ class RoleResource extends Resource
 
     protected static string|null|BackedEnum $navigationIcon = Heroicon::OutlinedShieldCheck;
 
+    protected static ?int $navigationSort = 50;
+
     public static function getNavigationGroup(): ?string
     {
-        return __('Team Management');
+        return __('Team');
     }
 
     public static function form(Schema $schema): Schema

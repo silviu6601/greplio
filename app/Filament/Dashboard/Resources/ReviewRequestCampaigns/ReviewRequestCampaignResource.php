@@ -445,7 +445,7 @@ class ReviewRequestCampaignResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('More');
+        return __('Get More Reviews');
     }
 
     public static function getNavigationLabel(): string

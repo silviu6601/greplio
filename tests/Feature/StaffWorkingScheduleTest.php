@@ -286,7 +286,7 @@ class StaffWorkingScheduleTest extends FeatureTest
     {
         $resource = StaffWorkingScheduleResource::class;
         $this->assertSame('Staff Schedules', $resource::getNavigationLabel());
-        $this->assertSame('More', $resource::getNavigationGroup());
+        $this->assertSame('Team', $resource::getNavigationGroup());
     }
 
     public function test_tenant_query_returns_only_tenant_schedules(): void

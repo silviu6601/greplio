@@ -25,7 +25,7 @@ class GoogleProfileHealth extends Page
 
     protected static string|UnitEnum|null $navigationGroup = 'Reputation';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 20;
 
     protected string $view = 'filament.dashboard.pages.google-profile-health';
 

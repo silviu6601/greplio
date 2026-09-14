@@ -18,6 +18,8 @@ use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationSeoSuggestion;
 use App\Models\LocationUserAssignment;
+use App\Models\Tenant;
+use App\Models\User;
 use App\Services\Greplio\GoogleContentSummaryService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
@@ -56,15 +58,15 @@ class GoogleContentStep2Test extends FeatureTest
     public function test_content_items_visible_in_their_navigation_groups(): void
     {
         $this->assertTrue(LocationContentIdeaResource::shouldRegisterNavigation());
-        $this->assertSame('Content', LocationContentIdeaResource::getNavigationGroup());
+        $this->assertSame('Growth', LocationContentIdeaResource::getNavigationGroup());
         $this->assertSame('Ideas & Sources', LocationContentIdeaResource::getNavigationLabel());
 
         $this->assertTrue(LocationSeoSuggestionResource::shouldRegisterNavigation());
-        $this->assertSame('Content', LocationSeoSuggestionResource::getNavigationGroup());
+        $this->assertSame('Growth', LocationSeoSuggestionResource::getNavigationGroup());
         $this->assertSame('Suggestions', LocationSeoSuggestionResource::getNavigationLabel());
 
         $this->assertTrue(GooglePostResource::shouldRegisterNavigation());
-        $this->assertSame('Google Posts', GooglePostResource::getNavigationGroup());
+        $this->assertSame('Growth', GooglePostResource::getNavigationGroup());
         $this->assertSame('Google Posts', GooglePostResource::getNavigationLabel());
 
         $this->assertFalse(LocationGrowthPlanResource::shouldRegisterNavigation());
@@ -208,7 +210,7 @@ class GoogleContentStep2Test extends FeatureTest
     }
 
     /**
-     * @return array{0: \App\Models\Tenant, 1: \App\Models\User}
+     * @return array{0: Tenant, 1: User}
      */
     private function dashboardActor(): array
     {
