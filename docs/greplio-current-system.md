@@ -10886,3 +10886,65 @@ STATUS
 ------
 READY_FOR_FINAL_HUMAN_VISUAL_REVIEW. Structure and responsive behaviour are
 verified programmatically; final visual approval remains a human decision.
+
+================================================================
+STEP24H.1 — KISS ACTIVATION + RESPONSIBILITY (PHASE 1)
+================================================================
+
+Implemented the first phase of the approved Step24G.1 KISS plan: the natural
+first-time location flow plus responsible-person clarity. No navigation change,
+no schema change, no new onboarding subsystem.
+
+CUSTOMER FLOW
+-------------
+ADD LOCATION → Greplio is starting monitoring → CONNECT GOOGLE → CONFIRM
+RESPONSIBLE PERSON → CREATE QR REVIEW SIGN (recommended) → GO LIVE.
+
+IMPLEMENTATION (all reuse, no duplicate concepts)
+-------------------------------------------------
+- `App\Services\Greplio\Activation\LocationActivationSummaryService` — read-only
+  presentation model over `GreplioGoLiveReadinessService`,
+  `LocationUserAssignment`, QR assets and the Google connection state. Provides
+  per-location status (Ready / Needs setup / Waiting for data / Connection
+  issue / Paused), required/recommended/optional steps, next action, and
+  responsible people.
+- Locations table: new "Greplio status", "Responsible person" and "Next step"
+  columns; heavy analytics columns hidden by default so the row tells one
+  story. The table uses a memoized per-tenant summary (no per-row provider
+  work).
+- Location detail: new "Activation" section rendering the lifecycle card
+  (required checklist, recommended QR, responsible people, Google connection).
+- Location page header action "Responsible person": assigns the responsible
+  person on the existing `LocationUserAssignment` model (role, receives_alerts,
+  receives_tasks, receives_reports, is_primary). Tenant-scoped; foreign users
+  are refused.
+- QR deep link: the existing QR asset create form now accepts `?location_id=`
+  and prefills only locations the user can access.
+- Dashboard: additive `GreplioActivationStatusWidget` (lifecycle-aware) shows a
+  compact activation card for the first incomplete location and disappears once
+  every location is ready. The existing onboarding widget is unchanged.
+
+READINESS SEMANTICS
+-------------------
+Unchanged and safer-by-default: required conditions remain location exists,
+Google connection, review data, operations owner, background jobs. QR is
+recommended, never a blocker. "Go live" is unchanged.
+
+OWNER DEFAULT
+-------------
+Existing readiness resolution already defaults the responsible owner: tenant
+default operations owner → location manager → workspace admin with
+review-management permission. Solo workspaces therefore resolve to the owner.
+
+SETUP & GO-LIVE
+---------------
+Retained as a visible destination. Parity reached for readiness, responsible
+owner, notification setup and autonomy; still blocked for navigation retirement
+by bulk location import, owner/organization profile apply, and the activation
+action. See `docs/greplio-activation-flow.md` for the full parity ledger.
+
+SAFETY
+------
+DATABASE_SCHEMA_CHANGED: NO · MIGRATIONS: 0 · PAGE_RENDER_AI_CALLS: 0 ·
+PAGE_RENDER_PROVIDER_CALLS: 0 · REAL_EXTERNAL_WRITES: 0.
+Approval boundaries (reply publish, post publish, campaign send) unchanged.

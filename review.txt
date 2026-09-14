@@ -26263,6 +26263,203 @@ NEXT
 STOP. HUMAN APPROVAL REQUIRED BEFORE IMPLEMENTATION.
 
 ================================================================
+GREPLIO — STEP24H.1 KISS IMPLEMENTATION PHASE 1
+LOCATION ACTIVATION + RESPONSIBILITY + ONBOARDING FLOW
+================================================================
+
+HEAD_BEFORE
+-----------
+afca26930b20b028e370276dd0d4cd12ba087cc5
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- afca2693 (HEAD_BEFORE)
+- be55cd0f feat(activation): Step24H.1 KISS location activation + responsible person
+- docs: record Step24H.1 activation flow (HEAD_AFTER)
+- docs: fill Step24H.1 HEAD_AFTER (follows)
+
+STEP: Step24H.1 KISS Activation + Responsibility
+
+PRE_EXISTING_WORKTREE_CHANGES
+-----------------------------
+Unrelated pre-existing fixes were left untouched and NOT committed:
+- app/Services/Greplio/Billing/GreplioCommercialAuditService.php
+- app/Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php
+- tests/Feature/FeatureTest.php
+- storage/logs/* runtime churn
+- docs/greplio-original-product-documentation.md, pre-redesign-history.txt (untracked)
+
+FIRST_TIME_FLOW
+---------------
+ADD LOCATION → Greplio is starting monitoring → CONNECT GOOGLE → CONFIRM
+RESPONSIBLE PERSON → CREATE QR REVIEW SIGN (recommended) → GO LIVE.
+Implemented as presentation over the existing readiness + assignment data.
+
+LOCATIONS_FLOW
+--------------
+Locations table now answers one story per row: Location, Greplio status
+(Ready / Needs setup / Waiting for data / Connection issue / Paused),
+Responsible person, Google Business, and Next step. Heavy analytics columns
+(scorecard, SEO, QR counts, review request counts, setup sync, updated at) are
+hidden by default and remain available through the column toggle. Status comes
+from a memoized per-tenant summary (no per-row provider work).
+
+RESPONSIBLE_PERSON
+------------------
+Reuses `LocationUserAssignment` only (assignment_role, receives_alerts,
+receives_tasks, receives_reports, is_primary). New location header action
+"Responsible person" on the location page assigns a tenant member, keeps the
+existing "Assigned Staff" relation manager as the detailed editor, and refuses
+users outside the tenant. Assigning a new primary clears the previous primary.
+
+OWNER_DEFAULT
+-------------
+Default resolution unchanged and already safe: tenant default operations owner
+→ location manager → workspace admin with review-management permission (the
+existing readiness rule). Solo workspaces therefore resolve to the owner, and
+the Locations table shows that name instead of "Not set".
+
+MULTIPLE_RESPONSIBLE_PEOPLE
+---------------------------
+Supported through the existing receives_* flags; one person may be primary.
+Routing is unchanged: alerts → receives_alerts, tasks → receives_tasks,
+reports → receives_reports.
+
+GOOGLE_CONNECTION
+-----------------
+Unchanged Bundle.social Google Business connection + reconciliation, surfaced
+in the activation card with outcome copy ("publish approved replies and posts").
+No provider calls on render. Per-location only; connecting one location never
+implies another.
+
+MONITORING
+----------
+Unchanged DataForSEO-backed sync. Customer copy says "Greplio is starting
+monitoring"; no provider or queue terminology.
+
+QR_RECOMMENDATION
+-----------------
+Recommended, never a blocker. Shown in the location activation card and as the
+location table "Next step" when a location has no QR asset; disappears once one
+exists. The QR asset create form now prefills `?location_id=` only for
+locations the user can access.
+
+GO_LIVE
+-------
+Readiness semantics unchanged and safer-by-default: required = location exists,
+Google connection, review data, operations owner, background jobs. "Go live"
+is unchanged and was not cosmetically loosened.
+
+DASHBOARD_ONBOARDING
+--------------------
+New additive lifecycle-aware widget `GreplioActivationStatusWidget`: shows
+"Finish setting up Greplio" for the first incomplete location with required
+checklist, one primary CTA, and a "Recommended: Create a QR review sign" line.
+It disappears automatically once every accessible location is ready, so
+established customers see no setup clutter. The existing onboarding widget is
+unchanged.
+
+SETUP_GO_LIVE_PARITY
+--------------------
+Parity reached: per-location readiness, responsible owner, notification setup,
+autonomy posture.
+Blocked: owner/organization profile apply, bulk location import, and the
+activation action itself have no contextual home yet.
+Full ledger: docs/greplio-activation-flow.md.
+
+SETUP_GO_LIVE_NAV_VISIBLE:
+YES
+
+SETUP_GO_LIVE_BLOCKERS
+----------------------
+BLOCKED_FOR_NAV_RETIREMENT: bulk location import; owner/organization profile
+apply; activation (go live) action. Until these have contextual homes the
+destination stays visible and routable.
+
+NAVIGATION_CHANGES
+------------------
+None. No destination was added, removed, hidden, merged or reordered.
+
+DESKTOP_QA
+----------
+PASS — Dashboard, Locations, QR create (prefilled), Setup & Go-Live and the
+location detail page at 1440x900: 0 page-level horizontal overflow, headers
+correct, activation card visible on the location page.
+
+TABLET_QA
+---------
+PASS — same pages at 768x1024, 0 overflow.
+
+MOBILE_QA
+---------
+PASS — same pages at 390x844 and 360x800, 0 overflow; activation card stacks.
+
+TENANT_RBAC_TESTS
+-----------------
+Covered: workspace owner default resolution, explicit manager assignment with
+receives_* flags preserved, foreign-tenant user refused, primary uniqueness,
+location-scoped access, QR deep-link restricted to accessible locations.
+
+TESTS
+-----
+New tests/Feature/GreplioLocationActivationStep24H1Test.php — 10 tests / 39
+assertions. Focused regression: GreplioLocationActivationStep24H1Test +
+GreplioGoLiveSetupStep12ATest + GreplioNavigationSmokeTest + PageHelpTest +
+GreplioUiConsistencyStep24FTest + LocationScopedResourceAccessTest = 80 passed.
+Browser smoke: 46 pages, 0 console errors, 0 network issues.
+Known pre-existing failures unchanged and not caused by this step.
+
+PINT
+----
+PASS (vendor/bin/pint --dirty --format agent)
+
+PHPSTAN
+-------
+Targeted run on the 7 changed PHP files. The Step24H.1-introduced findings
+(widget return-type mismatch, `Model::users()` on the tenant, relation property
+access in the responsible-name lookup) were fixed; remaining findings are the
+codebase-wide pre-existing Larastan `Model::$id` / `Model::users()` noise at
+lines outside this change. No `@phpstan-ignore`, baseline entry or type cast was
+added to silence anything.
+
+DATABASE_SCHEMA_CHANGED:
+NO
+
+MIGRATIONS:
+0
+
+PAGE_RENDER_AI_CALLS:
+0
+
+PAGE_RENDER_PROVIDER_CALLS:
+0
+
+REAL_EXTERNAL_WRITES:
+0 (no Google post, review reply, profile, campaign, email, SMS or billing write)
+
+MASTER_ACTIVATION_DOC
+---------------------
+docs/greplio-activation-flow.md
+
+STEP_ARTIFACT
+-------------
+storage/app/greplio/review/kiss-activation-responsibility-step24h1-latest.txt
+
+FINAL_STATUS
+------------
+PASS — Phase 1 implemented, tested and browser-verified.
+
+NEXT
+----
+STOP. HUMAN REVIEW BEFORE PHASE 2.
+
+================================================================
 GREPLIO — STEP24G.1 FINAL KISS PRODUCT PRUNING + CUSTOMER FLOW DECISION
 RESEARCH / DECISION ONLY
 ================================================================
