@@ -25142,3 +25142,208 @@ REVIEW_URL: https://dev.greplio.com/review/latest.txt
 NEXT
 ----
 STOP. DO NOT START STEP24C.
+
+================================================================
+GREPLIO — STEP24D FUNCTIONAL CONSOLIDATION AUDIT
+KEEP vs MERGE vs CONTEXTUALIZE (RESEARCH ONLY)
+================================================================
+
+HEAD_BEFORE
+-----------
+47e68346fae07691f37f2033b7ea1dacdff289a1
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- docs: record Step24D functional consolidation audit (HEAD_AFTER pending)
+- docs: fill Step24D HEAD_AFTER (follows)
+
+STEP: Step24D Functional Consolidation Audit
+
+CURRENT_NAVIGATION_CHANGED
+--------------------------
+NO — the approved 10-group sidebar grouping is frozen. This step changes no
+navigation code, route, page, or schema. (The previously approved grouping edits
+remain uncommitted working-tree changes and were not touched here.)
+
+TOTAL_VISIBLE_DESTINATIONS
+--------------------------
+40 (2 ungrouped + 38 across 10 frozen groups).
+
+CLASSIFICATION_COUNTS
+---------------------
+KEEP_STANDALONE_COUNT: 16
+ACCOUNT_SURFACE_COUNT: 6
+HELP_SURFACE_COUNT: 2
+SETTINGS_SUBPAGE_COUNT: 5
+ADVANCED_CONFIG_COUNT: 2
+MERGE_CANDIDATE_COUNT: 3 (Setup Greplio, Review Sources, Greplio Notifications)
+TAB_OR_FILTER_CANDIDATE_COUNT: 3 (Risk Alerts, Reportable Reviews, Suggestions)
+CONTEXTUAL_CANDIDATE_COUNT: 1 (Ideas & Sources)
+NEEDS_MORE_EVIDENCE_COUNT: 1 (Growth & Issues)
+DEPRECATION_CANDIDATE_COUNT: 1 (Overview)
+
+REVIEWS_RECOMMENDATION
+----------------------
+KEEP Reviews canonical. Risk Alerts and Reportable Reviews are
+filtered/augmented states of a Review (both are hasMany children of Review) and
+should become Reviews tabs/filters with counts, row indicators and preserved
+lifecycles. Reviews already contains an is_risky filter and openRiskAlert /
+openReportability row actions. Reply Drafts/Approvals stay contextual.
+
+PROFILE_RECOMMENDATION
+----------------------
+KEEP Google Profile Health and Local Visibility standalone. Dissolve
+Suggestions into Google Posts (post types) + Google Profile Health (profile
+types). Growth & Issues needs a dedicated evidence pass before any decision.
+
+CONTENT_RECOMMENDATION
+----------------------
+Google Posts stays the single content destination. Google Post and Suggestions
+are the SAME model (LocationSeoSuggestion); Suggestions is a superset of the
+post record set. Ideas & Sources (LocationContentIdea) is an input/source table,
+not a workflow, and should surface contextually from Google Posts. Brand Voice
+stays in Settings.
+
+REVIEW_GROWTH_RECOMMENDATION
+----------------------------
+KEEP Review Requests (campaign send pipeline) and QR Review Assets (persistent
+QR/PDF asset workflow) as two standalone pages in Get More Reviews — different
+entities, actions and cadence. Move Review Sources to Connections/Settings.
+
+REPORTING_RECOMMENDATION
+------------------------
+KEEP Dashboard, Your Summary, Monthly Review, HQ Reports, HQ Intelligence.
+DEPRECATE Overview (≈11,974 rendered chars, H1 "Dashboard", no unique persisted
+artifact; superseded by Dashboard + HQ Intelligence + Reports). Trust & Activity
+is audit history, not reporting.
+
+PORTFOLIO_RECOMMENDATION
+------------------------
+KEEP all four: Location Groups (configuration/RBAC), HQ Intelligence (operational
+analysis), HQ Reports (historical reporting), Dashboard all-location analytics.
+They are not duplicates.
+
+TEAM_RECOMMENDATION
+-------------------
+KEEP Users, Invitations, Staff Tasks. Staff Schedules is real configuration, not
+dead code — AlertNotificationDispatcherService reads StaffWorkingSchedule
+(app/Services/Greplio/AlertNotificationDispatcherService.php:301) to gate
+notification delivery — so move it under Notification Preferences as a
+working-hours section rather than a standalone Team destination.
+
+ACTIVITY_RECOMMENDATION
+-----------------------
+KEEP Alerts as the canonical attention inbox. Greplio Notifications is both a
+delivery log AND the per-user in-app inbox (mark read/unread/dismiss + unread
+count via InAppNotificationService); consolidate it as an Alerts → Deliveries
+tab. Move Trust & Activity to advanced/history.
+
+SETTINGS_RECOMMENDATION
+-----------------------
+KEEP Setup & Go-Live, Brand Voice, Autonomy, Notification Preferences. Merge
+Review Sources with Customer Data Sources into one Connections concept (both are
+thin tables over "what outside data do we trust?"). Keep Advanced Monitoring as
+an advanced diagnostic (4 operator/status cards).
+
+BILLING_RECOMMENDATION
+----------------------
+KEEP Plan And Usage, Subscriptions, Payments, Orders as distinct SaaSykit
+account surfaces. Do not redesign SaaSykit.
+
+HELP_RECOMMENDATION
+-------------------
+KEEP How Greplio Works (existing customers) and Explore the demo (prospects).
+MERGE Setup Greplio (instructional guide/checklist) into Setup & Go-Live
+(functional console) as an embedded Setup guide section.
+
+SETUP_RECOMMENDATION
+--------------------
+Setup & Go-Live performs (readiness, bulk import, apply profile, activate,
+configure notifications). Setup Greplio explains (checklist, what you need
+first, how Greplio works). Only the instructional half is duplicated and can be
+embedded without losing anything.
+
+TOP_SAFE_CONSOLIDATIONS
+-----------------------
+1. Risk Alerts + Reportable Reviews → Reviews tabs/filters
+2. Overview → deprecate after fragment parity migration
+3. Setup Greplio → Setup & Go-Live embedded guide
+4. Suggestions → Google Posts (post types) + Google Profile Health (profile)
+5. Review Sources → Connections (with Customer Data Sources)
+6. Greplio Notifications → Alerts (Deliveries tab)
+7. Ideas & Sources → contextual source panel under Google Posts
+8. Staff Schedules → Notification Preferences working-hours section
+9. Trust & Activity → Advanced/history
+
+STRONGLY_KEEP_STANDALONE
+------------------------
+Dashboard, Locations, Reviews, Google Profile Health, Google Posts, Local
+Visibility, Review Requests, QR Review Assets, Your Summary, Monthly Review, HQ
+Reports, HQ Intelligence, Location Groups, Users, Invitations, Staff Tasks,
+Alerts, Setup & Go-Live, Brand Voice, Autonomy, Notification Preferences, Plan
+And Usage, Subscriptions, Payments, Orders, How Greplio Works, Explore the demo.
+
+DEPRECATION_CANDIDATES
+----------------------
+1. Overview (superseded; requires pre-migration parity checklist, keep redirect)
+2. Setup Greplio (instructional; deprecate only after embedding into Setup & Go-Live)
+
+TOP_DISCOVERABILITY_RISKS
+-------------------------
+1. Overview retirement — users may rely on the legacy wall; migrate fragments and keep redirect.
+2. Greplio Notifications merge — read/unread state and unread count must be preserved exactly.
+3. Suggestions dissolution — profile-type rows must still be reachable from Profile Health.
+4. Risk/Reportable tabs — tab counts and permission gating must match today's list queries.
+
+MERGE_RISK_SUMMARY
+------------------
+Highest implementation risk: Overview deprecation (data parity), Growth & Issues
+(needs more evidence). Medium: Risk/Reportable tabs, Suggestions, Setup Greplio,
+Greplio Notifications, Review Sources. Low: Ideas & Sources, Staff Schedules,
+Trust & Activity.
+
+PRODUCT_CODE_CHANGED:
+NO
+
+NAVIGATION_CHANGED:
+NO
+
+DATABASE_SCHEMA_CHANGED:
+NO
+
+NEW_FEATURES:
+0
+
+AI_CALLS:
+0
+
+PROVIDER_CALLS:
+0
+
+EXTERNAL_WRITES:
+0
+
+MIGRATIONS_RUN:
+0
+
+MASTER_AUDIT
+------------
+docs/greplio-functional-consolidation-audit.md
+
+STEP_ARTIFACT
+-------------
+storage/app/greplio/review/functional-consolidation-audit-step24d-latest.txt
+
+FINAL_STATUS
+------------
+PASS — research-only audit complete; no product or navigation change.
+
+NEXT
+----
+STOP. HUMAN DECISION REQUIRED BEFORE ANY MERGE.
