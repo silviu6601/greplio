@@ -25837,3 +25837,190 @@ READY_FOR_FINAL_HUMAN_VISUAL_REVIEW
 NEXT
 ----
 STOP. Human visual review required before any further UI change.
+
+================================================================
+GREPLIO — STEP24F.1 UI/UX FREEZE + REPOSITORY HYGIENE
+================================================================
+
+HEAD_BEFORE
+-----------
+3165012f3eb8d547fbbf103aa93621018c4c79de
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- 3165012f (HEAD_BEFORE)
+- chore(navigation): finalize approved Greplio sidebar grouping
+- docs: record Step24F.1 UI/UX freeze + repository hygiene (HEAD_AFTER)
+- docs: fill Step24F.1 HEAD_AFTER (follows)
+
+STEP: Step24F.1 UI/UX Freeze + Repository Hygiene
+
+STEP24F_STATUS
+--------------
+APPROVED_FOR_HUMAN_VISUAL_REVIEW
+
+COMMITTED_STEP24F_FILES
+-----------------------
+21 files in d8bf1c79 (feature) + 3 files in cd537d45 (docs): the shared help
+view/registry, 15 pages/resources, 3 page-view wrappers, an SVG token,
+GreplioUiConsistencyStep24FTest, PageHelpTest, the UI system doc, the page
+audit matrix and the current-system STEP24F section.
+
+UNCOMMITTED_APPROVED_NAVIGATION_FILES (committed in this step)
+-------------------------------------------------------------
+38 files: DashboardPanelProvider + 29 nav-only page/resource classes + 8 test
+files carrying the navigation assertions
+(FilamentReviewUiFoundationTest, GoogleContentStep2Test,
+GreplioDemoSeederTest, GreplioExecutiveDashboardClarityStep24A1Test,
+GreplioNavigationSmokeTest, GreplioOnboardingUxTest,
+ReviewRequestFilamentResourceTest, StaffWorkingScheduleTest).
+Commit: chore(navigation): finalize approved Greplio sidebar grouping.
+
+OTHER_UNCOMMITTED_FILES (intentionally NOT committed)
+-----------------------------------------------------
+- app/Services/Greplio/Billing/GreplioCommercialAuditService.php — pre-existing
+  unrelated fix (defensive Carbon::parse for uncast ends_at in the commercial
+  audit fingerprint).
+- app/Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php
+  — pre-existing unrelated fix (Filament v4 Tab namespace).
+- tests/Feature/FeatureTest.php — pre-existing unrelated test-bootstrap change
+  (disable auto setup sync, re-seed base data).
+- storage/logs/* (modified + deleted + untracked) — runtime log churn.
+- docs/greplio-original-product-documentation.md, pre-redesign-history.txt —
+  pre-existing untracked reference documents.
+
+NAVIGATION_AUTHORIZATION_CHECK
+------------------------------
+Every uncommitted navigation change was verified to belong to the already
+approved sidebar: Dashboard, Locations, Reputation (4), Growth (5),
+Get More Reviews (2), Reports (4), Portfolio (2), Team (4), Activity (3),
+Settings (7), Billing (4), Help (3) = 40 destinations. No alternate IA was
+authorized or introduced.
+
+NAVIGATION_FINALIZED
+--------------------
+YES — one isolated commit, no further navigation edits.
+
+NAVIGATION_DESTINATIONS
+-----------------------
+40 (verified live in the sidebar DOM after the commit)
+
+NAVIGATION_DESIGN_CHANGED:
+NO
+
+PHPSTAN_SCOPE
+-------------
+14 PHP files changed by Step24F (shared help registry + 13 page/resource
+classes), analysed with the repository phpstan.neon (larastan level 3):
+vendor/bin/phpstan analyse --no-progress --memory-limit=1G <files>
+
+PHPSTAN_RESULT
+-------------
+BASELINE_FAILURES — 28 findings, all pre-existing Larastan patterns
+(Model::$id, Model::$name, Model::users(), unknown
+Filament\Forms\Components\View). Every reported line number is outside the
+lines Step24F touched (Step24F edits sit in imports, the trait/key, and
+getSubheading/getTitle/getModelLabel). No Step24F-introduced issue, so nothing
+was changed for PHPStan and no visual redesign was performed.
+
+TESTS
+-----
+- GreplioUiConsistencyStep24FTest + PageHelpTest + GreplioNavigationSmokeTest:
+  41 passed / 533 assertions.
+- Nav-related regression set: 118 passed, 17 failed — exactly the known
+  pre-existing baseline, no new failures.
+
+BROWSER_SMOKE
+-------------
+bin/greplio-browser-qa --smoke — login PASS, 46 pages inspected, 0 console
+errors, 0 network issues, 0 AI text calls, 0 AI image calls, 0 Google posts
+published. Sidebar DOM verified: 40 destinations in the approved grouping.
+Heading check at 390x844 on 13 representative pages: 13/13 correct H1, 0
+horizontal overflow.
+
+SCREENSHOT_PACKAGE
+------------------
+Intact and unchanged (Step24F.1 caused no visual change):
+- .browser-qa/screenshots/step24f/desktop/ (40 full-resolution captures)
+- .browser-qa/screenshots/step24f/mobile/ (40 full-resolution captures)
+- .browser-qa/screenshots/step24f/manifest.json
+- .browser-qa/reports/step24f/ (22 group contact sheets)
+
+CONTACT_SHEETS
+--------------
+01-start-desktop.png, 01-start-mobile.png, 02-reputation-desktop.png,
+02-reputation-mobile.png, 03-growth-desktop.png, 03-growth-mobile.png,
+04-get-more-reviews-desktop.png, 04-get-more-reviews-mobile.png,
+05-reports-desktop.png, 05-reports-mobile.png, 06-portfolio-desktop.png,
+06-portfolio-mobile.png, 07-team-desktop.png, 07-team-mobile.png,
+08-activity-desktop.png, 08-activity-mobile.png, 09-settings-desktop.png,
+09-settings-mobile.png, 10-billing-desktop.png, 10-billing-mobile.png,
+11-help-desktop.png, 11-help-mobile.png
+
+PRE_EXISTING_TEST_FAILURES
+--------------------------
+Unchanged and unrelated to Step24F/Step24F.1:
+- ReviewReportabilityResourceTest 9 (list-page label drift already present at
+  HEAD; the List page has never contained the asserted labels)
+- FilamentReviewUiFoundationTest 4 (Review "Source" column/risk table regex)
+- GreplioDocumentationPageTest 1 (ReviewRequestAsset tooltip copy)
+- GreplioOnboardingUxTest 3 (undefined $component, two missing copy strings)
+
+WORKTREE_CLEAN
+--------------
+NO — by design. The 3 pre-existing unrelated fixes, runtime log churn and 2
+pre-existing untracked documents are left untouched; unexplained work was not
+discarded. No navigation work remains uncommitted.
+
+UI_REDESIGNED:
+NO
+
+PAGES_MERGED:
+0
+
+PAGES_HIDDEN:
+0
+
+NEW_FEATURES:
+0
+
+DATABASE_SCHEMA_CHANGED:
+NO
+
+AI_CALLS:
+0
+
+PROVIDER_CALLS:
+0
+
+REAL_GOOGLE_WRITES:
+0
+
+REAL_REVIEW_REPLY_WRITES:
+0
+
+REAL_REVIEW_REQUEST_SENDS:
+0
+
+REAL_EMAILS:
+0
+
+REAL_SMS:
+0
+
+REAL_BILLING_CHANGES:
+0
+
+FINAL_STATUS
+------------
+READY_FOR_HUMAN_VISUAL_REVIEW
+
+NEXT
+----
+STOP. Human visual review required.
