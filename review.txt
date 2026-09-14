@@ -26261,3 +26261,214 @@ PASS — research and design only. Human approval required before implementation
 NEXT
 ----
 STOP. HUMAN APPROVAL REQUIRED BEFORE IMPLEMENTATION.
+
+================================================================
+GREPLIO — STEP24G.1 FINAL KISS PRODUCT PRUNING + CUSTOMER FLOW DECISION
+RESEARCH / DECISION ONLY
+================================================================
+
+HEAD_BEFORE
+-----------
+ca346d341173a62add0a7c11be0dcb73a81c8653
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- ca346d34 (HEAD_BEFORE)
+- docs: record Step24G.1 final KISS product plan (HEAD_AFTER)
+- docs: fill Step24G.1 HEAD_AFTER (follows)
+
+STEP: Step24G.1 Final KISS Product Pruning + Customer Flow Decision
+
+STEP24G_26_DESTINATION_PLAN
+---------------------------
+MODIFY — the 26-destination plan was preservation-oriented. Simplicity now
+outranks preserving every historical page. The revised plan keeps the same 20
+top-level destinations the human proposed and makes the remaining pages
+contextual, topbar, support-only or retired.
+
+FINAL_VISIBLE_DESTINATIONS
+--------------------------
+20
+
+FINAL_NAVIGATION
+----------------
+Dashboard, Locations
+REPUTATION: Reviews, Risk Alerts, Reportable Reviews, Google Profile Health
+GROWTH: Google Posts, Local Visibility, Suggestions
+GET MORE REVIEWS: QR Review Assets, Review Requests
+REPORTS: Reports
+TEAM: Members, Staff Tasks
+SETTINGS: Brand Voice, Autonomy, Notifications, Integrations
+ACCOUNT: Plan & Billing
+HELP: Help & Setup
+
+CONTEXTUAL_ONLY
+---------------
+Setup & Go-Live actions (Locations guided activation + Dashboard onboarding),
+Location Groups (Locations → Groups), Ideas & Sources (Google Posts → Sources),
+Growth & Issues (Reports → Outcomes), Staff Schedules (Settings → Notifications
+→ Working hours), Customer Data Sources + Review Sources (Integrations tabs),
+Your Summary + Monthly Review + HQ Reports + HQ Intelligence (Reports views).
+
+TOPBAR_ONLY
+-----------
+Greplio Notifications (notification inbox/read state). Route preserved.
+
+ADMIN_SUPPORT_ONLY
+------------------
+Advanced Monitoring diagnostics; Trust & Activity full audit history; raw
+provider/technical surfaces (DataForSEO/Bundle task bookkeeping, queue internals).
+
+RETIRED
+-------
+Overview (page + free-form date range + data-source legend); Alerts as a
+standalone destination (route stays routable for deep links); demo entry for
+established paid tenants (lifecycle-gated to prospects/trials).
+
+ACCEPTED_FEATURE_LOSS
+---------------------
+1. Standalone Alerts triage page (Dashboard attention + deep links replace it).
+2. Standalone Greplio Notifications page (topbar inbox).
+3. Standalone Trust & Activity page (Reports proof + support history).
+4. Standalone Advanced Monitoring page (Locations health + support).
+5. Standalone Setup & Go-Live module (Locations + Dashboard).
+6. Standalone Staff Schedules page (Settings → Notifications → Working hours).
+7. Standalone HQ Intelligence nav entry (Reports → All locations).
+8. Standalone Location Groups page (Locations → Groups).
+9. Standalone Ideas & Sources page (Google Posts → Sources).
+10. Standalone Growth & Issues page (Reports → Outcomes).
+11. Overview and its date-range/legend fragments.
+12. Demo entry for established paid tenants.
+Not accepted: any core outcome, approval gate, tenant/location isolation, or
+merging Reviews/Risk Alerts/Reportable Reviews/Google Profile Health.
+
+ACTIVITY_GROUP_VERDICT
+----------------------
+RETIRE the Activity group. Alerts becomes Dashboard "Needs you" + contextual
+deep links (route kept for direct links). Greplio Notifications moves to the
+topbar inbox. Trust & Activity splits into Reports proof plus admin/support
+history. Distinct jobs are preserved without permanent primary navigation.
+
+SETUP_GO_LIVE_VERDICT
+---------------------
+RETIRE as a permanent navigation destination. Readiness already exists and
+already requires a Google connection, review data and an operations owner.
+Present it as a guided checklist inside Locations plus a Dashboard onboarding
+block. No actions are lost; provider internals stay out of the mental model.
+
+STAFF_SCHEDULES_VERDICT
+-----------------------
+MOVE to Settings → Notifications → Working hours. Current implementation only
+gates notification timing (AlertNotificationDispatcherService reads
+StaffWorkingSchedule), so it is configuration, not a Team destination. Route
+preserved.
+
+SYSTEM_HEALTH_VERDICT
+---------------------
+NO customer System Health destination. Connection problems surface in Locations
+(per-location health) and Integrations; important failures surface on the
+Dashboard; technical diagnostics move to admin/support. Advanced Monitoring is
+retired from customer navigation.
+
+REPORTS_VERDICT
+---------------
+ONE Reports destination with Latest / Generate / Schedule / Recipients /
+History + Outcomes. Absorbs Your Summary, Monthly Review, HQ Reports, HQ
+Intelligence (multi-location) and Growth & Issues. Types already exist (Daily,
+Weekly, Monthly, Custom, Portfolio); generation, persistence, delivery,
+recipients and scheduling already exist. Custom stays a date range plus a
+weekday/day choice — no cron, no hourly default.
+
+TEAM_VERDICT
+------------
+Members (Users + Invitations as tabs over canonical SaaSykit screens) + Staff
+Tasks. Staff Schedules leaves the sidebar for Settings → Notifications. No
+identity/permission rewrite.
+
+ACCOUNT_VERDICT
+---------------
+One Plan & Billing entry as a hub over canonical SaaSykit screens
+(plan/usage, subscription, payments, orders). No billing rewrite, no route
+removal, no mutation changes.
+
+HELP_VERDICT
+------------
+One Help & Setup entry with Setup guide, How Greplio Works and Demo. All routes
+stay; demo becomes lifecycle-aware (prospects/trials only, hidden for
+established paid tenants); demo safeguards unchanged.
+
+FIRST_10_MINUTES
+----------------
+Add location from Google → monitoring starts → Connect Google → confirm
+responsible person (defaults to owner) → create one QR review asset → Go live.
+No DataForSEO/Bundle.social/HQ/monitoring/report-engine concepts.
+
+NORMAL_WEEK
+-----------
+Dashboard → Reviews (approve/hand off) → Google Posts → Reports; occasionally
+Get More Reviews, Members/Staff Tasks, Settings. Locations/Integrations/
+Notifications are not needed in a normal week.
+
+ZERO_LOGIN_30_DAYS
+------------------
+Runs automatically: sync, risk detection, reportability, profile health, reply
+drafting, post preparation, visibility scan, suggestions, report generation,
+alert routing, notification delivery, task reminders, overdue escalation,
+autonomy evaluation, team review routine. Waits for approval: publishing
+replies/posts, sending campaigns, any autonomy-gated external action. Notifies
+responsible people with HQ/admin fallback; reports continue on schedule.
+
+IMPLEMENTATION_PHASES
+---------------------
+PHASE 1 — Activation + responsibility + navigation foundation (Locations
+lifecycle, Dashboard onboarding, Members hub, Alerts→Dashboard attention, topbar
+notifications).
+PHASE 2 — Consolidation wave (Reports hub; Settings/Integrations; Activity
+retirement; Plan & Billing hub; Help & Setup hub).
+PHASE 3 — Growth/review-growth/automation polish (Ideas & Sources into Posts,
+one-row-one-owner rule, QR readiness, team review routine, lifecycle-aware demo,
+Overview cleanup).
+
+PRODUCT_CODE_CHANGED:
+NO
+
+NAVIGATION_CHANGED:
+NO
+
+DATABASE_SCHEMA_CHANGED:
+NO
+
+MIGRATIONS_RUN:
+0
+
+AI_CALLS:
+0
+
+PROVIDER_CALLS:
+0
+
+EXTERNAL_WRITES:
+0
+
+MASTER_PLAN
+-----------
+docs/greplio-final-kiss-product-plan.md
+
+STEP_ARTIFACT
+-------------
+storage/app/greplio/review/final-kiss-product-plan-step24g1-latest.txt
+
+FINAL_STATUS
+------------
+PASS — research and decision only. Human approval required before
+implementation.
+
+NEXT
+----
+STOP. HUMAN APPROVAL REQUIRED BEFORE IMPLEMENTATION.
