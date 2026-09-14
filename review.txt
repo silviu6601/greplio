@@ -26037,14 +26037,15 @@ de21da97f77d9a7133466d78c038e2e62295582e
 
 HEAD_AFTER
 ----------
-PENDING — filled by follow-up docs commit
+96e347e1bfd661d2a28e660af7f8bd0bdf381210 (docs commit; HEAD_AFTER fill follows)
 
 BRANCH: greplio/original-product-evolution
 
 COMMITS
 -------
 - de21da97 (HEAD_BEFORE)
-- docs: record Step24G simplified product flow + migration blueprint (HEAD_AFTER)
+- 96e347e1bfd661d2a28e660af7f8bd0bdf381210 docs: record Step24G simplified
+  product flow + migration blueprint (HEAD_AFTER)
 - docs: fill Step24G HEAD_AFTER (follows)
 
 STEP: Step24G Simplified Product Flow + Migration Blueprint
