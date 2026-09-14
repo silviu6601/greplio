@@ -26025,3 +26025,238 @@ READY_FOR_HUMAN_VISUAL_REVIEW
 NEXT
 ----
 STOP. Human visual review required.
+
+================================================================
+GREPLIO — STEP24G SIMPLIFIED PRODUCT FLOW + MIGRATION BLUEPRINT
+RESEARCH / PRODUCT DESIGN ONLY
+================================================================
+
+HEAD_BEFORE
+-----------
+de21da97f77d9a7133466d78c038e2e62295582e
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- de21da97 (HEAD_BEFORE)
+- docs: record Step24G simplified product flow + migration blueprint (HEAD_AFTER)
+- docs: fill Step24G HEAD_AFTER (follows)
+
+STEP: Step24G Simplified Product Flow + Migration Blueprint
+
+CORE_PRODUCT_FLOW
+-----------------
+CONNECT → ASSIGN RESPONSIBILITY → GET REVIEW-READY → MONITOR →
+PREPARE / ACT → GROW → NOTIFY TEAM → PROVE VALUE → REPEAT.
+
+PROPOSED_FINAL_NAVIGATION
+-------------------------
+Dashboard, Locations
+REPUTATION: Reviews, Risk Alerts, Reportable Reviews, Google Profile Health
+GROWTH: Google Posts, Local Visibility, Suggestions
+GET MORE REVIEWS: QR Review Assets, Review Requests
+REPORTS: Reports, HQ Intelligence (multi-location)
+TEAM: Members, Staff Tasks, Staff Schedules
+ACTIVITY: Alerts, Greplio Notifications
+SETTINGS: Setup & Go-Live, Integrations, Brand Voice, Autonomy, Notifications,
+  System Health
+ACCOUNT: Plan & Billing
+HELP: Help & Setup
+
+TOTAL_CURRENT_DESTINATIONS: 40
+TOTAL_PROPOSED_DESTINATIONS: 26
+
+KEEP_COUNT: 20
+MERGE_COUNT: 14
+EMBED_COUNT: 2
+MOVE_COUNT: 3
+DEPRECATE_COUNT: 1
+
+DASHBOARD_OVERVIEW_VERDICT
+--------------------------
+Overview deprecated and redirected to Dashboard. Migrate 3 fragments (QR-scan
+ranking + review-request ranking → Get More Reviews summaries; alert severity
+split → Dashboard attention block). Drop the free-form date range (Dashboard
+rolling periods already exist). Move the data-source legend to System Health.
+Dashboard stays executive and uncluttered.
+
+PORTFOLIO_VERDICT
+-----------------
+Portfolio navigation NOT needed. Location Groups → Locations "Groups" tab.
+HQ Intelligence keeps its distinct job but moves under Reports (still
+>1-location gated). Locations owns the estate, Dashboard owns current status,
+Reports owns history.
+
+REPUTATION_VERDICT
+------------------
+Unchanged. Reviews, Risk Alerts, Reportable Reviews and Google Profile Health
+stay standalone; Step24D.1's customer-job evidence still holds in current code.
+No tabs proposed.
+
+GROWTH_VERDICT
+--------------
+Google Posts, Local Visibility and Suggestions stay. Ideas & Sources is embedded
+as Google Posts → Sources panel. Growth & Issues is embedded in Reports →
+Outcomes (it is read-only today with unique longitudinal data).
+
+GET_MORE_REVIEWS_VERDICT
+------------------------
+Validated. QR Review Assets (zero-setup, real scan tracking) and Review Requests
+(campaign pipeline) are two distinct jobs sharing one objective and one review
+link resolver. Both stay.
+
+REPORTS_VERDICT
+---------------
+One Reports destination over existing canonical artifacts. Generation already
+supports Daily/Weekly/Monthly/Custom with location scopes; delivery, recipients
+(receives_reports), history and scheduling schedulers already exist. Missing:
+a hub page, customer-editable schedules, extra-email recipients, consistent
+type labels. Compose, do not rewrite. No hourly reporting.
+
+TEAM_VERDICT
+------------
+Users + Invitations → Members hub (SAFE as a hub, PARTLY overall): present the
+existing SaaSykit screens as tabs, keep canonical routes, redirect old nav
+entries, do not rewrite identity/permissions. Staff Tasks stays standalone.
+Staff Schedules stays visible (real notification-timing configuration).
+
+RESPONSIBLE_MANAGER_VERDICT
+---------------------------
+CAN_SUPPORT: YES. WITHOUT_NEW_SCHEMA: YES. `LocationUserAssignment` already has
+assignment_role + receives_alerts/tasks/reports + is_primary, Location has
+userAssignments/assignedUsers/teamAssignments with Filament managers, invitations
+carry pending assignments, routing uses the flags, and GoLive readiness already
+requires an operations owner (tenant default → location manager → admin
+fallback). Recommend: default owner for solo tenants, guided (not surprising)
+blocker, multiple responsible people allowed.
+
+TEAM_REVIEW_ROUTINE_VERDICT
+---------------------------
+Planned, not built. Reuse StaffWorkingSchedule + notification pipeline + Staff
+Tasks + QR assets. Per-location opt-in, at most one reminder per working day,
+one tip per day, weekly cap, quiet-hours and preference aware, skip paused
+locations, include a create-QR link when none exists. Minimal new storage
+(opt-in flag + reminder record). No LMS, courses or certificates.
+
+SETTINGS_VERDICT
+----------------
+Setup & Go-Live KEEP. Integrations = Customer Data Sources + Review Sources
+(MERGE_SAFE, tabs). Notifications = Notification Preferences KEEP with a
+cross-link to Staff Schedules (CONTEXTUALIZE). System Health = Advanced
+Monitoring + Trust & Activity (MERGE_SAFE, tabs). Brand Voice + Autonomy
+KEEP_SEPARATE (21 vs 12 controls, different safety semantics).
+
+ACTIVITY_VERDICT
+----------------
+Retain a two-item Activity group: Alerts + Greplio Notifications (distinct
+questions and state machines). Trust & Activity moves into Settings → System
+Health as history. Do not hide distinct jobs to reduce link count.
+
+BILLING_VERDICT
+---------------
+PLAN_BILLING_SINGLE_ENTRY_SAFE: YES as a hub over canonical SaaSykit screens
+(plan/usage, subscriptions, payments, orders). No billing rewrite, no route
+removal, no mutation changes.
+
+HELP_VERDICT
+------------
+HELP_SINGLE_ENTRY_SAFE: YES. Help & Setup presents Setup guide (Setup Greplio),
+How Greplio Works and Explore the demo as sections/cards. All routes stay; demo
+guards unchanged.
+
+GLOBAL_SEARCH_VERDICT
+---------------------
+GLOBAL_SEARCH_KEEP: YES. Verified live: the topbar search is present and returns
+real results (Locations by name, Staff Tasks by title). Recommended scope:
+locations, reviews, staff tasks, review campaigns, review sources — never
+provider/technical records.
+
+TOP_5_SAFE_MERGES
+-----------------
+1. Customer Data Sources + Review Sources → Integrations (two tabs)
+2. Advanced Monitoring + Trust & Activity → System Health (two tabs)
+3. Your Summary + Monthly Review + HQ Reports → Reports (three views)
+4. Plan And Usage + Subscriptions + Payments + Orders → Plan & Billing hub
+5. Setup Greplio + How Greplio Works + Explore the demo → Help & Setup hub
+
+TOP_5_HIGH_RISK_MERGES
+----------------------
+1. Users + Invitations → Members (SaaSykit identity paths, deep links)
+2. Any merge of Reviews / Risk Alerts / Reportable Reviews (rejected)
+3. Customer Data Sources + Review Sources into ONE data model (rejected —
+   page-level hub only)
+4. Subscription/Payments/Orders into a rewritten billing flow (rejected)
+5. Overview fragment migration without a parity checklist (medium-high)
+
+NEW_FEATURE_GAPS
+----------------
+1. Reports hub page over existing artifacts.
+2. Customer-editable report schedules + scope + recipients UI.
+3. Extra-email report recipients.
+4. Responsible-person activation step presented in the product.
+5. QR readiness recommendation + reminders.
+6. Team review routine (reminders + tips).
+7. Post/suggestion row ownership filter (one row, one owner).
+
+REUSE_EXISTING_CAPABILITIES
+---------------------------
+WeeklyReport storage (period_type + location_scope), WeeklyReportService
+generation (daily/weekly/monthly/custom), WeeklyReportDeliveryService +
+deliveries, GreplioCustomerSuccessLoopService, GreplioMonthlyValueReviewService,
+LocationScorecardService/QrScanMetricsService/ReviewRequestMetricsService,
+LocationUserAssignment + routing flags, StaffWorkingSchedule + notification
+pipeline, GreplioGoLiveReadinessService operations_owner, notification
+preferences/delivery, SaaSykit identity + billing, Bundle.social/DataForSEO
+integration layers.
+
+IMPLEMENTATION_PHASES
+---------------------
+A. Responsible person + activation clarity (no new schema)
+B. Settings consolidation (Integrations, System Health)
+C. Reports hub (+ Overview retirement last, after fragment migration)
+D. Team + Account + Help hubs (Members, Plan & Billing, Help & Setup)
+E. Growth + Locations tidy-up (Ideas & Sources, Location Groups, row ownership)
+F. QR readiness polish
+G. Team review routine
+
+PRODUCT_CODE_CHANGED:
+NO
+
+NAVIGATION_CHANGED:
+NO
+
+DATABASE_SCHEMA_CHANGED:
+NO
+
+MIGRATIONS_RUN:
+0
+
+AI_CALLS:
+0
+
+PROVIDER_CALLS:
+0
+
+EXTERNAL_WRITES:
+0
+
+MASTER_BLUEPRINT
+----------------
+docs/greplio-simplified-product-blueprint.md
+
+STEP_ARTIFACT
+-------------
+storage/app/greplio/review/simplified-product-blueprint-step24g-latest.txt
+
+FINAL_STATUS
+------------
+PASS — research and design only. Human approval required before implementation.
+
+NEXT
+----
+STOP. HUMAN APPROVAL REQUIRED BEFORE IMPLEMENTATION.
