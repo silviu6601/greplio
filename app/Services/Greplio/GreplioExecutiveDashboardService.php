@@ -8,6 +8,7 @@ use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\MonthlyValueReviews\MonthlyValueReviewResource;
 use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
+use App\Models\Location;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WeeklyReport;
@@ -517,8 +518,17 @@ class GreplioExecutiveDashboardService
             $managerAttention = $this->managerAttentionByLocation($tenant, $user);
             $staleBefore = CarbonImmutable::now()->subDays(7);
 
+            // Customer-visible links must use the canonical route key (uuid),
+            // never the numeric database id.
+            $locationRouteKeys = Location::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereIn('id', $locationIds)
+                ->get()
+                ->keyBy('id')
+                ->map(fn (Location $location): string => $location->getRouteKey());
+
             $rows = collect($performance['locations'] ?? [])
-                ->map(function (array $row) use ($managerLocations, $managerAttention, $staleBefore, $tenant): array {
+                ->map(function (array $row) use ($managerLocations, $managerAttention, $staleBefore, $tenant, $locationRouteKeys): array {
                     $lastSync = $row['last_profile_sync_at'] ?? null;
                     $lastSyncAt = $lastSync === null ? null : CarbonImmutable::instance($lastSync);
                     $healthy = (bool) ($managerLocations->get($row['location_id'])['healthy'] ?? false);
@@ -578,7 +588,9 @@ class GreplioExecutiveDashboardService
                                 'percent' => $total > 0 ? round(($count / $total) * 100, 1) : null,
                             ];
                         })->values()->all(),
-                        'url' => LocationResource::getUrl('view', ['record' => (int) $row['location_id']], true, 'dashboard', tenant: $tenant),
+                        'url' => $locationRouteKeys->has((int) $row['location_id'])
+                            ? LocationResource::getUrl('view', ['record' => $locationRouteKeys->get((int) $row['location_id'])], true, 'dashboard', tenant: $tenant)
+                            : LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
                     ];
                 })
                 ->sortBy([
