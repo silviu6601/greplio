@@ -26462,6 +26462,247 @@ NEXT
 STOP. HUMAN REVIEW BEFORE PHASE 2.
 
 ================================================================
+GREPLIO — STEP24H.2 COMPLETE ACTIVATION PARITY + SETUP RETIREMENT
+PHASE 1 FINALIZATION
+================================================================
+
+HEAD_BEFORE
+-----------
+d1ed8c8fee5af5febfc5ddd5893a4d7b7899cce0
+
+HEAD_AFTER
+----------
+PENDING — filled by follow-up docs commit
+
+BRANCH: greplio/original-product-evolution
+
+COMMITS
+-------
+- d1ed8c8f (HEAD_BEFORE)
+- feat(activation): Step24H.2 complete activation parity + Setup retirement
+- docs: record Step24H.2 activation parity (HEAD_AFTER)
+- docs: fill Step24H.2 HEAD_AFTER (follows)
+
+STEP: Step24H.2 Complete Activation Parity + Setup Retirement
+
+PRE_EXISTING_WORKTREE_CHANGES
+-----------------------------
+Left untouched and NOT committed:
+- app/Services/Greplio/Billing/GreplioCommercialAuditService.php
+- app/Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php
+- tests/Feature/FeatureTest.php
+- storage/logs/* runtime churn
+- docs/greplio-original-product-documentation.md, pre-redesign-history.txt
+
+BLOCKERS AUDITED BEFORE CHANGING ANYTHING
+-----------------------------------------
+BULK LOCATION IMPORT
+  CURRENT_OWNER_PAGE: SetupGoLive; CURRENT_SERVICE: GreplioBulkLocationImportService
+  (preview + import); CURRENT_PERMISSIONS: SetupGoLive::canAccess requires
+  VIEW_ALL_LOCATIONS, the service validates the actor; CURRENT_VALIDATION:
+  CSV columns, capacity/plan limits, duplicate/existing/invalid detection;
+  SIDE_EFFECTS: creates locations, assigns owners, creates invitations;
+  REDIRECT: none (Livewire page). TEST_COVERAGE: GreplioGoLiveSetupStep12ATest.
+
+OWNER / ORGANIZATION PROFILE APPLY
+  CURRENT_OWNER_PAGE: SetupGoLive::applyProfile; CURRENT_SERVICE:
+  GreplioSetupProfileService::apply (profile + default operations owner +
+  explicit external-autonomy confirmation); SIDE_EFFECTS: autonomy policies +
+  trust records + tenant fields (internal only, no external writes).
+
+ACTIVATION / GO LIVE
+  CURRENT_OWNER_PAGE: SetupGoLive::activate; CURRENT_SERVICE:
+  GreplioActivationService::activate — tenant-level, idempotent, queues
+  RunGreplioGoLiveForTenantJob; supports "live with exceptions".
+
+BULK_IMPORT
+-----------
+New home: Locations → Import locations (`/locations/import`), a resource page
+reachable from the Locations header (secondary action). Reuses
+GreplioBulkLocationImportService preview + import with identical CSV columns,
+capacity limits, tenant scoping and error reporting; requires
+create-locations permission. No duplicate implementation.
+
+BULK_IMPORT_NEW_HOME:
+Locations → Import locations
+
+PROFILE_APPLY
+-------------
+New home: Locations → More actions → "Business settings" (modal). Applies
+workspace defaults through the canonical GreplioSetupProfileService::apply
+(profile, default operations owner, explicit Autopilot confirmation). Outcome
+language only; the internal phrase "apply setup profile" is not customer-facing.
+
+PROFILE_APPLY_NEW_HOME:
+Locations → Business settings
+
+GO_LIVE
+-------
+New home: Locations header → "Go live" calling the canonical
+GreplioActivationService::activate. Hidden once the tenant is live/activating.
+Hidden while any accessible location is hard-blocked by readiness; "action
+required" locations still allow activation because the canonical service
+supports live-with-exceptions (readiness semantics NOT loosened, NOT tightened
+for exceptions).
+
+GO_LIVE_NEW_HOME:
+Locations → Go live
+
+SETUP_GO_LIVE_PARITY:
+COMPLETE
+
+SETUP_GO_LIVE_NAV_VISIBLE:
+NO
+
+SETUP_GO_LIVE_ROUTE:
+Hidden but routable — `SetupGoLive::$shouldRegisterNavigation = false`. Page,
+route, services and actions all preserved for bookmarks/deep links. Visible
+sidebar destinations moved 40 → 39.
+
+PARITY LEDGER (full matrix in docs/greplio-activation-flow.md)
+--------------------------------------------------------------
+readiness → Locations (Greplio status + Activation card) — YES
+per-location readiness detail → Location Activation card — YES
+responsible person / default owner → Activation card + header action + Members — YES
+bulk import → Locations → Import locations — YES
+profile/default apply → Locations → Business settings — YES
+activation → Locations → Go live — YES
+notification setup → Settings → Notifications ("Use recommended defaults") — YES
+autonomy posture → Settings → Autonomy + Business settings profile — YES
+external review source readiness → Settings → Review Sources — YES
+unassigned Business-Issue task count → Staff Tasks — YES
+pending invitation count → Members/Invitations — YES
+go-live state/activated-at display → Locations Go live state — YES
+Zero meaningful orphaned functions.
+
+DUPLICATE_ONBOARDING_AUDIT
+--------------------------
+Two Dashboard surfaces, now deliberately distinct:
+- GreplioGettingStartedWidget (existing) = workspace configuration checklist
+  ("Finish setup", business type, Brand Voice, QR, team).
+- GreplioActivationStatusWidget = activation of the first incomplete location
+  ("Activate" + Connect Google / responsible person / Go live).
+The activation card no longer competes with "Finish setting up" wording and
+shows "Go live" as its primary CTA once every required step passes. No third
+onboarding component was created.
+
+Render matrix:
+NEW TENANT: getting-started checklist + (no activation card until a location
+exists).
+INCOMPLETE TENANT: getting-started checklist + activation card (no duplicated
+CTA wording).
+ESTABLISHED TENANT: getting-started checklist only until its own steps finish;
+activation card hidden.
+PARTIALLY BROKEN ACTIVE TENANT: activation card shows the operational fix
+(Connect Google); the tenant is flagged live, so it never reads as brand-new
+onboarding.
+
+FIRST_10_MINUTES
+----------------
+Dashboard → Add location → Add from Google → monitoring starts → Connect Google
+→ responsible person already resolved (owner) → QR review sign recommended →
+readiness reasons clear → Go live from Locations → activation queued →
+onboarding disappears as locations become ready.
+
+MULTI_LOCATION
+--------------
+Locations → Add location + Import locations (secondary) exist together.
+Imported locations are normal locations: per-location Google connection,
+per-location responsible person, per-location readiness. No bulk Go live was
+invented.
+
+LIFECYCLE_AWARE
+---------------
+Onboarding (activation incomplete) and operational issues are distinct: an
+already-live tenant that loses its Google connection shows "Connect Google"
+as an operational fix while the tenant remains flagged live.
+
+DESKTOP_QA
+----------
+PASS — 1440x900: Dashboard, Locations, Import locations, Setup & Go-Live
+compatibility route; 0 page-level horizontal overflow; correct headings.
+
+TABLET_QA
+---------
+PASS — 768x1024, same pages, 0 overflow.
+
+MOBILE_QA
+---------
+PASS — 390x844 and 360x800, same pages, 0 overflow.
+
+Sidebar verified live: 39 destinations, Setup & Go-Live absent.
+
+RBAC
+----
+Import requires create-locations (a viewer without it gets canAccess false);
+Business settings and Go live require VIEW_ALL_LOCATIONS; responsible-person
+assignment stays tenant-scoped; QR deep-link remains access-filtered.
+
+TESTS
+-----
+New tests/Feature/GreplioActivationParityStep24H2Test.php — 10 tests / 30
+assertions. Focused regression: Step24H.2 + Step24H.1 + GoLiveSetupStep12A +
+NavigationSmoke + PageHelp + UiConsistencyStep24F + LocationScopedResourceAccess
++ OnboardingDashboard + DashboardSmoke = 107 passed, 0 failures.
+Known pre-existing failures unchanged and not caused by this step.
+
+PINT
+----
+PASS (vendor/bin/pint --dirty --format agent)
+
+PHPSTAN
+-------
+Targeted on the 6 changed PHP files. Step24H.2-introduced findings were fixed
+(tenant->users() on Model in the owner select; Model::$go_live_state read via
+getAttribute in both the Locations page and the activation widget). No ignore
+comments or baselines added. Remaining findings are the pre-existing
+codebase-wide Larastan Model::$id/users() noise outside this change.
+
+DATABASE_SCHEMA_CHANGED:
+NO
+
+MIGRATIONS:
+0
+
+PAGE_RENDER_AI_CALLS:
+0
+
+PAGE_RENDER_PROVIDER_CALLS:
+0
+
+REAL_EXTERNAL_WRITES:
+0 (no post, reply, profile, campaign, email, SMS or billing write)
+
+NAVIGATION_CHANGES
+------------------
+Setup & Go-Live removed from primary navigation (hidden but routable). No other
+destination added, removed, merged or reordered.
+
+PRE_EXISTING_DEFECT_OBSERVED
+----------------------------
+Browser smoke surfaced a 404 for `/locations/{numeric-id}` originating from
+`GreplioExecutiveDashboardService` (line ~581 builds the location table links
+with `(int) $row['location_id']` while `Location::getRouteKeyName()` is `uuid`).
+That file and line are untouched by this step (last changed in Step24A.2.1), so
+this is a pre-existing dashboard dead link, reported here, not fixed.
+
+MASTER_ACTIVATION_DOC
+---------------------
+docs/greplio-activation-flow.md
+
+STEP_ARTIFACT
+-------------
+storage/app/greplio/review/kiss-activation-parity-step24h2-latest.txt
+
+FINAL_STATUS
+------------
+PASS — Phase 1 parity complete; Setup & Go-Live retired from primary navigation.
+
+NEXT
+----
+STOP. HUMAN REVIEW BEFORE PHASE 2.
+
+================================================================
 GREPLIO — STEP24G.1 FINAL KISS PRODUCT PRUNING + CUSTOMER FLOW DECISION
 RESEARCH / DECISION ONLY
 ================================================================

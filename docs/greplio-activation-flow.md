@@ -80,26 +80,33 @@ It disappears automatically once every accessible location is ready. It never
 turns the Dashboard into a wizard, and it does not replace the existing
 onboarding widget.
 
-## Setup & Go-Live parity ledger
+## Setup & Go-Live parity ledger (completed in Step 24H.2)
 
-Setup & Go-Live stays a visible destination in this phase because several
-functions have no safe replacement yet.
+Setup & Go-Live has left primary navigation. Its route, page, services and
+actions are unchanged and remain routable for compatibility.
 
-| Function | New home | Preserved | Discoverable | Status |
-| --- | --- | --- | --- | --- |
-| Portfolio readiness overview | Locations (per-location status + readiness) | Yes | Yes | Parity reached per location |
-| Location readiness details | Location Activation card | Yes | Yes | Parity reached |
-| Responsible owner assignment | Location `Responsible person` action + Members | Yes | Yes | Parity reached |
-| Notification setup | Settings → Notifications | Yes | Yes | Parity reached |
-| External review source readiness | Integrations / Review Sources | Partly | Yes | Follow-up in Phase 2 |
-| Automation posture | Settings → Autonomy | Yes | Yes | Parity reached |
-| Owner/organization profile apply | none yet | No | No | BLOCKED_FOR_NAV_RETIREMENT |
-| Bulk location import | none yet | No | No | BLOCKED_FOR_NAV_RETIREMENT |
-| Activation action (go live) | none yet | No | No | BLOCKED_FOR_NAV_RETIREMENT |
+| Function | Old home | New home | Same service reused | Discoverable | Parity |
+| --- | --- | --- | --- | --- | --- |
+| Portfolio readiness | Setup & Go-Live | Locations (Greplio status + Activation card) | `GreplioGoLiveReadinessService` | Yes | YES |
+| Per-location readiness detail | Setup & Go-Live | Location Activation card | `GreplioGoLiveReadinessService` | Yes | YES |
+| Responsible person / default owner | Setup & Go-Live + Users | Location Activation card + `Responsible person` action + Members | `LocationUserAssignment` | Yes | YES |
+| Bulk location import | Setup & Go-Live | Locations → **Import locations** (`/locations/import`) | `GreplioBulkLocationImportService` (preview + import) | Yes (Locations header action) | YES |
+| Owner / organization profile apply | Setup & Go-Live | Locations → **Business settings** action | `GreplioSetupProfileService::apply` | Yes (Locations header, More actions) | YES |
+| Activation (Go live) | Setup & Go-Live | Locations → **Go live** action (gated on no hard-blocked location) | `GreplioActivationService::activate` | Yes (Locations header, when not live) | YES |
+| Notification setup | Setup & Go-Live | Settings → Notifications (`Use recommended defaults`) | `AlertNotificationPreferenceService::createDefaultInAppPreferences` | Yes | YES |
+| Automation posture | Setup & Go-Live | Settings → Autonomy (plus Business settings profile choice) | `GreplioSetupProfileService::propose` / `GreplioAutonomyPolicyService` | Yes | YES |
+| External review source readiness | Setup & Go-Live | Settings → Review Sources | `GreplioMultiSourceReputationService` | Yes | YES |
+| Unassigned Business-Issue task count | Setup & Go-Live | Staff Tasks | `ReputationTask` | Yes | YES |
+| Pending invitation count | Setup & Go-Live | Members / Invitations | `Invitation` | Yes | YES |
+| Go-live state / activated-at display | Setup & Go-Live | Locations `Go live` state (action hides once live) | `Tenant.go_live_state` | Yes | YES |
 
-Conclusion: `SETUP_GO_LIVE_NAV_VISIBLE: YES` until bulk import, profile apply
-and the activation action have contextual homes. No navigation change was made
-in this phase.
+`SETUP_GO_LIVE_PARITY: COMPLETE` · `SETUP_GO_LIVE_NAV_VISIBLE: NO` (hidden but
+routable).
+
+Safety note: the new `Go live` action keeps the canonical service and its
+"live with exceptions" semantics. It is hidden while any accessible location is
+hard-blocked by readiness, so activation is never offered behind a real blocker,
+and it is hidden once the tenant is already live/activating.
 
 ## Safety
 

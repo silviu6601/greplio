@@ -10948,3 +10948,57 @@ SAFETY
 DATABASE_SCHEMA_CHANGED: NO · MIGRATIONS: 0 · PAGE_RENDER_AI_CALLS: 0 ·
 PAGE_RENDER_PROVIDER_CALLS: 0 · REAL_EXTERNAL_WRITES: 0.
 Approval boundaries (reply publish, post publish, campaign send) unchanged.
+
+================================================================
+STEP24H.2 — COMPLETE ACTIVATION PARITY + SETUP RETIREMENT
+================================================================
+
+Phase 1 finalized. The three Step24H.1 blockers now have natural contextual
+homes and Setup & Go-Live left primary navigation (route kept, page kept,
+services kept).
+
+NEW CONTEXTUAL HOMES (all reuse canonical services)
+--------------------------------------------------
+- **Import locations** — new resource page `/locations/import`
+  (`Resources/Locations/Pages/ImportLocations`) reachable from the Locations
+  header ("Import locations"). Reuses `GreplioBulkLocationImportService`
+  preview + import, with the same CSV columns, capacity limits, tenant scoping
+  and error reporting. Requires create-locations permission.
+- **Business settings** — Locations header action (More actions) opening a modal
+  that applies workspace defaults through `GreplioSetupProfileService::apply`
+  (profile + default operations owner + explicit Autopilot confirmation).
+  Customer-facing outcome language; no "apply setup profile" jargon.
+- **Go live** — Locations header action calling the canonical
+  `GreplioActivationService::activate`. Hidden once the tenant is
+  live/activating, and hidden while any accessible location is hard-blocked by
+  readiness. "Live with exceptions" semantics are preserved.
+- **Notification defaults** — Settings → Notification Preferences gained a
+  "Use recommended defaults" action calling
+  `AlertNotificationPreferenceService::createDefaultInAppPreferences`.
+
+NAVIGATION
+----------
+`SetupGoLive::$shouldRegisterNavigation = false`. Visible sidebar destinations:
+40 → 39. The route stays routable for bookmarks and deep links.
+
+DUPLICATE ONBOARDING
+--------------------
+Two Dashboard surfaces are intentionally distinct rather than duplicated:
+- `GreplioGettingStartedWidget` (existing) = workspace configuration checklist
+  ("Finish setup", business type, Brand Voice, QR, team).
+- `GreplioActivationStatusWidget` (Step 24H.1) = activation of the first
+  incomplete location ("Activate" + Connect Google / responsible person /
+  Go live), and it disappears once every location is ready.
+The activation card no longer uses "Finish setting up" language and shows
+"Go live" as the primary CTA once all required steps pass.
+
+LIFECYCLE DISTINCTION
+---------------------
+An already-live tenant that loses its Google connection reads as
+"Needs setup → Connect Google" on the location, never as brand-new onboarding.
+The onboarding checklist completes independently of operational issues.
+
+SAFETY
+------
+DATABASE_SCHEMA_CHANGED: NO · MIGRATIONS: 0 · PAGE_RENDER_AI_CALLS: 0 ·
+PAGE_RENDER_PROVIDER_CALLS: 0 · REAL_EXTERNAL_WRITES: 0.
