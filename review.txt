@@ -27732,3 +27732,297 @@ implementation.
 NEXT
 ----
 STOP. HUMAN APPROVAL REQUIRED BEFORE IMPLEMENTATION.
+
+================================================================================
+PRE-KISS PRODUCTION FULL BACKUP (post-snapshot review metadata)
+POST-SNAPSHOT: YES — written AFTER the backup snapshot was sealed and validated.
+================================================================================
+
+GREPLIO PRE-KISS / PRODUCTION-READY FULL BACKUP — FINAL REPORT
+
+BACKUP_STATUS:
+PASS
+
+BACKUP_ID:
+pre-kiss-production-20260915-104739
+
+BACKUP_ROOT:
+/root/backups/greplio/pre-kiss-production-20260915-104739 (mode 700, outside the web root)
+
+SOURCE_BRANCH:
+greplio/original-product-evolution
+
+SOURCE_HEAD_BACKED_UP:
+3fa0521303059333c95b0deb23cbde98ed0969df
+
+CURRENT_HEAD:
+3fa0521303059333c95b0deb23cbde98ed0969df (unchanged — no commits made; only a backup tag ref was added)
+
+BACKUP_GIT_TAG:
+pre-kiss-production-backup-20260915-104739 (annotated, object e7c37b32588035e0fdc79342b8529755e458aaf7)
+
+TAG_TARGET:
+3fa0521303059333c95b0deb23cbde98ed0969df (git rev-parse <tag>^{commit} == SOURCE_HEAD)
+
+STEP24I_PARTIAL_STATE:
+NO — no commits, files, or references to Step24I exist in history or in the worktree (searched log, git status, docs and repo-wide text).
+
+PRE_EXISTING_WORKTREE_CHANGES_PRESERVED:
+YES — 8 modified, 1 deleted, 0 staged, 14 untracked, 2 stashes; all captured byte-for-byte and re-hash-verified.
+
+GIT_BUNDLE:
+greplio-all-refs.bundle — 43,972,858 bytes, 307 refs (all branches, tags, refs/stash, linked-worktree heads, plus the new backup tag).
+
+GIT_BUNDLE_VALID:
+PASS (git bundle verify: complete history; tag and branch in bundle verified)
+
+WORKTREE_BACKUP:
+git-status.txt, git-status-porcelain-v2.txt, git-diff-unstaged.patch (23.7 MB), git-diff-staged.patch (empty — nothing was staged), git-head.txt, git-branch.txt, git-log.txt, git-log-detail.txt, git-tags-before.txt, git-stash-list.txt, git-all-refs-before.txt, git-status-ignored.txt
+
+UNTRACKED_FILES_BACKED_UP:
+YES — untracked-files.tar.gz (14/14 files: docs/greplio-original-product-documentation.md, pre-redesign-history.txt, 12 storage/logs/*), plus ignored-project-files.tar.gz (895 entries: .browser-qa, public/review 146 MB, public/build, public/fonts, bootstrap/cache, .vscode, .phpunit.result.cache, public/storage symlink).
+
+PROJECT_ARCHIVE:
+project-snapshot.tar.gz — 273,160,250 bytes, 4460 entries (excludes vendor/, node_modules/, .git/, storage/, .env — each documented in exclusions.txt / omitted-regenerable-files.txt)
+
+PROJECT_ARCHIVE_VALID:
+PASS (gzip -t + tar -t OK; SHA-256 spot-checks of modified app files, tests, composer.lock match live bytes)
+
+DATABASE_DUMP:
+database.sql.gz — 1,271,276,733 bytes compressed / 12,797,502,439 bytes raw (90% compression); database-testing.sql.gz 468,043 bytes (greplio_testing, greplio_testing_lv)
+
+DATABASE_SIZE:
+14,755.6 MB (~14.4 GiB, InnoDB data+index; dominated by telescope_entries 13.4 GB)
+
+DATABASE_TABLES:
+159
+
+DATABASE_DUMP_VALID:
+PASS (gzip -t OK; 159 CREATE TABLE statements matching the live table count; CREATE DATABASE + USE header; "Dump completed" trailer; mysqldump exit 0)
+
+STORAGE_BACKUP:
+storage-app.tar.gz (1.45 GB, 6245 files) + storage-runtime.tar.gz (storage/logs, storage/framework, storage/media-library)
+
+STORAGE_SIZE:
+1.4 GB storage/app; 1.9 GB storage/ overall (storage/debugbar 473 MB intentionally omitted as disposable)
+
+STORAGE_ARCHIVE_VALID:
+PASS (gzip -t + tar -t OK; sample file hash matches live storage)
+
+ENV_BACKUP:
+YES — private-env/.env and private-env/.env.testing, mode 600, never copied into public/, never printed
+
+ENV_SHA256:
+208550b2...1e7e39 (masked for this review artifact; full hash recorded privately in env-sha256.txt + manifest.txt inside the backup root — verify with: sha256sum /root/project/greplio/.env)
+
+SERVER_CONFIG_CAPTURE:
+PASS — versions.txt, systemd-units/status/unit-files, crontab + timers, redis INFO, nginx vhost for dev.greplio.com + full nginx config. No TLS private keys, SSH keys, or unrelated secrets copied.
+
+SCHEDULER_CAPTURE:
+PASS — greplio-scheduler.timer (every minute) + greplio-scheduler.service definitions captured; root crontab captured (no Greplio cron entries); php artisan schedule:list captured.
+
+QUEUE_CONFIG_CAPTURE:
+PASS — QUEUE_CONNECTION=redis; greplio-horizon.service + greplio-queue.service units captured; horizon:status = running; failed-job list snapshotted read-only (66 rows), nothing retried/drained.
+
+VERSIONS_MANIFEST:
+versions.txt (Ubuntu 26.04, PHP 8.5.4, Composer 2.10.0, Laravel 13.12.0, Filament 5.6.6, Livewire 4.3.0, Horizon 5.47.1, Node 24.15.0, npm 11.12.1, MySQL 8.4.11, Redis 8.0.5, nginx 1.28.3, branch + HEAD + tag)
+
+SHA256SUMS:
+/root/backups/greplio/pre-kiss-production-20260915-104739/SHA256SUMS (67 artifacts — git bundle, archives, DB dumps, .env, patches, manifest, validation, post-snapshot metadata; verification log: checksum-verification.txt)
+
+CHECKSUM_VERIFICATION:
+PASS (62/62 OK, sha256sum -c exit 0)
+
+RESTORE_GUIDE:
+/root/backups/greplio/pre-kiss-production-20260915-104739/RESTORE.md (sections A–K) + restore-template.sh (non-automatic, confirmations required, destructive DB steps commented)
+
+BACKUP_TOTAL_SIZE:
+2.6 GB (60 files)
+
+FREE_DISK_BEFORE:
+35 GB available of 150 GB (76% used)
+
+FREE_DISK_AFTER:
+33 GB available of 150 GB (78% used)
+
+DATABASE_SCHEMA_CHANGED:
+NO
+
+MIGRATIONS_RUN:
+0 (migrate:status shows 203 migrations applied / 0 pending — read-only inspection only)
+
+PRODUCT_CODE_CHANGED:
+NO (no app/, routes/, config/, resources/, migration or navigation file touched)
+
+NAVIGATION_CHANGED:
+NO
+
+AI_CALLS:
+0
+
+PROVIDER_CALLS:
+0
+
+EXTERNAL_WRITES:
+0
+
+REVIEW_METADATA_CREATED_AFTER_SNAPSHOT:
+YES — review.txt (this entry) and the step artifact were written after the snapshot was sealed and are therefore NOT inside the archived artifacts; the delta is captured in git-diff-post-snapshot-review-metadata.patch inside the backup root.
+
+STEP_ARTIFACT:
+/root/project/greplio/storage/app/greplio/review/pre-kiss-production-backup-latest.txt
+
+REVIEW_URL:
+https://dev.greplio.com/review/latest.txt
+
+FINAL_STATUS:
+PASS
+
+NEXT:
+STOP. No Step24I continuation, no KISS changes, no report automation. Human approval is required before any Greplio change. To roll back later, follow RESTORE.md section K using tag pre-kiss-production-backup-20260915-104739.
+
+================================================================================
+STEP25A — REVIEW REPLY INTELLIGENCE: CUSTOMER RETENTION + RECOVERY CTA
+================================================================================
+
+STEP25A — REVIEW REPLY INTELLIGENCE: CUSTOMER RETENTION + RECOVERY CTA
+
+WHAT CHANGED
+------------
+Step 25A is now encoded as a versioned, machine-readable benchmark contract plus
+the target production architecture, instead of prose instructions that drift.
+
+1. Relationship model
+   - RelationshipGoal enum: STRENGTHEN_LOYALTY, RETAIN, WIN_BACK, REBUILD_TRUST,
+     RESOLVE_PRIVATELY, THANK_ONLY, NO_FURTHER_ACTION.
+   - CtaStrategy enum: RETURN_VISIT, SECOND_CHANCE, DIRECT_CONTACT,
+     TRY_AGAIN_AFTER_RESOLUTION, CONTINUE_RELATIONSHIP, NO_CTA.
+   - ReviewReplyReviewType mirrors the classification the reply prompt already
+     uses (rating_only, short_positive, detailed_positive, mixed, negative,
+     sensitive_or_third_party).
+
+2. Relationship policy (deterministic, no provider calls)
+   ReviewReplyRelationshipPlanner derives the plan for a review:
+   - detailed positive -> STRENGTHEN_LOYALTY + RETURN_VISIT
+   - short positive / rating-only 4-5 -> RETAIN + RETURN_VISIT (light)
+   - rating-only neutral or unknown -> THANK_ONLY + NO_CTA
+   - mixed (4-5) -> REBUILD_TRUST + SECOND_CHANCE
+   - mixed (1-3) -> REBUILD_TRUST + TRY_AGAIN_AFTER_RESOLUTION
+   - negative / 1-2 star rating-only -> WIN_BACK + DIRECT_CONTACT, no return invite
+   - high risk -> RESOLVE_PRIVATELY, DIRECT_CONTACT only with a verified channel,
+     otherwise NO_CTA, return invitation omitted
+   - legal/safety escalation -> NO_FURTHER_ACTION + NO_CTA
+   The planner also reports heuristic manipulation findings (review removal,
+   rating change, new review, incentive attached to review changes).
+
+3. Quality director
+   ReviewReplyQualityDirectorRubric carries the agreed 100-point weighting
+   (20/20/15/15/10/10/5/3/2) and the four mandatory judge answers:
+   RELATIONSHIP_GOAL, CTA_STRATEGY, CTA_NATURAL,
+   MISSED_RETENTION_OR_RECOVERY_OPPORTUNITY.
+   ReviewReplyQualityDirectorJudgement validates judge payloads (all criteria
+   scored, values in range, missed opportunity explained) and returns RETRY when
+   a retention/recovery opportunity is missed, even when the reply is
+   grammatically excellent.
+
+4. Benchmark contract
+   ReviewReplyIntelligenceBenchmarkSpec (version step25a-v1) exposes the
+   structured generator output contract (relationship_goal, cta_strategy,
+   cta_present, cta_reason, additive to existing metadata), the judge contract,
+   the CTA principles, the forbidden manipulation intents, the five
+   current-Greplio-vs-vNext retention questions and eight reference policy
+   examples. Printed by the read-only command below in JSON or Markdown.
+
+5. Architecture direction
+   docs/greplio-review-reply-intelligence.md documents the addendum and the
+   intended production wiring (plan from trusted context -> prompt -> structured
+   fields -> draft metadata -> quality director gate), all still human-approved
+   drafts.
+
+COMMAND
+-------
+php artisan greplio:review-reply-intelligence-benchmark [--json|--markdown]
+Read-only: prints the contract. No AI calls, no provider calls, no database writes.
+
+FILES CHANGED
+-------------
+- app/Services/Greplio/ReviewReplies/Intelligence/RelationshipGoal.php (new)
+- app/Services/Greplio/ReviewReplies/Intelligence/CtaStrategy.php (new)
+- app/Services/Greplio/ReviewReplies/Intelligence/ReviewReplyReviewType.php (new)
+- app/Services/Greplio/ReviewReplies/Intelligence/ReviewReplyRelationshipPlan.php (new)
+- app/Services/Greplio/ReviewReplies/Intelligence/ReviewReplyRelationshipPlanner.php (new)
+- app/Services/Greplio/ReviewReplies/Intelligence/ReviewReplyQualityDirectorRubric.php (new)
+- app/Services/Greplio/ReviewReplies/Intelligence/ReviewReplyQualityDirectorJudgement.php (new)
+- app/Services/Greplio/ReviewReplies/Intelligence/ReviewReplyIntelligenceBenchmarkSpec.php (new)
+- app/Console/Commands/Greplio/GreplioReviewReplyIntelligenceBenchmarkCommand.php (new)
+- tests/Unit/ReviewReplyIntelligenceStep25ATest.php (new)
+- tests/Feature/ReviewReplyIntelligenceBenchmarkCommandTest.php (new)
+- docs/greplio-review-reply-intelligence.md (new)
+- docs/greplio-review-reply-generation.md (+2 lines: pointer to the new doc)
+
+No production behaviour was changed: the OpenAI review reply generator, prompts,
+draft service, database schema and UI are untouched.
+
+TESTS
+-----
+php artisan test --compact tests/Unit/ReviewReplyIntelligenceStep25ATest.php
+  tests/Feature/ReviewReplyIntelligenceBenchmarkCommandTest.php
+  -> 22 passed (139 assertions), 0 failed
+
+Covered: positive/mixed/negative/rating-only/high-risk/escalation policy,
+verified-contact-only rule, manipulation detection, rubric weights, mandatory
+judge answers, RETRY-on-missed-opportunity, judge payload validation, benchmark
+spec contract and command output (JSON + Markdown + flag conflict).
+Http::fake() + Http::preventStrayRequests() in the command test prove no provider
+calls.
+
+STATIC ANALYSIS / FORMATTING
+----------------------------
+vendor/bin/pint --dirty --format agent -> passed
+vendor/bin/phpstan analyse (level 3, new files) -> no errors
+
+BUILD
+-----
+Not required: no frontend asset, Blade, Livewire or Tailwind change.
+
+CACHE
+-----
+No cache clear required: no config, route or view changes, and console commands
+are not cached. Nothing was cleared to avoid touching the running dev services.
+
+GOOGLE WRITE SAFETY
+-------------------
+No Google publication, no AI/provider call, no queue dispatch, no draft
+regeneration, no migration. AI replies remain drafts with human approval; the
+benchmark contract is pure read-only inspection.
+
+COMMIT
+------
+d6f983dea18ef205530c77fe6fe464ff1dcfa366
+feat(reviews): Step25A review reply retention and recovery benchmark contract
+
+REMAINING ISSUES
+----------------
+- Production wiring is intentionally not done yet (Step 25A scopes the benchmark
+  and the future architecture). The live prompt, generator and draft service are
+  unchanged, so current drafts do not yet emit the four structured fields.
+- Persisting relationship_goal / cta_strategy / cta_present / cta_reason with a
+  draft needs an approved forward migration when production wiring starts.
+- CONTINUE_RELATIONSHIP is exposed as a strategy but the deterministic planner
+  never selects it yet; it needs a known-repeat-customer signal (visits/CRM) that
+  does not exist in the current context.
+- Benchmark conventions that a human may override: pass threshold 70 points, and
+  CTA_NATURAL = YES means "omitting the CTA is the right call" when the reply
+  uses NO_CTA.
+- manipulationFindings() is a heuristic phrase scan (English + Romanian), used as
+  advisory metadata for the judge, not as a hard gate.
+- Pre-existing unrelated working-tree changes (ListReviewReplyDrafts.php,
+  GreplioCommercialAuditService.php, FeatureTest.php, storage/logs/*, review.txt
+  backup metadata) are untouched and remain uncommitted.
+
+NEXT STEP
+---------
+Human review of the Step25A contract, then (if approved) implementation step:
+wire the relationship plan into the production generator prompt and persist the
+four structured fields behind an approved forward migration, keeping replies
+draft-only with human approval.
