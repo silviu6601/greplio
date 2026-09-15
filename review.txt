@@ -28203,3 +28203,79 @@ DOWNLOADED_SHA256_MATCH: YES (84c02b58…)
 ANONYMOUS_DOWNLOAD: DENIED (redirect to /login)
 WRONG_TENANT_DOWNLOAD: DENIED (HTTP 403)
 PRODUCTION_RECOMMENDATION: ITERATE (unchanged)
+
+================================================================================
+DEEPSEEK AI CONFIGURATION — MODEL + PROVIDER RUNTIME SETTINGS VIA ENV
+================================================================================
+
+DEEPSEEK AI CONFIGURATION — MODEL + PROVIDER RUNTIME SETTINGS VIA ENV
+
+DEEPSEEK_PROVIDER:
+deepseek — the existing provider, resolved by GreplioAiRouter (services.greplio.ai_manager.provider=deepseek). No new provider was added and no adapter logic was duplicated.
+
+DEEPSEEK_MODEL:
+deepseek-v4-pro in DEV (.env and .env.example). The model comes from the environment through DEEPSEEK_MODEL → services.greplio.ai_manager.providers.deepseek.model. The literal model name no longer exists anywhere in application code (the adapter reads configuration only; the only remaining default is the config-level fallback deepseek-v4-flash for environments that do not set DEEPSEEK_MODEL).
+
+DEEPSEEK_PROTOCOL:
+responses (DEEPSEEK_PROTOCOL in .env/.env.example, unchanged; the adapter still switches to /chat/completions when configured to chat_completions).
+
+NEW_ENV_VARIABLES:
+- DEEPSEEK_MODEL=deepseek-v4-pro (added to .env; .env.example updated from deepseek-v4-flash to deepseek-v4-pro and documented)
+- DEEPSEEK_TIMEOUT=180 (new; provider request timeout. Default in config stays 60s. Justified: the pro/reasoning model can exceed the previous 60s hardcoded limit)
+- DEEPSEEK_CONNECT_TIMEOUT=10 (new; default stays 5s)
+- DEEPSEEK_MAX_ATTEMPTS=2 (new; default stays 2 = 1 initial attempt + 1 transport retry)
+- GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_OUTPUT_TOKENS=3000 (new, documented in .env.example)
+- GREPLIO_AI_MANAGER_REVIEW_REPLY_JUDGE_MAX_OUTPUT_TOKENS=4000 (new, documented in .env.example)
+- GREPLIO_AI_MANAGER_REVIEW_REPLY_BLIND_MAX_OUTPUT_TOKENS=1200 (new, documented in .env.example)
+- GREPLIO_AI_MANAGER_REVIEW_REPLY_REASONING_EFFORT=low (new, documented in .env.example)
+No secret value was read, printed, committed or changed. Only DEEPSEEK_API_KEY etc. presence was checked.
+
+CONFIG_FILES_CHANGED:
+- config/services.php — DeepSeek provider block now carries env-driven timeout / connect_timeout / max_attempts, and a review_reply task block carries the generator, judge and blind A/B output budgets plus reasoning effort.
+- .env.example — documents every DeepSeek setting and the review_reply budgets (tracked, committed).
+- .env — DEV values added (DEEPSEEK_MODEL=deepseek-v4-pro, timeouts, attempts). Not tracked by git; never committed; contains no new secrets.
+- app/Services/Greplio/Ai/Providers/DeepSeekTextProvider.php — model() now reads configuration only (no hardcoded model fallback in code).
+- app/Services/Greplio/Ai/Providers/AbstractOpenAiCompatibleTextProvider.php — timeout(), connectTimeout() and maxAttempts() read the per-provider config keys instead of returning hardcoded constants (defaults unchanged: 60 / 5 / 2).
+- app/Services/Greplio/Forensics/ReviewReplyVNextBenchmarkService.php — the benchmark's reasoning effort and output budgets now come from configuration instead of hardcoded literals.
+- tests/Feature/GreplioDeepSeekProviderConfigurationTest.php — new focused coverage.
+
+WHAT CHANGED (summary):
+DeepSeek was already routed through GreplioAiRouter with an env-driven model, but the DEV environment never set DEEPSEEK_MODEL (so it silently used the code default deepseek-v4-flash), and the adapter hardcoded its runtime settings (timeout 60s, connect 5s, 2 attempts). The model is now explicitly deepseek-v4-pro in DEV, the adapter has no model name in code, and every provider runtime setting that mattered for a reasoning model is configuration-driven with the previous values as defaults, so production behaviour is unchanged unless the new variables are set.
+
+TESTS:
+php artisan test --compact tests/Feature/GreplioDeepSeekProviderConfigurationTest.php
+  -> 6 passed (22 assertions): model comes from configuration; no model name exists in the adapter source; timeout/connect timeout/max attempts reflect config overrides; the transport retry bound from config is observed (one request only when max_attempts=1); .env.example documents every key; benchmark budgets/reasoning effort come from configuration.
+php artisan test --compact tests/Feature/GreplioAiRouterTest.php
+  -> 8 passed (41 assertions) — no regression in the router, protocol switching, no-fallback or secret-logging behaviour.
+php artisan test --compact tests/Unit/ReviewReplyIntelligenceStep25ATest.php tests/Feature/ReviewReplyIntelligenceBenchmarkCommandTest.php
+  -> 22 passed (139 assertions) — no regression after moving the benchmark budgets into configuration.
+All HTTP in tests is faked; no real provider call was made.
+
+STATIC ANALYSIS / FORMATTING:
+vendor/bin/pint --dirty --format agent -> passed.
+vendor/bin/phpstan analyse --level=3 (app/Services/Greplio/Ai, app/Services/Greplio/Forensics, config/services.php) -> no errors.
+
+RUNTIME VERIFICATION (no secrets printed):
+provider=deepseek · model=deepseek-v4-pro · protocol=responses · base_url=https://api.deepseek.com ·
+timeout=180 · connect_timeout=10 · max_attempts=2 · api key present=yes
+
+BUILD:
+Not required — no frontend asset change.
+
+CACHE:
+If configuration is cached in a target environment, run `php artisan config:clear` (or `config:cache`) after changing these variables; this DEV instance runs uncached, so the new values are live immediately.
+
+COMMIT:
+d22a66ba8be242137e735d402b6731fb3506b927 — feat(ai): make DeepSeek model and provider runtime settings env-configurable
+
+GOOGLE WRITE SAFETY:
+No Google publication, no AI/provider call, no queue dispatch, no migration, no draft regeneration. AI replies remain human-approved drafts.
+
+REMAINING ISSUES:
+- The DEV `.env` value is deepseek-v4-pro while the config-level default remains deepseek-v4-flash; environments that do not set DEEPSEEK_MODEL therefore keep using flash (intentional, so no production behaviour changes silently).
+- The production review-reply pipeline still uses the OpenAI generator directly (unchanged by this task); only the router path (manager tasks and the Step 25A.2 benchmark) uses DeepSeek.
+- Reasoning models spend reasoning tokens inside output_tokens; the next benchmark run should confirm the pro model fits inside GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_OUTPUT_TOKENS.
+- Pre-existing unrelated working-tree changes (ListReviewReplyDrafts.php, GreplioCommercialAuditService.php, FeatureTest.php, storage/logs/*) are untouched and remain uncommitted.
+
+NEXT STEP:
+Re-run the Step 25A.2 DeepSeek benchmark against the pro model (`DEEPSEEK_MODEL=deepseek-v4-pro`) and compare quality/cost/latency with the flash baseline before any production wiring.
