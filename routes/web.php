@@ -5,6 +5,7 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
 use App\Http\Controllers\Greplio\NtfyMobileAppController;
 use App\Http\Controllers\Greplio\ReviewReplyApprovalMagicLinkController;
+use App\Http\Controllers\Greplio\ReviewReplyForensicArchiveDownloadController;
 use App\Http\Controllers\Greplio\ReviewRequestAssetScanController;
 use App\Http\Controllers\Greplio\ReviewRequestCampaignLeadImportController;
 use App\Http\Controllers\Greplio\ReviewRequestOptOutController;
@@ -1343,6 +1344,14 @@ Route::middleware(['auth', 'web'])->group(function (): void {
 Route::get('/dashboard/{tenant:uuid}/advanced-monitoring/json/{type}/{record}', AdvancedMonitoringJsonController::class)
     ->middleware('auth')
     ->name('dashboard.advanced-monitoring.json');
+
+/*
+ * Step 25A.2 — single allow-listed forensic archive download. No path or file
+ * parameter is accepted; authorisation is tenant admin only.
+ */
+Route::get('/dashboard/{tenant:uuid}/review-reply-forensic-archive', ReviewReplyForensicArchiveDownloadController::class)
+    ->middleware('auth')
+    ->name('dashboard.review-reply-forensic-archive.download');
 
 Auth::routes();
 
