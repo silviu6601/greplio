@@ -186,6 +186,67 @@ class ReviewReplyIterativeQualityLoopTest extends FeatureTest
         }
     }
 
+    public function test_judge_interruption_is_retryable_and_is_not_finalized_by_the_selector(): void
+    {
+        config()->set('services.greplio.ai_manager.providers.deepseek.max_attempts', 1);
+        config()->set('services.greplio.ai_manager.providers.deepseek.retry_on_rate_limit', false);
+
+        Http::fake(['https://deepseek.test/responses' => Http::sequence()
+            ->push($this->generatorResponse('Candidate one.', 1))
+            ->push(['error' => ['message' => 'rate limited']], 429)]);
+
+        $record = $this->benchmark();
+
+        $this->assertSame(ReviewReplyVNextBenchmarkService::OUTCOME_INTERRUPTED, $record['outcome']);
+        $this->assertTrue($record['retryable']);
+        $this->assertTrue($record['provider_interrupted']);
+        $this->assertFalse($record['final_selector_required']);
+        $this->assertNull($record['selected_candidate_number']);
+        $this->assertNull($record['final_reply']);
+        $this->assertStringContainsString('rate_limit', (string) $record['error']);
+        $this->assertSame(1, $record['generation_attempts']);
+        $this->assertCount(1, $record['candidates']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_selector_interruption_is_retryable_instead_of_silently_finalizing(): void
+    {
+        config()->set('services.greplio.ai_manager.providers.deepseek.max_attempts', 1);
+        config()->set('services.greplio.ai_manager.tasks', [
+            'review_reply' => ['max_generations' => 2],
+        ]);
+
+        Http::fake(['https://deepseek.test/responses' => Http::sequence()
+            ->push($this->generatorResponse('Candidate one.', 1))
+            ->push($this->judgeResponse('REVISE', 1, ['Too generic.']))
+            ->push($this->generatorResponse('Candidate two.', 2))
+            ->push($this->judgeResponse('REVISE', 2, ['Still generic.']))
+            ->push(['error' => ['message' => 'server error']], 500)]);
+
+        $record = $this->benchmark();
+
+        $this->assertSame(ReviewReplyVNextBenchmarkService::OUTCOME_INTERRUPTED, $record['outcome']);
+        $this->assertTrue($record['retryable']);
+        $this->assertTrue($record['final_selector_required']);
+        $this->assertNull($record['selected_candidate_number']);
+        $this->assertNull($record['final_reply']);
+        $this->assertStringContainsString('server_error', (string) $record['error']);
+        $this->assertSame(2, $record['generation_attempts']);
+    }
+
+    public function test_completed_outcomes_are_not_marked_retryable(): void
+    {
+        Http::fake(['https://deepseek.test/responses' => Http::sequence()
+            ->push($this->generatorResponse('Reply one.', 1))
+            ->push($this->judgeResponse('READY', 1))]);
+
+        $record = $this->benchmark();
+
+        $this->assertSame(ReviewReplyVNextBenchmarkService::OUTCOME_READY, $record['outcome']);
+        $this->assertFalse($record['retryable']);
+        $this->assertFalse($record['provider_interrupted']);
+    }
+
     /**
      * @return array<string, mixed>
      */
