@@ -28338,3 +28338,33 @@ ARCHIVE: storage/app/greplio/review/private/forensic-step25a2/greplio-review-rep
 RECOMMENDATION: GO (shadow mode; independent review of the ZIP required before any production switch).
 PRODUCTION_BEHAVIOR_CHANGED: NO — production replies still use the existing OpenAI path.
 PRODUCTION_REVIEW_ROWS_MODIFIED: 0 · REAL_GOOGLE_WRITES: 0
+
+================================================================================
+STEP 25B.3 — HUMAN-QUALITY CALIBRATION (full tenant)
+================================================================================
+
+STEP 25B.3 — HUMAN-QUALITY CALIBRATION (full tenant)
+
+WHAT CHANGED
+- Context truth layer (ReviewReplyContextTrustService): the verified Google profile is the reference; a conflicting stored field is withheld from reply context with a recorded warning and is never guessed or corrected.
+- Berăria Veche (location 10) detected as conflicting (stored Miami/IS/RO vs verified Iași address); the other four locations verified.
+- Generator + quality director: business name/city/category are now optional tools, rating-only replies are 1-2 sentences, no untracked operational promises, third-party handling rules; three new judge dimensions (CONTEXT_TRUSTWORTHY, NO_UNTRACKED_OPERATIONAL_PROMISE, THIRD_PARTY_HANDLED_WELL) → 18 dimensions, still no numeric score.
+- Corpus analyzer detects semantic template patterns and structural repetition (not only exact duplicates).
+- Blind judge is a separately configurable task (review_reply_blind_judge) so it can run on an independent provider/model; reasoning.effort is omitted when unset because some models reject it.
+- Docs rewritten as one current contract; stale numeric scoring/deterministic mapping/old RETRY concepts retired.
+
+RESULTS (260 reviews, 0 excluded)
+- READY attempt 1→204, 2→52, 3→4; average 1.231; FINAL_SELECTOR 0.
+- Blind (221 comparisons, DeepSeek judge): vNext 217 / tie 4 / current 0 → 98.2%.
+- B2→B3: Miami mentions 4→0; business_facts_used 238→41; local_relevance_used 112→12; rating-only with local references 101→20; operational promises 8→0; generic-phrase rate 19.5%→7.7%; exact duplicates 9→0; near duplicates 82→0; the rating→business→city→return-invitation structure 0 occurrences.
+- 0 final candidates with any NEEDS_WORK dimension; 0 policy flags; 56 revision rounds caught CTA/specificity/factual/repetition issues before finalising.
+- LIMITATION: the independent judge provider (openai/gpt-4.1-mini) is wired and configured but its account returns credit_balance_exhausted, so the B3 blind comparison ran on DeepSeek; the switch is configuration-only once credits exist.
+- AI calls 861, cost $1.1476 ($0.0044/review).
+
+ARTIFACTS
+- ZIP: storage/app/greplio/review/private/forensic-step25a2/greplio-review-reply-forensic-step25b3.zip — 211 files, 3,844,553 bytes, sha256 b3a2300791ee6f1ccf210dfed6778d9c5cdf4fd8af9f4c836a131db349ee6559, unzip -t PASS, secret scan PASS, target-user download PASS (sha match), anonymous DENIED, wrong tenant DENIED 403.
+- Step artifact: storage/app/greplio/review/review-reply-vnext-step25b3-latest.txt
+
+VERIFICATION: focused tests 24 passed, pint passed, phpstan level 3 clean.
+PRODUCTION_BEHAVIOR_CHANGED: NO · PRODUCTION_REVIEW_ROWS_MODIFIED: 0 · REAL_GOOGLE_WRITES: 0
+RECOMMENDATION: GO for independent review; production wiring still requires the human/ChatGPT gate.
