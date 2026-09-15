@@ -326,3 +326,54 @@ pass).
 - Next: run the full-tenant benchmark for `tomtoe6600@gmail.com`
   (`49d2c5a6-157a-406a-a547-84cc376fd2c8`) and build the single downloadable
   forensic ZIP.
+
+## 10. Step 25B.2 — full-tenant benchmark + forensic package
+
+### 10.1 Interruption semantics
+
+The final selector is a **quality** fallback, not an infrastructure fallback.
+
+- It runs only when the configured generation/revision process has completed and
+  no candidate reached READY.
+- If generation, judging or the selector is interrupted by a provider 402, 429,
+  timeout, empty response or transient API error, the record is written as
+  `INTERRUPTED` with `retryable = true`, `provider_interrupted = true`, no
+  selected candidate and no final reply, and is re-attempted on the next pass of
+  the resumable runner.
+- A loop is never finalised merely because the provider failed mid-flight.
+- HTTP 429 is retried with backoff honouring `Retry-After`
+  (`DEEPSEEK_RETRY_ON_RATE_LIMIT`, `DEEPSEEK_RATE_LIMIT_DELAY_MS`); HTTP 402 maps
+  to the `insufficient_balance` category so a depleted balance is unmistakable.
+
+### 10.2 Forensic package
+
+```bash
+php artisan greplio:review-reply-forensic-archive --tenant=2 --user=tomtoe6600@gmail.com --ui-total=106
+```
+
+Produces one canonical package at
+
+```
+storage/app/greplio/review/private/greplio-review-reply-forensic-step25b2.zip
+```
+
+with `README.md`, `MANIFEST.json`, `SHA256SUMS` and the folders
+`current-reviews/`, `vnext/`, `prompts/`, `production-logic/`, `metrics/`,
+`repository/`. It contains no `.env`, no credentials and no tokens; a secret scan
+and an `unzip -t` validation run before the file is exposed.
+
+Download (authenticated tenant admin only, fixed allow-listed path, no path
+parameter):
+
+```
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reply-forensic-archive
+```
+
+### 10.3 Reported corpus metrics
+
+READY_ON_ATTEMPT_1..5, FINAL_SELECTOR_REQUIRED, AVERAGE_GENERATION_ATTEMPTS,
+VNEXT_BETTER / CURRENT_BETTER / TIE and the win rate, plus corpus-level
+generic-reply rate, repetition (exact/near duplicates, repeated openings and
+closings), CTA analysis, missed specificity, missed criticism, poor CTA, missed
+recovery, unsupported facts, language mismatch, latency, tokens and cost. No
+numeric quality score is used as the production quality definition.

@@ -256,7 +256,10 @@ class GreplioReviewReplyForensicBenchmarkCommand extends Command
             if (is_array($row) && isset($row['review_id'])) {
                 // Failed records do not count as completed: the run is
                 // resumable and failed reviews are retried on the next pass.
-                if (($row['error'] ?? null) !== null || ($row['outcome'] ?? null) === 'GENERATION_FAILED') {
+                if (($row['error'] ?? null) !== null
+                    || ($row['retryable'] ?? false) === true
+                    || ! in_array($row['outcome'] ?? null, [ReviewReplyVNextBenchmarkService::OUTCOME_READY, ReviewReplyVNextBenchmarkService::OUTCOME_FINAL_SELECTOR], true)
+                ) {
                     continue;
                 }
 

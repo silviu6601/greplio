@@ -37,6 +37,14 @@ final class ReviewReplyVNextBenchmarkService
 
     public const OUTCOME_GENERATION_FAILED = 'GENERATION_FAILED';
 
+    /**
+     * Infrastructure interruption (provider 402/429/timeout/empty response or
+     * transient API error). The record is retryable and is never finalized by
+     * the quality selector: the final selector is a quality fallback, not an
+     * infrastructure fallback.
+     */
+    public const OUTCOME_INTERRUPTED = 'INTERRUPTED';
+
     public function __construct(
         private readonly GreplioAiRouter $router,
         private readonly ReviewReplyVNextPromptBuilder $prompts = new ReviewReplyVNextPromptBuilder,
@@ -70,6 +78,7 @@ final class ReviewReplyVNextBenchmarkService
         $previousProblems = [];
         $readyOnAttempt = null;
         $failure = null;
+        $interrupted = false;
 
         for ($attempt = 1; $attempt <= $maxGenerations; $attempt++) {
             $generation = $this->generate($context, $calls, $previousReply, $revisionInstructions, $previousProblems);
@@ -77,6 +86,7 @@ final class ReviewReplyVNextBenchmarkService
             if ($generation['failed']) {
                 $candidates[] = $this->candidateRecord($attempt, $generation, null);
                 $failure = $generation['error'];
+                $interrupted = true;
 
                 break;
             }
@@ -85,7 +95,11 @@ final class ReviewReplyVNextBenchmarkService
             $candidates[] = $this->candidateRecord($attempt, $generation, $judgement);
 
             if ($judgement['failed']) {
+                // The quality loop was interrupted mid-flight: keep the
+                // candidate as evidence, mark the record retryable and never
+                // let the selector finalize an unfinished loop.
                 $failure = $judgement['error'];
+                $interrupted = true;
 
                 break;
             }
@@ -104,22 +118,32 @@ final class ReviewReplyVNextBenchmarkService
         $selectable = array_values(array_filter($candidates, fn (array $candidate): bool => filled($candidate['reply'])));
         $selection = null;
         $selectedCandidateId = $readyOnAttempt;
-        $selectorRequired = $readyOnAttempt === null && $selectable !== [];
+        $selectorRequired = false;
+        $selectedCandidate = null;
 
-        if ($selectorRequired) {
+        if (! $interrupted && $readyOnAttempt === null && $selectable !== []) {
+            // The generation/revision process has completed without READY, so
+            // the quality fallback applies: compare every candidate once.
+            $selectorRequired = true;
             $selection = $this->selectBestCandidate($context, $selectable, $calls);
-            $selectedCandidateId = $this->selectedCandidateId($selection['parsed'] ?? [], $selectable);
 
-            if ($selectedCandidateId === null) {
-                // The selector never rewrites prose; if it fails or returns an
-                // unknown id, the last complete candidate is the final reply.
-                $selectedCandidateId = (int) $selectable[array_key_last($selectable)]['candidate_id'];
+            if ($selection['failed']) {
+                // Selector infrastructure failure: retryable, not final.
+                $interrupted = true;
+                $failure = $selection['error'];
+                $selection = null;
+            } else {
+                $selectedCandidateId = $this->selectedCandidateId($selection['parsed'] ?? [], $selectable);
             }
         }
 
-        $selectedCandidate = $this->candidateById($candidates, $selectedCandidateId);
+        if (! $interrupted && $selectedCandidateId !== null) {
+            $selectedCandidate = $this->candidateById($candidates, $selectedCandidateId);
+        }
+
         $outcome = match (true) {
             $readyOnAttempt !== null => self::OUTCOME_READY,
+            $interrupted => self::OUTCOME_INTERRUPTED,
             $selectedCandidate !== null => self::OUTCOME_FINAL_SELECTOR,
             default => self::OUTCOME_GENERATION_FAILED,
         };
@@ -134,6 +158,7 @@ final class ReviewReplyVNextBenchmarkService
             selection: $selection['parsed'] ?? null,
             outcome: $outcome,
             error: $failure,
+            retryable: $interrupted,
             inputPricePerMillion: $inputPricePerMillion,
             outputPricePerMillion: $outputPricePerMillion,
             maxGenerations: $maxGenerations,
@@ -414,6 +439,7 @@ final class ReviewReplyVNextBenchmarkService
         ?array $selection,
         string $outcome,
         ?string $error,
+        bool $retryable,
         float $inputPricePerMillion,
         float $outputPricePerMillion,
         int $maxGenerations,
@@ -431,6 +457,8 @@ final class ReviewReplyVNextBenchmarkService
             'rating' => $context['review']['rating'] ?? null,
             'review_text_present' => filled($context['review']['review_text'] ?? null),
             'outcome' => $outcome,
+            'retryable' => $retryable,
+            'provider_interrupted' => $retryable,
             'vnext' => $selectedCandidate['structured'] ?? null,
             'final_reply' => $selectedCandidate['reply'] ?? null,
             'generation_attempts' => count($candidates),

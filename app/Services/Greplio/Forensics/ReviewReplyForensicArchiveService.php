@@ -18,9 +18,9 @@ use ZipArchive;
  */
 final class ReviewReplyForensicArchiveService
 {
-    public const ARCHIVE_NAME = 'greplio-review-reply-forensic-step25a2.zip';
+    public const ARCHIVE_NAME = 'greplio-review-reply-forensic-step25b2.zip';
 
-    public const ROOT_DIR_NAME = 'greplio-review-reply-forensic-step25a2';
+    public const ROOT_DIR_NAME = 'greplio-review-reply-forensic-step25b2';
 
     public function __construct(
         private readonly ReviewReplyForensicDataService $data,
@@ -66,14 +66,14 @@ final class ReviewReplyForensicArchiveService
         }
 
         foreach ([
-            '01-system-truth',
-            '02-current-reviews',
-            '03-vnext-deepseek',
-            '04-prompts-and-ai',
-            '05-production-code/source',
-            '06-tests/relevant-tests',
-            '07-metrics',
-            '08-repository-state',
+            'current-reviews',
+            'vnext',
+            'prompts',
+            'production-logic/architecture',
+            'production-logic/source',
+            'production-logic/tests',
+            'metrics',
+            'repository',
         ] as $folder) {
             File::ensureDirectoryExists("{$root}/{$folder}", 0755, true);
         }
@@ -370,6 +370,7 @@ final class ReviewReplyForensicArchiveService
         $cost = 0.0;
         $readyOutcomes = 0;
         $selectorOutcomes = 0;
+        $interrupted = 0;
         $failed = 0;
         $attemptTotal = 0;
         $attemptCounts = [];
@@ -400,6 +401,10 @@ final class ReviewReplyForensicArchiveService
                 }
             } elseif ($outcome === 'FINAL_SELECTOR') {
                 $selectorOutcomes++;
+            } elseif ($outcome === 'INTERRUPTED') {
+                // Provider interruption: retryable, excluded from the corpus
+                // quality rates until a later pass completes the review.
+                $interrupted++;
             } else {
                 $failed++;
             }
@@ -458,7 +463,8 @@ final class ReviewReplyForensicArchiveService
 
         $blindTotal = array_sum($wins);
         $reviewedCount = count($benchmark);
-        $averageAttempts = $reviewedCount > 0 ? round($attemptTotal / $reviewedCount, 3) : null;
+        $completedCount = $readyOutcomes + $selectorOutcomes;
+        $averageAttempts = $completedCount > 0 ? round($attemptTotal / $completedCount, 3) : null;
         $policyFlagTotal = array_sum($policyFlags);
 
         return [
@@ -469,6 +475,7 @@ final class ReviewReplyForensicArchiveService
             'ready_on_attempt' => $readyByAttempt,
             'ready_outcomes' => $readyOutcomes,
             'final_selector_outcomes' => $selectorOutcomes,
+            'provider_interrupted' => $interrupted,
             'generation_failures' => $failed,
             'final_selector_required' => $selectorRequired,
             'average_generation_attempts' => $averageAttempts,
@@ -477,7 +484,7 @@ final class ReviewReplyForensicArchiveService
             'attempt_distribution' => $attemptCounts,
             'policy_flags' => $policyFlags,
             'policy_flag_total' => $policyFlagTotal,
-            'ready_within_limit_rate' => $reviewedCount > 0 ? round($readyOutcomes / $reviewedCount * 100, 1) : null,
+            'ready_within_limit_rate' => $completedCount > 0 ? round($readyOutcomes / $completedCount * 100, 1) : null,
             'current_reply_count' => $currentBaseline['count'] ?? 0,
             'vnext_reply_count' => $vnextBaseline['count'] ?? 0,
             'ai_calls' => [
@@ -535,15 +542,15 @@ final class ReviewReplyForensicArchiveService
     {
         foreach (['ui-verification.json', 'download-verification.json'] as $file) {
             if (File::exists("{$base}/{$file}")) {
-                File::copy("{$base}/{$file}", "{$root}/01-system-truth/{$file}");
+                File::copy("{$base}/{$file}", "{$root}/current-reviews/{$file}");
             }
         }
 
         if (File::isDirectory("{$base}/ui-screenshots")) {
-            File::ensureDirectoryExists("{$root}/01-system-truth/ui-screenshots", 0755, true);
+            File::ensureDirectoryExists("{$root}/current-reviews/ui-screenshots", 0755, true);
 
             foreach (File::files("{$base}/ui-screenshots") as $screenshot) {
-                File::copy($screenshot->getPathname(), "{$root}/01-system-truth/ui-screenshots/{$screenshot->getFilename()}");
+                File::copy($screenshot->getPathname(), "{$root}/current-reviews/ui-screenshots/{$screenshot->getFilename()}");
             }
         }
     }
@@ -587,7 +594,7 @@ final class ReviewReplyForensicArchiveService
             'the repository state. The archive contains no credentials and no `.env`.',
         ];
 
-        File::put("{$root}/01-system-truth/executive-summary.md", implode("\n", $executive)."\n");
+        File::put("{$root}/executive-summary.md", implode("\n", $executive)."\n");
 
         $lines = [
             '# Database summary',
@@ -639,19 +646,19 @@ final class ReviewReplyForensicArchiveService
 
         $lines[] = '';
         $lines[] = 'Per-reply evidence (draft id, source, provider, model, prompt version, ai_attempted,';
-        $lines[] = 'provider_succeeded, fallback_used, generation_source) is in `02-current-reviews/all-reviews.json`';
-        $lines[] = 'and `02-current-reviews/provenance.csv`.';
+        $lines[] = 'provider_succeeded, fallback_used, generation_source) is in `current-reviews/all-reviews.json`';
+        $lines[] = 'and `current-reviews/provenance.csv`.';
 
-        File::put("{$root}/01-system-truth/database-summary.md", implode("\n", $lines)."\n");
+        File::put("{$root}/current-reviews/database-summary.md", implode("\n", $lines)."\n");
 
-        $this->writeCsv("{$root}/02-current-reviews/provenance.csv", [
+        $this->writeCsv("{$root}/current-reviews/provenance.csv", [
             ['review_id', 'draft_id', 'classification', 'source', 'generator_slug', 'provider', 'model', 'prompt_version', 'ai_attempted', 'provider_succeeded', 'fallback_used', 'generation_source', 'created_at'],
             ...array_map(fn (array $row): array => array_values($row), $provenance['evidence']),
         ]);
 
-        File::put("{$root}/01-system-truth/ui-vs-database.md", $facts['ui_vs_database_markdown']);
-        File::put("{$root}/01-system-truth/runtime-provider-routing.md", $facts['runtime_routing_markdown']);
-        File::put("{$root}/01-system-truth/contradictions.md", $facts['contradictions_markdown']);
+        File::put("{$root}/current-reviews/ui-vs-database.md", $facts['ui_vs_database_markdown']);
+        File::put("{$root}/prompts/runtime-provider-routing.md", $facts['runtime_routing_markdown']);
+        File::put("{$root}/production-logic/contradictions.md", $facts['contradictions_markdown']);
     }
 
     /**
@@ -662,7 +669,7 @@ final class ReviewReplyForensicArchiveService
     private function writeCurrentReviews(string $root, array $reviews, array $baseline, array $corpus): void
     {
         File::put(
-            "{$root}/02-current-reviews/all-reviews.json",
+            "{$root}/current-reviews/all-reviews.json",
             json_encode($reviews, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n",
         );
 
@@ -713,7 +720,7 @@ final class ReviewReplyForensicArchiveService
             ];
         }
 
-        $this->writeCsv("{$root}/02-current-reviews/all-reviews.csv", $csv);
+        $this->writeCsv("{$root}/current-reviews/all-reviews.csv", $csv);
 
         $readable = ['# Current reviews and suggested replies', ''];
 
@@ -737,9 +744,9 @@ final class ReviewReplyForensicArchiveService
             $readable[] = '';
         }
 
-        File::put("{$root}/02-current-reviews/all-reviews-readable.md", implode("\n", $readable)."\n");
-        File::put("{$root}/02-current-reviews/quality-baseline.md", $this->baselineMarkdown('Current production suggested replies', $baseline));
-        $this->writeCsv("{$root}/02-current-reviews/repetition-analysis.csv", $this->repetitionCsv($baseline));
+        File::put("{$root}/current-reviews/readable-current-replies.md", implode("\n", $readable)."\n");
+        File::put("{$root}/current-reviews/current-corpus-analysis.md", $this->baselineMarkdown('Current production suggested replies', $baseline));
+        $this->writeCsv("{$root}/metrics/repetition-analysis.csv", $this->repetitionCsv($baseline));
     }
 
     /**
@@ -751,7 +758,7 @@ final class ReviewReplyForensicArchiveService
     private function writeVnext(string $root, array $benchmark, array $blind, array $metrics, array $vnextBaseline): void
     {
         File::put(
-            "{$root}/03-vnext-deepseek/full-benchmark.json",
+            "{$root}/vnext/full-benchmark.json",
             json_encode($benchmark, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n",
         );
 
@@ -783,7 +790,7 @@ final class ReviewReplyForensicArchiveService
             ];
         }
 
-        $this->writeCsv("{$root}/03-vnext-deepseek/full-benchmark.csv", $csv);
+        $this->writeCsv("{$root}/vnext/full-benchmark.csv", $csv);
 
         $readable = ['# vNext DeepSeek benchmark — full comparison (bounded READY/REVISE loop)', ''];
 
@@ -821,13 +828,60 @@ final class ReviewReplyForensicArchiveService
             $readable[] = '';
         }
 
-        File::put("{$root}/03-vnext-deepseek/full-comparison-readable.md", implode("\n", $readable)."\n");
-        File::put("{$root}/03-vnext-deepseek/benchmark-summary.md", $this->benchmarkSummaryMarkdown($metrics, $vnextBaseline));
-        $this->writeCsv("{$root}/03-vnext-deepseek/blind-ab-results.csv", $this->blindCsv($blind));
-        File::put("{$root}/03-vnext-deepseek/retries.md", $this->retriesMarkdown($benchmark));
-        File::put("{$root}/03-vnext-deepseek/escalations.md", $this->escalationsMarkdown($benchmark));
-        File::put("{$root}/03-vnext-deepseek/current-wins.md", $this->blindWinsMarkdown($blind, $benchmark, 'CURRENT_BETTER'));
-        File::put("{$root}/03-vnext-deepseek/vnext-biggest-wins.md", $this->blindWinsMarkdown($blind, $benchmark, 'VNEXT_BETTER'));
+        File::put("{$root}/vnext/readable-current-vs-vnext.md", implode("\n", $readable)."\n");
+        File::put("{$root}/vnext/benchmark-summary.md", $this->benchmarkSummaryMarkdown($metrics, $vnextBaseline));
+        $this->writeCsv("{$root}/vnext/blind-comparison.csv", $this->blindCsv($blind));
+        File::put("{$root}/vnext/revision-rounds.md", $this->retriesMarkdown($benchmark));
+        File::put("{$root}/vnext/final-selector-cases.md", $this->escalationsMarkdown($benchmark));
+        File::put("{$root}/vnext/current-wins.md", $this->blindWinsMarkdown($blind, $benchmark, 'CURRENT_BETTER'));
+        File::put("{$root}/vnext/best-improvements.md", $this->blindWinsMarkdown($blind, $benchmark, 'VNEXT_BETTER'));
+        File::put("{$root}/vnext/failures.md", $this->failuresMarkdown($benchmark));
+        File::put("{$root}/vnext/revision-rounds.md", $this->retriesMarkdown($benchmark));
+    }
+
+    /**
+     * Every failure, retryable interruption and safety flag, never hidden.
+     *
+     * @param  array<int, array<string, mixed>>  $benchmark
+     */
+    private function failuresMarkdown(array $benchmark): string
+    {
+        $lines = [
+            '# Failures and retryable interruptions',
+            '',
+            'Every provider interruption (retryable), generation failure and safety flag on a selected candidate.',
+            '',
+        ];
+        $count = 0;
+
+        foreach ($benchmark as $record) {
+            $outcome = (string) ($record['outcome'] ?? '');
+            $flags = (array) ($record['policy_flags'] ?? []);
+            $error = $record['error'] ?? null;
+
+            if (! in_array($outcome, ['INTERRUPTED', 'GENERATION_FAILED'], true) && $flags === [] && $error === null) {
+                continue;
+            }
+
+            $count++;
+            $lines[] = '## Review '.$record['review_id'].' — '.$outcome.' — retryable: '.(($record['retryable'] ?? false) ? 'yes' : 'no');
+            $lines[] = '';
+            $lines[] = '- Generation attempts: '.($record['generation_attempts'] ?? 0).' of '.($record['max_generation_attempts'] ?? 'n/a');
+            $lines[] = '- Policy flags: '.($flags === [] ? 'none' : implode(', ', $flags));
+            $lines[] = '- Error: '.($error ?? 'none');
+
+            foreach ((array) ($record['judge_decisions'] ?? []) as $decision) {
+                $lines[] = '- candidate '.($decision['candidate_id'] ?? '?').' → '.($decision['decision'] ?? 'n/a');
+            }
+
+            $lines[] = '';
+        }
+
+        if ($count === 0) {
+            $lines[] = 'No failures, interruptions or policy flags were recorded.';
+        }
+
+        return implode("\n", $lines)."\n";
     }
 
     /**
@@ -836,18 +890,35 @@ final class ReviewReplyForensicArchiveService
      */
     private function writePromptsAndAi(string $root, array $facts, array $reviews): void
     {
-        File::put("{$root}/04-prompts-and-ai/current-prompt-template.txt", (string) $facts['current_prompt_template']);
-        File::put("{$root}/04-prompts-and-ai/vnext-generator-prompt.txt", $this->prompts->generatorSystemPrompt()."\n\n---\n\n".$this->prompts->generatorUserPrompt($facts['example_context'] ?? [], null)."\n");
-        File::put("{$root}/04-prompts-and-ai/vnext-quality-director-prompt.txt", $this->prompts->judgeSystemPrompt()."\n\n---\n\n".$this->prompts->judgeUserPrompt($facts['example_context'] ?? [], ['reply' => '...candidate reply...', 'cta_strategy' => 'RETURN_VISIT'])."\n");
-        File::put("{$root}/04-prompts-and-ai/blind-ab-judge-prompt.txt", $this->prompts->blindSystemPrompt()."\n\n---\n\n".$this->prompts->blindUserPrompt($facts['example_context'] ?? [], 'Reply A text', 'Reply B text')."\n");
-        File::put("{$root}/04-prompts-and-ai/current-prompt-architecture.md", (string) $facts['current_prompt_architecture_markdown']);
-        File::put("{$root}/04-prompts-and-ai/current-context-packet.md", (string) $facts['current_context_packet_markdown']);
-        File::put("{$root}/04-prompts-and-ai/intelligence-playbook.md", $this->playbook->toMarkdown());
-        File::put("{$root}/04-prompts-and-ai/quality-rubric.md", $this->qualityRubricMarkdown());
-        File::put("{$root}/04-prompts-and-ai/provider-model-config-sanitized.md", (string) $facts['provider_config_markdown']);
+        File::put("{$root}/prompts/current-production-prompt-template.txt", (string) $facts['current_prompt_template']);
+        File::put("{$root}/prompts/generator-prompt.txt", $this->prompts->generatorSystemPrompt()."\n\n---\n\n".$this->prompts->generatorUserPrompt($facts['example_context'] ?? [], null)."\n");
+        File::put("{$root}/prompts/quality-director-prompt.txt", $this->prompts->judgeSystemPrompt()."\n\n---\n\n".$this->prompts->judgeUserPrompt($facts['example_context'] ?? [], ['reply' => '...candidate reply...', 'cta_strategy' => 'RETURN_VISIT'])."\n");
+        File::put(
+            "{$root}/prompts/final-selector-prompt.txt",
+            $this->prompts->selectorSystemPrompt()."\n\n---\n\n".$this->prompts->selectorUserPrompt(
+                $facts['example_context'] ?? [],
+                [[
+                    'candidate_id' => 1,
+                    'reply' => 'candidate 1 reply',
+                    'structured_metadata' => ['cta_strategy' => 'RETURN_VISIT'],
+                    'quality_director_assessment' => ['decision' => 'REVISE', 'problems' => ['example problem']],
+                ], [
+                    'candidate_id' => 2,
+                    'reply' => 'candidate 2 reply',
+                    'structured_metadata' => ['cta_strategy' => 'DIRECT_CONTACT'],
+                    'quality_director_assessment' => ['decision' => 'REVISE', 'problems' => ['example problem']],
+                ]],
+            )."\n",
+        );
+        File::put("{$root}/prompts/blind-comparison-prompt.txt", $this->prompts->blindSystemPrompt()."\n\n---\n\n".$this->prompts->blindUserPrompt($facts['example_context'] ?? [], 'Reply A text', 'Reply B text')."\n");
+        File::put("{$root}/prompts/current-prompt-architecture.md", (string) $facts['current_prompt_architecture_markdown']);
+        File::put("{$root}/prompts/current-context-packet.md", (string) $facts['current_context_packet_markdown']);
+        File::put("{$root}/prompts/intelligence-playbook.md", $this->playbook->toMarkdown());
+        File::put("{$root}/prompts/quality-director-dimensions.md", $this->qualityRubricMarkdown());
+        File::put("{$root}/prompts/sanitized-runtime-configuration.md", (string) $facts['provider_config_markdown']);
 
         File::put(
-            "{$root}/04-prompts-and-ai/vnext-context-packet-example.json",
+            "{$root}/prompts/vnext-context-packet-example.json",
             json_encode($facts['example_context'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n",
         );
     }
@@ -857,11 +928,11 @@ final class ReviewReplyForensicArchiveService
      */
     private function writeCodeFlow(string $root, array $facts): void
     {
-        File::put("{$root}/05-production-code/code-flow.md", (string) $facts['code_flow_markdown']);
-        File::put("{$root}/05-production-code/heuristics-and-transformations.md", (string) $facts['heuristics_markdown']);
-        File::put("{$root}/05-production-code/fallbacks.md", (string) $facts['fallbacks_markdown']);
-        File::put("{$root}/05-production-code/retries.md", (string) $facts['retries_markdown']);
-        File::put("{$root}/05-production-code/approval-and-publishing-flow.md", (string) $facts['publishing_markdown']);
+        File::put("{$root}/production-logic/architecture/code-flow.md", (string) $facts['code_flow_markdown']);
+        File::put("{$root}/production-logic/heuristics-and-transformations.md", (string) $facts['heuristics_markdown']);
+        File::put("{$root}/production-logic/fallbacks.md", (string) $facts['fallbacks_markdown']);
+        File::put("{$root}/production-logic/retries.md", (string) $facts['retries_markdown']);
+        File::put("{$root}/production-logic/approval-and-publishing-flow.md", (string) $facts['publishing_markdown']);
     }
 
     /**
@@ -879,13 +950,13 @@ final class ReviewReplyForensicArchiveService
                 continue;
             }
 
-            $target = "{$root}/05-production-code/source/{$relative}";
+            $target = "{$root}/production-logic/source/{$relative}";
             File::ensureDirectoryExists(dirname($target), 0755, true);
             File::copy($source, $target);
             $copied[] = $relative;
         }
 
-        File::put("{$root}/05-production-code/source/INDEX.txt", implode("\n", $copied)."\n");
+        File::put("{$root}/production-logic/source/INDEX.txt", implode("\n", $copied)."\n");
     }
 
     /**
@@ -903,13 +974,13 @@ final class ReviewReplyForensicArchiveService
                 continue;
             }
 
-            $target = "{$root}/06-tests/relevant-tests/{$relative}";
+            $target = "{$root}/production-logic/tests/{$relative}";
             File::ensureDirectoryExists(dirname($target), 0755, true);
             File::copy($source, $target);
             $copied[] = $relative;
         }
 
-        File::put("{$root}/06-tests/relevant-tests/INDEX.txt", implode("\n", $copied)."\n");
+        File::put("{$root}/production-logic/tests/INDEX.txt", implode("\n", $copied)."\n");
     }
 
     /**
@@ -917,9 +988,9 @@ final class ReviewReplyForensicArchiveService
      */
     private function writeTestResults(string $root, array $testResults): void
     {
-        File::put("{$root}/06-tests/test-results.txt", $testResults['tests'] ?? "Not run in this step.\n");
-        File::put("{$root}/06-tests/phpstan-results.txt", $testResults['phpstan'] ?? "Not run in this step.\n");
-        File::put("{$root}/06-tests/pint-results.txt", $testResults['pint'] ?? "Not run in this step.\n");
+        File::put("{$root}/production-logic/tests/test-results.txt", $testResults['tests'] ?? "Not run in this step.\n");
+        File::put("{$root}/production-logic/tests/phpstan-results.txt", $testResults['phpstan'] ?? "Not run in this step.\n");
+        File::put("{$root}/production-logic/tests/pint-results.txt", $testResults['pint'] ?? "Not run in this step.\n");
     }
 
     /**
@@ -931,7 +1002,7 @@ final class ReviewReplyForensicArchiveService
      */
     private function writeMetrics(string $root, array $metrics, array $benchmark, array $blind, array $currentBaseline, array $vnextBaseline): void
     {
-        File::put("{$root}/07-metrics/metrics.json", json_encode($metrics, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n");
+        File::put("{$root}/metrics/metrics.json", json_encode($metrics, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n");
 
         $distribution = [['generation_attempts', 'reviews']];
 
@@ -939,17 +1010,17 @@ final class ReviewReplyForensicArchiveService
             $distribution[] = [$attempts, $count];
         }
 
-        $this->writeCsv("{$root}/07-metrics/score-distribution.csv", $distribution);
+        $this->writeCsv("{$root}/metrics/attempt-distribution.csv", $distribution);
 
         $cta = [['corpus', 'cta_rate', 'return_invitation_rate', 'direct_contact_rate', 'second_chance_count', 'generic_rate', 'reviews']];
         $cta[] = ['current', $currentBaseline['cta_rate'] ?? null, $currentBaseline['return_invitation_rate'] ?? null, $currentBaseline['direct_contact_rate'] ?? null, $currentBaseline['second_chance_count'] ?? null, $currentBaseline['generic_reply_rate'] ?? null, $currentBaseline['count'] ?? 0];
         $cta[] = ['vnext', $vnextBaseline['cta_rate'] ?? null, $vnextBaseline['return_invitation_rate'] ?? null, $vnextBaseline['direct_contact_rate'] ?? null, $vnextBaseline['second_chance_count'] ?? null, $vnextBaseline['generic_reply_rate'] ?? null, $vnextBaseline['count'] ?? 0];
-        $this->writeCsv("{$root}/07-metrics/cta-analysis.csv", $cta);
+        $this->writeCsv("{$root}/metrics/cta-analysis.csv", $cta);
 
         $seo = [['corpus', 'business_name_usage_rate', 'city_usage_rate', 'review_specific_detail_rate', 'language_mismatch_count']];
         $seo[] = ['current', $currentBaseline['business_name_usage_rate'] ?? null, $currentBaseline['city_usage_rate'] ?? null, $currentBaseline['review_specific_detail_rate'] ?? null, $currentBaseline['language_mismatch_count'] ?? null];
         $seo[] = ['vnext', $vnextBaseline['business_name_usage_rate'] ?? null, $vnextBaseline['city_usage_rate'] ?? null, $vnextBaseline['review_specific_detail_rate'] ?? null, $vnextBaseline['language_mismatch_count'] ?? null];
-        $this->writeCsv("{$root}/07-metrics/seo-local-relevance-analysis.csv", $seo);
+        $this->writeCsv("{$root}/metrics/seo-local-relevance-analysis.csv", $seo);
 
         $latency = [['review_id', 'kind', 'generation_attempts', 'ai_calls', 'latency_ms', 'input_tokens', 'output_tokens', 'estimated_cost_usd', 'outcome', 'selected_candidate_number']];
 
@@ -983,12 +1054,12 @@ final class ReviewReplyForensicArchiveService
             ];
         }
 
-        $this->writeCsv("{$root}/07-metrics/latency-cost.csv", $latency);
+        $this->writeCsv("{$root}/metrics/latency-cost.csv", $latency);
 
         $repetition = [['corpus', 'replies', 'exact_duplicate_groups', 'near_duplicate_pairs', 'generic_rate', 'cta_rate']];
         $repetition[] = ['current', $currentBaseline['count'] ?? 0, $currentBaseline['exact_duplicate_replies'] ?? 0, $currentBaseline['near_duplicate_pairs'] ?? 0, $currentBaseline['generic_reply_rate'] ?? null, $currentBaseline['cta_rate'] ?? null];
         $repetition[] = ['vnext', $vnextBaseline['count'] ?? 0, $vnextBaseline['exact_duplicate_replies'] ?? 0, $vnextBaseline['near_duplicate_pairs'] ?? 0, $vnextBaseline['generic_reply_rate'] ?? null, $vnextBaseline['cta_rate'] ?? null];
-        $this->writeCsv("{$root}/07-metrics/repetition-comparison.csv", $repetition);
+        $this->writeCsv("{$root}/metrics/repetition-comparison.csv", $repetition);
     }
 
     /**
@@ -996,10 +1067,14 @@ final class ReviewReplyForensicArchiveService
      */
     private function writeRepositoryState(string $root, array $facts): void
     {
-        File::put("{$root}/08-repository-state/git-head.txt", ($facts['head'] ?? '')."\n");
-        File::put("{$root}/08-repository-state/git-branch.txt", ($facts['branch'] ?? '')."\n");
-        File::put("{$root}/08-repository-state/git-status.txt", (string) ($facts['git_status'] ?? '')."\n");
-        File::put("{$root}/08-repository-state/changed-files.txt", (string) ($facts['changed_files'] ?? '')."\n");
+        File::put("{$root}/repository/git-head.txt", ($facts['head'] ?? '')."\n");
+        File::put("{$root}/repository/git-branch.txt", ($facts['branch'] ?? '')."\n");
+        File::put("{$root}/repository/git-status.txt", (string) ($facts['git_status'] ?? '')."\n");
+        File::put("{$root}/repository/changed-files.txt", (string) ($facts['changed_files'] ?? '')."\n");
+        File::put(
+            "{$root}/repository/relevant-commits.txt",
+            (string) shell_exec('cd '.escapeshellarg(base_path()).' && git log --oneline -20 2>/dev/null'),
+        );
     }
 
     /**
@@ -1025,14 +1100,12 @@ final class ReviewReplyForensicArchiveService
             '',
             '| Folder | Contents |',
             '|---|---|',
-            '| 01-system-truth | executive summary, database truth, UI vs database, runtime provider routing, contradictions |',
-            '| 02-current-reviews | every review with its current suggested reply (JSON, CSV, readable), quality baseline, repetition analysis |',
-            '| 03-vnext-deepseek | the full DeepSeek benchmark, summary, blind A/B results, retries, escalations, wins |',
-            '| 04-prompts-and-ai | current prompt architecture + template, vNext generator/judge/blind prompts, playbook, rubric, sanitized provider config |',
-            '| 05-production-code | code flow, heuristics, fallbacks, retries, approval/publishing, copies of the involved source files |',
-            '| 06-tests | relevant test sources and the test/static-analysis results from this step |',
-            '| 07-metrics | metrics.json plus attempt-distribution, CTA, SEO/local, latency/cost and repetition CSVs |',
-            '| 08-repository-state | git head, branch, status and changed files |',
+            '| current-reviews | every review with its current suggested reply (JSON/CSV/readable), database truth, UI check, corpus analysis |',
+            '| vnext | full benchmark (JSON/CSV/readable), blind comparison, summary, best improvements, current wins, final-selector cases, failures |',
+            '| prompts | current architecture + template, vNext generator/quality-director/selector/blind prompts, playbook, dimensions, sanitized runtime config |',
+            '| production-logic | architecture/code-flow, source files, tests, heuristics, fallbacks, retries, approval/publishing |',
+            '| metrics | metrics.json plus attempt distribution, CTA, SEO/local, latency/cost and repetition CSVs |',
+            '| repository | git HEAD, branch, status, changed files and the download verification |',
             '',
             '## Reproducing the benchmark',
             '',
