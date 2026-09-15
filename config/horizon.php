@@ -245,6 +245,15 @@ return [
             'supervisor-1' => [
                 'maxProcesses' => 3,
             ],
+            /*
+             * Step 25C.0 — DEV QA batches regenerate the whole review corpus
+             * through the review-intelligence queue. The extra concurrency is
+             * DEV-only; production keeps the default single worker and the same
+             * retry_after / timeout chain (see the supervisor block above).
+             */
+            'supervisor-intelligence' => [
+                'maxProcesses' => (int) env('GREPLIO_DEV_REVIEW_INTELLIGENCE_PROCESSES', 6),
+            ],
         ],
     ],
 ];

@@ -6,6 +6,7 @@ use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
 use App\Http\Controllers\Greplio\NtfyMobileAppController;
 use App\Http\Controllers\Greplio\ReviewReplyApprovalMagicLinkController;
 use App\Http\Controllers\Greplio\ReviewReplyForensicArchiveDownloadController;
+use App\Http\Controllers\Greplio\ReviewReplyLiveArchiveDownloadController;
 use App\Http\Controllers\Greplio\ReviewRequestAssetScanController;
 use App\Http\Controllers\Greplio\ReviewRequestCampaignLeadImportController;
 use App\Http\Controllers\Greplio\ReviewRequestOptOutController;
@@ -1352,6 +1353,14 @@ Route::get('/dashboard/{tenant:uuid}/advanced-monitoring/json/{type}/{record}', 
 Route::get('/dashboard/{tenant:uuid}/review-reply-forensic-archive', ReviewReplyForensicArchiveDownloadController::class)
     ->middleware('auth')
     ->name('dashboard.review-reply-forensic-archive.download');
+
+/*
+ * Step 25C.0 — single allow-listed live regeneration archive download. No path
+ * or file parameter is accepted; authorisation is tenant admin only.
+ */
+Route::get('/dashboard/{tenant:uuid}/review-reply-live-archive', ReviewReplyLiveArchiveDownloadController::class)
+    ->middleware('auth')
+    ->name('dashboard.review-reply-live-archive.download');
 
 Auth::routes();
 

@@ -471,6 +471,15 @@ final class ReviewReplyForensicDataService
             'fallback_reason' => data_get($metadata, 'fallback_reason'),
             'generation_source' => data_get($metadata, 'generation_source'),
             'generation_trigger' => data_get($metadata, 'generation_trigger'),
+            'manually_edited' => (bool) data_get($metadata, 'manually_edited', false),
+            /*
+             * Step 25C — provenance of the production review-reply intelligence
+             * engine (engine/version, provider, model, relationship goal, CTA
+             * strategy, attempts, READY/REVISE decisions, context warnings).
+             * Additive: packages built before this step simply have no value.
+             */
+            'review_reply_intelligence' => data_get($metadata, 'review_reply_intelligence'),
+            'engine' => data_get($metadata, 'review_reply_intelligence.engine'),
             'ai_generation_attempt_count' => data_get($metadata, 'ai_generation_attempt_count'),
             'ai_generation_repair_attempt_count' => data_get($metadata, 'ai_generation_repair_attempt_count'),
             'quality_retry_attempted' => data_get($metadata, 'quality_retry_attempted'),

@@ -169,6 +169,12 @@ return [
         'review_reply_archive' => [
             'step' => env('GREPLIO_REVIEW_REPLY_ARCHIVE_STEP'),
         ],
+        /*
+         * Step 25C.0 — single allow-listed live regeneration archive path.
+         * Never built from request input.
+         */
+        'review_reply_live_archive_path' => env('GREPLIO_REVIEW_REPLY_LIVE_ARCHIVE_PATH'),
+        'review_reply_live_archive_dir' => env('GREPLIO_REVIEW_REPLY_LIVE_ARCHIVE_DIR'),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),
