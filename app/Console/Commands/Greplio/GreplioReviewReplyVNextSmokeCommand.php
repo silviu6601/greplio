@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands\Greplio;
 
-use App\Services\Greplio\Forensics\ReviewReplyContextTrustService;
 use App\Services\Greplio\Forensics\ReviewReplyForensicDataService;
 use App\Services\Greplio\Forensics\ReviewReplyVNextBenchmarkService;
-use App\Services\Greplio\Forensics\ReviewReplyVNextContextBuilder;
+use App\Services\Greplio\ReviewReplies\Intelligence\ReviewReplyContextBuilder;
+use App\Services\Greplio\ReviewReplies\Intelligence\ReviewReplyContextTrustService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -19,7 +19,7 @@ class GreplioReviewReplyVNextSmokeCommand extends Command
 
     public function handle(
         ReviewReplyForensicDataService $data,
-        ReviewReplyVNextContextBuilder $contextBuilder,
+        ReviewReplyContextBuilder $contextBuilder,
         ReviewReplyVNextBenchmarkService $benchmark,
     ): int {
         $tenantId = (int) $this->option('tenant');

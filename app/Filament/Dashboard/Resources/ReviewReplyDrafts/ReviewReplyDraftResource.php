@@ -460,7 +460,17 @@ class ReviewReplyDraftResource extends Resource
                 ->label(__('Regenerate Suggested Reply'))
                 ->icon('heroicon-o-arrow-path')
                 ->visible(fn (): bool => self::canManageReviewDrafts())
-                ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->regenerate($record, auth()->user(), Filament::getTenant())),
+                ->requiresConfirmation()
+                ->modalDescription(__('Greplio prepares a new suggested reply in the background and replaces this draft when it is ready. Existing manual edits to this draft are recorded before they are replaced.'))
+                ->action(function (ReviewReplyDraft $record, ReviewReplyDraftService $service): void {
+                    $service->queueRegeneration($record, auth()->user(), Filament::getTenant());
+
+                    Notification::make()
+                        ->title(__('Suggested reply regeneration queued.'))
+                        ->body(__('You will see the new suggested reply here when the background generation finishes.'))
+                        ->success()
+                        ->send();
+                }),
             Action::make('approve')
                 ->label(__('Mark Reviewed'))
                 ->icon('heroicon-o-hand-thumb-up')

@@ -34,5 +34,7 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <!-- Step 24A: tests opt in to exercising canonical external-write paths. Production default stays closed. -->
         <env name="GREPLIO_EXTERNAL_WRITES_ENABLED" value="true"/>
+        <!-- Step 25C: tests never inherit the DEV production engine choice from .env. Focused tests opt in to the intelligence engine explicitly. -->
+        <env name="GREPLIO_REVIEW_REPLY_ENGINE" value="legacy"/>
     </php>
 </phpunit>

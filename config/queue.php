@@ -71,6 +71,26 @@ return [
             'after_commit' => false,
         ],
 
+        /*
+         * Step 25C — review-reply intelligence queue.
+         *
+         * The bounded READY/REVISE loop makes several reasoning calls per review
+         * (measured: 56s average, 246s worst case over the Step 25B.4
+         * full-tenant benchmark), which is longer than the default redis
+         * retry_after of 90s. Without an aligned window a still-running job
+         * would be released and processed a second time. Ordering:
+         *
+         * retry_after (1200s) > Horizon supervisor timeout (1000s) > job timeout (900s).
+         */
+        'redis-intelligence' => [
+            'driver' => 'redis',
+            'connection' => 'default',
+            'queue' => env('REDIS_QUEUE_INTELLIGENCE', 'review-intelligence'),
+            'retry_after' => max(60, (int) env('REDIS_QUEUE_INTELLIGENCE_RETRY_AFTER', 1200)),
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
     ],
 
     /*

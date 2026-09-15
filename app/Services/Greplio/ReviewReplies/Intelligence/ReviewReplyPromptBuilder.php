@@ -1,14 +1,16 @@
 <?php
 
-namespace App\Services\Greplio\Forensics;
+namespace App\Services\Greplio\ReviewReplies\Intelligence;
 
 /**
- * Step 25A.2 — vNext prompt architecture for the DeepSeek benchmark.
+ * Step 25C — the canonical review-reply intelligence prompt architecture.
  *
- * These prompts are benchmark prompts only. They are not wired into the
- * production draft pipeline by this step.
+ * Generator, quality director, final selector and (benchmark-only) blind A/B
+ * prompts. The production draft pipeline, the forensic benchmark and the smoke
+ * command all use this one class, so there is a single source of truth for the
+ * approved prompt text, schemas and versions.
  */
-final class ReviewReplyVNextPromptBuilder
+class ReviewReplyPromptBuilder
 {
     public const GENERATOR_VERSION = 'vnext-deepseek-step25a2-v1';
 

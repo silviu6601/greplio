@@ -152,6 +152,23 @@ return [
 
     'greplio' => [
         'ai_reply_provider' => env('GREPLIO_AI_REPLY_PROVIDER', 'local'),
+        /*
+         * Step 25C — production review-reply engine selection.
+         *
+         * intelligence = the approved vNext engine (GreplioAiRouter, task
+         *                review_reply, bounded READY/REVISE loop).
+         * legacy       = the existing OpenAI review-reply generator, kept as the
+         *                rollback path for a staged rollout.
+         */
+        'review_reply_engine' => env('GREPLIO_REVIEW_REPLY_ENGINE', 'legacy'),
+        /*
+         * Step 25C — forensic archive identity. The package must state the step
+         * that produced it (README, executive summary and MANIFEST all read this
+         * one value); a blank value falls back to the current step constant.
+         */
+        'review_reply_archive' => [
+            'step' => env('GREPLIO_REVIEW_REPLY_ARCHIVE_STEP'),
+        ],
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),

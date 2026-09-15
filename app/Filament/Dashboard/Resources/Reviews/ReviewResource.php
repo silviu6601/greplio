@@ -323,11 +323,11 @@ class ReviewResource extends Resource
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('generateReplyDrafts')
                         ->label(__('Generate Suggested Replies'))
-                        ->tooltip(__('Create suggested replies for selected reviews. Suggested replies are not posted publicly.'))
+                        ->tooltip(__('Create suggested replies for selected reviews. Suggested replies are not posted publicly and are prepared in the background.'))
                         ->icon('heroicon-o-chat-bubble-left-right')
                         ->requiresConfirmation()
                         ->action(function (Collection $records, ReviewReplyDraftService $reviewReplyDraftService): void {
-                            $generated = 0;
+                            $queued = 0;
                             $skipped = 0;
 
                             foreach ($records as $review) {
@@ -338,18 +338,20 @@ class ReviewResource extends Resource
                                 }
 
                                 try {
-                                    $draft = $reviewReplyDraftService->createDraftForReview($review, ['force' => true]);
-                                    $draft === null ? $skipped++ : $generated++;
+                                    $reviewReplyDraftService->queueDraftForReview($review, 'bulk_manual_generate', force: true)
+                                        ? $queued++
+                                        : $skipped++;
                                 } catch (Throwable) {
                                     $skipped++;
                                 }
                             }
 
                             Notification::make()
-                                ->title(__('Suggested replies generated: :generated. Skipped: :skipped.', [
-                                    'generated' => $generated,
+                                ->title(__('Suggested replies queued: :queued. Skipped: :skipped.', [
+                                    'queued' => $queued,
                                     'skipped' => $skipped,
                                 ]))
+                                ->body(__('They appear on the reviews as soon as the background generation finishes.'))
                                 ->success()
                                 ->send();
                         })
@@ -378,7 +380,7 @@ class ReviewResource extends Resource
             ->modalDescription(__('Greplio will create a draft reply for this review. You will review and edit it before publishing.'))
             ->action(function (Review $record, ReviewReplyDraftService $service): void {
                 try {
-                    $draft = $service->createDraftForReview($record, ['force' => true]);
+                    $service->queueDraftForReview($record, 'manual_generate', force: true);
                 } catch (Throwable) {
                     Notification::make()
                         ->title(__('Could not generate reply.'))
@@ -389,17 +391,9 @@ class ReviewResource extends Resource
                     return;
                 }
 
-                if ($draft === null) {
-                    Notification::make()
-                        ->title(__('No suggested reply was generated for this review.'))
-                        ->warning()
-                        ->send();
-
-                    return;
-                }
-
                 Notification::make()
-                    ->title(__('Suggested reply ready for review.'))
+                    ->title(__('Suggested reply is being prepared.'))
+                    ->body(__('Greplio prepares it in the background. It will appear on the review as soon as it is ready, and you always review it before posting.'))
                     ->success()
                     ->send();
             });

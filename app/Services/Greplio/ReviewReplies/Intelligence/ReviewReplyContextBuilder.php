@@ -1,12 +1,18 @@
 <?php
 
-namespace App\Services\Greplio\Forensics;
+namespace App\Services\Greplio\ReviewReplies\Intelligence;
 
+use App\Models\Review;
+use App\Models\ReviewAnalysisResult;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
- * Step 25B.3 — builds the verified context packet the vNext DeepSeek generator
- * and the quality director both receive for one review.
+ * Step 25B.3 (productionised in 25C) — builds the verified context packet the
+ * review-reply intelligence generator and the quality director both receive for
+ * one review. This is the production builder; the forensic benchmark and smoke
+ * command call it through the same code path.
  *
  * Context truth before context usage: the canonical verified Google profile is
  * the reference for business name, address and categories. When the stored
@@ -17,7 +23,7 @@ use Illuminate\Support\Str;
  * The current Greplio suggested reply is deliberately NOT included, so the
  * vNext candidate is produced independently.
  */
-final class ReviewReplyVNextContextBuilder
+class ReviewReplyContextBuilder
 {
     public function __construct(
         private readonly ReviewReplyContextTrustService $trust = new ReviewReplyContextTrustService,
@@ -29,9 +35,10 @@ final class ReviewReplyVNextContextBuilder
      * @param  array<int, array<string, mixed>>  $settings  tenant/location AI reply settings
      * @param  array<int, string>  $recentReplies
      * @param  array<string, mixed>|null  $profileContext
+     * @param  array<int, string>  $extraReminders  additional instruction reminders (for example a repair instruction)
      * @return array<string, mixed>
      */
-    public function build(array $review, array $settings, array $recentReplies, ?array $profileContext = null): array
+    public function build(array $review, array $settings, array $recentReplies, ?array $profileContext = null, array $extraReminders = []): array
     {
         $active = $this->activeSettings($review, $settings);
         $trust = $this->trust->evaluate(
@@ -132,7 +139,159 @@ final class ReviewReplyVNextContextBuilder
                     'If the review raises discrimination, safety, legal, billing or privacy concerns, write the strongest safe, useful reply: do not argue and make no unsupported admission.',
                     'If the review is about someone else\'s experience, acknowledge the concern, never ask the third party to collect or publicly post another person\'s private details, and invite the directly affected guest to contact the business.',
                 ],
+                $extraReminders,
             ))),
+        ];
+    }
+
+    /**
+     * Production entry point: build the approved context packet from the stored
+     * review, its analysis evidence and the verified Google profile.
+     *
+     * @param  array<int, string>  $recentReplies
+     * @param  array<string, mixed>|null  $profileContext
+     * @param  array<int, string>  $extraReminders
+     * @return array<string, mixed>
+     */
+    public function buildForReview(
+        Review $review,
+        ?ReviewAnalysisResult $analysis = null,
+        array $recentReplies = [],
+        ?array $profileContext = null,
+        array $extraReminders = [],
+    ): array {
+        $review->loadMissing(['location', 'latestOpenRiskAlert', 'latestReportabilityAnalysis']);
+        $riskLevel = data_get($review, 'latestOpenRiskAlert.risk_level');
+        $reportabilityStatus = data_get($review, 'latestReportabilityAnalysis.status');
+
+        return $this->build(
+            [
+                'review_id' => $review->id,
+                'location' => [
+                    'id' => $review->location_id,
+                    'name' => data_get($review, 'location.name'),
+                    'city' => data_get($review, 'location.city'),
+                    'state' => data_get($review, 'location.state'),
+                    'country' => data_get($review, 'location.country'),
+                    'phone' => data_get($review, 'location.phone'),
+                    'website_url' => data_get($review, 'location.website_url'),
+                ],
+                'rating' => $review->rating,
+                'rating_max' => $review->rating_max,
+                'reviewer_name' => $review->reviewer_name,
+                'review_text' => $review->review_text,
+                'original_language' => $review->original_language,
+                'reviewed_at' => data_get($review, 'reviewed_at'),
+                'owner_reply_text' => $review->owner_reply_text,
+                'owner_answer' => $review->owner_answer,
+                /*
+                 * Risk context: the open risk alert is preferred, and when a
+                 * review carries a medium/high risk assessment without an open
+                 * alert row the analysis evidence is used instead. Both are
+                 * stored Greplio assessments; nothing is inferred.
+                 */
+                'risk' => filled($riskLevel) ? [
+                    'risk_level' => $riskLevel,
+                    'risk_score' => data_get($review, 'latestOpenRiskAlert.risk_score'),
+                    'category' => data_get($review, 'latestOpenRiskAlert.category'),
+                    'complaint_categories' => data_get($review, 'latestOpenRiskAlert.complaint_categories'),
+                ] : ($analysis === null || blank($analysis->risk_level) ? null : [
+                    'risk_level' => $analysis->risk_level,
+                    'risk_score' => $analysis->risk_score,
+                    'category' => null,
+                    'complaint_categories' => $analysis->complaint_categories,
+                ]),
+                'reportability' => blank($reportabilityStatus) ? null : [
+                    'status' => $reportabilityStatus,
+                    'recommended_policy_category' => data_get($review, 'latestReportabilityAnalysis.recommended_policy_category'),
+                ],
+                'analysis' => $analysis === null ? null : [
+                    'sentiment' => $analysis->sentiment,
+                ],
+                'draft' => [
+                    'sentiment' => $analysis?->sentiment ?? $review->sentiment,
+                    'requires_human_escalation' => false,
+                ],
+            ],
+            $this->settingsForReview($review),
+            $recentReplies,
+            $profileContext ?? $this->profileContextForLocation($review->location_id),
+            $extraReminders,
+        );
+    }
+
+    /**
+     * Tenant + location AI reply settings in the array shape the context builder
+     * and the direct-contact resolver expect.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function settingsForReview(Review $review): array
+    {
+        $settings = [];
+
+        try {
+            $rows = DB::table('ai_reply_settings')
+                ->where('tenant_id', $review->tenant_id)
+                ->get();
+        } catch (Throwable) {
+            return [];
+        }
+
+        foreach ($rows as $row) {
+            $settings[] = [
+                'id' => (int) $row->id,
+                'location_id' => $row->location_id === null ? null : (int) $row->location_id,
+                'enabled' => (bool) $row->enabled,
+                'seo_mode' => $row->seo_mode,
+                'tone' => $row->tone,
+                'offline_resolution_enabled' => (bool) $row->offline_resolution_enabled,
+                'reply_contact_label' => $row->reply_contact_label,
+                'reply_contact_email' => $row->reply_contact_email,
+                'reply_contact_phone' => $row->reply_contact_phone,
+                'approved_phrases' => json_decode((string) $row->approved_phrases, true) ?: [],
+                'forbidden_phrases' => json_decode((string) $row->forbidden_phrases, true) ?: [],
+            ];
+        }
+
+        return $settings;
+    }
+
+    /**
+     * The verified Google/provider profile snapshot for a location, used as the
+     * reference for business name, address and categories.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function profileContextForLocation(?int $locationId): ?array
+    {
+        if ($locationId === null) {
+            return null;
+        }
+
+        $row = DB::table('business_profile_snapshots')
+            ->where('location_id', $locationId)
+            ->orderBy('id')
+            ->first(['business_name', 'address', 'phone', 'website', 'primary_category', 'additional_categories']);
+
+        if ($row === null) {
+            return null;
+        }
+
+        $additional = json_decode((string) $row->additional_categories, true);
+
+        return [
+            'business_name' => $row->business_name,
+            'address' => $row->address,
+            'phone' => $row->phone,
+            'website' => $row->website,
+            'primary_category' => $row->primary_category,
+            'additional_categories' => is_array($additional)
+                ? array_values(array_filter(array_map(
+                    fn ($value): string => is_string($value) ? trim($value) : '',
+                    $additional,
+                )))
+                : [],
         ];
     }
 

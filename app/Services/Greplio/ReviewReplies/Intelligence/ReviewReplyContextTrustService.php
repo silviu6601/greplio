@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Services\Greplio\Forensics;
+namespace App\Services\Greplio\ReviewReplies\Intelligence;
 
 use Illuminate\Support\Str;
 
 /**
- * Step 25B.3 — context truth before context usage.
+ * Step 25B.3 (productionised in 25C) — context truth before context usage.
  *
  * "Present in the database" does not mean "safe to use in prose". This service
  * compares the location record against the canonical verified Google/provider

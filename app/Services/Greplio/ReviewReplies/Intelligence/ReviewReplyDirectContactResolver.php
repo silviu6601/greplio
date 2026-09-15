@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Services\Greplio\Forensics;
+namespace App\Services\Greplio\ReviewReplies\Intelligence;
 
 /**
- * Step 25B.4 — DIRECT_CONTACT must be based on a real, verified contact path.
+ * Step 25B.4 (productionised in 25C) — DIRECT_CONTACT must be based on a real,
+ * verified contact path.
  *
  * Resolution order (first verified channel wins):
  *   1. configured AI reply contact email / phone (only when offline resolution

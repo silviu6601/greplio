@@ -7,6 +7,7 @@ use App\Constants\ReputationTaskType;
 use App\Constants\ReviewReplyDraftEventType;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
+use App\Jobs\Greplio\GenerateReviewReplyDraftJob;
 use App\Models\BrandVoiceSetting;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\ReputationTask;
@@ -22,6 +23,7 @@ use App\Services\Greplio\ReviewReplies\OpenAiReviewReplyGenerationException;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGenerationInput;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGenerationResult;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGeneratorResolver;
+use App\Services\Greplio\ReviewReplies\ReviewReplyIntelligenceGenerator;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -101,6 +103,54 @@ class ReviewReplyDraftService
         }
 
         return $this->createOrUpdateDraft($review, null, null, $force, $options);
+    }
+
+    /**
+     * Step 25C — queue preparation/generation of a suggested reply.
+     *
+     * AI generation never runs while a dashboard page, table or slide-over is
+     * rendered. This is the single entry point the Reviews UI (and any other
+     * request-time caller) uses; the queued job runs createDraftForReview with
+     * the configured engine. Eligibility is unchanged: without force an
+     * already-answered review and an existing (possibly human-edited or
+     * approved) draft are left untouched.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function queueDraftForReview(Review $review, string $trigger = 'manual_generate', bool $force = false, array $options = []): bool
+    {
+        $review->loadMissing(['latestAnalysisResult', 'tenant']);
+
+        if (! $force && ($this->reviewHasOwnerAnswer($review) || $this->existingDraftForReview($review) !== null)) {
+            return false;
+        }
+
+        GenerateReviewReplyDraftJob::dispatch($review->id, $force, $trigger);
+
+        return true;
+    }
+
+    /**
+     * Step 25C — queue a regeneration of an existing suggested reply.
+     *
+     * Authorisation and the published-draft guard are the same ones the
+     * synchronous regeneration used, and the previous text is preserved in the
+     * regeneration event so a human edit is never lost silently.
+     *
+     * @throws AuthorizationException
+     */
+    public function queueRegeneration(ReviewReplyDraft $draft, User $user, Tenant $tenant, string $trigger = 'manual_regenerate'): bool
+    {
+        $this->authorizeDraftForTenant($draft, $user, $tenant);
+        $draft = $draft->fresh() ?? $draft;
+
+        if ($draft->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
+            throw new InvalidArgumentException('Published drafts cannot be regenerated.');
+        }
+
+        GenerateReviewReplyDraftJob::dispatch($draft->review_id, true, $trigger);
+
+        return true;
     }
 
     /**
@@ -905,7 +955,7 @@ class ReviewReplyDraftService
 
         // --- Sanitize + normalize ---
         $draftText = $this->sanitize($genResult->draftText, $brandVoice, $aiReplySettings);
-        $normalization = $this->normalizeRomanianGrammar($draftText, $input->language);
+        $normalization = $this->normalizeRomanianGrammar($draftText, $this->normalizationLanguage($genResult, $input));
         $draftText = $normalization['text'];
         $languageQualityNormalized = $normalization['corrections'] !== [];
         $languageQualityCorrections = $normalization['corrections'];
@@ -1547,6 +1597,13 @@ class ReviewReplyDraftService
             return $this->reviewReplyGeneratorResolver->fallback();
         }
 
+        // Step 25C — when the configured production engine is the review-reply
+        // intelligence engine, the provider/model come from GreplioAiRouter
+        // configuration instead of the legacy OpenAI generator settings.
+        if ($this->reviewReplyGeneratorResolver->intelligenceEnabled()) {
+            return $this->reviewReplyGeneratorResolver->resolve(forceAi: true);
+        }
+
         return $this->reviewReplyGeneratorResolver->resolve(
             providerOverride: 'openai',
             forceAi: true,
@@ -1576,6 +1633,12 @@ class ReviewReplyDraftService
 
         if (! filled($aiReplySettings->model)) {
             return 'missing_model';
+        }
+
+        if ($this->reviewReplyGeneratorResolver->intelligenceEnabled()) {
+            return $this->reviewReplyGeneratorResolver->engineConfigured()
+                ? null
+                : 'review_reply_intelligence_not_configured';
         }
 
         if (! $this->reviewReplyGeneratorResolver->openAiConfigured($aiReplySettings->model)) {
@@ -1796,6 +1859,16 @@ class ReviewReplyDraftService
             'că ales' => 'că ați ales',
             'că oferit' => 'că ați oferit',
             'că acordat' => 'că ați acordat',
+            /*
+             * Step 25C — first-person forms of the same defect (the auxiliary
+             * "ai" is dropped after "că"). Written replies by owners and by the
+             * intelligence engine both produce this pattern in Romanian.
+             */
+            'că așteptat' => 'că ai așteptat',
+            'că plecat' => 'că ai plecat',
+            'că remarcat' => 'că ai remarcat',
+            'că avut' => 'că ai avut',
+            'că simțit' => 'că ai simțit',
         ];
 
         foreach ($replacements as $broken => $fixed) {
@@ -1806,6 +1879,20 @@ class ReviewReplyDraftService
         }
 
         return ['text' => $draftText, 'corrections' => $corrections];
+    }
+
+    /**
+     * Step 25C — the review-reply intelligence engine writes in the language of
+     * the review, so its reply is grammar-normalised for that language instead
+     * of for the default English suggestion.
+     */
+    private function normalizationLanguage(ReviewReplyGenerationResult $result, ReviewReplyGenerationInput $input): ?string
+    {
+        if ($result->provider !== ReviewReplyIntelligenceGenerator::PROVIDER_SLUG) {
+            return $input->language;
+        }
+
+        return strtolower(trim((string) ($result->metadata['review_language_code'] ?? ''))) ?: ($input->originalLanguage ?: $input->language);
     }
 
     /**
@@ -4110,6 +4197,14 @@ class ReviewReplyDraftService
             'generator_context' => $this->generatorContext($brandVoice, $aiReplySettings),
             'safety_flags' => $generationResult->safetyFlags,
             'generator_metadata' => $generationResult->metadata,
+            /*
+             * Step 25C — provenance of the review-reply intelligence engine
+             * (engine, version, provider, model, relationship goal, CTA
+             * strategy, attempts, READY/REVISE decisions, selector use, context
+             * warnings, quality-director decision). Internal audit data; it is
+             * not exposed in the customer UI.
+             */
+            'review_reply_intelligence' => $generationResult->metadata['intelligence'] ?? null,
             'brand_voice_tone' => $brandVoice?->tone,
             'brand_voice_summary' => $brandVoice?->summary(),
             'review_analysis_result_id' => $analysisResult?->id,

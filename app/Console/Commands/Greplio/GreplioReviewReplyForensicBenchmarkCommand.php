@@ -2,9 +2,10 @@
 
 namespace App\Console\Commands\Greplio;
 
+use App\Services\Greplio\Forensics\ReviewReplyForensicArchiveMetadata;
 use App\Services\Greplio\Forensics\ReviewReplyForensicDataService;
 use App\Services\Greplio\Forensics\ReviewReplyVNextBenchmarkService;
-use App\Services\Greplio\Forensics\ReviewReplyVNextContextBuilder;
+use App\Services\Greplio\ReviewReplies\Intelligence\ReviewReplyContextBuilder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -16,8 +17,9 @@ class GreplioReviewReplyForensicBenchmarkCommand extends Command
 {
     public function handle(
         ReviewReplyForensicDataService $data,
-        ReviewReplyVNextContextBuilder $contextBuilder,
+        ReviewReplyContextBuilder $contextBuilder,
         ReviewReplyVNextBenchmarkService $benchmark,
+        ReviewReplyForensicArchiveMetadata $archiveMetadata,
     ): int {
         $tenantId = (int) $this->option('tenant');
 
@@ -63,6 +65,14 @@ class GreplioReviewReplyForensicBenchmarkCommand extends Command
 
         $directory = storage_path('app/greplio/review/private/forensic-step25a2');
         File::ensureDirectoryExists($directory, 0755, true);
+
+        // Step 25C — record which code produced these shards, so a forensic
+        // package built later can state BENCHMARK_CODE_HEAD separately from
+        // ARCHIVE_GENERATED_AT_HEAD instead of reporting one ambiguous HEAD.
+        File::put(
+            "{$directory}/".ReviewReplyForensicArchiveMetadata::BENCHMARK_CODE_STATE_FILE,
+            json_encode($archiveMetadata->benchmarkCodeStatePayload(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n",
+        );
 
         $path = $stage === 'benchmark'
             ? "{$directory}/benchmark-shard-{$shard}of{$shards}.jsonl"

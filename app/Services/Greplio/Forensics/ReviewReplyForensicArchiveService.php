@@ -3,30 +3,37 @@
 namespace App\Services\Greplio\Forensics;
 
 use App\Services\Greplio\ReviewReplies\Intelligence\ReviewReplyIntelligenceBenchmarkSpec;
+use App\Services\Greplio\ReviewReplies\Intelligence\ReviewReplyPromptBuilder;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
 use ZipArchive;
 
 /**
- * Step 25A.2 — builds the single canonical forensic ZIP.
+ * Step 25C — builds the single canonical forensic ZIP.
  *
  * The archive is generated under storage/app (never public/) and contains the
  * database truth, the current reply corpus, the full DeepSeek vNext benchmark,
  * the prompts used, the materially involved source code, the metrics and the
  * repository state, plus MANIFEST.json, SHA256SUMS and a secret scan.
+ *
+ * Package identity (step name, BENCHMARK_CODE_HEAD, ARCHIVE_GENERATED_AT_HEAD,
+ * WORKTREE_STATE) comes from ReviewReplyForensicArchiveMetadata, and the build
+ * fails instead of shipping a package that identifies itself as a previous step
+ * or cannot state which code built it.
  */
 final class ReviewReplyForensicArchiveService
 {
-    public const ARCHIVE_NAME = 'greplio-review-reply-forensic-step25b4.zip';
+    public const ARCHIVE_NAME = 'greplio-review-reply-forensic-step25c.zip';
 
-    public const ROOT_DIR_NAME = 'greplio-review-reply-forensic-step25b4';
+    public const ROOT_DIR_NAME = 'greplio-review-reply-forensic-step25c';
 
     public function __construct(
         private readonly ReviewReplyForensicDataService $data,
         private readonly ReviewReplyCorpusAnalyzer $analyzer,
-        private readonly ReviewReplyVNextPromptBuilder $prompts,
+        private readonly ReviewReplyPromptBuilder $prompts,
         private readonly ReviewReplyIntelligenceBenchmarkSpec $playbook,
+        private readonly ReviewReplyForensicArchiveMetadata $metadata = new ReviewReplyForensicArchiveMetadata,
     ) {}
 
     /**
@@ -89,8 +96,10 @@ final class ReviewReplyForensicArchiveService
         $vnextBaseline = $this->analyzer->analyze($vnextCorpus);
         $metrics = $this->metrics($benchmark, $blind, $currentBaseline, $vnextBaseline, $inputPricePerMillion, $outputPricePerMillion);
         $provenance = $this->provenance($reviews);
+        $truth = $this->metadata->truth($facts);
+        $this->metadata->assertTruthful($truth);
 
-        $this->writeSystemTruth($root, $facts, $counts, $provenance, $reviews);
+        $this->writeSystemTruth($root, $facts, $truth, $counts, $provenance, $reviews);
         $this->copyVerificationArtifacts($root, $base);
         $this->writeCurrentReviews($root, $reviews, $currentBaseline, $currentCorpus);
         $this->writeVnext($root, $benchmark, $blind, $metrics, $vnextBaseline);
@@ -100,13 +109,13 @@ final class ReviewReplyForensicArchiveService
         $this->copyTests($root, $facts['test_files'] ?? []);
         $this->writeTestResults($root, $testResults);
         $this->writeMetrics($root, $metrics, $benchmark, $blind, $currentBaseline, $vnextBaseline);
-        $this->writeRepositoryState($root, $facts);
-        $this->writeReadme($root, $tenantUuid, $userEmail, $counts, $benchmark, $metrics);
+        $this->writeRepositoryState($root, $facts, $truth);
+        $this->writeReadme($root, $truth, $tenantUuid, $userEmail, $counts, $benchmark, $metrics);
 
         $secretScan = $this->secretScan($root);
         File::put("{$root}/secret-scan.json", json_encode($secretScan, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
 
-        $manifest = $this->writeManifest($root, $tenantId, $userEmail, $tenantUuid, $facts, $counts, $benchmark, $blind, $metrics, $inputPricePerMillion, $outputPricePerMillion, $secretScan);
+        $manifest = $this->writeManifest($root, $tenantId, $userEmail, $tenantUuid, $facts, $truth, $counts, $benchmark, $blind, $metrics, $inputPricePerMillion, $outputPricePerMillion, $secretScan);
         $this->writeChecksums($root);
 
         $zipPath = $this->archivePath();
@@ -593,7 +602,7 @@ final class ReviewReplyForensicArchiveService
      * @param  array<string, mixed>  $provenance
      * @param  array<int, array<string, mixed>>  $reviews
      */
-    private function writeSystemTruth(string $root, array $facts, array $counts, array $provenance, array $reviews): void
+    private function writeSystemTruth(string $root, array $facts, array $truth, array $counts, array $provenance, array $reviews): void
     {
         $byLocation = [];
 
@@ -603,11 +612,13 @@ final class ReviewReplyForensicArchiveService
         }
 
         $executive = [
-            '# Executive summary — Greplio Step 25A.2 forensic review-reply audit',
+            '# Executive summary — Greplio forensic review-reply audit',
+            '',
+            ...$this->metadata->describe($truth),
             '',
             '- Target user: `'.$facts['user_email'].'` (user id '.$facts['user_id'].')',
             '- Target tenant: `'.$facts['tenant_uuid'].'` (tenant id '.$facts['tenant_id'].', '.$facts['tenant_name'].')',
-            '- Git HEAD at audit time: `'.$facts['head'].'` on `'.$facts['branch'].'`',
+            '- Git HEAD at audit time: `'.$facts['head'].'` on `'.$facts['branch'].'` (ARCHIVE_GENERATED_AT_HEAD)',
             '- Reviews in database: **'.$counts['total_reviews'].'** ('.count($byLocation).' locations)',
             '- Reviews with a suggested reply row: **'.$counts['with_suggested_reply'].'**',
             '- Reviews with a published reply: **'.$counts['with_published_reply'].'**',
@@ -1096,13 +1107,18 @@ final class ReviewReplyForensicArchiveService
 
     /**
      * @param  array<string, mixed>  $facts
+     * @param  array<string, mixed>  $truth
      */
-    private function writeRepositoryState(string $root, array $facts): void
+    private function writeRepositoryState(string $root, array $facts, array $truth): void
     {
         File::put("{$root}/repository/git-head.txt", ($facts['head'] ?? '')."\n");
         File::put("{$root}/repository/git-branch.txt", ($facts['branch'] ?? '')."\n");
         File::put("{$root}/repository/git-status.txt", (string) ($facts['git_status'] ?? '')."\n");
         File::put("{$root}/repository/changed-files.txt", (string) ($facts['changed_files'] ?? '')."\n");
+        File::put(
+            "{$root}/repository/archive-metadata.json",
+            json_encode($truth, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n",
+        );
         File::put(
             "{$root}/repository/relevant-commits.txt",
             (string) shell_exec('cd '.escapeshellarg(base_path()).' && git log --oneline -20 2>/dev/null'),
@@ -1114,13 +1130,15 @@ final class ReviewReplyForensicArchiveService
      * @param  array<int, array<string, mixed>>  $benchmark
      * @param  array<string, mixed>  $metrics
      */
-    private function writeReadme(string $root, string $tenantUuid, string $userEmail, array $counts, array $benchmark, array $metrics): void
+    private function writeReadme(string $root, array $truth, string $tenantUuid, string $userEmail, array $counts, array $benchmark, array $metrics): void
     {
         $readme = [
-            '# Greplio review-reply forensic archive (Step 25A.2)',
+            '# Greplio review-reply forensic archive',
             '',
             'Self-contained evidence package for independent analysis. Upload the whole archive to an',
             'analysis tool; every folder is plain text, JSON or CSV.',
+            '',
+            ...$this->metadata->describe($truth),
             '',
             '- Target user: `'.$userEmail.'`',
             '- Target tenant: `'.$tenantUuid.'`',
@@ -1173,6 +1191,7 @@ final class ReviewReplyForensicArchiveService
         string $userEmail,
         string $tenantUuid,
         array $facts,
+        array $truth,
         array $counts,
         array $benchmark,
         array $blind,
@@ -1186,16 +1205,36 @@ final class ReviewReplyForensicArchiveService
         $manifest = [
             'archive' => self::ARCHIVE_NAME,
             'created_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
-            'step' => 'Step25B.4 — Grounded Human Voice + Actionable CTA (full-tenant vNext benchmark)',
+            'step' => $truth['step'],
             'target' => [
                 'user_email' => $userEmail,
                 'tenant_id' => $tenantId,
                 'tenant_uuid' => $tenantUuid,
                 'tenant_name' => $facts['tenant_name'] ?? null,
             ],
+            /*
+             * Package identity. BENCHMARK_CODE_HEAD is the code that produced the
+             * benchmark shards, ARCHIVE_GENERATED_AT_HEAD is the code that built
+             * this ZIP (recorded verbatim) and WORKTREE_STATE describes the
+             * uncommitted state at build time. They are deliberately three
+             * different facts and must never be collapsed into one "HEAD".
+             */
+            'repository_truth' => [
+                'step' => $truth['step'],
+                'benchmark_code_head' => $truth['benchmark_code_head'],
+                'benchmark_code_branch' => $truth['benchmark_code_branch'],
+                'benchmark_code_state_source' => $truth['benchmark_code_state_source'],
+                'archive_generated_at_head' => $truth['archive_generated_at_head'],
+                'current_git_head' => $truth['current_git_head'],
+                'worktree_state' => $truth['worktree_state'],
+                'warnings' => $truth['warnings'],
+            ],
             'git' => [
-                'head' => $facts['head'] ?? null,
-                'branch' => $facts['branch'] ?? null,
+                'head' => $truth['archive_generated_at_head'],
+                'branch' => data_get($truth, 'worktree_state.branch'),
+                'benchmark_code_head' => $truth['benchmark_code_head'],
+                'archive_generated_at_head' => $truth['archive_generated_at_head'],
+                'worktree_state' => $truth['worktree_state'],
             ],
             'providers' => [
                 'current_reply_provider' => $facts['reply_provider'] ?? null,

@@ -6,7 +6,7 @@ use App\Models\Review;
 use App\Models\Tenant;
 use App\Services\Greplio\Forensics\ReviewReplyForensicArchiveService;
 use App\Services\Greplio\Forensics\ReviewReplyForensicDataService;
-use App\Services\Greplio\Forensics\ReviewReplyVNextContextBuilder;
+use App\Services\Greplio\ReviewReplies\Intelligence\ReviewReplyContextBuilder;
 use App\Services\Greplio\ReviewReplyDraftService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -21,7 +21,7 @@ class GreplioReviewReplyForensicArchiveCommand extends Command
     public function handle(
         ReviewReplyForensicDataService $data,
         ReviewReplyForensicArchiveService $archive,
-        ReviewReplyVNextContextBuilder $contextBuilder,
+        ReviewReplyContextBuilder $contextBuilder,
         ReviewReplyDraftService $draftService,
     ): int {
         $tenantId = (int) $this->option('tenant');
@@ -78,7 +78,7 @@ class GreplioReviewReplyForensicArchiveCommand extends Command
      */
     private function facts(
         ReviewReplyForensicDataService $data,
-        ReviewReplyVNextContextBuilder $contextBuilder,
+        ReviewReplyContextBuilder $contextBuilder,
         ReviewReplyDraftService $draftService,
         int $tenantId,
         int $userId,

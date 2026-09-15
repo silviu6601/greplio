@@ -209,6 +209,27 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+        /*
+         * Step 25C — review-reply intelligence.
+         *
+         * The bounded generation/quality loop runs several reasoning calls
+         * inside one job (measured 56s average, 246s worst case). Timeout chain:
+         * queue retry_after (1200s) > this supervisor timeout (1000s) > the job
+         * timeout (900s), so a still-running generation is never released and
+         * processed twice.
+         */
+        'supervisor-intelligence' => [
+            'connection' => 'redis-intelligence',
+            'queue' => ['review-intelligence'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 1,
+            'timeout' => 1000,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
