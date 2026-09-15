@@ -3,9 +3,8 @@
   This is the single current Review Reply Intelligence contract for Greplio.
   When the generator prompt, the quality-director dimensions, the CTA/relationship
   strategies, the loop bounds or the context-trust rules change, update this
-  document, the prompts in
-  app/Services/Greplio/Forensics/ReviewReplyVNextPromptBuilder and the tests in
-  the same commit.
+  document, the prompts in the engine (listed under "Production architecture")
+  and the tests in the same commit.
 
   RETIRED (do not reintroduce): a 100-point production quality score, numeric
   judge thresholds (APPROVE/RETRY/ESCALATE at 90 points), deterministic
@@ -13,7 +12,47 @@
   single-retry "RETRY" semantics that conflict with READY/REVISE.
 -->
 
-# Greplio Review Reply Intelligence — current contract (Step 25B.4)
+# Greplio Review Reply Intelligence — current contract (Step 25C)
+
+## Production architecture (Step 25C)
+
+The approved engine is production code, and there is exactly one implementation
+of it. Everything lives under `app/Services/Greplio/ReviewReplies/Intelligence/`:
+
+| Class | Responsibility |
+|---|---|
+| `ReviewReplyIntelligenceEngine` | The bounded GENERATOR → QUALITY DIRECTOR loop, the final-selector fallback, the run record (`ReviewReplyIntelligenceOutcome`) |
+| `ReviewReplyContextBuilder` | Builds the verified context packet from the stored review, its analysis, the AI reply settings and the verified Google profile |
+| `ReviewReplyPromptBuilder` | Generator / quality-director / selector / blind prompts, schemas and prompt versions (the approved text, unchanged) |
+| `ReviewReplyQualityDirector` | READY / REVISE judgement, 19 named dimensions, policy flags, final best-candidate selection (never writes prose) |
+| `ReviewReplyContextTrustService` | Context truth: verified / unverified / conflicting location context |
+| `ReviewReplyDirectContactResolver` | Which verified DIRECT_CONTACT channel exists, if any |
+| `ReviewReplyAiCallTrace` | Per-call audit record (stage, provider, model, tokens, latency, error) |
+
+Production wiring (`app/Services/Greplio/ReviewReplies/`):
+
+- `ReviewReplyIntelligenceGenerator` implements the existing production
+  `ReviewReplyGeneratorInterface`, so the draft service, approval flow and
+  Bundle.social publication are unchanged — only the generation component was
+  replaced.
+- `ReviewReplyGeneratorResolver` selects the engine from configuration
+  (`GREPLIO_REVIEW_REPLY_ENGINE=intelligence`) and keeps the legacy OpenAI
+  generator as the rollback path (`legacy`).
+- Generation is asynchronous: the Reviews UI and the Review Reply Drafts page
+  queue `App\Jobs\Greplio\GenerateReviewReplyDraftJob` (unique per review, on the
+  `review-intelligence` queue), and review sync already runs inside the queued
+  sync job. No provider call happens on a page, slide-over or dashboard render.
+- The forensic benchmark (`ReviewReplyVNextBenchmarkService`) and the smoke
+  command run this same engine; the benchmark service owns no reply intelligence
+  of its own, only the benchmark-only blind A/B judge.
+
+The engine never writes to the database: the production draft service persists
+the selected reply, and the selected draft carries the engine provenance
+(`metadata.review_reply_intelligence`): engine, engine version, provider, model,
+prompt versions, outcome, relationship goal, CTA strategy, generation attempts,
+ready-on attempt, selected candidate, final-selector use, quality-director
+decision and per-attempt decisions, dimension assessment, policy flags, context
+warnings, direct contact, AI call count, latency and cost, and `generated_at`.
 
 ## Objective
 
@@ -22,7 +61,7 @@ to publish — not merely a valid or acceptable reply. Specific, natural,
 emotionally intelligent, relationship-focused, appropriately actionable, locally
 relevant only when useful, varied without sounding forced, and fully grounded.
 
-## Pipeline (shadow mode)
+## Pipeline (production)
 
 ```
 REVIEW
@@ -168,6 +207,8 @@ sorry", "we take this concern seriously", "we'd love to welcome you back".
 
 | Setting | Env | Default |
 |---|---|---|
+| **Production engine** | `GREPLIO_REVIEW_REPLY_ENGINE` (`intelligence` / `legacy`) | `legacy` |
+| Intelligence queue | `REDIS_QUEUE_INTELLIGENCE`, `REDIS_QUEUE_INTELLIGENCE_RETRY_AFTER` | review-intelligence / 1200s |
 | Generation limit | `GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_GENERATIONS` | 5 |
 | Generator budget | `GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_OUTPUT_TOKENS` | 3000 |
 | Quality director budget | `GREPLIO_AI_MANAGER_REVIEW_REPLY_JUDGE_MAX_OUTPUT_TOKENS` | 4000 |
@@ -175,11 +216,29 @@ sorry", "we take this concern seriously", "we'd love to welcome you back".
 | Blind judge provider / model | `GREPLIO_AI_MANAGER_REVIEW_REPLY_BLIND_JUDGE_PROVIDER` / `..._MODEL` | openai / provider default |
 | Provider + model | `GREPLIO_AI_MANAGER_PROVIDER`, `DEEPSEEK_MODEL`, `DEEPSEEK_PROTOCOL`, `DEEPSEEK_TIMEOUT`, … | deepseek / deepseek-v4-pro (DEV) |
 
+Rollout and rollback are configuration-only:
+
+- `GREPLIO_REVIEW_REPLY_ENGINE=intelligence` → the approved engine runs the
+  production draft path (DEV).
+- `GREPLIO_REVIEW_REPLY_ENGINE=legacy` → the previous OpenAI generator handles
+  generation, with the rest of the pipeline unchanged.
+
+Provider and model are never hardcoded in the production generator: the engine
+goes through `GreplioAiRouter` (task `review_reply`), whose provider/model come
+from `services.greplio.ai_manager` and `.env`.
+
+### Queue timeout chain
+
+One generation job can run several reasoning calls (measured over the Step 25B.4
+full-tenant benchmark: 56s average, 246s worst case per review). The chain is
+`queue retry_after (1200s) > Horizon supervisor timeout (1000s) > job timeout
+(900s)`, so a still-running generation is never released and processed twice.
+
 ## Forensic package and download
 
 `php artisan greplio:review-reply-forensic-archive --tenant=2 --user=tomtoe6600@gmail.com --ui-total=106`
 builds one package at
-`storage/app/greplio/review/private/greplio-review-reply-forensic-step25b3.zip`
+`storage/app/greplio/review/private/greplio-review-reply-forensic-step25c.zip`
 (README, MANIFEST, SHA256SUMS, current-reviews/, vnext/, prompts/,
 production-logic/, metrics/, repository/), with a secret scan and `unzip -t`
 validation. Authenticated tenant-admin download (fixed allow-listed path, no path
@@ -189,8 +248,27 @@ parameter):
 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reply-forensic-archive
 ```
 
+## Package identity (archive truth)
+
+The package states three separate facts, and refuses to build when it cannot:
+
+- `BENCHMARK_CODE_HEAD` — the git HEAD that produced the benchmark shards
+  (recorded next to the shards by the benchmark command).
+- `ARCHIVE_GENERATED_AT_HEAD` — the git HEAD recorded verbatim when the ZIP was
+  built.
+- `WORKTREE_STATE` — branch, dirty flag, changed-file count and a digest of the
+  uncommitted state.
+
+The step label comes from one value
+(`services.greplio.review_reply_archive.step`, override
+`GREPLIO_REVIEW_REPLY_ARCHIVE_STEP`) and is used by README, executive summary and
+MANIFEST alike. A package that claims a previous step label or cannot state the
+HEAD it was built from fails the build instead of shipping.
+
 ## Status
 
-Shadow mode only. Production review replies still use the existing OpenAI path;
-no production switch has happened. Next step is independent human/ChatGPT review
-of the Step 25B.3 ZIP before any production wiring.
+Production: the approved vNext engine is wired into the production draft
+generation path in DEV behind `GREPLIO_REVIEW_REPLY_ENGINE=intelligence`.
+Generation is asynchronous (queued), the draft is a suggestion only, and Google
+publication remains a deliberate human action. There is no automatic Google reply
+publication.

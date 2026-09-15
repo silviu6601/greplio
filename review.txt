@@ -28398,3 +28398,36 @@ ARTIFACTS
 VERIFICATION: focused tests 20 passed, pint passed, phpstan level 3 clean.
 PRODUCTION_BEHAVIOR_CHANGED: NO · PRODUCTION_REVIEW_ROWS_MODIFIED: 0 · REAL_GOOGLE_WRITES: 0
 RECOMMENDATION: GO for final independent review of the B4 ZIP; production wiring still requires the human gate.
+
+================================================================================
+STEP 25C — PRODUCTION REVIEW REPLY INTELLIGENCE
+================================================================================
+
+STEP 25C — PRODUCTION REVIEW REPLY INTELLIGENCE
+
+WHAT CHANGED
+- Archive truth first: ReviewReplyForensicArchiveMetadata is the single source for the package identity. README, executive summary and MANIFEST now share one dynamic step label (GREPLIO_REVIEW_REPLY_ARCHIVE_STEP, default the current step) and keep three facts apart: BENCHMARK_CODE_HEAD (written next to the shards by the benchmark command), ARCHIVE_GENERATED_AT_HEAD (verbatim, never silently refreshed) and WORKTREE_STATE (branch, dirty flag, changed files, digest). A package that claims a previous step label or cannot state its build HEAD is refused.
+- The approved vNext engine was extracted unchanged into the production domain app/Services/Greplio/ReviewReplies/Intelligence/: ReviewReplyIntelligenceEngine, ReviewReplyContextBuilder (+ context trust and direct-contact resolvers), ReviewReplyPromptBuilder, ReviewReplyQualityDirector, ReviewReplyAiCallTrace, ReviewReplyIntelligenceOutcome. The forensic benchmark service now runs that same engine and owns no reply intelligence of its own (only the benchmark-only blind A/B judge).
+- Production wiring: ReviewReplyIntelligenceGenerator implements the existing ReviewReplyGeneratorInterface and is selected by ReviewReplyGeneratorResolver from GREPLIO_REVIEW_REPLY_ENGINE (intelligence | legacy). Provider/model stay configuration-driven through GreplioAiRouter (task review_reply) — nothing hardcoded.
+- Async only: GenerateReviewReplyDraftJob (unique per review) is queued from the Reviews generate actions and the Review Reply Drafts regenerate action; review sync already runs inside the queued sync job. Timeout chain: queue retry_after 1200s > Horizon supervisor timeout 1000s > job timeout 900s, on the dedicated review-intelligence queue.
+- Provenance: the selected draft persists metadata.review_reply_intelligence (engine, engine version, provider, model, prompt versions, outcome, relationship goal, CTA strategy, generation attempts, ready-on attempt, selected candidate, final-selector use, quality-director decision + per-attempt decisions, 19-dimension assessment, policy flags, context warnings, direct contact, AI calls, latency, cost, generated_at).
+- Human control unchanged: drafts only, no auto-publication; regeneration is an explicit queued action; a published draft cannot be regenerated; queued preparation without force never overwrites an approved or human-edited draft.
+- Romanian replies from the engine are grammar-normalised for the review language (first-person missing-auxiliary forms added to the existing normaliser).
+
+DEV PRODUCTION-PATH TEST (tomtoe6600@gmail.com, tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8)
+- 7 real reviews generated through the queued production path: detailed positive 295 (ro), rating-only 425, mixed 321 (ro), negative 281 (ro), sensitive 96 (ro), third-party 182 (en), Spanish 82.
+- All 7: engine review_reply_intelligence, vnext-step25c-v1, provider deepseek, model deepseek-v4-pro, READY on attempt 1 (2 AI calls each, 21-36s), zero policy flags, publish_status not_ready, published_at null.
+- Goals/CTAs 1:1 with the review: STRENGTHEN_LOYALTY/RETURN_VISIT, THANK_ONLY/RETURN_VISIT, RETAIN/RETURN_VISIT, WIN_BACK/SECOND_CHANCE, REBUILD_TRUST/NO_CTA, RESOLVE_PRIVATELY/DIRECT_CONTACT (verified configured channel), Spanish STRENGTHEN_LOYALTY/RETURN_VISIT.
+- Withheld context held: reviews at the conflicting location (stored Miami vs verified Iași) carried context_warnings and no city in the packet. Replying language matched the review (ro/es/en). 281 and 321 were re-run after the Romanian normaliser fix and produced correct grammar.
+- No render-time provider calls: browser QA captured 0 DeepSeek/OpenAI/Bundle.social requests while rendering Reviews, the review view and the drafts table; the automated test asserts Http::assertNothingSent on the same pages.
+- No Google writes: 0 social audit events in the window, owner answers unchanged (182 and 425 had pre-existing owner replies from July and 14 Sep), no Bundle.social call.
+- Published drafts (104, 276) untouched.
+
+ARTIFACTS
+- ZIP: storage/app/greplio/review/private/forensic-step25a2/greplio-review-reply-forensic-step25c.zip — 222 files, 3,892,824 bytes, sha256 57050797490ebd6773d344d3dbe268b2e2b63aa00f2d44a31368fa3399054377, unzip -t PASS, secret scan PASS, recommendation GO; rebuilt from the existing B4 shards (no AI re-run) and now states Step25C + the three repository facts.
+- Step artifact: storage/app/greplio/review/review-reply-intelligence-step25c-latest.txt
+- Canonical contract: docs/greplio-review-reply-intelligence.md (rewritten for the production architecture, engine selection, queue chain and package identity).
+
+VERIFICATION: focused tests 22 new + related suites green (ReviewReplyIntelligenceProductionTest, ReviewReplyIterativeQualityLoopTest, ReviewReplyVNextSmokeCommandTest, ReviewReplyForensicArchiveMetadataTest, ReviewReplyDraftServiceTest, AiReviewReplyDraftsTest, ReviewReplyDraftApprovalWorkflowTest, ManualReviewReplyWorkflowTest, ReviewReplyPublishPreparationTest, ReviewReplyForensicArchiveDownloadTest, AiReplyGeneratorBoundaryTest, TableBulkActionsTest), pint passed, targeted phpstan (new/changed files) clean.
+PRODUCTION_BEHAVIOR_CHANGED: YES (DEV only, configuration-gated: GREPLIO_REVIEW_REPLY_ENGINE=intelligence) · PRODUCTION_REVIEW_ROWS_MODIFIED: 7 suggested drafts in DEV (no published rows) · REAL_GOOGLE_WRITES: 0
+NEXT: Step25C.1 — make the Reviews + AI Suggested Replies UX best-in-class around the now-productionized engine.
