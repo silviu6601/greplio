@@ -28321,3 +28321,20 @@ PRODUCTION_BEHAVIOR_CHANGED: NO — shadow mode only; production replies still u
 PRODUCTION_REVIEW_ROWS_MODIFIED: 0 · REAL_GOOGLE_WRITES: 0
 
 NEXT: run the full-tenant benchmark for tomtoe6600@gmail.com and build the single downloadable forensic ZIP.
+
+================================================================================
+STEP 25B.2 — FULL-TENANT vNext REVIEW REPLY BENCHMARK + FORENSIC ZIP
+================================================================================
+
+STEP 25B.2 — FULL-TENANT vNext REVIEW REPLY BENCHMARK + FORENSIC ZIP
+
+SCOPE: wszystkich 260 reviews tenanta 2 (tomtoe6600@gmail.com), 0 exclusions, rating-only eligible.
+BLIND: vNext 217 / current 1 / tie 3 of 221 → 98.2% vNext win rate.
+READY: attempt 1 → 231, attempt 2 → 27, attempt 3 → 2; FINAL_SELECTOR_REQUIRED 0; average attempts 1.119.
+PROVIDER: deepseek / deepseek-v4-pro / responses; 803 AI calls; $0.8965; $0.0034 per review.
+CORPUS: generic 19.5% → 11.5%; exact duplicates 9 → 0; near duplicates 82 → 0; business name 11.8% → 88.1%; language mismatches 1 → 0.
+INTERRUPTION SEMANTICS: 8 provider-interrupted records were marked retryable and completed on the next resumable pass; the final selector is a quality fallback only.
+ARCHIVE: storage/app/greplio/review/private/forensic-step25a2/greplio-review-reply-forensic-step25b2.zip — 210 files, 3,839,661 bytes, sha256 c4f4dacf8551383bf7477f1e9b349b06288965e2efe5e7de354582646676fda0, unzip -t PASS, secret scan PASS, download verified for the target user (anonymous denied, wrong tenant denied 403).
+RECOMMENDATION: GO (shadow mode; independent review of the ZIP required before any production switch).
+PRODUCTION_BEHAVIOR_CHANGED: NO — production replies still use the existing OpenAI path.
+PRODUCTION_REVIEW_ROWS_MODIFIED: 0 · REAL_GOOGLE_WRITES: 0
