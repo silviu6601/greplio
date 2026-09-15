@@ -541,10 +541,8 @@ final class ReviewReplyForensicArchiveService
     }
 
     /**
-     * @param  array<string, mixed>  $facts
-     * @param  array<string, mixed>  $counts
-     * @param  array<string, mixed>  $provenance
-     * @param  array<int, array<string, mixed>>  $reviews
+     * Copy the live UI and download verification evidence into the archive when
+     * it exists in the working directory.
      */
     private function copyVerificationArtifacts(string $root, string $base): void
     {

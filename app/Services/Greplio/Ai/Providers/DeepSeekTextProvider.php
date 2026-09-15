@@ -30,7 +30,10 @@ class DeepSeekTextProvider extends AbstractOpenAiCompatibleTextProvider
 
     protected function model(): string
     {
-        return (string) config('services.greplio.ai_manager.providers.deepseek.model', 'deepseek-v4-flash');
+        // The model name is a single source of truth in configuration
+        // (DEEPSEEK_MODEL → services.greplio.ai_manager.providers.deepseek.model);
+        // no model name is hardcoded in application code.
+        return (string) config('services.greplio.ai_manager.providers.deepseek.model');
     }
 
     protected function protocol(): string

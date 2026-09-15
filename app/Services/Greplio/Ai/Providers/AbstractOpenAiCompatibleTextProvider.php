@@ -36,12 +36,12 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
 
     protected function timeout(): int
     {
-        return 60;
+        return max(1, (int) config("services.greplio.ai_manager.providers.{$this->providerSlug()}.timeout", 60));
     }
 
     protected function connectTimeout(): int
     {
-        return 5;
+        return max(1, (int) config("services.greplio.ai_manager.providers.{$this->providerSlug()}.connect_timeout", 5));
     }
 
     /**
@@ -54,7 +54,7 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
      */
     protected function maxAttempts(): int
     {
-        return 2;
+        return max(1, (int) config("services.greplio.ai_manager.providers.{$this->providerSlug()}.max_attempts", 2));
     }
 
     /**

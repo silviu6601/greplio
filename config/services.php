@@ -563,6 +563,17 @@ return [
                     'base_url' => env('DEEPSEEK_BASE_URL', 'https://api.deepseek.com'),
                     'protocol' => env('DEEPSEEK_PROTOCOL', 'responses'),
                     'model' => env('DEEPSEEK_MODEL', 'deepseek-v4-flash'),
+                    /*
+                     * Provider runtime settings. The defaults preserve the
+                     * historical adapter behaviour (60s request timeout, 5s
+                     * connect timeout, 1 initial attempt + 1 transport retry),
+                     * but reasoning models can need a longer request timeout,
+                     * so they are environment-driven per provider instead of
+                     * being hardcoded in application code.
+                     */
+                    'timeout' => max(1, (int) env('DEEPSEEK_TIMEOUT', 60)),
+                    'connect_timeout' => max(1, (int) env('DEEPSEEK_CONNECT_TIMEOUT', 5)),
+                    'max_attempts' => max(1, (int) env('DEEPSEEK_MAX_ATTEMPTS', 2)),
                 ],
                 'openai' => [
                     'api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),

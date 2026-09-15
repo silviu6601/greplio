@@ -106,8 +106,8 @@ final class ReviewReplyVNextBenchmarkService
                     'structured' => true,
                     'schema_name' => 'vnext_blind_ab',
                     'schema' => $this->prompts->blindSchema(),
-                    'reasoning_effort' => 'low',
-                    'max_output_tokens' => 1200,
+                    'reasoning_effort' => $this->reasoningEffort(),
+                    'max_output_tokens' => $this->budget('blind_max_output_tokens', 1200),
                 ],
             );
 
@@ -123,6 +123,21 @@ final class ReviewReplyVNextBenchmarkService
 
             return ['failed' => true, 'parsed' => [], 'error' => $this->errorMessage($exception)];
         }
+    }
+
+    /**
+     * Task-level provider runtime settings live in configuration, never in code.
+     */
+    private function budget(string $key, int $default): int
+    {
+        return max(1, (int) config('services.greplio.ai_manager.tasks.'.GreplioAiTask::REVIEW_REPLY.".{$key}", $default));
+    }
+
+    private function reasoningEffort(): string
+    {
+        $effort = config('services.greplio.ai_manager.tasks.'.GreplioAiTask::REVIEW_REPLY.'.reasoning_effort', 'low');
+
+        return filled($effort) ? (string) $effort : 'low';
     }
 
     /**
@@ -153,8 +168,8 @@ final class ReviewReplyVNextBenchmarkService
                     'structured' => true,
                     'schema_name' => 'vnext_generated_reply',
                     'schema' => $this->prompts->generatorSchema(),
-                    'reasoning_effort' => 'low',
-                    'max_output_tokens' => 3000,
+                    'reasoning_effort' => $this->reasoningEffort(),
+                    'max_output_tokens' => $this->budget('max_output_tokens', 3000),
                 ],
             );
 
@@ -197,8 +212,8 @@ final class ReviewReplyVNextBenchmarkService
                     'structured' => true,
                     'schema_name' => 'vnext_quality_director',
                     'schema' => $this->prompts->judgeSchema(),
-                    'reasoning_effort' => 'low',
-                    'max_output_tokens' => 4000,
+                    'reasoning_effort' => $this->reasoningEffort(),
+                    'max_output_tokens' => $this->budget('judge_max_output_tokens', 4000),
                 ],
             );
 
