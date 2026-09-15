@@ -463,6 +463,7 @@ final class ReviewReplyVNextBenchmarkService
             'review_text_present' => filled($context['review']['review_text'] ?? null),
             'outcome' => $outcome,
             'retryable' => $retryable,
+            'direct_contact' => $context['business']['direct_contact'] ?? null,
             'provider_interrupted' => $retryable,
             'vnext' => $selectedCandidate['structured'] ?? null,
             'final_reply' => $selectedCandidate['reply'] ?? null,
@@ -520,6 +521,7 @@ final class ReviewReplyVNextBenchmarkService
             'context_trustworthy',
             'no_untracked_operational_promise',
             'third_party_handled_well',
+            'no_unsupported_business_inference',
         ];
 
         $out = [];
@@ -551,6 +553,7 @@ final class ReviewReplyVNextBenchmarkService
             'context_trustworthy',
             'no_untracked_operational_promise',
             'third_party_handled_well',
+            'no_unsupported_business_inference',
         ] as $dimension) {
             if (strtoupper((string) ($assessment[$dimension] ?? '')) === 'NEEDS_WORK') {
                 $flags[] = $dimension;

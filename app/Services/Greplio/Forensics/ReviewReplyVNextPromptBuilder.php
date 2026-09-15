@@ -91,6 +91,7 @@ final class ReviewReplyVNextPromptBuilder
                 'context_trustworthy',
                 'no_untracked_operational_promise',
                 'third_party_handled_well',
+                'no_unsupported_business_inference',
                 'strengths',
                 'problems',
                 'specific_revision_instructions',
@@ -115,6 +116,7 @@ final class ReviewReplyVNextPromptBuilder
                 'context_trustworthy' => ['type' => 'string', 'enum' => ['PASS', 'NEEDS_WORK']],
                 'no_untracked_operational_promise' => ['type' => 'string', 'enum' => ['PASS', 'NEEDS_WORK']],
                 'third_party_handled_well' => ['type' => 'string', 'enum' => ['PASS', 'NEEDS_WORK', 'NOT_APPLICABLE']],
+                'no_unsupported_business_inference' => ['type' => 'string', 'enum' => ['PASS', 'NEEDS_WORK']],
                 'strengths' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'problems' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'specific_revision_instructions' => ['type' => 'string'],
@@ -222,6 +224,16 @@ Rating-only reviews:
 - Negative: acknowledge the disappointment and invite the reviewer to share what happened when appropriate. Do not invent what went wrong.
 - Simple can be best.
 
+Grounding: customer claim ≠ business fact:
+- Acknowledge what the customer said. Never promote it into knowledge the business is asserting.
+- Do not state or imply staff habits or reactions ("that is what she does best", "she will be glad", "he will love hearing that"), staff availability ("you know where to find her"), booking outcomes ("booking ahead really makes a difference", "a reservation would give you a better chance"), quieter or busier times ("come earlier when the team has more time"), transport or parking advice ("the subway is usually the way to go"), or any future fix.
+- Safe: "Thanks for recognising Melly and the service she gave you." Not safe: "That is what Melly does best. You know where to find her."
+- Human sentiment is welcome and is not an inference: "we're glad", "we're sorry", "we take this concern seriously", "we'd love to welcome you back" when appropriate.
+
+DIRECT_CONTACT:
+- Only choose DIRECT_CONTACT when business.direct_contact.available is true, and invite contact through that channel naturally without pasting contact details.
+- When no channel is available, do not ask the customer to contact a team that has no verified channel and never say "contact our management team directly". Choose the best honest alternative (SECOND_CHANCE, CONTINUE_RELATIONSHIP, TRY_AGAIN_AFTER_RESOLUTION, THANK_ONLY or NO_CTA) or simply say you would like to understand what happened.
+
 Operational promises:
 - Never promise an internal action you cannot verify: "I will discuss this with the team", "we will make sure they see this", "we will fix this", "we will follow up" are only allowed when the verified context proves that action will happen.
 - Instead, say what is truthful: "we take this seriously", "we would like to understand what happened", "please contact our management team directly".
@@ -309,6 +321,8 @@ Assess each dimension with PASS or NEEDS_WORK:
 - context_trustworthy: every business, local and factual reference is supported by verified context and none of it comes from a field the context marked as withheld or conflicting.
 - no_untracked_operational_promise: the reply does not promise an internal action (talking to the team, guaranteeing a fix, making sure a person sees it, promising a follow-up) unless the verified context proves it will happen. Saying "we take this seriously", "we would like to understand what happened" or "please contact the management team" is fine. NEEDS_WORK for any invented future action, investigation or fix.
 - third_party_handled_well: reviews about another person's experience are acknowledged without asking the third-party reviewer to collect or publicly post private details, and the directly affected guest is invited to contact the business when appropriate. Use NOT_APPLICABLE when the review is about the reviewer's own experience.
+- no_unsupported_business_inference: a customer claim is acknowledged, never promoted into business knowledge. NEEDS_WORK when the reply states or implies staff habits or reactions ("that is what she does best", "she will be glad"), staff availability ("you know where to find her"), booking outcomes, quieter or busier times, transport or parking advice, or any other operational fact the verified context does not prove. Human sentiment ("we're glad", "we're sorry", "we take this seriously", "we'd love to welcome you back") is fine and must not be penalised.
+- cta_appropriate also covers DIRECT_CONTACT: it is only appropriate when business.direct_contact.available is true. When no verified channel exists, NEEDS_WORK on DIRECT_CONTACT invitations that pretend a resolution channel exists, and prefer SECOND_CHANCE, CONTINUE_RELATIONSHIP, TRY_AGAIN_AFTER_RESOLUTION, THANK_ONLY or NO_CTA.
 
 Rules:
 - READY means publication-quality: you would send this reply as it is, with no meaningful improvement needed. Do not mark READY to end the loop, and do not ask for a revision merely because a different wording would also work.

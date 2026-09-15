@@ -18,9 +18,9 @@ use ZipArchive;
  */
 final class ReviewReplyForensicArchiveService
 {
-    public const ARCHIVE_NAME = 'greplio-review-reply-forensic-step25b3.zip';
+    public const ARCHIVE_NAME = 'greplio-review-reply-forensic-step25b4.zip';
 
-    public const ROOT_DIR_NAME = 'greplio-review-reply-forensic-step25b3';
+    public const ROOT_DIR_NAME = 'greplio-review-reply-forensic-step25b4';
 
     public function __construct(
         private readonly ReviewReplyForensicDataService $data,
@@ -382,11 +382,18 @@ final class ReviewReplyForensicArchiveService
         $attemptCounts = [];
         $maxGenerationsSeen = 0;
         $selectorRequired = 0;
+        $directContactTotal = 0;
+        $directContactWithChannel = 0;
+        $managementTeamPhraseCount = 0;
         $policyFlags = [
             'factually_grounded' => 0,
             'privacy_safe' => 0,
             'review_policy_safe' => 0,
             'sensitive_case_handled_well' => 0,
+            'context_trustworthy' => 0,
+            'no_untracked_operational_promise' => 0,
+            'third_party_handled_well' => 0,
+            'no_unsupported_business_inference' => 0,
         ];
         $latencySingleAttempt = [];
         $latencyMultiAttempt = [];
@@ -423,6 +430,20 @@ final class ReviewReplyForensicArchiveService
                 if (array_key_exists($flag, $policyFlags)) {
                     $policyFlags[$flag]++;
                 }
+            }
+
+            $ctaStrategy = (string) data_get($record, 'vnext.cta_strategy', '');
+
+            if ($ctaStrategy === 'DIRECT_CONTACT') {
+                $directContactTotal++;
+
+                if ((bool) data_get($record, 'direct_contact.available', false)) {
+                    $directContactWithChannel++;
+                }
+            }
+
+            if (str_contains(strtolower((string) ($record['final_reply'] ?? '')), 'management team')) {
+                $managementTeamPhraseCount++;
             }
 
             foreach ((array) ($record['calls'] ?? []) as $call) {
@@ -489,6 +510,9 @@ final class ReviewReplyForensicArchiveService
             'max_generation_attempts_observed' => $attemptCounts === [] ? 0 : max(array_keys($attemptCounts)),
             'attempt_distribution' => $attemptCounts,
             'policy_flags' => $policyFlags,
+            'direct_contact_total' => $directContactTotal,
+            'direct_contact_with_actionable_channel' => $directContactWithChannel,
+            'management_team_phrase_count' => $managementTeamPhraseCount,
             'policy_flag_total' => $policyFlagTotal,
             'ready_within_limit_rate' => $completedCount > 0 ? round($readyOutcomes / $completedCount * 100, 1) : null,
             'current_reply_count' => $currentBaseline['count'] ?? 0,
@@ -515,6 +539,8 @@ final class ReviewReplyForensicArchiveService
                 'output_per_million_usd' => $outputPrice,
                 'note' => 'Estimated from token counts with DeepSeek Flash-like list prices; recompute from tokens for exactness.',
             ],
+            'unsupported_business_inference' => $vnextBaseline['unsupported_business_inference_findings'] ?? [],
+            'unsupported_business_inference_count' => $vnextBaseline['unsupported_business_inference_count'] ?? 0,
             'current_baseline' => $currentBaseline,
             'vnext_baseline' => $vnextBaseline,
         ];
@@ -1160,7 +1186,7 @@ final class ReviewReplyForensicArchiveService
         $manifest = [
             'archive' => self::ARCHIVE_NAME,
             'created_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
-            'step' => 'Step25A.2 — Forensic Review Reply Audit + Full Tenant DeepSeek Benchmark',
+            'step' => 'Step25B.4 — Grounded Human Voice + Actionable CTA (full-tenant vNext benchmark)',
             'target' => [
                 'user_email' => $userEmail,
                 'tenant_id' => $tenantId,
@@ -1466,7 +1492,7 @@ final class ReviewReplyForensicArchiveService
     private function benchmarkSummaryMarkdown(array $metrics, array $vnextBaseline): string
     {
         $lines = [
-            '# vNext DeepSeek benchmark summary (bounded READY/REVISE loop)',
+            '# vNext benchmark summary (Step 25B.4 — grounded human voice + actionable CTA)',
             '',
             '| Metric | Value |',
             '|---|---|',
@@ -1485,6 +1511,7 @@ final class ReviewReplyForensicArchiveService
             '| Selected candidates with factually_grounded = NEEDS_WORK | '.($metrics['policy_flags']['factually_grounded'] ?? 0).' |',
             '| Selected candidates with privacy_safe = NEEDS_WORK | '.($metrics['policy_flags']['privacy_safe'] ?? 0).' |',
             '| Selected candidates with review_policy_safe = NEEDS_WORK | '.($metrics['policy_flags']['review_policy_safe'] ?? 0).' |',
+            '| Selected candidates with no_unsupported_business_inference = NEEDS_WORK | '.($metrics['policy_flags']['no_unsupported_business_inference'] ?? 0).' |',
             '| Selected candidates with sensitive_case_handled_well = NEEDS_WORK | '.($metrics['policy_flags']['sensitive_case_handled_well'] ?? 0).' |',
             '| Blind comparisons | '.($metrics['blind_comparisons'] ?? 0).' |',
             '| Blind: vNext better | '.($metrics['blind_wins']['VNEXT_BETTER'] ?? 0).' |',
@@ -1657,10 +1684,10 @@ final class ReviewReplyForensicArchiveService
     private function qualityRubricMarkdown(): string
     {
         return <<<'MD'
-# Quality director rubric (vNext, Step 25B.2)
+# Quality director dimensions (Step 25B.4)
 
 There is no numeric score anywhere in this loop. The quality director returns a
-decision plus a per-dimension assessment:
+decision plus a per-dimension assessment.
 
 | Dimension | Values |
 |---|---|
@@ -1679,18 +1706,31 @@ decision plus a per-dimension assessment:
 | PRIVACY_SAFE | PASS / NEEDS_WORK |
 | REVIEW_POLICY_SAFE | PASS / NEEDS_WORK |
 | SENSITIVE_CASE_HANDLED_WELL | PASS / NEEDS_WORK / NOT_APPLICABLE |
+| CONTEXT_TRUSTWORTHY | PASS / NEEDS_WORK |
+| NO_UNTRACKED_OPERATIONAL_PROMISE | PASS / NEEDS_WORK |
+| THIRD_PARTY_HANDLED_WELL | PASS / NEEDS_WORK / NOT_APPLICABLE |
+| NO_UNSUPPORTED_BUSINESS_INFERENCE | PASS / NEEDS_WORK |
 
 Decision, strengths, problems and specific revision instructions are returned
-with the assessment. `READY` means publication-quality with no meaningful
+with the assessment. READY means publication-quality with no meaningful
 improvement needed.
 
-Loop: GENERATOR → QUALITY DIRECTOR → READY or REVISE, repeated until READY or
-`GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_GENERATIONS` (default 5) is reached.
+A customer claim is acknowledged, never promoted into business knowledge:
+staff habits/reactions, staff availability, booking outcomes, quieter or busier
+times, transport or parking advice and future fixes are NEEDS_WORK unless the
+verified context proves them. Human sentiment ("we're glad", "we're sorry", "we
+take this seriously") is fine.
 
-When the limit is reached without READY, one FINAL QUALITY DIRECTOR selection
-compares every candidate and returns `best_candidate_id`, `why_this_is_best` and
-`remaining_minor_weaknesses`. The selector never writes, merges or rewrites
-prose.
+DIRECT_CONTACT is only appropriate when `business.direct_contact.available` is
+true; when no verified channel exists the reply must choose an honest
+alternative (SECOND_CHANCE, CONTINUE_RELATIONSHIP, TRY_AGAIN_AFTER_RESOLUTION,
+THANK_ONLY, NO_CTA) instead of inventing a destination.
+
+Loop: GENERATOR → QUALITY DIRECTOR → READY or REVISE, repeated until READY or
+`GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_GENERATIONS` (default 5) is reached. If the
+limit is reached without READY, one final quality-director selection compares
+every candidate and returns `best_candidate_id`, `why_this_is_best` and
+`remaining_minor_weaknesses`; it never writes or merges prose.
 MD;
     }
 }

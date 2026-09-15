@@ -14,7 +14,7 @@ const BASE = 'https://dev.greplio.com';
 const TARGET_TENANT = '49d2c5a6-157a-406a-a547-84cc376fd2c8';
 const FOREIGN_TENANT = '9f9cb521-cedc-375c-8768-ba7799c1f8c9';
 const OUT_DIR = path.join(PROJECT_ROOT, 'storage/app/greplio/review/private/forensic-step25a2');
-const ARCHIVE_PATH = path.join(OUT_DIR, 'greplio-review-reply-forensic-step25b3.zip');
+const ARCHIVE_PATH = path.join(OUT_DIR, 'greplio-review-reply-forensic-step25b4.zip');
 
 const localSha = crypto.createHash('sha256').update(fs.readFileSync(ARCHIVE_PATH)).digest('hex');
 const result = {

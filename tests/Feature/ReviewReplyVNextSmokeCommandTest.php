@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
+use App\Services\Greplio\Forensics\ReviewReplyDirectContactResolver;
 use App\Services\Greplio\Forensics\ReviewReplyVNextContextBuilder;
 use App\Services\Greplio\Forensics\ReviewReplyVNextPromptBuilder;
 use Illuminate\Support\Facades\Artisan;
@@ -131,6 +132,64 @@ class ReviewReplyVNextSmokeCommandTest extends FeatureTest
         $this->assertSame('verified', $context['context_trust']['level']);
         $this->assertSame('Jersey City', $context['business']['city']);
         $this->assertFalse($context['context_trust']['local_context_withheld']);
+    }
+
+    public function test_direct_contact_requires_a_verified_channel(): void
+    {
+        $resolver = new ReviewReplyDirectContactResolver;
+
+        $none = $resolver->resolve(null, [], []);
+        $this->assertFalse($none['available']);
+        $this->assertNull($none['channel_type']);
+        $this->assertNull($none['label']);
+
+        // A configured "management team" label without any channel is NOT a destination.
+        $labelOnly = $resolver->resolve(null, [], ['offline_resolution_enabled' => true, 'reply_contact_label' => 'management team']);
+        $this->assertFalse($labelOnly['available']);
+        $this->assertNull($labelOnly['label']);
+
+        $profilePhone = $resolver->resolve(['phone' => '+40232464632'], [], []);
+        $this->assertTrue($profilePhone['available']);
+        $this->assertSame('phone', $profilePhone['channel_type']);
+        $this->assertSame('verified_profile', $profilePhone['source']);
+
+        $configuredEmail = $resolver->resolve(null, [], [
+            'offline_resolution_enabled' => true,
+            'reply_contact_email' => 'manager@example.test',
+            'reply_contact_label' => 'management team',
+        ]);
+        $this->assertTrue($configuredEmail['available']);
+        $this->assertSame('email', $configuredEmail['channel_type']);
+        $this->assertSame('management team', $configuredEmail['label']);
+        $this->assertSame('configured_reply_contact', $configuredEmail['source']);
+
+        $offlineDisabled = $resolver->resolve(null, [], [
+            'offline_resolution_enabled' => false,
+            'reply_contact_email' => 'manager@example.test',
+        ]);
+        $this->assertFalse($offlineDisabled['available']);
+
+        $websiteOnly = $resolver->resolve(['website' => 'https://rooftopbarsnyc.com/'], [], []);
+        $this->assertTrue($websiteOnly['available']);
+        $this->assertSame('website', $websiteOnly['channel_type']);
+    }
+
+    public function test_prompts_and_dimensions_cover_unsupported_business_inference(): void
+    {
+        $prompts = new ReviewReplyVNextPromptBuilder;
+
+        $this->assertArrayHasKey('no_unsupported_business_inference', $prompts->judgeSchema()['properties']);
+
+        $generator = $prompts->generatorSystemPrompt();
+        $this->assertStringContainsString('customer claim ≠ business fact', $generator);
+        $this->assertStringContainsString('Thanks for recognising Melly and the service she gave you.', $generator);
+        $this->assertStringContainsString('business.direct_contact.available', $generator);
+        $this->assertStringContainsString('never say "contact our management team directly"', $generator);
+
+        $judge = $prompts->judgeSystemPrompt();
+        $this->assertStringContainsString('no_unsupported_business_inference', $judge);
+        $this->assertStringContainsString('business.direct_contact.available', $judge);
+        $this->assertStringContainsString('must not be penalised', $judge);
     }
 
     public function test_generator_structured_output_requires_the_sensitive_flag(): void

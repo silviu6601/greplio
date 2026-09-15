@@ -50,6 +50,22 @@ final class ReviewReplyCorpusAnalyzer
         'thank you for the kind words',
     ];
 
+    /**
+     * Heuristic scan for unsupported business/staff inference (the Step 25B.4
+     * failure class). The semantic judge is authoritative; this scan is a
+     * corpus-level early-warning signal.
+     *
+     * @var array<string, array<int, string>>
+     */
+    private const UNSUPPORTED_INFERENCE_PATTERNS = [
+        'staff_habit_or_reaction' => ['does best', 'will be glad', 'will love hearing', 'will be happy to hear', 'loves hearing', 'knows how to'],
+        'staff_availability' => ['know where to find', 'look for her', 'ask for her', 'ask for him'],
+        'booking_outcome' => ['booking ahead', 'reserve ahead', 'reservation would', 'would give you a better chance', 'makes a difference'],
+        'busy_or_quiet_times' => ['when the team has more time', 'come earlier', 'quieter', 'less busy', 'busier'],
+        'transport_or_parking_advice' => ['subway is', 'take the bus', 'parking is', 'park on', 'easier to park'],
+        'future_fix_or_action' => ['we will make sure', 'we will fix', 'we will look into', 'i will make sure', 'will be addressed'],
+    ];
+
     private const RISK_PATTERNS = [
         'guarantee' => ['we guarantee', 'guaranteed', 'warranty'],
         'refund_or_compensation' => ['refund', 'compensation', 'free of charge', 'on us', 'discount', 'voucher', 'coupon'],
@@ -95,6 +111,7 @@ final class ReviewReplyCorpusAnalyzer
         $ctaPresentCount = 0;
         $semanticHits = [];
         $semanticExamples = [];
+        $inferenceFindings = [];
         $structuralHits = ['rating_business_city_return_invitation' => 0];
         $structuralExamples = [];
         $entriesWithSemanticHit = 0;
@@ -192,6 +209,20 @@ final class ReviewReplyCorpusAnalyzer
                         $semanticHits[$key] = ($semanticHits[$key] ?? 0) + 1;
                         $semanticExamples[$key][] = [
                             'review_id' => $entry['review_id'] ?? null,
+                            'excerpt' => Str::limit($reply, 160),
+                        ];
+
+                        break;
+                    }
+                }
+            }
+
+            foreach (self::UNSUPPORTED_INFERENCE_PATTERNS as $pattern => $fragments) {
+                foreach ($fragments as $fragment) {
+                    if (Str::contains($lower, $fragment)) {
+                        $inferenceFindings[$pattern][] = [
+                            'review_id' => $entry['review_id'] ?? null,
+                            'fragment' => $fragment,
                             'excerpt' => Str::limit($reply, 160),
                         ];
 
@@ -333,6 +364,9 @@ final class ReviewReplyCorpusAnalyzer
                 ],
             ],
             'template_exposure_rate' => round($entriesWithSemanticHit / $count * 100, 1),
+            'management_team_phrase_count' => $semanticHits['management_team_contact'] ?? 0,
+            'unsupported_business_inference_findings' => $inferenceFindings,
+            'unsupported_business_inference_count' => array_sum(array_map('count', $inferenceFindings)),
             'template_exposure_note' => 'Share of replies that reuse at least one recurring semantic fragment; the question is whether a customer reading several owner replies would believe one template generated them.',
         ];
     }

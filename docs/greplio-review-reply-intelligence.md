@@ -13,7 +13,7 @@
   single-retry "RETRY" semantics that conflict with READY/REVISE.
 -->
 
-# Greplio Review Reply Intelligence — current contract (Step 25B.3)
+# Greplio Review Reply Intelligence — current contract (Step 25B.4)
 
 ## Objective
 
@@ -65,7 +65,7 @@ mechanically from the star rating.
 
 ## Quality director dimensions
 
-Eighteen dimensions, each `PASS` / `NEEDS_WORK` (`NOT_APPLICABLE` for
+Nineteen dimensions, each `PASS` / `NEEDS_WORK` (`NOT_APPLICABLE` for
 local relevance, sensitive-case handling and third-party handling when the review
 does not call for them): `HUMAN_AND_NATURAL`, `SPECIFIC_TO_REVIEW`,
 `IMPORTANT_DETAILS_USED`, `CUSTOMER_RELATIONSHIP`,
@@ -73,7 +73,8 @@ does not call for them): `HUMAN_AND_NATURAL`, `SPECIFIC_TO_REVIEW`,
 `BUSINESS_CONTEXT_CORRECT`, `LOCAL_RELEVANCE_NATURAL`, `BRAND_VOICE`,
 `NON_REPETITIVE`, `CONCISE_AND_CLEAR`, `FACTUALLY_GROUNDED`, `PRIVACY_SAFE`,
 `REVIEW_POLICY_SAFE`, `SENSITIVE_CASE_HANDLED_WELL`, `CONTEXT_TRUSTWORTHY`,
-`NO_UNTRACKED_OPERATIONAL_PROMISE`, `THIRD_PARTY_HANDLED_WELL`.
+`NO_UNTRACKED_OPERATIONAL_PROMISE`, `THIRD_PARTY_HANDLED_WELL`,
+`NO_UNSUPPORTED_BUSINESS_INFERENCE`.
 
 Returns `decision` (`READY`/`REVISE`), `strengths`, `problems`,
 `specific_revision_instructions`. READY means publication-quality with no
@@ -92,6 +93,38 @@ packet records `context_trust.level`:
   conflicting field is withheld from the reply context and a context warning is
   recorded (for example Berăria Veche: stored city "Miami" vs verified address
   Iași). Nothing is guessed, corrected or mutated.
+
+## Direct contact (DIRECT_CONTACT) must be actionable
+
+`business.direct_contact` is resolved per review from verified sources only
+(`ReviewReplyDirectContactResolver`): configured AI reply contact email/phone
+(when offline resolution is enabled), then the verified Google profile phone,
+then the location phone, then the profile/location website. The block reports
+`available`, `channel_type`, `label`, `source` and `share_number_allowed`.
+
+- There is no default contact label. A configured label (for example
+  "management team") is only used when a real configured channel exists; on its
+  own it is not a destination.
+- `DIRECT_CONTACT` may only be chosen when `available` is true.
+- When no verified channel exists, the reply must choose an honest alternative
+  (`SECOND_CHANCE`, `CONTINUE_RELATIONSHIP`, `TRY_AGAIN_AFTER_RESOLUTION`,
+  `THANK_ONLY`, `NO_CTA`) or simply say it would like to understand what
+  happened — never "contact our management team directly".
+
+## Grounding: a customer claim is not a business fact
+
+Acknowledge what the customer said; do not promote it into knowledge the
+business asserts. NEEDS_WORK for statements or implications about staff habits or
+reactions ("that is what she does best", "she will be glad"), staff availability
+("you know where to find her"), booking outcomes, quieter/busier times,
+transport or parking advice, and future fixes — unless the verified context
+proves them.
+
+Safe: "Thanks for recognising Melly and the service she gave you."
+Not safe: "That is what Melly does best. You know where to find her."
+
+Human sentiment stays welcome and is never penalised: "we're glad", "we're
+sorry", "we take this concern seriously", "we'd love to welcome you back".
 
 ## Reply-quality rules
 

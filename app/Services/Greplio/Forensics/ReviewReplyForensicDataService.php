@@ -177,6 +177,8 @@ final class ReviewReplyForensicDataService
                 'has_reply_contact_email' => filled($row->reply_contact_email),
                 'has_reply_contact_phone' => filled($row->reply_contact_phone),
                 'reply_contact_label' => $row->reply_contact_label,
+                'reply_contact_email' => $row->reply_contact_email,
+                'reply_contact_phone' => $row->reply_contact_phone,
                 'offline_resolution_enabled' => (bool) $row->offline_resolution_enabled,
                 'approved_phrases' => json_decode((string) $row->approved_phrases, true) ?: [],
                 'forbidden_phrases' => json_decode((string) $row->forbidden_phrases, true) ?: [],

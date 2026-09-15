@@ -21,6 +21,7 @@ final class ReviewReplyVNextContextBuilder
 {
     public function __construct(
         private readonly ReviewReplyContextTrustService $trust = new ReviewReplyContextTrustService,
+        private readonly ReviewReplyDirectContactResolver $directContact = new ReviewReplyDirectContactResolver,
     ) {}
 
     /**
@@ -43,6 +44,14 @@ final class ReviewReplyVNextContextBuilder
             $profileContext,
         );
         $localContextWithheld = ($trust['level'] ?? null) === ReviewReplyContextTrustService::LEVEL_CONFLICTING;
+        $directContact = $this->directContact->resolve(
+            $profileContext,
+            [
+                'phone' => data_get($review, 'location.phone'),
+                'website_url' => data_get($review, 'location.website_url'),
+            ],
+            $active,
+        );
 
         return [
             'review' => [
@@ -75,10 +84,7 @@ final class ReviewReplyVNextContextBuilder
                 'verified_services' => [],
                 'public_business_phone' => data_get($review, 'location.phone'),
                 'website' => data_get($review, 'location.website_url'),
-                'reply_contact_label' => data_get($active, 'reply_contact_label', 'management team'),
-                'verified_reply_contact_channel_available' => data_get($active, 'has_reply_contact_email', false)
-                    || data_get($active, 'has_reply_contact_phone', false),
-                'verified_contact_details_provided' => false,
+                'direct_contact' => $directContact,
             ],
             'context_trust' => [
                 'level' => $trust['level'] ?? ReviewReplyContextTrustService::LEVEL_UNVERIFIED,
@@ -115,7 +121,8 @@ final class ReviewReplyVNextContextBuilder
                     'Choose the CTA from the full review and context; never map it mechanically from the star rating.',
                     'Do not reuse the openings, closings, apologies or CTA wording of the recent replies shown; vary naturally instead of rotating synonyms.',
                     'Never invent a phone number, email, manager name, URL or opening hours.',
-                    'No private contact details are provided here: if a direct contact invitation fits, keep it generic and truthful (for example, ask the customer to contact the team directly).',
+                    'DIRECT_CONTACT may only be used when business.direct_contact.available is true; invite contact through that channel without pasting contact details and never invent one. When no channel is available, do not force DIRECT_CONTACT: choose SECOND_CHANCE, CONTINUE_RELATIONSHIP, TRY_AGAIN_AFTER_RESOLUTION, THANK_ONLY or NO_CTA instead, or say only that you would like to understand what happened.',
+                    'Acknowledge what the customer said; do not turn it into knowledge the business is asserting. Never state staff habits or reactions, staff availability, booking outcomes, quieter or busier times, transport or parking advice, or future fixes unless the verified context proves them. "Thanks for recognising Melly and the service she gave you" is grounded; "that is what Melly does best, you know where to find her" is not.',
                     'Never ask for review removal, rating changes or a new review, and never offer anything in exchange for review changes.',
                     'Natural local relevance from the verified context is welcome; human quality beats keyword insertion and keyword stuffing is never acceptable.',
                     'The business name, city, category and local context are OPTIONAL tools: use them only when they genuinely improve this specific reply, never merely for SEO or variation.',
