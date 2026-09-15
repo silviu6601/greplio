@@ -28431,3 +28431,93 @@ ARTIFACTS
 VERIFICATION: focused tests 22 new + related suites green (ReviewReplyIntelligenceProductionTest, ReviewReplyIterativeQualityLoopTest, ReviewReplyVNextSmokeCommandTest, ReviewReplyForensicArchiveMetadataTest, ReviewReplyDraftServiceTest, AiReviewReplyDraftsTest, ReviewReplyDraftApprovalWorkflowTest, ManualReviewReplyWorkflowTest, ReviewReplyPublishPreparationTest, ReviewReplyForensicArchiveDownloadTest, AiReplyGeneratorBoundaryTest, TableBulkActionsTest), pint passed, targeted phpstan (new/changed files) clean.
 PRODUCTION_BEHAVIOR_CHANGED: YES (DEV only, configuration-gated: GREPLIO_REVIEW_REPLY_ENGINE=intelligence) · PRODUCTION_REVIEW_ROWS_MODIFIED: 7 suggested drafts in DEV (no published rows) · REAL_GOOGLE_WRITES: 0
 NEXT: Step25C.1 — make the Reviews + AI Suggested Replies UX best-in-class around the now-productionized engine.
+
+================================================================================
+STEP 25C.0 — LIVE FULL-TENANT REGENERATION (DEV QA)
+================================================================================
+
+STEP 25C.0 — LIVE FULL-TENANT REGENERATION (DEV QA)
+
+GOAL
+Populate the real DEV Reviews experience with fresh production vNext suggested replies for the
+full QA tenant, so Greplio can be judged as a customer sees it in today's UI (before any
+Step25C.1 UX redesign).
+
+RUNTIME (verified before the batch)
+- HEAD 78267e7c; engine GREPLIO_REVIEW_REPLY_ENGINE=intelligence; provider deepseek;
+  model deepseek-v4-pro; protocol responses; reasoning effort low; max generations 5.
+- Generator output budget was raised for this DEV batch from 3000 to 5000
+  (GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_OUTPUT_TOKENS) because 22 of 782 provider calls returned
+  an empty response at 3000 reasoning tokens; the retry waves then completed the reviews.
+- Horizon was restarted before generation (canonical `php artisan horizon:terminate`), so the
+  supervisor-intelligence workers run the committed HEAD. Queue chain: retry_after 1200s >
+  supervisor timeout 1000s > job timeout 900s on the review-intelligence queue.
+- Horizon-managed concurrency for the DEV batch: local supervisor-intelligence maxProcesses=6
+  (GREPLIO_DEV_REVIEW_INTELLIGENCE_PROCESSES); production keeps the default single worker.
+  Ad-hoc non-Horizon workers were tried first and abandoned: they die with their shell session.
+
+BEFORE SNAPSHOT (mandatory, taken before any regeneration)
+- storage/app/greplio/review/private/live-step25c0/before/all-reviews-before.{json,csv}
+  (260 reviews: id, location, rating, review text, current suggested reply, draft status,
+  manual-edit state, approval state, published/owner reply, timestamps, provenance metadata).
+
+BATCH (real production path)
+- GenerateReviewReplyDraftJob -> ReviewReplyIntelligenceGenerator -> ReviewReplyIntelligenceEngine
+  -> GreplioAiRouter -> deepseek-v4-pro. No forensic/shadow generator was used.
+- TOTAL_REVIEWS 260 · TOTAL_ELIGIBLE 220 · QUEUED 220 unique reviews (586 dispatch attempts
+  across four invocations) · COMPLETED 218 · FAILED 2 · SKIPPED 40 · RETRIED 16.
+- SKIPPED_PUBLISHED_STATE 2 (published suggested replies are protected by the canonical rules and
+  the external Google owner reply is never touched) · SKIPPED_DOMAIN_RULE 38 (owner-answered
+  reviews that carry no draft and therefore show no suggestion in the application model).
+- FAILED 2 (reviews 138 and 156, left on the safe rule-based fallback after three retry waves:
+  138 repair_rejected, 156 provider interruption). Both remain visible, unpublished and retryable.
+- Runner defects found and fixed during the batch, reported for transparency: (1) completion
+  detection compared UTC database timestamps with local "now", causing a duplicate retry wave;
+  the runner now identifies its own work by the generation trigger recorded in draft metadata and
+  is genuinely resumable; (2) purged jobs left ShouldBeUnique locks holding for an hour, so later
+  dispatches were dropped silently; the runner now force-releases its own stale locks and reports
+  unique_locks_released. 160 duplicate queued jobs were purged to stop the duplicate spend.
+
+RESULTS (after state, verified in the database)
+- INTELLIGENCE_DRAFT_COUNT 218 (all 218 carry the live-batch generation trigger) ·
+  LEGACY_DRAFT_COUNT 1 (untouched legacy OpenAI draft) · other rule-based 3 (2 live fallbacks +
+  1 older) · reviews without a draft 38 · published-state reviews 2.
+- READY attempt distribution: 1→160, 2→50, 3→7, 4→1, 5→0; AVERAGE_GENERATIONS 1.307;
+  FINAL_SELECTOR_REQUIRED 0. Zero policy flags across all 218 selected candidates.
+- Relationship goals: STRENGTHEN_LOYALTY 79, THANK_ONLY 61, WIN_BACK 26, RESOLVE_PRIVATELY 24,
+  REBUILD_TRUST 14, RETAIN 13, CONTINUE_RELATIONSHIP 1. CTA strategies: RETURN_VISIT 93,
+  DIRECT_CONTACT 57, NO_CTA 53, SECOND_CHANCE 9, CONTINUE_RELATIONSHIP 6.
+- Reply languages: en 180, ro 24, es 7, it 3, pt 2, tr 1, fr 1. Locations: RoofTop at Exchange
+  Place 116, Berăria Veche 63, Rooftop Bars NYC 26, La Umbreluțe 13.
+- TOTAL_AI_CALLS 782 (all attempts; 570 in the selected per-review provenance) ·
+  TOTAL_COST $1.3005 (selected-attempt estimate $0.9638) · TOTAL_RUNTIME 1919s effective
+  (≈32 min with 6 workers; the two aborted invocations add ≈16 min of wall clock).
+- Provider interruptions: 22 empty_response calls, all retried; no batch was silently accepted.
+
+UX VERIFICATION (authenticated as tohoto... user id 4 of the target tenant; no image inspection
+available in this session, so verification is DOM/text-based plus screenshots for the archive)
+- REVIEWS_TABLE_VERIFIED YES: table renders with the Suggested Reply column; 10/10 sampled
+  intelligence replies are visible in the live table page; 10/10 review detail pages show exactly
+  the database draft text (rating-only positive, detailed positive, mixed, negative, sensitive,
+  third-party, Romanian, Spanish, multiple locations); 0 provider requests during rendering.
+- Screenshots captured (12 UI files) inside the archive: table top, full table, one detail page
+  per required review case, final table.
+- Published drafts (104, 276) untouched; no social audit events; REAL_GOOGLE_WRITES 0.
+
+ARTIFACTS
+- LIVE_ARCHIVE: storage/app/greplio/review/private/live-step25c0/greplio-review-reply-live-step25c0.zip
+  — 28 files, 3,420,780 bytes, sha256 52a9be07d211aee759a52b13ac061381a7b492cc4418edbdecd2d98d11c9cb1c,
+  unzip -t PASS, secret scan PASS (README, MANIFEST, SHA256SUMS, before/, after/, comparison/,
+  runtime/, ui/).
+- DOWNLOAD_URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reply-live-archive
+  (tenant-admin only, allow-listed path, no path parameter). Verified: target user download 200
+  with SHA256 match, anonymous 302 to login, existing other tenant 403.
+- Step artifact: storage/app/greplio/review/review-reply-live-regeneration-step25c0-latest.txt
+
+VERIFICATION: focused tests 5 new (ReviewReplyLiveRegenerationTest: runner eligibility/skips,
+published-state protection, tenant scoping, snapshot + package layout, authenticated download),
+pint passed, targeted phpstan clean.
+PRODUCTION_DEV_DRAFTS_CHANGED: YES (target tenant intentionally regenerated) ·
+PRODUCTION_GOOGLE_REPLIES_CHANGED: NO · REAL_GOOGLE_WRITES: 0
+NEXT: STOP so the product owner can inspect the regenerated replies directly in the Reviews UX and
+upload the live-regeneration ZIP for independent review before Step25C.1 UX redesign.
