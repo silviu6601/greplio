@@ -28279,3 +28279,45 @@ REMAINING ISSUES:
 
 NEXT STEP:
 Re-run the Step 25A.2 DeepSeek benchmark against the pro model (`DEEPSEEK_MODEL=deepseek-v4-pro`) and compare quality/cost/latency with the flash baseline before any production wiring.
+
+================================================================================
+STEP 25B — REVIEW REPLY INTELLIGENCE ALIGNMENT (vNext shadow mode)
+================================================================================
+
+STEP 25B — REVIEW REPLY INTELLIGENCE ALIGNMENT (vNext shadow mode)
+
+WHAT ALREADY EXISTED (reused, not rebuilt)
+- GreplioAiRouter + DeepSeek provider, all env-driven (DEEPSEEK_MODEL/PROTOCOL/TIMEOUT/CONNECT_TIMEOUT/MAX_ATTEMPTS).
+- vNext generator, 15-dimension quality director, bounded READY/REVISE loop, final candidate selector, no numeric score, no NEEDS_HUMAN fallback.
+- Config-driven loop bounds and budgets under services.greplio.ai_manager.tasks.review_reply.
+- Sharded, resumable forensic benchmark runner and the forensic archive/download tooling.
+
+WHAT CHANGED
+- Generator structured output now also returns `sensitive` (schema + prompt).
+- Context packet now carries verified Google profile categories (primary + additional) and an explicit sensitivity block (risk level/category/score, complaint categories, reportability, sentiment, sensitive_case_context).
+- Prompts encode the product contract (specificity = quality failure when details exist, CTA never mapped from rating, natural local relevance, recent-reply variation, sensitivity handling).
+- Provider robustness: HTTP 429 is retried with backoff honouring Retry-After (config-driven, can be disabled), and HTTP 402 now maps to its own `insufficient_balance` category.
+- Benchmark runner treats failed records as retryable so runs can be resumed.
+- NEW safe smoke command: `greplio:review-reply-vnext-smoke` (dry-run mode makes no AI call; real mode runs 4 controlled reviews and writes the step artifact).
+
+AI PROVIDER / MODEL / PROTOCOL: deepseek / deepseek-v4-pro / responses
+MAX_GENERATIONS: 5 (GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_GENERATIONS, config-driven)
+
+REAL SMOKE RESULTS (tenant 2, 4 reviews, 11 AI calls, $0.0146, 329s)
+- Review 82 detailed positive (5★, Rooftop Bars NYC): READY on attempt 1, STRENGTHEN_LOYALTY + RETURN_VISIT, details: day atmosphere, bustling night charm.
+- Review 85 mixed (4★, Berăria Veche): READY on attempt 1, RETAIN + SECOND_CHANCE, acknowledges food praise and the service criticism without defensiveness.
+- Review 95 negative/sensitive (1★, La Umbreluțe): attempt 1 REVISE with a precise critique (missed the described behaviours, read as a template), then a final selector selected candidate 2 after the attempt-2 judge returned an empty provider response; RESOLVE_PRIVATELY + DIRECT_CONTACT, sensitive=true, replies in Romanian.
+- Review 107 rating-only positive (5★, RoofTop at Exchange Place): READY on attempt 1, STRENGTHEN_LOYALTY + RETURN_VISIT, business name and Jersey City used naturally.
+Evidence artifact: storage/app/greplio/review/review-reply-vnext-step25b-latest.txt
+
+TESTS
+php artisan test --compact (loop + smoke + deepseek config + router) -> 26 passed (153 assertions)
+Covered: READY stops the loop; REVISE produces a complete improved reply carrying the critique; limit reached runs the final selector; no numeric score anywhere; no NEEDS_HUMAN; max generations from config; dry-run sample selection with zero AI calls; context categories/sensitivity/repetition; 429 retry and 402 mapping.
+
+PINT: passed (vendor/bin/pint --dirty --format agent)
+PHPSTAN: level 3 clean on the changed namespaces
+
+PRODUCTION_BEHAVIOR_CHANGED: NO — shadow mode only; production replies still use the existing OpenAI path.
+PRODUCTION_REVIEW_ROWS_MODIFIED: 0 · REAL_GOOGLE_WRITES: 0
+
+NEXT: run the full-tenant benchmark for tomtoe6600@gmail.com and build the single downloadable forensic ZIP.
