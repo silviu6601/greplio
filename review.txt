@@ -28186,3 +28186,20 @@ PASS
 
 NEXT:
 STOP. Human downloads the single forensic ZIP and uploads it to ChatGPT for independent analysis before any production review-reply engine replacement.
+POST-REPORT ADDENDUM — archive rebuilt at the final HEAD
+========================================================
+The forensic archive was rebuilt after the Step 25A.2 code and metadata commits so that the
+repository state inside the ZIP matches the reported HEAD exactly. Nothing else changed.
+
+HEAD at archive build: 8d875ffefcd8680f13af6393373d74f466a653e4
+ARCHIVE: storage/app/greplio/review/private/forensic-step25a2/greplio-review-reply-forensic-step25a2.zip
+ARCHIVE_FILE_COUNT: 205
+ARCHIVE_SIZE: 4,081,742 bytes (3.9 MB)
+ARCHIVE_SHA256: 84c02b581433a4c6ef95a767d315ad141a62f3ea884df141d6e5b6a3b4859875
+ARCHIVE_VALID: PASS (unzip -t: no errors detected)
+SECRET_SCAN: PASS (0 credential findings; 2 informational placeholder test keys)
+TARGET_USER_DOWNLOAD: PASS
+DOWNLOADED_SHA256_MATCH: YES (84c02b58…)
+ANONYMOUS_DOWNLOAD: DENIED (redirect to /login)
+WRONG_TENANT_DOWNLOAD: DENIED (HTTP 403)
+PRODUCTION_RECOMMENDATION: ITERATE (unchanged)
