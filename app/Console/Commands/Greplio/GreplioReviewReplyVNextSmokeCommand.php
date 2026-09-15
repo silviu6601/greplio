@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Greplio;
 
+use App\Services\Greplio\Forensics\ReviewReplyContextTrustService;
 use App\Services\Greplio\Forensics\ReviewReplyForensicDataService;
 use App\Services\Greplio\Forensics\ReviewReplyVNextBenchmarkService;
 use App\Services\Greplio\Forensics\ReviewReplyVNextContextBuilder;
@@ -10,7 +11,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
-#[Signature('greplio:review-reply-vnext-smoke {--tenant= : Tenant id (required)} {--review-id=* : Force specific review ids} {--limit=4 : Maximum reviews to run} {--type=* : Force sample buckets (detailed_positive, mixed, negative, rating_only)} {--dry-run : Show the selected sample and context only; makes no AI call} {--no-write : Do not write the step artifact file}')]
+#[Signature('greplio:review-reply-vnext-smoke {--tenant= : Tenant id (required)} {--review-id=* : Force specific review ids} {--limit=4 : Maximum reviews to run} {--type=* : Force sample buckets (detailed_positive, mixed, negative, rating_only)} {--challenge : Run the Step 25B.3 challenge set (rating-only cluster, conflicting context, promise cases, third-party)} {--dry-run : Show the selected sample and context only; makes no AI call} {--no-write : Do not write the step artifact file}')]
 #[Description('Step 25B — small controlled real-DeepSeek smoke test of the vNext review-reply engine (generator + quality director + optional final selector). Read-only for production data; no Google writes.')]
 class GreplioReviewReplyVNextSmokeCommand extends Command
 {
@@ -38,9 +39,11 @@ class GreplioReviewReplyVNextSmokeCommand extends Command
         }
 
         $settings = $data->aiReplySettings($tenantId);
-        $categories = $data->profileCategoriesByLocation($tenantId);
+        $profileContext = $data->profileContextByLocation($tenantId);
         $recentByLocation = $this->recentRepliesByLocation($reviews);
-        $sample = $this->sample($reviews);
+        $sample = $this->option('challenge')
+            ? $this->challengeSample($data, $tenantId, $reviews, $profileContext)
+            : $this->sample($reviews);
 
         $lines = [
             'GREPLIO STEP 25B — vNext REVIEW REPLY SMOKE TEST',
@@ -71,7 +74,7 @@ class GreplioReviewReplyVNextSmokeCommand extends Command
                 $review,
                 $settings,
                 $this->recentRepliesFor($recentByLocation, (int) data_get($review, 'location.id'), $reviewId),
-                $categories[(int) data_get($review, 'location.id')] ?? null,
+                $profileContext[(int) data_get($review, 'location.id')] ?? null,
             );
 
             if ($this->option('dry-run')) {
@@ -178,6 +181,122 @@ class GreplioReviewReplyVNextSmokeCommand extends Command
         }
 
         return array_slice($sample, 0, $limit);
+    }
+
+    /**
+     * Step 25B.3 challenge set: the cases the independent review flagged as
+     * risk areas — a rating-only cluster from one location, reviews from
+     * locations whose stored context conflicts with the verified profile,
+     * reviews whose current production reply makes an operational promise,
+     * a third-party style review, plus one review per bucket.
+     *
+     * @param  array<int, array<string, mixed>>  $reviews
+     * @param  array<int, array<string, mixed>>  $profileContext
+     * @return array<int, array{bucket: string, review: array<string, mixed>}>
+     */
+    private function challengeSample(
+        ReviewReplyForensicDataService $data,
+        int $tenantId,
+        array $reviews,
+        array $profileContext,
+    ): array {
+        $sample = [];
+        $used = [];
+
+        $add = function (array $review, string $bucket) use (&$sample, &$used): void {
+            $id = (int) $review['review_id'];
+
+            if (isset($used[$id])) {
+                return;
+            }
+
+            $used[$id] = true;
+            $sample[] = ['bucket' => $bucket, 'review' => $review];
+        };
+
+        // 1) Ten rating-only reviews from the location with the most rating-only reviews.
+        $ratingOnlyByLocation = [];
+
+        foreach ($reviews as $review) {
+            if (blank($review['review_text'] ?? null)) {
+                $ratingOnlyByLocation[(int) data_get($review, 'location.id')][] = $review;
+            }
+        }
+
+        arsort($ratingOnlyByLocation);
+        $clusterLocation = array_key_first($ratingOnlyByLocation);
+
+        foreach (array_slice($ratingOnlyByLocation[$clusterLocation] ?? [], 0, 10) as $review) {
+            $add($review, 'rating_only_cluster');
+        }
+
+        // 2) Reviews whose stored context conflicts with the verified profile.
+        $trust = app(ReviewReplyContextTrustService::class);
+
+        foreach ($reviews as $review) {
+            $locationId = (int) data_get($review, 'location.id');
+            $evaluation = $trust->evaluate(
+                [
+                    'name' => data_get($review, 'location.name'),
+                    'city' => data_get($review, 'location.city'),
+                    'state' => data_get($review, 'location.state'),
+                    'country' => data_get($review, 'location.country'),
+                ],
+                $profileContext[$locationId] ?? null,
+            );
+
+            if ($evaluation['level'] === ReviewReplyContextTrustService::LEVEL_CONFLICTING && count($sample) < 16) {
+                $add($review, 'conflicting_context');
+            }
+        }
+
+        // 3) Current production replies with an operational promise.
+        $promisePattern = '/\b(I will|I\'ll|we will|we\'ll|we are going to|we\'re going to)\b[^.]{0,80}\b(discuss|review|share|investigate|look into|make sure|follow up|fix|address)\b/i';
+        $promises = 0;
+
+        foreach ($reviews as $review) {
+            if ($promises >= 3) {
+                break;
+            }
+
+            $current = (string) data_get($review, 'draft.draft_text', '');
+
+            if ($current !== '' && preg_match($promisePattern, $current) === 1) {
+                $add($review, 'operational_promise_case');
+                $promises++;
+            }
+        }
+
+        // 4) One review per required case type.
+        foreach (['detailed_positive', 'mixed', 'negative'] as $bucket) {
+            foreach ($reviews as $review) {
+                if ($this->bucket($review) === $bucket && filled($review['review_text'] ?? null)) {
+                    $add($review, $bucket);
+
+                    break;
+                }
+            }
+        }
+
+        foreach ($reviews as $review) {
+            if (strtolower((string) data_get($review, 'risk.risk_level')) === 'high') {
+                $add($review, 'sensitive');
+
+                break;
+            }
+        }
+
+        $thirdPartyPattern = '/\b(my (friend|wife|husband|son|daughter|colleague|mother|father|partner)|our (group|party)|we (were|had)|the (guest|visitor|customer))\b/i';
+
+        foreach ($reviews as $review) {
+            if (preg_match($thirdPartyPattern, (string) ($review['review_text'] ?? '')) === 1) {
+                $add($review, 'third_party');
+
+                break;
+            }
+        }
+
+        return $sample;
     }
 
     /**

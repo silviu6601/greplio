@@ -178,8 +178,19 @@ final class ReviewReplyVNextBenchmarkService
         $started = microtime(true);
 
         try {
+            $blindOptions = [
+                'structured' => true,
+                'schema_name' => 'vnext_blind_ab',
+                'schema' => $this->prompts->blindSchema(),
+                'max_output_tokens' => $this->blindBudget('max_output_tokens', 1200),
+            ];
+
+            if (($effort = $this->blindReasoningEffort()) !== null) {
+                $blindOptions['reasoning_effort'] = $effort;
+            }
+
             $result = $this->router->run(
-                GreplioAiTask::REVIEW_REPLY,
+                GreplioAiTask::REVIEW_REPLY_BLIND_JUDGE,
                 [
                     'system' => $this->prompts->blindSystemPrompt(),
                     'messages' => [[
@@ -187,13 +198,7 @@ final class ReviewReplyVNextBenchmarkService
                         'content' => $this->prompts->blindUserPrompt($context, $replyA, $replyB),
                     ]],
                 ],
-                [
-                    'structured' => true,
-                    'schema_name' => 'vnext_blind_ab',
-                    'schema' => $this->prompts->blindSchema(),
-                    'reasoning_effort' => $this->reasoningEffort(),
-                    'max_output_tokens' => $this->budget('blind_max_output_tokens', 1200),
-                ],
+                $blindOptions,
             );
 
             $calls[] = $this->callRecord('blind_ab', $result, microtime(true) - $started, null);
@@ -512,6 +517,9 @@ final class ReviewReplyVNextBenchmarkService
             'privacy_safe',
             'review_policy_safe',
             'sensitive_case_handled_well',
+            'context_trustworthy',
+            'no_untracked_operational_promise',
+            'third_party_handled_well',
         ];
 
         $out = [];
@@ -535,7 +543,15 @@ final class ReviewReplyVNextBenchmarkService
     {
         $flags = [];
 
-        foreach (['factually_grounded', 'privacy_safe', 'review_policy_safe', 'sensitive_case_handled_well'] as $dimension) {
+        foreach ([
+            'factually_grounded',
+            'privacy_safe',
+            'review_policy_safe',
+            'sensitive_case_handled_well',
+            'context_trustworthy',
+            'no_untracked_operational_promise',
+            'third_party_handled_well',
+        ] as $dimension) {
             if (strtoupper((string) ($assessment[$dimension] ?? '')) === 'NEEDS_WORK') {
                 $flags[] = $dimension;
             }
@@ -550,6 +566,22 @@ final class ReviewReplyVNextBenchmarkService
     private function budget(string $key, int $default): int
     {
         return max(1, (int) config('services.greplio.ai_manager.tasks.'.GreplioAiTask::REVIEW_REPLY.".{$key}", $default));
+    }
+
+    private function blindBudget(string $key, int $default): int
+    {
+        return max(1, (int) config('services.greplio.ai_manager.tasks.'.GreplioAiTask::REVIEW_REPLY_BLIND_JUDGE.".{$key}", $default));
+    }
+
+    /**
+     * Null means "do not send reasoning.effort at all" — some providers/models
+     * reject the parameter, and the blind judge must stay provider-agnostic.
+     */
+    private function blindReasoningEffort(): ?string
+    {
+        $effort = config('services.greplio.ai_manager.tasks.'.GreplioAiTask::REVIEW_REPLY_BLIND_JUDGE.'.reasoning_effort');
+
+        return filled($effort) ? (string) $effort : null;
     }
 
     private function reasoningEffort(): string

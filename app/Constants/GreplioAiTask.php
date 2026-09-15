@@ -15,6 +15,9 @@ class GreplioAiTask
 
     public const REVIEW_REPLY = 'review_reply';
 
+    /** Benchmark-only A/B judge task so the blind comparison can use an independent provider. */
+    public const REVIEW_REPLY_BLIND_JUDGE = 'review_reply_blind_judge';
+
     public const MANAGER_REASONING = 'manager_reasoning';
 
     public const BUSINESS_ISSUE_ANALYSIS = 'business_issue_analysis';
@@ -37,6 +40,7 @@ class GreplioAiTask
         return [
             self::GOOGLE_POST_COPY,
             self::REVIEW_REPLY,
+            self::REVIEW_REPLY_BLIND_JUDGE,
             self::MANAGER_REASONING,
             self::BUSINESS_ISSUE_ANALYSIS,
             self::SAFE_VISUAL_FOCUS,

@@ -19,6 +19,25 @@ final class ReviewReplyCorpusAnalyzer
         'second_chance' => ['another chance', 'another opportunity', 'make this right', 'make it right', 'give us the opportunity'],
     ];
 
+    /**
+     * Recurring semantic fragments/structures that make several replies feel
+     * machine-generated even when the wording is not identical.
+     *
+     * @var array<string, array<int, string>>
+     */
+    private const SEMANTIC_FRAGMENTS = [
+        'good_impression' => ['left a good impression', 'made a good impression', 'a good impression'],
+        'next_time_in_city' => ["next time you're in", 'next time you are in', "when you're next in", 'the next time you'],
+        'management_team_contact' => ['management team', 'our management team directly'],
+        'welcome_back_family' => ['would love to welcome you back', 'love to have you back', 'hope to see you again', 'looking forward to welcoming you'],
+        'share_with_team' => ['share this with the team', 'share your feedback with the team', 'passed on to the team', 'shared with the team'],
+    ];
+
+    private const CTA_FRAGMENTS = [
+        'return_invitation' => ['welcome you back', 'see you again', 'come back', 'visit us again', 'have you back', 'looking forward to seeing you'],
+        'direct_contact' => ['contact us', 'reach out', 'get in touch', 'contact our team', 'contact the team', 'contact our management team'],
+    ];
+
     private const GENERIC_PHRASES = [
         'thank you for your feedback',
         'thank you for sharing your feedback',
@@ -74,6 +93,11 @@ final class ReviewReplyCorpusAnalyzer
         $negativeRecoveryCta = 0;
         $negativeCount = 0;
         $ctaPresentCount = 0;
+        $semanticHits = [];
+        $semanticExamples = [];
+        $structuralHits = ['rating_business_city_return_invitation' => 0];
+        $structuralExamples = [];
+        $entriesWithSemanticHit = 0;
 
         foreach ($entries as $entry) {
             $reply = Str::squish((string) $entry['reply']);
@@ -162,6 +186,61 @@ final class ReviewReplyCorpusAnalyzer
                 }
             }
 
+            foreach (self::SEMANTIC_FRAGMENTS as $key => $fragments) {
+                foreach ($fragments as $fragment) {
+                    if (Str::contains($lower, $fragment)) {
+                        $semanticHits[$key] = ($semanticHits[$key] ?? 0) + 1;
+                        $semanticExamples[$key][] = [
+                            'review_id' => $entry['review_id'] ?? null,
+                            'excerpt' => Str::limit($reply, 160),
+                        ];
+
+                        break;
+                    }
+                }
+            }
+
+            $businessName = trim((string) ($entry['location_name'] ?? ''));
+            $city = trim((string) ($entry['location_city'] ?? ''));
+            $entryHasReturnInvitation = false;
+
+            foreach (self::CTA_FRAGMENTS['return_invitation'] as $fragment) {
+                if (Str::contains($lower, $fragment)) {
+                    $entryHasReturnInvitation = true;
+
+                    break;
+                }
+            }
+
+            if (trim((string) ($entry['review_text'] ?? '')) === ''
+                && $businessName !== ''
+                && $city !== ''
+                && $entryHasReturnInvitation
+                && Str::contains(Str::lower($reply), Str::lower($city))
+            ) {
+                $structuralHits['rating_business_city_return_invitation']++;
+                $structuralExamples[] = [
+                    'review_id' => $entry['review_id'] ?? null,
+                    'excerpt' => Str::limit($reply, 160),
+                ];
+            }
+
+            $entryHadSemanticHit = false;
+
+            foreach (self::SEMANTIC_FRAGMENTS as $fragments) {
+                foreach ($fragments as $fragment) {
+                    if (Str::contains($lower, $fragment)) {
+                        $entryHadSemanticHit = true;
+
+                        break 2;
+                    }
+                }
+            }
+
+            if ($entryHadSemanticHit) {
+                $entriesWithSemanticHit++;
+            }
+
             $rating = (int) ($entry['rating'] ?? 0);
             $hasCta = $entryCta || (bool) ($entry['cta_present'] ?? false);
 
@@ -245,6 +324,16 @@ final class ReviewReplyCorpusAnalyzer
             'negative_recovery_or_contact_rate' => $negativeCount > 0 ? round($negativeRecoveryCta / $negativeCount * 100, 1) : null,
             'top_openings' => $this->top($openings),
             'top_closings' => $this->top($closings),
+            'semantic_template_patterns' => $this->semanticPatternReport($semanticHits, $semanticExamples, $count),
+            'structural_template_patterns' => [
+                'rating_business_city_return_invitation' => [
+                    'count' => $structuralHits['rating_business_city_return_invitation'],
+                    'rate' => round($structuralHits['rating_business_city_return_invitation'] / $count * 100, 1),
+                    'examples' => array_slice($structuralExamples, 0, 5),
+                ],
+            ],
+            'template_exposure_rate' => round($entriesWithSemanticHit / $count * 100, 1),
+            'template_exposure_note' => 'Share of replies that reuse at least one recurring semantic fragment; the question is whether a customer reading several owner replies would believe one template generated them.',
         ];
     }
 
@@ -366,6 +455,29 @@ final class ReviewReplyCorpusAnalyzer
     private function normalize(string $text): string
     {
         return trim(preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', Str::lower($text)) ?? '');
+    }
+
+    /**
+     * @param  array<string, int>  $hits
+     * @param  array<string, array<int, array<string, mixed>>>  $examples
+     * @return array<int, array<string, mixed>>
+     */
+    private function semanticPatternReport(array $hits, array $examples, int $count): array
+    {
+        $report = [];
+
+        foreach ($hits as $pattern => $patternCount) {
+            $report[] = [
+                'pattern' => $pattern,
+                'count' => $patternCount,
+                'rate' => round($patternCount / $count * 100, 1),
+                'examples' => array_slice($examples[$pattern] ?? [], 0, 3),
+            ];
+        }
+
+        usort($report, fn (array $a, array $b): int => $b['count'] <=> $a['count']);
+
+        return $report;
     }
 
     /**

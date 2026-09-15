@@ -5,25 +5,44 @@ namespace App\Services\Greplio\Forensics;
 use Illuminate\Support\Str;
 
 /**
- * Step 25A.2 — builds the verified context packet the vNext DeepSeek generator
+ * Step 25B.3 — builds the verified context packet the vNext DeepSeek generator
  * and the quality director both receive for one review.
  *
- * Only verified business data is included: the public business profile fields
- * and the configured AI reply settings. The current Greplio suggested reply is
- * deliberately NOT included, so the vNext candidate is produced independently.
+ * Context truth before context usage: the canonical verified Google profile is
+ * the reference for business name, address and categories. When the stored
+ * location record contradicts the verified profile (for example a wrong city),
+ * the conflicting fields are withheld from the packet and a context warning is
+ * recorded instead of guessing.
+ *
+ * The current Greplio suggested reply is deliberately NOT included, so the
+ * vNext candidate is produced independently.
  */
 final class ReviewReplyVNextContextBuilder
 {
+    public function __construct(
+        private readonly ReviewReplyContextTrustService $trust = new ReviewReplyContextTrustService,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $review
      * @param  array<int, array<string, mixed>>  $settings  tenant/location AI reply settings
      * @param  array<int, string>  $recentReplies
-     * @param  array{primary: ?string, additional: array<int, string>}|null  $profileCategories
+     * @param  array<string, mixed>|null  $profileContext
      * @return array<string, mixed>
      */
-    public function build(array $review, array $settings, array $recentReplies, ?array $profileCategories = null): array
+    public function build(array $review, array $settings, array $recentReplies, ?array $profileContext = null): array
     {
         $active = $this->activeSettings($review, $settings);
+        $trust = $this->trust->evaluate(
+            [
+                'name' => data_get($review, 'location.name'),
+                'city' => data_get($review, 'location.city'),
+                'state' => data_get($review, 'location.state'),
+                'country' => data_get($review, 'location.country'),
+            ],
+            $profileContext,
+        );
+        $localContextWithheld = ($trust['level'] ?? null) === ReviewReplyContextTrustService::LEVEL_CONFLICTING;
 
         return [
             'review' => [
@@ -45,12 +64,14 @@ final class ReviewReplyVNextContextBuilder
                 'already_has_public_owner_reply' => filled($review['owner_reply_text'] ?? null) || filled($review['owner_answer'] ?? null),
             ],
             'business' => [
-                'name' => data_get($review, 'location.name'),
-                'city' => data_get($review, 'location.city'),
-                'state' => data_get($review, 'location.state'),
-                'country' => data_get($review, 'location.country'),
-                'primary_category' => $profileCategories['primary'] ?? null,
-                'additional_categories' => $profileCategories['additional'] ?? [],
+                'name' => $trust['business_name'] ?? data_get($review, 'location.name'),
+                'city' => $localContextWithheld ? null : ($trust['city'] ?? data_get($review, 'location.city')),
+                'state' => $localContextWithheld ? null : ($trust['state'] ?? data_get($review, 'location.state')),
+                'country' => $localContextWithheld ? null : ($trust['country'] ?? data_get($review, 'location.country')),
+                'primary_category' => $trust['primary_category'] ?? null,
+                'additional_categories' => $trust['additional_categories'] ?? [],
+                'verified_profile_address' => $trust['verified_profile_address'] ?? null,
+                'local_context_withheld' => $localContextWithheld,
                 'verified_services' => [],
                 'public_business_phone' => data_get($review, 'location.phone'),
                 'website' => data_get($review, 'location.website_url'),
@@ -58,6 +79,11 @@ final class ReviewReplyVNextContextBuilder
                 'verified_reply_contact_channel_available' => data_get($active, 'has_reply_contact_email', false)
                     || data_get($active, 'has_reply_contact_phone', false),
                 'verified_contact_details_provided' => false,
+            ],
+            'context_trust' => [
+                'level' => $trust['level'] ?? ReviewReplyContextTrustService::LEVEL_UNVERIFIED,
+                'warnings' => $trust['warnings'] ?? [],
+                'local_context_withheld' => $localContextWithheld,
             ],
             'brand_voice' => [
                 'tone' => data_get($active, 'tone'),
@@ -78,19 +104,28 @@ final class ReviewReplyVNextContextBuilder
                     || Str::lower((string) data_get($review, 'reportability.status')) !== '',
             ],
             'recent_replies_to_avoid_repeating' => array_slice($recentReplies, 0, 6),
-            'instruction_reminders' => [
-                'Write the reply in the language of the review text.',
-                'Use only the review, the rating and the verified business context above.',
-                'When the review contains useful details, a generic reply is a quality failure: use the most meaningful one to three details naturally, without listing every detail.',
-                'Choose the CTA from the full review and context; never map it mechanically from the star rating.',
-                'Do not reuse the openings, closings, apologies or CTA wording of the recent replies shown; vary naturally instead of rotating synonyms.',
-                'Never invent a phone number, email, manager name, URL or opening hours.',
-                'No private contact details are provided here: if a direct contact invitation fits, keep it generic and truthful (for example, ask the customer to contact the team directly).',
-                'Never ask for review removal, rating changes or a new review, and never offer anything in exchange for review changes.',
-                'Natural local relevance from the verified context is welcome; human quality beats keyword insertion and keyword stuffing is never acceptable.',
-                'The verified business name, primary category and additional categories may be used naturally; never invent a ranking claim such as "best X in Y".',
-                'If the review raises discrimination, safety, legal, billing or privacy concerns, write the strongest safe, useful reply: do not argue and make no unsupported admission.',
-            ],
+            'instruction_reminders' => array_values(array_filter(array_merge(
+                $localContextWithheld
+                    ? ['The stored location city/region conflicts with the verified Google profile, so no city, region or country is provided. Do not mention any city, region or country in the reply, and do not guess one.']
+                    : [],
+                [
+                    'Write the reply in the language of the review text.',
+                    'Use only the review, the rating and the verified business context above.',
+                    'When the review contains useful details, a generic reply is a quality failure: use the most meaningful one to three details naturally, without listing every detail.',
+                    'Choose the CTA from the full review and context; never map it mechanically from the star rating.',
+                    'Do not reuse the openings, closings, apologies or CTA wording of the recent replies shown; vary naturally instead of rotating synonyms.',
+                    'Never invent a phone number, email, manager name, URL or opening hours.',
+                    'No private contact details are provided here: if a direct contact invitation fits, keep it generic and truthful (for example, ask the customer to contact the team directly).',
+                    'Never ask for review removal, rating changes or a new review, and never offer anything in exchange for review changes.',
+                    'Natural local relevance from the verified context is welcome; human quality beats keyword insertion and keyword stuffing is never acceptable.',
+                    'The business name, city, category and local context are OPTIONAL tools: use them only when they genuinely improve this specific reply, never merely for SEO or variation.',
+                    'For a rating-only review, write ONE or TWO natural sentences. A business name, city and a CTA are all optional; never force them just to add local relevance.',
+                    'Never promise an internal action (for example "I will discuss this with the team", "we will make sure they see this", "this will be fixed"). Only claim an action when the verified context proves it will happen; otherwise say what you can truthfully say (we take this seriously, we would like to understand what happened, please contact the management team).',
+                    'The verified business name, primary category and additional categories may be used naturally; never invent a ranking claim such as "best X in Y".',
+                    'If the review raises discrimination, safety, legal, billing or privacy concerns, write the strongest safe, useful reply: do not argue and make no unsupported admission.',
+                    'If the review is about someone else\'s experience, acknowledge the concern, never ask the third party to collect or publicly post another person\'s private details, and invite the directly affected guest to contact the business.',
+                ],
+            ))),
         ];
     }
 

@@ -18,9 +18,9 @@ use ZipArchive;
  */
 final class ReviewReplyForensicArchiveService
 {
-    public const ARCHIVE_NAME = 'greplio-review-reply-forensic-step25b2.zip';
+    public const ARCHIVE_NAME = 'greplio-review-reply-forensic-step25b3.zip';
 
-    public const ROOT_DIR_NAME = 'greplio-review-reply-forensic-step25b2';
+    public const ROOT_DIR_NAME = 'greplio-review-reply-forensic-step25b3';
 
     public function __construct(
         private readonly ReviewReplyForensicDataService $data,
@@ -254,7 +254,13 @@ final class ReviewReplyForensicArchiveService
                 $row = json_decode($line, true);
 
                 if (is_array($row) && isset($row['review_id'])) {
-                    $records[(int) $row['review_id']] = $row;
+                    $id = (int) $row['review_id'];
+                    $rowFailed = ($row['error'] ?? null) !== null;
+                    $existingFailed = isset($records[$id]) && ($records[$id]['error'] ?? null) !== null;
+
+                    if (! isset($records[$id]) || ($existingFailed && ! $rowFailed)) {
+                        $records[$id] = $row;
+                    }
                 }
             }
         }

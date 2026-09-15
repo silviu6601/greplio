@@ -77,6 +77,41 @@ final class ReviewReplyForensicDataService
      *
      * @return array<int, array{primary: ?string, additional: array<int, string>}>
      */
+    /**
+     * Canonical verified profile context per location (name, address, phone,
+     * website, categories) — the trust reference for reply context.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function profileContextByLocation(int $tenantId): array
+    {
+        $rows = DB::table('business_profile_snapshots')
+            ->where('tenant_id', $tenantId)
+            ->orderBy('id')
+            ->get(['location_id', 'business_name', 'address', 'phone', 'website', 'primary_category', 'additional_categories']);
+
+        $context = [];
+
+        foreach ($rows as $row) {
+            $additional = json_decode((string) $row->additional_categories, true);
+            $context[(int) $row->location_id] = [
+                'business_name' => $row->business_name,
+                'address' => $row->address,
+                'phone' => $row->phone,
+                'website' => $row->website,
+                'primary_category' => $row->primary_category,
+                'additional_categories' => is_array($additional)
+                    ? array_values(array_filter(array_map(
+                        fn ($value): string => is_string($value) ? trim($value) : '',
+                        $additional,
+                    )))
+                    : [],
+            ];
+        }
+
+        return $context;
+    }
+
     public function profileCategoriesByLocation(int $tenantId): array
     {
         $rows = DB::table('business_profile_snapshots')

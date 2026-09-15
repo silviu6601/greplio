@@ -37,6 +37,7 @@ class GreplioReviewReplyForensicBenchmarkCommand extends Command
 
         $reviews = $data->reviews($tenantId);
         $settings = $data->aiReplySettings($tenantId);
+        $profileContext = $data->profileContextByLocation($tenantId);
 
         // Step 25A.2 eligibility: every review of the tenant is eligible,
         // including rating-only reviews. No review is excluded from the
@@ -105,7 +106,12 @@ class GreplioReviewReplyForensicBenchmarkCommand extends Command
                 ),
             ));
 
-            $context = $contextBuilder->build($review, $settings, $recentReplies);
+            $context = $contextBuilder->build(
+                $review,
+                $settings,
+                $recentReplies,
+                $profileContext[(int) data_get($review, 'location.id')] ?? null,
+            );
 
             if ($stage === 'benchmark') {
                 $record = $benchmark->benchmark($context);

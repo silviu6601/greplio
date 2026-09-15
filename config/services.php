@@ -565,6 +565,21 @@ return [
                  * the final quality-director selection runs only when that
                  * limit is reached without a READY decision.
                  */
+                /*
+                 * Step 25B.3 — benchmark-only blind A/B judge. It is
+                 * deliberately a separate task so the blind judge can run on a
+                 * DIFFERENT provider/model from the generator and the quality
+                 * director (independence), configured entirely from .env.
+                 */
+                'review_reply_blind_judge' => [
+                    'provider' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_BLIND_JUDGE_PROVIDER', 'openai'),
+                    // Empty means "use the selected provider's configured model".
+                    'model' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_BLIND_JUDGE_MODEL', ''),
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_BLIND_JUDGE_MAX_OUTPUT_TOKENS', 1200),
+                    // Empty means "omit the parameter" — some non-reasoning
+                    // models reject reasoning.effort with a 400.
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_BLIND_JUDGE_REASONING_EFFORT', ''),
+                ],
                 'review_reply' => [
                     'max_generations' => max(1, (int) env('GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_GENERATIONS', 5)),
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_OUTPUT_TOKENS', 3000),

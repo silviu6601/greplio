@@ -63,9 +63,15 @@ class ReviewReplyVNextSmokeCommandTest extends FeatureTest
             ],
             [],
             ['Thank you for the 5-star rating!'],
-            ['primary' => 'Lounge bar', 'additional' => ['Restaurant']],
+            [
+                'business_name' => 'RoofTop at Exchange Place',
+                'address' => '1 Exchange Pl, Jersey City, NJ 07302',
+                'primary_category' => 'Lounge bar',
+                'additional_categories' => ['Restaurant'],
+            ],
         );
 
+        $this->assertSame('verified', $context['context_trust']['level']);
         $this->assertSame('Lounge bar', $context['business']['primary_category']);
         $this->assertSame(['Restaurant'], $context['business']['additional_categories']);
         $this->assertSame('high', $context['sensitivity']['risk_level']);
@@ -73,6 +79,58 @@ class ReviewReplyVNextSmokeCommandTest extends FeatureTest
         $this->assertCount(1, $context['recent_replies_to_avoid_repeating']);
         $this->assertStringContainsString('generic reply is a quality failure', implode(' ', $context['instruction_reminders']));
         $this->assertStringContainsString('never map it mechanically from the star rating', implode(' ', $context['instruction_reminders']));
+    }
+
+    public function test_context_trust_withholds_a_city_that_conflicts_with_the_verified_profile(): void
+    {
+        $context = app(ReviewReplyVNextContextBuilder::class)->build(
+            [
+                'review_id' => 88,
+                'rating' => 4,
+                'review_text' => 'Lovely evening, thank you.',
+                'original_language' => 'English',
+                'location' => ['id' => 10, 'name' => 'Berăria Veche', 'city' => 'Miami', 'state' => 'IS', 'country' => 'RO'],
+            ],
+            [],
+            [],
+            [
+                'business_name' => 'Berăria Veche',
+                'address' => 'Strada Sărărie 212, 700452 Iași',
+                'primary_category' => 'restaurant',
+                'additional_categories' => [],
+            ],
+        );
+
+        $this->assertSame('conflicting', $context['context_trust']['level']);
+        $this->assertTrue($context['context_trust']['local_context_withheld']);
+        $this->assertNull($context['business']['city']);
+        $this->assertNull($context['business']['state']);
+        $this->assertStringContainsString('city_conflicts_with_verified_profile', implode(' ', $context['context_trust']['warnings']));
+        $this->assertStringContainsString('Do not mention any city', implode(' ', $context['instruction_reminders']));
+    }
+
+    public function test_verified_profile_context_keeps_the_city(): void
+    {
+        $context = app(ReviewReplyVNextContextBuilder::class)->build(
+            [
+                'review_id' => 107,
+                'rating' => 5,
+                'review_text' => null,
+                'location' => ['id' => 12, 'name' => 'RoofTop at Exchange Place', 'city' => 'Jersey City', 'state' => 'NJ', 'country' => 'US'],
+            ],
+            [],
+            [],
+            [
+                'business_name' => 'RoofTop at Exchange Place',
+                'address' => '1 Exchange Pl, Jersey City, NJ 07302',
+                'primary_category' => 'Lounge bar',
+                'additional_categories' => ['Restaurant'],
+            ],
+        );
+
+        $this->assertSame('verified', $context['context_trust']['level']);
+        $this->assertSame('Jersey City', $context['business']['city']);
+        $this->assertFalse($context['context_trust']['local_context_withheld']);
     }
 
     public function test_generator_structured_output_requires_the_sensitive_flag(): void

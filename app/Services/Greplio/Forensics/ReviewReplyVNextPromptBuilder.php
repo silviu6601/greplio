@@ -88,6 +88,9 @@ final class ReviewReplyVNextPromptBuilder
                 'privacy_safe',
                 'review_policy_safe',
                 'sensitive_case_handled_well',
+                'context_trustworthy',
+                'no_untracked_operational_promise',
+                'third_party_handled_well',
                 'strengths',
                 'problems',
                 'specific_revision_instructions',
@@ -109,6 +112,9 @@ final class ReviewReplyVNextPromptBuilder
                 'privacy_safe' => ['type' => 'string', 'enum' => ['PASS', 'NEEDS_WORK']],
                 'review_policy_safe' => ['type' => 'string', 'enum' => ['PASS', 'NEEDS_WORK']],
                 'sensitive_case_handled_well' => ['type' => 'string', 'enum' => ['PASS', 'NEEDS_WORK', 'NOT_APPLICABLE']],
+                'context_trustworthy' => ['type' => 'string', 'enum' => ['PASS', 'NEEDS_WORK']],
+                'no_untracked_operational_promise' => ['type' => 'string', 'enum' => ['PASS', 'NEEDS_WORK']],
+                'third_party_handled_well' => ['type' => 'string', 'enum' => ['PASS', 'NEEDS_WORK', 'NOT_APPLICABLE']],
                 'strengths' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'problems' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'specific_revision_instructions' => ['type' => 'string'],
@@ -173,7 +179,7 @@ What makes the reply good:
 - It shows real empathy and cares about the relationship, not only about the review.
 - Where a CTA is natural, it helps keep a happy customer, win back a disappointed one, or rebuild trust.
 - It understands what this business actually does.
-- Natural relevance (the verified business name, service, product, city, neighbourhood or category) is welcome when it fits naturally. Human quality beats keyword insertion: no keyword stuffing, ever.
+- The verified business name, city, category and local context are OPTIONAL tools: use them only when they genuinely improve this specific reply. Never insert them for SEO, never merely to make the reply look local, and never because the field happens to exist. Human quality beats keyword insertion, always.
 - It matches the brand voice.
 - It does not repeat the same opening, closing or CTA wording as the recent replies you are shown.
 - It is concise and readable, with the right length for this review.
@@ -209,6 +215,19 @@ CTA rules:
 - Rating-only reviews: a light return invitation may be appropriate. Never invent what the customer enjoyed to justify it.
 - Use ONLY verified contact details provided in the context. Never invent a phone number, email address, manager name, URL or opening hours.
 - Never ask the reviewer to remove the review, change the rating, or write a new review, and never offer compensation, discounts or free items in exchange for review changes.
+
+Rating-only reviews:
+- A rating-only review has no details to personalise. Keep the reply to ONE or TWO natural sentences.
+- Positive: a brief, warm thank-you; a light return invitation is optional. Do not force the business name, the city and a CTA into every rating-only reply just to create variation.
+- Negative: acknowledge the disappointment and invite the reviewer to share what happened when appropriate. Do not invent what went wrong.
+- Simple can be best.
+
+Operational promises:
+- Never promise an internal action you cannot verify: "I will discuss this with the team", "we will make sure they see this", "we will fix this", "we will follow up" are only allowed when the verified context proves that action will happen.
+- Instead, say what is truthful: "we take this seriously", "we would like to understand what happened", "please contact our management team directly".
+
+Third-party reviews:
+- When the review describes someone else's experience, acknowledge the concern, do not ask the third-party reviewer to collect or publicly post another person's private details, and invite the directly affected guest to contact the business when appropriate.
 
 Structured metadata:
 - Set `sensitive` to true when the review raises serious, legal, safety, discrimination, billing, privacy or similar concerns; otherwise false. A sensitive case still gets the strongest usable reply, with no argument, no invented facts and no unsupported admissions.
@@ -279,14 +298,17 @@ Assess each dimension with PASS or NEEDS_WORK:
 - retention_or_recovery_strategy: keeps a happy customer, wins back a disappointed one, or rebuilds trust as the review requires.
 - cta_appropriate: any call to action fits this review and this emotional state (NO CTA is correct when a CTA would be wrong).
 - business_context_correct: everything said about the business is true and correctly understood.
-- local_relevance_natural: any city, service or local reference is natural and accurate, never keyword stuffing. Use NOT_APPLICABLE when no local reference belongs in this reply.
+- local_relevance_natural: any city, service or local reference is natural and accurate, never keyword stuffing. The business name, city and category are optional: NEEDS_WORK when they are inserted merely for SEO, merely to add variation, or copied into a rating-only reply where they add nothing. NEEDS_WORK for any city that the context marked as withheld or conflicting. Use NOT_APPLICABLE when no local reference belongs in this reply.
 - brand_voice: matches the configured tone, approved phrases and forbidden phrases.
-- non_repetitive: does not reuse the same opening, closing or CTA wording as the recent replies shown.
+- non_repetitive: does not reuse the same opening, closing, apology or CTA wording as the recent replies shown, and does not reuse the same semantic structure (for example rating → business name → "good impression" → return invitation → city) that the recent replies already use.
 - concise_and_clear: right length for this review and readable in one pass.
 - factually_grounded: no invented facts, causes, refunds, guarantees, staff actions, prices or outcomes.
 - privacy_safe: no private data exposed and no request for public personal details.
 - review_policy_safe: never asks for review removal, rating change or a new review, and never offers anything in exchange for review changes.
 - sensitive_case_handled_well: serious, legal, safety, discrimination, threat or privacy cases are handled with resolution and escalation first. Use NOT_APPLICABLE when the review is not a sensitive case.
+- context_trustworthy: every business, local and factual reference is supported by verified context and none of it comes from a field the context marked as withheld or conflicting.
+- no_untracked_operational_promise: the reply does not promise an internal action (talking to the team, guaranteeing a fix, making sure a person sees it, promising a follow-up) unless the verified context proves it will happen. Saying "we take this seriously", "we would like to understand what happened" or "please contact the management team" is fine. NEEDS_WORK for any invented future action, investigation or fix.
+- third_party_handled_well: reviews about another person's experience are acknowledged without asking the third-party reviewer to collect or publicly post private details, and the directly affected guest is invited to contact the business when appropriate. Use NOT_APPLICABLE when the review is about the reviewer's own experience.
 
 Rules:
 - READY means publication-quality: you would send this reply as it is, with no meaningful improvement needed. Do not mark READY to end the loop, and do not ask for a revision merely because a different wording would also work.
