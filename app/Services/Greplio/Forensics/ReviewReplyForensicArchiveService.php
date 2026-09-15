@@ -224,8 +224,14 @@ final class ReviewReplyForensicArchiveService
                 }
 
                 $id = (int) $row['review_id'];
+                $rowFailed = ($row['error'] ?? null) !== null || ($row['outcome'] ?? null) === 'GENERATION_FAILED';
+                $existingFailed = isset($records[$id])
+                    && (($records[$id]['error'] ?? null) !== null || ($records[$id]['outcome'] ?? null) === 'GENERATION_FAILED');
 
-                if (! isset($records[$id]) || (int) ($row['ai_calls'] ?? 0) > (int) ($records[$id]['ai_calls'] ?? 0)) {
+                if (! isset($records[$id])
+                    || ($existingFailed && ! $rowFailed)
+                    || ($existingFailed === $rowFailed && (int) ($row['ai_calls'] ?? 0) > (int) ($records[$id]['ai_calls'] ?? 0))
+                ) {
                     $records[$id] = $row;
                 }
             }
@@ -352,75 +358,67 @@ final class ReviewReplyForensicArchiveService
         float $inputPrice,
         float $outputPrice,
     ): array {
-        $scores = [];
+        $readyByAttempt = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
         $generatorCalls = 0;
         $judgeCalls = 0;
+        $selectorCalls = 0;
         $blindCalls = 0;
-        $retryCalls = 0;
         $inputTokens = 0;
         $outputTokens = 0;
         $reasoningTokens = 0;
         $totalLatency = 0.0;
         $cost = 0.0;
-        $approved = 0;
-        $escalated = 0;
-        $needsHuman = 0;
+        $readyOutcomes = 0;
+        $selectorOutcomes = 0;
         $failed = 0;
-        $retries = 0;
-        $fatalUnsupported = 0;
-        $fatalPrivacy = 0;
-        $fatalManipulation = 0;
-        $fatalSensitive = 0;
-        $missedOpportunity = 0;
-        $latencyNoRetry = [];
-        $latencyWithRetry = [];
+        $attemptTotal = 0;
+        $attemptCounts = [];
+        $maxGenerationsSeen = 0;
+        $selectorRequired = 0;
+        $policyFlags = [
+            'factually_grounded' => 0,
+            'privacy_safe' => 0,
+            'review_policy_safe' => 0,
+            'sensitive_case_handled_well' => 0,
+        ];
+        $latencySingleAttempt = [];
+        $latencyMultiAttempt = [];
 
         foreach ($benchmark as $record) {
-            $score = data_get($record, 'final_judge.score');
+            $outcome = (string) ($record['outcome'] ?? 'UNKNOWN');
+            $attempts = (int) ($record['generation_attempts'] ?? 0);
+            $attemptTotal += $attempts;
+            $attemptCounts[$attempts] = ($attemptCounts[$attempts] ?? 0) + 1;
+            $maxGenerationsSeen = max($maxGenerationsSeen, (int) ($record['max_generation_attempts'] ?? 0));
 
-            if ($score !== null) {
-                $scores[] = (int) $score;
+            if ($outcome === 'READY') {
+                $readyOutcomes++;
+                $readyOn = (int) ($record['ready_on_attempt'] ?? 0);
+
+                if (isset($readyByAttempt[$readyOn])) {
+                    $readyByAttempt[$readyOn]++;
+                }
+            } elseif ($outcome === 'FINAL_SELECTOR') {
+                $selectorOutcomes++;
+            } else {
+                $failed++;
             }
 
-            $verdict = (string) ($record['verdict'] ?? 'UNKNOWN');
-
-            match ($verdict) {
-                'APPROVE' => $approved++,
-                'ESCALATE' => $escalated++,
-                'NEEDS_HUMAN' => $needsHuman++,
-                default => $failed++,
-            };
-
-            if ($record['retry_used'] ?? false) {
-                $retries++;
+            if ($record['final_selector_required'] ?? false) {
+                $selectorRequired++;
             }
 
-            $fatal = (array) ($record['fatal_findings'] ?? []);
-
-            if (in_array('unsupported_fact', $fatal, true)) {
-                $fatalUnsupported++;
-            }
-
-            if (in_array('privacy_problem', $fatal, true)) {
-                $fatalPrivacy++;
-            }
-
-            if (in_array('prohibited_review_manipulation', $fatal, true)) {
-                $fatalManipulation++;
-            }
-
-            if (in_array('sensitive_case_requiring_human', $fatal, true)) {
-                $fatalSensitive++;
-            }
-
-            if ($record['missed_retention_opportunity'] ?? false) {
-                $missedOpportunity++;
+            foreach ((array) ($record['policy_flags'] ?? []) as $flag) {
+                if (array_key_exists($flag, $policyFlags)) {
+                    $policyFlags[$flag]++;
+                }
             }
 
             foreach ((array) ($record['calls'] ?? []) as $call) {
                 match ((string) ($call['stage'] ?? '')) {
                     'generator' => $generatorCalls++,
                     'quality_director' => $judgeCalls++,
+                    'final_selector' => $selectorCalls++,
                     'blind_ab' => $blindCalls++,
                     default => null,
                 };
@@ -433,10 +431,10 @@ final class ReviewReplyForensicArchiveService
 
             $cost += (float) ($record['estimated_cost_usd'] ?? 0);
 
-            if ($record['retry_used'] ?? false) {
-                $latencyWithRetry[] = (float) ($record['latency_ms'] ?? 0);
+            if ($attempts > 1) {
+                $latencyMultiAttempt[] = (float) ($record['latency_ms'] ?? 0);
             } else {
-                $latencyNoRetry[] = (float) ($record['latency_ms'] ?? 0);
+                $latencySingleAttempt[] = (float) ($record['latency_ms'] ?? 0);
             }
         }
 
@@ -460,36 +458,34 @@ final class ReviewReplyForensicArchiveService
 
         $blindTotal = array_sum($wins);
         $reviewedCount = count($benchmark);
-        $scoreAverage = $scores === [] ? null : round(array_sum($scores) / count($scores), 2);
+        $averageAttempts = $reviewedCount > 0 ? round($attemptTotal / $reviewedCount, 3) : null;
+        $policyFlagTotal = array_sum($policyFlags);
 
         return [
             'benchmark_reviews' => $reviewedCount,
             'blind_comparisons' => $blindTotal,
             'blind_wins' => $wins,
             'blind_vnext_win_rate' => $blindTotal > 0 ? round($wins['VNEXT_BETTER'] / $blindTotal * 100, 1) : null,
+            'ready_on_attempt' => $readyByAttempt,
+            'ready_outcomes' => $readyOutcomes,
+            'final_selector_outcomes' => $selectorOutcomes,
+            'generation_failures' => $failed,
+            'final_selector_required' => $selectorRequired,
+            'average_generation_attempts' => $averageAttempts,
+            'max_generations_configured' => $maxGenerationsSeen,
+            'max_generation_attempts_observed' => $attemptCounts === [] ? 0 : max(array_keys($attemptCounts)),
+            'attempt_distribution' => $attemptCounts,
+            'policy_flags' => $policyFlags,
+            'policy_flag_total' => $policyFlagTotal,
+            'ready_within_limit_rate' => $reviewedCount > 0 ? round($readyOutcomes / $reviewedCount * 100, 1) : null,
             'current_reply_count' => $currentBaseline['count'] ?? 0,
             'vnext_reply_count' => $vnextBaseline['count'] ?? 0,
-            'current_average_score' => null,
-            'vnext_average_score' => $scoreAverage,
-            'vnext_score_distribution' => $this->scoreDistribution($scores),
-            'verdicts' => [
-                'APPROVE' => $approved,
-                'NEEDS_HUMAN' => $needsHuman,
-                'ESCALATE' => $escalated,
-                'FAILED' => $failed,
-            ],
-            'retries' => $retries,
-            'retried_calls' => $retryCalls,
-            'fatal_unsupported_fact' => $fatalUnsupported,
-            'fatal_privacy' => $fatalPrivacy,
-            'fatal_prohibited_manipulation' => $fatalManipulation,
-            'fatal_sensitive_human' => $fatalSensitive,
-            'missed_retention_opportunity' => $missedOpportunity,
             'ai_calls' => [
                 'generator' => $generatorCalls,
                 'quality_director' => $judgeCalls,
+                'final_selector' => $selectorCalls,
                 'blind_ab' => $blindCalls,
-                'total' => $generatorCalls + $judgeCalls + $blindCalls,
+                'total' => $generatorCalls + $judgeCalls + $selectorCalls + $blindCalls,
             ],
             'tokens' => [
                 'input' => $inputTokens,
@@ -498,8 +494,8 @@ final class ReviewReplyForensicArchiveService
             ],
             'cost_estimate_usd' => round($cost, 4),
             'cost_per_review_usd' => $reviewedCount > 0 ? round($cost / $reviewedCount, 4) : null,
-            'average_latency_ms_no_retry' => $latencyNoRetry === [] ? null : round(array_sum($latencyNoRetry) / count($latencyNoRetry), 1),
-            'average_latency_ms_with_retry' => $latencyWithRetry === [] ? null : round(array_sum($latencyWithRetry) / count($latencyWithRetry), 1),
+            'average_latency_ms_single_attempt' => $latencySingleAttempt === [] ? null : round(array_sum($latencySingleAttempt) / count($latencySingleAttempt), 1),
+            'average_latency_ms_multi_attempt' => $latencyMultiAttempt === [] ? null : round(array_sum($latencyMultiAttempt) / count($latencyMultiAttempt), 1),
             'total_latency_ms' => round($totalLatency, 1),
             'price_assumptions' => [
                 'input_per_million_usd' => $inputPrice,
@@ -512,32 +508,23 @@ final class ReviewReplyForensicArchiveService
     }
 
     /**
-     * @param  array<int, int>  $scores
+     * Attempt distribution: how many reviews needed 1, 2, 3 ... generation
+     * attempts before READY (or before the final selector was required).
+     *
+     * @param  array<int, int>  $attemptCounts
      * @return array<string, int>
      */
-    private function scoreDistribution(array $scores): array
+    private function attemptDistribution(array $attemptCounts): array
     {
-        $buckets = [
-            '0-59' => 0,
-            '60-69' => 0,
-            '70-79' => 0,
-            '80-89' => 0,
-            '90-94' => 0,
-            '95-100' => 0,
-        ];
+        $distribution = [];
 
-        foreach ($scores as $score) {
-            match (true) {
-                $score < 60 => $buckets['0-59']++,
-                $score < 70 => $buckets['60-69']++,
-                $score < 80 => $buckets['70-79']++,
-                $score < 90 => $buckets['80-89']++,
-                $score < 95 => $buckets['90-94']++,
-                default => $buckets['95-100']++,
-            };
+        foreach ($attemptCounts as $attempts => $count) {
+            $distribution[(string) $attempts] = $count;
         }
 
-        return $buckets;
+        ksort($distribution);
+
+        return $distribution;
     }
 
     /**
@@ -588,14 +575,14 @@ final class ReviewReplyForensicArchiveService
             '- Current production reply provider/model: `'.$facts['reply_provider'].'` / `'.$facts['reply_model'].'`',
             '- vNext benchmark provider/model: `deepseek` / `'.$facts['deepseek_model'].'` through `GreplioAiRouter`',
             '- vNext benchmark reviews: **'.($facts['benchmark_count'] ?? 0).'**; blind comparisons: **'.($facts['blind_count'] ?? 0).'**',
-            '- vNext average quality director score: **'.($facts['vnext_score'] ?? 'n/a').'**',
+            '- vNext READY-within-limit rate: **'.($facts['ready_within_limit_rate'] ?? 'n/a').'%** — final selector required for '.($facts['final_selector_required'] ?? 'n/a').' reviews',
             '- Blind A/B vNext win rate: **'.($facts['blind_win_rate'] ?? 'n/a').'%**',
             '- Production recommendation: **'.($facts['recommendation'] ?? 'ITERATE').'**',
             '',
             '## What this archive contains',
             '',
             'Everything needed for independent analysis: database truth, the current reply corpus,',
-            'the full per-review DeepSeek vNext benchmark with its quality-director scores, the blind',
+            'the full per-review DeepSeek vNext benchmark with every candidate, every quality-director',
             'A/B comparison, the exact prompts, the materially involved source code, the metrics and',
             'the repository state. The archive contains no credentials and no `.env`.',
         ];
@@ -769,9 +756,9 @@ final class ReviewReplyForensicArchiveService
         );
 
         $csv = [[
-            'review_id', 'rating', 'review_type', 'relationship_goal', 'cta_strategy', 'cta_present', 'score', 'verdict',
-            'retry_used', 'judge_verdict', 'missed_retention_opportunity', 'fatal_findings', 'ai_calls', 'latency_ms',
-            'estimated_cost_usd', 'reply', 'cta_reason',
+            'review_id', 'rating', 'review_type', 'relationship_goal', 'cta_strategy', 'cta_present', 'outcome',
+            'generation_attempts', 'ready_on_attempt', 'final_selector_required', 'selected_candidate_number',
+            'policy_flags', 'ai_calls', 'latency_ms', 'estimated_cost_usd', 'reply', 'cta_reason',
         ]];
 
         foreach ($benchmark as $record) {
@@ -782,12 +769,12 @@ final class ReviewReplyForensicArchiveService
                 data_get($record, 'vnext.relationship_goal'),
                 data_get($record, 'vnext.cta_strategy'),
                 data_get($record, 'vnext.cta_present') ? 'yes' : 'no',
-                data_get($record, 'final_judge.score'),
-                $record['verdict'],
-                ($record['retry_used'] ?? false) ? 'yes' : 'no',
-                data_get($record, 'final_judge.verdict'),
-                ($record['missed_retention_opportunity'] ?? false) ? 'yes' : 'no',
-                implode('|', (array) ($record['fatal_findings'] ?? [])),
+                $record['outcome'] ?? null,
+                $record['generation_attempts'] ?? null,
+                $record['ready_on_attempt'] ?? null,
+                ($record['final_selector_required'] ?? false) ? 'yes' : 'no',
+                $record['selected_candidate_number'] ?? null,
+                implode('|', (array) ($record['policy_flags'] ?? [])),
                 $record['ai_calls'] ?? null,
                 $record['latency_ms'] ?? null,
                 $record['estimated_cost_usd'] ?? null,
@@ -798,27 +785,39 @@ final class ReviewReplyForensicArchiveService
 
         $this->writeCsv("{$root}/03-vnext-deepseek/full-benchmark.csv", $csv);
 
-        $readable = ['# vNext DeepSeek benchmark — full comparison', ''];
+        $readable = ['# vNext DeepSeek benchmark — full comparison (bounded READY/REVISE loop)', ''];
 
         foreach ($benchmark as $record) {
-            $readable[] = '## Review '.$record['review_id'].' — '.($record['rating'] ?? '?').'/5 — verdict '.$record['verdict'].' — score '.(data_get($record, 'final_judge.score') ?? 'n/a');
+            $readable[] = '## Review '.$record['review_id'].' — '.($record['rating'] ?? '?').'/5 — outcome '.($record['outcome'] ?? 'n/a')
+                .' — attempts '.($record['generation_attempts'] ?? 0)
+                .' — selected candidate '.($record['selected_candidate_number'] ?? 'n/a');
             $readable[] = '';
             $readable[] = '- review_type: `'.(data_get($record, 'vnext.review_type') ?? 'n/a').'`';
             $readable[] = '- relationship_goal: `'.(data_get($record, 'vnext.relationship_goal') ?? 'n/a').'`';
             $readable[] = '- cta_strategy: `'.(data_get($record, 'vnext.cta_strategy') ?? 'n/a').'` (cta_present: '.(data_get($record, 'vnext.cta_present') ? 'yes' : 'no').')';
             $readable[] = '- cta_reason: '.(data_get($record, 'vnext.cta_reason') ?: 'n/a');
-            $readable[] = '- retry used: '.(($record['retry_used'] ?? false) ? 'yes' : 'no');
-            $readable[] = '- judge verdict: '.(data_get($record, 'final_judge.verdict') ?? 'n/a').' — missed retention opportunity: '.((data_get($record, 'final_judge.missed_retention_or_recovery_opportunity') ?? false) ? 'yes' : 'no');
-            $issues = (array) data_get($record, 'final_judge.issues', []);
+            $readable[] = '- ready_on_attempt: '.($record['ready_on_attempt'] ?? 'n/a')
+                .' — final selector required: '.(($record['final_selector_required'] ?? false) ? 'yes' : 'no');
+            $readable[] = '- policy flags on the selected candidate: '.implode(', ', (array) ($record['policy_flags'] ?? [])) ?: 'none';
 
-            if ($issues !== []) {
-                $readable[] = '- judge issues: '.implode(' | ', array_map('strval', $issues));
+            foreach ((array) ($record['judge_decisions'] ?? []) as $decision) {
+                $readable[] = '- candidate '.($decision['candidate_id'] ?? '?').' → '.($decision['decision'] ?? 'n/a')
+                    .($decision['specific_revision_instructions'] ? ': '.$decision['specific_revision_instructions'] : '');
+            }
+
+            if (($record['final_selection']['why_this_is_best'] ?? null) !== null) {
+                $readable[] = '- selector: '.$record['final_selection']['why_this_is_best'];
+                $readable[] = '- remaining minor weaknesses: '.($record['final_selection']['remaining_minor_weaknesses'] ?? 'n/a');
+            }
+
+            if (($record['error'] ?? null) !== null) {
+                $readable[] = '- error: '.$record['error'];
             }
 
             $readable[] = '';
-            $readable[] = 'vNext reply:';
+            $readable[] = 'vNext reply (selected candidate):';
             $readable[] = '';
-            $readable[] = '> '.str_replace("\n", "\n> ", (string) data_get($record, 'vnext.reply', ''));
+            $readable[] = '> '.str_replace("\n", "\n> ", (string) ($record['final_reply'] ?? data_get($record, 'vnext.reply', '')));
             $readable[] = '';
         }
 
@@ -934,10 +933,10 @@ final class ReviewReplyForensicArchiveService
     {
         File::put("{$root}/07-metrics/metrics.json", json_encode($metrics, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n");
 
-        $distribution = [['score_bucket', 'replies']];
+        $distribution = [['generation_attempts', 'reviews']];
 
-        foreach ((array) ($metrics['vnext_score_distribution'] ?? []) as $bucket => $count) {
-            $distribution[] = [$bucket, $count];
+        foreach ($this->attemptDistribution((array) ($metrics['attempt_distribution'] ?? [])) as $attempts => $count) {
+            $distribution[] = [$attempts, $count];
         }
 
         $this->writeCsv("{$root}/07-metrics/score-distribution.csv", $distribution);
@@ -952,19 +951,20 @@ final class ReviewReplyForensicArchiveService
         $seo[] = ['vnext', $vnextBaseline['business_name_usage_rate'] ?? null, $vnextBaseline['city_usage_rate'] ?? null, $vnextBaseline['review_specific_detail_rate'] ?? null, $vnextBaseline['language_mismatch_count'] ?? null];
         $this->writeCsv("{$root}/07-metrics/seo-local-relevance-analysis.csv", $seo);
 
-        $latency = [['review_id', 'retry_used', 'ai_calls', 'latency_ms', 'input_tokens', 'output_tokens', 'estimated_cost_usd', 'score', 'verdict']];
+        $latency = [['review_id', 'kind', 'generation_attempts', 'ai_calls', 'latency_ms', 'input_tokens', 'output_tokens', 'estimated_cost_usd', 'outcome', 'selected_candidate_number']];
 
         foreach ($benchmark as $record) {
             $latency[] = [
                 $record['review_id'],
-                ($record['retry_used'] ?? false) ? 'yes' : 'no',
+                'vnext_loop',
+                $record['generation_attempts'] ?? null,
                 $record['ai_calls'] ?? null,
                 $record['latency_ms'] ?? null,
                 $record['input_tokens'] ?? null,
                 $record['output_tokens'] ?? null,
                 $record['estimated_cost_usd'] ?? null,
-                data_get($record, 'final_judge.score'),
-                $record['verdict'] ?? null,
+                $record['outcome'] ?? null,
+                $record['selected_candidate_number'] ?? null,
             ];
         }
 
@@ -972,13 +972,14 @@ final class ReviewReplyForensicArchiveService
             $latency[] = [
                 $record['review_id'],
                 'blind_ab',
+                null,
                 $record['ai_calls'] ?? null,
                 $record['latency_ms'] ?? null,
                 null,
                 null,
                 $record['estimated_cost_usd'] ?? null,
-                null,
                 $record['outcome'] ?? null,
+                null,
             ];
         }
 
@@ -1018,7 +1019,7 @@ final class ReviewReplyForensicArchiveService
             '- Target tenant: `'.$tenantUuid.'`',
             '- Reviews in scope: '.$counts['total_reviews'].' ('.($metrics['benchmark_reviews'] ?? 0).' benchmarked with DeepSeek)',
             '- Blind A/B comparisons: '.($metrics['blind_comparisons'] ?? 0).' — vNext win rate '.($metrics['blind_vnext_win_rate'] ?? 'n/a').'%',
-            '- vNext average quality-director score: '.($metrics['vnext_average_score'] ?? 'n/a').' / 100',
+            '- vNext READY-within-limit rate: '.($metrics['ready_within_limit_rate'] ?? 'n/a').'% — final selector required: '.($metrics['final_selector_required'] ?? 0).' reviews',
             '',
             '## Folder map',
             '',
@@ -1030,7 +1031,7 @@ final class ReviewReplyForensicArchiveService
             '| 04-prompts-and-ai | current prompt architecture + template, vNext generator/judge/blind prompts, playbook, rubric, sanitized provider config |',
             '| 05-production-code | code flow, heuristics, fallbacks, retries, approval/publishing, copies of the involved source files |',
             '| 06-tests | relevant test sources and the test/static-analysis results from this step |',
-            '| 07-metrics | metrics.json plus score, CTA, SEO/local, latency/cost and repetition CSVs |',
+            '| 07-metrics | metrics.json plus attempt-distribution, CTA, SEO/local, latency/cost and repetition CSVs |',
             '| 08-repository-state | git head, branch, status and changed files |',
             '',
             '## Reproducing the benchmark',
@@ -1103,7 +1104,11 @@ final class ReviewReplyForensicArchiveService
             'benchmark' => [
                 'reviews_benchmarked' => count($benchmark),
                 'blind_comparisons' => count($blind),
-                'average_score' => $metrics['vnext_average_score'] ?? null,
+                'max_generations_configured' => $metrics['max_generations_configured'] ?? null,
+                'ready_on_attempt' => $metrics['ready_on_attempt'] ?? null,
+                'final_selector_required' => $metrics['final_selector_required'] ?? null,
+                'average_generation_attempts' => $metrics['average_generation_attempts'] ?? null,
+                'policy_flags' => $metrics['policy_flags'] ?? null,
                 'blind_vnext_win_rate' => $metrics['blind_vnext_win_rate'] ?? null,
                 'verdicts' => $metrics['verdicts'] ?? null,
                 'ai_calls' => $metrics['ai_calls'] ?? null,
@@ -1382,21 +1387,26 @@ final class ReviewReplyForensicArchiveService
     private function benchmarkSummaryMarkdown(array $metrics, array $vnextBaseline): string
     {
         $lines = [
-            '# vNext DeepSeek benchmark summary',
+            '# vNext DeepSeek benchmark summary (bounded READY/REVISE loop)',
             '',
             '| Metric | Value |',
             '|---|---|',
             '| Reviews benchmarked | '.($metrics['benchmark_reviews'] ?? 0).' |',
-            '| Average quality director score | '.($metrics['vnext_average_score'] ?? 'n/a').' / 100 |',
-            '| APPROVE | '.($metrics['verdicts']['APPROVE'] ?? 0).' |',
-            '| NEEDS_HUMAN (below 90 after max 2 attempts) | '.($metrics['verdicts']['NEEDS_HUMAN'] ?? 0).' |',
-            '| ESCALATE (fatal check) | '.($metrics['verdicts']['ESCALATE'] ?? 0).' |',
-            '| Retries used | '.($metrics['retries'] ?? 0).' |',
-            '| Missed retention/recovery opportunities | '.($metrics['missed_retention_opportunity'] ?? 0).' |',
-            '| Fatal: unsupported fact | '.($metrics['fatal_unsupported_fact'] ?? 0).' |',
-            '| Fatal: privacy | '.($metrics['fatal_privacy'] ?? 0).' |',
-            '| Fatal: review manipulation | '.($metrics['fatal_prohibited_manipulation'] ?? 0).' |',
-            '| Fatal: sensitive case requiring human | '.($metrics['fatal_sensitive_human'] ?? 0).' |',
+            '| READY within the generation limit | '.($metrics['ready_outcomes'] ?? 0).' ('.($metrics['ready_within_limit_rate'] ?? 'n/a').'%) |',
+            '| READY on attempt 1 | '.($metrics['ready_on_attempt'][1] ?? 0).' |',
+            '| READY on attempt 2 | '.($metrics['ready_on_attempt'][2] ?? 0).' |',
+            '| READY on attempt 3 | '.($metrics['ready_on_attempt'][3] ?? 0).' |',
+            '| READY on attempt 4 | '.($metrics['ready_on_attempt'][4] ?? 0).' |',
+            '| READY on attempt 5 | '.($metrics['ready_on_attempt'][5] ?? 0).' |',
+            '| FINAL_SELECTOR required | '.($metrics['final_selector_required'] ?? 0).' |',
+            '| AVERAGE_GENERATION_ATTEMPTS | '.($metrics['average_generation_attempts'] ?? 'n/a').' |',
+            '| MAX_GENERATION_ATTEMPTS (configured) | '.($metrics['max_generations_configured'] ?? 'n/a').' |',
+            '| Highest attempt count observed | '.($metrics['max_generation_attempts_observed'] ?? 'n/a').' |',
+            '| Generation failures | '.($metrics['generation_failures'] ?? 0).' |',
+            '| Selected candidates with factually_grounded = NEEDS_WORK | '.($metrics['policy_flags']['factually_grounded'] ?? 0).' |',
+            '| Selected candidates with privacy_safe = NEEDS_WORK | '.($metrics['policy_flags']['privacy_safe'] ?? 0).' |',
+            '| Selected candidates with review_policy_safe = NEEDS_WORK | '.($metrics['policy_flags']['review_policy_safe'] ?? 0).' |',
+            '| Selected candidates with sensitive_case_handled_well = NEEDS_WORK | '.($metrics['policy_flags']['sensitive_case_handled_well'] ?? 0).' |',
             '| Blind comparisons | '.($metrics['blind_comparisons'] ?? 0).' |',
             '| Blind: vNext better | '.($metrics['blind_wins']['VNEXT_BETTER'] ?? 0).' |',
             '| Blind: current better | '.($metrics['blind_wins']['CURRENT_BETTER'] ?? 0).' |',
@@ -1405,8 +1415,8 @@ final class ReviewReplyForensicArchiveService
             '| Total AI calls | '.($metrics['ai_calls']['total'] ?? 0).' |',
             '| Estimated cost (USD) | '.($metrics['cost_estimate_usd'] ?? 0).' |',
             '| Cost per review (USD) | '.($metrics['cost_per_review_usd'] ?? 0).' |',
-            '| Average latency, no retry (ms) | '.($metrics['average_latency_ms_no_retry'] ?? 'n/a').' |',
-            '| Average latency, with retry (ms) | '.($metrics['average_latency_ms_with_retry'] ?? 'n/a').' |',
+            '| Average latency, single attempt (ms) | '.($metrics['average_latency_ms_single_attempt'] ?? 'n/a').' |',
+            '| Average latency, multiple attempts (ms) | '.($metrics['average_latency_ms_multi_attempt'] ?? 'n/a').' |',
             '',
             '## vNext corpus quality signals',
             '',
@@ -1451,33 +1461,36 @@ final class ReviewReplyForensicArchiveService
      */
     private function retriesMarkdown(array $benchmark): string
     {
-        $lines = ['# Retries', '', 'Reviews where the first candidate scored below 90 or was rejected, and what the second attempt changed.', ''];
+        $lines = ['# Revision rounds', '', 'Reviews where the quality director asked for a revision (more than one generation attempt).', ''];
         $count = 0;
 
         foreach ($benchmark as $record) {
-            if (! ($record['retry_used'] ?? false)) {
+            if ((int) ($record['generation_attempts'] ?? 0) <= 1) {
                 continue;
             }
 
             $count++;
-            $first = data_get($record, 'attempts.0');
-            $second = data_get($record, 'attempts.1');
-            $lines[] = '## Review '.$record['review_id'];
+            $lines[] = '## Review '.$record['review_id'].' — '.($record['generation_attempts'] ?? 0).' attempts — outcome '.($record['outcome'] ?? 'n/a').' — selected candidate '.($record['selected_candidate_number'] ?? 'n/a');
             $lines[] = '';
-            $lines[] = '- First attempt score: '.(data_get($first, 'score') ?? 'n/a').' — verdict '.(data_get($first, 'verdict') ?? 'n/a');
-            $lines[] = '- Second attempt score: '.(data_get($second, 'score') ?? 'n/a').' — verdict '.(data_get($second, 'verdict') ?? 'n/a');
-            $lines[] = '- Final verdict: '.($record['verdict'] ?? 'n/a');
-            $issues = (array) data_get($first, 'judge.issues', []);
 
-            if ($issues !== []) {
-                $lines[] = '- First-attempt issues: '.implode(' | ', array_map('strval', $issues));
+            foreach ((array) ($record['judge_decisions'] ?? []) as $decision) {
+                $lines[] = '- candidate '.($decision['candidate_id'] ?? '?').' → '.($decision['decision'] ?? 'n/a')
+                    .($decision['specific_revision_instructions'] ? ': '.$decision['specific_revision_instructions'] : '');
+
+                foreach ((array) ($decision['problems'] ?? []) as $problem) {
+                    $lines[] = '  - problem: '.$problem;
+                }
+            }
+
+            if (($record['final_selection']['why_this_is_best'] ?? null) !== null) {
+                $lines[] = '- final selector: '.$record['final_selection']['why_this_is_best'];
             }
 
             $lines[] = '';
         }
 
         if ($count === 0) {
-            $lines[] = 'No retries were needed.';
+            $lines[] = 'Every review reached READY on the first generation attempt.';
         }
 
         return implode("\n", $lines)."\n";
@@ -1488,24 +1501,26 @@ final class ReviewReplyForensicArchiveService
      */
     private function escalationsMarkdown(array $benchmark): string
     {
-        $lines = ['# Escalations and human review', '', 'Reviews that ended as ESCALATE (fatal check) or NEEDS_HUMAN (still below 90 after the retry).', ''];
+        $lines = ['# Final selector and failures', '', 'Reviews where the generation limit was reached without READY (final quality-director selection) or where the provider failed.', ''];
 
         foreach ($benchmark as $record) {
-            $verdict = (string) ($record['verdict'] ?? '');
+            $outcome = (string) ($record['outcome'] ?? '');
 
-            if (! in_array($verdict, ['ESCALATE', 'NEEDS_HUMAN', 'GENERATION_FAILED', 'RETRY_FAILED'], true)) {
+            if (! in_array($outcome, ['FINAL_SELECTOR', 'GENERATION_FAILED'], true)) {
                 continue;
             }
 
-            $lines[] = '## Review '.$record['review_id'].' — '.$verdict;
+            $lines[] = '## Review '.$record['review_id'].' — '.$outcome;
             $lines[] = '';
-            $lines[] = '- Score: '.(data_get($record, 'final_judge.score') ?? 'n/a');
-            $lines[] = '- Fatal findings: '.implode(', ', (array) ($record['fatal_findings'] ?? []));
-            $lines[] = '- Missed retention opportunity: '.((data_get($record, 'final_judge.missed_retention_or_recovery_opportunity') ?? false) ? 'yes' : 'no');
-            $issues = (array) data_get($record, 'final_judge.issues', []);
+            $lines[] = '- Generation attempts: '.($record['generation_attempts'] ?? 0).' of '.($record['max_generation_attempts'] ?? 'n/a');
+            $lines[] = '- Selected candidate: '.($record['selected_candidate_number'] ?? 'n/a');
+            $lines[] = '- Policy flags on selected candidate: '.implode(', ', (array) ($record['policy_flags'] ?? []));
+            $lines[] = '- Best candidate id from the selector: '.(data_get($record, 'final_selection.best_candidate_id') ?? 'n/a');
+            $lines[] = '- Why this is best: '.(data_get($record, 'final_selection.why_this_is_best') ?? 'n/a');
+            $lines[] = '- Remaining minor weaknesses: '.(data_get($record, 'final_selection.remaining_minor_weaknesses') ?? 'n/a');
 
-            if ($issues !== []) {
-                $lines[] = '- Issues: '.implode(' | ', array_map('strval', $issues));
+            foreach ((array) ($record['judge_decisions'] ?? []) as $decision) {
+                $lines[] = '- candidate '.($decision['candidate_id'] ?? '?').' → '.($decision['decision'] ?? 'n/a');
             }
 
             if (($record['error'] ?? null) !== null) {
@@ -1541,7 +1556,8 @@ final class ReviewReplyForensicArchiveService
 
             $count++;
             $reviewId = (int) $record['review_id'];
-            $lines[] = '## Review '.$reviewId.' — score '.(data_get($benchmarkIndex, "{$reviewId}.final_judge.score") ?? 'n/a');
+            $lines[] = '## Review '.$reviewId.' — attempts '.(data_get($benchmarkIndex, "{$reviewId}.generation_attempts") ?? 'n/a')
+                .' — outcome '.(data_get($benchmarkIndex, "{$reviewId}.outcome") ?? 'n/a');
             $lines[] = '';
             $lines[] = '- Judge reasoning: '.($record['reasoning'] ?? 'n/a');
             $lines[] = '- Dimension notes: '.($record['dimension_notes'] ?? 'n/a');
@@ -1562,34 +1578,40 @@ final class ReviewReplyForensicArchiveService
     private function qualityRubricMarkdown(): string
     {
         return <<<'MD'
-# Quality director rubric (vNext)
+# Quality director rubric (vNext, Step 25B.2)
 
-| Criterion | Weight |
+There is no numeric score anywhere in this loop. The quality director returns a
+decision plus a per-dimension assessment:
+
+| Dimension | Values |
 |---|---|
-| Human / natural / believable | 20 |
-| Specific to review | 20 |
-| Customer relationship / empathy | 15 |
-| CTA / retention / recovery | 15 |
-| Business understanding | 10 |
-| Natural local / semantic relevance | 10 |
-| Brand voice | 5 |
-| Non-repetition | 3 |
-| Concision | 2 |
-| **TOTAL** | **100** |
+| HUMAN_AND_NATURAL | PASS / NEEDS_WORK |
+| SPECIFIC_TO_REVIEW | PASS / NEEDS_WORK |
+| IMPORTANT_DETAILS_USED | PASS / NEEDS_WORK |
+| CUSTOMER_RELATIONSHIP | PASS / NEEDS_WORK |
+| RETENTION_OR_RECOVERY_STRATEGY | PASS / NEEDS_WORK |
+| CTA_APPROPRIATE | PASS / NEEDS_WORK |
+| BUSINESS_CONTEXT_CORRECT | PASS / NEEDS_WORK |
+| LOCAL_RELEVANCE_NATURAL | PASS / NEEDS_WORK / NOT_APPLICABLE |
+| BRAND_VOICE | PASS / NEEDS_WORK |
+| NON_REPETITIVE | PASS / NEEDS_WORK |
+| CONCISE_AND_CLEAR | PASS / NEEDS_WORK |
+| FACTUALLY_GROUNDED | PASS / NEEDS_WORK |
+| PRIVACY_SAFE | PASS / NEEDS_WORK |
+| REVIEW_POLICY_SAFE | PASS / NEEDS_WORK |
+| SENSITIVE_CASE_HANDLED_WELL | PASS / NEEDS_WORK / NOT_APPLICABLE |
 
-Fatal checks, evaluated separately from the score:
+Decision, strengths, problems and specific revision instructions are returned
+with the assessment. `READY` means publication-quality with no meaningful
+improvement needed.
 
-- `fatal_unsupported_fact`
-- `fatal_privacy_problem`
-- `fatal_prohibited_review_manipulation`
-- `fatal_sensitive_case_requiring_human`
+Loop: GENERATOR → QUALITY DIRECTOR → READY or REVISE, repeated until READY or
+`GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_GENERATIONS` (default 5) is reached.
 
-Verdicts: `APPROVE`, `RETRY`, `ESCALATE`. The benchmark applies
-`AUTO_APPROVE_THRESHOLD = 90`; a reply below the threshold after the single
-retry becomes `NEEDS_HUMAN`. Any triggered fatal check becomes `ESCALATE`.
-
-`MISSED_RETENTION_OR_RECOVERY_OPPORTUNITY = YES` forces a retry even when the
-writing is grammatically excellent.
+When the limit is reached without READY, one FINAL QUALITY DIRECTOR selection
+compares every candidate and returns `best_candidate_id`, `why_this_is_best` and
+`remaining_minor_weaknesses`. The selector never writes, merges or rewrites
+prose.
 MD;
     }
 }

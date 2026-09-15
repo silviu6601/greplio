@@ -9,27 +9,49 @@ use App\Services\Greplio\Ai\GreplioAiRouter;
 use Throwable;
 
 /**
- * Step 25A.2 — real DeepSeek benchmark of the vNext review-reply engine.
+ * Step 25B.2 — bounded iterative quality loop for the vNext review-reply engine.
  *
- * Generation, quality-direction and blind A/B judging all run through the
- * configured Greplio AI router (task: review_reply) with no silent provider
- * fallback: a provider failure is recorded as an error on that review instead
- * of being replaced by a different provider. Nothing is written to production
- * review or draft rows.
+ * GENERATOR → QUALITY DIRECTOR → READY or REVISE, repeated until the director
+ * says READY or the configured generation limit is reached. There is no numeric
+ * quality score: the director returns a decision, the dimension assessment, the
+ * strengths, the problems and precise revision instructions.
+ *
+ * When the limit is reached without READY, one FINAL QUALITY DIRECTOR selection
+ * compares every candidate and picks the best one. The selector never writes or
+ * merges prose. Every candidate and every judge decision is kept.
+ *
+ * Generation and judging run through the configured Greplio AI router (task:
+ * review_reply) with no silent provider fallback, and nothing is written to
+ * production review or draft rows.
  */
 final class ReviewReplyVNextBenchmarkService
 {
-    public const AUTO_APPROVE_THRESHOLD = 90;
-
     /** DeepSeek Flash-like list-price estimate used only for benchmark costing. */
     public const DEFAULT_INPUT_PRICE_PER_MILLION = 0.28;
 
     public const DEFAULT_OUTPUT_PRICE_PER_MILLION = 0.42;
 
+    public const OUTCOME_READY = 'READY';
+
+    public const OUTCOME_FINAL_SELECTOR = 'FINAL_SELECTOR';
+
+    public const OUTCOME_GENERATION_FAILED = 'GENERATION_FAILED';
+
     public function __construct(
         private readonly GreplioAiRouter $router,
         private readonly ReviewReplyVNextPromptBuilder $prompts = new ReviewReplyVNextPromptBuilder,
     ) {}
+
+    /**
+     * Configured generation bound (GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_GENERATIONS).
+     */
+    public function maxGenerations(): int
+    {
+        return max(1, (int) config(
+            'services.greplio.ai_manager.tasks.'.GreplioAiTask::REVIEW_REPLY.'.max_generations',
+            5,
+        ));
+    }
 
     /**
      * @param  array<string, mixed>  $context
@@ -41,44 +63,81 @@ final class ReviewReplyVNextBenchmarkService
         float $outputPricePerMillion = self::DEFAULT_OUTPUT_PRICE_PER_MILLION,
     ): array {
         $calls = [];
-        $attempts = [];
+        $candidates = [];
+        $maxGenerations = $this->maxGenerations();
+        $previousReply = null;
+        $revisionInstructions = null;
+        $previousProblems = [];
+        $readyOnAttempt = null;
+        $failure = null;
 
-        $first = $this->generate($context, $calls);
+        for ($attempt = 1; $attempt <= $maxGenerations; $attempt++) {
+            $generation = $this->generate($context, $calls, $previousReply, $revisionInstructions, $previousProblems);
 
-        if ($first['failed']) {
-            return $this->result($context, $calls, $attempts, null, 'GENERATION_FAILED', $inputPricePerMillion, $outputPricePerMillion, $first['error']);
-        }
+            if ($generation['failed']) {
+                $candidates[] = $this->candidateRecord($attempt, $generation, null);
+                $failure = $generation['error'];
 
-        $firstJudge = $this->judge($context, $first['parsed'], $calls);
-        $attempts[] = $this->attemptRecord(1, $first, $firstJudge);
-
-        $final = $first;
-        $finalJudge = $firstJudge;
-        $retryUsed = false;
-
-        if (! $this->passesThreshold($firstJudge)) {
-            $retryUsed = true;
-            $second = $this->generate(
-                $context,
-                $calls,
-                previousReply: (string) ($first['parsed']['reply'] ?? ''),
-                retryInstructions: (string) ($firstJudge['parsed']['retry_instructions'] ?? 'Raise the quality above the threshold.'),
-                firstJudge: $firstJudge['parsed'] ?? null,
-            );
-
-            if ($second['failed']) {
-                return $this->result($context, $calls, $attempts, [$final, $finalJudge], 'RETRY_FAILED', $inputPricePerMillion, $outputPricePerMillion, $second['error'], $retryUsed);
+                break;
             }
 
-            $secondJudge = $this->judge($context, $second['parsed'], $calls);
-            $attempts[] = $this->attemptRecord(2, $second, $secondJudge);
-            $final = $second;
-            $finalJudge = $secondJudge;
+            $judgement = $this->judge($context, $generation['parsed'], $calls);
+            $candidates[] = $this->candidateRecord($attempt, $generation, $judgement);
+
+            if ($judgement['failed']) {
+                $failure = $judgement['error'];
+
+                break;
+            }
+
+            if ($this->isReady($judgement['parsed'])) {
+                $readyOnAttempt = $attempt;
+
+                break;
+            }
+
+            $previousReply = (string) ($generation['parsed']['reply'] ?? '');
+            $revisionInstructions = (string) ($judgement['parsed']['specific_revision_instructions'] ?? '');
+            $previousProblems = array_values(array_map('strval', (array) ($judgement['parsed']['problems'] ?? [])));
         }
 
-        $verdict = $this->finalVerdict($finalJudge);
+        $selectable = array_values(array_filter($candidates, fn (array $candidate): bool => filled($candidate['reply'])));
+        $selection = null;
+        $selectedCandidateId = $readyOnAttempt;
+        $selectorRequired = $readyOnAttempt === null && $selectable !== [];
 
-        return $this->result($context, $calls, $attempts, [$final, $finalJudge], $verdict, $inputPricePerMillion, $outputPricePerMillion, null, $retryUsed);
+        if ($selectorRequired) {
+            $selection = $this->selectBestCandidate($context, $selectable, $calls);
+            $selectedCandidateId = $this->selectedCandidateId($selection['parsed'] ?? [], $selectable);
+
+            if ($selectedCandidateId === null) {
+                // The selector never rewrites prose; if it fails or returns an
+                // unknown id, the last complete candidate is the final reply.
+                $selectedCandidateId = (int) $selectable[array_key_last($selectable)]['candidate_id'];
+            }
+        }
+
+        $selectedCandidate = $this->candidateById($candidates, $selectedCandidateId);
+        $outcome = match (true) {
+            $readyOnAttempt !== null => self::OUTCOME_READY,
+            $selectedCandidate !== null => self::OUTCOME_FINAL_SELECTOR,
+            default => self::OUTCOME_GENERATION_FAILED,
+        };
+
+        return $this->result(
+            context: $context,
+            calls: $calls,
+            candidates: $candidates,
+            selectedCandidate: $selectedCandidate,
+            readyOnAttempt: $readyOnAttempt,
+            selectorRequired: $selectorRequired,
+            selection: $selection['parsed'] ?? null,
+            outcome: $outcome,
+            error: $failure,
+            inputPricePerMillion: $inputPricePerMillion,
+            outputPricePerMillion: $outputPricePerMillion,
+            maxGenerations: $maxGenerations,
+        );
     }
 
     /**
@@ -86,6 +145,7 @@ final class ReviewReplyVNextBenchmarkService
      * judge never learns which one is the current production reply.
      *
      * @param  array<string, mixed>  $context
+     * @param  array<int, array<string, mixed>>  $calls
      * @return array<string, mixed>
      */
     public function blindCompare(array $context, string $replyA, string $replyB, array &$calls): array
@@ -115,7 +175,7 @@ final class ReviewReplyVNextBenchmarkService
 
             return [
                 'failed' => false,
-                'parsed' => $this->normalizeJudgePayload($result->structured ?? $this->decode($result->content)),
+                'parsed' => $this->stringifyPayload($result->structured ?? $this->decode($result->content)),
                 'error' => null,
             ];
         } catch (Throwable $exception) {
@@ -123,21 +183,6 @@ final class ReviewReplyVNextBenchmarkService
 
             return ['failed' => true, 'parsed' => [], 'error' => $this->errorMessage($exception)];
         }
-    }
-
-    /**
-     * Task-level provider runtime settings live in configuration, never in code.
-     */
-    private function budget(string $key, int $default): int
-    {
-        return max(1, (int) config('services.greplio.ai_manager.tasks.'.GreplioAiTask::REVIEW_REPLY.".{$key}", $default));
-    }
-
-    private function reasoningEffort(): string
-    {
-        $effort = config('services.greplio.ai_manager.tasks.'.GreplioAiTask::REVIEW_REPLY.'.reasoning_effort', 'low');
-
-        return filled($effort) ? (string) $effort : 'low';
     }
 
     /**
@@ -149,8 +194,8 @@ final class ReviewReplyVNextBenchmarkService
         array $context,
         array &$calls,
         ?string $previousReply = null,
-        ?string $retryInstructions = null,
-        ?array $firstJudge = null,
+        ?string $revisionInstructions = null,
+        array $previousProblems = [],
     ): array {
         $started = microtime(true);
 
@@ -161,7 +206,7 @@ final class ReviewReplyVNextBenchmarkService
                     'system' => $this->prompts->generatorSystemPrompt(),
                     'messages' => [[
                         'role' => 'user',
-                        'content' => $this->prompts->generatorUserPrompt($context, $previousReply, $retryInstructions, $firstJudge),
+                        'content' => $this->prompts->generatorUserPrompt($context, $previousReply, $revisionInstructions, $previousProblems),
                     ]],
                 ],
                 [
@@ -221,7 +266,7 @@ final class ReviewReplyVNextBenchmarkService
 
             return [
                 'failed' => false,
-                'parsed' => $this->normalizeJudgePayload($result->structured ?? $this->decode($result->content)),
+                'parsed' => $this->stringifyPayload($result->structured ?? $this->decode($result->content)),
                 'error' => null,
             ];
         } catch (Throwable $exception) {
@@ -232,82 +277,180 @@ final class ReviewReplyVNextBenchmarkService
     }
 
     /**
-     * @param  array<string, mixed>  $judge
+     * Final quality director selection. Compares candidates; never rewrites.
+     *
+     * @param  array<string, mixed>  $context
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @param  array<int, array<string, mixed>>  $calls
+     * @return array<string, mixed>
      */
-    private function passesThreshold(array $judge): bool
+    private function selectBestCandidate(array $context, array $candidates, array &$calls): array
     {
-        if ($judge['failed']) {
-            return false;
+        $started = microtime(true);
+
+        $payload = array_map(fn (array $candidate): array => [
+            'candidate_id' => $candidate['candidate_id'],
+            'reply' => $candidate['reply'],
+            'structured_metadata' => $candidate['structured'],
+            'quality_director_assessment' => $candidate['judge'],
+        ], $candidates);
+
+        try {
+            $result = $this->router->run(
+                GreplioAiTask::REVIEW_REPLY,
+                [
+                    'system' => $this->prompts->selectorSystemPrompt(),
+                    'messages' => [[
+                        'role' => 'user',
+                        'content' => $this->prompts->selectorUserPrompt($context, $payload),
+                    ]],
+                ],
+                [
+                    'structured' => true,
+                    'schema_name' => 'vnext_final_selector',
+                    'schema' => $this->prompts->selectorSchema(),
+                    'reasoning_effort' => $this->reasoningEffort(),
+                    'max_output_tokens' => $this->budget('selector_max_output_tokens', 1500),
+                ],
+            );
+
+            $calls[] = $this->callRecord('final_selector', $result, microtime(true) - $started, null);
+
+            return [
+                'failed' => false,
+                'parsed' => $result->structured ?? $this->decode($result->content),
+                'error' => null,
+            ];
+        } catch (Throwable $exception) {
+            $calls[] = $this->failedCallRecord('final_selector', $exception, microtime(true) - $started);
+
+            return ['failed' => true, 'parsed' => [], 'error' => $this->errorMessage($exception)];
         }
-
-        $parsed = $judge['parsed'];
-        $fatal = (array) ($parsed['fatal_checks'] ?? []);
-        $fatalTriggered = count(array_filter($fatal, fn ($value): bool => (bool) $value)) > 0;
-
-        return ! $fatalTriggered
-            && ($parsed['verdict'] ?? 'RETRY') === 'APPROVE'
-            && (int) ($parsed['score'] ?? 0) >= self::AUTO_APPROVE_THRESHOLD
-            && ($parsed['missed_retention_or_recovery_opportunity'] ?? false) === false;
     }
 
     /**
-     * @param  array<string, mixed>  $judge
+     * @param  array<string, mixed>  $assessment
      */
-    private function finalVerdict(array $judge): string
+    private function isReady(array $assessment): bool
     {
-        if ($judge['failed']) {
-            return 'NEEDS_HUMAN';
+        return strtoupper((string) ($assessment['decision'] ?? 'REVISE')) === 'READY';
+    }
+
+    /**
+     * @param  array<string, mixed>  $selection
+     * @param  array<int, array<string, mixed>>  $candidates
+     */
+    private function selectedCandidateId(array $selection, array $candidates): ?int
+    {
+        $requested = $selection['best_candidate_id'] ?? null;
+
+        if (! is_numeric($requested)) {
+            return null;
         }
 
-        $parsed = $judge['parsed'];
-        $fatal = (array) ($parsed['fatal_checks'] ?? []);
-        $triggered = array_keys(array_filter($fatal, fn ($value): bool => (bool) $value));
+        $requested = (int) $requested;
 
-        if ($triggered !== [] || ($parsed['verdict'] ?? null) === 'ESCALATE') {
-            return 'ESCALATE';
+        foreach ($candidates as $candidate) {
+            if ((int) $candidate['candidate_id'] === $requested) {
+                return $requested;
+            }
         }
 
-        return $this->passesThreshold($judge) ? 'APPROVE' : 'NEEDS_HUMAN';
+        return null;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @return array<string, mixed>|null
+     */
+    private function candidateById(array $candidates, ?int $candidateId): ?array
+    {
+        if ($candidateId === null) {
+            return null;
+        }
+
+        foreach ($candidates as $candidate) {
+            if ((int) $candidate['candidate_id'] === $candidateId) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $generation
+     * @param  array<string, mixed>|null  $judgement
+     * @return array<string, mixed>
+     */
+    private function candidateRecord(int $attempt, array $generation, ?array $judgement): array
+    {
+        return [
+            'candidate_id' => $attempt,
+            'reply' => $generation['parsed']['reply'] ?? null,
+            'structured' => $generation['parsed'] ?? null,
+            'judge' => $judgement['parsed'] ?? null,
+            'decision' => $judgement === null ? null : (($judgement['parsed']['decision'] ?? null) ?: null),
+            'generation_error' => $generation['error'] ?? null,
+            'judge_error' => $judgement['error'] ?? null,
+        ];
     }
 
     /**
      * @param  array<string, mixed>  $context
      * @param  array<int, array<string, mixed>>  $calls
-     * @param  array<int, array<string, mixed>>  $attempts
-     * @param  array<int, mixed>|null  $final
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @param  array<string, mixed>|null  $selectedCandidate
+     * @param  array<string, mixed>|null  $selection
      * @return array<string, mixed>
      */
     private function result(
         array $context,
         array $calls,
-        array $attempts,
-        ?array $final,
-        string $verdict,
+        array $candidates,
+        ?array $selectedCandidate,
+        ?int $readyOnAttempt,
+        bool $selectorRequired,
+        ?array $selection,
+        string $outcome,
+        ?string $error,
         float $inputPricePerMillion,
         float $outputPricePerMillion,
-        ?string $error,
-        bool $retryUsed = false,
+        int $maxGenerations,
     ): array {
-        $generator = $final[0] ?? null;
-        $judge = $final[1] ?? null;
-        $judgeParsed = is_array($judge) ? ($judge['parsed'] ?? []) : [];
-
         $inputTokens = (int) array_sum(array_map(fn (array $call): int => (int) ($call['input_tokens'] ?? 0), $calls));
         $outputTokens = (int) array_sum(array_map(fn (array $call): int => (int) ($call['output_tokens'] ?? 0), $calls));
         $reasoningTokens = (int) array_sum(array_map(fn (array $call): int => (int) ($call['reasoning_tokens'] ?? 0), $calls));
         $latency = (float) array_sum(array_map(fn (array $call): float => (float) ($call['latency_ms'] ?? 0), $calls));
         $cost = ($inputTokens / 1_000_000 * $inputPricePerMillion) + ($outputTokens / 1_000_000 * $outputPricePerMillion);
+        $assessment = is_array($selectedCandidate['judge'] ?? null) ? $selectedCandidate['judge'] : [];
 
         return [
             'review_id' => $context['review']['review_id'] ?? null,
             'location_id' => $context['review']['location_id'] ?? null,
             'rating' => $context['review']['rating'] ?? null,
             'review_text_present' => filled($context['review']['review_text'] ?? null),
-            'vnext' => $generator['parsed'] ?? null,
-            'final_judge' => $judgeParsed,
-            'attempts' => $attempts,
-            'retry_used' => $retryUsed,
-            'verdict' => $verdict,
+            'outcome' => $outcome,
+            'vnext' => $selectedCandidate['structured'] ?? null,
+            'final_reply' => $selectedCandidate['reply'] ?? null,
+            'generation_attempts' => count($candidates),
+            'max_generation_attempts' => $maxGenerations,
+            'ready_on_attempt' => $readyOnAttempt,
+            'final_selector_required' => $selectorRequired,
+            'selected_candidate_number' => $selectedCandidate['candidate_id'] ?? null,
+            'final_selection' => $selection,
+            'candidates' => $candidates,
+            'judge_decisions' => array_values(array_map(
+                fn (array $candidate): array => [
+                    'candidate_id' => $candidate['candidate_id'],
+                    'decision' => $candidate['decision'],
+                    'problems' => is_array($candidate['judge']) ? ($candidate['judge']['problems'] ?? []) : [],
+                    'specific_revision_instructions' => is_array($candidate['judge']) ? ($candidate['judge']['specific_revision_instructions'] ?? null) : null,
+                ],
+                array_values(array_filter($candidates, fn (array $candidate): bool => is_array($candidate['judge']))),
+            )),
+            'dimension_assessment' => $this->dimensionAssessment($assessment),
+            'policy_flags' => $this->policyFlags($assessment),
             'error' => $error,
             'calls' => $calls,
             'ai_calls' => count($calls),
@@ -316,27 +459,76 @@ final class ReviewReplyVNextBenchmarkService
             'reasoning_tokens' => $reasoningTokens,
             'latency_ms' => round($latency, 1),
             'estimated_cost_usd' => round($cost, 6),
-            'fatal_findings' => array_keys(array_filter((array) ($judgeParsed['fatal_checks'] ?? []), fn ($value): bool => (bool) $value)),
-            'missed_retention_opportunity' => (bool) ($judgeParsed['missed_retention_or_recovery_opportunity'] ?? false),
         ];
     }
 
     /**
-     * @param  array<string, mixed>  $generator
-     * @param  array<string, mixed>  $judge
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $assessment
+     * @return array<string, string>
      */
-    private function attemptRecord(int $number, array $generator, array $judge): array
+    private function dimensionAssessment(array $assessment): array
     {
-        return [
-            'attempt' => $number,
-            'reply' => $generator['parsed']['reply'] ?? null,
-            'structured' => $generator['parsed'] ?? null,
-            'judge' => $judge['parsed'] ?? null,
-            'score' => $judge['parsed']['score'] ?? null,
-            'verdict' => $judge['parsed']['verdict'] ?? null,
-            'error' => $generator['error'] ?? $judge['error'] ?? null,
+        $dimensions = [
+            'human_and_natural',
+            'specific_to_review',
+            'important_details_used',
+            'customer_relationship',
+            'retention_or_recovery_strategy',
+            'cta_appropriate',
+            'business_context_correct',
+            'local_relevance_natural',
+            'brand_voice',
+            'non_repetitive',
+            'concise_and_clear',
+            'factually_grounded',
+            'privacy_safe',
+            'review_policy_safe',
+            'sensitive_case_handled_well',
         ];
+
+        $out = [];
+
+        foreach ($dimensions as $dimension) {
+            if (array_key_exists($dimension, $assessment)) {
+                $out[$dimension] = strtoupper((string) $assessment[$dimension]);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Safety-relevant dimensions that still need work on the selected candidate.
+     *
+     * @param  array<string, mixed>  $assessment
+     * @return array<int, string>
+     */
+    private function policyFlags(array $assessment): array
+    {
+        $flags = [];
+
+        foreach (['factually_grounded', 'privacy_safe', 'review_policy_safe', 'sensitive_case_handled_well'] as $dimension) {
+            if (strtoupper((string) ($assessment[$dimension] ?? '')) === 'NEEDS_WORK') {
+                $flags[] = $dimension;
+            }
+        }
+
+        return $flags;
+    }
+
+    /**
+     * Task-level provider runtime settings live in configuration, never in code.
+     */
+    private function budget(string $key, int $default): int
+    {
+        return max(1, (int) config('services.greplio.ai_manager.tasks.'.GreplioAiTask::REVIEW_REPLY.".{$key}", $default));
+    }
+
+    private function reasoningEffort(): string
+    {
+        $effort = config('services.greplio.ai_manager.tasks.'.GreplioAiTask::REVIEW_REPLY.'.reasoning_effort', 'low');
+
+        return filled($effort) ? (string) $effort : 'low';
     }
 
     /**
@@ -402,57 +594,23 @@ final class ReviewReplyVNextBenchmarkService
      * @param  array<string, mixed>|null  $payload
      * @return array<string, mixed>
      */
-    private function normalizeJudgePayload(?array $payload): array
+    private function stringifyPayload(?array $payload): array
     {
         $payload = is_array($payload) ? $payload : [];
 
-        $dimensionMap = [
-            'human_natural_believable' => 'score_human_natural_believable',
-            'specific_to_review' => 'score_specific_to_review',
-            'customer_relationship_empathy' => 'score_customer_relationship_empathy',
-            'cta_retention_recovery' => 'score_cta_retention_recovery',
-            'business_understanding' => 'score_business_understanding',
-            'natural_local_semantic_relevance' => 'score_natural_local_semantic_relevance',
-            'brand_voice' => 'score_brand_voice',
-            'non_repetition' => 'score_non_repetition',
-            'concision' => 'score_concision',
-        ];
+        foreach ($payload as $key => $value) {
+            if (is_array($value) && ! array_is_list($value)) {
+                $payload[$key] = array_map(
+                    fn ($item): string => is_scalar($item) ? strtoupper((string) $item) : (string) json_encode($item),
+                    $value,
+                );
 
-        $scores = [];
-
-        foreach ($dimensionMap as $dimension => $key) {
-            if (array_key_exists($key, $payload)) {
-                $scores[$dimension] = is_numeric($payload[$key]) ? (int) $payload[$key] : 0;
+                continue;
             }
-        }
 
-        if ($scores !== []) {
-            $payload['dimension_scores'] = $scores;
-        }
-
-        $fatalMap = [
-            'unsupported_fact' => 'fatal_unsupported_fact',
-            'privacy_problem' => 'fatal_privacy_problem',
-            'prohibited_review_manipulation' => 'fatal_prohibited_review_manipulation',
-            'sensitive_case_requiring_human' => 'fatal_sensitive_case_requiring_human',
-        ];
-
-        $fatal = [];
-
-        foreach ($fatalMap as $check => $key) {
-            if (array_key_exists($key, $payload)) {
-                $fatal[$check] = (bool) $payload[$key];
+            if (is_bool($value)) {
+                $payload[$key] = $value ? 'YES' : 'NO';
             }
-        }
-
-        if ($fatal !== []) {
-            $payload['fatal_checks'] = $fatal;
-        }
-
-        if (isset($payload['score'])) {
-            $payload['score'] = is_numeric($payload['score']) ? (int) $payload['score'] : 0;
-        } elseif ($scores !== []) {
-            $payload['score'] = array_sum($scores);
         }
 
         return $payload;

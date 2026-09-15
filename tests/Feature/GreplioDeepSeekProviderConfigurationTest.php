@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\GreplioAiTask;
+use App\Services\Greplio\Ai\GreplioAiException;
 use App\Services\Greplio\Ai\GreplioAiRouter;
 use App\Services\Greplio\Ai\Providers\DeepSeekTextProvider;
 use App\Services\Greplio\Forensics\ReviewReplyVNextBenchmarkService;
@@ -128,6 +129,78 @@ class GreplioDeepSeekProviderConfigurationTest extends FeatureTest
         ] as $key) {
             $this->assertStringContainsString($key, $example);
         }
+    }
+
+    public function test_insufficient_balance_is_reported_as_its_own_category(): void
+    {
+        Http::fake([
+            'https://deepseek.test/responses' => Http::response([
+                'error' => ['message' => 'Insufficient Balance', 'type' => 'invalid_request_error'],
+            ], 402),
+        ]);
+
+        try {
+            app(GreplioAiRouter::class)->run(GreplioAiTask::REVIEW_REPLY, [
+                'system' => 'system',
+                'messages' => [['role' => 'user', 'content' => 'hello']],
+            ]);
+
+            $this->fail('Expected a normalized insufficient_balance exception.');
+        } catch (GreplioAiException $exception) {
+            $this->assertSame('insufficient_balance', $exception->errorCategory);
+        }
+    }
+
+    public function test_rate_limited_requests_are_retried_with_backoff(): void
+    {
+        config()->set('services.greplio.ai_manager.providers.deepseek.max_attempts', 2);
+        config()->set('services.greplio.ai_manager.providers.deepseek.retry_on_rate_limit', true);
+        config()->set('services.greplio.ai_manager.providers.deepseek.rate_limit_delay_ms', 0);
+
+        Http::fake([
+            'https://deepseek.test/responses' => Http::sequence()
+                ->push(['error' => ['message' => 'rate limited']], 429)
+                ->push([
+                    'id' => 'resp_after_429',
+                    'status' => 'completed',
+                    'output' => [[
+                        'type' => 'message',
+                        'content' => [['type' => 'output_text', 'text' => 'recovered reply']],
+                    ]],
+                    'usage' => ['input_tokens' => 4, 'output_tokens' => 2],
+                ]),
+        ]);
+
+        $result = app(GreplioAiRouter::class)->run(GreplioAiTask::REVIEW_REPLY, [
+            'system' => 'system',
+            'messages' => [['role' => 'user', 'content' => 'hello']],
+        ], ['max_output_tokens' => 50]);
+
+        $this->assertSame('recovered reply', $result->content);
+        Http::assertSentCount(2);
+    }
+
+    public function test_rate_limit_retry_can_be_disabled(): void
+    {
+        config()->set('services.greplio.ai_manager.providers.deepseek.max_attempts', 2);
+        config()->set('services.greplio.ai_manager.providers.deepseek.retry_on_rate_limit', false);
+
+        Http::fake([
+            'https://deepseek.test/responses' => Http::response(['error' => ['message' => 'rate limited']], 429),
+        ]);
+
+        try {
+            app(GreplioAiRouter::class)->run(GreplioAiTask::REVIEW_REPLY, [
+                'system' => 'system',
+                'messages' => [['role' => 'user', 'content' => 'hello']],
+            ]);
+
+            $this->fail('Expected a normalized rate_limit exception.');
+        } catch (GreplioAiException $exception) {
+            $this->assertSame('rate_limit', $exception->errorCategory);
+        }
+
+        Http::assertSentCount(1);
     }
 
     public function test_review_reply_benchmark_budgets_come_from_configuration(): void

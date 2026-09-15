@@ -253,6 +253,13 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
             }
 
             if (! $response->serverError() || $attempt >= $attempts) {
+                if ($response->status() === 429 && $attempt < $attempts && $this->retryOnRateLimit()) {
+                    $this->sleepForRateLimit($attempt, $response->header('Retry-After'));
+                    $lastResponse = $response;
+
+                    continue;
+                }
+
                 return $response;
             }
 
@@ -263,6 +270,34 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
             GreplioAiException::CATEGORY_NETWORK_ERROR,
             'AI provider network error.',
         );
+    }
+
+    /**
+     * Rate-limit retry is a provider runtime setting (config/env), never a
+     * hardcoded behaviour: a bounded generation loop issues many calls and must
+     * survive provider throttling instead of failing the review.
+     */
+    protected function retryOnRateLimit(): bool
+    {
+        return (bool) config("services.greplio.ai_manager.providers.{$this->providerSlug()}.retry_on_rate_limit", true);
+    }
+
+    private function sleepForRateLimit(int $attempt, ?string $retryAfter): void
+    {
+        $baseDelayMs = max(0, (int) config(
+            "services.greplio.ai_manager.providers.{$this->providerSlug()}.rate_limit_delay_ms",
+            2000,
+        ));
+
+        $delayMs = is_numeric($retryAfter) && (int) $retryAfter > 0
+            ? (int) $retryAfter * 1000
+            : $baseDelayMs * max(1, $attempt);
+
+        $delayMs = min($delayMs, 20000);
+
+        if ($delayMs > 0) {
+            usleep($delayMs * 1000);
+        }
     }
 
     private function endpoint(): string
@@ -452,6 +487,7 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
         $category = match (true) {
             $response->status() === 401, $response->status() === 403 => GreplioAiException::CATEGORY_AUTH_ERROR,
             $response->status() === 429 => GreplioAiException::CATEGORY_RATE_LIMIT,
+            $response->status() === 402 => GreplioAiException::CATEGORY_INSUFFICIENT_BALANCE,
             $response->status() === 404 => GreplioAiException::CATEGORY_MODEL_NOT_FOUND,
             $response->status() === 400 => GreplioAiException::CATEGORY_BAD_REQUEST,
             $response->status() >= 500 => GreplioAiException::CATEGORY_SERVER_ERROR,

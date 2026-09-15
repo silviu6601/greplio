@@ -556,6 +556,23 @@ return [
                 'manager_reasoning' => [
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_MANAGER_REASONING_MAX_OUTPUT_TOKENS', 2000),
                 ],
+                /*
+                 * Step 25A.2 / 25B.2 — review_reply task (vNext benchmark and
+                 * future production reply engine). Reasoning models count
+                 * reasoning tokens inside output_tokens, so every budget is
+                 * environment-driven instead of hardcoded in application code.
+                 * max_generations bounds the GENERATOR → QUALITY DIRECTOR loop;
+                 * the final quality-director selection runs only when that
+                 * limit is reached without a READY decision.
+                 */
+                'review_reply' => [
+                    'max_generations' => max(1, (int) env('GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_GENERATIONS', 5)),
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_OUTPUT_TOKENS', 3000),
+                    'judge_max_output_tokens' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_JUDGE_MAX_OUTPUT_TOKENS', 4000),
+                    'selector_max_output_tokens' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_SELECTOR_MAX_OUTPUT_TOKENS', 1500),
+                    'blind_max_output_tokens' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_BLIND_MAX_OUTPUT_TOKENS', 1200),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_REASONING_EFFORT', 'low'),
+                ],
             ],
             'providers' => [
                 'deepseek' => [
@@ -574,6 +591,14 @@ return [
                     'timeout' => max(1, (int) env('DEEPSEEK_TIMEOUT', 60)),
                     'connect_timeout' => max(1, (int) env('DEEPSEEK_CONNECT_TIMEOUT', 5)),
                     'max_attempts' => max(1, (int) env('DEEPSEEK_MAX_ATTEMPTS', 2)),
+                    /*
+                     * Rate-limit handling. The bounded reply-quality loop makes
+                     * many calls, so provider throttling (HTTP 429) is retried
+                     * with backoff honouring Retry-After, bounded by
+                     * max_attempts. Configurable, never hardcoded.
+                     */
+                    'retry_on_rate_limit' => (bool) env('DEEPSEEK_RETRY_ON_RATE_LIMIT', true),
+                    'rate_limit_delay_ms' => max(0, (int) env('DEEPSEEK_RATE_LIMIT_DELAY_MS', 2000)),
                 ],
                 'openai' => [
                     'api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),

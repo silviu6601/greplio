@@ -127,19 +127,21 @@ class GreplioReviewReplyForensicBenchmarkCommand extends Command
             $cost += (float) ($record['estimated_cost_usd'] ?? 0);
             $latency += (float) ($record['latency_ms'] ?? 0);
 
-            if (($record['error'] ?? null) !== null || ($record['verdict'] ?? null) === 'GENERATION_FAILED') {
+            if (($record['error'] ?? null) !== null || ($record['outcome'] ?? null) === 'GENERATION_FAILED') {
                 $failed++;
             }
 
             $this->line(sprintf(
-                '[shard %d/%d %s] review %d verdict=%s score=%s retry=%s calls=%d',
+                '[shard %d/%d %s] review %d outcome=%s ready_on=%s selector=%s selected=%s attempts=%d calls=%d',
                 $shard,
                 $shards,
                 $stage,
                 $reviewId,
-                (string) ($record['verdict'] ?? 'n/a'),
-                (string) data_get($record, 'final_judge.score', 'n/a'),
-                ($record['retry_used'] ?? false) ? 'yes' : 'no',
+                (string) ($record['outcome'] ?? 'n/a'),
+                (string) ($record['ready_on_attempt'] ?? 'n/a'),
+                ($record['final_selector_required'] ?? false) ? 'yes' : 'no',
+                (string) ($record['selected_candidate_number'] ?? 'n/a'),
+                (int) ($record['generation_attempts'] ?? 0),
                 (int) ($record['ai_calls'] ?? 0),
             ));
         }
@@ -252,6 +254,12 @@ class GreplioReviewReplyForensicBenchmarkCommand extends Command
             $row = json_decode($line, true);
 
             if (is_array($row) && isset($row['review_id'])) {
+                // Failed records do not count as completed: the run is
+                // resumable and failed reviews are retried on the next pass.
+                if (($row['error'] ?? null) !== null || ($row['outcome'] ?? null) === 'GENERATION_FAILED') {
+                    continue;
+                }
+
                 $ids[(int) $row['review_id']] = true;
             }
         }

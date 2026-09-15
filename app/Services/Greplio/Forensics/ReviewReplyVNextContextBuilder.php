@@ -18,9 +18,10 @@ final class ReviewReplyVNextContextBuilder
      * @param  array<string, mixed>  $review
      * @param  array<int, array<string, mixed>>  $settings  tenant/location AI reply settings
      * @param  array<int, string>  $recentReplies
+     * @param  array{primary: ?string, additional: array<int, string>}|null  $profileCategories
      * @return array<string, mixed>
      */
-    public function build(array $review, array $settings, array $recentReplies): array
+    public function build(array $review, array $settings, array $recentReplies, ?array $profileCategories = null): array
     {
         $active = $this->activeSettings($review, $settings);
 
@@ -48,6 +49,9 @@ final class ReviewReplyVNextContextBuilder
                 'city' => data_get($review, 'location.city'),
                 'state' => data_get($review, 'location.state'),
                 'country' => data_get($review, 'location.country'),
+                'primary_category' => $profileCategories['primary'] ?? null,
+                'additional_categories' => $profileCategories['additional'] ?? [],
+                'verified_services' => [],
                 'public_business_phone' => data_get($review, 'location.phone'),
                 'website' => data_get($review, 'location.website_url'),
                 'reply_contact_label' => data_get($active, 'reply_contact_label', 'management team'),
@@ -61,14 +65,31 @@ final class ReviewReplyVNextContextBuilder
                 'approved_phrases' => data_get($active, 'approved_phrases', []),
                 'forbidden_phrases' => data_get($active, 'forbidden_phrases', []),
             ],
+            'sensitivity' => [
+                'risk_level' => data_get($review, 'risk.risk_level'),
+                'risk_category' => data_get($review, 'risk.category'),
+                'risk_score' => data_get($review, 'risk.risk_score'),
+                'complaint_categories' => data_get($review, 'risk.complaint_categories'),
+                'reportability_status' => data_get($review, 'reportability.status'),
+                'recommended_policy_category' => data_get($review, 'reportability.recommended_policy_category'),
+                'sentiment' => data_get($review, 'analysis.sentiment') ?? data_get($review, 'draft.sentiment'),
+                'requires_human_escalation' => (bool) data_get($review, 'draft.requires_human_escalation', false),
+                'sensitive_case_context' => in_array(Str::lower((string) data_get($review, 'risk.risk_level')), ['high', 'critical'], true)
+                    || Str::lower((string) data_get($review, 'reportability.status')) !== '',
+            ],
             'recent_replies_to_avoid_repeating' => array_slice($recentReplies, 0, 6),
             'instruction_reminders' => [
                 'Write the reply in the language of the review text.',
                 'Use only the review, the rating and the verified business context above.',
+                'When the review contains useful details, a generic reply is a quality failure: use the most meaningful one to three details naturally, without listing every detail.',
+                'Choose the CTA from the full review and context; never map it mechanically from the star rating.',
+                'Do not reuse the openings, closings, apologies or CTA wording of the recent replies shown; vary naturally instead of rotating synonyms.',
                 'Never invent a phone number, email, manager name, URL or opening hours.',
                 'No private contact details are provided here: if a direct contact invitation fits, keep it generic and truthful (for example, ask the customer to contact the team directly).',
                 'Never ask for review removal, rating changes or a new review, and never offer anything in exchange for review changes.',
-                'Natural local relevance is welcome; keyword stuffing is not.',
+                'Natural local relevance from the verified context is welcome; human quality beats keyword insertion and keyword stuffing is never acceptable.',
+                'The verified business name, primary category and additional categories may be used naturally; never invent a ranking claim such as "best X in Y".',
+                'If the review raises discrimination, safety, legal, billing or privacy concerns, write the strongest safe, useful reply: do not argue and make no unsupported admission.',
             ],
         ];
     }

@@ -11,6 +11,14 @@
 
 # Greplio Review Reply Intelligence — Retention & Recovery Direction
 
+> **Step 25B update (current):** the vNext engine is now generator-owned and is
+> proven in shadow mode with a `GENERATOR → QUALITY DIRECTOR → READY/REVISE`
+> loop and a final candidate selector. There is **no numeric quality score** and
+> no `NEEDS_HUMAN` fallback for reaching the generation limit. Sections 4–8 below
+> describe the earlier Step 25A benchmark contract (numeric rubric and a
+> deterministic relationship planner); they remain as history. See section 9 for
+> the current architecture, the smoke command and the tracked metrics.
+
 Benchmark contract version: `step25a-v1`
 Inspect it anytime with: `php artisan greplio:review-reply-intelligence-benchmark` (`--json` or `--markdown`)
 
@@ -226,3 +234,95 @@ changes live behaviour:
 Out of scope for Step 25A: no live prompt change, no schema change, no
 auto-publishing, no provider calls from the benchmark contract, and no
 retention language in serious cases where escalation comes first.
+
+## 9. Step 25B — vNext shadow-mode engine (current)
+
+### 9.1 Architecture
+
+```
+REVIEW
++ VERIFIED BUSINESS CONTEXT (name, city, verified Google categories)
++ BRAND VOICE
++ RECENT LOCATION REPLIES (from the same location)
++ RISK / SENSITIVITY CONTEXT (risk level, complaint categories, reportability, sentiment)
+        ↓
+DEEPSEEK GENERATOR  (owns all prose)
+        ↓
+QUALITY DIRECTOR    (critiques; never rewrites)
+        ↓
+READY  → use this candidate immediately
+REVISE → specific revision instructions
+        ↓
+GENERATOR AGAIN (complete improved reply)
+```
+
+Deterministic code provides verified context, validation, hard safety boundaries
+and orchestration only. It never writes or rewrites the reply.
+
+### 9.2 Structured generator output
+
+`review_type`, `relationship_goal`, `cta_strategy`, `cta_present`, `cta_reason`,
+`review_highlights`, `business_facts_used`, `local_relevance_used`, `sensitive`,
+`reply`. The `reply` is always complete natural prose.
+
+### 9.3 Quality director
+
+Fifteen dimensions, each `PASS` / `NEEDS_WORK` (or `NOT_APPLICABLE` for local
+relevance and sensitive-case handling): `HUMAN_AND_NATURAL`,
+`SPECIFIC_TO_REVIEW`, `IMPORTANT_DETAILS_USED`, `CUSTOMER_RELATIONSHIP`,
+`RETENTION_OR_RECOVERY_STRATEGY`, `CTA_APPROPRIATE`, `BUSINESS_CONTEXT_CORRECT`,
+`LOCAL_RELEVANCE_NATURAL`, `BRAND_VOICE`, `NON_REPETITIVE`, `CONCISE_AND_CLEAR`,
+`FACTUALLY_GROUNDED`, `PRIVACY_SAFE`, `REVIEW_POLICY_SAFE`,
+`SENSITIVE_CASE_HANDLED_WELL`.
+
+It returns `decision` (`READY` / `REVISE`), `strengths`, `problems` and
+`specific_revision_instructions`. `READY` means publication-quality with no
+meaningful improvement still required. When the review contains usable details, a
+generic reply is a quality failure and must be revised.
+
+### 9.4 Final selector
+
+If the generation limit (`GREPLIO_AI_MANAGER_REVIEW_REPLY_MAX_GENERATIONS`,
+currently 5) is reached without READY, one final quality-director comparison runs
+over every candidate and returns `best_candidate_id`, `why_this_is_best` and
+`remaining_minor_weaknesses`. The selector never generates new prose. Attempt 3
+may beat attempt 5.
+
+### 9.5 Tracked per review
+
+`generation_attempts`, `ready_on_attempt`, `final_selector_required`,
+`selected_candidate_number`, every candidate, every judge decision, policy flags
+(`factually_grounded`, `privacy_safe`, `review_policy_safe`,
+`sensitive_case_handled_well`), provider/model, latency, tokens and estimated
+cost.
+
+### 9.6 Safe smoke command
+
+```bash
+# no AI calls: show the selected sample, current replies, categories and risk
+php artisan greplio:review-reply-vnext-smoke --tenant=2 --dry-run --no-write
+
+# controlled real DeepSeek run over one detailed-positive, mixed, negative and
+# rating-only review (writes storage/app/greplio/review/review-reply-vnext-step25b-latest.txt)
+php artisan greplio:review-reply-vnext-smoke --tenant=2
+
+# force specific reviews
+php artisan greplio:review-reply-vnext-smoke --tenant=2 --review-id=82 --review-id=95
+```
+
+Both modes are read-only for production data: no draft, review or Google write
+happens. The full-corpus runner remains
+`greplio:review-reply-forensic-benchmark --tenant=2 --stage=benchmark
+--shard=N --shards=M` (sharded, resumable, failures re-attempted on the next
+pass).
+
+### 9.7 Status
+
+- Shadow mode only: production review replies still use the existing OpenAI
+  generation path. No production switch has been made.
+- DeepSeek provider/model/protocol and all loop budgets come from `.env` and
+  `GreplioAiRouter`; no model name or loop bound is hardcoded in application
+  code.
+- Next: run the full-tenant benchmark for `tomtoe6600@gmail.com`
+  (`49d2c5a6-157a-406a-a547-84cc376fd2c8`) and build the single downloadable
+  forensic ZIP.

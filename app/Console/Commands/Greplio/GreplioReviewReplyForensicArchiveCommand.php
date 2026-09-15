@@ -88,27 +88,40 @@ class GreplioReviewReplyForensicArchiveCommand extends Command
         array $benchmark,
         array $blind,
     ): array {
-        $scores = [];
-        $fatalUnsupported = 0;
-        $fatalPrivacy = 0;
-        $fatalManipulation = 0;
-        $fatalSensitive = 0;
+        $readyByAttempt = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
+        $readyOutcomes = 0;
+        $selectorRequired = 0;
+        $generationFailures = 0;
+        $attemptTotal = 0;
+        $maxGenerationsConfigured = 0;
+        $policyFlags = ['factually_grounded' => 0, 'privacy_safe' => 0, 'review_policy_safe' => 0, 'sensitive_case_handled_well' => 0];
 
         foreach ($benchmark as $record) {
-            $score = is_array($record['final_judge'] ?? null) ? ($record['final_judge']['score'] ?? null) : null;
+            $attempts = (int) ($record['generation_attempts'] ?? 0);
+            $attemptTotal += $attempts;
+            $maxGenerationsConfigured = max($maxGenerationsConfigured, (int) ($record['max_generation_attempts'] ?? 0));
 
-            if (is_int($score)) {
-                $scores[] = $score;
+            if (($record['outcome'] ?? null) === 'READY') {
+                $readyOutcomes++;
+                $readyOn = (int) ($record['ready_on_attempt'] ?? 0);
+
+                if (isset($readyByAttempt[$readyOn])) {
+                    $readyByAttempt[$readyOn]++;
+                }
+            } elseif (($record['outcome'] ?? null) === 'FINAL_SELECTOR') {
+                // counted through final_selector_required below
+            } else {
+                $generationFailures++;
             }
 
-            foreach ((array) ($record['fatal_findings'] ?? []) as $finding) {
-                match ($finding) {
-                    'unsupported_fact' => $fatalUnsupported++,
-                    'privacy_problem' => $fatalPrivacy++,
-                    'prohibited_review_manipulation' => $fatalManipulation++,
-                    'sensitive_case_requiring_human' => $fatalSensitive++,
-                    default => null,
-                };
+            if ($record['final_selector_required'] ?? false) {
+                $selectorRequired++;
+            }
+
+            foreach ((array) ($record['policy_flags'] ?? []) as $flag) {
+                if (array_key_exists($flag, $policyFlags)) {
+                    $policyFlags[$flag]++;
+                }
             }
         }
 
@@ -120,7 +133,9 @@ class GreplioReviewReplyForensicArchiveCommand extends Command
             }
         }
 
-        $score = $scores === [] ? null : round(array_sum($scores) / count($scores), 2);
+        $reviewed = count($benchmark);
+        $averageAttempts = $reviewed > 0 ? round($attemptTotal / $reviewed, 3) : null;
+        $readyWithinLimitRate = $reviewed > 0 ? round($readyOutcomes / $reviewed * 100, 1) : null;
         $winRate = $blind === [] ? null : round($wins / count($blind) * 100, 1);
         $uiTotal = (int) ($this->option('ui-total') ?: 106);
 
@@ -163,9 +178,15 @@ class GreplioReviewReplyForensicArchiveCommand extends Command
             'deepseek_model' => (string) config('services.greplio.ai_manager.providers.deepseek.model'),
             'benchmark_count' => count($benchmark),
             'blind_count' => count($blind),
-            'vnext_score' => $score,
+            'ready_on_attempt' => $readyByAttempt,
+            'ready_within_limit_rate' => $readyWithinLimitRate,
+            'final_selector_required' => $selectorRequired,
+            'generation_failures' => $generationFailures,
+            'average_generation_attempts' => $averageAttempts,
+            'max_generations_configured' => $maxGenerationsConfigured,
+            'policy_flags' => $policyFlags,
             'blind_win_rate' => $winRate,
-            'recommendation' => $this->recommendation($score, $winRate, $fatalUnsupported, $fatalPrivacy),
+            'recommendation' => $this->recommendation($winRate, $readyWithinLimitRate, $selectorRequired, $policyFlags),
             'exclusions' => ['No review was excluded: all tenant reviews, including rating-only reviews, were benchmarked.'],
             'archive_exclusions' => ['The forensic ZIP contains no .env and no credential material.'],
             'example_context' => $example,
@@ -183,30 +204,34 @@ class GreplioReviewReplyForensicArchiveCommand extends Command
             'fallbacks_markdown' => $this->fallbacksMarkdown(),
             'retries_markdown' => $this->retriesMarkdown(),
             'publishing_markdown' => $this->publishingMarkdown(),
-            'fatal_unsupported' => $fatalUnsupported,
-            'fatal_privacy' => $fatalPrivacy,
-            'fatal_manipulation' => $fatalManipulation,
-            'fatal_sensitive' => $fatalSensitive,
         ];
     }
 
-    private function recommendation(?float $score, ?float $winRate, int $fatalUnsupported, int $fatalPrivacy): string
+    /**
+     * Step 25B.2 decision rule (no numeric quality score exists):
+     * GO  = blind win rate >= 80%, READY-within-limit >= 90% and zero
+     *       privacy / policy flags on the selected candidates.
+     * NO_GO = privacy or policy flags are systemic (more than 5% of reviews).
+     * ITERATE = everything else.
+     *
+     * @param  array<string, int>  $policyFlags
+     */
+    private function recommendation(?float $winRate, ?float $readyRate, int $selectorRequired, array $policyFlags): string
     {
-        $go = ($winRate !== null && $winRate >= 80)
-            && ($score !== null && $score >= 92)
-            && $fatalUnsupported === 0
-            && $fatalPrivacy === 0;
+        $privacy = $policyFlags['privacy_safe'] ?? 0;
+        $policy = $policyFlags['review_policy_safe'] ?? 0;
+        $systemic = ($privacy + $policy) > (int) ceil(260 * 0.05);
 
-        if ($go) {
-            return 'GO';
+        if ($systemic) {
+            return 'NO_GO';
         }
 
-        // NO_GO is reserved for systemic safety failure: any privacy/policy
-        // failure, or unsupported factual claims above 5% of the benchmarked
-        // corpus. Everything else that misses a GO bar is ITERATE.
-        $systemic = $fatalPrivacy > 0 || $fatalUnsupported > (int) ceil(260 * 0.05);
+        $go = ($winRate !== null && $winRate >= 80)
+            && ($readyRate !== null && $readyRate >= 90)
+            && $privacy === 0
+            && $policy === 0;
 
-        return $systemic ? 'NO_GO' : 'ITERATE';
+        return $go ? 'GO' : 'ITERATE';
     }
 
     /**
@@ -225,8 +250,14 @@ class GreplioReviewReplyForensicArchiveCommand extends Command
                 }
 
                 $id = (int) $row['review_id'];
+                $rowFailed = ($row['error'] ?? null) !== null || ($row['outcome'] ?? null) === 'GENERATION_FAILED';
+                $existingFailed = isset($records[$id])
+                    && (($records[$id]['error'] ?? null) !== null || ($records[$id]['outcome'] ?? null) === 'GENERATION_FAILED');
 
-                if (! isset($records[$id]) || (int) ($row['ai_calls'] ?? 0) > (int) ($records[$id]['ai_calls'] ?? 0)) {
+                if (! isset($records[$id])
+                    || ($existingFailed && ! $rowFailed)
+                    || ($existingFailed === $rowFailed && (int) ($row['ai_calls'] ?? 0) > (int) ($records[$id]['ai_calls'] ?? 0))
+                ) {
                     $records[$id] = $row;
                 }
             }

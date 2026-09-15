@@ -23,6 +23,8 @@ class GreplioAiException extends RuntimeException
 
     public const CATEGORY_RATE_LIMIT = 'rate_limit';
 
+    public const CATEGORY_INSUFFICIENT_BALANCE = 'insufficient_balance';
+
     public const CATEGORY_MODEL_NOT_FOUND = 'model_not_found';
 
     public const CATEGORY_BAD_REQUEST = 'bad_request';

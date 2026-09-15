@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Location;
+use App\Models\Review;
+use App\Models\ReviewReplyDraft;
+use App\Services\Greplio\Forensics\ReviewReplyVNextContextBuilder;
+use App\Services\Greplio\Forensics\ReviewReplyVNextPromptBuilder;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Step 25B — the vNext smoke command must be safe and controlled: the dry run
+ * picks one review per bucket (detailed positive, mixed, negative, rating-only)
+ * and makes no AI call, and the vNext context carries verified category,
+ * sensitivity and repetition context.
+ */
+class ReviewReplyVNextSmokeCommandTest extends FeatureTest
+{
+    public function test_dry_run_selects_the_four_buckets_without_any_ai_call(): void
+    {
+        Http::fake();
+        Http::preventStrayRequests();
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $this->review($tenant->id, $location->id, 5, str_repeat('The skyline view and the attentive service were outstanding. ', 3));
+        $this->review($tenant->id, $location->id, 3, 'The food was great but the service was slow and the table was not ready.');
+        $this->review($tenant->id, $location->id, 1, 'The waiter was rude and we waited far too long for a simple drink order.');
+        $this->review($tenant->id, $location->id, 5, null);
+
+        Artisan::call('greplio:review-reply-vnext-smoke', [
+            '--tenant' => $tenant->id,
+            '--dry-run' => true,
+            '--no-write' => true,
+        ]);
+
+        $output = Artisan::output();
+
+        foreach (['detailed_positive', 'mixed', 'negative', 'rating_only'] as $bucket) {
+            $this->assertStringContainsString($bucket, $output);
+        }
+
+        $this->assertStringContainsString('CURRENT GREPLIO REPLY', $output);
+        $this->assertStringContainsString('[dry run: no AI call was made]', $output);
+        Http::assertNothingSent();
+    }
+
+    public function test_vnext_context_carries_verified_category_repetition_and_sensitivity(): void
+    {
+        $context = app(ReviewReplyVNextContextBuilder::class)->build(
+            [
+                'review_id' => 42,
+                'rating' => 4,
+                'review_text' => 'Lovely food, but the wait was long.',
+                'original_language' => 'English',
+                'location' => ['id' => 12, 'name' => 'RoofTop at Exchange Place', 'city' => 'Jersey City', 'state' => 'NJ', 'country' => 'US'],
+                'risk' => ['risk_level' => 'high', 'risk_score' => 80, 'category' => 'service', 'complaint_categories' => ['wait time']],
+                'reportability' => ['status' => 'not_reportable'],
+                'analysis' => ['sentiment' => 'mixed'],
+            ],
+            [],
+            ['Thank you for the 5-star rating!'],
+            ['primary' => 'Lounge bar', 'additional' => ['Restaurant']],
+        );
+
+        $this->assertSame('Lounge bar', $context['business']['primary_category']);
+        $this->assertSame(['Restaurant'], $context['business']['additional_categories']);
+        $this->assertSame('high', $context['sensitivity']['risk_level']);
+        $this->assertTrue($context['sensitivity']['sensitive_case_context']);
+        $this->assertCount(1, $context['recent_replies_to_avoid_repeating']);
+        $this->assertStringContainsString('generic reply is a quality failure', implode(' ', $context['instruction_reminders']));
+        $this->assertStringContainsString('never map it mechanically from the star rating', implode(' ', $context['instruction_reminders']));
+    }
+
+    public function test_generator_structured_output_requires_the_sensitive_flag(): void
+    {
+        $schema = (new ReviewReplyVNextPromptBuilder)->generatorSchema();
+
+        $this->assertContains('sensitive', $schema['required']);
+        $this->assertSame('boolean', $schema['properties']['sensitive']['type']);
+
+        foreach ([
+            'review_type',
+            'relationship_goal',
+            'cta_strategy',
+            'cta_present',
+            'review_highlights',
+            'business_facts_used',
+            'local_relevance_used',
+            'reply',
+        ] as $field) {
+            $this->assertArrayHasKey($field, $schema['properties']);
+        }
+    }
+
+    private function review(int $tenantId, int $locationId, int $rating, ?string $text): void
+    {
+        $review = Review::factory()->create([
+            'tenant_id' => $tenantId,
+            'location_id' => $locationId,
+            'rating' => $rating,
+            'review_text' => $text,
+            'external_review_id' => 'smoke-'.uniqid(),
+            'provider_slug' => 'dataforseo',
+        ]);
+
+        ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenantId,
+            'location_id' => $locationId,
+            'review_id' => $review->id,
+            'draft_text' => 'Thank you for your feedback. We hope to see you again.',
+            'source' => 'openai',
+            'status' => 'pending_review',
+        ]);
+    }
+}

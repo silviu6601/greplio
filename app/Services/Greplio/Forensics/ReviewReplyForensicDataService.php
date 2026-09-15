@@ -71,6 +71,37 @@ final class ReviewReplyForensicDataService
     /**
      * @return array<int, array<string, mixed>>
      */
+    /**
+     * Latest verified Google profile categories per location, used as
+     * category/services context for the vNext generator.
+     *
+     * @return array<int, array{primary: ?string, additional: array<int, string>}>
+     */
+    public function profileCategoriesByLocation(int $tenantId): array
+    {
+        $rows = DB::table('business_profile_snapshots')
+            ->where('tenant_id', $tenantId)
+            ->orderBy('id')
+            ->get(['location_id', 'primary_category', 'additional_categories']);
+
+        $categories = [];
+
+        foreach ($rows as $row) {
+            $additional = json_decode((string) $row->additional_categories, true);
+            $categories[(int) $row->location_id] = [
+                'primary' => filled($row->primary_category) ? (string) $row->primary_category : null,
+                'additional' => is_array($additional)
+                    ? array_values(array_filter(array_map(
+                        fn ($value): string => is_string($value) ? trim($value) : '',
+                        $additional,
+                    )))
+                    : [],
+            ];
+        }
+
+        return $categories;
+    }
+
     public function locations(int $tenantId): array
     {
         return Location::query()
