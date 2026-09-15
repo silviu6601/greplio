@@ -28026,3 +28026,163 @@ Human review of the Step25A contract, then (if approved) implementation step:
 wire the relationship plan into the production generator prompt and persist the
 four structured fields behind an approved forward migration, keeping replies
 draft-only with human approval.
+
+================================================================================
+STEP25A.2 — FORENSIC REVIEW-REPLY AUDIT + FULL TENANT DEEPSEEK BENCHMARK
+================================================================================
+
+STEP 25A.2 — FORENSIC REVIEW-REPLY AUDIT + FULL TENANT DEEPSEEK BENCHMARK
+
+HEAD_BEFORE:
+38a9b7d59997c8e829140af6e278aabbbd2a3f3b
+
+HEAD_AFTER:
+058ce7eb2b97a6159ff720e9e1ca74ad36fd3565 (code + tooling + docs commit; the review-metadata commit follows this report)
+
+COMMITS:
+058ce7eb feat(reviews): Step25A.2 forensic review-reply audit + DeepSeek vNext benchmark
+(+ this report's docs/review metadata commit)
+
+TARGET_USER:
+tomtoe6600@gmail.com (user id 4, name "Tom Toe")
+
+TARGET_TENANT:
+49d2c5a6-157a-406a-a547-84cc376fd2c8 (tenant id 2, "Tom Toe workspace #1", go_live_state live)
+
+QA_USER_VERIFIED:
+YES — the authenticated browser session is a tenant admin of this exact tenant; DB check: tenant_user(4,2) with tenant role "admin"; no per-location assignment rows (admin ⇒ all 5 locations).
+
+TOTAL_REVIEWS_DB:
+260 (by location 26/64/13/156/1; by rating 1★54, 2★15, 3★17, 4★29, 5★145; rating-only 101; risk alerts 70; reportability analyses 170)
+
+TOTAL_REVIEWS_UI:
+106 with the default view; the UI pagination text reads "Showing 1 to 10 of 106 results".
+
+CURRENT_PROVIDER:
+openai (services.greplio.reply_draft_provider=openai, ai_reply_drafts_enabled=true) — replies bypass GreplioAiRouter entirely.
+
+CURRENT_MODEL:
+gpt-5.6-terra (ai_reply_settings.model for tenant 2; runtime OpenAiReviewReplyGenerator)
+
+CURRENT_REPLY_FLOW:
+ReviewSyncService import → ReviewIntelligenceService analysis → risk/reportability → reply strategy + approval flags → ReviewReplyContextAnalyzer context → OpenAiReviewReplyGenerator prompt → direct OpenAI call → parse → sanitize → ReviewReplyQualityEvaluator → retry/repair → RuleBasedReviewReplyGenerator fallback → review_reply_drafts persistence → human approval → manual/bundle.social publish → reconciliation.
+
+HEURISTICS_FOUND:
+13+ deterministic rules — sanitize() strips URLs, "AI" self-references and internal-risk wording; whitespace squashing; Romanian grammar normalisation (9 replacements); blocked/approved phrase enforcement; evaluator hard failures (empty_useless_reply, unexpected_script_characters, language_mismatch, broken_diacritics, contains_needs_approval, asks_for_review_change, offers_compensation, unsafe_promotional_claim, invented_topic, rating_only_invented_details, positive_review_apology); −18 score for generic negative replies; aspect-grounding map; 13 stale-template patterns; duplicate-repair;
+
+FALLBACKS_FOUND:
+RuleBasedReviewReplyGenerator only — rating-only positive, rating-only concern, negative, positive and serious-holding templates in ro/es/fr/de/it/pt/en; triggered by preflight failure (provider_disabled, missing_model, openai_not_configured), provider failure, or exhausted rejections; recorded as fallback_used/fallback_reason/final_failure_category.
+
+RETRY_PATHS:
+Provider HTTP retry (429/5xx/connection), safety repair (compensation / rating-only invention), quality rewrite (1), duplicate repair, language-quality repair, original-language reply repair, queue retry via Horizon. All bounded; attempt counts persisted.
+
+REPLY_PROVENANCE:
+AI_GENERATED 191, TEMPLATE/FALLBACK (rule_based_v1) 30, MANUAL 0, IMPORTED 0, UNKNOWN 0 — from persisted draft metadata only.
+
+CURRENT_REPLIES:
+221 (with_suggested_reply 221; published drafts 2; no reply row 39)
+
+VNEXT_TESTED:
+260 — every review of the tenant, rating-only included; exclusions: NONE.
+
+VNEXT_EXCLUDED:
+0
+
+CURRENT_SCORE:
+Not scored by the DeepSeek judge (the judge scored vNext candidates only); the current corpus was evaluated through the blind A/B comparison instead.
+
+VNEXT_SCORE:
+87.66 / 100 average (233 scored; APPROVE 97, NEEDS_HUMAN 136, ESCALATE 10, generation/retry failures 17)
+
+BLIND_VNEXT_WIN_RATE:
+95.9% (218 comparisons: vNext better 209, tie 9, current better 0)
+
+CURRENT_GENERIC_RATE:
+19.5% (9 exact duplicate reply groups, 82 near-duplicate pairs, "Thank you for" opening in 146 of 221 replies)
+
+VNEXT_GENERIC_RATE:
+6.7% (0 exact duplicates, 0 near-duplicates, "Thank you for" opening in 17 of 255 replies)
+
+CURRENT_CTA_RATE:
+34.4% (return invitation 22.2%, direct contact 12.2%)
+
+VNEXT_CTA_RATE:
+41.2% (return invitation 23.5%, direct contact 16.5%; business name used in 78.8%, city in 53.3%)
+
+GROUNDING_FAILURES:
+6 fatal unsupported-fact findings (2.3% of 260) plus 11 empty-response provider failures during generation/judging.
+
+POLICY_PRIVACY_FAILURES:
+0 privacy failures, 0 prohibited review-manipulation findings. 10 replies were correctly escalated as sensitive cases requiring a human.
+
+TOTAL_AI_CALLS:
+1095 (generator 447, quality director 430, blind A/B 218)
+
+TOTAL_COST:
+$1.0484 estimated total, $0.0040 per review (list-price estimate from 1,953,365 input / 1,193,825 output tokens)
+
+AVERAGE_LATENCY:
+18.7 s per review without retry, 42.4 s with retry (generation + judging, DeepSeek Flash)
+
+PRODUCTION_RECOMMENDATION:
+ITERATE — blind win rate 95.9% (bar ≥80%) and zero privacy/manipulation failures, but average score 87.66 (bar ≥92) and 6 unsupported factual claims (bar 0). Not NO_GO: failures are not systemic and the direction is proven.
+
+FORENSIC_ARCHIVE:
+storage/app/greplio/review/private/forensic-step25a2/greplio-review-reply-forensic-step25a2.zip (never under public/)
+
+ARCHIVE_FILE_COUNT:
+205 entries (203 files + MANIFEST.json + SHA256SUMS) across the eight required folders
+
+ARCHIVE_SIZE:
+4,082,001 bytes (3.9 MB)
+
+ARCHIVE_SHA256:
+c2eafc8bae4bae11b1072aa9ed285317f603208296521f29228a61dbbacc0be7
+
+ARCHIVE_VALID:
+PASS (unzip -t: no errors detected; ZipArchive open OK)
+
+SECRET_SCAN:
+PASS (197 files scanned; 0 credential findings, 2 informational placeholder test keys recorded in secret-scan.json)
+
+DOWNLOAD_URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reply-forensic-archive
+
+TARGET_USER_DOWNLOAD:
+PASS (authenticated Chromium download, filename greplio-review-reply-forensic-step25a2.zip, content-type application/zip)
+
+ANONYMOUS_DOWNLOAD:
+DENIED (redirected to https://dev.greplio.com/login)
+
+WRONG_TENANT_DOWNLOAD:
+DENIED (HTTP 403 for a tenant the signed-in user is not a member of)
+
+DOWNLOADED_SHA256_MATCH:
+YES (downloaded 6b1fcd49… on the first build and c2eafc8b… after the final rebuild, both equal to the local archive hash at download time)
+
+PRODUCTION_BEHAVIOR_CHANGED:
+NO
+
+PRODUCTION_REVIEW_ROWS_MODIFIED:
+0
+
+REAL_GOOGLE_REVIEW_REPLY_WRITES:
+0
+
+REAL_EXTERNAL_WRITES:
+0 (only authorised DeepSeek benchmark calls)
+
+MASTER_DOC:
+docs/greplio-review-reply-forensic-audit.md
+
+REVIEW_URL:
+https://dev.greplio.com/review/latest.txt
+
+STEP_ARTIFACT:
+storage/app/greplio/review/review-reply-forensic-step25a2-latest.txt
+
+FINAL_STATUS:
+PASS
+
+NEXT:
+STOP. Human downloads the single forensic ZIP and uploads it to ChatGPT for independent analysis before any production review-reply engine replacement.
