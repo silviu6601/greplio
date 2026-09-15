@@ -28368,3 +28368,33 @@ ARTIFACTS
 VERIFICATION: focused tests 24 passed, pint passed, phpstan level 3 clean.
 PRODUCTION_BEHAVIOR_CHANGED: NO · PRODUCTION_REVIEW_ROWS_MODIFIED: 0 · REAL_GOOGLE_WRITES: 0
 RECOMMENDATION: GO for independent review; production wiring still requires the human/ChatGPT gate.
+
+================================================================================
+STEP 25B.4 — GROUNDED HUMAN VOICE + ACTIONABLE CTA (full tenant)
+================================================================================
+
+STEP 25B.4 — GROUNDED HUMAN VOICE + ACTIONABLE CTA (full tenant)
+
+WHAT CHANGED
+- DIRECT_CONTACT is now gated on a real verified channel (ReviewReplyDirectContactResolver: configured reply contact → verified profile phone → location phone → website). The hardcoded "management team" default is gone; a label alone is not a destination. No channel ⇒ honest alternative (SECOND_CHANCE / CONTINUE_RELATIONSHIP / TRY_AGAIN_AFTER_RESOLUTION / THANK_ONLY / NO_CTA).
+- Grounding rule "a customer claim is not a business fact" in generator + director, with the Melly example; new director dimension NO_UNSUPPORTED_BUSINESS_INFERENCE (19 dimensions, still no numeric score). Human sentiment explicitly protected from being penalised.
+- Corpus analyzer now counts management-team phrasing, DIRECT_CONTACT with/without an actionable channel, and unsupported-inference fragments.
+- Archive truth fixed: package/step labels, HEAD, 19-dimension documentation, "you only score it" wording removed.
+
+RESULTS (260 reviews, 0 excluded)
+- READY: 1→195, 2→55, 3→9, 4→1; average 1.292; FINAL_SELECTOR 0.
+- DIRECT_CONTACT: 76 replies, 76 with a verified actionable channel (100%).
+- MANAGEMENT-TEAM PHRASE COUNT: 0 (B3: 59).
+- Blind (DeepSeek, SAME-PROVIDER judge; independent OpenAI judge unavailable — credit_balance_exhausted): 221 comparisons → vNext 214, current 1, tie 6 → 96.8%.
+- B3→B4: management-team 59→0; template exposure 36.5%→13.5%; generic 7.7%→5.0%; CTA rate 31.2%→28.1%.
+- CURRENT→B4: generic 19.5%→5.0%; exact duplicates 9→0; near duplicates 82→0; language mismatches 1→0.
+- Unsupported business inferences: 0 semantic-judge failures, 1 heuristic false positive (review 207 owner sentiment "We will be glad to have you back"). Untracked operational promises: 0. Challenge set (14 reviews incl. the 10 required ids): the previously flagged phrases are gone; third-party review 182 handled without requesting private details; DIRECT_CONTACT only where a channel exists (4/4).
+- AI calls 893, cost $1.3192 ($0.0051/review).
+
+ARTIFACTS
+- ZIP: storage/app/greplio/review/private/forensic-step25a2/greplio-review-reply-forensic-step25b4.zip — 212 files, 3,861,699 bytes, sha256 e7b5407c94662268b6c7a0ea97dbb8dcd53d84ad965d9d257d3d134c6bbb51f5, unzip -t PASS, secret scan PASS, target-user download PASS (sha match), anonymous DENIED, wrong tenant DENIED 403, metadata describes Step25B.4 and the final HEAD.
+- Step artifact: storage/app/greplio/review/review-reply-vnext-step25b4-latest.txt
+
+VERIFICATION: focused tests 20 passed, pint passed, phpstan level 3 clean.
+PRODUCTION_BEHAVIOR_CHANGED: NO · PRODUCTION_REVIEW_ROWS_MODIFIED: 0 · REAL_GOOGLE_WRITES: 0
+RECOMMENDATION: GO for final independent review of the B4 ZIP; production wiring still requires the human gate.
