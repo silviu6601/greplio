@@ -60,7 +60,10 @@ class TableBulkActionsTest extends FeatureTest
             '->requiresConfirmation()',
             'tenant_id !== Filament::getTenant()->id',
             'Analyzed: :analyzed. Skipped: :skipped.',
-            'Suggested replies generated: :generated. Skipped: :skipped.',
+            // Step 25C: AI generation is queued, so the bulk action reports the
+            // number of reviews queued for background preparation.
+            'Suggested replies queued: :queued. Skipped: :skipped.',
+            'queueDraftForReview',
         ] as $expected) {
             $this->assertStringContainsString($expected, $source);
         }

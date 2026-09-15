@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Greplio\Forensics\ReviewReplyVNextBenchmarkService;
-use App\Services\Greplio\Forensics\ReviewReplyVNextPromptBuilder;
+use App\Services\Greplio\ReviewReplies\Intelligence\ReviewReplyPromptBuilder;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -149,7 +149,7 @@ class ReviewReplyIterativeQualityLoopTest extends FeatureTest
 
     public function test_prompts_encode_the_product_contract(): void
     {
-        $prompts = new ReviewReplyVNextPromptBuilder;
+        $prompts = new ReviewReplyPromptBuilder;
         $generator = $prompts->generatorSystemPrompt();
         $judge = $prompts->judgeSystemPrompt();
 

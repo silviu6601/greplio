@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
-use App\Services\Greplio\Forensics\ReviewReplyDirectContactResolver;
-use App\Services\Greplio\Forensics\ReviewReplyVNextContextBuilder;
-use App\Services\Greplio\Forensics\ReviewReplyVNextPromptBuilder;
+use App\Services\Greplio\ReviewReplies\Intelligence\ReviewReplyContextBuilder;
+use App\Services\Greplio\ReviewReplies\Intelligence\ReviewReplyDirectContactResolver;
+use App\Services\Greplio\ReviewReplies\Intelligence\ReviewReplyPromptBuilder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 
@@ -51,7 +51,7 @@ class ReviewReplyVNextSmokeCommandTest extends FeatureTest
 
     public function test_vnext_context_carries_verified_category_repetition_and_sensitivity(): void
     {
-        $context = app(ReviewReplyVNextContextBuilder::class)->build(
+        $context = app(ReviewReplyContextBuilder::class)->build(
             [
                 'review_id' => 42,
                 'rating' => 4,
@@ -84,7 +84,7 @@ class ReviewReplyVNextSmokeCommandTest extends FeatureTest
 
     public function test_context_trust_withholds_a_city_that_conflicts_with_the_verified_profile(): void
     {
-        $context = app(ReviewReplyVNextContextBuilder::class)->build(
+        $context = app(ReviewReplyContextBuilder::class)->build(
             [
                 'review_id' => 88,
                 'rating' => 4,
@@ -112,7 +112,7 @@ class ReviewReplyVNextSmokeCommandTest extends FeatureTest
 
     public function test_verified_profile_context_keeps_the_city(): void
     {
-        $context = app(ReviewReplyVNextContextBuilder::class)->build(
+        $context = app(ReviewReplyContextBuilder::class)->build(
             [
                 'review_id' => 107,
                 'rating' => 5,
@@ -176,7 +176,7 @@ class ReviewReplyVNextSmokeCommandTest extends FeatureTest
 
     public function test_prompts_and_dimensions_cover_unsupported_business_inference(): void
     {
-        $prompts = new ReviewReplyVNextPromptBuilder;
+        $prompts = new ReviewReplyPromptBuilder;
 
         $this->assertArrayHasKey('no_unsupported_business_inference', $prompts->judgeSchema()['properties']);
 
@@ -194,7 +194,7 @@ class ReviewReplyVNextSmokeCommandTest extends FeatureTest
 
     public function test_generator_structured_output_requires_the_sensitive_flag(): void
     {
-        $schema = (new ReviewReplyVNextPromptBuilder)->generatorSchema();
+        $schema = (new ReviewReplyPromptBuilder)->generatorSchema();
 
         $this->assertContains('sensitive', $schema['required']);
         $this->assertSame('boolean', $schema['properties']['sensitive']['type']);
