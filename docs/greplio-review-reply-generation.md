@@ -5,6 +5,8 @@
   semantics change, this doc must be updated in the same commit.
 -->
 
+> Step 25A retention/recovery direction and the Review Reply Intelligence benchmark contract live in [`greplio-review-reply-intelligence.md`](greplio-review-reply-intelligence.md).
+
 # Greplio Review Reply Generation Pipeline
 
 ## Overview
