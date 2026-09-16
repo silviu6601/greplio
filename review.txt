@@ -28732,3 +28732,89 @@ ARTIFACTS
 PRODUCTION_BEHAVIOR_CHANGED: UI/display only · REAL_GOOGLE_WRITES: 0 · REVIEW ROWS MODIFIED: 0 ·
 HORIZON RESTARTED: no
 NEXT: Reviews UX frozen; if PASS, move to the next major Greplio customer workflow.
+
+================================================================================
+STEP 25C.1.1 — INDEPENDENT RE-VERIFICATION PASS (2026-09-16 20:32 EEST)
+================================================================================
+
+HEAD_BEFORE: 35ba042bf2e49f43e64a14de1d16da88506eb1d3
+HEAD_AFTER: ddd4669d1afb32cf0fcf22ede9815e8377441c62
+COMMITS: ddd4669d (fix(reviews): location display truth, Answered tab, tablet density)
+
+No code change was required. Every acceptance criterion was re-verified against the live DEV
+database and a fresh authenticated browser session; the UI-only change was already committed and is
+confirmed correct.
+
+SOURCE_DEFAULT_HIDDEN: yes — tables.column state = "default"; headers rendered are Location, Rating,
+Review, AI Suggested Reply, Received. No Source column in desktop, tablet or mobile.
+SOURCE_VISIBILITY_CAUSE: Filament persists the column-manager state per session
+(tables.<hash>_columns, HasColumnManager::applyTableColumnManager()); the private QA session predates
+Step 25C.1, when Source was visible by default, so the stale preference — not the shipped default —
+rendered it. Confirmed in code: Source is toggleable(isToggledHiddenByDefault: true) and the store is
+only seeded from defaults when the session key is absent.
+
+LOCATION_DISPLAY_SOURCE: newest verified provider profile snapshot (business_profile_snapshots
+business name + formatted address) resolved by App\Services\Greplio\LocationDisplayTruthService via
+ReviewReplyContextTrustService; locality + postal from the verified address, stored location values
+only when no verified address exists.
+CONFLICTS_FOUND: 1 — location 10 "Berăria Veche": stored Miami / IS / RO vs verified
+"Strada Sărărie 212, 700452 Iași" (source=verified_profile_conflict, conflicting=true). Locations
+9 / 11 / 12 / 30 agree with their verified profiles (unchanged).
+BERARIA_VECHE_DISPLAY: "Berăria Veche · Iași 700452" (stored "Miami" suppressed, never guessed).
+Live UI rows confirmed: "Berăria Veche Iași 700452".
+
+STATUS_TABS: Needs attention 0 · Reply ready 108 · Answered 154 · All 262 — identical to the
+database counts and to the live tab badges.
+ANSWERED_COUNT: 154 (owner reply exists on Google; query semantics unchanged, scope key stays
+"published" with "answered" as the customer-facing alias).
+APPROVALS_ACTION_DECISION: removed. No header actions remain on the reviews list; the approvals list
+is an automation-approval audit surface with 0 records in DEV, no in-app creation path and no
+navigation entry, so it no longer competes with the reply queue. Its route and e-mail magic links
+still resolve.
+SUBTITLE: "Review customer feedback, edit Greplio's suggested reply, and post to Google when ready."
+DEFAULT_PAGE_SIZE: 25, with page options 10 / 25 / 50 ("Showing 1 to 25 of 108 results").
+
+TABLET_OVERFLOW_BEFORE: 499 px at 834 px (baseline captured by the pre-fix browser reports earlier
+the same day).
+TABLET_OVERFLOW_AFTER: 0 px (containerScrollWidth 786 = containerClientWidth 786); mobile also 0 px.
+
+SLIDE_OVER_VISUAL_QA: 4 real DEV reviews opened — rating-only (428, La Umbreluțe), detailed positive
+(356, RoofTop), mixed/negative (423, rating 1, risk high), sensitive (293, rating 2, risk critical).
+All four show CUSTOMER REVIEW (reviewer, rating, location, received, full text), GREPLIO SUGGESTED
+REPLY (editable, prefilled), WHY THIS REPLY (Responds to · Approach), one primary action and
+secondary actions (Regenerate when not answered, Copy suggested reply, Open original review), with no
+provider/model/engine/prompt metadata. Screenshots archived per case; the legacy detail page remains
+deep-link only.
+
+FILTER_DB_VERIFICATION (app scopes vs database, live): location filter (RoofTop at Exchange Place)
+returns exactly ids 293/232/172/138 with no foreign-location rows; location + rating + All tab
+(location 12 + rating 2) returns exactly 357/293/268/256/251/249/224/203/197 — the C.1 OR-precedence
+bug cannot return because the tab scope is applied to the base query and filters AND inside it;
+rating filter, reviewer search (internal metadata search returns nothing), pagination (25 rows
+matching the database's first 25) and filter clearing all verified; 5 tabs/pages exercised.
+NO_AI_CALLS_ON_RENDER: 0 provider/AI requests (openai / deepseek / bundle.social / dataforseo) across
+render, filter, search, paging, viewport and slide-over interactions; realAiTextCalls 0, no network
+issues. Horizon not restarted (UI-only, no queued/job code changed).
+
+DESKTOP_QA: PASS — full six-column workflow, tabs, filters, search, pagination, slide-over.
+TABLET_QA: PASS — 834 px, 0 px overflow, Location (name only) + Review + AI Suggested Reply + row
+action; Rating/Received compress out and return on desktop.
+MOBILE_QA: PASS — 390 px card stack, 0 px overflow, no Source column.
+
+Browser QA run: .browser-qa/reports/reviews-flagship-ux-20260916T172818Z.json
+(screenshots .browser-qa/screenshots/reviews-ux-20260916T172818Z/) — 33/33 checks true, 0 console
+errors, 0 network issues, 0 provider calls, no Google writes.
+
+TESTS: 19 passed (189 assertions) for ReviewsLocationDisplayTruthStep25C11Test +
+ReviewsFlagshipUxStep25C1Test; 89 passed / 2 failed in the broader focused set, where both failures
+are the pre-existing, unrelated FilamentReviewUiFoundationTest assertions on the Review Risk Alerts
+resource (legacy column regex and "Reviewed At" vs the resource's unchanged "Received" column, files
+untouched since 2026-09-14). No new failure.
+PINT: passed (changed reviews files).
+PHPSTAN: project level 3 targeted on LocationDisplayTruthService, ReviewManagementLocationColumn and
+ListReviews — no errors. (At level 5 the new service reports one stylistic strict-comparison note; it
+is not part of the configured gate.)
+
+REAL_GOOGLE_WRITES: 0
+FINAL_STATUS: PASS — Reviews & A.I. Suggested Replies frozen; ready for the next major Greplio
+customer workflow.
