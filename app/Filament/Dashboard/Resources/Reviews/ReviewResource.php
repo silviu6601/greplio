@@ -22,6 +22,7 @@ use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRiskAlert;
 use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
 use App\Services\Greplio\BundleSocial\BundleReviewReplyPublisher;
+use App\Services\Greplio\LocationDisplayTruthService;
 use App\Services\Greplio\ReviewIntelligenceService;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReplyDraftService;
@@ -88,27 +89,39 @@ class ReviewResource extends Resource
                     ->state(fn (Review $record): string => self::ratingAccessibleLabel($record))
                     ->formatStateUsing(fn (string $state, Review $record): HtmlString => self::ratingCellHtml($record))
                     ->sortable()
-                    ->extraCellAttributes(['class' => 'whitespace-nowrap align-top']),
+                    /*
+                     * Tablet widths (md–lg) keep the review, the suggested
+                     * reply and the row action: the rating compresses away
+                     * there and stays visible in the phone card stack and on
+                     * desktop. Rating-only reviews still name their stars in
+                     * the review cell. Utility classes are used because
+                     * Filament's stacked-on-mobile rules otherwise win the
+                     * display property from visibleFrom() above the sm
+                     * breakpoint.
+                     */
+                    ->extraHeaderAttributes(['class' => 'md:hidden lg:table-cell'])
+                    ->extraCellAttributes(['class' => 'md:hidden lg:table-cell whitespace-nowrap align-top']),
                 TextColumn::make('review_text')
                     ->label(__('Review'))
                     ->tooltip(fn (Review $record): string => self::reviewCellTooltip($record))
                     ->state(fn (Review $record): string => self::reviewCellPlainText($record))
                     ->formatStateUsing(fn (string $state, Review $record): HtmlString => self::reviewCellHtml($record))
                     ->searchable(query: fn (Builder $query, string $search): Builder => self::applyReviewCellSearch($query, $search))
-                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[20rem]']),
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[12rem] lg:min-w-[20rem]']),
                 TextColumn::make('suggested_reply')
                     ->label(__('AI Suggested Reply'))
                     ->tooltip(fn (Review $record): string => self::suggestedReplyCellTooltip($record))
                     ->state(fn (Review $record): string => self::suggestedReplyCellPlainText($record))
                     ->formatStateUsing(fn (string $state, Review $record): HtmlString => self::suggestedReplyCellHtml($record))
                     ->searchable(query: fn (Builder $query, string $search): Builder => self::applySuggestedReplyCellSearch($query, $search))
-                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[20rem]']),
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[12rem] lg:min-w-[20rem]']),
                 TextColumn::make('reviewed_at')
                     ->label(__('Received'))
                     ->tooltip(__('Date the customer review was received.'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable()
-                    ->extraCellAttributes(['class' => 'whitespace-nowrap align-top']),
+                    ->extraHeaderAttributes(['class' => 'md:hidden lg:table-cell'])
+                    ->extraCellAttributes(['class' => 'md:hidden lg:table-cell whitespace-nowrap align-top']),
                 TextColumn::make('source')
                     ->label(__('Source'))
                     ->badge()
@@ -122,6 +135,12 @@ class ReviewResource extends Resource
              * suggested reply, one action — is readable without side-scrolling.
              */
             ->stackedOnMobile()
+            /*
+             * Queue density: 10 / 25 / 50 rows per page, opening on 25 so a
+             * manager can clear a shift's queue without paging constantly.
+             */
+            ->paginationPageOptions([10, 25, 50])
+            ->defaultPaginationPageOption(25)
             ->filters([
                 /*
                  * Advanced filters only. The reply workflow itself is expressed
@@ -1241,7 +1260,9 @@ class ReviewResource extends Resource
     public static function replyStatusLabel(Review $review): string
     {
         return match (self::customerState($review)) {
-            'published' => __('Published'),
+            // Step 25C.1.1 — "Answered" is the customer truth: an owner reply
+            // exists on Google. Greplio may not be the one that posted it.
+            'published' => __('Answered'),
             'blocked' => __('Blocked'),
             'ready' => __('Ready to publish'),
             'not_needed' => __('Not needed'),
@@ -1359,7 +1380,9 @@ class ReviewResource extends Resource
     {
         return match ($tab) {
             'reply_ready' => self::scopeReplyReady($query),
-            'published' => self::scopePublished($query),
+            // "answered" is the customer-facing tab name; the scope key stays
+            // "published" because that is the persisted fact it queries.
+            'published', 'answered' => self::scopePublished($query),
             'needs_attention' => self::scopeNeedsAttention($query),
             default => $query,
         };
@@ -1639,25 +1662,10 @@ class ReviewResource extends Resource
 
     private static function fullAddress(?Location $location): string
     {
-        if ($location === null) {
-            return '';
-        }
-
-        if (filled($location->formatted_address)) {
-            return (string) $location->formatted_address;
-        }
-
-        return collect([
-            $location->address_line_1,
-            $location->address_line_2,
-            $location->city,
-            $location->state,
-            $location->postal_code,
-            $location->country,
-        ])
-            ->filter(fn (?string $part): bool => filled($part))
-            ->unique()
-            ->implode(', ');
+        // Step 25C.1.1 — the address shown to customers is the verified
+        // profile address when one exists, so stored geography that conflicts
+        // with the verified profile is never presented as truth.
+        return (string) (app(LocationDisplayTruthService::class)->display($location)['address'] ?? '');
     }
 
     private static function copySuggestedReplyBrowserHandler(Review $review): string

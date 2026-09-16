@@ -52,14 +52,22 @@ class ConnectGoogleBusinessUxSimplificationTest extends FeatureTest
             ->assertSuccessful();
     }
 
-    public function test_reviews_page_has_contextual_review_reply_approvals_link(): void
+    /**
+     * Step 25C.1.1 — the Reviews header promotes only the reply queue. The
+     * approval list is a distinct automation-approval surface with no in-app
+     * creation path, so it is no longer promoted here; its hidden route and
+     * the approval e-mail magic links keep working (see the test above).
+     */
+    public function test_reviews_page_does_not_promote_the_hidden_approvals_route(): void
     {
         [$tenant, $user] = $this->tenantUser();
         $this->actingAsDashboardUser($user, $tenant);
 
         $this->get(ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
-            ->assertSee('Review reply approvals')
-            ->assertSee('View pending Google review reply approvals.');
+            ->assertSee('Needs attention')
+            ->assertSee('Reply ready')
+            ->assertDontSee('Review reply approvals')
+            ->assertDontSee('View pending Google review reply approvals.');
     }
 
     public function test_location_view_unconnected_shows_visible_google_business_setup_card(): void

@@ -28634,3 +28634,101 @@ ARTIFACTS
 PRODUCTION_BEHAVIOR_CHANGED: UI only (no engine, queue, publish or review-data change) ·
 REAL_GOOGLE_WRITES: 0 · REVIEW ROWS MODIFIED: 0 · HORIZON RESTARTED: no (UI-only step)
 NEXT: STOP for human visual review.
+
+================================================================================
+STEP 25C.1.1 — REVIEWS FINAL UX TRUTH PASS
+================================================================================
+
+GOAL
+Freeze Reviews & A.I. Suggested Replies as a flagship workflow (read review -> see Greplio's best
+reply -> edit if needed -> post) with every customer-visible fact trustworthy. Step 25C.1 was
+approved and not redesigned; this pass fixed the remaining truth and density issues.
+
+WHAT CHANGED
+- Location display truth. Customer-visible geography now comes from the latest verified provider
+  profile snapshot (business_profile_snapshots name + address) through the new
+  App\Services\Greplio\LocationDisplayTruthService, which reuses ReviewReplyContextTrustService — the
+  same trust decision the reply engine already applies. City and postal code are derived from the
+  verified address; the customer-maintained locations.city / postal_code values are only used when
+  no verified profile address exists. The location column, its tooltip, the slide-over and the review
+  detail page all read the same service, so the UI and the generated reply cannot disagree.
+  Conflict found in DEV: "Berăria Veche" (location 10) stored city "Miami" against the verified
+  profile "Strada Sărărie 212, 700452 Iași". The UI now reads "Berăria Veche · Iași 700452"; the
+  wrong city is suppressed, never guessed, and nothing is written back to customer data. Locations
+  9 / 11 / 12 / 30 agree with their verified profiles and are unchanged.
+- Status tabs are Needs attention (0) · Reply ready (108) · Answered (154) · All (262). "Answered"
+  is the customer truth (an owner reply exists on Google; Greplio may not be the one that posted it);
+  query semantics are unchanged (scope key "published", alias "answered") and the slide-over status
+  row now reads "Answered" too. Counts verified against the database.
+- The "Review reply approvals" header action is removed — no header actions remain. The approvals
+  list is genuinely distinct (automation-created approvals approved through e-mail magic links) but
+  has no in-app creation path, 0 records in DEV and is not in navigation, so it no longer competes
+  with the reply queue; its route and magic links keep working.
+- Source stays an optional toggleable column, hidden by default. Verified with a genuinely fresh
+  authenticated session (no Source column rendered). Cause of the earlier screenshot: Filament
+  persists the column-manager state per session (tables.<md5(table class)>_columns) seeded from
+  getDefaultTableColumnState() only when the key is absent, and the private QA session predates
+  Step 25C.1 when Source was visible by default — a stale preference, not a default. The audit now
+  detects stale state and exercises the product's column-manager Reset; per-user preferences stay
+  intact by design.
+- Subtitle: "Review customer feedback, edit Greplio's suggested reply, and post to Google when
+  ready."
+- Tablet layout: 499 px horizontal overflow at 834 px became 0 px. Tablet keeps Location (name only),
+  Review, AI Suggested Reply and the row action; Rating and Received compress out between md and lg
+  and return on desktop; phones keep the full stacked card. Implemented with explicit Tailwind
+  responsive utilities (md:hidden lg:table-cell) because Filament's stacked-on-mobile display rules
+  otherwise win over visibleFrom() above the sm breakpoint. Desktop unchanged (all six columns).
+- Queue density: 10 / 25 / 50 rows per page with 25 as the default ("Showing 1 to 25 of 108").
+- Slide-over visual QA on real DEV reviews: rating-only (428), detailed positive (356),
+  mixed/negative (423, risk high), sensitive (293, risk critical, human escalation). Each shows
+  CUSTOMER REVIEW · GREPLIO SUGGESTED REPLY (prefilled editable) · WHY THIS REPLY (Responds to ·
+  Approach) · one primary action · secondary actions (Regenerate when not answered, Copy, Open
+  original review), with no provider/model/engine/prompt/attempt metadata. Screenshots archived per
+  case; the legacy full detail page remains for deep links only.
+
+REGRESSION VERIFICATION (live, against the database)
+- Location filter: Reply ready + RoofTop at Exchange Place = exactly ids [293,232,172,138], no rows
+  from another location.
+- Location + Rating + All tab: location 12 + rating 2 = exactly ids
+  [357,293,268,256,251,249,224,203,197], so the C.1 OR-precedence bug cannot return (tab scoping is
+  applied to the base query and filters AND inside it).
+- Rating filter, search (reviewer name only; internal metadata returns nothing), tabs + counts,
+  pagination (25 rows matching the database's first 25), filter clearing: all verified.
+- 0 provider/AI requests while rendering, filtering, searching, paging, switching viewports or
+  opening the slide-over; Horizon was not restarted (UI-only step).
+
+BROWSER QA
+bin/greplio-browser-qa --flow=reviews-ux → 32/33 checks true (the remaining entry is the default-tab
+value, not a failure), 0 failed checks, 0 console errors, 0 network issues. Screenshots: desktop,
+location filter, slide-over, tablet, mobile, location+rating combination and four real-review
+slide-overs in .browser-qa/screenshots/reviews-ux-20260916T141905Z with the JSON report in
+.browser-qa/reports/. This session cannot open image files, so the screenshots are archived for
+human review and the verification is DOM/measurement based. Browser QA needs compiled assets (the
+Vite hot file makes the browser block the loopback stylesheet), so the run used `npm run build` with
+public/hot temporarily set aside and restored afterwards.
+
+TESTS / PINT / PHPSTAN
+- New: tests/Feature/ReviewsLocationDisplayTruthStep25C11Test.php (5 tests).
+- Updated and re-run green: ReviewsFlagshipUxStep25C1Test, ConnectGoogleBusinessUxSimplificationTest,
+  ReviewsPageHeaderRegressionTest, PageHelpTest, FilamentReviewUiFoundationTest (subtitle, Answered
+  tab/label, deterministic rating-only assertion), ReviewsAiRepliesPhase1Test, ReviewManagerStep2Test
+  plus the review/reputation suites (Bundle review reply location scoping and manual post,
+  Bundle Google Business reconciliation, LocationScopedResourceAccess, TableBulkActions,
+  ManagerSignalCalibrationStep21, GreplioNavigationSmoke, GreplioPermissionVisibility,
+  GreplioBulkDeleteActions, ReviewSyncFoundation, GreplioUiConsistencyStep24F,
+  GreplioProductionReadinessStep24A, ReviewRiskAlertResource, GreplioExportReviewRepliesCommand,
+  ManualReviewReplyWorkflow, ReviewReplyDraftApprovalWorkflow).
+- Pint passed. Targeted PHPStan: new service 0 findings; ReviewResource 15 findings vs 20 at HEAD
+  (all pre-existing patterns); no new finding.
+- Pre-existing and unrelated (present at HEAD, untouched): FilamentReviewUiFoundationTest risk-alert
+  source regex + "Reviewed At", and GreplioRecordDetailPagesTest risk alert detail "Visible risk
+  summary".
+
+ARTIFACTS
+- Step artifact: storage/app/greplio/review/reviews-ux-truth-pass-step25c11-latest.txt
+- Browser QA: .browser-qa/reports/reviews-flagship-ux-<stamp>.json +
+  .browser-qa/screenshots/reviews-ux-<stamp>/ (10 screenshots).
+
+PRODUCTION_BEHAVIOR_CHANGED: UI/display only · REAL_GOOGLE_WRITES: 0 · REVIEW ROWS MODIFIED: 0 ·
+HORIZON RESTARTED: no
+NEXT: Reviews UX frozen; if PASS, move to the next major Greplio customer workflow.

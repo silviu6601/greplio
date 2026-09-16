@@ -243,7 +243,9 @@ class ReviewsFlagshipUxStep25C1Test extends FeatureTest
             ->set('activeTab', 'reply_ready')
             ->assertCanSeeTableRecords([$replyReady])
             ->assertCanNotSeeTableRecords([$needsAttention, $preparing, $failed, $published])
-            ->set('activeTab', 'published')
+            // Step 25C.1.1 — the tab is customer-facing "Answered"; the scope
+            // key it queries stays 'published' (owner reply exists).
+            ->set('activeTab', 'answered')
             ->assertCanSeeTableRecords([$published])
             ->assertCanNotSeeTableRecords([$needsAttention, $replyReady, $preparing, $failed])
             ->set('activeTab', 'all')
@@ -370,7 +372,7 @@ class ReviewsFlagshipUxStep25C1Test extends FeatureTest
                 ->count(),
         );
 
-        $perPage = 5;
+        $perPage = 10;
 
         $component = Livewire::test(ListReviews::class)
             ->set('activeTab', 'all')
@@ -544,7 +546,7 @@ class ReviewsFlagshipUxStep25C1Test extends FeatureTest
             ->assertDontSee('suggested replies ready')
             ->assertSee('Needs attention')
             ->assertSee('Reply ready')
-            ->assertSee('Published')
+            ->assertSee('Answered')
             ->assertSee('All');
 
         $this->assertStringNotContainsString(

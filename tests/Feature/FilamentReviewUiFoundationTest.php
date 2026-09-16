@@ -131,7 +131,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('More actions')
             ->assertSee('Needs attention')
             ->assertSee('Reply ready')
-            ->assertSee('Published')
+            ->assertSee('Answered')
             ->assertSee('All')
             ->assertSee('Downtown Office')
             ->assertSee('Austin 78701')
@@ -358,6 +358,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             'location_id' => $location->id,
             'review_text' => '',
             'review_url' => null,
+            // Explicit rating so the rating-only copy assertion is deterministic.
+            'rating' => 5,
         ]);
 
         $draft = ReviewReplyDraft::factory()->create([
@@ -483,7 +485,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Suggested Reply')
             ->assertSee('Suggested reply shown on the merged review page.')
             ->assertSee('Reply Status')
-            ->assertSee('Published')
+            ->assertSee('Answered')
             ->assertSee('Reportability Status')
             ->assertSee('Not reportable')
             ->assertSee('Risk')
@@ -644,13 +646,13 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertSame('Reviews & A.I. Suggested Replies', (new ListReviews)->getTitle());
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reviewed_at'\\).*TextColumn::make\\('source'\\).*ActionGroup::make/s", $reviewsSource);
-        $this->assertStringContainsString('Review imported Google reviews, use the suggested reply A.I. prepared, and post it to Google yourself.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
+        $this->assertStringContainsString("Review customer feedback, edit Greplio's suggested reply, and post to Google when ready.", file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
         $this->assertStringNotContainsString('SEO-optimized drafts', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/ReviewResource.php')));
         // Step 25C.1 — the reply queue is expressed once, as status tabs.
         $listSource = file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php'));
         $this->assertStringContainsString("Tab::make(__('Needs attention'))", $listSource);
         $this->assertStringContainsString("Tab::make(__('Reply ready'))", $listSource);
-        $this->assertStringContainsString("Tab::make(__('Published'))", $listSource);
+        $this->assertStringContainsString("Tab::make(__('Answered'))", $listSource);
         $this->assertStringContainsString("Tab::make(__('All'))", $listSource);
         $this->assertStringNotContainsString('ReviewManagerWidget', $listSource);
         $this->assertStringNotContainsString('reply_status', $listSource);

@@ -215,7 +215,9 @@ function reviewsFlagshipUxFlow(runDir, report) {
     timeout: 600000,
   });
 
-  const output = `${res.stdout || ''}${res.stderr || ''}`;
+  // The audit prints progress markers on stderr and its JSON summary on
+  // stdout, so only stdout is parsed here.
+  const output = res.stdout || '';
   const start = output.indexOf('{');
   let summary = null;
 
@@ -234,7 +236,7 @@ function reviewsFlagshipUxFlow(runDir, report) {
   };
 
   if (!summary) {
-    flow.output = output.slice(-1200);
+    flow.output = `${output}${res.stderr || ''}`.slice(-1200);
   }
 
   if (res.status !== 0) {

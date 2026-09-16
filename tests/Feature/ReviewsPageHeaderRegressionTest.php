@@ -59,7 +59,7 @@ class ReviewsPageHeaderRegressionTest extends FeatureTest
 
         $headerHtml = $matches[1];
         $title = 'Reviews & A.I. Suggested Replies';
-        $subtitle = 'Review imported Google reviews, use the suggested reply A.I. prepared, and post it to Google yourself.';
+        $subtitle = "Review customer feedback, edit Greplio's suggested reply, and post to Google when ready.";
         $helpLabel = 'How it works?';
 
         $this->assertSame(1, substr_count($headerHtml, e($title)), 'The reviews title must appear once in the page header.');

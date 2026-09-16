@@ -180,7 +180,7 @@ class ReviewsAiRepliesPhase1Test extends FeatureTest
         $review->setRelation('latestOpenRiskAlert', null);
 
         $this->assertSame('published', ReviewResource::customerState($review));
-        $this->assertSame('Published', ReviewResource::replyStatusLabel($review));
+        $this->assertSame('Answered', ReviewResource::replyStatusLabel($review));
         $this->assertSame('View reply', ReviewResource::primaryActionLabel($review));
     }
 

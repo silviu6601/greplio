@@ -89,7 +89,7 @@ class ReviewManagerStep2Test extends FeatureTest
             ->assertTableColumnVisible('reviewed_at')
             ->assertSee('Needs attention')
             ->assertSee('Reply ready')
-            ->assertSee('Published')
+            ->assertSee('Answered')
             ->assertSee('All')
             ->assertSee('Great experience overall.')
             ->assertSee('More actions');

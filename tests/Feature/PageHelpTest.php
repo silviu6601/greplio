@@ -355,7 +355,7 @@ class PageHelpTest extends FeatureTest
 
         // Verify the subtitle text
         $subheading = $this->extractMethod($source, 'getSubheading');
-        $this->assertStringContainsString('Review imported Google reviews', $subheading);
+        $this->assertStringContainsString('Review customer feedback', $subheading);
 
         // Verify it is NOT using the old plain-text return (no subheadingWithHelp)
         $this->assertStringNotContainsString('getHowItWorksHeaderAction', $source);

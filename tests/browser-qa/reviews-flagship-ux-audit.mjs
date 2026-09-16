@@ -36,6 +36,10 @@ const PROVIDER_HOST_PATTERN = /(openai|deepseek|bundle\.social|dataforseo)/i;
 ensureDirs();
 fs.mkdirSync(RUN_DIR, { recursive: true, mode: 0o700 });
 
+function step(message) {
+  console.error(`[reviews-ux-audit] ${message}`);
+}
+
 const result = {
   url: REVIEWS_URL,
   capturedAt: new Date().toISOString(),
@@ -64,11 +68,47 @@ Filament\\Facades\\Filament::setTenant(App\\Models\\Tenant::find(2));
 $resource = App\\Filament\\Dashboard\\Resources\\Reviews\\ReviewResource::class;
 $counts = $resource::tabCounts();
 $locationQuery = App\\Models\\Review::query()->where('location_id', ${FILTER_LOCATION_ID});
+$case = function (string $key, $query) {
+    $review = $query->first();
+
+    if ($review === null) {
+        return null;
+    }
+
+    $draft = App\\Models\\ReviewReplyDraft::query()->where('review_id', $review->id)->orderByDesc('id')->first();
+
+    return [
+        'key' => $key,
+        'id' => $review->id,
+        'location_id' => $review->location_id,
+        'reviewer' => (string) $review->reviewer_name,
+        'rating' => (int) $review->rating,
+        'review_text' => mb_substr(trim((string) $review->review_text), 0, 60),
+        'reply_text' => mb_substr(trim((string) ($draft->draft_text ?? '')), 0, 60),
+        'risk_level' => $draft->risk_level ?? null,
+    ];
+};
+$readyDraft = fn ($q) => $q->whereNotNull('draft_text')->where('draft_text', '<>', '');
 echo 'QA_JSON:'.json_encode([
     'tab_counts' => $counts,
     'location_review_count' => (clone $locationQuery)->count(),
     'location_ready_count' => $resource::scopeStatusTab(clone $locationQuery, 'reply_ready')->count(),
     'location_ready_ids' => $resource::scopeStatusTab(clone $locationQuery, 'reply_ready')->orderByDesc('reviewed_at')->orderByDesc('id')->pluck('id')->all(),
+    'location_rating_two_ids' => (clone $locationQuery)->where('rating', 2)->orderByDesc('reviewed_at')->orderByDesc('id')->pluck('id')->all(),
+    'slide_over_cases' => array_values(array_filter([
+        $case('rating_only', App\\Models\\Review::query()->where('tenant_id', 2)
+            ->where(fn ($q) => $q->whereNull('review_text')->orWhere('review_text', ''))
+            ->whereHas('replyDrafts', $readyDraft)->orderByDesc('reviewed_at')),
+        $case('detailed_positive', App\\Models\\Review::query()->where('tenant_id', 2)
+            ->where('rating', '>=', 4)->whereRaw('CHAR_LENGTH(COALESCE(review_text, "")) > 120')
+            ->whereHas('replyDrafts', $readyDraft)->orderByDesc('reviewed_at')),
+        $case('mixed_negative', App\\Models\\Review::query()->where('tenant_id', 2)
+            ->where('rating', '<=', 3)->whereRaw('CHAR_LENGTH(COALESCE(review_text, "")) > 40')
+            ->whereHas('replyDrafts', $readyDraft)->orderByDesc('reviewed_at')),
+        $case('sensitive', App\\Models\\Review::query()->where('tenant_id', 2)
+            ->whereHas('replyDrafts', fn ($q) => $readyDraft($q)->where('requires_human_escalation', true))
+            ->orderByDesc('reviewed_at')),
+    ])),
 ]);
 `;
 
@@ -193,51 +233,129 @@ async function paginationSummary(page) {
 }
 
 async function applyLocationFilter(page) {
-  const filterButton = page.locator('button[aria-label="Filter"]').first();
+  return applySelectFilter(page, 'location_id', FILTER_LOCATION_NAME, `Location: ${FILTER_LOCATION_NAME}`);
+}
 
-  if (!(await filterButton.isVisible().catch(() => false))) {
-    return false;
+/**
+ * Apply any select filter exposed in the filter panel by its field name.
+ */
+async function ensureFilterPanelOpen(page) {
+  const field = page.locator('[id="tableFiltersForm.location_id"], [id="tableFiltersForm.rating"]').first();
+
+  if (await field.isVisible().catch(() => false)) {
+    return true;
   }
 
-  await filterButton.click();
-  await page.waitForTimeout(1000);
+  const trigger = page.locator('button[aria-label="Filter"]').first();
 
-  const select = page
-    .locator('select[name="tableFiltersForm.location_id.value"], select')
-    .filter({ has: page.locator('option', { hasText: OTHER_LOCATION_NAME }) })
-    .first();
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await trigger.click({ timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(1000);
 
-  if (!(await select.count())) {
-    return false;
+    if (await field.isVisible().catch(() => false)) {
+      return true;
+    }
   }
 
-  await select.selectOption({ label: FILTER_LOCATION_NAME });
-  await page.waitForTimeout(1000);
+  return false;
+}
 
-  const applyButton = page.getByRole('button', { name: /apply filters/i }).first();
+async function applySelectFilter(page, field, label, expectedIndicator = null) {
+  const selectLocator = `select[id="tableFiltersForm.${field}.value"], select[name="tableFiltersForm.${field}.value"]`;
 
-  if (await applyButton.isVisible().catch(() => false)) {
-    await applyButton.click();
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (!(await ensureFilterPanelOpen(page))) {
+      continue;
+    }
+
+    const select = page.locator(selectLocator).first();
+
+    if (!(await select.count())) {
+      return false;
+    }
+
+    try {
+      await select.selectOption({ label }, { timeout: 8000 });
+    } catch {
+      await select.selectOption({ label }, { force: true }).catch(() => {});
+    }
+
+    await page.waitForTimeout(800);
+
+    const value = await select.inputValue().catch(() => null);
+    const applyButton = page.getByRole('button', { name: /apply filters/i }).first();
+
+    if (await applyButton.isVisible().catch(() => false)) {
+      await applyButton.click({ timeout: 10000 }).catch(() => {});
+    }
+
+    await page.waitForTimeout(2500);
+    await waitFilament(page);
+
+    const indicator = await firstText(page, ['.fi-ta-filter-indicators', '[class*="fi-ta-filter-indicator"]']);
+
+    if (value !== null && value !== '' && (expectedIndicator === null || indicator.includes(expectedIndicator))) {
+      return true;
+    }
   }
 
-  await page.waitForTimeout(2500);
-  await waitFilament(page);
+  return false;
+}
 
-  return true;
+/**
+ * A session created before Step 25C.1 keeps Filament's persisted column state
+ * (session key tables.<table hash>_columns), where Source was visible by
+ * default. Reset the column manager once so the captured UI matches the
+ * shipped default instead of a stale preference.
+ */
+async function resetStaleColumnState(page) {
+  const sourceHeader = page.locator('th.fi-ta-header-cell-source');
+
+  if (!(await sourceHeader.count())) {
+    return 'default';
+  }
+
+  const trigger = page.locator('button[aria-label="Column manager"]').first();
+
+  if (!(await trigger.isVisible().catch(() => false))) {
+    return 'stale_no_trigger';
+  }
+
+  await trigger.click();
+  await page.waitForTimeout(800);
+
+  const resetAction = page.locator('[wire\\:click="resetTableColumnManager"]').first();
+
+  if (await resetAction.count()) {
+    await resetAction.click({ force: true }).catch(() => {});
+    await page.waitForTimeout(2000);
+    await waitFilament(page);
+  }
+
+  await page.keyboard.press('Escape').catch(() => {});
+  await page.waitForTimeout(600);
+
+  return (await page.locator('th.fi-ta-header-cell-source').count()) ? 'stale_unresolved' : 'stale_reset';
 }
 
 async function clearFilters(page) {
-  const removeButtons = page.getByRole('button', { name: /remove filter/i });
-  const count = await removeButtons.count();
+  let removed = 0;
 
-  for (let index = count - 1; index >= 0; index -= 1) {
-    await removeButtons.nth(index).click().catch(() => {});
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const removeButton = page.getByRole('button', { name: /remove filter/i }).first();
+
+    if (!(await removeButton.isVisible().catch(() => false))) {
+      break;
+    }
+
+    await removeButton.click({ timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(1500);
+    removed += 1;
   }
 
   await waitFilament(page);
 
-  return count;
+  return removed;
 }
 
 /**
@@ -400,6 +518,7 @@ async function captureViewport(browser, viewport, name, cookies) {
 }
 
 async function main() {
+  step('database expectations');
   const expectations = databaseExpectations();
   const browser = await chromium.launch({ headless: true });
   const cookies = await loginFresh(browser);
@@ -432,6 +551,8 @@ async function main() {
   result.checks.manager_block_absent = !bodyText.includes('Greplio Review Manager');
   result.checks.source_column_absent = !/ dataforseo /i.test(bodyText) && !bodyText.includes('Reply Source');
 
+  result.sourceVisibility = await resetStaleColumnState(page);
+
   result.visibleHeaders = await page
     .locator('table.fi-ta-table thead th, .fi-ta-ctn table thead th')
     .evaluateAll((headers) =>
@@ -445,6 +566,10 @@ async function main() {
   result.checks.default_columns_are_the_core_workflow = ['Location', 'Rating', 'Review', 'AI Suggested Reply', 'Received'].every(
     (label) => result.visibleHeaders.includes(label),
   );
+  result.pageSizeOptions = await page
+    .locator('select[wire\\:model*="tableRecordsPerPage"] option, [class*="fi-pagination"] select option')
+    .evaluateAll((options) => options.map((option) => (option.textContent || '').trim()).filter(Boolean))
+    .catch(() => []);
 
   const desktopFile = await screenshot(page, RUN_DIR, '01-reviews-desktop.png');
   result.screenshots.push({ file: desktopFile, viewport: 'desktop', name: '01-reviews-desktop' });
@@ -464,7 +589,7 @@ async function main() {
         const expected = {
           'Needs attention': expectations.tab_counts.needs_attention,
           'Reply ready': expectations.tab_counts.reply_ready,
-          Published: expectations.tab_counts.published,
+          Answered: expectations.tab_counts.published,
           All: expectations.tab_counts.all,
         }[tab.label];
 
@@ -472,9 +597,21 @@ async function main() {
       });
 
     result.checks.default_tab_row_count_matches_database =
-      result.defaultTabRows.length === Math.min(10, expectations.tab_counts.reply_ready);
+      result.defaultTabRows.length === Math.min(25, expectations.tab_counts.reply_ready);
   }
 
+  result.answeredCount = expectations?.tab_counts?.published ?? null;
+  result.answeredTab = result.tabs.find((tab) => tab.label.startsWith('Answered')) ?? null;
+  result.checks.answered_tab_present = result.answeredTab !== null;
+  result.checks.answered_count_matches_database =
+    result.answeredTab !== null && expectations !== null && Number(result.answeredTab.badge) === Number(expectations.tab_counts.published);
+  result.checks.default_page_size_is_25 = /Showing 1 to 25 of/.test(result.pagination);
+  result.checks.page_size_options_are_10_25_50 =
+    [...new Set(result.pageSizeOptions.map((option) => Number.parseInt(option, 10)).filter((option) => Number.isFinite(option)))]
+      .sort((a, b) => a - b)
+      .join(',') === '10,25,50';
+
+  step('location filter');
   // Location filter — the case that previously showed another location's rows.
   result.checks.location_filter_applied = await applyLocationFilter(page);
   result.filteredRows = await readRows(page);
@@ -504,6 +641,37 @@ async function main() {
   result.checks.filters_cleared = (await clearFilters(page)) >= 0;
   await waitFilament(page);
 
+  step('location + rating + tab combination');
+  // Location + Rating + tab combination must stay scoped by plain AND
+  // semantics (the C.1 OR-precedence bug must not be able to return).
+  await page.goto(REVIEWS_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await waitFilament(page);
+
+  // Compare like for like: the database expectation covers every tab, so the
+  // page is opened on All before the filter combination is applied.
+  await page.goto(`${REVIEWS_URL}?tab=all`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await waitFilament(page);
+
+  result.combination = {
+    location_applied: await applyLocationFilter(page),
+    rating_applied: await applySelectFilter(page, 'rating', '2', 'Rating: 2'),
+  };
+  result.combinationRows = await readRows(page);
+  result.checks.location_rating_tab_combination_matches_database =
+    expectations !== null &&
+    JSON.stringify(result.combinationRows.map((row) => row.id).sort((a, b) => a - b)) ===
+      JSON.stringify([...expectations.location_rating_two_ids].sort((a, b) => a - b));
+  result.checks.combination_rows_all_show_filtered_location = result.combinationRows.every((row) =>
+    row.text.includes(FILTER_LOCATION_NAME),
+  );
+
+  const combinationFile = await screenshot(page, RUN_DIR, '06-location-rating-combination.png');
+  result.screenshots.push({ file: combinationFile, viewport: 'desktop', name: '06-location-rating-combination' });
+
+  await clearFilters(page);
+  await waitFilament(page);
+
+  step('customer-visible search');
   // Customer-visible search.
   await page.goto(REVIEWS_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await waitFilament(page);
@@ -539,6 +707,7 @@ async function main() {
     result.notes.push('Search field not found; search checks skipped.');
   }
 
+  step('slide-over workflow');
   // Right slide-over workflow.
   await page.goto(REVIEWS_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await waitFilament(page);
@@ -618,8 +787,88 @@ async function main() {
     result.checks.slide_over_closed = !(await page.locator('.fi-modal-window:visible').count());
   }
 
+  step('slide-over case screenshots');
+  // Real-review slide-over visual QA: one screenshot per required case.
+  result.slideOverCases = [];
+
+  for (const [index, reviewCase] of (expectations?.slide_over_cases ?? []).entries()) {
+    const term = reviewCase.reviewer.trim() !== '' ? reviewCase.reviewer.trim() : reviewCase.review_text.slice(0, 30);
+
+    // Answered reviews live in the Answered tab, so the case page is opened
+    // with the tab and the customer-visible search in the URL.
+    await page.goto(`${REVIEWS_URL}?tab=all&search=${encodeURIComponent(term)}`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60000,
+    });
+    await waitFilament(page);
+    await page.waitForTimeout(1500);
+
+    const caseRows = await readRows(page);
+    const targetRow = caseRows.find((row) => row.id === reviewCase.id);
+    const opened = targetRow ? await openSlideOver(page) : false;
+    const caseSlides = [];
+
+    if (opened) {
+      const slideText = await slideOverText(page);
+      const replyValue = await page
+        .locator('.fi-modal-window:visible textarea')
+        .first()
+        .inputValue()
+        .catch(() => '');
+      const dropdownLabels = await page
+        .locator('.fi-modal-window:visible [class*="fi-dropdown-list-item"]')
+        .evaluateAll((items) => items.map((item) => (item.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
+
+      const file = await screenshot(page, RUN_DIR, `07-slideover-${reviewCase.key}.png`);
+      result.screenshots.push({ file, viewport: 'desktop', name: `07-slideover-${reviewCase.key}` });
+
+      caseSlides.push({
+        key: reviewCase.key,
+        id: reviewCase.id,
+        location_id: reviewCase.location_id,
+        rating: reviewCase.rating,
+        risk_level: reviewCase.risk_level,
+        screenshot: file,
+        has_customer_review: slideText.includes('Customer review'),
+        has_suggested_reply: slideText.includes('Greplio suggested reply'),
+        has_why_this_reply: slideText.includes('Why this reply'),
+        shows_reviewer: slideText.includes(reviewCase.reviewer),
+        rating_visible_or_rating_only: reviewCase.review_text === ''
+          ? slideText.includes('No written comment')
+          : true,
+        review_text_visible: reviewCase.review_text === '' || slideText.includes(reviewCase.review_text.slice(0, 30)),
+        reply_prefilled: replyValue.trim() !== '' && replyValue.trim().startsWith(reviewCase.reply_text.slice(0, 25)),
+        reply_textarea_length: replyValue.trim().length,
+        primary_actions: [
+          'Post to Google',
+          'Generate reply',
+          'Connect Google Business to post replies',
+          'Review issue',
+        ].filter((label) => slideText.includes(label)),
+        secondary_actions: ['Regenerate reply', 'Copy suggested reply', 'Open Original Review'].filter((label) =>
+          dropdownLabels.includes(label),
+        ),
+        mentions_provider_metadata: /(deepseek|openai|dataforseo|review_reply_intelligence|prompt_version)/i.test(slideText),
+        excerpt: slideText.slice(0, 400),
+      });
+
+      await closeSlideOver(page);
+    }
+
+    result.slideOverCases.push({
+      key: reviewCase.key,
+      id: reviewCase.id,
+      searched_term: term,
+      row_visible: Boolean(targetRow),
+      opened,
+      detail: caseSlides[0] ?? null,
+      order: index,
+    });
+  }
+
   await context.close();
 
+  step('tablet capture');
   result.tablet = await captureViewport(browser, { width: 834, height: 1112 }, '04-reviews-tablet.png', cookies);
   result.mobile = await captureViewport(browser, { width: 390, height: 844 }, '05-reviews-mobile.png', cookies);
 
@@ -649,6 +898,35 @@ async function main() {
   result.checks.mobile_has_no_source_column =
     !(result.mobile?.tableOverflow?.headerLabels ?? []).includes('Source');
 
+  // Tablet: the core workflow (review, suggested reply, action) keeps its
+  // space; rating and received compress away below the lg breakpoint.
+  const tabletHeaders = result.tablet?.tableOverflow?.headerLabels ?? [];
+
+  result.checks.tablet_shows_core_workflow_columns =
+    tabletHeaders.includes('Review') && tabletHeaders.includes('AI Suggested Reply');
+  result.checks.tablet_hides_lower_priority_columns =
+    !tabletHeaders.includes('Rating') && !tabletHeaders.includes('Received');
+  result.checks.tablet_has_no_source_column = !tabletHeaders.includes('Source');
+
+  // Real-review slide-over cases.
+  const slideCases = result.slideOverCases ?? [];
+
+  result.checks.slide_over_cases_all_opened =
+    slideCases.length === 4 && slideCases.every((entry) => entry.opened && entry.row_visible);
+  result.checks.slide_over_cases_show_required_sections =
+    slideCases.length === 4 &&
+    slideCases.every(
+      (entry) =>
+        entry.detail?.has_customer_review &&
+        entry.detail?.has_suggested_reply &&
+        entry.detail?.shows_reviewer &&
+        entry.detail?.reply_prefilled &&
+        (entry.detail?.primary_actions?.length ?? 0) > 0 &&
+        (entry.detail?.secondary_actions?.length ?? 0) >= 2,
+    );
+  result.checks.slide_over_cases_have_no_provider_metadata =
+    slideCases.length === 4 && slideCases.every((entry) => entry.detail?.mentions_provider_metadata === false);
+
   const reportFile = path.join(REPORTS_DIR, `reviews-flagship-ux-${RUN_STAMP}.json`);
   fs.writeFileSync(reportFile, JSON.stringify(result, null, 1), { mode: 0o600 });
 
@@ -660,6 +938,18 @@ async function main() {
     failedChecks: failed,
     tabs: result.tabs,
     filteredRowIds: result.filteredRows.map((row) => row.id),
+    combinationRowIds: result.combinationRows.map((row) => row.id),
+    slideOverCases: (result.slideOverCases ?? []).map((entry) => ({
+      key: entry.key,
+      id: entry.id,
+      opened: entry.opened,
+      primary: entry.detail?.primary_actions ?? [],
+      secondary: entry.detail?.secondary_actions ?? [],
+    })),
+    tabletHorizontalOverflow: result.tabletTableHorizontalOverflow,
+    mobileHorizontalOverflow: result.mobileTableHorizontalOverflow,
+    sourceVisibility: result.sourceVisibility,
+    pageSizeOptions: result.pageSizeOptions,
     slideOver: result.slideOver,
     providerRequests: result.providerRequests.length,
     consoleErrors: result.consoleErrors.length,
