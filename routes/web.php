@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
+use App\Http\Controllers\Greplio\CustomerIssueArchiveDownloadController;
 use App\Http\Controllers\Greplio\NtfyMobileAppController;
 use App\Http\Controllers\Greplio\ReviewReplyApprovalMagicLinkController;
 use App\Http\Controllers\Greplio\ReviewReplyForensicArchiveDownloadController;
@@ -1361,6 +1362,14 @@ Route::get('/dashboard/{tenant:uuid}/review-reply-forensic-archive', ReviewReply
 Route::get('/dashboard/{tenant:uuid}/review-reply-live-archive', ReviewReplyLiveArchiveDownloadController::class)
     ->middleware('auth')
     ->name('dashboard.review-reply-live-archive.download');
+
+/*
+ * Step 26A.1 — single allow-listed Customer Issue Intelligence forensic archive
+ * download. No path or file parameter is accepted; tenant admin/owner only.
+ */
+Route::get('/dashboard/{tenant:uuid}/customer-issue-archive', CustomerIssueArchiveDownloadController::class)
+    ->middleware('auth')
+    ->name('dashboard.customer-issue-archive.download');
 
 Auth::routes();
 

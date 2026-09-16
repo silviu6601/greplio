@@ -24,7 +24,15 @@ use Throwable;
  */
 class CustomerIssueIntelligenceEngine
 {
-    public const PROMPT_VERSION = 'customer-issue-intelligence:v1';
+    /**
+     * v2 (Step 26A.1) — grounding rules so a recommendation can never instruct
+     * an internal action (refund, cleaning log, staffing change) as if an
+     * unverified fact were known.
+     * v3 (Step 26A.1) — the full-corpus run showed the OTHER bucket mixing
+     * "no identifiable issue" with genuinely uncategorized issues; the taxonomy
+     * now carries NO_SPECIFIC_ISSUE so OTHER stays meaningful.
+     */
+    public const PROMPT_VERSION = 'customer-issue-intelligence:v3';
 
     public function __construct(
         private readonly GreplioAiRouter $router,
@@ -142,7 +150,19 @@ class CustomerIssueIntelligenceEngine
             'When action is useful, recommend the single best practical next step.',
             'Raise Google policy/reportability only when there is a credible policy issue.',
             'An ordinary negative review that only needs a good reply is not a business issue.',
+            'When the review describes no identifiable business issue — positive feedback, a rating with no',
+            'written text, or a complaint too vague to name what failed — use primary_issue_code',
+            'NO_SPECIFIC_ISSUE with needs_business_action=false, priority MONITOR and reply_timing REPLY_NOW.',
+            'Reserve OTHER for a real issue that genuinely does not fit any other code.',
             'Never state counts or trends: any numbers you are given are already verified facts, and you must not create new ones.',
+            '',
+            'Grounding rules for every recommendation:',
+            '- Separate what is KNOWN (from the review or the supplied verified context) from what the CUSTOMER CLAIMS.',
+            '- Anything about internal records, process or history that was not supplied is a THING TO VERIFY, never a fact.',
+            '- Recommend the verification or check first, and only then the possible action, in that order.',
+            '- Never instruct an unconditional internal action such as reversing a charge, refunding an amount, changing staffing, or checking a specific log or record unless the context actually contains it.',
+            '- Write it as: verify the claim, and if it is confirmed, take the concrete corrective action; name the specific record, system or policy where the review makes the subject clear.',
+            'Keep the recommendation concrete and operational — this is guidance about what to do first, not a generic apology.',
         ]);
     }
 

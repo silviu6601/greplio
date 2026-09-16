@@ -9,6 +9,7 @@ use App\Models\CustomerIssueAnalysis;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\Tenant;
+use App\Services\Greplio\CustomerIssues\CustomerIssueIntelligenceEngine;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,7 +23,7 @@ class CustomerIssueAnalysisFactory extends Factory
             'tenant_id' => Tenant::factory(),
             'location_id' => Location::factory(),
             'review_id' => Review::factory(),
-            'prompt_version' => 'customer-issue-intelligence:v1',
+            'prompt_version' => CustomerIssueIntelligenceEngine::PROMPT_VERSION,
             'playbook_version' => 'bundled-customer-recovery:v1',
             'provider' => 'deepseek',
             'model' => 'deepseek-v4-pro',
@@ -51,6 +52,7 @@ class CustomerIssueAnalysisFactory extends Factory
             'contract_valid' => true,
             'failure_reason' => null,
             'analyzed_at' => now(),
+            'review_occurred_at' => now()->subDays(7),
         ];
     }
 }

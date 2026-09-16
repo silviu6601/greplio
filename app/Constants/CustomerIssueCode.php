@@ -38,6 +38,13 @@ class CustomerIssueCode
     public const OTHER = 'OTHER';
 
     /**
+     * Step 26A.1 — the review states no identifiable business issue (positive,
+     * rating-only, or too vague). Keeping this out of OTHER is what makes OTHER
+     * mean "a real issue we could not categorize" instead of "nothing here".
+     */
+    public const NO_SPECIFIC_ISSUE = 'NO_SPECIFIC_ISSUE';
+
+    /**
      * @return array<int, string>
      */
     public static function all(): array
@@ -55,6 +62,7 @@ class CustomerIssueCode
             self::DISCRIMINATION,
             self::PRIVACY,
             self::ACCESSIBILITY,
+            self::NO_SPECIFIC_ISSUE,
             self::OTHER,
         ];
     }
@@ -77,6 +85,7 @@ class CustomerIssueCode
             self::DISCRIMINATION => __('Discrimination'),
             self::PRIVACY => __('Privacy'),
             self::ACCESSIBILITY => __('Accessibility'),
+            self::NO_SPECIFIC_ISSUE => __('No specific issue identified'),
             self::OTHER => __('Other'),
         ];
     }
@@ -104,6 +113,7 @@ class CustomerIssueCode
             self::DISCRIMINATION => $singular ? __('discrimination complaint') : __('discrimination complaints'),
             self::PRIVACY => $singular ? __('privacy complaint') : __('privacy complaints'),
             self::ACCESSIBILITY => $singular ? __('accessibility complaint') : __('accessibility complaints'),
+            self::NO_SPECIFIC_ISSUE => $singular ? __('review with no specific issue') : __('reviews with no specific issue'),
             default => $singular ? __('repeated complaint') : __('repeated complaints'),
         };
     }

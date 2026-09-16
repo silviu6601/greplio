@@ -30,14 +30,18 @@ use Illuminate\Support\Str;
 #[Signature('greplio:customer-issue-intelligence:shadow
     {--tenant-id= : Tenant id to analyze}
     {--location-id= : Optional single location}
+    {--location-ids= : Optional comma-separated location ids (parallel corpus workers)}
+    {--shard= : Optional i/n id split for parallel corpus workers}
     {--review-id= : Optional single review}
     {--alert-limit=0 : Max existing-alert reviews to analyze (0 = all)}
     {--ordinary-limit=25 : Ordinary (non-alert) reviews to sample}
     {--challenge-limit=12 : Challenge-case reviews to add when available}
+    {--all-reviews : Analyze every eligible review of the tenant (Step 26A.1 full corpus)}
     {--no-persist : Do not write shadow analysis rows}
     {--skip-analyzed : Reuse shadow rows that already match the current prompt version}
     {--from-store : Build the artifact from persisted shadow analyses only (0 AI calls)}
-    {--refresh-recurrence : With --from-store, recompute deterministic recurrence facts (0 AI calls)}
+    {--normalize-recurrence : Recompute deterministic recurrence facts from the full corpus (0 AI calls)}
+    {--refresh-recurrence : Alias for --normalize-recurrence}
     {--output= : Artifact directory (defaults to storage/app/greplio/customer-issue-intelligence)}')]
 #[Description('Shadow-run Customer Issue Intelligence (Step 26A) and write a CURRENT vs VNEXT artifact.')]
 class GreplioCustomerIssueIntelligenceShadowCommand extends Command
@@ -76,6 +80,14 @@ class GreplioCustomerIssueIntelligenceShadowCommand extends Command
             return self::FAILURE;
         }
 
+        if ($this->wantsNormalizeRecurrence()) {
+            $this->normalizeRecurrence($tenantId);
+
+            if (! $this->option('from-store')) {
+                return self::SUCCESS;
+            }
+        }
+
         if ($this->option('from-store')) {
             return $this->reportFromStore($tenantId);
         }
@@ -100,7 +112,7 @@ class GreplioCustomerIssueIntelligenceShadowCommand extends Command
             return self::SUCCESS;
         }
 
-        $this->info("Analyzing {$reviews->count()} reviews for tenant {$tenantId} (shadow mode).");
+        $this->info("Analyzing {$reviews->count()} reviews for tenant {$tenantId} (shadow mode, ".CustomerIssueIntelligenceEngine::PROMPT_VERSION.').');
         $progress = $this->output->createProgressBar($reviews->count());
         $progress->start();
 
@@ -193,8 +205,8 @@ class GreplioCustomerIssueIntelligenceShadowCommand extends Command
      */
     private function reportFromStore(int $tenantId): int
     {
-        if ($this->option('refresh-recurrence')) {
-            $this->refreshStoredRecurrence($tenantId);
+        if ($this->wantsNormalizeRecurrence()) {
+            $this->normalizeRecurrence($tenantId);
         }
 
         $rows = CustomerIssueAnalysis::query()
@@ -321,7 +333,67 @@ class GreplioCustomerIssueIntelligenceShadowCommand extends Command
      * Recurrence is a database fact, not a model output, so it can always be
      * recomputed deterministically — no AI call, no production mutation.
      */
-    private function refreshStoredRecurrence(int $tenantId): void
+    private function wantsNormalizeRecurrence(): bool
+    {
+        return (bool) $this->option('normalize-recurrence') || (bool) $this->option('refresh-recurrence');
+    }
+
+    /**
+     * Optional location scope: one id, or a comma-separated list so the full
+     * corpus can be analyzed by several parallel workers, each writing only its
+     * own reviews.
+     *
+     * @return array<int, int>
+     */
+    private function locationIds(): array
+    {
+        $ids = [];
+
+        if (filled($this->option('location-id'))) {
+            $ids[] = (int) $this->option('location-id');
+        }
+
+        foreach (explode(',', (string) $this->option('location-ids')) as $candidate) {
+            $candidate = trim($candidate);
+            if ($candidate !== '' && ctype_digit($candidate)) {
+                $ids[] = (int) $candidate;
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Optional id shard, expressed as `i/n` (0-based index).
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    private function shard(): ?array
+    {
+        $raw = trim((string) $this->option('shard'));
+        if ($raw === '' || ! preg_match('/^(\d+)\/(\d+)$/', $raw, $matches) === 1) {
+            return null;
+        }
+
+        $index = (int) $matches[1];
+        $count = (int) $matches[2];
+
+        if ($count < 2 || $index >= $count) {
+            return null;
+        }
+
+        return [$index, $count];
+    }
+
+    /**
+     * Recompute recurrence for persisted shadow rows from the FULL corpus.
+     *
+     * Recurrence is a database fact, not a model output, so it can always be
+     * recomputed deterministically — no AI call, no production mutation. The
+     * windows are anchored on each review's own date, which is what makes the
+     * result independent of processing order.
+     */
+    private function normalizeRecurrence(int $tenantId): void
     {
         $recurrence = app(CustomerIssueRecurrenceService::class);
 
@@ -330,6 +402,22 @@ class GreplioCustomerIssueIntelligenceShadowCommand extends Command
             ->where('prompt_version', CustomerIssueIntelligenceEngine::PROMPT_VERSION)
             ->with('review')
             ->get();
+
+        /* Backfill the corpus timestamp for rows written before Step 26A.1. */
+        CustomerIssueAnalysis::query()
+            ->where('tenant_id', $tenantId)
+            ->whereNull('review_occurred_at')
+            ->with('review')
+            ->get()
+            ->each(function (CustomerIssueAnalysis $row) use ($recurrence): void {
+                if ($row->review === null) {
+                    return;
+                }
+
+                CustomerIssueAnalysis::query()
+                    ->whereKey($row->id)
+                    ->update(['review_occurred_at' => $recurrence->reviewDate($row->review)]);
+            });
 
         $updated = 0;
         foreach ($rows as $row) {
@@ -343,7 +431,7 @@ class GreplioCustomerIssueIntelligenceShadowCommand extends Command
             $updated++;
         }
 
-        $this->info("Recurrence facts recomputed for {$updated} shadow rows (0 AI calls).");
+        $this->info("Recurrence facts normalized for {$updated} shadow rows from the full corpus (0 AI calls).");
     }
 
     /**
@@ -371,11 +459,16 @@ class GreplioCustomerIssueIntelligenceShadowCommand extends Command
 
         $base = Review::query()
             ->where('tenant_id', $tenantId)
-            ->when(filled($this->option('location-id')), fn ($query) => $query->where('location_id', (int) $this->option('location-id')));
+            ->when($this->locationIds() !== [], fn ($query) => $query->whereIn('location_id', $this->locationIds()))
+            ->when($this->shard() !== null, fn ($query) => $query->whereRaw('reviews.id % ? = ?', [$this->shard()[1], $this->shard()[0]]));
+
+        if ($this->option('all-reviews')) {
+            return (clone $base)->orderBy('id')->get();
+        }
 
         $alertReviewIds = ReviewRiskAlert::query()
             ->where('tenant_id', $tenantId)
-            ->when(filled($this->option('location-id')), fn ($query) => $query->where('location_id', (int) $this->option('location-id')))
+            ->when($this->locationIds() !== [], fn ($query) => $query->whereIn('location_id', $this->locationIds()))
             ->orderByDesc('id')
             ->pluck('review_id')
             ->unique()

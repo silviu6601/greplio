@@ -28939,3 +28939,95 @@ ReviewRiskAlertResourceTest, ReviewsFlagshipUxStep25C1Test and ReviewSyncFoundat
 (477 assertions). PINT: passed. PHPSTAN: targeted on all new/changed files — no errors.
 FINAL_STATUS: PASS in shadow mode; STOP for human review before Step 26B production wiring + KISS UX.
 NEXT: human review of the actual Customer Issue Intelligence output, then Step 26B.
+
+================================================================================
+STEP 26A.1 — CUSTOMER ISSUE INTELLIGENCE FULL-CORPUS VALIDATION
+================================================================================
+
+HEAD_BEFORE: 8568537c36514419f363e27134c15694884483f7
+GOAL: prove the shadow Customer Issue Intelligence engine across the complete real tenant before it
+replaces production Risk Alerts. NORTH_STAR: WHAT HAPPENED? · DO I NEED TO ACT? · WHAT SHOULD I DO
+NEXT? · IS THIS HAPPENING REPEATEDLY? — specific, grounded, easy to understand, policy secondary.
+
+FULL CORPUS
+TOTAL_REVIEWS 262 (all eligible) · TOTAL_ANALYZED 262 · 262 contract-valid, 0 failures (two empty
+responses were retried to completion and are recorded). Coverage: positive, rating-only (102), mixed,
+ordinary and serious negatives, all 83 current-alert reviews, all 170 reportability analyses, 4
+sensitive cases.
+
+DETERMINISTIC RECURRENCE (Step 26A.1 §2)
+Each analysis stores review_occurred_at (the REVIEW's date) and every count is a window over it:
+last 30 = (anchor−30d, anchor]; previous 30 = (anchor−60d, anchor−30d]; last 90 = (anchor−90d, anchor];
+trend = sign(last30−previous30). The per-review anchor is the review's own date; the corpus report uses
+one stated as-of date; only the current prompt version counts. The Step 26A v1/v2 rows were backfilled.
+PROOF: recomputing all 262 rows in reverse order reproduced the stored values exactly (value-level
+differences 0/262); corpus windows identical across recomputation; unit tests persist the same corpus
+in two orders and assert identical windows. `--normalize-recurrence` is an explicit 0-AI-call pass.
+
+GROUNDING (Step 26A.1 §3)
+Prompt v3 requires: separate KNOWN fact from CUSTOMER claim; treat unsupplied internals as THINGS TO
+VERIFY; recommend verify → possible action; never instruct an unconditional internal action. Spot
+check: 67 recommendations touch refunds/payments/staffing/cleaning/reservations; unconditional
+internal instructions flagged = 0. Wording now reads "Verify the claim … if confirmed, correct …
+then reply".
+
+OTHER BUCKET (Step 26A.1 §4)
+OTHER_TOTAL before: 184/262 (70%), of which 181 were "no identifiable issue" — the bucket was
+meaningless for trends. OTHER_MAJOR_PATTERNS: no-issue reviews 181 · seating/table policy restriction
+1 · two incomplete answers retried. NEW_CODES_ADDED: exactly one, NO_SPECIFIC_ISSUE (14 codes total);
+WHY: it recurs in the overwhelming majority of OTHER rows, it is manager-meaningful ("nothing to fix,
+just reply") and it keeps OTHER for real uncategorized issues. Seating/table policy was rejected: it
+appears once in OTHER and would fragment RESERVATION/WAIT_TIME. After the v3 re-run:
+OTHER 1, NO_SPECIFIC_ISSUE 187, and recurrence excludes NO_SPECIFIC_ISSUE by design.
+
+REPORTABILITY BALANCE (Step 26A.1 §5)
+Reportable Reviews surfaces 24 candidates: 14 insufficient_evidence (rating-only / no text — the
+engine explicitly cannot judge them) and 10 needs_human_review. VNEXT policy_review_needed = 0 across
+all 262. Human review of the 10: 9 are correctly non-policy (incoherent text, rude staff, bad
+experience, slow service, service/seating dispute, discrimination allegation handled as sensitive
+ACT_NOW resolve-before-reply, billing warning, service complaint) — a damaging review is not a policy
+case, and the discrimination claim is a serious business matter, not a report. 1 flagged for human
+judgement: review 153, an off-topic 5★ joke ("the water I tasted was nice and wet") — technically
+off-topic but harmless and 5★, so no report is recommended.
+
+PLAYBOOK REFRESH (Step 26A.1 §6)
+PLAYBOOK_VERSION crp-20260916-db8e6b4e, refreshed 2026-09-16 19:23 UTC, with the official Google
+policy fetch enabled for the refresh. 9 sources, all HTTP 200 with digest + fetched_at (5 official
+Google help/policy pages + HubSpot, ReviewTrackers, Qualtrics allow-listed research); SOURCE_FAILURES
+0/9. Gaps recorded: DataForSEO SERP discovery is disabled by configuration (allow-list only). Raw
+pages never reach the runtime prompt — only the stored structured guidance, and the prompt used ships
+in the archive.
+
+METRICS (Step 26A.1 §7)
+NEEDS_BUSINESS_ACTION 73 · NO_BUSINESS_ACTION 189 · ACT_NOW 4 · NEEDS_ATTENTION 67 · MONITOR 191 ·
+REPLY_NOW 195 · CHECK_THEN_REPLY 60 · RESOLVE_PRIVATELY_FIRST 7 · SENSITIVE 4 · POLICY_REVIEW 0.
+CURRENT_ALERTS_DEESCALATED 22 · NON_ALERTS_RAISED 12 · RATING_ONLY_RAISED 0 of 102 ·
+HIGH_RATING (4-5★) RAISED 8.
+ISSUE_DISTRIBUTION: NO_SPECIFIC_ISSUE 187, FOOD_OR_PRODUCT 19, RESERVATION 18, STAFF_BEHAVIOR 14,
+WAIT_TIME 10, BILLING 7, NOISE_OR_ENVIRONMENT 2, DISCRIMINATION 2, CLEANLINESS 1, PRICING 1, OTHER 1.
+RECURRING_ISSUES (window ending 2026-09-16): WAIT_TIME 4 vs 5 (falling, 90d 10) · FOOD_OR_PRODUCT
+2 vs 9 (falling, 90d 17) · RESERVATION 1 vs 2 (falling, 90d 18) · STAFF_BEHAVIOR 3 vs 4 (falling,
+90d 10) · BILLING 2 vs 3 (falling, 90d 7) · DISCRIMINATION 2 vs 0 (rising, 90d 2) · NOISE 0 vs 1 ·
+CLEANLINESS 0 vs 1 · PRICING 0 · OTHER 0.
+
+FORENSIC ZIP + SECURE DOWNLOAD (Step 26A.1 §9-10)
+ARCHIVE greplio-customer-issues-step26a1.zip with README.md, MANIFEST.json, SHA256SUMS,
+secret-scan.json, current-system/ (flow summary + 205-row alert dataset), vnext/ (all 262 reviews JSON
++ CSV, readable current-vs-vNext.md, ACT_NOW, newly raised, de-escalated, OTHER, sensitive, policy,
+internal-action grounding spot check, metrics), recurrence/ (normalized counts, 30d vs previous 30d,
+90d, methodology), playbook/ (active playbook, source manifest with HTTP status/digest/fetched_at,
+refresh results, prompt used), production-code/ (CustomerIssues source, tests, migrations + schema
+summary), metrics/ (full-corpus metrics, latency/tokens/cost).
+DOWNLOAD_URL https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/customer-issue-archive
+DOWNLOAD_VERIFICATION: target user 200 + SHA match · anonymous 302 · other tenant (member, not admin)
+403 · non-member tenant 403 · unzip -t clean · secret scan PASS (48 files, 0 findings, no .env).
+
+SAFETY: PRODUCTION_BEHAVIOR_CHANGED: NO (no UI/alert/review/queue or job code changed; Horizon not
+restarted) · PRODUCTION_ALERT_ROWS_MODIFIED: 0 (review_risk_alerts checksum 1882380394 and
+max(updated_at) unchanged) · REAL_GOOGLE_WRITES: 0.
+AI: deepseek / deepseek-v4-pro · 262 v2 + 262 v3 corpus calls + 2 retries + 3 playbook extractions ·
+tokens on the final corpus 454,311 in + 285,867 out · latency mean 10.5s (2.8-48.9s) · no USD figure
+because the router has no price table for the configured model.
+TESTS: 103 passed (538 assertions). PINT: passed. PHPSTAN: targeted, no errors.
+FINAL_STATUS: PASS for the full corpus; STOP for independent review before Step 26B.
+NEXT: independent review of the actual Customer Issue corpus, then Step 26B production wiring + KISS UX.

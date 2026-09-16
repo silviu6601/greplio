@@ -14,6 +14,7 @@ use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Services\Greplio\Ai\GreplioAiResult;
 use App\Services\Greplio\Ai\GreplioAiRouter;
+use App\Services\Greplio\CustomerIssues\CustomerIssueAnalysisStore;
 use App\Services\Greplio\CustomerIssues\CustomerIssueIntelligenceEngine;
 use App\Services\Greplio\CustomerIssues\CustomerRecoveryPlaybookService;
 use Illuminate\Support\Facades\Http;
@@ -166,6 +167,7 @@ class CustomerIssueIntelligenceStep26ATest extends FeatureTest
     public function test_recurrence_is_calculated_from_the_database_only(): void
     {
         [$tenant, $location, $review] = $this->scenario(rating: 2, text: 'We waited 50 minutes for the food.');
+        Review::query()->whereKey($review->id)->update(['reviewed_at' => now()->subDays(2)]);
 
         // Four earlier wait-time issues: 3 in the last 30 days, 1 in the previous 30.
         foreach ([5, 12, 20] as $daysAgo) {
@@ -206,6 +208,56 @@ class CustomerIssueIntelligenceStep26ATest extends FeatureTest
 
         // The model is never asked for counts.
         $this->assertArrayNotHasKey('last_30_days', $result->meta);
+    }
+
+    public function test_recurrence_is_independent_of_analysis_order(): void
+    {
+        [$tenant, $location, $review] = $this->scenario(rating: 2, text: 'We waited 50 minutes for the food.');
+        Review::query()->whereKey($review->id)->update(['reviewed_at' => now()->subDays(2)]);
+
+        // The same JSON corpus, persisted in two different orders, must produce
+        // identical windows for the review under test.
+        $counts = [];
+
+        foreach ([[3, 10, 45], [45, 3, 10]] as $order) {
+            CustomerIssueAnalysis::query()->delete();
+
+            foreach ($order as $daysAgo) {
+                $this->priorAnalysis($tenant, $location, CustomerIssueCode::WAIT_TIME, now()->subDays($daysAgo));
+            }
+
+            $counts[] = app(CustomerIssueAnalysisStore::class)
+                ->occurrences((int) $location->id, CustomerIssueCode::WAIT_TIME, now()->subDays(2), (int) $review->id);
+        }
+
+        $this->assertSame($counts[0], $counts[1]);
+        $this->assertSame(2, $counts[0]['last_30_days']);
+        $this->assertSame(1, $counts[0]['previous_30_days']);
+        $this->assertSame(3, $counts[0]['last_90_days']);
+    }
+
+    public function test_prompt_requires_grounded_verify_then_act_recommendations(): void
+    {
+        [$tenant, $location, $review] = $this->scenario();
+
+        $system = null;
+        $this->mock(GreplioAiRouter::class, function (MockInterface $mock) use (&$system): void {
+            $mock->shouldReceive('run')
+                ->once()
+                ->withArgs(function (string $task, array $input, array $options) use (&$system): bool {
+                    $system = (string) ($input['system'] ?? '');
+
+                    return true;
+                })
+                ->andReturn($this->structured());
+        });
+
+        app(CustomerIssueIntelligenceEngine::class)->analyze($review);
+
+        $this->assertStringContainsString('KNOWN', (string) $system);
+        $this->assertStringContainsString('THING TO VERIFY', (string) $system);
+        $this->assertStringContainsString('Never instruct an unconditional internal action', (string) $system);
+        $this->assertSame('customer-issue-intelligence:v3', CustomerIssueIntelligenceEngine::PROMPT_VERSION);
     }
 
     public function test_context_packet_is_bounded_and_verified(): void
@@ -411,6 +463,7 @@ class CustomerIssueIntelligenceStep26ATest extends FeatureTest
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'rating' => 2,
+            'reviewed_at' => $analyzedAt,
         ]);
 
         return CustomerIssueAnalysis::factory()->create([
@@ -420,6 +473,7 @@ class CustomerIssueIntelligenceStep26ATest extends FeatureTest
             'primary_issue_code' => $code,
             'issue_codes' => [$code],
             'analyzed_at' => $analyzedAt,
+            'review_occurred_at' => $analyzedAt,
         ]);
     }
 

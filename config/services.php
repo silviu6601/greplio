@@ -175,6 +175,13 @@ return [
          */
         'review_reply_live_archive_path' => env('GREPLIO_REVIEW_REPLY_LIVE_ARCHIVE_PATH'),
         'review_reply_live_archive_dir' => env('GREPLIO_REVIEW_REPLY_LIVE_ARCHIVE_DIR'),
+        /*
+         * Step 26A.1 — single allow-listed Customer Issue Intelligence forensic
+         * archive. The download endpoint reads this path only, never a request
+         * parameter, and the file never lives under public/.
+         */
+        'customer_issue_archive_path' => env('GREPLIO_CUSTOMER_ISSUE_ARCHIVE_PATH'),
+        'customer_issue_archive_dir' => env('GREPLIO_CUSTOMER_ISSUE_ARCHIVE_DIR'),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),

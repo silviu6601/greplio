@@ -61,6 +61,7 @@ class CuratedResearchProvider implements CustomerRecoveryResearchProvider
                     'source_type' => (string) ($source['source_type'] ?? 'customer_experience_research'),
                     'published_at' => $source['published_at'] ?? null,
                     'checked_at' => now()->toISOString(),
+                    'http_status' => $response->status(),
                     'digest' => hash('sha256', Str::limit($text, 50000, '')),
                     'excerpt' => Str::limit($text, (int) config('services.greplio.customer_recovery.research.max_excerpt_chars', 3000)),
                 ];

@@ -47,6 +47,7 @@ class CustomerIssueAnalysis extends Model
         'contract_valid',
         'failure_reason',
         'analyzed_at',
+        'review_occurred_at',
     ];
 
     protected function casts(): array
@@ -60,6 +61,7 @@ class CustomerIssueAnalysis extends Model
             'things_to_check' => 'array',
             'recurrence' => 'array',
             'analyzed_at' => 'datetime',
+            'review_occurred_at' => 'datetime',
         ];
     }
 
