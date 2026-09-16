@@ -30,7 +30,12 @@ use Livewire\Livewire;
 
 class ReviewManagerStep2Test extends FeatureTest
 {
-    public function test_review_manager_appears_above_reviews_table(): void
+    /**
+     * Step 25C.1 — the Reviews page opens on the work queue instead of a
+     * portfolio summary. The manager brief is still produced for the
+     * Dashboard/risk surfaces; it is no longer rendered above this table.
+     */
+    public function test_review_manager_block_is_not_rendered_above_reviews_table(): void
     {
         Http::fake();
 
@@ -47,14 +52,15 @@ class ReviewManagerStep2Test extends FeatureTest
         ReviewReplyDraft::factory()->create(['review_id' => $review->id]);
 
         $this->get(ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
-            ->assertSee('Greplio Review Manager')
-            ->assertSee('AI Google Reputation & Growth Manager')
-            ->assertSee('Protect your reputation and keep every customer heard.')
-            ->assertSee('What I found')
-            ->assertSee('What Greplio prepared')
-            ->assertSee('Needs you')
-            ->assertSee('What happens next')
-            ->assertSee('Suggested Reply');
+            ->assertSee('Needs attention')
+            ->assertSee('Reply ready')
+            ->assertDontSee('Greplio Review Manager')
+            ->assertDontSee('AI Google Reputation & Growth Manager')
+            ->assertDontSee('What I found')
+            ->assertDontSee('What Greplio prepared')
+            ->assertDontSee('What happens next');
+
+        $this->assertNotSame([], $this->briefingFor($tenant, $user)['needs_you']);
 
         Http::assertNothingSent();
     }
@@ -81,10 +87,12 @@ class ReviewManagerStep2Test extends FeatureTest
             ->assertTableColumnVisible('review_text')
             ->assertTableColumnVisible('suggested_reply')
             ->assertTableColumnVisible('reviewed_at')
-            ->assertSee('Needs action')
-            ->assertSee('All reviews')
+            ->assertSee('Needs attention')
+            ->assertSee('Reply ready')
+            ->assertSee('Published')
+            ->assertSee('All')
             ->assertSee('Great experience overall.')
-            ->assertSee('Actions');
+            ->assertSee('More actions');
     }
 
     public function test_reply_status_remains_hidden_by_default(): void
@@ -509,7 +517,13 @@ class ReviewManagerStep2Test extends FeatureTest
         $this->assertSame(0, $brief['metrics']['locations_total']);
     }
 
-    public function test_reviews_page_render_shows_manager_status_badge(): void
+    /**
+     * Step 25C.1 — the Greplio Review Manager block no longer occupies the
+     * Reviews page: the same facts live on the Dashboard/risk surfaces, and
+     * the reviews page opens straight into the reply queue. The brief itself
+     * is unchanged and still reports the risk.
+     */
+    public function test_reviews_page_no_longer_renders_the_manager_status_block(): void
     {
         Http::fake();
 
@@ -519,9 +533,14 @@ class ReviewManagerStep2Test extends FeatureTest
         $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Downtown']);
         $this->riskyReviewAt($tenant, 'Downtown', $location);
 
+        $brief = $this->briefingFor($tenant, $user);
+
+        $this->assertSame(ReviewManagerBriefService::STATUS_ACTION_REQUIRED, $brief['status']);
+        $this->assertStringContainsString('Downtown has risky reviews that need your decision', $this->plainText($brief));
+
         $this->get(ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
-            ->assertSee('Action required')
-            ->assertSee('Downtown has risky reviews that need your decision');
+            ->assertDontSee('Greplio Review Manager')
+            ->assertDontSee('Downtown has risky reviews that need your decision');
     }
 
     private function analysisWithComplaint(Location $location, string $category, \DateTimeInterface $analyzedAt): void

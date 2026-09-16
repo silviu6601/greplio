@@ -3,8 +3,6 @@
 namespace App\Filament\Dashboard\Resources\Reviews\Pages;
 
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
-use App\Models\Review;
-use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewReview extends ViewRecord
@@ -13,13 +11,16 @@ class ViewReview extends ViewRecord
 
     protected function getHeaderActions(): array
     {
+        /*
+         * Step 25C.1 — no destructive action in the customer review workflow.
+         * Deleting an imported Google review is a maintenance operation, so it
+         * stays behind the permission-gated row menu on the list page instead
+         * of being the most prominent button on the detail page.
+         */
         return [
             ReviewResource::editSuggestedReplyAction(),
             ReviewResource::copySuggestedReplyAction(),
             ReviewResource::openOriginalReviewAction(),
-            DeleteAction::make()
-                ->tooltip(__('Delete this imported review record from Greplio.'))
-                ->visible(fn (Review $record): bool => ReviewResource::canDelete($record)),
         ];
     }
 }

@@ -222,7 +222,7 @@ class BundleReviewReplyLocationScopingTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(ListReviews::class)
-            ->filterTable('view', 'all')
+            ->set('activeTab', 'all')
             ->assertTableActionVisible('postReplyToGoogle', $context['review'])
             ->assertTableActionDisabled('postReplyToGoogle', $context['review']);
 

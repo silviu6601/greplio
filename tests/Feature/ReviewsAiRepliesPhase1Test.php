@@ -313,7 +313,7 @@ class ReviewsAiRepliesPhase1Test extends FeatureTest
         ]);
 
         Livewire::test(ListReviews::class)
-            ->filterTable('view', 'all')
+            ->set('activeTab', 'all')
             ->assertTableActionVisible('generateReply', $needsReply)
             ->assertTableActionHidden('reviewIssue', $needsReply)
             ->assertTableActionHidden('generateReply', $ready)

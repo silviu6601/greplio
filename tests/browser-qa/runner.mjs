@@ -23,6 +23,7 @@ const FLAGS = {
   smoke: ARGS.includes('--smoke'),
   full: ARGS.includes('--full'),
   googlePosts: ARGS.some((a) => a.startsWith('--flow=google-posts')) || ARGS.includes('--full'),
+  reviewsUx: ARGS.some((a) => a.startsWith('--flow=reviews-ux')) || ARGS.includes('--full'),
   mobile: ARGS.includes('--mobile') || ARGS.includes('--full'),
   headed: ARGS.includes('--headed'),
   publish: ARGS.includes('--publish'),
@@ -86,6 +87,9 @@ async function main() {
     }
     if (FLAGS.mobile) {
       await mobileFlow(browser, runDir, report);
+    }
+    if (FLAGS.reviewsUx) {
+      reviewsFlagshipUxFlow(runDir, report);
     }
 
     await page.goto(`${DASH}`, { waitUntil: 'domcontentloaded' });
@@ -195,6 +199,63 @@ async function reviewsFlow(page, runDir, report) {
   const file = await screenshot(page, runDir, '03-reviews-list.png');
   report.screenshots.push({ file, page: 'Reviews', viewport: 'desktop', flow: 'reviews-safe-ui' });
   report.flows.push({ name: 'reviews-safe-ui' });
+}
+
+/**
+ * Step 25C.1 — full read-only verification of the Reviews & A.I. Suggested
+ * Replies workflow (tabs vs database, canonical location filter, customer
+ * search, right slide-over, no provider calls) at desktop/tablet/mobile.
+ * The audit script never posts, regenerates or deletes anything.
+ */
+function reviewsFlagshipUxFlow(runDir, report) {
+  const script = path.join(PROJECT_ROOT, 'tests/browser-qa/reviews-flagship-ux-audit.mjs');
+  const res = spawnSync('node', [script], {
+    cwd: PROJECT_ROOT,
+    encoding: 'utf8',
+    timeout: 600000,
+  });
+
+  const output = `${res.stdout || ''}${res.stderr || ''}`;
+  const start = output.indexOf('{');
+  let summary = null;
+
+  if (start !== -1) {
+    try {
+      summary = JSON.parse(output.slice(start));
+    } catch {
+      summary = null;
+    }
+  }
+
+  const flow = {
+    name: 'reviews-flagship-ux',
+    exitCode: res.status,
+    summary,
+  };
+
+  if (!summary) {
+    flow.output = output.slice(-1200);
+  }
+
+  if (res.status !== 0) {
+    report.networkIssues.push(
+      `reviews-flagship-ux: failed checks ${JSON.stringify(summary?.failedChecks ?? 'unknown')}`,
+    );
+  }
+
+  report.flows.push(flow);
+  report.reviewsUx = summary;
+  report.screenshots.push(
+    ...(summary?.runDir
+      ? [
+          { file: path.join(summary.runDir, '01-reviews-desktop.png'), page: 'Reviews', viewport: 'desktop', flow: 'reviews-flagship-ux' },
+          { file: path.join(summary.runDir, '02-reviews-location-filter.png'), page: 'Reviews', viewport: 'desktop', flow: 'reviews-flagship-ux' },
+          { file: path.join(summary.runDir, '03-review-slide-over.png'), page: 'Review slide-over', viewport: 'desktop', flow: 'reviews-flagship-ux' },
+          { file: path.join(summary.runDir, '04-reviews-tablet.png'), page: 'Reviews', viewport: 'tablet', flow: 'reviews-flagship-ux' },
+          { file: path.join(summary.runDir, '05-reviews-mobile.png'), page: 'Reviews', viewport: '390px', flow: 'reviews-flagship-ux' },
+        ]
+      : []),
+  );
 }
 
 async function notificationsFlow(page, runDir, report) {

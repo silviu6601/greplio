@@ -28521,3 +28521,116 @@ PRODUCTION_DEV_DRAFTS_CHANGED: YES (target tenant intentionally regenerated) ·
 PRODUCTION_GOOGLE_REPLIES_CHANGED: NO · REAL_GOOGLE_WRITES: 0
 NEXT: STOP so the product owner can inspect the regenerated replies directly in the Reviews UX and
 upload the live-regeneration ZIP for independent review before Step25C.1 UX redesign.
+
+================================================================================
+STEP 25C.1 — REVIEWS FLAGSHIP UX
+================================================================================
+
+GOAL
+Make Reviews & A.I. Suggested Replies the simplest customer-facing workflow in Greplio:
+READ REVIEW -> SEE GREPLIO'S BEST REPLY -> EDIT IF NEEDED -> POST. Review intelligence was not
+changed in this step; everything below is the customer surface around the productionized engine.
+
+NORTH STAR
+A busy owner/manager lands straight in the reply queue, reads the review, sees the prepared reply,
+edits it in the right slide-over and takes one next step. Engine, provider, model and generation
+metadata stay behind the interface.
+
+WHAT CHANGED
+- Review Manager block removed from Reviews. ListReviews no longer registers the
+  ReviewManagerWidget header widget and no longer renders the "N suggested replies ready" banner;
+  alert/portfolio summaries remain on Dashboard, Risk Alerts and Reportable Reviews. The page opens
+  on the work queue instead of a large summary card.
+- Filter scoping bug found and fixed. The old default "View: Needs action" filter built an
+  unparenthesised OR chain (where(needs_reply)->orWhere(ready)->orWhere(blocked)); Filament ANDs the
+  other filters into that same nested group, so SQL precedence bound them to the last branch only.
+  With Location = "RoofTop at Exchange Place" the indicator was active and applied while rows from
+  Rooftop Bars NYC / Berăria Veche / La Umbreluțe still rendered (the reported DEV screenshot).
+  Query-log evidence: "... or (exists (drafts ...)) and `reviews`.`location_id` = ?) order by
+  reviewed_at desc". Fix: the overlapping View/Reply Status filters were replaced by persisted-state
+  tabs that scope the base query, so Location, Rating, search, sorting and pagination compose with
+  plain AND semantics. Live verification: location filter + Reply ready returns exactly the four
+  database rows for that location (ids 293, 232, 172, 138) and nothing from another location.
+- Default table: LOCATION · RATING · REVIEW · AI SUGGESTED REPLY · RECEIVED · ACTION. Source stays an
+  optional hidden column (toggleable, hidden by default; verified in a fresh session). Provider slug,
+  reply source (A/F/M/U), reply status, risk/report/sentiment and analyzed-at columns removed.
+- Review cell: reviewer name + review text, line-clamped, full text in tooltip and slide-over.
+  Rating-only reviews read "5-star rating · No written comment".
+- Rating cell: ★★★★☆ 4.0 with role="img" and aria-label "4.0 out of 5 stars"; one amber accent.
+- AI Suggested Reply cell: wide column, 3-line persisted preview, or the state "Preparing reply…",
+  "Reply failed · Try again" or "No reply yet". No provider call on render, no engine metadata.
+- One status workflow (tabs, counts from the same scopes, documented semantics): Needs attention =
+  no owner reply and no usable suggested reply; Reply ready = no owner reply and usable suggested
+  reply; Published = owner reply present; All = everything in scope. Location and Rating remain as
+  advanced filters. The page opens on Reply ready when prepared replies exist, else Needs attention.
+- Search covers reviewer name, review text, original review text, suggested reply and location name;
+  internal metadata is not searchable.
+- One visible row action (Review reply / Read review / Review issue / View reply), row click opens
+  the same workflow, everything else in the existing "More actions" menu.
+- Right slide-over is the routine workflow: customer review (reviewer, rating, location, received,
+  full review) · editable suggested reply with save state and reply status · Why this reply ·
+  original-language reply when present · owner reply. Primary action per state — Post to Google
+  (eligible, sensitive reviews keep the confirmation step) · Generate reply (absent) · Connect Google
+  Business (not connected) · Review issue (blocked). Secondary — Regenerate, Copy, Open original
+  review, Edit. All steps reuse ReviewReplyDraftService / BundleReviewReplyPublisher; no duplicated
+  business logic in the UI.
+- Why this reply: persisted intelligence metadata only. "Responds to" lists review aspect labels;
+  "Approach" translates the persisted reply strategy into natural language. Internal enum names,
+  quality dimensions, provider, model and generation attempts are never shown.
+- Destructive clutter removed: the prominent red Delete button is gone from the full review detail
+  page; deletion stays a permission-gated secondary action in the row menu (ReviewPolicy + manage
+  reviews). No provider-synced history is deleted automatically.
+- Header/duplication: title, subtitle and inline "How it works?" stay; the duplicate ready-replies
+  banner is replaced by the Reply ready tab badge.
+- Density/responsive: Review and Suggested Reply take the width; rows stay 2–3 lines tall. Phones get
+  Filament's stacked card layout (label above value) — measured 0 px table overflow at 390 px with
+  Review, AI Suggested Reply and the primary action present. Tablet (834 px) keeps the full table
+  (≈499 px horizontal scroll), desktop shows the intended six-column table.
+
+LIVE DEV VERIFICATION (tomtoe6600@gmail.com, tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8)
+- State: 262 reviews · 154 published · 108 reply ready · 0 needs attention. Tab badges match the
+  database; the default tab is Reply ready (108); 10 rows on page 1 as the database returns.
+- Location filter (RoofTop at Exchange Place) shows only that location's rows (ids 293, 232, 172,
+  138) — the previously suspicious case now matches the database exactly.
+- Search by reviewer returns only matching rows; searching internal metadata ("dataforseo") returns
+  no rows. Filters clear correctly, and filters + pagination stay scoped to the database.
+- Slide-over opens from the table, contains the review, the prefilled editable suggested reply
+  (76 chars, same text as the row), Why this reply (Responds to · Approach), the state-appropriate
+  primary action and the secondary menu; it contains no provider/model metadata and closes cleanly.
+- 0 provider requests while rendering the page, opening the slide-over, switching viewports or
+  searching (browser-instrumented) — no AI calls on render.
+
+BROWSER QA
+bin/greplio-browser-qa --flow=reviews-ux → 21/21 checks PASS, 0 failed, 0 console errors, 0 network
+issues, 0 provider requests. Screenshots (desktop table, location-filtered table, slide-over,
+tablet, mobile) in .browser-qa/screenshots/reviews-ux-20260916T104102Z with the JSON report in
+.browser-qa/reports/. This session cannot open image files, so screenshots are archived for human
+review and the checks above are DOM/measurement based. Browser QA requires compiled assets: with the
+Vite dev hot file present the browser blocks the loopback stylesheet and the page renders unstyled,
+so the run used `npm run build` and public/hot set aside temporarily (restored afterwards).
+
+TESTS / PINT / PHPSTAN
+- New focused suite tests/Feature/ReviewsFlagshipUxStep25C1Test.php (14 tests): default columns,
+  review/rating/reply cells, reply states, tabs vs database, location + rating filters, combined
+  filters + pagination + clearing, search fields, slide-over save+post, primary paths per state,
+  why-this-reply translation, manager block removal, detail-page delete removal, no provider calls.
+- Re-run green: ReviewsPageHeaderRegressionTest, ReviewManagerStep2Test, ReviewsAiRepliesPhase1Test,
+  BundleReviewReplyLocationScopingTest, BundleReviewReplyManualPostActionTest,
+  BundleGoogleBusinessConnectionReconciliationTest, ManagerSignalCalibrationStep21Test,
+  TableBulkActionsTest, GreplioNavigationSmokeTest, GreplioPermissionVisibilityTest,
+  GreplioBulkDeleteActionsTest, ReviewSyncFoundationTest, ReviewReplyIntelligenceProductionTest,
+  LocationScopedResourceAccessTest, PageHelpTest.
+- Pint passed. Targeted PHPStan: ReviewResource 15 findings vs 20 at HEAD, all pre-existing
+  (dynamic model properties, latestOfMany return types); no new finding.
+- Pre-existing and unrelated (present at HEAD, untouched by this step): FilamentReviewUiFoundationTest
+  risk-alert source regex + "Reviewed At" expectation, and GreplioRecordDetailPagesTest risk alert
+  detail "Visible risk summary" (the Risk Alerts surface was redesigned after those assertions).
+
+ARTIFACTS
+- Step artifact: storage/app/greplio/review/reviews-flagship-ux-step25c1-latest.txt
+- Browser QA: .browser-qa/reports/reviews-flagship-ux-<stamp>.json and
+  .browser-qa/screenshots/reviews-ux-<stamp>/ (5 screenshots).
+
+PRODUCTION_BEHAVIOR_CHANGED: UI only (no engine, queue, publish or review-data change) ·
+REAL_GOOGLE_WRITES: 0 · REVIEW ROWS MODIFIED: 0 · HORIZON RESTARTED: no (UI-only step)
+NEXT: STOP for human visual review.

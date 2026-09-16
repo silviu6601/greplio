@@ -313,8 +313,9 @@ class ManagerSignalCalibrationStep21Test extends FeatureTest
 
         $this->get(ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertOk()
-            ->assertSee('Greplio Review Manager')
-            ->assertSee('Suggested Reply');
+            ->assertSee('Needs attention')
+            ->assertSee('AI Suggested Reply')
+            ->assertDontSee('Greplio Review Manager');
 
         Http::assertNothingSent();
     }

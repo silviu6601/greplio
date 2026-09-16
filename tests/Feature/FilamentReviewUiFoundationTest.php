@@ -66,7 +66,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $newerReview = Review::factory()->create([
             'location_id' => $location->id,
             'provider_slug' => 'dataforseo',
-            'reviewer_name' => 'Hidden Customer',
+            'reviewer_name' => 'Visible Customer',
             'review_text' => 'Newest visible review text.',
             'rating' => 5,
             'reviewed_at' => $newerReviewedAt,
@@ -116,41 +116,43 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertTableColumnVisible('rating')
             ->assertTableColumnVisible('review_text')
             ->assertTableColumnVisible('suggested_reply')
-            ->assertTableColumnVisible('reply_status')
             ->assertTableColumnVisible('reviewed_at')
+            ->assertTableColumnExists('source')
             ->assertSee('Location')
             ->assertSee('Rating')
             ->assertSee('Review')
-            ->assertSee('Suggested Reply')
-            ->assertDontSee('>Reply Status<')
+            ->assertSee('AI Suggested Reply')
+            ->assertDontSee('Reply Status')
             ->assertDontSee('>Report<')
             ->assertSee('Received')
             ->assertDontSee('Source')
             ->assertDontSee('Review Origin')
             ->assertDontSee('Reviewed At')
-            ->assertSee('Actions')
-            ->assertSee('1 suggested replies ready — review and post manually.')
+            ->assertSee('More actions')
+            ->assertSee('Needs attention')
+            ->assertSee('Reply ready')
+            ->assertSee('Published')
+            ->assertSee('All')
             ->assertSee('Downtown Office')
             ->assertSee('Austin 78701')
             ->assertSeeHtml('truncate text-xs text-gray-500 dark:text-gray-400')
             ->assertSeeHtml('tabindex="0"')
-            ->assertSee($reviewPreview)
-            ->assertSee($suggestedReplyPreview)
+            ->assertSee($fullReviewText)
+            ->assertSee($fullSuggestedReply)
             ->assertDontSee('No written review')
             ->assertSee($newerReviewedAt->format(config('app.datetime_format')))
-            ->assertSee('Ready to publish')
-            ->assertDontSee('2/5')
+            ->assertSee('Visible Customer')
+            ->assertSee('5.0 out of 5 stars')
+            ->assertDontSee('2.0 out of 5 stars')
             ->assertSee('Review reply')
-            ->assertSee('All reviews')
-            ->assertSeeInOrder(['Location', 'Rating', 'Review', 'Suggested Reply', 'Received', 'Actions'])
-            ->assertSeeInOrder([$reviewPreview, $suggestedReplyPreview])
+            ->assertSeeInOrder(['Location', 'Rating', 'Review', 'AI Suggested Reply', 'Received'])
+            ->assertSeeInOrder([$fullReviewText, $fullSuggestedReply])
             ->assertDontSee('Private Reviewer')
-            ->assertDontSee('Hidden Customer')
+            ->assertCanNotSeeTableRecords([$olderReview])
             ->assertDontSee('dataforseo')
             ->assertDontSee('DataForSEO')
             ->assertDontSee('Provider')
-            ->assertDontSee('Needs approval')
-            ->assertDontSee('Reportability: possible');
+            ->assertDontSee('Needs approval');
 
         Http::assertNothingSent();
     }
@@ -194,7 +196,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         Livewire::test(ListReviews::class)
             ->assertCanSeeTableRecords([$unanswered])
             ->assertCanNotSeeTableRecords([$answered])
-            ->filterTable('view', 'all')
+            ->set('activeTab', 'all')
             ->assertCanSeeTableRecords([$unanswered, $answered]);
     }
 
@@ -204,7 +206,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $locationColumnSource = file_get_contents(app_path('Filament/Dashboard/Support/ReviewManagementLocationColumn.php'));
 
         $this->assertMatchesRegularExpression(
-            "/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reply_status'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reviewed_at'\\).*ActionGroup::make/s",
+            "/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reviewed_at'\\).*TextColumn::make\\('source'\\).*ActionGroup::make/s",
             $source,
         );
 
@@ -223,54 +225,35 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         foreach ([
             "->label(__('Source'))",
             '->toggleable(isToggledHiddenByDefault: true)',
-            "TextColumn::make('reviewer_name')",
             "TextColumn::make('reviewed_at')",
-            "IconColumn::make('is_answered')",
-            "IconColumn::make('is_risky')",
-            "TextColumn::make('risk_score')",
-            "TextColumn::make('sentiment')",
             "TextColumn::make('suggested_reply')",
-            "->label(__('Suggested Reply'))",
-            "TextColumn::make('suggested_reply_source')",
-            'A = AI generated, F = fallback generated, M = manually edited, U = unknown/legacy',
-            '->wrap()',
-            '->lineClamp(2)',
-            'line-clamp-2 max-w-[30rem]',
-            'self::tableTextPreview',
-            "TextColumn::make('reply_status')",
-            "->label(__('Reply Status'))",
-            'self::replyStatusLabel',
-            "TextColumn::make('latestReportabilityAnalysis.status')",
-            "->label(__('Report'))",
-            '->toggleable(isToggledHiddenByDefault: true)',
-            "TextColumn::make('latestAnalysisResult.analyzed_at')",
+            "->label(__('AI Suggested Reply'))",
+            'self::suggestedReplyCellHtml',
+            'self::reviewCellHtml',
+            'self::ratingCellHtml',
+            'line-clamp-3 min-w-0 whitespace-normal break-words text-sm leading-5',
+            'Preparing reply',
+            'Reply failed · Try again',
+            'No reply yet',
+            'stackedOnMobile',
             "defaultSort('reviewed_at', 'desc')",
             "->label(__('Received'))",
             'Date the customer review was received.',
-            'self::analysisRiskLabel',
-            'self::analysisRiskColor',
-            "'low' => 'success'",
-            "'medium' => 'warning'",
-            "'critical', 'high' => 'danger'",
-            "default => 'gray'",
-            'self::reportabilityLabel',
-            'Possible issue',
-            'Checked',
-            'Not checked',
-            'Not reportable',
             'ActionGroup::make',
-            "->label(__('Actions'))",
+            "->label(__('More actions'))",
             "->icon('heroicon-o-ellipsis-vertical')",
             '->iconButton()',
             "->recordAction('readAndReply')",
             "Action::make('readAndReply')",
+            "regenerateReplyAction('regenerateReplyFromDetails')",
             "Action::make('view')",
-            "editSuggestedReplyAction('editSuggestedReplyFromDetails')",
             "copySuggestedReplyAction('copySuggestedReplyFromDetails')",
             "openOriginalReviewAction('openOriginalReviewFromDetails')",
             'DeleteAction::make()',
             'static::canDelete($record)',
-            'Suggestions are drafts only. Review and edit before posting to Google.',
+            'Greplio never posts for you: read the review, edit the suggested reply if needed, then post it to Google yourself.',
+            'Why this reply',
+            'Responds to',
             'Review from :reviewer · :location',
             '->slideOver()',
         ] as $expected) {
@@ -293,6 +276,12 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "Action::make('unblockReply')",
             "Action::make('checkReportability')",
             'Force regenerate AI replies',
+            "TextColumn::make('suggested_reply_source')",
+            "TextColumn::make('reply_status')",
+            "TextColumn::make('provider_slug')",
+            'A = AI generated, F = fallback generated, M = manually edited, U = unknown/legacy',
+            "->label(__('Reply Source'))",
+            "TextColumn::make('reply_needed_display')",
             "TextColumn::make('reviewed_at')\n                    ->label(__('Reviewed At'))\n                    ->dateTime(config('app.datetime_format'))\n                    ->sortable()\n                    ->toggleable(isToggledHiddenByDefault: true)",
         ] as $unexpected) {
             $this->assertStringNotContainsString($unexpected, $source);
@@ -380,6 +369,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->setDashboardTenant($tenant);
 
         Livewire::test(ListReviews::class)
+            ->set('activeTab', 'all')
             ->assertTableActionVisible('readAndReply', $reviewWithSuggestionAndUrl)
             ->assertTableActionVisible('readAndReply', $reviewWithoutSuggestionOrUrl)
             ->assertTableActionVisible('view', $reviewWithSuggestionAndUrl)
@@ -397,7 +387,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ])
             ->assertMountedActionModalSee([
                 'Review with a suggested reply and original URL.',
-                'Suggestions are drafts only. Review and edit before posting to Google.',
+                'Greplio never posts for you: read the review, edit the suggested reply if needed, then post it to Google yourself.',
                 'Reply Status',
             ])
             ->setTableActionData([
@@ -407,15 +397,14 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertNotified('Suggested reply saved. Review it before posting manually.')
             ->mountTableAction('readAndReply', $reviewWithoutSuggestionOrUrl)
             ->assertMountedActionModalSee([
-                'Rating only',
+                '5-star rating · No written comment',
                 'Full review text',
             ])
             ->assertMountedActionModalDontSee('Needs approval')
             ->unmountTableAction()
             ->callTableAction('copySuggestedReply', $reviewWithSuggestionAndUrl)
             ->assertNotified('Suggested reply copied. Review it before posting manually.')
-            ->assertSee('-')
-            ->assertSee('Rating only')
+            ->assertSee('5-star rating · No written comment')
             ->assertDontSee('No written review')
             ->assertDontSee('Needs approval');
 
@@ -485,7 +474,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Reviewer')
             ->assertSee('Visible Reviewer')
             ->assertSee('Received')
-            ->assertSee('Source')
+            ->assertSee('Review Origin')
             ->assertSee('Google')
             ->assertSee('Original Review Link')
             ->assertSee('Answered')
@@ -654,10 +643,17 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         ]));
         $this->assertSame('Reviews & A.I. Suggested Replies', (new ListReviews)->getTitle());
 
-        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reply_status'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reviewed_at'\\).*ActionGroup::make/s", $reviewsSource);
-        $this->assertStringContainsString('Review imported Google reviews and use natural A.I. suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
+        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reviewed_at'\\).*TextColumn::make\\('source'\\).*ActionGroup::make/s", $reviewsSource);
+        $this->assertStringContainsString('Review imported Google reviews, use the suggested reply A.I. prepared, and post it to Google yourself.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
         $this->assertStringNotContainsString('SEO-optimized drafts', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/ReviewResource.php')));
-        $this->assertStringContainsString('suggested replies ready — review and post manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
+        // Step 25C.1 — the reply queue is expressed once, as status tabs.
+        $listSource = file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php'));
+        $this->assertStringContainsString("Tab::make(__('Needs attention'))", $listSource);
+        $this->assertStringContainsString("Tab::make(__('Reply ready'))", $listSource);
+        $this->assertStringContainsString("Tab::make(__('Published'))", $listSource);
+        $this->assertStringContainsString("Tab::make(__('All'))", $listSource);
+        $this->assertStringNotContainsString('ReviewManagerWidget', $listSource);
+        $this->assertStringNotContainsString('reply_status', $listSource);
         $this->assertStringContainsString('Ready', $reviewsSource);
         $this->assertStringContainsString('Needs reply', $reviewsSource);
         $this->assertStringContainsString('Blocked', $reviewsSource);

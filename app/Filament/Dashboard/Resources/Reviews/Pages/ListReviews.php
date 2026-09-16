@@ -5,13 +5,13 @@ namespace App\Filament\Dashboard\Resources\Reviews\Pages;
 use App\Filament\Dashboard\Resources\ReviewReplyApprovals\ReviewReplyApprovalResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
-use App\Filament\Dashboard\Widgets\ReviewManagerWidget;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Enums\Width;
-use Filament\Widgets\Widget;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 
 class ListReviews extends ListRecords
 {
@@ -23,16 +23,6 @@ class ListReviews extends ListRecords
 
     protected Width|string|null $maxContentWidth = Width::Full;
 
-    /**
-     * @return array<class-string<Widget>>
-     */
-    protected function getHeaderWidgets(): array
-    {
-        return [
-            ReviewManagerWidget::class,
-        ];
-    }
-
     public function getTitle(): string
     {
         return __('Reviews & A.I. Suggested Replies');
@@ -40,36 +30,57 @@ class ListReviews extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Review imported Google reviews and use natural A.I. suggested replies before posting manually.'));
+        return $this->subheadingWithHelp(__('Review imported Google reviews, use the suggested reply A.I. prepared, and post it to Google yourself.'));
+    }
+
+    /**
+     * One status workflow for this page: Needs attention, Reply ready,
+     * Published, All. Every tab is defined from persisted review state in
+     * ReviewResource::scopeStatusTab() — never by a second overlapping
+     * filter, and never by provider, model or engine metadata.
+     *
+     * @return array<string, Tab>
+     */
+    public function getTabs(): array
+    {
+        $counts = ReviewResource::tabCounts();
+
+        return [
+            'needs_attention' => Tab::make(__('Needs attention'))
+                ->badge($counts['needs_attention'])
+                ->modifyQueryUsing(fn (Builder $query): Builder => ReviewResource::scopeStatusTab($query, 'needs_attention')),
+            'reply_ready' => Tab::make(__('Reply ready'))
+                ->badge($counts['reply_ready'])
+                ->modifyQueryUsing(fn (Builder $query): Builder => ReviewResource::scopeStatusTab($query, 'reply_ready')),
+            'published' => Tab::make(__('Published'))
+                ->badge($counts['published'])
+                ->modifyQueryUsing(fn (Builder $query): Builder => ReviewResource::scopeStatusTab($query, 'published')),
+            'all' => Tab::make(__('All'))
+                ->badge($counts['all']),
+        ];
+    }
+
+    /**
+     * Open on the queue a manager can work right now: prepared replies when the
+     * workspace has any, otherwise the reviews that still need attention.
+     */
+    public function getDefaultActiveTab(): string|int|null
+    {
+        $counts = ReviewResource::tabCounts();
+
+        return $counts['reply_ready'] > 0 ? 'reply_ready' : 'needs_attention';
     }
 
     protected function getHeaderActions(): array
     {
-        $actions = [];
-        $readyCount = ReviewResource::readySuggestedRepliesCount();
-
-        if ($readyCount > 0) {
-            $actions[] = Action::make('readySuggestedReplies')
-                ->label(__(':count suggested replies ready — review and post manually.', ['count' => $readyCount]))
-                ->icon('heroicon-o-sparkles')
-                ->color('primary')
-                ->url(ReviewResource::getUrl('index', [
-                    'tableFilters' => [
-                        'reply_status' => [
-                            'value' => 'ready',
-                        ],
-                    ],
-                ]));
-        }
-
-        $actions[] = Action::make('reviewReplyApprovals')
-            ->label(__('Review reply approvals'))
-            ->icon('heroicon-o-check-badge')
-            ->tooltip(__('View pending Google review reply approvals.'))
-            ->color('gray')
-            ->url(ReviewReplyApprovalResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant()))
-            ->visible(fn (): bool => ReviewReplyApprovalResource::canAccess());
-
-        return $actions;
+        return [
+            Action::make('reviewReplyApprovals')
+                ->label(__('Review reply approvals'))
+                ->icon('heroicon-o-check-badge')
+                ->tooltip(__('View pending Google review reply approvals.'))
+                ->color('gray')
+                ->url(ReviewReplyApprovalResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant()))
+                ->visible(fn (): bool => ReviewReplyApprovalResource::canAccess()),
+        ];
     }
 }

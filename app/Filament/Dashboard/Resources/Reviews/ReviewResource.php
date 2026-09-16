@@ -6,7 +6,6 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewRiskAlertStatus;
-use App\Constants\ReviewSentiment;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
@@ -43,7 +42,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -82,142 +80,62 @@ class ReviewResource extends Resource
         return $table
             ->columns([
                 ReviewManagementLocationColumn::make()
-                    ->width('13rem')
-                    ->tooltip(fn (Review $record): string => self::locationTooltip($record->location)),
-                TextColumn::make('provider_slug')
-                    ->label(__('Review Origin'))
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => self::sourceLabel($state))
-                    ->color('gray')
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('source')
-                    ->label(__('Source'))
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => self::sourceLabel($state === 'yelp' ? 'yelp' : ($state === 'fake' ? 'fake' : ($state ?? 'unknown'))))
-                    ->color('gray')
-                    ->toggleable(),
+                    ->tooltip(fn (Review $record): string => self::locationTooltip($record->location))
+                    ->extraCellAttributes(['class' => 'min-w-[9rem] align-top']),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
                     ->tooltip(__('Google star rating for the review.'))
-                    ->width('4.5rem')
+                    ->state(fn (Review $record): string => self::ratingAccessibleLabel($record))
+                    ->formatStateUsing(fn (string $state, Review $record): HtmlString => self::ratingCellHtml($record))
                     ->sortable()
-                    ->formatStateUsing(fn (int $state, Review $record): string => "{$state}/{$record->rating_max}"),
-                TextColumn::make('reviewer_name')
-                    ->label(__('Reviewer'))
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->extraCellAttributes(['class' => 'whitespace-nowrap align-top']),
                 TextColumn::make('review_text')
                     ->label(__('Review'))
-                    ->tooltip(fn (Review $record): string => self::reviewText($record))
-                    ->state(fn (Review $record): string => self::reviewText($record))
-                    ->formatStateUsing(fn (string $state, Review $record): HtmlString => self::tableTextPreview($state, ! self::hasReviewText($record)))
-                    ->wrap()
-                    ->lineClamp(2)
-                    ->width('30rem')
-                    ->searchable(),
+                    ->tooltip(fn (Review $record): string => self::reviewCellTooltip($record))
+                    ->state(fn (Review $record): string => self::reviewCellPlainText($record))
+                    ->formatStateUsing(fn (string $state, Review $record): HtmlString => self::reviewCellHtml($record))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => self::applyReviewCellSearch($query, $search))
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[20rem]']),
                 TextColumn::make('suggested_reply')
-                    ->label(__('Suggested Reply'))
-                    ->tooltip(fn (Review $record): string => self::hasSuggestedReply($record)
-                        ? self::suggestedReplyText($record)
-                        : __('-'))
-                    ->state(fn (Review $record): string => self::suggestedReplyText($record))
-                    ->formatStateUsing(fn (Review $record, string $state): HtmlString => self::tableTextPreview($state, $state === '-'))
-                    ->wrap()
-                    ->lineClamp(2)
-                    ->width('30rem'),
-                TextColumn::make('suggested_reply_source')
-                    ->label(__('Reply Source'))
-                    ->tooltip(__('A = AI generated, F = fallback generated, M = manually edited, U = unknown/legacy'))
-                    ->state(fn (Review $record): ?string => self::suggestedReplySourceLabel($record))
-                    ->badge()
-                    ->color(fn (?string $state): string => match ($state) {
-                        'A' => 'success',
-                        'F' => 'warning',
-                        'M' => 'info',
-                        default => 'gray',
-                    })
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('reply_status')
-                    ->label(__('Reply Status'))
-                    ->tooltip(__('Current manual reply workflow status for this review.'))
-                    ->state(fn (Review $record): string => self::replyStatusLabel($record))
-                    ->badge()
-                    ->width('8rem')
-                    ->color(fn (Review $record): string => self::replyStatusColor($record))
-                    ->toggleable(isToggledHiddenByDefault: true),
-                IconColumn::make('is_answered')
-                    ->label(__('Answered'))
-                    ->boolean()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                IconColumn::make('is_risky')
-                    ->label(__('Risky'))
-                    ->boolean()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('risk_score')
-                    ->label(__('Risk Score'))
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('sentiment')
-                    ->label(__('Sentiment'))
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString()))
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('latestAnalysisResult.risk_level')
-                    ->label(__('Analysis Risk'))
-                    ->tooltip(__('AI risk level based on review content and business impact.'))
-                    ->state(fn (Review $record): string => self::analysisRiskLabel($record->latestAnalysisResult?->risk_level))
-                    ->badge()
-                    ->color(fn (Review $record): string => self::analysisRiskColor($record->latestAnalysisResult?->risk_level))
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('latestReportabilityAnalysis.status')
-                    ->label(__('Report'))
-                    ->tooltip(__('Shows whether this review may need Google policy review.'))
-                    ->state(fn (Review $record): string => self::reportabilityLabel($record->latestReportabilityAnalysis?->status))
-                    ->badge()
-                    ->color(fn (Review $record): string => self::reportabilityColor($record->latestReportabilityAnalysis?->status))
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('reply_needed_display')
-                    ->label(__('Reply Needed'))
-                    ->tooltip(__('Shows whether this review may need a public reply.'))
-                    ->state(fn (Review $record): string => self::replyNeededLabel($record))
-                    ->badge()
-                    ->color(fn (Review $record): string => self::replyNeededColor($record))
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->label(__('AI Suggested Reply'))
+                    ->tooltip(fn (Review $record): string => self::suggestedReplyCellTooltip($record))
+                    ->state(fn (Review $record): string => self::suggestedReplyCellPlainText($record))
+                    ->formatStateUsing(fn (string $state, Review $record): HtmlString => self::suggestedReplyCellHtml($record))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => self::applySuggestedReplyCellSearch($query, $search))
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[20rem]']),
                 TextColumn::make('reviewed_at')
                     ->label(__('Received'))
                     ->tooltip(__('Date the customer review was received.'))
                     ->dateTime(config('app.datetime_format'))
-                    ->width('11rem')
-                    ->sortable(),
-                TextColumn::make('latestAnalysisResult.analyzed_at')
-                    ->label(__('Analyzed At'))
-                    ->dateTime(config('app.datetime_format'))
+                    ->sortable()
+                    ->extraCellAttributes(['class' => 'whitespace-nowrap align-top']),
+                TextColumn::make('source')
+                    ->label(__('Source'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => self::sourceLabel($state))
+                    ->color('gray')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            /*
+             * Phones get a card per review (label above value) instead of a
+             * horizontally scrolling table, so the core workflow — review,
+             * suggested reply, one action — is readable without side-scrolling.
+             */
+            ->stackedOnMobile()
             ->filters([
-                SelectFilter::make('source')
-                    ->label(__('Source'))
-                    ->options([
-                        'google' => __('Google'),
-                        'yelp' => __('Yelp'),
-                        'fake' => __('Demo'),
-                    ]),
-                SelectFilter::make('view')
-                    ->label(__('View'))
-                    ->options([
-                        'actionable' => __('Needs action'),
-                        'all' => __('All reviews'),
-                    ])
-                    ->default('actionable')
-                    ->query(fn (Builder $query, array $data): Builder => ($data['value'] ?? 'actionable') === 'actionable'
-                        ? self::scopeActionableView($query)
-                        : $query),
+                /*
+                 * Advanced filters only. The reply workflow itself is expressed
+                 * once, as persisted-state tabs on the list page, so this page
+                 * never shows two controls that mean the same thing.
+                 *
+                 * Both filters operate on canonical tenant/location IDs and
+                 * canonical review columns — never on labels or stale relation
+                 * state (see ReviewsFlagshipUxStep25C1Test for the DB-backed
+                 * verification of every filter, tab, search and pagination).
+                 */
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
-                    ->options(fn () => LocationScopedDashboardResource::locationOptions()),
+                    ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
                 SelectFilter::make('rating')
                     ->label(__('Rating'))
                     ->options([
@@ -227,35 +145,6 @@ class ReviewResource extends Resource
                         2 => '2',
                         1 => '1',
                     ]),
-                SelectFilter::make('is_answered')
-                    ->label(__('Answered'))
-                    ->options([
-                        1 => __('Answered'),
-                        0 => __('Unanswered'),
-                    ]),
-                SelectFilter::make('is_risky')
-                    ->label(__('Risky'))
-                    ->options([
-                        1 => __('Risky'),
-                        0 => __('Not Risky'),
-                    ]),
-                SelectFilter::make('sentiment')
-                    ->label(__('Sentiment'))
-                    ->options([
-                        ReviewSentiment::POSITIVE => __('Positive'),
-                        ReviewSentiment::NEUTRAL => __('Neutral'),
-                        ReviewSentiment::NEGATIVE => __('Negative'),
-                    ]),
-                SelectFilter::make('reply_status')
-                    ->label(__('Reply Status'))
-                    ->options([
-                        'ready' => __('Ready to publish'),
-                        'needs_reply' => __('Needs reply'),
-                        'blocked' => __('Blocked'),
-                        'published' => __('Published'),
-                        'not_needed' => __('Not needed'),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => self::scopeReplyStatusFilter($query, $data['value'] ?? null)),
                 Filter::make('low_rating_reportability_needed')
                     ->label(__('Low rating reportability needed'))
                     ->query(fn (Builder $query): Builder => $query
@@ -264,23 +153,24 @@ class ReviewResource extends Resource
             ])
             ->recordAction('readAndReply')
             ->recordActions([
-                self::generateReplyAction(),
-                self::reviewIssueAction(),
                 self::readAndReplyAction(),
                 ActionGroup::make([
+                    self::generateReplyAction(),
+                    self::regenerateReplyAction(),
+                    self::reviewIssueAction(),
                     self::openRiskAlertAction(),
                     self::openReportabilityAction(),
                     self::postReplyToGoogleAction(),
                     self::connectGoogleBusinessAction(),
-                    self::viewAction(),
                     self::editSuggestedReplyAction(),
                     self::copySuggestedReplyAction(),
                     self::openOriginalReviewAction(),
+                    self::viewAction(),
                     DeleteAction::make()
                         ->tooltip(__('Delete this imported review record from Greplio.'))
                         ->visible(fn (Review $record): bool => static::canDelete($record)),
                 ])
-                    ->label(__('Actions'))
+                    ->label(__('More actions'))
                     ->icon('heroicon-o-ellipsis-vertical')
                     ->iconButton(),
             ])
@@ -379,11 +269,47 @@ class ReviewResource extends Resource
             ->modalHeading(__('Generate suggested reply?'))
             ->modalDescription(__('Greplio will create a draft reply for this review. You will review and edit it before publishing.'))
             ->action(function (Review $record, ReviewReplyDraftService $service): void {
+                self::queueSuggestedReplyGeneration($record, $service);
+            });
+    }
+
+    /**
+     * Regenerate an existing suggested reply. Permission checks, the
+     * published-draft guard and the human-edit preservation all stay in
+     * ReviewReplyDraftService::queueRegeneration.
+     */
+    public static function regenerateReplyAction(string $name = 'regenerateReply'): Action
+    {
+        return Action::make($name)
+            ->label(__('Regenerate reply'))
+            ->icon('heroicon-o-arrow-path')
+            ->tooltip(__('Prepare a fresh suggested reply for this review.'))
+            ->visible(fn (Review $record): bool => self::canManageReviews()
+                && self::hasSuggestedReply($record)
+                && self::customerState($record) !== 'published')
+            ->requiresConfirmation()
+            ->modalHeading(__('Regenerate suggested reply?'))
+            ->modalDescription(__('Greplio prepares a new suggestion in the background. It replaces this draft once it is ready, and you always review it before posting.'))
+            ->action(function (Review $record, ReviewReplyDraftService $service): void {
+                $draft = self::latestReplyDraft($record);
+                $user = auth()->user();
+                $tenant = Filament::getTenant();
+
+                if ($draft === null || $user === null || $tenant === null) {
+                    Notification::make()
+                        ->title(__('Could not regenerate reply.'))
+                        ->body(__('Try again in a moment.'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
                 try {
-                    $service->queueDraftForReview($record, 'manual_generate', force: true);
+                    $service->queueRegeneration($draft, $user, $tenant);
                 } catch (Throwable) {
                     Notification::make()
-                        ->title(__('Could not generate reply.'))
+                        ->title(__('Could not regenerate reply.'))
                         ->body(__('Try again in a moment.'))
                         ->danger()
                         ->send();
@@ -392,8 +318,8 @@ class ReviewResource extends Resource
                 }
 
                 Notification::make()
-                    ->title(__('Suggested reply is being prepared.'))
-                    ->body(__('Greplio prepares it in the background. It will appear on the review as soon as it is ready, and you always review it before posting.'))
+                    ->title(__('Suggested reply is being regenerated.'))
+                    ->body(__('It will appear on the review as soon as it is ready.'))
                     ->success()
                     ->send();
             });
@@ -403,9 +329,9 @@ class ReviewResource extends Resource
      * ONE obvious primary action for blocked reviews: hand off to the
      * dedicated risk/reportability workflow instead of publishing.
      */
-    public static function reviewIssueAction(): Action
+    public static function reviewIssueAction(string $name = 'reviewIssue'): Action
     {
-        return Action::make('reviewIssue')
+        return Action::make($name)
             ->label(__('Review issue'))
             ->icon('heroicon-o-shield-exclamation')
             ->color('warning')
@@ -464,59 +390,94 @@ class ReviewResource extends Resource
             ->label(fn (Review $record): string => match (self::customerState($record)) {
                 'ready' => __('Review reply'),
                 'published' => __('View reply'),
-                'blocked' => __('View details'),
-                default => __('View'),
+                'blocked' => __('Review issue'),
+                default => __('Read review'),
             })
-            ->icon('heroicon-o-eye')
-            ->tooltip(__('Open the full review details.'))
+            ->icon('heroicon-o-chat-bubble-left-right')
+            ->tooltip(__('Read the customer review and the suggested reply, edit it if needed, and post it when you are ready.'))
             ->slideOver()
             ->modalWidth('4xl')
             ->modalHeading(fn (Review $record): string => __('Review from :reviewer · :location', [
                 'reviewer' => self::reviewerLabel($record),
                 'location' => self::locationLabel($record->location),
             ]))
+            ->modalDescription(__('Greplio never posts for you: read the review, edit the suggested reply if needed, then post it to Google yourself.'))
             ->modalSubmitAction(fn (Action $action, Review $record): Action => $action
-                ->label(__('Save'))
+                ->label(__('Save reply'))
+                ->icon('heroicon-o-check')
                 ->visible(self::hasSuggestedReply($record)))
             ->modalCancelActionLabel(__('Close'))
-            ->extraModalFooterActions([
-                self::editSuggestedReplyAction('editSuggestedReplyFromDetails'),
-                self::copySuggestedReplyAction('copySuggestedReplyFromDetails')->hiddenLabel(),
-                self::copyOriginalLanguageReplyAction('copyOriginalLanguageReplyFromDetails')->hiddenLabel(),
-                self::openOriginalReviewAction('openOriginalReviewFromDetails')->hiddenLabel(),
+            ->extraModalFooterActions(fn (Action $action): array => [
+                self::slideOverPostIntent($action),
+                self::slideOverSensitivePostAction(),
+                self::slideOverGenerateIntent($action),
+                self::connectGoogleBusinessAction('connectGoogleBusinessFromDetails'),
+                self::reviewIssueAction('reviewIssueFromDetails'),
+                ActionGroup::make([
+                    self::regenerateReplyAction('regenerateReplyFromDetails'),
+                    self::copySuggestedReplyAction('copySuggestedReplyFromDetails'),
+                    self::copyOriginalLanguageReplyAction('copyOriginalLanguageReplyFromDetails'),
+                    self::openOriginalReviewAction('openOriginalReviewFromDetails'),
+                ])
+                    ->label(__('More'))
+                    ->icon('heroicon-o-ellipsis-vertical')
+                    ->iconButton(),
             ])
             ->schema([
-                Section::make(__('Review'))
+                Section::make(__('Customer review'))
                     ->schema([
+                        Placeholder::make('review_reviewer')
+                            ->label(__('Reviewer'))
+                            ->content(fn (Review $record): string => self::reviewerLabel($record)),
                         Placeholder::make('review_rating')
                             ->label(__('Rating'))
-                            ->content(fn (Review $record): string => self::ratingLabel($record)),
+                            ->content(fn (Review $record): string => self::ratingAccessibleLabel($record)),
+                        Placeholder::make('review_location')
+                            ->label(__('Location'))
+                            ->content(fn (Review $record): string => self::locationLabel($record->location)),
                         Placeholder::make('review_received')
                             ->label(__('Received'))
                             ->content(fn (Review $record): string => $record->reviewed_at?->format(config('app.datetime_format')) ?? '-'),
-                        Placeholder::make('review_source')
-                            ->label(__('Review Origin'))
-                            ->content(fn (Review $record): string => self::sourceLabel($record->provider_slug)),
                         Placeholder::make('review_original_link')
                             ->label(__('Original Review'))
                             ->content(fn (Review $record): HtmlString => self::originalReviewLinkHtml($record)),
                         Placeholder::make('review_text_full')
                             ->label(__('Full review text'))
-                            ->content(fn (Review $record): HtmlString => self::detailTextBlock(self::reviewText($record), ! self::hasReviewText($record)))
+                            ->content(fn (Review $record): HtmlString => self::detailTextBlock(self::reviewCellPlainText($record), ! self::hasReviewText($record)))
                             ->columnSpanFull(),
                     ])
-                    ->columns(3),
-                Section::make(__('Suggested Reply'))
+                    ->columns(2),
+                Section::make(__('Greplio suggested reply'))
                     ->schema([
                         Textarea::make('draft_text')
-                            ->label(__('Suggested Reply'))
-                            ->helperText(__('Suggestions are drafts only. Review and edit before posting to Google.'))
-                            ->rows(12)
+                            ->label(__('Suggested reply'))
+                            ->helperText(fn (Review $record): string => self::suggestedReplySaveState($record))
+                            ->rows(10)
                             ->maxLength(2000)
                             ->disabled(fn (Review $record): bool => ! self::hasSuggestedReply($record))
                             ->placeholder('-')
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (Review $record, ?string $state): void {
+                                self::persistSuggestedReplyEdit($record, $state);
+                            })
                             ->columnSpanFull(),
-                    ]),
+                        Placeholder::make('suggested_reply_state')
+                            ->label(__('Reply Status'))
+                            ->content(fn (Review $record): string => self::replyStatusLabel($record)),
+                    ])
+                    ->columns(2),
+                Section::make(__('Why this reply'))
+                    ->description(__('How the suggestion relates to what this customer actually wrote.'))
+                    ->visible(fn (Review $record): bool => self::hasReplyRationale($record))
+                    ->schema([
+                        Placeholder::make('reply_responds_to')
+                            ->label(__('Responds to'))
+                            ->content(fn (Review $record): HtmlString => self::replyAspectsHtml($record)),
+                        Placeholder::make('reply_approach')
+                            ->label(__('Approach'))
+                            ->content(fn (Review $record): string => self::replyApproachLabel($record)),
+                    ])
+                    ->columns(2),
                 Section::make(__('Original Language Reply'))
                     ->schema([
                         Textarea::make('original_language_reply_text')
@@ -532,18 +493,9 @@ class ReviewResource extends Resource
                     ->visible(fn (Review $record): bool => self::hasOriginalLanguageReply($record)),
                 Section::make(__('Status'))
                     ->schema([
-                        Placeholder::make('status_reply_status')
-                            ->label(__('Reply Status'))
-                            ->content(fn (Review $record): string => self::replyStatusLabel($record)),
                         Placeholder::make('status_answered')
                             ->label(__('Answered'))
                             ->content(fn (Review $record): string => self::answeredLabel($record)),
-                        Placeholder::make('status_reportability')
-                            ->label(__('Reportability'))
-                            ->content(fn (Review $record): string => self::reportabilityLabel($record->latestReportabilityAnalysis?->status)),
-                        Placeholder::make('status_risk')
-                            ->label(__('Risk'))
-                            ->content(fn (Review $record): string => self::riskSummaryLabel($record)),
                         Placeholder::make('status_owner_reply')
                             ->label(__('Owner reply'))
                             ->content(fn (Review $record): HtmlString => self::detailTextBlock(self::ownerReplyText($record), self::ownerReplyText($record) === '-'))
@@ -554,14 +506,30 @@ class ReviewResource extends Resource
             ->fillForm(fn (Review $record): array => [
                 'draft_text' => self::hasSuggestedReply($record) ? self::suggestedReplyText($record) : '',
             ])
-            ->action(function (Review $record, ReviewReplyDraftService $service, array $data): void {
-                $draft = self::latestReplyDraft($record);
+            ->action(function (Review $record, ReviewReplyDraftService $service, array $arguments, array $data): void {
+                $draft = self::persistSuggestedReplyEdit($record, $data['draft_text'] ?? null) ?? self::latestReplyDraft($record);
 
-                if ($draft === null) {
+                if (($arguments['generate_reply'] ?? false) === true) {
+                    self::queueSuggestedReplyGeneration($record, $service);
+
                     return;
                 }
 
-                $service->updateDraftText($draft, auth()->user(), Filament::getTenant(), (string) $data['draft_text']);
+                if (($arguments['post_to_google'] ?? false) === true) {
+                    self::postSuggestedReplyToGoogle($record);
+
+                    return;
+                }
+
+                if ($draft === null) {
+                    Notification::make()
+                        ->title(__('No suggested reply yet.'))
+                        ->body(__('Use Generate reply to prepare one for this review.'))
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
 
                 Notification::make()
                     ->title(__('Suggested reply saved. Review it before posting manually.'))
@@ -579,9 +547,182 @@ class ReviewResource extends Resource
             ->url(fn (Review $record): string => static::getUrl('view', ['record' => $record]));
     }
 
-    public static function postReplyToGoogleAction(): Action
+    /**
+     * Primary intent inside the slide-over: post the (just saved) reply.
+     */
+    private static function slideOverPostIntent(Action $action): Action
     {
-        return Action::make('postReplyToGoogle')
+        return $action
+            ->makeModalSubmitAction('postReplyToGoogleFromDetails', arguments: ['post_to_google' => true])
+            ->label(__('Post to Google'))
+            ->icon('heroicon-o-paper-airplane')
+            ->color('primary')
+            ->visible(fn (Review $record): bool => self::canPostReplyDirectly($record));
+    }
+
+    /**
+     * Sensitive or low-rating reviews keep the explicit confirmation step
+     * (same action, same publisher, same guard messages) instead of a single
+     * click, so a human always confirms before an external write.
+     */
+    private static function slideOverSensitivePostAction(): Action
+    {
+        return self::postReplyToGoogleAction('postSensitiveReplyToGoogleFromDetails')
+            ->overlayParentActions()
+            ->visible(fn (Review $record): bool => self::requiresSensitivePostConfirmation($record)
+                && self::canPostReplyDirectly($record, ignoreSensitiveCheck: true));
+    }
+
+    /**
+     * Primary intent inside the slide-over when no reply exists yet.
+     */
+    private static function slideOverGenerateIntent(Action $action): Action
+    {
+        return $action
+            ->makeModalSubmitAction('generateReplyFromDetails', arguments: ['generate_reply' => true])
+            ->label(__('Generate reply'))
+            ->icon('heroicon-o-sparkles')
+            ->color('primary')
+            ->visible(fn (Review $record): bool => self::canManageReviews()
+                && ! self::hasSuggestedReply($record)
+                && self::customerState($record) !== 'published');
+    }
+
+    /**
+     * A reply can be posted in one step only when it exists, is not already
+     * published, is not blocked, and Google Business is connected for the
+     * review's location. Sensitive reviews are excluded here because they use
+     * the confirmation flow instead.
+     */
+    private static function canPostReplyDirectly(Review $record, bool $ignoreSensitiveCheck = false): bool
+    {
+        if (! self::canManageReviews()) {
+            return false;
+        }
+
+        if (! app(BundleGoogleBusinessConnectionService::class)->forLocation($record->location)['connected']) {
+            return false;
+        }
+
+        if (self::bundlePublishBlockReason($record) !== null) {
+            return false;
+        }
+
+        return $ignoreSensitiveCheck || ! self::requiresSensitivePostConfirmation($record);
+    }
+
+    /**
+     * Persist a human edit through the existing draft service. Returns the
+     * saved draft, or null when there is nothing to save.
+     */
+    private static function persistSuggestedReplyEdit(Review $record, mixed $text): ?ReviewReplyDraft
+    {
+        $draft = self::latestReplyDraft($record);
+        $user = auth()->user();
+        $tenant = Filament::getTenant();
+
+        if ($draft === null || $user === null || $tenant === null) {
+            return null;
+        }
+
+        $text = trim((string) $text);
+
+        if ($text === '' || $text === (string) $draft->draft_text) {
+            return $draft;
+        }
+
+        app(ReviewReplyDraftService::class)->updateDraftText($draft, $user, $tenant, $text);
+
+        return $draft->fresh() ?? $draft;
+    }
+
+    /**
+     * Queue draft generation through the existing service (never a provider
+     * call from the request that renders the page).
+     */
+    public static function queueSuggestedReplyGeneration(Review $record, ReviewReplyDraftService $service): bool
+    {
+        try {
+            $queued = $service->queueDraftForReview($record, 'manual_generate', force: true);
+        } catch (Throwable) {
+            Notification::make()
+                ->title(__('Could not generate reply.'))
+                ->body(__('Try again in a moment.'))
+                ->danger()
+                ->send();
+
+            return false;
+        }
+
+        if (! $queued) {
+            Notification::make()
+                ->title(__('Could not generate reply.'))
+                ->body(__('Try again in a moment.'))
+                ->danger()
+                ->send();
+
+            return false;
+        }
+
+        Notification::make()
+            ->title(__('Suggested reply is being prepared.'))
+            ->body(__('Greplio prepares it in the background. It will appear on the review as soon as it is ready, and you always review it before posting.'))
+            ->success()
+            ->send();
+
+        return true;
+    }
+
+    /**
+     * Publish one owner reply through the canonical Bundle.social publisher.
+     * All eligibility rules live in bundlePublishBlockReason() and the
+     * publisher itself; the UI only reports the outcome.
+     */
+    private static function postSuggestedReplyToGoogle(Review $record, ?BundleReviewReplyPublisher $publisher = null): void
+    {
+        $user = auth()->user();
+        $tenant = Filament::getTenant();
+
+        if ($user === null || $tenant === null) {
+            Notification::make()
+                ->title(__('You must be signed in to post replies.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if ($blockReason = self::bundlePublishBlockReason($record)) {
+            Notification::make()
+                ->title(__('Reply not posted'))
+                ->body($blockReason)
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        try {
+            ($publisher ?? app(BundleReviewReplyPublisher::class))->publish($record, $user, $tenant);
+        } catch (Throwable $exception) {
+            Notification::make()
+                ->title(__('Could not post reply.'))
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title(__('Reply posted to Google.'))
+            ->success()
+            ->send();
+    }
+
+    public static function postReplyToGoogleAction(string $name = 'postReplyToGoogle'): Action
+    {
+        return Action::make($name)
             ->label(__('Post reply to Google'))
             ->icon('heroicon-o-paper-airplane')
             ->color('primary')
@@ -621,40 +762,13 @@ class ReviewResource extends Resource
                     ->columnSpanFull(),
             ])
             ->action(function (Review $record, BundleReviewReplyPublisher $publisher): void {
-                $user = auth()->user();
-                $tenant = Filament::getTenant();
-
-                if ($user === null || $tenant === null) {
-                    Notification::make()
-                        ->title(__('You must be signed in to post replies.'))
-                        ->warning()
-                        ->send();
-
-                    return;
-                }
-
-                try {
-                    $publisher->publish($record, $user, $tenant);
-                } catch (Throwable $exception) {
-                    Notification::make()
-                        ->title(__('Could not post reply.'))
-                        ->body($exception->getMessage())
-                        ->danger()
-                        ->send();
-
-                    return;
-                }
-
-                Notification::make()
-                    ->title(__('Reply posted to Google.'))
-                    ->success()
-                    ->send();
+                self::postSuggestedReplyToGoogle($record, $publisher);
             });
     }
 
-    public static function connectGoogleBusinessAction(): Action
+    public static function connectGoogleBusinessAction(string $name = 'connectGoogleBusiness'): Action
     {
-        return Action::make('connectGoogleBusiness')
+        return Action::make($name)
             ->label(__('Connect Google Business to post replies'))
             ->icon('heroicon-o-link')
             ->tooltip(__('Google Business must be connected before replies can be posted.'))
@@ -859,17 +973,269 @@ class ReviewResource extends Resource
             : $draft->generation_source_label;
     }
 
-    public static function tableTextPreview(string $state, bool $isEmpty = false): HtmlString
+    /**
+     * Customer-facing rating: ★★★★☆ 4.0 with an accessible label.
+     */
+    public static function ratingAccessibleLabel(Review $review): string
     {
-        if ($isEmpty && $state === '-') {
-            return new HtmlString('<div class="flex min-h-[3.5rem] items-center justify-center text-sm text-gray-500 dark:text-gray-400">-</div>');
+        return __(':rating out of :max stars', [
+            'rating' => number_format((float) $review->rating, 1),
+            'max' => (int) ($review->rating_max ?: 5),
+        ]);
+    }
+
+    public static function ratingCellHtml(Review $review): HtmlString
+    {
+        $max = max(1, (int) ($review->rating_max ?: 5));
+        $rating = max(0, min((int) $review->rating, $max));
+        $label = self::ratingAccessibleLabel($review);
+
+        $html = '<span class="inline-flex items-center gap-1 whitespace-nowrap align-middle" role="img" aria-label="'.e($label).'" title="'.e($label).'">';
+        $html .= '<span aria-hidden="true" class="text-base leading-none tracking-tight text-amber-500">'.e(str_repeat('★', $rating)).'</span>';
+        $html .= '<span aria-hidden="true" class="text-base leading-none tracking-tight text-gray-300 dark:text-gray-600">'.e(str_repeat('☆', $max - $rating)).'</span>';
+        $html .= '<span class="text-sm font-semibold text-gray-950 dark:text-white">'.e(number_format((float) $review->rating, 1)).'</span>';
+        $html .= '</span>';
+
+        return new HtmlString($html);
+    }
+
+    /**
+     * The customer review: who wrote it, then what they wrote (or a natural
+     * sentence for rating-only reviews).
+     */
+    public static function reviewCellPlainText(Review $review): string
+    {
+        if (self::hasReviewText($review)) {
+            return Str::squish((string) $review->review_text);
         }
 
-        if ($isEmpty) {
-            return new HtmlString('<div class="flex min-h-[3.5rem] items-center text-sm text-gray-500 dark:text-gray-400">'.e($state).'</div>');
+        return self::ratingOnlyReviewText($review);
+    }
+
+    public static function reviewCellTooltip(Review $review): string
+    {
+        return self::reviewerLabel($review).' · '.self::reviewCellPlainText($review);
+    }
+
+    public static function reviewCellHtml(Review $review): HtmlString
+    {
+        $html = '<div class="min-w-0">';
+        $html .= '<div class="line-clamp-1 min-w-0 whitespace-normal break-words text-sm font-semibold text-gray-950 dark:text-white">'.e(self::reviewerLabel($review)).'</div>';
+        $html .= '<div class="line-clamp-2 min-w-0 whitespace-normal break-words text-sm leading-5 text-gray-600 dark:text-gray-300">'.e(self::reviewCellPlainText($review)).'</div>';
+        $html .= '</div>';
+
+        return new HtmlString($html);
+    }
+
+    /**
+     * Natural copy for a review that carries a rating but no written text.
+     */
+    public static function ratingOnlyReviewText(Review $review): string
+    {
+        return __(':rating-star rating · No written comment', [
+            'rating' => (int) $review->rating,
+        ]);
+    }
+
+    /**
+     * State of the suggested reply for this review, derived from persisted
+     * rows only — never from a provider call at render time:
+     * ready | preparing | failed | none.
+     */
+    public static function suggestedReplyState(Review $review): string
+    {
+        $draft = self::latestReplyDraft($review);
+
+        if ($draft === null) {
+            return 'none';
         }
 
-        return new HtmlString('<div class="line-clamp-2 max-w-[30rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5">'.e(self::previewText($state)).'</div>');
+        if (filled($draft->draft_text)) {
+            return 'ready';
+        }
+
+        $metadata = is_array($draft->metadata) ? $draft->metadata : [];
+
+        $failed = ($metadata['ai_failed'] ?? false) === true
+            || filled($metadata['failure_reason'] ?? null)
+            || ($metadata['provider_succeeded'] ?? true) === false
+            || in_array($draft->status, [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED], true);
+
+        return $failed ? 'failed' : 'preparing';
+    }
+
+    public static function suggestedReplyStateLabel(Review $review): string
+    {
+        return match (self::suggestedReplyState($review)) {
+            'ready' => '',
+            'preparing' => __('Preparing reply…'),
+            'failed' => __('Reply failed · Try again'),
+            default => self::customerState($review) === 'published'
+                ? __('Already replied on Google')
+                : __('No reply yet'),
+        };
+    }
+
+    public static function suggestedReplyCellPlainText(Review $review): string
+    {
+        return self::suggestedReplyState($review) === 'ready'
+            ? Str::squish(self::suggestedReplyText($review))
+            : self::suggestedReplyStateLabel($review);
+    }
+
+    public static function suggestedReplyCellTooltip(Review $review): string
+    {
+        if (self::suggestedReplyState($review) === 'ready') {
+            return Str::limit(Str::squish(self::suggestedReplyText($review)), 300);
+        }
+
+        return match (self::suggestedReplyState($review)) {
+            'preparing' => __('Greplio is preparing a suggested reply for this review.'),
+            'failed' => __('The suggested reply could not be prepared. Open the review and try again.'),
+            default => __('No suggested reply has been prepared for this review yet.'),
+        };
+    }
+
+    public static function suggestedReplyCellHtml(Review $review): HtmlString
+    {
+        $state = self::suggestedReplyState($review);
+
+        if ($state === 'ready') {
+            return new HtmlString('<div class="line-clamp-3 min-w-0 whitespace-normal break-words text-sm leading-5 text-gray-950 dark:text-gray-100">'.e(self::previewText(self::suggestedReplyText($review), 240)).'</div>');
+        }
+
+        $classes = $state === 'failed'
+            ? 'text-sm leading-5 text-amber-700 dark:text-amber-400'
+            : 'text-sm leading-5 text-gray-500 dark:text-gray-400';
+
+        return new HtmlString('<div class="'.$classes.'">'.e(self::suggestedReplyStateLabel($review)).'</div>');
+    }
+
+    /**
+     * Customer-visible search: reviewer name, review text, suggested reply
+     * and location name. Internal/provider metadata is never searched.
+     */
+    public static function applyReviewCellSearch(Builder $query, string $search): Builder
+    {
+        $like = '%'.$search.'%';
+
+        return $query->where(function (Builder $query) use ($like): void {
+            $query
+                ->where('review_text', 'like', $like)
+                ->orWhere('original_review_text', 'like', $like)
+                ->orWhere('reviewer_name', 'like', $like)
+                ->orWhereHas('location', fn (Builder $query): Builder => $query->where('name', 'like', $like));
+        });
+    }
+
+    public static function applySuggestedReplyCellSearch(Builder $query, string $search): Builder
+    {
+        $like = '%'.$search.'%';
+
+        return $query->whereHas('replyDrafts', fn (Builder $query): Builder => $query
+            ->where('draft_text', 'like', $like)
+            ->orWhere('original_language_reply_text', 'like', $like));
+    }
+
+    /**
+     * Save state shown next to the editable suggested reply.
+     */
+    public static function suggestedReplySaveState(Review $review): string
+    {
+        $draft = self::latestReplyDraft($review);
+
+        if ($draft === null || blank($draft->draft_text)) {
+            return __('Suggested replies are drafts only. Greplio never posts for you.');
+        }
+
+        return __('Suggested replies are drafts only — edit freely, then post to Google yourself. Last saved :saved.', [
+            'saved' => $draft->updated_at?->format(config('app.datetime_format')) ?? '-',
+        ]);
+    }
+
+    /**
+     * "Why this reply" uses persisted intelligence metadata only.
+     */
+    public static function hasReplyRationale(Review $review): bool
+    {
+        return self::replyAspects($review) !== [] || self::hasReplyStrategy($review);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function replyAspects(Review $review): array
+    {
+        $metadata = self::draftMetadata($review);
+        $aspects = $metadata['review_aspects_used_labels'] ?? $metadata['review_aspects_available_labels'] ?? [];
+
+        if (! is_array($aspects)) {
+            return [];
+        }
+
+        return collect($aspects)
+            ->filter(fn (mixed $aspect): bool => is_string($aspect) && filled($aspect))
+            ->map(fn (string $aspect): string => __($aspect))
+            ->unique()
+            ->take(4)
+            ->values()
+            ->all();
+    }
+
+    public static function replyAspectsHtml(Review $review): HtmlString
+    {
+        $aspects = self::replyAspects($review);
+
+        if ($aspects === []) {
+            return new HtmlString('<span class="text-sm text-gray-500 dark:text-gray-400">'.e(__('The review as a whole')).'</span>');
+        }
+
+        $items = collect($aspects)
+            ->map(fn (string $aspect): string => '<li>'.e($aspect).'</li>')
+            ->implode('');
+
+        return new HtmlString('<ul class="list-disc space-y-1 ps-5 text-sm text-gray-700 dark:text-gray-200">'.$items.'</ul>');
+    }
+
+    /**
+     * Natural-language "Approach" for persisted reply strategies. Internal
+     * enum names, quality dimensions and provider details are never shown.
+     */
+    public static function replyApproachLabel(Review $review): string
+    {
+        $strategy = self::latestReplyDraft($review)?->reply_strategy;
+
+        return match ($strategy) {
+            'thank_positive' => __('Thank the customer and reinforce what they valued'),
+            'acknowledge_owner_replied' => __('Acknowledge the conversation and keep it brief'),
+            'deescalate_risk' => __('Acknowledge the issue calmly and move the conversation to a private channel'),
+            'address_complaint' => __('Acknowledge the issue and offer a resolution path'),
+            'invite_follow_up' => __('Invite the customer back'),
+            'strengthen_loyalty' => __('Reinforce the relationship and invite them back'),
+            'retain' => __('Reassure the customer and invite them back'),
+            'win_back' => __('Apologise and offer a second chance'),
+            'rebuild_trust' => __('Acknowledge the experience and commit to the fix'),
+            'resolve_privately' => __('Acknowledge the issue and move the conversation to a private channel'),
+            'direct_contact' => __('Invite a direct conversation'),
+            null, '' => __('Respond in your brand voice'),
+            default => __('Respond in your brand voice'),
+        };
+    }
+
+    private static function hasReplyStrategy(Review $review): bool
+    {
+        return filled(self::latestReplyDraft($review)?->reply_strategy)
+            || filled(self::latestReplyDraft($review)?->draft_text);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function draftMetadata(Review $review): array
+    {
+        $metadata = self::latestReplyDraft($review)?->metadata;
+
+        return is_array($metadata) ? $metadata : [];
     }
 
     public static function replyStatusLabel(Review $review): string
@@ -962,75 +1328,121 @@ class ReviewResource extends Resource
 
     public static function readySuggestedRepliesCount(): int
     {
-        return self::scopeReadySuggestedReplies(
-            Review::query()->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
-        )->count();
+        return self::tabCount('reply_ready');
     }
 
-    private static function scopeReplyStatusFilter(Builder $query, ?string $status): Builder
+    /**
+     * Canonical base query for the customer status tabs and their counts:
+     * tenant scoped, limited to the locations the signed-in user may access.
+     */
+    public static function statusTabQuery(): Builder
     {
-        return match ($status) {
-            'ready' => self::scopeReadySuggestedReplies($query),
-            'published' => $query->where(function (Builder $query): void {
-                $query
-                    ->where('is_answered', true)
-                    ->orWhere('has_owner_answer', true)
-                    ->orWhereNotNull('owner_answer')
-                    ->orWhereNotNull('owner_reply_text')
-                    ->orWhereHas('replyDrafts', fn (Builder $query): Builder => $query->where('publish_status', ReviewReplyPublishStatus::PUBLISHED));
-            }),
-            'blocked' => $query->whereHas('replyDrafts', fn (Builder $query): Builder => $query
-                ->where('publish_status', ReviewReplyPublishStatus::PUBLISH_BLOCKED)
-                ->orWhereIn('status', [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED])),
-            'not_needed' => $query
-                ->whereDoesntHave('replyDrafts')
-                ->whereHas('latestAnalysisResult', fn (Builder $query): Builder => $query->where('reply_needed', false)),
-            'needs_reply' => $query
-                ->where('is_answered', false)
-                ->where('has_owner_answer', false)
-                ->whereNull('owner_answer')
-                ->whereNull('owner_reply_text')
-                ->whereDoesntHave('replyDrafts')
-                ->where(function (Builder $query): void {
-                    $query
-                        ->whereDoesntHave('latestAnalysisResult')
-                        ->orWhereHas('latestAnalysisResult', fn (Builder $query): Builder => $query->where('reply_needed', true));
-                }),
+        return Review::query()->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
+    }
+
+    /**
+     * Apply one customer status tab to a query.
+     *
+     * Documented semantics (exactly one tab owns each row):
+     * - `reply_ready`: not published on Google AND the review has a usable
+     *   suggested reply (a draft with text that is neither rejected/archived
+     *   nor publish-blocked/failed).
+     * - `published`: an owner reply exists on the review (is_answered,
+     *   has_owner_answer, owner_answer, owner_reply_text) or a draft was
+     *   published through Greplio.
+     * - `needs_attention`: anything that is neither published nor reply ready:
+     *   reviews with no reply yet, replies still being prepared, failed or
+     *   blocked replies, and reviews flagged for human review.
+     * - `all`: every review in scope.
+     */
+    public static function scopeStatusTab(Builder $query, string $tab): Builder
+    {
+        return match ($tab) {
+            'reply_ready' => self::scopeReplyReady($query),
+            'published' => self::scopePublished($query),
+            'needs_attention' => self::scopeNeedsAttention($query),
             default => $query,
         };
     }
 
-    /**
-     * Default customer view: work that actually needs attention (needs reply,
-     * ready to publish, blocked/attention). Already-replied and not-needed
-     * reviews are excluded but remain reachable via "All reviews".
-     */
-    private static function scopeActionableView(Builder $query): Builder
+    public static function tabCount(string $tab): int
     {
-        return $query
-            ->where(fn (Builder $query): Builder => self::scopeReplyStatusFilter($query, 'needs_reply'))
-            ->orWhere(fn (Builder $query): Builder => self::scopeReplyStatusFilter($query, 'ready'))
-            ->orWhere(fn (Builder $query): Builder => self::scopeReplyStatusFilter($query, 'blocked'));
+        return self::scopeStatusTab(self::statusTabQuery(), $tab)->count();
     }
 
-    private static function scopeReadySuggestedReplies(Builder $query): Builder
+    /**
+     * @return array<string, int>
+     */
+    public static function tabCounts(): array
+    {
+        return [
+            'needs_attention' => self::tabCount('needs_attention'),
+            'reply_ready' => self::tabCount('reply_ready'),
+            'published' => self::tabCount('published'),
+            'all' => self::tabCount('all'),
+        ];
+    }
+
+    private static function scopeOwnerReplyExists(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query): void {
+            $query
+                ->where('is_answered', true)
+                ->orWhere('has_owner_answer', true)
+                ->orWhereNotNull('owner_answer')
+                ->orWhereNotNull('owner_reply_text')
+                ->orWhereHas('replyDrafts', fn (Builder $query): Builder => $query->where('publish_status', ReviewReplyPublishStatus::PUBLISHED));
+        });
+    }
+
+    /**
+     * No owner reply has been published yet for this review.
+     */
+    private static function scopeNoOwnerReply(Builder $query): Builder
     {
         return $query
             ->where('is_answered', false)
             ->where('has_owner_answer', false)
             ->whereNull('owner_answer')
             ->whereNull('owner_reply_text')
-            ->whereHas('replyDrafts', fn (Builder $query): Builder => $query
-                ->whereNotIn('status', [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED])
-                ->where(function (Builder $query): void {
-                    $query
-                        ->whereNull('publish_status')
-                        ->orWhereNotIn('publish_status', [
-                            ReviewReplyPublishStatus::PUBLISHED,
-                            ReviewReplyPublishStatus::PUBLISH_BLOCKED,
-                            ReviewReplyPublishStatus::FAILED,
-                        ]);
-                }));
+            ->whereDoesntHave('replyDrafts', fn (Builder $query): Builder => $query->where('publish_status', ReviewReplyPublishStatus::PUBLISHED));
+    }
+
+    /**
+     * A draft the customer can actually read, edit and post right now.
+     */
+    private static function usableSuggestedReplyConstraint(Builder $query): Builder
+    {
+        return $query
+            ->whereNotIn('status', [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED])
+            ->whereNotNull('draft_text')
+            ->where('draft_text', '!=', '')
+            ->where(function (Builder $query): void {
+                $query
+                    ->whereNull('publish_status')
+                    ->orWhereNotIn('publish_status', [
+                        ReviewReplyPublishStatus::PUBLISHED,
+                        ReviewReplyPublishStatus::PUBLISH_BLOCKED,
+                        ReviewReplyPublishStatus::FAILED,
+                    ]);
+            });
+    }
+
+    private static function scopePublished(Builder $query): Builder
+    {
+        return self::scopeOwnerReplyExists($query);
+    }
+
+    private static function scopeReplyReady(Builder $query): Builder
+    {
+        return self::scopeNoOwnerReply($query)
+            ->whereHas('replyDrafts', fn (Builder $query): Builder => self::usableSuggestedReplyConstraint($query));
+    }
+
+    private static function scopeNeedsAttention(Builder $query): Builder
+    {
+        return self::scopeNoOwnerReply($query)
+            ->whereDoesntHave('replyDrafts', fn (Builder $query): Builder => self::usableSuggestedReplyConstraint($query));
     }
 
     public static function latestReplyDraft(Review $review): ?ReviewReplyDraft
@@ -1096,20 +1508,6 @@ class ReviewResource extends Resource
         };
     }
 
-    private static function replyNeededLabel(Review $review): string
-    {
-        if ($review->is_answered || $review->has_owner_answer) {
-            return __('No');
-        }
-
-        return $review->latestAnalysisResult?->reply_needed ? __('Yes') : __('No');
-    }
-
-    private static function replyNeededColor(Review $review): string
-    {
-        return self::replyNeededLabel($review) === __('Yes') ? 'warning' : 'gray';
-    }
-
     private static function reviewerLabel(Review $review): string
     {
         return filled($review->reviewer_name) ? (string) $review->reviewer_name : __('Customer');
@@ -1128,9 +1526,9 @@ class ReviewResource extends Resource
         return "{$review->rating}/{$review->rating_max}";
     }
 
-    private static function previewText(string $text): string
+    private static function previewText(string $text, int $limit = 220): string
     {
-        return Str::limit(Str::squish($text), 160);
+        return Str::limit(Str::squish($text), $limit);
     }
 
     private static function originalReviewLinkHtml(Review $review): HtmlString
@@ -1169,19 +1567,6 @@ class ReviewResource extends Resource
     private static function answeredLabel(Review $review): string
     {
         return ($review->is_answered || $review->has_owner_answer || self::ownerReplyText($review) !== '-') ? __('Yes') : __('No');
-    }
-
-    private static function riskSummaryLabel(Review $review): string
-    {
-        $parts = [
-            self::analysisRiskLabel($review->latestAnalysisResult?->risk_level),
-        ];
-
-        if ($review->is_risky) {
-            $parts[] = __('Needs attention');
-        }
-
-        return implode(' · ', array_unique(array_filter($parts)));
     }
 
     public static function replyPublishState(Review $review): string
