@@ -28818,3 +28818,124 @@ is not part of the configured gate.)
 REAL_GOOGLE_WRITES: 0
 FINAL_STATUS: PASS — Reviews & A.I. Suggested Replies frozen; ready for the next major Greplio
 customer workflow.
+
+================================================================================
+STEP 26A — CUSTOMER ISSUE INTELLIGENCE VNEXT (SHADOW MODE)
+================================================================================
+
+HEAD_BEFORE: 01580b6ac696ed6e1790d39fb1293c7f4eb47d60
+GOAL: turn Risk Alerts from a rule-heavy, compliance-looking triage surface into a Customer Recovery &
+Business Issues manager answering WHAT HAPPENED? · DO I NEED TO ACT? · WHAT SHOULD I DO NEXT? · HAS
+THIS HAPPENED BEFORE? — proven in shadow mode first, with no production UI change.
+
+1. CURRENT ENGINE (audit: code + runtime + database)
+- CURRENT_CLASSIFIER: two writers. App\Services\Greplio\ReviewRiskClassifier (keyword/rating rules
+  invoked from ReviewSyncService) creates low_rating / risky_keyword / industry_keyword alerts;
+  ReviewRiskAlertService::process(ReviewAnalysisResult) creates the review_intelligence alert
+  (alert_key "analysis:v1") plus a ReputationTask and a GreplioAlert.
+- CURRENT_RULES: critical/high/operational keyword lists and incident patterns; rating<=2 → low_rating
+  severity by text length; risk_score sums capped at 100; risk_level thresholds;
+  ReviewIntelligenceService risk/topic keyword maps; shouldCreateAlert() promotes high/critical,
+  risk_score>=60, escalate_to_manager, or reply_needed+medium.
+- CURRENT_AI_USAGE: ReviewRiskTriageService v2 — deterministic by default, optional manager-brief AI
+  that calls the OpenAI /responses endpoint DIRECTLY (bypassing GreplioAiRouter) behind
+  GREPLIO_RISK_TRIAGE_AI_ENABLED. Review analysis is deterministic; reply drafts use GreplioAiRouter.
+- CURRENT_DB_FIELDS: category, alert_key, matched_keyword, severity, risk_score, status,
+  review_analysis_result_id, risk_level, sentiment, topics, complaint_categories, recommended_action,
+  summary, detected_at, resolved_at, metadata (risk_alert_triage blob).
+- CURRENT_PRIORITY_LOGIC: composite severity surfaced as "Priority", plus deterministic due/SLA labels
+  and a text-derived assigned-team hint.
+- CURRENT_ACTION_LOGIC: recommended_action + manager_playbook (what happened / why it matters /
+  recommended owner action / next steps / evidence / reply guidance / SLA) rendered as the
+  6-column triage table (Triage summary, Priority, Risk type, Why it matters, Manager action, Status).
+- CURRENT_POLICY/REPORTABILITY_COUPLING: policy is a separate workflow (ReviewReportabilityAnalysis +
+  GoogleReviewPolicySourceService) but the alert vocabulary ("scam-style wording", "Brand risk",
+  "Compliance concern", reportability language) makes the surface read as compliance rather than
+  customer recovery. DEV truth: 205 alerts over 83 reviews (70 review_intelligence, 69 low_rating,
+  40 unanswered_negative, 20 risky_keyword, 6 industry_keyword).
+
+2. VNEXT ENGINE (shadow)
+- VNEXT_ENGINE: App\Services\Greplio\CustomerIssues\CustomerIssueIntelligenceEngine
+  (prompt_version customer-issue-intelligence:v1) → GreplioAiRouter; context builder, recurrence
+  service, shadow store, versioned playbook and research providers are separate services.
+- AI_PROVIDER_MODEL: deepseek / deepseek-v4-pro, resolved from .env through
+  services.greplio.ai_manager — no provider or model hardcoded.
+- PROMPT_ROLE: "You are Greplio's Customer Recovery Manager…" — practical, specific, concise;
+  customer recovery/business improvement first; evidence only; no invented internal facts; not a
+  lawyer; one best practical next step; Google policy/reportability only for a credible policy issue;
+  no invented counts or trends.
+- CONTEXT_USED: review text (≤1500 chars), rating, language, reviewer first name, received date,
+  rating-only flag; verified business identity + verified category; current owner reply; current
+  Greplio suggested reply (text/tone/strategy/escalation); 90-day persisted issue history for the
+  location; current playbook (version, principles, escalation ladder, policy thresholds); taxonomy.
+- OUTPUT_CONTRACT: needs_business_action · priority (ACT_NOW|NEEDS_ATTENTION|MONITOR) · primary_issue ·
+  primary_issue_code · issue_codes[] · what_happened · recommended_next_step · reply_timing
+  (REPLY_NOW|CHECK_THEN_REPLY|RESOLVE_PRIVATELY_FIRST) · customer_recovery_goal · things_to_check[] ·
+  policy_review_needed · policy_reason · sensitive — strict JSON schema, unknown values clamped,
+  incomplete answers stored as contract_valid=false.
+- ISSUE_TAXONOMY: WAIT_TIME, RESERVATION, BILLING, STAFF_BEHAVIOR, FOOD_OR_PRODUCT, CLEANLINESS,
+  PRICING, NOISE_OR_ENVIRONMENT, SAFETY, DISCRIMINATION, PRIVACY, ACCESSIBILITY, OTHER.
+- RECURRENCE: DeepSeek classifies, database counts. Normalized metadata persisted per review in
+  customer_issue_analyses; last 30 / previous 30 / last 90 days recomputed from the store with
+  0 AI calls. Real example: "7 billing complaints in the last 30 days, up from 0 in the previous 30
+  days."
+
+3. PLAYBOOK + RESEARCH
+- PLAYBOOK_VERSION: crp-20260916-c2836379 active; bundled baseline bundled-customer-recovery:v1
+  (principles, escalation ladder, policy thresholds, reply guidance) always available.
+- PLAYBOOK_REFRESH: manual `greplio:customer-recovery-playbook:refresh` (--dry-run/--print/--json) plus
+  a gated periodic schedule (default OFF). Raw research is digested into structured guidance and
+  discarded — never persisted, never a production prompt.
+- WEB_RESEARCH_PROVIDER: reused existing capabilities — GoogleReviewPolicySourceService (official
+  Google policy fetch/cache/bundled pack) and DataForSeoClient Google organic SERP (OFF by default),
+  plus an explicit curated allow-list fetched over HTTP. No crawler was built.
+- WEB_RESEARCH_SOURCES: support.google.com/business/answer/3474050, support.google.com/
+  contributionpolicy/answer/7400114, blog.hubspot.com/service/service-recovery,
+  reviewtrackers.com/blog/respond-negative-reviews, qualtrics.com/experience-management/customer.
+  Gaps recorded: official Google policy pages were not re-fetched (policy refresh disabled in DEV;
+  bundled policy pack used) and SERP discovery is disabled.
+
+4. SHADOW RUN (real persisted reviews, tenant 2)
+REVIEWS_TESTED: 110 · CURRENT_ALERTS_TESTED: 83 (every review that currently carries a risk alert) ·
+ORDINARY_REVIEWS_TESTED: 27 · challenge coverage: 40+ min wait, reservation failure, billing, rude
+staff, food/drink, cleanliness, discrimination allegation, 1-star with no detail, mixed review,
+ordinary negative needing only a reply, recurring issue.
+VNEXT_NEEDS_ACTION: 71 · VNEXT_MONITOR: 39 · VNEXT_NO_ACTION: 39 (ACT_NOW 20 / NEEDS_ATTENTION 51 /
+MONITOR 39; REPLY_NOW 40 / CHECK_THEN_REPLY 59 / RESOLVE_PRIVATELY_FIRST 11; sensitive 5).
+Issue distribution: OTHER 36, STAFF_BEHAVIOR 22, RESERVATION 16, FOOD_OR_PRODUCT 15, WAIT_TIME 10,
+BILLING 7, NOISE_OR_ENVIRONMENT 1, PRICING 1, CLEANLINESS 1, DISCRIMINATION 1.
+RECURRING_ISSUES_FOUND: 6 codes with occurrences in the last 30 days (STAFF_BEHAVIOR 21, RESERVATION
+16, FOOD_OR_PRODUCT 13, WAIT_TIME 10, BILLING 7, OTHER 35), recomputed from the store with 0 AI calls.
+POLICY_REVIEW_RECOMMENDED: 0 · ORDINARY_NEGATIVES_WRONGLY_ESCALATED: 0 · contract_valid 110/110 with
+0 failures. 20 of the 83 existing alert reviews are de-escalated to "no business action"; 8 alert-free
+reviews are correctly raised as real operational issues the rules missed.
+REPRESENTATIVE_CURRENT_VS_VNEXT: #251 billing — CURRENT "critical · Service recovery risk · Contains
+scam-style wording"; VNEXT ACT_NOW · BILLING · RESOLVE_PRIVATELY_FIRST with the exact no-show-fee
+records to pull and the refund-then-contact sequence. #269 cleanliness — CURRENT "high · Staff/service
+risk · Low rating with detailed service complaint"; VNEXT ACT_NOW · CLEANLINESS · inspect the
+restrooms and cleaning log. #424 discrimination allegation — CURRENT "high · Event operations risk ·
+overbooking"; VNEXT ACT_NOW · DISCRIMINATION · sensitive, investigate before replying. #78 rating-only
+1★ — CURRENT "low · Low rating · Monitor only"; VNEXT MONITOR · no business action, reply only. #347
+(3★, no alert) — CURRENT nothing; VNEXT ACT_NOW · WAIT_TIME with the staffing plan to check and
+"5 wait-time complaints in the last 30 days".
+
+5. ARTIFACT
+storage/app/greplio/customer-issue-intelligence/step26a-shadow-latest.md (and .json) — CURRENT vs
+VNEXT for all 110 reviews, taxonomy, recurrence, prompts/playbook, provider/model/config,
+cost/latency, failures, gaps. Step artifact:
+storage/app/greplio/review/customer-issue-intelligence-step26a-latest.txt.
+
+AI_CALLS: 116 DeepSeek calls (113 review analyses + 3 playbook extractions; two returned empty at the
+original 2000-token budget before it was raised to 6000 — the failure and the fix are recorded).
+COST: 163,901 input + 216,753 output tokens; no USD figure because the AI router has no price table
+for deepseek-v4-pro. LATENCY: mean 21.5s per analysis (4.7-44.7s).
+
+PRODUCTION_BEHAVIOR_CHANGED: NO · PRODUCTION_ALERT_ROWS_MODIFIED: 0 (review_risk_alerts checksum
+1882380394 and max(updated_at) unchanged) · REAL_GOOGLE_WRITES: 0 · REVIEW ROWS MODIFIED: 0 ·
+HORIZON RESTARTED: no.
+
+TESTS: 12 new (tests/Feature/CustomerIssueIntelligenceStep26ATest.php). Focused batch with
+ReviewRiskAlertResourceTest, ReviewsFlagshipUxStep25C1Test and ReviewSyncFoundationTest: 97 passed
+(477 assertions). PINT: passed. PHPSTAN: targeted on all new/changed files — no errors.
+FINAL_STATUS: PASS in shadow mode; STOP for human review before Step 26B production wiring + KISS UX.
+NEXT: human review of the actual Customer Issue Intelligence output, then Step 26B.

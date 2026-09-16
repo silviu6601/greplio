@@ -121,6 +121,19 @@ if (config('services.greplio.review_growth.enabled', false)) {
 }
 
 /*
+ * Step 26A — Customer Recovery & Review Policy Playbook refresh.
+ *
+ * Registered ONLY when explicitly enabled. Greplio never browses per review:
+ * this is a periodic digest of trusted sources into a versioned, structured
+ * playbook that the shadow engine reads. Raw research content is discarded.
+ */
+if (config('services.greplio.customer_recovery.playbook_refresh_enabled', false)) {
+    Schedule::command('greplio:customer-recovery-playbook:refresh')
+        ->cron('0 5 */'.max(1, (int) config('services.greplio.customer_recovery.playbook_refresh_days', 30)).' * *')
+        ->withoutOverlapping();
+}
+
+/*
  * Step 10A — conservative autonomy loop. The command no-ops whenever the
  * global autonomy gate is off; per-run budget and action gates still apply.
  */

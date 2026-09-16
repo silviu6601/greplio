@@ -611,6 +611,26 @@ return [
                     'blind_max_output_tokens' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_BLIND_MAX_OUTPUT_TOKENS', 1200),
                     'reasoning_effort' => env('GREPLIO_AI_MANAGER_REVIEW_REPLY_REASONING_EFFORT', 'low'),
                 ],
+                /*
+                 * Step 26A — Customer Issue Intelligence (shadow) and the
+                 * Customer Recovery Playbook extraction. Provider/model are
+                 * inherited from the AI manager defaults (DEV: DeepSeek
+                 * deepseek-v4-pro); only the output budgets live here.
+                 */
+                'customer_issue_intelligence' => [
+                    /*
+                     * DeepSeek reasoning tokens count inside output_tokens: a
+                     * small budget produces an "incomplete / max_output_tokens"
+                     * response with no visible JSON. 6000 is the proven safe
+                     * floor for this reasoning task.
+                     */
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_CUSTOMER_ISSUE_MAX_OUTPUT_TOKENS', 6000),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_CUSTOMER_ISSUE_REASONING_EFFORT', 'low'),
+                ],
+                'customer_recovery_playbook' => [
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_CUSTOMER_RECOVERY_PLAYBOOK_MAX_OUTPUT_TOKENS', 4000),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_CUSTOMER_RECOVERY_PLAYBOOK_REASONING_EFFORT', 'low'),
+                ],
             ],
             'providers' => [
                 'deepseek' => [
@@ -658,6 +678,65 @@ return [
          * in environment only (never in the database, queue, browser or
          * review artifacts).
          */
+        /*
+         * Step 26A — Customer Recovery & Review Policy Playbook research.
+         *
+         * Refresh is periodic and explicitly gated: the runtime engine reads
+         * the stored, structured playbook and never browses. Sources are an
+         * explicit allow-list (official Google help/policy plus selected
+         * customer-experience / service-recovery research), so a refresh can
+         * never turn into an open crawl. Raw research content is digested into
+         * structured guidance and discarded.
+         */
+        'customer_recovery' => [
+            'playbook_refresh_enabled' => env('GREPLIO_CUSTOMER_RECOVERY_PLAYBOOK_REFRESH_ENABLED', false),
+            'playbook_refresh_days' => (int) env('GREPLIO_CUSTOMER_RECOVERY_PLAYBOOK_REFRESH_DAYS', 30),
+            'research' => [
+                'fetch_timeout' => (int) env('GREPLIO_CUSTOMER_RECOVERY_RESEARCH_TIMEOUT', 20),
+                'max_excerpt_chars' => (int) env('GREPLIO_CUSTOMER_RECOVERY_RESEARCH_MAX_EXCERPT_CHARS', 3000),
+                /*
+                 * DeepSeek Responses API has no native web search. External
+                 * discovery reuses Greplio's existing DataForSEO Google organic
+                 * SERP client; it stays OFF unless explicitly enabled because
+                 * the curated allow-list is sufficient.
+                 */
+                'serp_enabled' => env('GREPLIO_CUSTOMER_RECOVERY_RESEARCH_SERP_ENABLED', false),
+                'serp_location' => env('GREPLIO_CUSTOMER_RECOVERY_RESEARCH_SERP_LOCATION', 'United States'),
+                'serp_poll_attempts' => (int) env('GREPLIO_CUSTOMER_RECOVERY_RESEARCH_SERP_POLL_ATTEMPTS', 6),
+                'serp_poll_delay_ms' => (int) env('GREPLIO_CUSTOMER_RECOVERY_RESEARCH_SERP_POLL_DELAY_MS', 5000),
+                'serp_queries' => [
+                    'service recovery best practices customer complaints',
+                    'how to respond to negative customer reviews best practice',
+                ],
+                'sources' => [
+                    [
+                        'title' => 'Google Business Profile: reply to reviews',
+                        'url' => 'https://support.google.com/business/answer/3474050',
+                        'source_type' => 'official_google_help',
+                    ],
+                    [
+                        'title' => 'Google prohibited and restricted content policy',
+                        'url' => 'https://support.google.com/contributionpolicy/answer/7400114',
+                        'source_type' => 'official_google_policy',
+                    ],
+                    [
+                        'title' => 'HubSpot: service recovery',
+                        'url' => 'https://blog.hubspot.com/service/service-recovery',
+                        'source_type' => 'customer_experience_research',
+                    ],
+                    [
+                        'title' => 'ReviewTrackers: responding to negative reviews',
+                        'url' => 'https://www.reviewtrackers.com/blog/respond-negative-reviews/',
+                        'source_type' => 'reputation_management_research',
+                    ],
+                    [
+                        'title' => 'Qualtrics XM: customer experience research',
+                        'url' => 'https://www.qualtrics.com/experience-management/customer/',
+                        'source_type' => 'customer_experience_research',
+                    ],
+                ],
+            ],
+        ],
         'ntfy' => [
             'enabled' => (bool) env('GREPLIO_NTFY_ENABLED', false),
             'base_url' => (string) env('GREPLIO_NTFY_BASE_URL', ''),

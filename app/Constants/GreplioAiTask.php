@@ -22,6 +22,12 @@ class GreplioAiTask
 
     public const BUSINESS_ISSUE_ANALYSIS = 'business_issue_analysis';
 
+    /** Step 26A — Customer Issue Intelligence (shadow) task. */
+    public const CUSTOMER_ISSUE_INTELLIGENCE = 'customer_issue_intelligence';
+
+    /** Step 26A — periodic Customer Recovery & Review Policy playbook extraction. */
+    public const CUSTOMER_RECOVERY_PLAYBOOK = 'customer_recovery_playbook';
+
     public const SAFE_VISUAL_FOCUS = 'safe_visual_focus';
 
     public const SAFE_PHOTO_BRIEF = 'safe_photo_brief';
@@ -43,6 +49,8 @@ class GreplioAiTask
             self::REVIEW_REPLY_BLIND_JUDGE,
             self::MANAGER_REASONING,
             self::BUSINESS_ISSUE_ANALYSIS,
+            self::CUSTOMER_ISSUE_INTELLIGENCE,
+            self::CUSTOMER_RECOVERY_PLAYBOOK,
             self::SAFE_VISUAL_FOCUS,
             self::SAFE_PHOTO_BRIEF,
             self::SANITIZED_VISUAL_MEANING,
