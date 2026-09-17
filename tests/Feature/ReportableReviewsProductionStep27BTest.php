@@ -95,6 +95,44 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
         $this->assertSame(0, (int) $case->confidence_score);
     }
 
+    public function test_materialized_corpus_does_not_trigger_a_paid_call_for_an_unchanged_review(): void
+    {
+        /*
+         * The validated Step 27A.1 corpus rows were written before the
+         * fingerprint column existed, so the stored analysis has no fingerprint
+         * while the materialized production case row carries one. Neither an
+         * unchanged review nor a job retry may pay for a second analysis.
+         */
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant);
+        $review = $this->review($tenant, $location, 'This closed should. If I had said so.', 1);
+
+        $analysis = $this->analysis(
+            $tenant,
+            $location,
+            $review,
+            'POSSIBLE_CASE',
+            ReportabilityPolicyCategory::UNCLEAR_CONTENT,
+            'The wording may be unclear enough to conflict with Google\'s unclear-content policy.',
+            ['"This closed should. If I had said so."'],
+        );
+        $analysis->forceFill(['context_fingerprint' => null])->save();
+
+        $cases = app(ReportableReviewCaseService::class);
+        $cases->materializeTenant($tenant->id);
+
+        $case = ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->firstOrFail();
+        $this->assertNotSame('', (string) $case->vnext_context_fingerprint);
+        $this->assertNotSame('', (string) $user->id);
+
+        $this->mockRouter(null, $calls);
+        $this->runJob($review, expectFailure: true);
+
+        $this->assertSame(0, $calls, 'A materialized unchanged review must not trigger a paid analysis.');
+        $this->assertSame('POSSIBLE_CASE', $case->refresh()->vnext_verdict);
+        $this->assertSame('REVIEW_EVIDENCE', $case->vnext_recommended_action);
+    }
+
     public function test_failed_analysis_is_retryable_and_never_becomes_a_case(): void
     {
         [$tenant, $user] = $this->actor();

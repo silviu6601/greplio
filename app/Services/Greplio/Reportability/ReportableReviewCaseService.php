@@ -163,8 +163,18 @@ class ReportableReviewCaseService
         $pack = $this->policyPack->pack();
         $fingerprint = $this->fingerprint->for($review, $pack);
         $stored = $this->latestAnalysis($review);
+        $existingCase = $this->caseFor($review);
 
-        if (! $force && $stored !== null && $stored->context_fingerprint === $fingerprint) {
+        /*
+         * The materialized corpus (Step 27A.1) carries its fingerprint on the
+         * production case row, because the benchmark store was written before
+         * the fingerprint column existed. Either source proves the stored answer
+         * already covers this exact review, context and policy pack, so an
+         * unchanged review never triggers a second paid call.
+         */
+        $storedFingerprint = $stored?->context_fingerprint ?? $existingCase?->vnext_context_fingerprint;
+
+        if (! $force && $stored !== null && $storedFingerprint === $fingerprint) {
             return $this->project($review, $stored, $fingerprint);
         }
 
@@ -216,7 +226,9 @@ class ReportableReviewCaseService
             'vnext_prompt_version' => (string) $analysis->prompt_version,
             'vnext_policy_pack_version' => $analysis->policy_pack_version,
             'vnext_policy_pack_hash' => $analysis->policy_pack_hash,
-            'vnext_context_fingerprint' => $fingerprint ?? $analysis->context_fingerprint,
+            'vnext_context_fingerprint' => $fingerprint
+                ?? $analysis->context_fingerprint
+                ?? $this->fingerprint->for($review, $this->policyPack->pack()),
             'vnext_provider' => $analysis->provider,
             'vnext_model' => $analysis->model,
             'vnext_failure_reason' => null,
