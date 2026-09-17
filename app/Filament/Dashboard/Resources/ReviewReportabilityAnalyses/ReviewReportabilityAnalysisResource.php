@@ -3,47 +3,52 @@
 namespace App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses;
 
 use App\Constants\GoogleReviewReportCategory;
-use App\Constants\ReviewReportabilityConfidence;
-use App\Constants\ReviewReportabilityEventType;
-use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
-use App\Constants\ReviewReportSuccessChance;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListReviewReportabilityAnalyses;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
+use App\Jobs\Greplio\AnalyzeReviewReportabilityJob;
+use App\Models\Review;
 use App\Models\ReviewReportabilityAnalysis;
-use App\Services\Greplio\AiReplySettingsResolver;
-use App\Services\Greplio\GooglePolicyValidationService;
-use App\Services\Greplio\ReviewOriginalUrlService;
+use App\Services\Greplio\Reportability\ReportableReviewCaseService;
 use App\Services\Greplio\ReviewReportabilityService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\BulkAction;
-use Filament\Actions\BulkActionGroup;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
-use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Illuminate\Support\Str;
 
+/**
+ * Step 27B — Reportable Reviews, the specialist workflow.
+ *
+ * One canonical classification, plain language, three questions answered in
+ * seconds: which review, why Greplio flagged it, what to do. The table shows
+ * only canonical cases (plus anything a human already reported), and the
+ * slide-over carries the review, the policy reason, the evidence and the human
+ * reporting step.
+ *
+ * No provider, model, confidence score or internal taxonomy code is ever
+ * rendered here.
+ */
 class ReviewReportabilityAnalysisResource extends Resource
 {
     protected static ?string $model = ReviewReportabilityAnalysis::class;
@@ -61,240 +66,61 @@ class ReviewReportabilityAnalysisResource extends Resource
     {
         return $table
             ->columns([
-                ReviewManagementLocationColumn::make(),
-                TextColumn::make('rating')
-                    ->label(__('Rating'))
-                    ->sortable()
-                    ->formatStateUsing(fn (int $state): string => "{$state}/5"),
-                TextColumn::make('review.review_text')
+                ReviewManagementLocationColumn::make()
+                    ->extraCellAttributes(['class' => 'min-w-[7rem] align-top']),
+                TextColumn::make('review')
                     ->label(__('Review'))
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => filled($record->review?->review_text)
-                        ? (string) $record->review?->review_text
-                        : __('No written review'))
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => filled($record->review?->review_text)
-                        ? (string) $record->review?->review_text
-                        : __('No written review'))
-                    ->limit(90)
-                    ->searchable(),
-                TextColumn::make('report_recommendation')
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => self::reviewPlainText($record))
+                    ->formatStateUsing(fn (string $state, ReviewReportabilityAnalysis $record): HtmlString => self::reviewCellHtml($record))
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => self::reviewPlainText($record))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => self::applyReviewSearch($query, $search))
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[12rem] lg:min-w-[16rem]']),
+                TextColumn::make('greplio_found')
+                    ->label(__('Greplio found'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => self::caseView($record)['reason'])
+                    ->formatStateUsing(fn (string $state, ReviewReportabilityAnalysis $record): HtmlString => self::foundCellHtml($record))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => self::applyFoundSearch($query, $search))
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[11rem] lg:min-w-[15rem]']),
+                TextColumn::make('policy')
+                    ->label(__('Policy'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => (string) (self::caseView($record)['policy_label'] ?? '—'))
+                    ->badge()
+                    ->color('gray')
+                    ->wrap()
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top lg:min-w-[9rem]']),
+                TextColumn::make('recommendation')
                     ->label(__('Recommendation'))
-                    ->tooltip(__('What Greplio recommends you do about this review.'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => self::caseView($record)['recommendation'])
                     ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportRecommendationLabel())
-                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::recommendationColor($record->reportRecommendationTone()))
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('confidence_score', $direction)),
-                TextColumn::make('suggested_category')
-                    ->label(__('Google category'))
-                    ->tooltip(__('The closest Google report category to choose if you decide to report this review.'))
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->suggestedGoogleCategoryLabel())
-                    ->limit(28),
-                TextColumn::make('owner_explanation')
-                    ->label(__('Why'))
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->ownerExplanation())
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => str($record->ownerExplanation())->limit(80)->toString()),
-                TextColumn::make('success_estimate')
-                    ->label(__('Chance'))
-                    ->tooltip(__('Estimated chance of Google removing this review if reported.'))
-                    ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->successEstimateLabel())
-                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::successEstimateColor($record->successEstimateLabel())),
-                TextColumn::make('report_status')
-                    ->label(__('Tracking'))
-                    ->tooltip(__('Whether your team has reported or resolved this review.'))
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => self::reportStatusLabel($state))
-                    ->color(fn (?string $state): string => self::reportStatusColor($state))
-                    ->sortable(),
-                TextColumn::make('review.reviewed_at')
-                    ->label(__('Received'))
-                    ->dateTime(config('app.datetime_format'))
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('status')
-                    ->label(__('Analysis'))
-                    ->tooltip(__('Internal analysis status.'))
-                    ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->strictPolicyVerdictLabel())
-                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::strictVerdictColor($record->strictPolicyVerdictLabel()))
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('confidence_score')
-                    ->label(__('Score'))
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportChanceScore().'/100')
-                    ->toggleable(isToggledHiddenByDefault: true)
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('confidence_score', $direction)),
-                TextColumn::make('created_at')
-                    ->label(__('Analyzed At'))
-                    ->dateTime(config('app.datetime_format'))
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                IconColumn::make('original_review_url_present')
-                    ->label(__('Link'))
-                    ->boolean()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::caseView($record)['recommendation_tone'])
+                    ->extraCellAttributes(['class' => 'whitespace-nowrap align-top']),
             ])
+            ->stackedOnMobile()
+            ->paginationPageOptions([10, 25, 50])
+            ->defaultPaginationPageOption(25)
             ->filters([
-                SelectFilter::make('rating')
-                    ->label(__('Rating'))
-                    ->multiple()
-                    ->options([
-                        1 => '1',
-                        2 => '2',
-                        3 => '3',
-                    ]),
-                SelectFilter::make('status')
-                    ->label(__('Status'))
-                    ->options(ReviewReportabilityStatus::options()),
-                SelectFilter::make('recommended_policy_category')
-                    ->label(__('Google Report Category'))
-                    ->options(GoogleReviewReportCategory::options()),
-                SelectFilter::make('confidence_level')
-                    ->label(__('Confidence'))
-                    ->options(ReviewReportabilityConfidence::options()),
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
-                TernaryFilter::make('manually_reported_at')
-                    ->label(__('Manually Reported'))
-                    ->nullable()
-                    ->queries(
-                        true: fn (Builder $query): Builder => $query->whereNotNull('manually_reported_at'),
-                        false: fn (Builder $query): Builder => $query->whereNull('manually_reported_at'),
-                    ),
-                Filter::make('created_at')
-                    ->schema([
-                        DatePicker::make('created_from')
-                            ->label(__('Analyzed from')),
-                        DatePicker::make('created_until')
-                            ->label(__('Analyzed until')),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['created_from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '>=', $date))
-                        ->when($data['created_until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '<=', $date))),
-                TernaryFilter::make('include_above_threshold')
-                    ->label(__('Include reviews above threshold'))
-                    ->default(false)
-                    ->queries(
-                        true: fn (Builder $query): Builder => $query,
-                        false: fn (Builder $query): Builder => $query->where('rating', '<=', self::resolveThreshold()),
-                    ),
             ])
+            ->recordAction('reviewCase')
             ->recordActions([
+                self::reviewCaseAction(),
                 ActionGroup::make([
-                    // All tiers: details and reanalyze
-                    self::detailsAction()->label(fn (ReviewReportabilityAnalysis $record): string => self::tieredInspectLabel($record)),
-                    self::analyzeAction('reanalyze'),
-                    self::refreshPolicyCacheAction(),
-                    // High/Medium only
-                    self::openOriginalReviewAction(),
-                    self::copySuggestedReportNoteAction(),
-                    // All tiers: reply and status
-                    self::viewSuggestedPublicReplyAction(),
-                    self::markManuallyReportedAction(),
-                    self::updateReportStatusAction(),
-                    self::markNotReportableAction(),
-                    self::markRemovedResolvedAction(),
-                    self::deleteAnalysisAction(),
+                    self::openInGoogleAction(),
+                    self::markReportedAction(),
+                    self::replyHandoffAction(),
+                    self::markNoActionResult(),
                 ])
-                    ->label(__('Actions'))
+                    ->label(__('More'))
                     ->icon('heroicon-o-ellipsis-vertical')
                     ->iconButton(),
             ])
-            ->recordAction('viewReportabilityDetails')
-            ->bulkActions([
-                BulkActionGroup::make([
-                    BulkAction::make('analyzeSelected')
-                        ->label(__('Analyze selected'))
-                        ->icon('heroicon-o-sparkles')
-                        ->requiresConfirmation()
-                        ->action(function (Collection $records, ReviewReportabilityService $service): void {
-                            self::bulkAnalyze($records, $service, false);
-                        })
-                        ->deselectRecordsAfterCompletion(),
-                    BulkAction::make('reanalyzeSelected')
-                        ->label(__('Re-analyze selected'))
-                        ->icon('heroicon-o-arrow-path')
-                        ->requiresConfirmation()
-                        ->action(function (Collection $records, ReviewReportabilityService $service): void {
-                            self::bulkAnalyze($records, $service, true);
-                        })
-                        ->deselectRecordsAfterCompletion(),
-                    BulkAction::make('markManuallyReported')
-                        ->label(__('Mark manually reported'))
-                        ->icon('heroicon-o-flag')
-                        ->requiresConfirmation()
-                        ->action(function (Collection $records, ReviewReportabilityService $service): void {
-                            foreach ($records as $record) {
-                                if ($record->tenant_id === Filament::getTenant()->id
-                                    && auth()->user() !== null
-                                    && $record->validGoogleReportCategory() !== null
-                                    && in_array($record->status, [ReviewReportabilityStatus::LIKELY_REPORTABLE, ReviewReportabilityStatus::POSSIBLY_REPORTABLE], true)) {
-                                    $service->markManuallyReported($record, auth()->user());
-                                }
-                            }
-                        })
-                        ->deselectRecordsAfterCompletion(),
-                    BulkAction::make('updateReportStatus')
-                        ->label(__('Update report status'))
-                        ->icon('heroicon-o-pencil-square')
-                        ->schema([
-                            Select::make('report_status')
-                                ->label(__('Report Status'))
-                                ->options(ReviewReportStatus::options())
-                                ->required(),
-                        ])
-                        ->action(function (Collection $records, array $data, ReviewReportabilityService $service): void {
-                            foreach ($records as $record) {
-                                if ($record->tenant_id === Filament::getTenant()->id) {
-                                    $service->updateReportStatus($record, $data['report_status'], auth()->user());
-                                }
-                            }
-                        })
-                        ->deselectRecordsAfterCompletion(),
-                    BulkAction::make('exportCsv')
-                        ->label(__('Export CSV'))
-                        ->icon('heroicon-o-arrow-down-tray')
-                        ->action(fn (Collection $records): StreamedResponse => self::exportCsv($records)),
-                    BulkAction::make('deleteAnalyses')
-                        ->label(__('Delete analyses'))
-                        ->icon('heroicon-o-trash')
-                        ->color('danger')
-                        ->requiresConfirmation()
-                        ->modalHeading(__('Delete selected records?'))
-                        ->action(function (Collection $records): void {
-                            $records
-                                ->filter(fn (ReviewReportabilityAnalysis $record): bool => $record->tenant_id === Filament::getTenant()->id)
-                                ->each
-                                ->delete();
-                        })
-                        ->deselectRecordsAfterCompletion(),
-                ]),
-            ])
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->orderByRaw("CASE status WHEN 'likely_reportable' THEN 1 WHEN 'possibly_reportable' THEN 2 ELSE 3 END"))
-            ->defaultSort('confidence_score', 'desc')
-            ->emptyStateHeading(__('No strong report candidates found.'))
-            ->emptyStateDescription(__('We still analyzed your reviews below. Low and very-low chance reviews are shown so you can decide whether to inspect them or focus on a public response.'));
-    }
-
-    private static function bulkAnalyze(Collection $records, ReviewReportabilityService $service, bool $force): void
-    {
-        $analyzed = 0;
-        $skipped = 0;
-
-        foreach ($records as $record) {
-            if ($record->tenant_id !== Filament::getTenant()->id || $record->review === null) {
-                $skipped++;
-
-                continue;
-            }
-
-            $service->analyzeReview($record->review, $force);
-            $analyzed++;
-        }
-
-        Notification::make()
-            ->success()
-            ->title(__('Analyzed: :analyzed. Skipped: :skipped.', ['analyzed' => $analyzed, 'skipped' => $skipped]))
-            ->send();
+            ->recordActionsAlignment('end')
+            ->recordUrl(null)
+            ->emptyStateHeading(__('No reviews need a reportability decision'))
+            ->emptyStateDescription(__('Greplio only surfaces a review here when its text shows a credible Google policy problem. A negative review is not reportable just because it is unfair or damaging.'))
+            ->defaultSort('id', 'desc');
     }
 
     public static function getPages(): array
@@ -306,21 +132,26 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
+        $query = parent::getEloquentQuery()
             ->with(['location', 'review', 'manuallyReportedBy'])
-            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
-            ->when(! request()->boolean('include_above_threshold', false), function (Builder $query): Builder {
-                return $query->where('rating', '<=', self::resolveThreshold());
-            });
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
+
+        $cases = app(ReportableReviewCaseService::class);
+
+        /*
+         * Rollback: with the canonical switch off the page falls back to the
+         * legacy decision set, exactly as it was before Step 27B.
+         */
+        if (! $cases->enabled()) {
+            return $query->whereNotIn('status', ['not_checked']);
+        }
+
+        return $cases->scopeVisibleCases($query);
     }
 
     public static function resolveThreshold(): int
     {
-        if (Filament::getTenant() === null) {
-            return 3;
-        }
-
-        return app(AiReplySettingsResolver::class)->resolve(Filament::getTenant())->requireApprovalForRatingLte ?? 3;
+        return 5;
     }
 
     public static function canCreate(): bool
@@ -330,12 +161,12 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return $record->tenant_id === Filament::getTenant()?->id && self::canManageReviews();
+        return false;
     }
 
     public static function canDeleteAny(): bool
     {
-        return self::canManageReviews();
+        return false;
     }
 
     public static function canUpdate(Model $record): bool
@@ -376,40 +207,17 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        // Step 24A.1 — reportable reviews are part of the Dashboard decision
-        // count; the sidebar no longer competes with it.
         return null;
     }
 
-    /**
-     * Step 24A.1 — reportable reviews still needing a decision. The count is
-     * no longer rendered as a sidebar badge (the Dashboard owns attention) but
-     * remains the canonical product fact behind it.
-     */
     public static function actionableCount(): int
     {
-        return ReviewReportabilityAnalysis::query()
-            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
-            ->where('rating', '<=', self::resolveThreshold())
-            ->whereNull('manually_reported_at')
-            ->whereNotIn('report_status', [
-                ReviewReportStatus::REPORTED_MANUALLY,
-                ReviewReportStatus::REMOVED,
-                ReviewReportStatus::NO_ACTION,
-            ])
-            ->with('review')
-            ->get()
-            ->filter(fn (ReviewReportabilityAnalysis $r): bool => in_array(
-                $r->reportRecommendationLabel(),
-                ['Report now', 'Try reporting'],
-                true,
-            ))
-            ->count();
-    }
+        $query = ReviewReportabilityAnalysis::query()
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
 
-    public static function getNavigationBadgeColor(): ?string
-    {
-        return 'warning';
+        $cases = app(ReportableReviewCaseService::class);
+
+        return $cases->scopeCaseTab($query, 'needs_review')->count();
     }
 
     public static function getPluralModelLabel(): string
@@ -419,526 +227,622 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return __('Review Reportability Analysis');
+        return __('Reportability case');
     }
 
-    private static function canManageReviews(): bool
+    public static function canManageReviews(): bool
     {
         if (Filament::getTenant() === null || auth()->user() === null) {
             return false;
         }
 
-        return app(TenantPermissionService::class)->tenantUserHasPermissionTo(
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
             Filament::getTenant(),
             auth()->user(),
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
         );
     }
 
-    private static function tieredInspectLabel(ReviewReportabilityAnalysis $record): string
+    /**
+     * One simple workflow, defined from the persisted human tracking state.
+     * Every tab is a plain-language slice of the same dataset.
+     *
+     * @return array<string, Tab>
+     */
+    public static function tabs(): array
     {
-        return match ($record->reportSuccessChance()) {
-            ReviewReportSuccessChance::HIGH => __('Report now'),
-            ReviewReportSuccessChance::MEDIUM => __('Inspect before reporting'),
-            ReviewReportSuccessChance::LOW => __('Inspect'),
-            default => __('View'),
+        $counts = self::tabCounts();
+
+        return [
+            'needs_review' => Tab::make(__('Needs review'))
+                ->badge($counts['needs_review'])
+                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatusTab($query, 'needs_review')),
+            'reported' => Tab::make(__('Reported'))
+                ->badge($counts['reported'])
+                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatusTab($query, 'reported')),
+            'closed' => Tab::make(__('Closed'))
+                ->badge($counts['closed'])
+                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatusTab($query, 'closed')),
+            'all' => Tab::make(__('All cases'))
+                ->badge($counts['all'])
+                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatusTab($query, 'all')),
+        ];
+    }
+
+    public static function scopeStatusTab(Builder $query, string $tab): Builder
+    {
+        $cases = app(ReportableReviewCaseService::class);
+
+        if ($cases->enabled()) {
+            return $cases->scopeCaseTab($query, $tab);
+        }
+
+        return match ($tab) {
+            'reported' => $query->where('report_status', ReviewReportStatus::REPORTED_MANUALLY),
+            'closed' => $query->whereIn('report_status', ReportableReviewCaseService::CLOSED_REPORT_STATUSES),
+            'needs_review' => $query->where('report_status', ReviewReportStatus::NOT_REPORTED),
+            default => $query,
         };
     }
 
-    private static function analyzeAction(string $name): Action
+    /**
+     * @return array{needs_review: int, reported: int, closed: int, all: int}
+     */
+    public static function tabCounts(): array
     {
-        return Action::make($name)
-            ->label(__('Re-check with current Google categories'))
-            ->icon('heroicon-o-sparkles')
-            ->requiresConfirmation()
-            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
-                if ($record->tenant_id !== Filament::getTenant()->id || $record->review === null) {
-                    return;
-                }
+        $base = fn (): Builder => static::getEloquentQuery();
 
-                $service->analyzeReview($record->review, true);
-
-                Notification::make()
-                    ->success()
-                    ->title(__('Reportability analysis updated.'))
-                    ->send();
-            });
+        return [
+            'needs_review' => self::scopeStatusTab($base(), 'needs_review')->count(),
+            'reported' => self::scopeStatusTab($base(), 'reported')->count(),
+            'closed' => self::scopeStatusTab($base(), 'closed')->count(),
+            'all' => self::scopeStatusTab($base(), 'all')->count(),
+        ];
     }
 
-    private static function refreshPolicyCacheAction(string $name = 'refreshPolicyCache'): Action
+    // ── the slide-over ───────────────────────────────────────
+
+    public static function reviewCaseAction(string $name = 'reviewCase'): Action
     {
         return Action::make($name)
-            ->label(__('Refresh Google policy cache'))
-            ->icon('heroicon-o-arrow-path')
-            ->requiresConfirmation()
-            ->action(function (ReviewReportabilityAnalysis $record, GooglePolicyValidationService $policyValidationService, ReviewReportabilityService $service): void {
-                $policyValidationService->refresh(false, true);
-
-                if ($record->tenant_id === Filament::getTenant()->id && $record->review !== null) {
-                    $service->analyzeReview($record->review, true);
-                }
-
-                Notification::make()
-                    ->success()
-                    ->title(__('Google policy cache refreshed.'))
-                    ->send();
-            });
-    }
-
-    private static function detailsAction(): Action
-    {
-        return Action::make('viewReportabilityDetails')
-            ->label(__('View analysis'))
-            ->icon('heroicon-o-eye')
-            ->modalHeading(__('Review policy analysis'))
-            ->modalWidth('7xl')
+            ->label(__('Review case'))
+            ->icon('heroicon-o-flag')
+            ->tooltip(__('See why Greplio flagged this review, the Google policy it may conflict with, and what to do.'))
+            ->slideOver()
+            ->modalWidth('4xl')
+            ->modalHeading(fn (ReviewReportabilityAnalysis $record): string => __('Reportability case · :location', [
+                'location' => (string) ($record->location?->name ?: __('Unknown location')),
+            ]))
+            ->modalDescription(fn (ReviewReportabilityAnalysis $record): string => self::caseView($record)['verdict_label'])
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
-            ->extraModalFooterActions([
-                self::openOriginalReviewAction('openOriginalReviewFromDetails'),
-                self::markManuallyReportedAction('markManuallyReportedFromDetails'),
-                self::markNotReportableAction('markNotReportableFromDetails'),
-                self::updateReportStatusAction('updateReportStatusFromDetails'),
-                self::analyzeAction('reanalyzeFromDetails'),
+            ->extraModalFooterActions(fn (): array => [
+                self::openInGoogleAction('openInGoogleFromCase'),
+                self::markReportedAction('markReportedFromCase'),
+                self::replyHandoffAction('replyFromCase'),
+                ActionGroup::make([
+                    self::openOriginalReviewAction('openOriginalFromCase'),
+                    self::viewCustomerIssueAction('viewCustomerIssueFromCase'),
+                    self::markGoogleDeclinedAction('markDeclinedFromCase'),
+                    self::markRemovedAction('markRemovedFromCase'),
+                    self::markNoActionResult('dismissFromCase'),
+                    self::reopenCaseAction('reopenFromCase'),
+                    self::recheckAction('recheckFromCase'),
+                ])
+                    ->label(__('More'))
+                    ->icon('heroicon-o-ellipsis-vertical')
+                    ->iconButton(),
             ])
-            ->schema([
-                Placeholder::make('details')
-                    ->label('')
-                    ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.details', [
-                        'record' => $record->loadMissing(['location', 'review.replyDrafts']),
-                        'reviewSummaryRows' => self::reviewSummaryRows($record),
-                        'recommendationRows' => self::recommendationRows($record),
-                        'evidenceRows' => self::evidenceRows($record),
-                        'manualSteps' => self::manualSteps(),
-                        'statusColor' => self::statusColor($record->status),
-                        'confidenceColor' => self::confidenceColor($record->confidence_level),
-                        'reportNoteId' => self::reportNoteElementId($record),
-                        'manualStepsId' => self::manualStepsElementId($record),
-                    ])->render()))
-                    ->columnSpanFull(),
-            ]);
+            ->schema(self::caseSchema());
     }
 
-    private static function openOriginalReviewAction(string $name = 'openOriginalReview'): Action
+    /**
+     * Empty sections are hidden: a manager never reads a blank block.
+     *
+     * @return array<int, Section>
+     */
+    private static function caseSchema(): array
+    {
+        return [
+            Section::make(__('Customer review'))
+                ->schema([
+                    Placeholder::make('case_reviewer')
+                        ->label(__('Reviewer'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => self::reviewerLabel($record)),
+                    Placeholder::make('case_rating')
+                        ->label(__('Rating'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => self::ratingHtml($record)),
+                    Placeholder::make('case_location')
+                        ->label(__('Location'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => (string) ($record->location?->name ?: __('Unknown location'))),
+                    Placeholder::make('case_received')
+                        ->label(__('Received'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => self::receivedLabel($record)),
+                    Placeholder::make('case_text')
+                        ->label(__('Full review'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => self::reviewPlainText($record))
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
+            Section::make(__('Why Greplio flagged it'))
+                ->schema([
+                    Placeholder::make('case_verdict')
+                        ->label(__('Case'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => self::caseView($record)['verdict_label']),
+                    Placeholder::make('case_sensitive')
+                        ->label(__('Handling'))
+                        ->visible(fn (ReviewReportabilityAnalysis $record): bool => (bool) $record->vnext_sensitive)
+                        ->content(__('This review involves a serious allegation. Read it carefully before deciding.')),
+                    Placeholder::make('case_reason')
+                        ->label(__('What Greplio found'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => self::caseView($record)['reason'])
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
+            Section::make(__('Google policy'))
+                ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::caseView($record)['policy_label'] !== null)
+                ->schema([
+                    Placeholder::make('case_policy')
+                        ->label(__('Policy may apply'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => (string) self::caseView($record)['policy_label']),
+                    Placeholder::make('case_policy_description')
+                        ->label(__('What Google says'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => (string) (self::caseView($record)['policy_description'] ?? ''))
+                        ->columnSpanFull(),
+                    Placeholder::make('case_policy_caveat')
+                        ->label('')
+                        ->content(__('Google decides whether a reported review stays or is removed.'))
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
+            Section::make(__('Evidence'))
+                ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::caseView($record)['evidence'] !== []
+                    || self::caseView($record)['missing_evidence'] !== [])
+                ->schema([
+                    Placeholder::make('case_evidence')
+                        ->label(__('What Greplio found in the review'))
+                        ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::caseView($record)['evidence'] !== [])
+                        ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => self::evidenceHtml(self::caseView($record)['evidence']))
+                        ->columnSpanFull(),
+                    Placeholder::make('case_missing_evidence')
+                        ->label(__('What is still unclear'))
+                        ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::caseView($record)['missing_evidence'] !== [])
+                        ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => self::evidenceHtml(self::caseView($record)['missing_evidence']))
+                        ->columnSpanFull(),
+                ])
+                ->columns(1),
+            Section::make(__('Greplio recommends'))
+                ->schema([
+                    Placeholder::make('case_recommendation')
+                        ->label(__('Recommendation'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => self::caseView($record)['recommendation']),
+                    Placeholder::make('case_guidance')
+                        ->label(__('Next step'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => self::caseView($record)['guidance'] !== ''
+                            ? self::caseView($record)['guidance']
+                            : __('Use your judgement: Greplio cannot decide this for you.'))
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
+            Section::make(__('Report status'))
+                ->schema([
+                    Placeholder::make('case_report_status')
+                        ->label(__('Tracking'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => self::caseView($record)['report_status_label']),
+                    Placeholder::make('case_reported_at')
+                        ->label(__('Reported on'))
+                        ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->manually_reported_at !== null)
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => self::timestampLabel($record->manually_reported_at)),
+                    Placeholder::make('case_capability')
+                        ->label('')
+                        ->content(__('Greplio cannot submit a report to Google for you. Open the review in Google to report it, then mark it as reported here so your team keeps one shared record.'))
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
+        ];
+    }
+
+    // ── actions ──────────────────────────────────────────────
+
+    /**
+     * Greplio has no Google report API: the primary action opens the real review
+     * in Google and the human reports it there.
+     */
+    public static function openInGoogleAction(string $name = 'openInGoogle'): Action
     {
         return Action::make($name)
-            ->label(__('Open Original Review'))
+            ->label(__('Open in Google to report'))
             ->icon('heroicon-o-arrow-top-right-on-square')
-            ->url(fn (ReviewReportabilityAnalysis $record): ?string => $record->review === null ? null : app(ReviewOriginalUrlService::class)->safeUrlForReview($record->review))
+            ->color('primary')
+            ->button()
+            ->url(fn (ReviewReportabilityAnalysis $record): ?string => self::reportUrl($record))
             ->openUrlInNewTab()
             ->extraAttributes(['rel' => 'noopener noreferrer'])
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review));
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::reportUrl($record) !== null);
     }
 
-    private static function copySuggestedReportNoteAction(): Action
-    {
-        return Action::make('copySuggestedReportNote')
-            ->label(__('Copy Report Note'))
-            ->icon('heroicon-o-clipboard-document')
-            ->modalHeading(__('Suggested Report Note'))
-            ->modalSubmitAction(false)
-            ->modalCancelActionLabel(__('Close'))
-            ->schema([
-                Placeholder::make('copy_report_note')
-                    ->label('')
-                    ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
-                        'elementId' => self::reportNoteElementId($record),
-                        'label' => __('Suggested Manual Report Note'),
-                        'text' => (string) ($record->augmentedReportNote() ?? $record->suggested_report_note),
-                    ])->render())),
-            ])
-            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
-                $service->recordCopyEvent($record, ReviewReportabilityEventType::NOTE_COPIED, auth()->user());
-            })
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->canCopyReportNote());
-    }
-
-    private static function viewSuggestedPublicReplyAction(): Action
-    {
-        return Action::make('viewSuggestedPublicReply')
-            ->label(__('View suggested public reply'))
-            ->icon('heroicon-o-chat-bubble-left-right')
-            ->url(fn (ReviewReportabilityAnalysis $record): string => ReviewResource::getUrl('view', ['record' => $record->review_id]))
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->review?->replyDrafts()->exists() ?? false);
-    }
-
-    private static function markManuallyReportedAction(string $name = 'markManuallyReported'): Action
+    public static function markReportedAction(string $name = 'markReported'): Action
     {
         return Action::make($name)
-            ->label(__('Mark reported manually'))
-            ->icon('heroicon-o-flag')
-            ->requiresConfirmation()
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => ! in_array($record->report_status, [
-                ReviewReportStatus::REPORTED_MANUALLY,
-                ReviewReportStatus::REMOVED,
-                ReviewReportStatus::NO_ACTION,
-            ], true))
-            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
-                if (auth()->user() === null) {
-                    return;
-                }
-
-                $service->markManuallyReported($record, auth()->user());
-                Notification::make()->success()->title(__('Review marked as manually reported.'))->send();
-            });
-    }
-
-    private static function updateReportStatusAction(string $name = 'updateReportStatus'): Action
-    {
-        return Action::make($name)
-            ->label(__('Update Status'))
-            ->icon('heroicon-o-pencil-square')
-            ->schema([
-                Select::make('report_status')
-                    ->label(__('Report Status'))
-                    ->options(ReviewReportStatus::options())
-                    ->required(),
-            ])
-            ->action(function (ReviewReportabilityAnalysis $record, array $data, ReviewReportabilityService $service): void {
-                $service->updateReportStatus($record, $data['report_status'], auth()->user());
-                Notification::make()->success()->title(__('Report status updated.'))->send();
-            });
-    }
-
-    private static function markNotReportableAction(string $name = 'markNotReportable'): Action
-    {
-        return Action::make($name)
-            ->label(__('Mark not reportable'))
-            ->icon('heroicon-o-x-circle')
-            ->requiresConfirmation()
-            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
-                $service->updateReportStatus($record, ReviewReportStatus::NO_ACTION, auth()->user(), [
-                    'reason' => 'marked_not_reportable',
-                ]);
-
-                Notification::make()->success()->title(__('Review marked not reportable.'))->send();
-            });
-    }
-
-    private static function markRemovedResolvedAction(string $name = 'markRemovedResolved'): Action
-    {
-        return Action::make($name)
-            ->label(__('Dismiss / resolved'))
+            ->label(__('Mark as reported'))
             ->icon('heroicon-o-check-circle')
-            ->color('success')
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->report_status !== ReviewReportStatus::REMOVED)
-            ->requiresConfirmation()
-            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
-                $service->updateReportStatus($record, ReviewReportStatus::REMOVED, auth()->user());
-                Notification::make()->success()->title(__('Review marked removed or resolved.'))->send();
-            });
-    }
-
-    private static function deleteAnalysisAction(): Action
-    {
-        return Action::make('deleteAnalysis')
-            ->label(__('Delete'))
-            ->icon('heroicon-o-trash')
-            ->color('danger')
-            ->requiresConfirmation()
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => auth()->user()?->can('delete', $record) ?? false)
-            ->action(function (ReviewReportabilityAnalysis $record): void {
-                if ($record->tenant_id !== Filament::getTenant()->id) {
-                    return;
-                }
-
-                $record->delete();
+            ->color('gray')
+            ->button()
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::canManageReviews()
+                && $record->report_status !== ReviewReportStatus::REPORTED_MANUALLY)
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $reportability): void {
+                $reportability->markManuallyReported($record, auth()->user());
 
                 Notification::make()
+                    ->title(__('Marked as reported.'))
+                    ->body(__('Greplio recorded that your team reported this review. Google still decides the outcome.'))
                     ->success()
-                    ->title(__('Reportability analysis deleted.'))
+                    ->send();
+            });
+    }
+
+    public static function replyHandoffAction(string $name = 'replyHandoff'): Action
+    {
+        return Action::make($name)
+            ->label(fn (ReviewReportabilityAnalysis $record): string => self::hasSuggestedReply($record)
+                ? __('Review reply')
+                : __('Generate reply'))
+            ->icon('heroicon-o-chat-bubble-left-right')
+            ->color('gray')
+            ->button()
+            ->url(fn (ReviewReportabilityAnalysis $record): string => self::reviewReplyHandoffUrl($record));
+    }
+
+    public static function openOriginalReviewAction(string $name = 'openOriginalReview'): Action
+    {
+        return Action::make($name)
+            ->label(__('Open original review'))
+            ->icon('heroicon-o-arrow-top-right-on-square')
+            ->url(fn (ReviewReportabilityAnalysis $record): ?string => self::reportUrl($record))
+            ->openUrlInNewTab()
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::reportUrl($record) !== null);
+    }
+
+    /**
+     * Step 26B/27B integration: a review can need a customer reply or recovery
+     * and have a reportability case. The link appears only when the review
+     * really produced a Customer Issue.
+     */
+    public static function viewCustomerIssueAction(string $name = 'viewCustomerIssue'): Action
+    {
+        return Action::make($name)
+            ->label(__('View customer issue'))
+            ->icon('heroicon-o-lifebuoy')
+            ->url(fn (ReviewReportabilityAnalysis $record): ?string => $record->review !== null
+                ? self::customerIssueUrl($record->review)
+                : null)
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->review !== null
+                && self::customerIssueUrl($record->review) !== null);
+    }
+
+    public static function markGoogleDeclinedAction(string $name = 'markGoogleDeclined'): Action
+    {
+        return Action::make($name)
+            ->label(__('Google did not remove it'))
+            ->icon('heroicon-o-x-circle')
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::canManageReviews()
+                && $record->report_status !== ReviewReportStatus::REJECTED_BY_GOOGLE)
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $reportability): void {
+                $reportability->updateReportStatus($record, ReviewReportStatus::REJECTED_BY_GOOGLE, auth()->user());
+
+                Notification::make()
+                    ->title(__('Case closed.'))
+                    ->body(__('Google kept the review. The case stays in your history.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public static function markRemovedAction(string $name = 'markRemoved'): Action
+    {
+        return Action::make($name)
+            ->label(__('Google removed it'))
+            ->icon('heroicon-o-check-badge')
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::canManageReviews()
+                && $record->report_status !== ReviewReportStatus::REMOVED)
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $reportability): void {
+                $reportability->updateReportStatus($record, ReviewReportStatus::REMOVED, auth()->user());
+
+                Notification::make()
+                    ->title(__('Marked as removed.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public static function markNoActionResult(string $name = 'markNoAction'): Action
+    {
+        return Action::make($name)
+            ->label(__('Dismiss'))
+            ->icon('heroicon-o-archive-box')
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::canManageReviews()
+                && $record->report_status !== ReviewReportStatus::NO_ACTION)
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $reportability): void {
+                $reportability->updateReportStatus($record, ReviewReportStatus::NO_ACTION, auth()->user());
+
+                Notification::make()
+                    ->title(__('Dismissed.'))
+                    ->body(__('Greplio keeps the case in your history and stops counting it as open.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public static function reopenCaseAction(string $name = 'reopenCase'): Action
+    {
+        return Action::make($name)
+            ->label(__('Reopen case'))
+            ->icon('heroicon-o-arrow-path')
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::canManageReviews()
+                && $record->report_status !== ReviewReportStatus::NOT_REPORTED)
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $reportability): void {
+                $reportability->updateReportStatus($record, ReviewReportStatus::NOT_REPORTED, auth()->user());
+
+                Notification::make()
+                    ->title(__('Case reopened.'))
+                    ->success()
                     ->send();
             });
     }
 
     /**
-     * @return array<int, array{label: string, value: string, badge?: string}>
+     * Re-run the canonical analysis in the queue (never inside the request).
      */
-    private static function reviewSummaryRows(ReviewReportabilityAnalysis $record): array
+    public static function recheckAction(string $name = 'recheck'): Action
     {
+        return Action::make($name)
+            ->label(__('Re-check this review'))
+            ->icon('heroicon-o-arrow-path-rounded-square')
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::canManageReviews()
+                && $record->review_id !== null)
+            ->action(function (ReviewReportabilityAnalysis $record): void {
+                AnalyzeReviewReportabilityJob::dispatch((int) $record->review_id);
+
+                Notification::make()
+                    ->title(__('Re-check queued.'))
+                    ->body(__('Greplio will update this case shortly.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    // ── presentation helpers ─────────────────────────────────
+
+    /**
+     * One plain-language view of a case, canonical when the switch is on and
+     * legacy otherwise.
+     *
+     * @return array{
+     *     verdict_label: string,
+     *     verdict_key: string,
+     *     policy_label: string|null,
+     *     policy_description: string|null,
+     *     reason: string,
+     *     guidance: string,
+     *     evidence: array<int, string>,
+     *     missing_evidence: array<int, string>,
+     *     recommendation: string,
+     *     recommendation_tone: string,
+     *     report_status_label: string,
+     *     has_case: bool
+     * }
+     */
+    public static function caseView(ReviewReportabilityAnalysis $record): array
+    {
+        if ($record->decision_engine === 'vnext') {
+            return app(ReportableReviewCaseService::class)->decision($record);
+        }
+
         return [
-            ['label' => __('Location'), 'value' => (string) ($record->location?->name ?? '-')],
-            ['label' => __('Rating'), 'value' => $record->rating.'/5', 'badge' => 'gray'],
-            ['label' => __('Experience basis'), 'value' => $record->experienceBasisLabel()],
-            ['label' => __('Full review text'), 'value' => filled($record->review?->review_text) ? (string) $record->review?->review_text : __('No written review')],
-            ['label' => __('Received'), 'value' => $record->review?->reviewed_at?->format(config('app.datetime_format')) ?? '-'],
-            ['label' => __('Original review link'), 'value' => $record->original_review_url_present ? (string) ($record->report_url ?: __('Available')) : __('Unavailable')],
+            'verdict_label' => (string) $record->reportRecommendationLabel(),
+            'verdict_key' => 'legacy',
+            'policy_label' => $record->recommended_policy_category !== null
+                ? GoogleReviewReportCategory::label($record->recommended_policy_category)
+                : null,
+            'policy_description' => $record->recommended_policy_category !== null
+                ? GoogleReviewReportCategory::description($record->recommended_policy_category)
+                : null,
+            'reason' => $record->ownerExplanation(),
+            'guidance' => (string) ($record->suggested_report_note ?? ''),
+            'evidence' => array_values(array_filter((array) ($record->evidence_snippets ?? []), fn ($item): bool => is_string($item) && $item !== '')),
+            'missing_evidence' => array_values(array_filter((array) ($record->missing_evidence ?? []), fn ($item): bool => is_string($item) && $item !== '')),
+            'recommendation' => (string) $record->reportRecommendationLabel(),
+            'recommendation_tone' => self::recommendationTone($record),
+            'report_status_label' => ReviewReportStatus::options()[$record->report_status] ?? __('Not reported'),
+            'has_case' => true,
         ];
     }
 
-    private static function locationAddressTooltip(ReviewReportabilityAnalysis $record): string
+    private static function recommendationTone(ReviewReportabilityAnalysis $record): string
     {
-        $location = $record->location;
-
-        if ($location === null) {
-            return __('Address not available yet');
+        if (in_array($record->status, ['likely_reportable', 'needs_human_review'], true)) {
+            return 'danger';
         }
 
-        $address = collect([
-            $location->formatted_address,
-            $location->address_line_1,
-            $location->address_line_2,
-            $location->city,
-            $location->state,
-            $location->postal_code,
-            $location->country,
-        ])
-            ->filter(fn (?string $part): bool => filled($part))
-            ->unique()
-            ->implode(', ');
+        if ($record->status === 'possibly_reportable') {
+            return 'warning';
+        }
 
-        return filled($address) ? $address : __('Address not available yet');
+        return 'gray';
+    }
+
+    private static function reviewPlainText(ReviewReportabilityAnalysis $record): string
+    {
+        $review = $record->review;
+
+        if ($review === null) {
+            return __('Review unavailable');
+        }
+
+        return ReviewResource::hasReviewText($review)
+            ? (string) $review->review_text
+            : __('Rating only');
+    }
+
+    private static function reviewCellHtml(ReviewReportabilityAnalysis $record): HtmlString
+    {
+        $review = $record->review;
+        $stars = $review !== null
+            ? ReviewResource::ratingCellHtml($review)
+            : new HtmlString('');
+        $text = e(self::reviewPlainText($record));
+
+        return new HtmlString(
+            '<div class="min-w-0 space-y-1">'.$stars
+            .'<div class="line-clamp-3 whitespace-normal break-words text-sm text-gray-950 dark:text-white" tabindex="0">'.$text.'</div>'
+            .'</div>',
+        );
+    }
+
+    private static function foundCellHtml(ReviewReportabilityAnalysis $record): HtmlString
+    {
+        $view = self::caseView($record);
+
+        return new HtmlString(
+            '<div class="min-w-0 space-y-1">'
+            .'<div class="text-xs font-medium text-gray-500 dark:text-gray-400">'.e($view['verdict_label']).'</div>'
+            .'<div class="line-clamp-3 whitespace-normal break-words text-sm text-gray-950 dark:text-white">'.e($view['reason'] !== '' ? $view['reason'] : __('No policy reason in this review.')).'</div>'
+            .'</div>',
+        );
     }
 
     /**
-     * @return array<int, array{label: string, value: string, badge?: string}>
+     * @param  array<int, string>  $items
      */
-    private static function recommendationRows(ReviewReportabilityAnalysis $record): array
+    private static function evidenceHtml(array $items): HtmlString
     {
-        $evidencePack = $record->evidencePack();
-        $whyNot = $record->whyNotReportable();
+        $html = '<ul class="list-disc space-y-1 pl-5 text-sm text-gray-950 dark:text-white">';
 
-        return [
-            ['label' => __('Recommendation'), 'value' => $record->reportRecommendationLabel()],
-            ['label' => __('Tone'), 'value' => $record->reportRecommendationTone()],
-            ['label' => __('Suggested Google category'), 'value' => $record->suggestedGoogleCategoryLabel()],
-            ['label' => __('Category confidence'), 'value' => $record->categoryConfidenceLabel()],
-            ['label' => __('Success estimate'), 'value' => $record->successEstimateLabel()],
-            ['label' => __('Why'), 'value' => $record->ownerExplanation()],
-            ['label' => __('Next step'), 'value' => $record->nextStepLabel()],
-            ['label' => __('Strict policy verdict'), 'value' => $record->strictPolicyVerdictLabel()],
-            ['label' => __('Reportability status (internal)'), 'value' => self::statusLabel($record->status), 'badge' => self::statusColor($record->status)],
-            ['label' => __('Report chance'), 'value' => $record->reportChanceLabel(), 'badge' => self::reportChanceColor($record->reportSuccessChance())],
-            ['label' => __('Chance score'), 'value' => $record->reportChanceScore().'/100'],
-            ['label' => __('Guidance'), 'value' => $record->reportChanceGuardrail()],
-            ['label' => __('Why it may match'), 'value' => $evidencePack['why_it_may_match'] ?? '-'],
-            ['label' => __('Why Google may reject'), 'value' => $evidencePack['why_google_may_reject'] ?? '-'],
-            ['label' => __('Safer action'), 'value' => $whyNot['safer_owner_action'] ?? '-'],
-            ['label' => __('Google policy checked'), 'value' => ($record->metadata['policy_source_status'] ?? null) === 'static_fallback'
-                 ? __('Fallback category pack. Refresh policy cache to verify against latest Google guidance.')
-                 : __('Current cached policy data.')],
-            ['label' => __('Manual status'), 'value' => self::reportStatusLabel($record->report_status)],
-            ['label' => __('Suggested reply'), 'value' => self::suggestedReplySummary($record)],
+        foreach ($items as $item) {
+            $html .= '<li>'.e((string) $item).'</li>';
+        }
+
+        return new HtmlString($html.'</ul>');
+    }
+
+    private static function reviewerLabel(ReviewReportabilityAnalysis $record): string
+    {
+        $reviewer = trim((string) ($record->review?->reviewer_name ?? ''));
+
+        return $reviewer !== '' ? $reviewer : __('Anonymous reviewer');
+    }
+
+    private static function ratingHtml(ReviewReportabilityAnalysis $record): HtmlString
+    {
+        $review = $record->review;
+
+        if ($review === null) {
+            return new HtmlString(e((string) $record->rating));
+        }
+
+        return ReviewResource::ratingCellHtml($review);
+    }
+
+    private static function receivedLabel(ReviewReportabilityAnalysis $record): string
+    {
+        $reviewedAt = data_get($record->review, 'reviewed_at');
+        $formatted = self::timestampLabel($reviewedAt);
+
+        return $formatted !== '' ? $formatted : __('Unknown date');
+    }
+
+    /**
+     * Timestamps are date-cast at runtime but typed as strings by static
+     * analysis, so both shapes are normalized here.
+     */
+    private static function timestampLabel(mixed $value): string
+    {
+        $format = (string) config('app.datetime_format');
+
+        if ($value instanceof CarbonInterface) {
+            return $value->format($format);
+        }
+
+        if (is_string($value) && $value !== '') {
+            return Carbon::parse($value)->format($format);
+        }
+
+        return '';
+    }
+
+    private static function reportUrl(ReviewReportabilityAnalysis $record): ?string
+    {
+        $url = (string) ($record->report_url ?? '');
+
+        return $url !== '' ? $url : null;
+    }
+
+    private static function hasSuggestedReply(ReviewReportabilityAnalysis $record): bool
+    {
+        $review = $record->review;
+
+        return $review !== null && ReviewResource::hasSuggestedReply($review);
+    }
+
+    /**
+     * Step 27B — the hand-off keeps the review one click away in the normal
+     * Reviews workflow. The review id is passed so the reply slide-over opens
+     * when the record is already on the current page; the search term narrows
+     * the table to that exact review when it is not, so the manager never has to
+     * hunt for it.
+     */
+    private static function reviewReplyHandoffUrl(ReviewReportabilityAnalysis $record): string
+    {
+        $review = $record->review;
+        $params = [
+            'tableAction' => 'readAndReply',
+            'tableActionRecord' => $record->review_id,
         ];
+
+        if ($review !== null && ReviewResource::hasReviewText($review)) {
+            $params['tableSearch'] = Str::limit(trim((string) $review->review_text), 40, '');
+        }
+
+        return ReviewResource::getUrl('index', $params);
+    }
+
+    private static function applyReviewSearch(Builder $query, string $search): Builder
+    {
+        return $query->whereHas('review', fn (Builder $review): Builder => $review
+            ->where('review_text', 'like', '%'.$search.'%'));
+    }
+
+    private static function applyFoundSearch(Builder $query, string $search): Builder
+    {
+        return $query->where(function (Builder $query) use ($search): Builder {
+            return $query->where('vnext_plain_reason', 'like', '%'.$search.'%')
+                ->orWhere('recommended_google_reason', 'like', '%'.$search.'%')
+                ->orWhere('vnext_policy_category', 'like', '%'.$search.'%');
+        });
     }
 
     /**
-     * @return array<int, array{category: string, snippet: string, why: string, missing: string}>
+     * Step 26B/27B integration: a review can need a reply and have a
+     * reportability case. This link only appears when a Customer Issue exists.
      */
-    private static function evidenceRows(ReviewReportabilityAnalysis $record): array
+    public static function customerIssueUrl(Review $review): ?string
     {
-        $snippets = array_values($record->customerEvidenceSnippets());
-        $missing = array_values($record->missing_evidence ?? []);
-        $max = max(count($snippets), count($missing), 1);
-
-        return collect(range(0, $max - 1))
-            ->map(fn (int $index): array => [
-                'category' => $record->googleReportCategoryLabel(),
-                'snippet' => (string) ($snippets[$index] ?? ReviewReportabilityAnalysis::FALLBACK_EVIDENCE),
-                'why' => $record->googleReportCategoryDescription(),
-                'missing' => (string) ($missing[$index] ?? __('Verify against business records before manual reporting.')),
-            ])
-            ->values()
-            ->all();
-    }
-
-    private static function suggestedReplySummary(ReviewReportabilityAnalysis $record): string
-    {
-        $draft = $record->review?->replyDrafts?->sortByDesc('created_at')->first();
-
-        if ($draft === null || blank($draft->draft_text)) {
-            return __('None');
+        if (! config('services.greplio.customer_issues.enabled', true)) {
+            return null;
         }
 
-        return str((string) $draft->draft_text)->limit(180)->toString();
-    }
+        $issue = $review->customerIssue;
 
-    /**
-     * @return array<int, string>
-     */
-    private static function manualSteps(): array
-    {
-        return [
-            __('Open the original review.'),
-            __('Click the three-dot menu or flag/report option.'),
-            __('Choose the closest Google policy reason.'),
-            __('Submit the report.'),
-            __('Track status in Google Business Profile / review management tool.'),
-            __('Return to Greplio and mark as manually reported.'),
-        ];
-    }
-
-    /**
-     * @param  array<string, string>  $options
-     */
-    private static function optionLabel(array $options, ?string $state): string
-    {
-        return $state === null ? '-' : (string) ($options[$state] ?? str($state)->headline());
-    }
-
-    private static function statusLabel(?string $state): string
-    {
-        return match ($state) {
-            ReviewReportabilityStatus::NOT_CHECKED => __('Needs review'),
-            ReviewReportabilityStatus::LIKELY_REPORTABLE => __('Report now'),
-            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => __('Inspect before reporting'),
-            ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => __('Needs review'),
-            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => __('Inspect'),
-            ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
-            ReviewReportabilityStatus::NOT_REPORTABLE => __('Not reportable'),
-            default => __('Needs review'),
-        };
-    }
-
-    private static function workflowStatusLabel(ReviewReportabilityAnalysis $record): string
-    {
-        if (in_array($record->report_status, [ReviewReportStatus::REMOVED, ReviewReportStatus::NO_ACTION], true)) {
-            return $record->report_status === ReviewReportStatus::REMOVED ? __('Resolved') : __('Dismissed');
+        if ($issue === null) {
+            return null;
         }
 
-        if ($record->manually_reported_at !== null || $record->report_status === ReviewReportStatus::REPORTED_MANUALLY) {
-            return __('Reported manually');
-        }
-
-        return self::statusLabel($record->status);
-    }
-
-    private static function workflowStatusColor(ReviewReportabilityAnalysis $record): string
-    {
-        if (in_array($record->report_status, [ReviewReportStatus::REMOVED, ReviewReportStatus::NO_ACTION], true) || $record->manually_reported_at !== null) {
-            return 'success';
-        }
-
-        return self::statusColor($record->status);
-    }
-
-    private static function statusColor(?string $state): string
-    {
-        return match ($state) {
-            ReviewReportabilityStatus::NOT_CHECKED => 'warning',
-            ReviewReportabilityStatus::LIKELY_REPORTABLE => 'danger',
-            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'warning',
-            ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => 'gray',
-            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'info',
-            ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
-            ReviewReportabilityStatus::NOT_REPORTABLE => 'gray',
-            default => 'gray',
-        };
-    }
-
-    private static function reportStatusLabel(?string $state): string
-    {
-        return match ($state) {
-            ReviewReportStatus::REPORTED_MANUALLY => __('Reported manually'),
-            ReviewReportStatus::REMOVED => __('Resolved'),
-            ReviewReportStatus::REJECTED_BY_GOOGLE => __('Rejected'),
-            ReviewReportStatus::APPEALED => __('Needs follow-up'),
-            ReviewReportStatus::NO_ACTION => __('Dismissed'),
-            default => __('Not reported'),
-        };
-    }
-
-    private static function reportStatusColor(?string $state): string
-    {
-        return match ($state) {
-            ReviewReportStatus::REPORTED_MANUALLY => 'info',
-            ReviewReportStatus::REMOVED,
-            ReviewReportStatus::NO_ACTION => 'success',
-            ReviewReportStatus::REJECTED_BY_GOOGLE => 'danger',
-            ReviewReportStatus::APPEALED => 'warning',
-            default => 'gray',
-        };
-    }
-
-    private static function confidenceColor(?string $state): string
-    {
-        return match ($state) {
-            ReviewReportabilityConfidence::HIGH => 'success',
-            ReviewReportabilityConfidence::MEDIUM => 'warning',
-            ReviewReportabilityConfidence::LOW => 'gray',
-            default => 'gray',
-        };
-    }
-
-    private static function reportChanceColor(string $state): string
-    {
-        return match ($state) {
-            ReviewReportSuccessChance::HIGH => 'success',
-            ReviewReportSuccessChance::MEDIUM => 'warning',
-            ReviewReportSuccessChance::LOW => 'info',
-            ReviewReportSuccessChance::VERY_LOW => 'gray',
-            default => 'gray',
-        };
-    }
-
-    private static function reportNoteElementId(ReviewReportabilityAnalysis $record): string
-    {
-        return 'greplio-report-note-'.$record->id;
-    }
-
-    private static function manualStepsElementId(ReviewReportabilityAnalysis $record): string
-    {
-        return 'greplio-report-steps-'.$record->id;
-    }
-
-    private static function recommendationColor(string $tone): string
-    {
-        return match ($tone) {
-            'strong' => 'danger',
-            'possible' => 'warning',
-            'weak' => 'info',
-            default => 'gray',
-        };
-    }
-
-    private static function successEstimateColor(string $label): string
-    {
-        return match ($label) {
-            'Possible' => 'warning',
-            'Unlikely' => 'info',
-            'Very unlikely' => 'gray',
-            default => 'gray',
-        };
-    }
-
-    private static function strictVerdictColor(string $label): string
-    {
-        return match ($label) {
-            'Confirmed policy match' => 'success',
-            'Possible policy signal' => 'warning',
-            default => 'gray',
-        };
-    }
-
-    private static function exportCsv(Collection $records): StreamedResponse
-    {
-        return response()->streamDownload(function () use ($records): void {
-            $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['location', 'rating', 'recommendation', 'google_category', 'confidence', 'why', 'chance', 'next_step', 'strict_verdict', 'report_status', 'analyzed_at']);
-
-            foreach ($records as $record) {
-                if ($record->tenant_id !== Filament::getTenant()->id) {
-                    continue;
-                }
-
-                fputcsv($handle, [
-                    $record->location?->name,
-                    $record->rating,
-                    $record->reportRecommendationLabel(),
-                    $record->suggestedGoogleCategoryLabel(),
-                    $record->categoryConfidenceLabel(),
-                    $record->ownerExplanation(),
-                    $record->successEstimateLabel(),
-                    $record->nextStepLabel(),
-                    $record->strictPolicyVerdictLabel(),
-                    $record->report_status,
-                    $record->created_at?->toISOString(),
-                ]);
-            }
-
-            fclose($handle);
-        }, 'greplio-reportable-reviews.csv', [
-            'Content-Type' => 'text/csv',
+        return CustomerIssueResource::getUrl('index', [
+            'tableAction' => 'reviewIssue',
+            'tableActionRecord' => $issue->id,
         ]);
     }
 }

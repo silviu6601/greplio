@@ -14,7 +14,7 @@ import { AUTH_STATE_PATH, PROJECT_ROOT } from './common.mjs';
 const BASE = 'https://dev.greplio.com';
 const TARGET_TENANT = '49d2c5a6-157a-406a-a547-84cc376fd2c8';
 const FOREIGN_TENANT = '9f9cb521-cedc-375c-8768-ba7799c1f8c9';
-const ARCHIVE_NAME = 'greplio-reportability-step27a1.zip';
+const ARCHIVE_NAME = 'greplio-reportability-step27b.zip';
 const ARCHIVE_PATH = path.join(PROJECT_ROOT, 'storage/app/greplio/reportability-intelligence/private', ARCHIVE_NAME);
 
 const localSha = crypto.createHash('sha256').update(fs.readFileSync(ARCHIVE_PATH)).digest('hex');

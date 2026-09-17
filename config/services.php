@@ -189,6 +189,13 @@ return [
          * Empty means "use the most recently frozen pack".
          */
         'reportability_policy_pack_version' => env('GREPLIO_REPORTABILITY_POLICY_PACK_VERSION'),
+        /*
+         * Step 27B — the canonical Reportability Intelligence switch. When it is
+         * on, Reportable Reviews reads the validated vNext decision and the
+         * legacy classification stays in the database for audit/rollback only.
+         */
+        'reportability_canonical_enabled' => env('GREPLIO_REPORTABILITY_CANONICAL_ENABLED', false),
+        'reportability_auto_analyze_enabled' => env('GREPLIO_REPORTABILITY_AUTO_ANALYZE_ENABLED', true),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),

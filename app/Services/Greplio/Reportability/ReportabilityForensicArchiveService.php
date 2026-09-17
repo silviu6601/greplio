@@ -28,9 +28,9 @@ use ZipArchive;
  */
 class ReportabilityForensicArchiveService
 {
-    public const ARCHIVE_NAME = 'greplio-reportability-step27a1.zip';
+    public const ARCHIVE_NAME = 'greplio-reportability-step27b.zip';
 
-    public const ROOT_DIR_NAME = 'greplio-reportability-step27a1';
+    public const ROOT_DIR_NAME = 'greplio-reportability-step27b';
 
     public function __construct(
         private ReportabilityPolicyPackService $policyPack,
@@ -73,6 +73,7 @@ class ReportabilityForensicArchiveService
         $this->writeCurrent($root, $current, $reviews);
         $this->writeVnext($root, $entries);
         $this->writePolicy($root, $pack, $asOf);
+        $this->writeProduction($root, $tenant, $asOf);
         $this->writeCode($root);
         $this->writeMetrics($root, $metrics);
 
@@ -383,6 +384,7 @@ class ReportabilityForensicArchiveService
             '- `current/` — what the production Reportable Reviews pipeline surfaces today.',
             '- `vnext/` — the shadow verdict for every review, plus the human-review sets.',
             '- `policy/` — the structured official policy pack, its sources and the prompt used.',
+            '- `production/` — the Step 27B production wiring, the human reporting capability and the browser QA evidence.',
             '- `code/` — the engine, taxonomy, command and tests that produced this package.',
             '- `metrics/` — distributions, disagreements, tokens and latency.',
             '',
@@ -442,7 +444,7 @@ class ReportabilityForensicArchiveService
     private function writeManifest(string $root, Tenant $tenant, array $metrics, array $pack, Carbon $asOf): void
     {
         File::put($root.'/MANIFEST.json', (string) json_encode([
-            'step' => '27A.1',
+            'step' => '27B',
             'generated_at' => $asOf->toIso8601String(),
             'tenant_id' => $tenant->id,
             'tenant_uuid' => $tenant->uuid,
@@ -832,6 +834,138 @@ class ReportabilityForensicArchiveService
         return implode("\n", $lines)."\n";
     }
 
+    private function writeProduction(string $root, Tenant $tenant, Carbon $asOf): void
+    {
+        File::ensureDirectoryExists($root.'/production');
+
+        $cases = app(ReportableReviewCaseService::class);
+        $rows = ReviewReportabilityAnalysis::query()
+            ->where('tenant_id', $tenant->id)
+            ->get();
+        $visible = $rows->filter(fn (ReviewReportabilityAnalysis $row): bool => $row->decision_engine === 'vnext'
+            && $row->vnext_state === ReportableReviewCaseService::STATE_READY
+            && in_array((string) $row->vnext_verdict, ReportableReviewCaseService::VISIBLE_VERDICTS, true));
+
+        $summary = [
+            'generated_at' => $asOf->toIso8601String(),
+            'production_engine' => $cases->enabled() ? 'reportability-intelligence (canonical)' : 'legacy',
+            'rollback_path' => 'config services.greplio.reportability_canonical_enabled = false (env GREPLIO_REPORTABILITY_CANONICAL_ENABLED); legacy columns stay untouched',
+            'async_analysis_path' => 'App\\Jobs\\Greplio\\AnalyzeReviewReportabilityJob (redis-intelligence / review-intelligence queue), dispatched by the review sync when a review is new or materially changed',
+            'fingerprint' => 'review content + verified business context + prompt version + policy pack version/hash',
+            'policy_pack' => $cases->policyPackSummary(),
+            'visible_dataset' => [
+                'canonical_verdicts' => ReportableReviewCaseService::VISIBLE_VERDICTS,
+                'human_tracked_rows' => $rows->filter(fn ($row): bool => $row->manually_reported_at !== null
+                    || ($row->report_status !== null && $row->report_status !== 'not_reported'))->count(),
+                'visible_rows' => $visible->count(),
+                'not_reportable_rows' => $rows->where('vnext_verdict', ReportabilityVerdict::NOT_REPORTABLE)->count(),
+                'failed_rows' => $rows->where('vnext_state', ReportableReviewCaseService::STATE_FAILED)->count(),
+            ],
+            'report_action' => [
+                'REPORT_ACTION_TYPE' => 'external_open_plus_manual_tracking',
+                'AUTOMATED_OR_MANUAL' => 'manual',
+                'TRACKING_BEHAVIOR' => 'ReviewReportabilityService::markManuallyReported / updateReportStatus (report_status + manually_reported_at); Greplio cannot submit a Google report and never claims to',
+            ],
+            'case_rows' => $visible->map(fn ($row): array => [
+                'review_id' => (int) $row->review_id,
+                'verdict' => (string) $row->vnext_verdict,
+                'policy_category' => $row->vnext_policy_category,
+                'recommended_action' => (string) $row->vnext_recommended_action,
+                'report_status' => (string) $row->report_status,
+                'policy_pack_version' => $row->vnext_policy_pack_version,
+                'policy_pack_hash' => $row->vnext_policy_pack_hash,
+            ])->values()->all(),
+        ];
+
+        File::put($root.'/production/production-wiring.json', (string) json_encode($summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        $lines = [
+            '# Step 27B production wiring',
+            '',
+            '- Production engine: `'.$summary['production_engine'].'`',
+            '- Rollback: '.$summary['rollback_path'],
+            '- Async analysis: '.$summary['async_analysis_path'],
+            '- Fingerprint: '.$summary['fingerprint'],
+            '- Active policy pack: `'.$summary['policy_pack']['version'].'` (frozen: '.($summary['policy_pack']['pinned'] ? 'yes' : 'no').')',
+            '',
+            '## Visible dataset',
+            '',
+            '- Canonical verdicts shown: '.implode(', ', $summary['visible_dataset']['canonical_verdicts']),
+            '- Visible rows: '.$summary['visible_dataset']['visible_rows'],
+            '- Human-tracked rows: '.$summary['visible_dataset']['human_tracked_rows'],
+            '- NOT_REPORTABLE rows (stay in Reviews): '.$summary['visible_dataset']['not_reportable_rows'],
+            '- Failed analyses (retryable, never reportable): '.$summary['visible_dataset']['failed_rows'],
+            '',
+            '## Human-controlled reporting',
+            '',
+            '- REPORT_ACTION_TYPE: `'.$summary['report_action']['REPORT_ACTION_TYPE'].'`',
+            '- AUTOMATED_OR_MANUAL: `'.$summary['report_action']['AUTOMATED_OR_MANUAL'].'`',
+            '- TRACKING_BEHAVIOR: '.$summary['report_action']['TRACKING_BEHAVIOR'],
+            '',
+            'Greplio has no Google report submission API: the primary action opens the real review in Google and the',
+            'manager records the outcome here. Greplio never promises removal and never reports automatically.',
+            '',
+            '## Cases in this corpus',
+            '',
+            '| Review | Verdict | Policy | Recommendation | Report status |',
+            '| --- | --- | --- | --- | --- |',
+        ];
+
+        foreach ($summary['case_rows'] as $case) {
+            $lines[] = '| '.$case['review_id'].' | '.$case['verdict'].' | '.($case['policy_category'] ?? '—')
+                .' | '.$case['recommended_action'].' | '.$case['report_status'].' |';
+        }
+
+        $qa = $this->latestBrowserQaSummary();
+
+        $lines[] = '';
+        $lines[] = '## Browser QA (Step 27B)';
+        $lines[] = '';
+
+        if ($qa === null) {
+            $lines[] = 'No browser QA summary was found next to the archive (the QA run publishes one per run).';
+        } else {
+            $lines[] = '- captured at: '.($qa['capturedAt'] ?? 'unknown');
+            $lines[] = '- run dir: `'.($qa['runDir'] ?? '').'`';
+            $lines[] = '- checks: '.count((array) ($qa['checks'] ?? [])).' — all passed: '.(
+                collect((array) ($qa['checks'] ?? []))->every(fn ($value): bool => $value === true) ? 'yes' : 'no'
+            );
+            $lines[] = '- provider requests during render: '.count((array) ($qa['providerRequests'] ?? []));
+            $lines[] = '';
+
+            foreach ((array) ($qa['screenshots'] ?? []) as $shot) {
+                $lines[] = '- screenshot: `'.basename((string) $shot).'`';
+            }
+        }
+
+        File::put($root.'/production/production-wiring.md', implode("\n", $lines)."\n");
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function latestBrowserQaSummary(): ?array
+    {
+        $dirs = glob(base_path('.browser-qa/screenshots/reportable-reviews-*')) ?: [];
+        rsort($dirs);
+
+        foreach ($dirs as $dir) {
+            $file = $dir.'/reportable-reviews-summary.json';
+
+            if (! File::exists($file)) {
+                continue;
+            }
+
+            $decoded = json_decode((string) File::get($file), true);
+
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * @param  array<string, mixed>  $pack
      */
@@ -949,11 +1083,18 @@ class ReportabilityForensicArchiveService
             'Constants/ReportabilityAction.php',
             'Constants/ReportabilityPolicyCategory.php',
             'Models/ReportabilityPolicyPack.php',
+            'Models/ReviewReportabilityAnalysis.php',
             'Support/Greplio/Reportability/ReportabilityLabel.php',
             'Support/Greplio/Reportability/LegacyCandidateReasoner.php',
+            'Services/Greplio/Reportability/ReportableReviewCaseService.php',
+            'Services/Greplio/Reportability/ReportabilityContextFingerprint.php',
+            'Jobs/Greplio/AnalyzeReviewReportabilityJob.php',
+            'Filament/Dashboard/Resources/ReviewReportabilityAnalyses/ReviewReportabilityAnalysisResource.php',
+            'Filament/Dashboard/Resources/ReviewReportabilityAnalyses/Pages/ListReviewReportabilityAnalyses.php',
             'Console/Commands/GreplioReportabilityIntelligenceShadowCommand.php',
             'Console/Commands/GreplioReportabilityPolicyPackPinCommand.php',
             'Console/Commands/GreplioReportabilityIntelligenceArchiveCommand.php',
+            'Console/Commands/GreplioMaterializeReportableReviewsCommand.php',
         ];
 
         foreach ($files as $relative) {
@@ -982,7 +1123,11 @@ class ReportabilityForensicArchiveService
             $root.'/code/tests/ReportabilityIntelligenceStep27ATest.php',
         );
 
-        foreach (['ReportabilityPolicyPackStep27A1Test.php', 'ReportabilityForensicArchiveStep27ATest.php'] as $testFile) {
+        foreach ([
+            'ReportabilityPolicyPackStep27A1Test.php',
+            'ReportabilityForensicArchiveStep27ATest.php',
+            'ReportableReviewsProductionStep27BTest.php',
+        ] as $testFile) {
             if (File::exists(base_path('tests/Feature/'.$testFile))) {
                 File::copy(base_path('tests/Feature/'.$testFile), $root.'/code/tests/'.$testFile);
             }

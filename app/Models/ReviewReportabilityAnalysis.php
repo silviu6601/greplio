@@ -23,6 +23,24 @@ class ReviewReportabilityAnalysis extends Model
         'review_id',
         'review_analysis_result_id',
         'analysis_version',
+        'decision_engine',
+        'vnext_state',
+        'vnext_verdict',
+        'vnext_policy_category',
+        'vnext_recommended_action',
+        'vnext_plain_reason',
+        'vnext_customer_guidance',
+        'vnext_evidence_from_review',
+        'vnext_missing_evidence',
+        'vnext_sensitive',
+        'vnext_prompt_version',
+        'vnext_policy_pack_version',
+        'vnext_policy_pack_hash',
+        'vnext_context_fingerprint',
+        'vnext_provider',
+        'vnext_model',
+        'vnext_failure_reason',
+        'vnext_analyzed_at',
         'policy_source_version',
         'rating',
         'status',
@@ -100,6 +118,10 @@ class ReviewReportabilityAnalysis extends Model
             'original_review_url_present' => 'boolean',
             'manually_reported_at' => 'datetime',
             'metadata' => 'array',
+            'vnext_evidence_from_review' => 'array',
+            'vnext_missing_evidence' => 'array',
+            'vnext_sensitive' => 'boolean',
+            'vnext_analyzed_at' => 'datetime',
         ];
     }
 
@@ -123,21 +145,33 @@ class ReviewReportabilityAnalysis extends Model
         return $this->belongsTo(Tenant::class);
     }
 
+    /**
+     * @return BelongsTo<Location, $this>
+     */
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
     }
 
+    /**
+     * @return BelongsTo<Review, $this>
+     */
     public function review(): BelongsTo
     {
         return $this->belongsTo(Review::class);
     }
 
+    /**
+     * @return BelongsTo<ReviewAnalysisResult, $this>
+     */
     public function reviewAnalysisResult(): BelongsTo
     {
         return $this->belongsTo(ReviewAnalysisResult::class, 'review_analysis_result_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function manuallyReportedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'manually_reported_by');

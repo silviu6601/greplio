@@ -25,6 +25,7 @@ use App\Models\ReviewRiskAlert;
 use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
 use App\Services\Greplio\BundleSocial\BundleReviewReplyPublisher;
 use App\Services\Greplio\LocationDisplayTruthService;
+use App\Services\Greplio\Reportability\ReportableReviewCaseService;
 use App\Services\Greplio\ReviewIntelligenceService;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReplyDraftService;
@@ -389,19 +390,46 @@ class ReviewResource extends Resource
     public static function openReportabilityAction(): Action
     {
         return Action::make('openReportability')
-            ->label(__('Open reportability review'))
+            ->label(__('View reportability case'))
             ->icon('heroicon-o-flag')
             ->color('info')
-            ->visible(fn (Review $record): bool => in_array(
-                $record->latestReportabilityAnalysis?->status,
-                [
-                    ReviewReportabilityStatus::LIKELY_REPORTABLE,
-                    ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-                    ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
-                ],
-                true,
-            ))
-            ->url(fn (): string => ReviewReportabilityAnalysisResource::getUrl('index'));
+            ->visible(fn (Review $record): bool => self::hasReportabilityCase($record))
+            ->url(fn (Review $record): string => ReviewReportabilityAnalysisResource::getUrl('index', [
+                'tableAction' => 'reviewCase',
+                'tableActionRecord' => $record->latestReportabilityAnalysis?->id,
+            ]));
+    }
+
+    /**
+     * Step 27B — the Reviews hand-off into Reportable Reviews appears only when
+     * the canonical engine actually produced a case (or the human already
+     * tracked one).
+     */
+    public static function hasReportabilityCase(Review $record): bool
+    {
+        $analysis = $record->latestReportabilityAnalysis;
+
+        if ($analysis === null) {
+            return false;
+        }
+
+        $cases = app(ReportableReviewCaseService::class);
+
+        if ($cases->enabled()) {
+            return $analysis->decision_engine === 'vnext'
+                && $analysis->vnext_state === ReportableReviewCaseService::STATE_READY
+                && in_array((string) $analysis->vnext_verdict, ReportableReviewCaseService::VISIBLE_VERDICTS, true);
+        }
+
+        return in_array(
+            $analysis->status,
+            [
+                ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            ],
+            true,
+        );
     }
 
     private static function openRiskAlert(Review $record): ?ReviewRiskAlert

@@ -214,15 +214,17 @@ trait HasPageHelp
 <p><strong>'.__('Greplio does not:').'</strong> '.__('publish replies automatically. You review, edit, and publish manually.').'</p>',
             ],
             'reportable_reviews' => [
-                'description' => __('Reviews that may violate platform policies.'),
-                'content' => '<p>'.__('Greplio analyzes incoming reviews and flags ones that may be worth reporting to Google based on policy signals.').'</p>
+                'description' => __('Reviews that may conflict with current Google review policies.'),
+                'content' => '<p>'.__('Reportable Reviews surfaces reviews that may conflict with current Google review policies.').'</p>
+<p>'.__('Greplio shows the policy reason and the evidence it found. A negative review is not reportable simply because it is unfair or damaging.').'</p>
 <p><strong>'.__('How to use it:').'</strong></p>
 <ul>
-<li>'.__('Review flagged items and confirm whether they actually violate Google\'s policies.').'</li>
-<li>'.__('If a review is genuinely in violation, report it through Google Business Profile.').'</li>
-<li>'.__('Greplio provides the analysis — the decision to report is yours.').'</li>
+<li>'.__('Open a case and read the review, the policy and the evidence Greplio found.').'</li>
+<li>'.__('If you agree, open the review in Google to report it there, then mark it as reported so your team keeps one record.').'</li>
+<li>'.__('If you disagree, dismiss the case. Replying to the customer is always a separate decision.').'</li>
 </ul>
-<p><strong>'.__('Greplio does not:').'</strong> '.__('report or remove reviews automatically.').'</p>',
+<p>'.__('You always decide whether to report it, and Google decides whether it is removed.').'</p>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('report reviews to Google for you, and it never reports or removes a review automatically.').'</p>',
             ],
             'risk_alerts' => [
                 'description' => __('Reputation themes needing attention — low ratings, repeated complaints, urgent issues.'),

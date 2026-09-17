@@ -257,6 +257,8 @@ class ReportabilityPolicyPackStep27A1Test extends FeatureTest
             'vnext/review-214-and-153.md',
             'legacy/current-candidates-disagreements.md',
             'legacy/current-candidates-disagreements.json',
+            'production/production-wiring.md',
+            'production/production-wiring.json',
         ] as $expected) {
             $this->assertContains($root.$expected, $names, "Missing archive entry {$expected}");
         }
@@ -270,7 +272,7 @@ class ReportabilityPolicyPackStep27A1Test extends FeatureTest
         $this->assertStringContainsString('ordinary_customer_experience_complaint', $legacyMd);
 
         $manifest = json_decode((string) File::get($result['root'].'/MANIFEST.json'), true);
-        $this->assertSame('27A.1', $manifest['step']);
+        $this->assertSame('27B', $manifest['step']);
         $this->assertSame($frozen->hash, $manifest['policy_pack_hash']);
         $this->assertTrue($manifest['policy_pack_frozen']);
         $this->assertContains('unclear_content', $manifest['policy_taxonomy']);

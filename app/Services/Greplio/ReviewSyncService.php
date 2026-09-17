@@ -4,11 +4,13 @@ namespace App\Services\Greplio;
 
 use App\Constants\ReviewSyncStatus;
 use App\Jobs\Greplio\AnalyzeCustomerIssueJob;
+use App\Jobs\Greplio\AnalyzeReviewReportabilityJob;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewSyncRun;
+use App\Services\Greplio\Reportability\ReportableReviewCaseService;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewRawPayloads;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
 use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
@@ -361,6 +363,24 @@ class ReviewSyncService
 
     private function autoAnalyzeReportabilityForSyncedReview(Review $review): void
     {
+        /*
+         * Step 27B — the canonical engine decides when it is enabled, and it
+         * always runs in the queue: no provider call happens inside the sync
+         * request or on page render. The legacy synchronous path stays only as
+         * the rollback behaviour.
+         */
+        $cases = app(ReportableReviewCaseService::class);
+
+        if ($cases->enabled()) {
+            if (! $cases->autoAnalyzeEnabled()) {
+                return;
+            }
+
+            AnalyzeReviewReportabilityJob::dispatch($review->id)->afterCommit();
+
+            return;
+        }
+
         if (! $this->reviewReportabilityService->shouldAutoAnalyzeSyncedReview($review)) {
             return;
         }
