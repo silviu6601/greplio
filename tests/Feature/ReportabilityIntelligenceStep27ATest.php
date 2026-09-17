@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Constants\GoogleReviewReportCategory;
 use App\Constants\GreplioAiTask;
 use App\Constants\ReportabilityAction;
+use App\Constants\ReportabilityPolicyCategory;
 use App\Constants\ReportabilityVerdict;
 use App\Constants\ReviewReportabilityStatus;
 use App\Models\Location;
@@ -60,7 +61,8 @@ class ReportabilityIntelligenceStep27ATest extends FeatureTest
         $this->assertTrue($stored->contract_valid);
         $this->assertSame('deepseek', $stored->provider);
         $this->assertSame('deepseek-v4-pro', $stored->model);
-        $this->assertStringStartsWith('google-policy:', (string) $stored->policy_pack_version);
+        $this->assertStringStartsWith('reportability-policy-pack:', (string) $stored->policy_pack_version);
+        $this->assertNotSame('', (string) $stored->policy_pack_hash);
 
         // The production reportability decision is untouched in shadow mode.
         $this->assertSame(0, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
@@ -86,12 +88,12 @@ class ReportabilityIntelligenceStep27ATest extends FeatureTest
 
         $possibleButReport = ReportabilityIntelligenceResult::fromStructured($this->structured([
             'reportability' => ReportabilityVerdict::POSSIBLE_CASE,
-            'policy_category' => GoogleReviewReportCategory::BULLYING_OR_HARASSMENT,
+            'policy_category' => ReportabilityPolicyCategory::HARASSMENT,
             'recommended_action' => ReportabilityAction::REPORT,
         ]));
 
         $this->assertSame(ReportabilityAction::REVIEW_EVIDENCE, $possibleButReport->recommendedAction);
-        $this->assertSame(GoogleReviewReportCategory::BULLYING_OR_HARASSMENT, $possibleButReport->policyCategory);
+        $this->assertSame(ReportabilityPolicyCategory::HARASSMENT, $possibleButReport->policyCategory);
 
         $strongButDoNotReport = ReportabilityIntelligenceResult::fromStructured($this->structured([
             'reportability' => ReportabilityVerdict::STRONG_CASE,
@@ -100,6 +102,19 @@ class ReportabilityIntelligenceStep27ATest extends FeatureTest
         ]));
 
         $this->assertSame(ReportabilityAction::REVIEW_EVIDENCE, $strongButDoNotReport->recommendedAction);
+
+        // A retired quality label ("low quality information") is not a Google
+        // policy category, so the answer cannot become a report recommendation.
+        $retiredLabel = ReportabilityIntelligenceResult::fromStructured($this->structured([
+            'reportability' => ReportabilityVerdict::STRONG_CASE,
+            'policy_category' => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
+            'recommended_action' => ReportabilityAction::REPORT,
+        ]));
+
+        $this->assertFalse($retiredLabel->contractValid);
+        $this->assertSame('policy_category_missing_or_not_an_official_google_category', $retiredLabel->failureReason);
+        $this->assertSame(ReportabilityAction::DO_NOT_REPORT, $retiredLabel->recommendedAction);
+        $this->assertNull($retiredLabel->policyCategory);
     }
 
     public function test_prompt_carries_the_conservative_evidence_rules_and_the_bounded_taxonomy(): void
@@ -144,7 +159,8 @@ class ReportabilityIntelligenceStep27ATest extends FeatureTest
             fn ($value): bool => is_string($value),
         ));
         $this->assertSame(app(ReportabilityPolicyPackService::class)->categoryCodes(), $categories);
-        $this->assertCount(7, $categories);
+        $this->assertSame(ReportabilityPolicyCategory::codes(), $categories);
+        $this->assertCount(11, $categories);
 
         // The model never receives an unbounded policy page, only the pack.
         $this->assertArrayHasKey('policy', (array) ($captured['context']['context'] ?? []));
@@ -155,21 +171,21 @@ class ReportabilityIntelligenceStep27ATest extends FeatureTest
     {
         $pack = app(ReportabilityPolicyPackService::class)->pack();
 
-        $this->assertStringStartsWith('google-policy:', (string) $pack['version']);
+        $this->assertStringStartsWith('reportability-policy-pack:', (string) $pack['version']);
+        $this->assertNotSame('', (string) $pack['hash']);
         $this->assertNotEmpty($pack['sources']);
-        $this->assertSame([
-            GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
-            GoogleReviewReportCategory::PROFANITY,
-            GoogleReviewReportCategory::HARMFUL,
-            GoogleReviewReportCategory::BULLYING_OR_HARASSMENT,
-            GoogleReviewReportCategory::DISCRIMINATION_OR_HATE_SPEECH,
-            GoogleReviewReportCategory::PERSONAL_INFORMATION,
-            GoogleReviewReportCategory::NOT_HELPFUL,
-        ], app(ReportabilityPolicyPackService::class)->categoryCodes());
+        $this->assertSame(ReportabilityPolicyCategory::codes(), app(ReportabilityPolicyPackService::class)->categoryCodes());
 
         foreach ($pack['categories'] as $category) {
             $this->assertNotSame('', $category['label']);
-            $this->assertSame('', $category['description'] === null ? '' : '');
+            $this->assertNotSame('', $category['official_definition']);
+            $this->assertNotSame('', $category['official_basis']);
+            $this->assertStringContainsString('support.google.com', $category['source_url']);
+        }
+
+        // The retired loose labels are gone from the customer-facing taxonomy.
+        foreach (['low_quality_information', 'not_helpful'] as $retired) {
+            $this->assertNotContains($retired, app(ReportabilityPolicyPackService::class)->categoryCodes());
         }
     }
 
@@ -218,7 +234,7 @@ class ReportabilityIntelligenceStep27ATest extends FeatureTest
             '--output' => $output,
         ])->assertSuccessful();
 
-        $files = File::glob($output.'/step27a-shadow-*.json');
+        $files = File::glob($output.'/step27a1-shadow-*.json');
         $this->assertCount(1, $files);
 
         /** @var array<string, mixed> $artifact */

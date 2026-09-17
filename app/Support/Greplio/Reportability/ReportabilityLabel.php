@@ -2,8 +2,8 @@
 
 namespace App\Support\Greplio\Reportability;
 
-use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReportabilityAction;
+use App\Constants\ReportabilityPolicyCategory;
 use App\Constants\ReportabilityVerdict;
 
 /**
@@ -28,7 +28,7 @@ class ReportabilityLabel
             return __('No policy category');
         }
 
-        return (string) (GoogleReviewReportCategory::options()[$category] ?? $category);
+        return (string) ReportabilityPolicyCategory::label($category);
     }
 
     public static function categoryDescription(?string $category): ?string
@@ -37,6 +37,6 @@ class ReportabilityLabel
             return null;
         }
 
-        return GoogleReviewReportCategory::descriptions()[$category] ?? null;
+        return ReportabilityPolicyCategory::description($category);
     }
 }

@@ -184,6 +184,11 @@ return [
         'customer_issue_archive_dir' => env('GREPLIO_CUSTOMER_ISSUE_ARCHIVE_DIR'),
         'reportability_archive_path' => env('GREPLIO_REPORTABILITY_ARCHIVE_PATH'),
         'reportability_archive_dir' => env('GREPLIO_REPORTABILITY_ARCHIVE_DIR'),
+        /*
+         * Step 27A.1 — the frozen policy-pack version a benchmark is pinned to.
+         * Empty means "use the most recently frozen pack".
+         */
+        'reportability_policy_pack_version' => env('GREPLIO_REPORTABILITY_POLICY_PACK_VERSION'),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),

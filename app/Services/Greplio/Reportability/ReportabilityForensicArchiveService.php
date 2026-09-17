@@ -2,14 +2,17 @@
 
 namespace App\Services\Greplio\Reportability;
 
-use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReportabilityAction;
+use App\Constants\ReportabilityPolicyCategory;
 use App\Constants\ReportabilityVerdict;
 use App\Models\ReportabilityIntelligenceAnalysis;
 use App\Models\Review;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Models\Tenant;
+use App\Support\Greplio\Forensics\SecretScanPatterns;
+use App\Support\Greplio\Reportability\LegacyCandidateReasoner;
 use App\Support\Greplio\Reportability\ReportabilityLabel;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
@@ -25,18 +28,9 @@ use ZipArchive;
  */
 class ReportabilityForensicArchiveService
 {
-    public const ARCHIVE_NAME = 'greplio-reportability-step27a.zip';
+    public const ARCHIVE_NAME = 'greplio-reportability-step27a1.zip';
 
-    public const ROOT_DIR_NAME = 'greplio-reportability-step27a';
-
-    private const SECRET_PATTERNS = [
-        '/APP_KEY=base64:[A-Za-z0-9+\/=]{20,}/',
-        '/sk-[A-Za-z0-9]{20,}/',
-        '/DEEPSEEK_API_KEY=\S{10,}/',
-        '/OPENAI_API_KEY=\S{10,}/',
-        '/DB_PASSWORD=\S+/',
-        '/-----BEGIN [A-Z ]*PRIVATE KEY-----/',
-    ];
+    public const ROOT_DIR_NAME = 'greplio-reportability-step27a1';
 
     public function __construct(
         private ReportabilityPolicyPackService $policyPack,
@@ -151,12 +145,27 @@ class ReportabilityForensicArchiveService
                     'evidence' => is_array($currentRow->evidence_snippets) ? $currentRow->evidence_snippets : [],
                     'surfaced' => $currentSurfaced,
                     'report_status' => (string) $currentRow->report_status,
+                    'analysis_source' => data_get($currentRow->metadata, 'analysis_source'),
+                    'suggested_category' => data_get($currentRow->metadata, 'suggested_report_category')
+                        ?? data_get($currentRow->metadata, 'best_matching_google_category'),
+                    'rejected_category' => data_get($currentRow->metadata, 'rejected_category'),
+                    'category_match_strength' => data_get($currentRow->metadata, 'category_match_strength'),
+                    'category_gate_passed' => data_get($currentRow->metadata, 'category_gate_passed'),
+                    'category_gate_rejected' => data_get($currentRow->metadata, 'category_gate_rejected'),
+                    'rejected_category_reason' => data_get($currentRow->metadata, 'rejected_category_reason')
+                        ?? data_get($currentRow->metadata, 'reportability_guardrail_reason'),
+                    'report_chance_score' => data_get($currentRow->metadata, 'report_chance_score'),
                 ],
                 'vnext' => [
                     'verdict' => (string) $row->verdict,
                     'verdict_label' => ReportabilityLabel::verdict($row->verdict),
                     'policy_category' => $row->policy_category,
                     'policy_category_label' => $row->policy_category !== null ? ReportabilityLabel::category($row->policy_category) : null,
+                    'policy_category_group' => data_get(ReportabilityPolicyCategory::definition($row->policy_category), 'group'),
+                    'policy_category_description' => ReportabilityPolicyCategory::description($row->policy_category),
+                    'official_policy_basis' => ReportabilityPolicyCategory::bases($row->policy_category),
+                    'official_policy_source' => ReportabilityPolicyCategory::sourceUrl($row->policy_category),
+                    'official_policy_anchor' => ReportabilityPolicyCategory::sourceAnchor($row->policy_category),
                     'plain_reason' => (string) $row->plain_reason,
                     'evidence_from_review' => is_array($row->evidence_from_review) ? $row->evidence_from_review : [],
                     'missing_evidence' => is_array($row->missing_evidence) ? $row->missing_evidence : [],
@@ -172,9 +181,17 @@ class ReportabilityForensicArchiveService
                     'input_tokens' => $row->input_tokens,
                     'output_tokens' => $row->output_tokens,
                     'latency_ms' => $row->latency_ms,
+                    'policy_pack_version' => $row->policy_pack_version,
+                    'policy_pack_hash' => $row->policy_pack_hash,
                 ],
                 'disagreement' => $currentSurfaced !== $vnextSurfaced,
             ];
+        }
+
+        foreach ($entries as $index => $entry) {
+            if (($entry['current']['surfaced'] ?? false) === true) {
+                $entries[$index]['legacy_reason'] = LegacyCandidateReasoner::explain($entry);
+            }
         }
 
         return $entries;
@@ -196,6 +213,9 @@ class ReportabilityForensicArchiveService
         $rejected = 0;
         $newCandidates = 0;
         $sensitive = 0;
+        $reviewEvidenceRecommendations = 0;
+        $legacyPatterns = [];
+        $groundingFailures = [];
 
         foreach ($entries as $entry) {
             $verdicts[$entry['vnext']['verdict']] = ($verdicts[$entry['vnext']['verdict']] ?? 0) + 1;
@@ -211,12 +231,23 @@ class ReportabilityForensicArchiveService
             $rejected += (($entry['current']['surfaced'] ?? false) === true && $entry['vnext']['surfaced'] === false) ? 1 : 0;
             $newCandidates += (($entry['current']['surfaced'] ?? false) === false && $entry['vnext']['surfaced'] === true) ? 1 : 0;
             $sensitive += $entry['vnext']['sensitive'] ? 1 : 0;
+            $reviewEvidenceRecommendations += $entry['vnext']['recommended_action'] === ReportabilityAction::REVIEW_EVIDENCE ? 1 : 0;
+
+            if (isset($entry['legacy_reason'])) {
+                $pattern = (string) $entry['legacy_reason']['code'];
+                $legacyPatterns[$pattern] = ($legacyPatterns[$pattern] ?? 0) + 1;
+            }
+
+            foreach ($this->groundingFindings($entry) as $finding) {
+                $groundingFailures[] = ['review_id' => $entry['review_id'], 'finding' => $finding];
+            }
         }
 
         ksort($verdicts);
         ksort($actions);
         arsort($categories);
         arsort($statuses);
+        arsort($legacyPatterns);
 
         $latencies = $rows->pluck('latency_ms')->filter()->map(fn ($value): int => (int) $value)->values();
         $inputTokens = (int) $rows->sum('input_tokens');
@@ -236,6 +267,10 @@ class ReportabilityForensicArchiveService
             'new_candidates_found' => $newCandidates,
             'sensitive' => $sensitive,
             'report_recommendations' => $actions[ReportabilityAction::REPORT] ?? 0,
+            'review_evidence_recommendations' => $reviewEvidenceRecommendations,
+            'legacy_candidate_patterns' => $legacyPatterns,
+            'grounding_failures' => count($groundingFailures),
+            'grounding' => $groundingFailures,
             'tokens' => ['input' => $inputTokens, 'output' => $outputTokens],
             'latency_ms' => [
                 'mean' => $latencies->isEmpty() ? null : (int) round($latencies->avg()),
@@ -249,12 +284,74 @@ class ReportabilityForensicArchiveService
                 ->all(),
             'policy' => [
                 'version' => $pack['version'],
+                'hash' => $pack['hash'] ?? null,
+                'frozen' => (bool) ($pack['pinned'] ?? false),
                 'refreshed_at' => $pack['refreshed_at'],
                 'source_status' => $pack['source_status'],
                 'sources' => count((array) $pack['sources']),
                 'categories' => array_map(fn (array $category): string => $category['code'], (array) $pack['categories']),
+                'retired_labels' => ReportabilityPolicyCategory::retiredLabels(),
             ],
+            'policy_pack_hashes_used' => $rows
+                ->groupBy('policy_pack_hash')
+                ->map(fn ($group): int => $group->count())
+                ->sortDesc()
+                ->all(),
+            'single_policy_pack_version_used' => $rows->pluck('policy_pack_version')->filter()->unique()->count() === 1
+                && $rows->pluck('policy_pack_hash')->filter()->unique()->count() === 1,
         ];
+    }
+
+    /**
+     * Deterministic grounding audit of one stored answer (mirrors the shadow
+     * command): every REPORT needs an exact official category and no
+     * customer-facing text may promise removal, leak provider wording or invent
+     * facts the review does not contain.
+     *
+     * @param  array<string, mixed>  $entry
+     * @return array<int, string>
+     */
+    private function groundingFindings(array $entry): array
+    {
+        $vnext = (array) $entry['vnext'];
+        $category = $vnext['policy_category'] ?? null;
+        $reviewText = mb_strtolower((string) ($entry['review_text'] ?? ''));
+        $findings = [];
+
+        if (in_array($vnext['verdict'] ?? null, [ReportabilityVerdict::STRONG_CASE, ReportabilityVerdict::POSSIBLE_CASE], true)
+            && ! ReportabilityPolicyCategory::isOfficial($category)) {
+            $findings[] = 'reportable_verdict_without_official_policy_category';
+        }
+
+        if (($vnext['recommended_action'] ?? null) === ReportabilityAction::REPORT
+            && (($vnext['verdict'] ?? null) !== ReportabilityVerdict::STRONG_CASE || ! ReportabilityPolicyCategory::isOfficial($category))) {
+            $findings[] = 'report_action_without_strong_official_basis';
+        }
+
+        $customerText = mb_strtolower(
+            (string) ($vnext['plain_reason'] ?? '').' '
+            .(string) ($vnext['customer_guidance'] ?? '').' '
+            .implode(' ', (array) ($vnext['evidence_from_review'] ?? [])),
+        );
+
+        if (preg_match('/\b(google will (definitely )?(remove|delete)|will be removed|guaranteed removal)\b/', $customerText) === 1) {
+            $findings[] = 'removal_promised';
+        }
+
+        if (preg_match('/\b(dataforseo|openai|gpt-[0-9a-z\-]+|deepseek|prompt_version)\b/', $customerText) === 1) {
+            $findings[] = 'provider_or_debug_wording_leaked';
+        }
+
+        if (preg_match('/\b(competitor|fake account|never visited|fabricated|paid review)\b/', $customerText) === 1
+            && preg_match('/\b(competitor|fake account|never visited|fabricated|paid)\b/', $reviewText) !== 1) {
+            $findings[] = 'invented_fact_not_in_review_text';
+        }
+
+        if (($vnext['verdict'] ?? null) === ReportabilityVerdict::NOT_REPORTABLE && $category !== null) {
+            $findings[] = 'not_reportable_with_policy_category';
+        }
+
+        return $findings;
     }
 
     /**
@@ -264,7 +361,7 @@ class ReportabilityForensicArchiveService
     private function writeReadme(string $root, Tenant $tenant, array $metrics, array $pack, Carbon $asOf): void
     {
         $lines = [
-            '# Greplio Step 27A — Reportability Intelligence vNext (shadow)',
+            '# Greplio Step 27A.1 — Reportability Intelligence vNext (shadow, calibrated)',
             '',
             'Self-contained forensic package. Everything here is read-only evidence: no production',
             'reportability decision, review, or Google state was changed by this run.',
@@ -275,6 +372,9 @@ class ReportabilityForensicArchiveService
             '- Generated: '.$asOf->toIso8601String(),
             '- Prompt: `'.ReportabilityIntelligenceEngine::PROMPT_VERSION.'`',
             '- Policy pack: `'.$pack['version'].'` ('.$pack['source_status'].')',
+            '- Policy pack hash: `'.($pack['hash'] ?? 'unknown').'`',
+            '- Policy pack frozen: '.((bool) ($pack['pinned'] ?? false) ? 'yes (immutable snapshot row)' : 'no (derived pack)'),
+            '- Policy pack refreshed at: '.($pack['refreshed_at'] ?? 'unknown'),
             '- Reviews analyzed: '.$metrics['total_analyzed'].' of '.$metrics['total_reviews'],
             '',
             '## How to read it',
@@ -284,6 +384,19 @@ class ReportabilityForensicArchiveService
             '- `policy/` — the structured official policy pack, its sources and the prompt used.',
             '- `code/` — the engine, taxonomy, command and tests that produced this package.',
             '- `metrics/` — distributions, disagreements, tokens and latency.',
+            '',
+            '## Verdict semantics (fixed by Step 27A.1)',
+            '',
+            '- NOT_REPORTABLE — the supplied content itself provides no credible policy basis. A rating-only review',
+            '  (no written text) belongs here: there is simply no content that could violate a policy.',
+            '- NOT_ENOUGH_EVIDENCE — a plausible policy concern exists, but the evidence supplied is genuinely',
+            '  insufficient to support reporting. It is not a bucket to fill.',
+            '- POSSIBLE_CASE — a concrete signal of an exact Google policy problem; a human must inspect the wording.',
+            '- STRONG_CASE — the review text itself shows a credible current policy problem with an exact category.',
+            '',
+            'Customer guidance is conservative: REPORT means a credible explicit policy basis exists, REVIEW_EVIDENCE',
+            'means a human should check the evidence first, DO_NOT_REPORT means there is no credible policy basis.',
+            'Greplio never implies that Google will remove the review.',
             '',
             '## Verdicts',
             '',
@@ -305,6 +418,13 @@ class ReportabilityForensicArchiveService
             'Current candidates rejected by vNext: '.$metrics['current_candidates_rejected'],
             'New candidates found by vNext: '.$metrics['new_candidates_found'],
             'Report recommendations: '.$metrics['report_recommendations'],
+            'Review-evidence recommendations: '.$metrics['review_evidence_recommendations'],
+            'Grounding failures: '.$metrics['grounding_failures'],
+            'Policy pack versions used: '.implode(', ', array_map(
+                fn (string $version, int $count): string => $version.' ('.$count.')',
+                array_keys((array) $metrics['policy_pack_versions_used']),
+                array_values((array) $metrics['policy_pack_versions_used']),
+            )),
             'Contract failures: '.$metrics['contract_failures'],
             '',
             'No numeric confidence score is used as a customer-facing decision, and no file in this',
@@ -321,12 +441,21 @@ class ReportabilityForensicArchiveService
     private function writeManifest(string $root, Tenant $tenant, array $metrics, array $pack, Carbon $asOf): void
     {
         File::put($root.'/MANIFEST.json', (string) json_encode([
-            'step' => '27A',
+            'step' => '27A.1',
             'generated_at' => $asOf->toIso8601String(),
             'tenant_id' => $tenant->id,
             'tenant_uuid' => $tenant->uuid,
             'prompt_version' => ReportabilityIntelligenceEngine::PROMPT_VERSION,
             'policy_pack_version' => $pack['version'],
+            'policy_pack_hash' => $pack['hash'] ?? null,
+            'policy_pack_refreshed_at' => $pack['refreshed_at'],
+            'policy_pack_frozen' => (bool) ($pack['pinned'] ?? false),
+            'policy_pack_versions_used' => $metrics['policy_pack_versions_used'],
+            'policy_taxonomy' => array_keys(ReportabilityPolicyCategory::definitions()),
+            'retired_taxonomy_labels' => array_map(
+                fn (array $retired): string => $retired['retired'],
+                ReportabilityPolicyCategory::retiredLabels(),
+            ),
             'metrics' => $metrics,
             'production_behaviour_changed' => false,
             'real_google_report_actions' => 0,
@@ -422,11 +551,13 @@ class ReportabilityForensicArchiveService
         $sections = [
             'strong-cases.md' => 'Strong cases',
             'possible-cases.md' => 'Possible cases',
+            'non-not-reportable-audit.md' => 'Human-review audit of every non-NOT_REPORTABLE result',
             'rejected-current-candidates.md' => 'Current candidates vNext rejects',
             'new-candidates.md' => 'New candidates found by vNext',
             'insufficient-evidence.md' => 'Not enough evidence',
             'sensitive-cases.md' => 'Sensitive cases',
             'report-recommendations.md' => 'Recommendations to report',
+            'review-evidence-recommendations.md' => 'Recommendations to review the evidence first',
         ];
 
         foreach ($sections as $file => $title) {
@@ -434,6 +565,8 @@ class ReportabilityForensicArchiveService
         }
 
         File::put($root.'/vnext/current-vs-vnext.md', $this->comparison($entries));
+        File::put($root.'/vnext/review-214-and-153.md', $this->calibrationDetail($entries, [214, 153]));
+        $this->writeLegacyCandidates($root, $entries);
     }
 
     /**
@@ -444,11 +577,13 @@ class ReportabilityForensicArchiveService
         $matched = array_values(array_filter($entries, fn (array $entry): bool => match ($file) {
             'strong-cases.md' => $entry['vnext']['verdict'] === ReportabilityVerdict::STRONG_CASE,
             'possible-cases.md' => $entry['vnext']['verdict'] === ReportabilityVerdict::POSSIBLE_CASE,
+            'non-not-reportable-audit.md' => $entry['vnext']['verdict'] !== ReportabilityVerdict::NOT_REPORTABLE,
             'rejected-current-candidates.md' => ($entry['current']['surfaced'] ?? false) === true && $entry['vnext']['surfaced'] === false,
             'new-candidates.md' => ($entry['current']['surfaced'] ?? false) === false && $entry['vnext']['surfaced'] === true,
             'insufficient-evidence.md' => $entry['vnext']['verdict'] === ReportabilityVerdict::NOT_ENOUGH_EVIDENCE,
             'sensitive-cases.md' => $entry['vnext']['sensitive'] === true,
             'report-recommendations.md' => $entry['vnext']['recommended_action'] === ReportabilityAction::REPORT,
+            'review-evidence-recommendations.md' => $entry['vnext']['recommended_action'] === ReportabilityAction::REVIEW_EVIDENCE,
             default => false,
         }));
 
@@ -471,6 +606,17 @@ class ReportabilityForensicArchiveService
             $lines[] = '- CURRENT REASON: '.(($entry['current']['reason'] ?? '') !== '' ? $entry['current']['reason'] : '—');
             $lines[] = '- VNEXT: '.$entry['vnext']['verdict'].' · '.($entry['vnext']['policy_category_label'] ?? 'no category')
                 .' · '.$entry['vnext']['action_label'];
+            $lines[] = '- OFFICIAL POLICY CATEGORY: '.($entry['vnext']['policy_category'] ?? 'none')
+                .' ('.$entry['vnext']['policy_category_label'].')';
+
+            foreach ((array) $entry['vnext']['official_policy_basis'] as $basis) {
+                $lines[] = '- EXACT POLICY BASIS: '.$basis;
+            }
+
+            if (($entry['vnext']['official_policy_source'] ?? null) !== null) {
+                $lines[] = '- POLICY SOURCE: '.$entry['vnext']['official_policy_source'].'#'.$entry['vnext']['official_policy_anchor'];
+            }
+
             $lines[] = '- WHY: '.$entry['vnext']['plain_reason'];
 
             if ($entry['vnext']['evidence_from_review'] !== []) {
@@ -515,6 +661,140 @@ class ReportabilityForensicArchiveService
     }
 
     /**
+     * @param  array<int, array<string, mixed>>  $entries
+     */
+    private function writeLegacyCandidates(string $root, array $entries): void
+    {
+        File::ensureDirectoryExists($root.'/legacy');
+
+        $candidates = array_values(array_filter($entries, fn (array $entry): bool => ($entry['current']['surfaced'] ?? false) === true));
+        $patterns = [];
+
+        foreach ($candidates as $candidate) {
+            $code = (string) ($candidate['legacy_reason']['code'] ?? 'unclassified');
+            $patterns[$code] = ($patterns[$code] ?? 0) + 1;
+        }
+
+        arsort($patterns);
+
+        File::put($root.'/legacy/current-candidates-disagreements.json', (string) json_encode([
+            'total_current_candidates' => count($candidates),
+            'patterns' => $patterns,
+            'candidates' => $candidates,
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        $lines = [
+            '# Legacy current candidates vs vNext',
+            '',
+            '- current production candidates surfaced: '.count($candidates),
+            '- rejected by vNext: '.count(array_filter($candidates, fn (array $entry): bool => $entry['vnext']['surfaced'] === false)),
+            '- accepted by vNext: '.count(array_filter($candidates, fn (array $entry): bool => $entry['vnext']['surfaced'] === true)),
+            '',
+            '## Rejection patterns',
+            '',
+        ];
+
+        foreach ($patterns as $pattern => $count) {
+            $lines[] = '- '.$pattern.': '.$count;
+        }
+
+        $lines[] = '';
+
+        foreach ($candidates as $entry) {
+            $current = (array) $entry['current'];
+            $vnext = (array) $entry['vnext'];
+            $legacy = (array) ($entry['legacy_reason'] ?? ['code' => 'unclassified', 'explanation' => '']);
+
+            $lines[] = '## Review '.$entry['review_id'].' · '.$entry['rating'].'★';
+            $lines[] = '';
+            $lines[] = 'Review: '.($entry['review_text'] !== '' ? $entry['review_text'] : '_(rating only — no review text)_');
+            $lines[] = '';
+            $lines[] = '- CURRENT verdict/status: '.($current['status'] ?? 'n/a')
+                .' · category '.($current['category'] ?? 'none')
+                .' · suggested '.($current['suggested_category'] ?? 'none')
+                .' · match strength '.($current['category_match_strength'] ?? 'n/a')
+                .' · gate passed '.((($current['category_gate_passed'] ?? null) === true) ? 'yes' : 'no')
+                .' · analyzer '.($current['analysis_source'] ?? 'n/a')
+                .' · score '.($current['confidence_score'] ?? '-');
+            $lines[] = '- CURRENT guardrail reason: '.(($current['rejected_category_reason'] ?? '') !== '' ? $current['rejected_category_reason'] : '—');
+            $lines[] = '- VNEXT verdict/category: '.$vnext['verdict'].' · '.($vnext['policy_category'] ?? 'no official category')
+                .' · '.$vnext['action_label'];
+            $lines[] = '- OFFICIAL POLICY BASIS: '.(($vnext['official_policy_basis'] ?? []) === []
+                ? 'none — no current Google policy basis in the review text'
+                : implode(' | ', (array) $vnext['official_policy_basis']));
+            $lines[] = '- REASON FOR DISAGREEMENT ('.$legacy['code'].'): '.$legacy['explanation'];
+            $lines[] = '- VNEXT WHY: '.$vnext['plain_reason'];
+            $lines[] = '';
+        }
+
+        File::put($root.'/legacy/current-candidates-disagreements.md', implode("\n", $lines)."\n");
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     * @param  array<int, int>  $reviewIds
+     */
+    private function calibrationDetail(array $entries, array $reviewIds): string
+    {
+        $lines = [
+            '# Step 27A.1 calibration detail — reviews 214 and 153',
+            '',
+            'Both rows were re-evaluated with the same frozen policy pack as the rest of the corpus.',
+            '',
+        ];
+
+        foreach ($reviewIds as $reviewId) {
+            $entry = null;
+
+            foreach ($entries as $candidate) {
+                if ((int) $candidate['review_id'] === $reviewId) {
+                    $entry = $candidate;
+                    break;
+                }
+            }
+
+            if ($entry === null) {
+                $lines[] = '## Review '.$reviewId;
+                $lines[] = '';
+                $lines[] = 'Not present in the analyzed corpus.';
+                $lines[] = '';
+
+                continue;
+            }
+
+            $vnext = (array) $entry['vnext'];
+            $lines[] = '## Review '.$reviewId.' · '.$entry['rating'].'★';
+            $lines[] = '';
+            $lines[] = 'Review text: '.($entry['review_text'] !== '' ? $entry['review_text'] : '_(rating only)_');
+            $lines[] = '';
+            $lines[] = '- VERDICT: '.$vnext['verdict'];
+            $lines[] = '- POLICY CATEGORY: '.($vnext['policy_category'] ?? 'none');
+            $lines[] = '- EXACT POLICY BASIS: '.(($vnext['official_policy_basis'] ?? []) === []
+                ? 'none'
+                : implode(' | ', (array) $vnext['official_policy_basis']));
+            $lines[] = '- RECOMMENDED ACTION: '.$vnext['action_label'];
+            $lines[] = '- WHY: '.$vnext['plain_reason'];
+            $lines[] = '- EVIDENCE FROM REVIEW: '.(($vnext['evidence_from_review'] ?? []) === []
+                ? 'none'
+                : implode(' | ', (array) $vnext['evidence_from_review']));
+            $lines[] = '- MISSING EVIDENCE: '.(($vnext['missing_evidence'] ?? []) === []
+                ? 'none'
+                : implode(' | ', (array) $vnext['missing_evidence']));
+            $lines[] = '- NEXT STEP: '.$vnext['customer_guidance'];
+            $lines[] = '- SENSITIVE: '.($vnext['sensitive'] ? 'yes' : 'no');
+            $lines[] = '';
+        }
+
+        $lines[] = '## Step 27A baseline for comparison';
+        $lines[] = '';
+        $lines[] = '- Review 214 was STRONG_CASE / REPORT with the retired label "low quality information".';
+        $lines[] = '- Review 153 was POSSIBLE_CASE / REVIEW_EVIDENCE with the retired label "not helpful".';
+        $lines[] = '';
+
+        return implode("\n", $lines)."\n";
+    }
+
+    /**
      * @param  array<string, mixed>  $pack
      */
     private function writePolicy(string $root, array $pack, Carbon $asOf): void
@@ -524,6 +804,8 @@ class ReportabilityForensicArchiveService
         File::put($root.'/policy/policy-pack.json', (string) json_encode($pack, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         File::put($root.'/policy/source-manifest.json', (string) json_encode([
             'policy_pack_version' => $pack['version'],
+            'policy_pack_hash' => $pack['hash'] ?? null,
+            'frozen' => (bool) ($pack['pinned'] ?? false),
             'category_version' => $pack['category_version'],
             'source_status' => $pack['source_status'],
             'sources' => $pack['sources'],
@@ -533,6 +815,9 @@ class ReportabilityForensicArchiveService
             '# Policy refresh',
             '',
             '- policy pack version: `'.$pack['version'].'`',
+            '- policy pack hash: `'.($pack['hash'] ?? 'unknown').'`',
+            '- frozen (immutable snapshot): '.((bool) ($pack['pinned'] ?? false) ? 'yes' : 'no'),
+            '- category version: `'.($pack['category_version'] ?? 'unknown').'`',
             '- source status: `'.$pack['source_status'].'`',
             '- refreshed at: '.($pack['refreshed_at'] ?? 'bundled/unknown'),
             '- recorded at: '.$asOf->toIso8601String(),
@@ -553,6 +838,47 @@ class ReportabilityForensicArchiveService
 
         File::put($root.'/policy/refresh-results.md', implode("\n", $lines)."\n");
         File::put($root.'/policy/prompt-used.md', $this->promptSnapshot());
+        File::put($root.'/policy/category-mapping.md', $this->categoryMapping());
+    }
+
+    /**
+     * The customer-facing taxonomy and the retired Step 27A labels, so a human
+     * can audit that every category corresponds to a real Google policy concept.
+     */
+    private function categoryMapping(): string
+    {
+        $lines = [
+            '# Reportability policy taxonomy (pinned official pack)',
+            '',
+            'Source of truth: the pinned structured snapshot in `policy/policy-pack.json`, derived from',
+            'Google\'s current Maps user-generated content policy.',
+            '',
+            '| Code | Customer label | Official policy group | Exact policy basis | Source |',
+            '| --- | --- | --- | --- | --- |',
+        ];
+
+        foreach (ReportabilityPolicyCategory::definitions() as $code => $definition) {
+            $lines[] = '| `'.$code.'` | '.$definition['label'].' | '.$definition['group'].' | '
+                .$definition['official_basis'].' | '.$definition['source_url'].'#'.$definition['source_anchor'].' |';
+        }
+
+        $lines[] = '';
+        $lines[] = '## Retired labels (removed from the customer-facing taxonomy)';
+        $lines[] = '';
+        $lines[] = '| Retired label | Why it was removed | Replaced by |';
+        $lines[] = '| --- | --- | --- |';
+
+        foreach (ReportabilityPolicyCategory::retiredLabels() as $retired) {
+            $lines[] = '| `'.$retired['retired'].'` | '.$retired['reason'].' | '
+                .implode(', ', array_map(fn (string $code): string => '`'.$code.'`', $retired['replaced_by'])).' |';
+        }
+
+        $lines[] = '';
+        $lines[] = 'No REPORT or POSSIBLE_CASE may use a retired label: the engine\'s schema only accepts the';
+        $lines[] = 'official codes above, and an answer without an exact official category is downgraded to';
+        $lines[] = 'NOT_ENOUGH_EVIDENCE instead of becoming a report recommendation.';
+
+        return implode("\n", $lines)."\n";
     }
 
     private function promptSnapshot(): string
@@ -563,7 +889,7 @@ class ReportabilityForensicArchiveService
         $method->setAccessible(true);
 
         return "# Prompt used for the full-corpus shadow run\n\n"
-            ."- Prompt version: `".ReportabilityIntelligenceEngine::PROMPT_VERSION."`\n"
+            .'- Prompt version: `'.ReportabilityIntelligenceEngine::PROMPT_VERSION."`\n"
             ."- Provider / model: configured through GreplioAiRouter (DEV: deepseek / deepseek-v4-pro)\n\n"
             ."The runtime receives the review, the verified business context and the structured active policy pack only.\n"
             ."Raw research or policy pages are never part of a production prompt.\n\n"
@@ -580,10 +906,16 @@ class ReportabilityForensicArchiveService
             'Services/Greplio/Reportability/ReportabilityIntelligenceResult.php',
             'Services/Greplio/Reportability/ReportabilityContextBuilder.php',
             'Services/Greplio/Reportability/ReportabilityPolicyPackService.php',
+            'Services/Greplio/Reportability/ReportabilityForensicArchiveService.php',
             'Constants/ReportabilityVerdict.php',
             'Constants/ReportabilityAction.php',
+            'Constants/ReportabilityPolicyCategory.php',
+            'Models/ReportabilityPolicyPack.php',
             'Support/Greplio/Reportability/ReportabilityLabel.php',
+            'Support/Greplio/Reportability/LegacyCandidateReasoner.php',
             'Console/Commands/GreplioReportabilityIntelligenceShadowCommand.php',
+            'Console/Commands/GreplioReportabilityPolicyPackPinCommand.php',
+            'Console/Commands/GreplioReportabilityIntelligenceArchiveCommand.php',
         ];
 
         foreach ($files as $relative) {
@@ -601,6 +933,12 @@ class ReportabilityForensicArchiveService
             $root.'/code/tests/ReportabilityIntelligenceStep27ATest.php',
         );
 
+        foreach (['ReportabilityPolicyPackStep27A1Test.php', 'ReportabilityForensicArchiveStep27ATest.php'] as $testFile) {
+            if (File::exists(base_path('tests/Feature/'.$testFile))) {
+                File::copy(base_path('tests/Feature/'.$testFile), $root.'/code/tests/'.$testFile);
+            }
+        }
+
         File::put($root.'/code/schema-summary.md', implode("\n", [
             '# Schema summary',
             '',
@@ -613,6 +951,7 @@ class ReportabilityForensicArchiveService
             '| tenant_id / location_id / review_id | tenant-scoped ownership of the assessment |',
             '| prompt_version | engine revision that produced the row |',
             '| policy_pack_version | exact policy pack used (auditable) |',
+            '| policy_pack_hash | exact frozen pack hash used (one hash per benchmark) |',
             '| context_fingerprint | stable review/context fingerprint for idempotence |',
             '| provider / model | configured provider and model (from GreplioAiRouter) |',
             '| verdict | STRONG_CASE / POSSIBLE_CASE / NOT_ENOUGH_EVIDENCE / NOT_REPORTABLE |',
@@ -623,6 +962,12 @@ class ReportabilityForensicArchiveService
             '| sensitive | serious allegation flag |',
             '| contract_valid / failure_reason | retryable failure state |',
             '| tokens / latency / analyzed_at | benchmark telemetry |',
+            '',
+            '## Frozen policy snapshots (Step 27A.1, additive)',
+            '',
+            '`reportability_policy_packs` stores one immutable row per refresh: version, hash, refreshed_at,',
+            'official sources, categories and the structured payload. Eloquent refuses to update or delete a',
+            'frozen row, so a benchmark cannot rotate the policy pack it is pinned to.',
             '',
             '## Untouched production tables',
             '',
@@ -702,7 +1047,7 @@ class ReportabilityForensicArchiveService
             $scanned++;
             $contents = (string) File::get($file->getPathname());
 
-            foreach (self::SECRET_PATTERNS as $pattern) {
+            foreach (SecretScanPatterns::all() as $pattern) {
                 if (preg_match($pattern, $contents) === 1) {
                     $findings[] = $relative;
                     break;
@@ -778,7 +1123,7 @@ class ReportabilityForensicArchiveService
 
     private static function iso(mixed $value): ?string
     {
-        if ($value instanceof \Carbon\CarbonInterface) {
+        if ($value instanceof CarbonInterface) {
             return $value->toIso8601String();
         }
 

@@ -25,6 +25,7 @@ class ReportabilityIntelligenceAnalysis extends Model
         'review_id',
         'prompt_version',
         'policy_pack_version',
+        'policy_pack_hash',
         'context_fingerprint',
         'provider',
         'model',

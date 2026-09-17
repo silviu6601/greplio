@@ -4,6 +4,7 @@ namespace App\Services\Greplio\Reportability;
 
 use App\Models\Review;
 use App\Services\Greplio\LocationDisplayTruthService;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 
 /**
@@ -58,6 +59,8 @@ class ReportabilityContextBuilder
             ],
             'policy' => [
                 'version' => $policyPack['version'] ?? null,
+                'version_hash' => $policyPack['hash'] ?? null,
+                'frozen' => (bool) ($policyPack['pinned'] ?? false),
                 'source_status' => $policyPack['source_status'] ?? null,
                 'refreshed_at' => $policyPack['refreshed_at'] ?? null,
                 'official_sources' => array_values(array_map(
@@ -83,7 +86,7 @@ class ReportabilityContextBuilder
      */
     private static function iso(mixed $value): ?string
     {
-        if ($value instanceof \Carbon\CarbonInterface) {
+        if ($value instanceof CarbonInterface) {
             return $value->toIso8601String();
         }
 

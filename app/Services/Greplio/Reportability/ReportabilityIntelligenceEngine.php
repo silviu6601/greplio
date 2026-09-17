@@ -3,6 +3,7 @@
 namespace App\Services\Greplio\Reportability;
 
 use App\Constants\GreplioAiTask;
+use App\Constants\ReportabilityAction;
 use App\Constants\ReportabilityVerdict;
 use App\Models\ReportabilityIntelligenceAnalysis;
 use App\Models\Review;
@@ -27,10 +28,11 @@ use Throwable;
 class ReportabilityIntelligenceEngine
 {
     /**
-     * v1 (Step 27A) — first canonical reportability intelligence prompt, built
-     * on the current official policy pack.
+     * v2 (Step 27A.1) — same engine, calibrated against one frozen official
+     * policy pack whose categories are the real Google policy concepts (v1
+     * still used the retired "low quality information" / "not helpful" labels).
      */
-    public const PROMPT_VERSION = 'reportability-intelligence:v1';
+    public const PROMPT_VERSION = 'reportability-intelligence:v2';
 
     public function __construct(
         private readonly GreplioAiRouter $router,
@@ -46,6 +48,7 @@ class ReportabilityIntelligenceEngine
         $meta = [
             'prompt_version' => self::PROMPT_VERSION,
             'policy_pack_version' => $pack['version'],
+            'policy_pack_hash' => $pack['hash'] ?? null,
         ];
 
         try {
@@ -116,6 +119,7 @@ class ReportabilityIntelligenceEngine
             [
                 'location_id' => $review->location_id,
                 'policy_pack_version' => $meta['policy_pack_version'] ?? null,
+                'policy_pack_hash' => $meta['policy_pack_hash'] ?? null,
                 'provider' => $meta['provider'] ?? null,
                 'model' => $meta['model'] ?? null,
                 'verdict' => $result->verdict,
@@ -158,13 +162,14 @@ class ReportabilityIntelligenceEngine
     {
         return implode("\n", [
             "You are Greplio's Google Review Policy Analyst.",
-            'Determine whether the supplied review has a credible reason to be reported under the current supplied Google review/content policy.',
+            'Answer one question about the supplied review: can this review credibly be reported to Google, and if so, which exact current Google policy does it actually violate?',
             'Be conservative and evidence-based.',
             'A negative, unfair, rude, or damaging review is not reportable merely because the business dislikes it.',
             'Use only the review and supplied verified context.',
             'Do not invent motives, relationships or facts.',
             'Explain the relevant policy reason in plain business language.',
             'Never promise that Google will remove a review.',
+            'Reporting stays rare: most reviews, including most bad reviews, are NOT_REPORTABLE.',
             '',
             'Grounding rules:',
             '- The customer text is evidence of what the reviewer CLAIMS, not proof of external facts.',
@@ -172,20 +177,35 @@ class ReportabilityIntelligenceEngine
             '- Never infer reviewer identity, relationships or a policy violation that the text and context do not support.',
             '- When the evidence is insufficient, NOT_ENOUGH_EVIDENCE is the correct and useful answer.',
             '- evidence_from_review must quote or closely paraphrase what the review actually says (0-3 items); leave it empty when there is nothing.',
+            '- missing_evidence lists what a human would still need to see (0-2 items); leave it empty when nothing is missing.',
             '',
             'What is NOT reportable:',
             '- A 1-star rating, a harsh tone, a damaging story, a disputed version of events, an unfair complaint, or an emotionally written review.',
+            '- A review that only alleges bad service, overcharging, theft, discrimination, rudeness, safety concerns or another bad experience involving this business. Those are claims about the business, not proof that the reviewer broke a content policy.',
             '- Ordinary bad experiences belong in Reviews and Customer Issues, not in a Google report.',
+            '- "Low quality information", "not helpful", "unhelpful" and similar quality labels are NOT Google policy categories. Never use them as a reporting basis.',
             '',
             'Choosing the verdict:',
-            '- STRONG_CASE: the text itself shows a credible current-policy problem (for example a personal attack on a named individual, hate speech, a serious privacy leak such as a phone number, address or medical detail, an explicit advertisement or an unrelated rant with no experience).',
-            '- POSSIBLE_CASE: something in the text points at a policy problem but a human must check the evidence first.',
-            '- NOT_ENOUGH_EVIDENCE: the review is vague or you would need outside facts to judge.',
-            '- NOT_REPORTABLE: this is a real customer experience complaint, even if unpleasant.',
+            '- STRONG_CASE: the review text itself shows a credible current Google policy problem and you can name the exact category (for example hate speech, a threat of harm, doxxing, a private phone number or address, sexualised abuse of a person, or text that is pure gibberish with no meaning in any language).',
+            '- POSSIBLE_CASE: something concrete in the text points at a real policy problem, but a human should inspect the wording before reporting.',
+            '- NOT_ENOUGH_EVIDENCE: there is a plausible policy concern but the evidence supplied is genuinely insufficient to support reporting (for example a hint at harassment whose wording is not supplied). Do not use this verdict for ordinary complaints, and never to fill a bucket.',
+            '- NOT_REPORTABLE: the supplied content itself provides no credible policy basis. A review with a rating and no written text has no content basis at all and is NOT_REPORTABLE, not NOT_ENOUGH_EVIDENCE.',
             '',
             'Choosing the policy category:',
             '- Use exactly one category code from the supplied policy pack when a reporting reason exists, otherwise null.',
             '- Do not invent categories, and do not force a category onto an ordinary complaint.',
+            '- Match the category to the exact Google policy concept:',
+            '  · off_topic: general, political or social commentary, personal rants, or content about something other than an experience at this location.',
+            '  · unclear_content: text that lacks meaning across languages, such as random characters or a broken non-sentence that communicates nothing.',
+            '  · advertising_and_solicitation: promotional or commercial content, or contact details/links posted to solicit.',
+            '  · repetitive_content: the same content posted multiple times.',
+            '  · harassment: a specific threat of harm, doxxing, or unwanted sexualisation of a person.',
+            '  · hate_speech: dehumanising, belittling or vilifying content based on a protected characteristic.',
+            '  · offensive_content: attacks on individuals or groups, clearly and deliberately provocative content, or unsubstantiated allegations of criminal wrongdoing or unethical behaviour.',
+            '  · personal_information: private information about a living identifiable person (address, private phone, medical or financial detail).',
+            '  · obscenity_and_profanity: profanity or obscenity used to offend or to emphasise criticism.',
+            '  · fake_engagement: the review says the experience or rating was paid, incentivised, automated or posted from several accounts.',
+            '  · misrepresentation: the review states a conflict of interest or a misleading account of the good/service itself.',
             '',
             'Output shape:',
             '- plain_reason: 1-2 concise sentences a business owner understands.',
@@ -235,7 +255,7 @@ class ReportabilityIntelligenceEngine
                 ],
                 'recommended_action' => [
                     'type' => 'string',
-                    'enum' => \App\Constants\ReportabilityAction::all(),
+                    'enum' => ReportabilityAction::all(),
                 ],
                 'customer_guidance' => ['type' => 'string'],
                 'sensitive' => ['type' => 'boolean'],

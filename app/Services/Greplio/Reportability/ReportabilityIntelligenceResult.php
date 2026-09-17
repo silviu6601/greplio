@@ -3,6 +3,7 @@
 namespace App\Services\Greplio\Reportability;
 
 use App\Constants\ReportabilityAction;
+use App\Constants\ReportabilityPolicyCategory;
 use App\Constants\ReportabilityVerdict;
 
 /**
@@ -42,8 +43,22 @@ final class ReportabilityIntelligenceResult
     {
         $verdict = ReportabilityVerdict::normalize($parsed['reportability'] ?? null);
         $action = ReportabilityAction::normalize($parsed['recommended_action'] ?? null);
-        $category = $parsed['policy_category'] ?? null;
-        $category = is_string($category) && $category !== '' ? $category : null;
+        $category = ReportabilityPolicyCategory::validValue($parsed['policy_category'] ?? null);
+        $contractValid = true;
+        $failureReason = null;
+
+        /*
+         * A reportable verdict must name an exact current Google policy
+         * category. An answer that asks for reporting on a loose quality label
+         * ("low quality information", "not helpful") or without any category is
+         * unusable, so it never becomes a REPORT recommendation.
+         */
+        if (in_array($verdict, [ReportabilityVerdict::STRONG_CASE, ReportabilityVerdict::POSSIBLE_CASE], true) && $category === null) {
+            $contractValid = false;
+            $failureReason = 'policy_category_missing_or_not_an_official_google_category';
+            $verdict = ReportabilityVerdict::NOT_ENOUGH_EVIDENCE;
+            $action = ReportabilityAction::DO_NOT_REPORT;
+        }
 
         /*
          * Conservative pairing: never recommend an actual report when the
@@ -70,7 +85,8 @@ final class ReportabilityIntelligenceResult
             recommendedAction: $action,
             customerGuidance: self::text($parsed['customer_guidance'] ?? null, __('Treat this as ordinary customer feedback: reply and recover rather than report.')),
             sensitive: (bool) ($parsed['sensitive'] ?? false),
-            contractValid: true,
+            contractValid: $contractValid,
+            failureReason: $failureReason,
             meta: $meta,
         );
     }
