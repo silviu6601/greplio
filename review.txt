@@ -29717,3 +29717,143 @@ FINAL_STATUS: PASS — Reportability Intelligence is calibrated against exactly 
   policy pack, every reportable verdict maps to an exact official policy basis, reporting stays rare
   (0 REPORT recommendations), and 23 weak legacy candidates are correctly rejected.
 NEXT: STOP for final independent review before Step27B production wiring + KISS UX.
+
+================================================================================
+STEP 27B — REPORTABLE REVIEWS PRODUCTION + KISS UX
+================================================================================
+
+HEAD_BEFORE: 5211be8d5e2f4c6e8d778bc28351e461c7caa0bb
+HEAD_AFTER: 636645780531ade702b563fa821f9ef5294b5518 (docs/handoff commit follows)
+COMMITS: c710bd28 — Step 27B production wiring + KISS UX (canonical engine, async job,
+  materialization, rewritten Reportable Reviews page + slide-over, tests, browser QA script).
+  63664578 — fingerprint fix found by live Horizon verification (no paid re-analysis of the
+  materialized corpus) + the Step 27B forensic artifact.
+GOAL: productionize the approved Reportability Intelligence and make Reportable Reviews a simple,
+  trustworthy specialist workflow.
+NORTH_STAR: CAN THIS REVIEW CREDIBLY BE REPORTED? · WHY? · WHAT GOOGLE POLICY MAY APPLY? · WHAT SHOULD
+  I DO? Reporting stays rare, evidence-based and human-controlled; Greplio never feels like a tool for
+  removing legitimate negative reviews.
+
+PRODUCTION_ENGINE: reportability-intelligence v2 (ReportabilityIntelligenceEngine → GreplioAiRouter).
+  reportability-canonical enabled in DEV via GREPLIO_REPORTABILITY_CANONICAL_ENABLED=true; the page reads
+  one classification (decision_engine=vnext + vnext_* columns on review_reportability_analyses).
+ROLLBACK_PATH: GREPLIO_REPORTABILITY_CANONICAL_ENABLED=false (config
+  services.greplio.reportability_canonical_enabled). The legacy columns, legacy statuses and all
+  historical rows are untouched, so the rollback is one config change with no data migration; the page
+  then falls back to the legacy decision set. No second competing customer-facing classification exists.
+AI_PROVIDER_MODEL: provider/model from .env through GreplioAiRouter — DEV deepseek / deepseek-v4-pro,
+  recorded per row (vnext_provider / vnext_model) and never rendered in the UI.
+
+POLICY_PACK_BEHAVIOR: a periodic refresh freezes a NEW immutable row in reportability_policy_packs
+  (version + hash + refreshed_at); frozen rows can never be updated or deleted, existing analyses keep
+  the exact provenance of the pack they were analysed with, and a failed official refresh leaves the
+  last-known-good pack in place. Greplio never browses or searches the web per review.
+ACTIVE_POLICY_PACK: reportability-policy-pack:20260917-b22a79707f08
+  (hash b22a79707f0839a3697c12f8930fd63ffaa837a7842a3670c4b7bc9ee6c1d19a, refreshed
+  2026-09-17T18:43:58Z, 4/4 official sources HTTP 200). All 264 canonical rows carry that one pack.
+
+ASYNC_ANALYSIS_PATH: App\Jobs\Greplio\AnalyzeReviewReportabilityJob — ShouldBeUnique, queue
+  review-intelligence on connection redis-intelligence, 3 tries / 120s backoff / 300s timeout, dispatched
+  by ReviewSyncService only for new or materially changed reviews (review_text, rating, owner reply,
+  answered flags, payload hash). A stable fingerprint (review content + verified location/context +
+  prompt version + policy pack version AND hash) skips the paid call for unchanged reviews; failed
+  analyses are persisted as retryable (vnext_state=failed) and can never become a reportable case.
+  No AI/provider call happens on page or drawer render (browser QA: 0 provider requests).
+HORIZON_RESTARTED: yes — greplio-horizon restarted at 2026-09-17 23:18:10 (MainPID 3472645) after the
+  final commit.
+HORIZON_CURRENT_HEAD: 63664578 — verified by dispatching a fingerprint-matching reportability job on the
+  restarted workers: the job was processed (case row re-projected) with token counts and analyzed_at
+  unchanged, so the workers run the current HEAD and a unchanged review costs nothing. 0 reportability
+  job failures.
+
+REPORTABLE_REVIEWS_VISIBLE 4 · STRONG_CASES_VISIBLE 0 · POSSIBLE_CASES_VISIBLE 4 ·
+MORE_EVIDENCE_VISIBLE 0.
+  Reviews 214 (unclear content), 176 / 181 / 182 (personal information) — all POSSIBLE_CASE ·
+  REVIEW_EVIDENCE. 260 NOT_REPORTABLE rows stay in Reviews and never enter this queue.
+LEGACY_FALSE_POSITIVES_VISIBLE: none. Review 142 (5★ credit-card surcharge), review 153 (odd positive
+  review), every rating-only review and the ordinary negative reviews (96, 347, 348, 357, 361, 423, 424)
+  are absent from the queue — 23 of the 24 legacy candidates are rejected by the canonical engine.
+
+STATUS_TABS: Needs review (4) · Reported (0) · Closed (0) · All cases (4) — one simple workflow over the
+  existing human tracking state (report_status / manually_reported_at), no legal case management.
+DEFAULT_COLUMNS: Location · Review · Greplio found · Policy · Recommendation, plus the single row action
+  "Review case". No confidence score, provider, model, rule evidence or internal code is rendered.
+SLIDE_OVER_STRUCTURE: Customer review (reviewer, stars, location, date, full review) · Why Greplio
+  flagged it (plain case label + what Greplio found, plus a careful-handling note for sensitive reviews)
+  · Google policy (plain policy label + the official explanation + "Google decides") · Evidence (what
+  Greplio found in the review and what is still unclear) · Greplio recommends (recommendation + next
+  step) · Report status (tracking state + reported date + the capability statement). Empty sections are
+  hidden. Customer-facing verdicts are Strong case / Possible case / More evidence needed.
+
+REPORT_ACTION_TYPE: external_open_plus_manual_tracking.
+AUTOMATED_OR_MANUAL: manual — Greplio has no Google report submission API, so the primary action is
+  "Open in Google to report" (the real review in a new tab) followed by "Mark as reported". Greplio
+  never labels it "Report to Google" and never implies Google will remove the review.
+TRACKING_BEHAVIOR: the existing ReviewReportabilityService::markManuallyReported /
+  updateReportStatus flow (report_status + manually_reported_at + reportability event), with Google
+  kept, declined, removed, dismissed and reopened states. Verified in the browser: marking a case
+  reported moved it to the Reported tab (Needs review 3 / Reported 1) and the QA restored the DEV
+  dataset through the same service (0 rows left reported).
+
+REVIEWS_HANDOFF: "Review reply" opens the normal Reviews workflow
+  (/reviews?tableAction=readAndReply&tableActionRecord=<review>&tableSearch=<snippet>); verified in the
+  browser that the review's reply slide-over opens from there. Reply and reportability stay separate
+  decisions and nothing is published.
+CUSTOMER_ISSUES_HANDOFF: "View customer issue" appears only when the review actually produced a Customer
+  Issue and links to that issue's slide-over; no Customer Issues data is duplicated.
+
+CASE_214_VERIFIED: POSSIBLE_CASE · Unclear content · Review evidence · evidence
+  "This closed should. If I had said so." · missing evidence: whether the intended meaning survives the
+  scrambled wording · pack reportability-policy-pack:20260917-b22a79707f08. Wording checked in the DEV
+  drawer (no internal codes, no removal promise).
+CASES_176_181_182_VERIFIED: POSSIBLE_CASE · Personal information · Review evidence for each of the three
+  reviews naming a third party; drawer wording, evidence and pack provenance verified in DEV.
+DB_COUNTS_VERIFIED: yes — UI rows 4 = canonical scope count 4 = DB visible cases 4; tab badges 4/0/0/4;
+  Rating-only visible cases 0. Every count was computed by the application's own scopes, never by the UI.
+NO_PROVIDER_CALLS_ON_RENDER: verified — the browser QA recorded 0 requests to any provider host while
+  rendering the table, the drawers, the tabs and the hand-off; the page only reads stored analyses.
+
+DESKTOP_QA: table + both drawers captured at 1440×1000
+  (.browser-qa/screenshots/reportable-reviews-20260917T201545Z/01-desktop-table.png,
+  02-possible-case-drawer.png, 03-personal-information-drawer.png).
+TABLET_QA: 834×1112 full-page capture, no horizontal overflow.
+MOBILE_QA: 390×844 full-page capture, no horizontal overflow; no console errors, no 4xx/5xx on tenant
+  pages (the foreign-tenant probe is the only expected 404).
+The browser audit ran 27 checks and every one passed (queue count, the four cases, false positives
+absent, search, location filter, both drawers, plain language, tracking transition, hand-off, tenant
+isolation, provider silence).
+
+SAFETY
+REAL_GOOGLE_REPORT_ACTIONS: 0 · REAL_GOOGLE_WRITES: 0 — no Google report was submitted, no reply was
+  published, no review was mutated. PRODUCTION_BEHAVIOR_CHANGED: YES for the Reportable Reviews page
+  (canonical engine + KISS UX, as requested) and for the sync path (analysis now queued instead of
+  synchronous); Customer Issues, Reviews reply publishing, billing and Google publishing are untouched.
+  Migrations are additive (vnext columns + the policy-pack table).
+DEFECT FOUND AND FIXED DURING VERIFICATION: the first live Horizon run re-analysed review 214 because
+  the Step 27A.1 corpus rows predate the fingerprint column; that spent one provider call and flipped
+  the validated POSSIBLE_CASE to STRONG_CASE (non-determinism of the same prompt/pack on a genuinely
+  ambiguous review). The canonical service now also honours the production row's fingerprint and
+  computes one when materializing corpus rows; review 214 was restored from the frozen Step 27A.1
+  artifact, the corpus re-materialized (4 POSSIBLE / 0 STRONG) and a regression test pins the behaviour.
+
+FORENSIC ZIP + SECURE DOWNLOAD
+ARCHIVE greplio-reportability-step27b.zip — pinned policy + taxonomy mapping, prompt, 264 canonical
+  analyses, the non-NOT_REPORTABLE audit, the legacy disagreements, the 214/153 recalibration, the new
+  production/ section (wiring, capability, visible dataset, cases, browser QA evidence), source and
+  tests, metrics.
+ARCHIVE_SHA256: dd34b496cf8f1cfd902d58c4ab08372a18f14b8b5ce6488787dee8165c137cbd (255,445 bytes).
+DOWNLOAD_URL https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reportability-archive
+DOWNLOAD_VERIFICATION: authenticated tenant admin PASS (255,445 bytes + SHA256 identical), anonymous 302
+  → /login, foreign tenant 403. SECRET_SCAN: PASS (55 files, 0 findings, no credentials).
+
+TESTS: 10 new Step 27B tests / 67 assertions (queue dispatch on sync, fingerprint skip, materialized
+  corpus without a paid call, retryable failure never reportable, materialization without AI, visible
+  dataset, plain-language queue, drawer contract, tracking tabs, rollback switch, render without
+  provider calls) plus update of the reportability archive suite: 22 passed / 250 assertions across the
+  three reportability suites. Browser QA 27/27 checks, archive download check PASS.
+PINT: passed. PHPSTAN targeted: no errors in the Step 27B files (the only remaining findings in the
+  touched model are the pre-existing baseline ones present at HEAD).
+FINAL_STATUS: PASS — Reportability Intelligence is canonical in production, analysis is queued and
+  fingerprint-stable, the queue shows exactly the four validated cases in plain language, reporting is
+  human-controlled with explicit capabilities, and nothing reaches Google automatically.
+NEXT: STOP for human visual/product review of Reportable Reviews before freezing the workflow.
