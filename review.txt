@@ -29031,3 +29031,111 @@ because the router has no price table for the configured model.
 TESTS: 103 passed (538 assertions). PINT: passed. PHPSTAN: targeted, no errors.
 FINAL_STATUS: PASS for the full corpus; STOP for independent review before Step 26B.
 NEXT: independent review of the actual Customer Issue corpus, then Step 26B production wiring + KISS UX.
+
+================================================================================
+STEP 26A.1.1 — FULL-CORPUS RE-VALIDATION AFTER THE 2026-09-17 SYNC
+================================================================================
+
+HEAD_BEFORE: c555c59fec092fff4db420c9ecdb040a2b69923a
+HEAD_AFTER: 3a266359275226becbc712d72a3e14fd9cf5f4a7 (code; docs/handoff commit follows)
+COMMITS: 3a266359 — corpus refresh (2 new reviews), named-record grounding evidence in the forensic
+grounding section, rebuilt + re-verified forensic ZIP.
+WHY: the production review sync at 2026-09-17 00:03 added two reviews after the Step 26A.1 run, so
+"the complete tenant" was 264 reviews, not 262. Verified the count first, then closed the delta.
+GOAL / NORTH_STAR: unchanged — WHAT HAPPENED? · DO I NEED TO ACT? · WHAT SHOULD I DO NEXT? · IS THIS
+HAPPENING REPEATEDLY?; recommendations specific, grounded, easy to understand; policy secondary.
+
+FULL CORPUS
+TOTAL_REVIEWS 264 (verified before the run) · TOTAL_ANALYZED 264 · contract-valid 264 · failures 0.
+Delta: review 429 (1★, already-alerted) → WAIT_TIME, NEEDS_ATTENTION, CHECK_THEN_REPLY, needs action;
+review 430 (5★) → NO_SPECIFIC_ISSUE, MONITOR, no action. Coverage otherwise unchanged: positive,
+rating-only (102), mixed, ordinary and serious negatives, all 84 current-alert reviews, the 171
+reportability rows (24 surfaced candidates) and 4 sensitive cases.
+
+DETERMINISTIC RECURRENCE
+Re-normalized over the 264-row corpus with the explicit 0-AI `--normalize-recurrence` pass, then
+re-proved order independence: recomputing all 264 rows in reverse order reproduced the stored
+last30/prev30/90d/trend values exactly — value differences 0/264. Windows end 2026-09-17. Counts remain
+a property of the persisted corpus (review_occurred_at = review date), never of processing order; the
+unit test still pins two persistence orders to identical windows and only the current prompt version
+counts.
+
+RECOMMENDATION GROUNDING
+Prompt v3 unchanged, so the whole corpus keeps one prompt version. Residual check: 12 of 264
+recommendations name a concrete internal record/system that was not in the supplied context (reviews
+111, 127, 131, 146, 156, 184, 235, 245, 247, 251, 275, 429 — e.g. "the booking system", "bar ticket",
+"kitchen ticket", "POS records", "restroom checklist"). All 12 are verify-first ("verify X … if
+confirmed, do Y"); unconditional internal instructions flagged = 0. The archive's
+vnext/internal-action-cases.md now reports the count, the ids and the per-case text, and each such
+case is in the challenge sets for human review. Proposed 26B wording: add "if those records are
+available" when the named system is not supplied in the context.
+
+OTHER BUCKET
+OTHER_TOTAL (primary) 1 — the city-view seating/table policy restriction (review 123). OTHER as a
+secondary tag appears 3× (138 entry-fee policy, 259 food + missed occasion, 348 staffing/service).
+No-issue reviews live in their own code (NO_SPECIFIC_ISSUE 188). NEW_CODES_ADDED 0 in this pass —
+NO_SPECIFIC_ISSUE, the single justified addition, came with the base Step 26A.1 run (14 codes total).
+WHY no further codes: the remaining OTHER rows are single-occurrence details already sitting under a
+named primary issue, and new codes would fragment WAIT_TIME / RESERVATION / PRICING trends.
+
+REPORTABILITY BALANCE
+Reportable Reviews still surfaces 24 candidates (14 insufficient_evidence = rating-only or no written
+text, 10 needs_human_review) against VNEXT policy_review_needed = 0 for all 264 reviews → 24
+disagreements, each human-reviewed in Step 26A.1: 9 correctly non-policy (incoherent text, rude staff,
+bad experience, slow service, service/seating dispute, discrimination allegation handled as sensitive
+ACT_NOW, billing warning, service complaint) and review 153 (harmless off-topic 5★ joke) flagged for
+human judgement. No damaging review is recommended for reporting, and no credible policy case was
+suppressed by the recovery-first focus.
+
+PLAYBOOK
+PLAYBOOK_VERSION crp-20260916-db8e6b4e (refreshed 2026-09-16 19:23 UTC) is the version the entire
+corpus was analysed with, and the two new rows record the same version. The archive ships that active
+playbook plus the source manifest: 9 sources (5 official Google help/policy pages + HubSpot,
+ReviewTrackers, Qualtrics allow-listed research) with source URL, title, fetched_at, HTTP 200, digest
+and extracted guidance; SOURCE_FAILURES 0. Freshness re-checked 2026-09-17 with
+`greplio:customer-recovery-playbook:refresh --dry-run`: 9 sources collected, providers
+official_google_policy + curated_research, 1 extraction call, gap unchanged (DataForSEO SERP discovery
+disabled by configuration). The active playbook was deliberately NOT rotated, so the benchmark keeps
+exactly one playbook version; raw pages never reach the runtime prompt.
+
+FULL-CORPUS METRICS (archive metrics/full-corpus-metrics.json)
+NEEDS_BUSINESS_ACTION 74 · NO_BUSINESS_ACTION 190 · ACT_NOW 4 · NEEDS_ATTENTION 68 · MONITOR 192 ·
+REPLY_NOW 196 · CHECK_THEN_REPLY 61 · RESOLVE_PRIVATELY_FIRST 7 · SENSITIVE 4 · POLICY_REVIEW 0.
+CURRENT_ALERTS_DEESCALATED 22 · CURRENT_NON_ALERTS_RAISED 12 · RATING_ONLY_RAISED 0 of 102 · 4-5★
+RAISED 8. ISSUE_DISTRIBUTION (primary): NO_SPECIFIC_ISSUE 188, FOOD_OR_PRODUCT 19, RESERVATION 18,
+STAFF_BEHAVIOR 14, WAIT_TIME 11, BILLING 7, NOISE_OR_ENVIRONMENT 2, DISCRIMINATION 2, OTHER 1, PRICING
+1, CLEANLINESS 1. RECURRING (window ending 2026-09-17): WAIT_TIME 5 vs 5 flat (90d 11) · FOOD_OR_PRODUCT
+2 vs 9 falling (17) · RESERVATION 1 vs 2 falling (18) · STAFF_BEHAVIOR 3 vs 4 falling (10) · BILLING
+2 vs 3 falling (7) · DISCRIMINATION 2 vs 0 rising (2) · NOISE 0 vs 1 · CLEANLINESS 0 vs 1 · PRICING 0
+· OTHER 0.
+
+FORENSIC ZIP + SECURE DOWNLOAD
+ARCHIVE greplio-customer-issues-step26a1.zip rebuilt from the stored corpus (0 AI calls): README.md,
+MANIFEST.json, SHA256SUMS, secret-scan.json, current-system/ (flow summary + 207-row alert dataset),
+vnext/ (264 reviews JSON + CSV, current-vs-vNext, act-now, newly-raised, de-escalated, other, sensitive,
+policy, internal-action grounding, metrics), recurrence/ (normalized counts, 30d vs previous 30d, 90d,
+methodology), playbook/, production-code/, metrics/.
+ARCHIVE_SHA256: 3e2f70d9dafd98ebc0bc0986f0f1cd1b9fcdf1124dd2ccc6ed7db179107060b0 (377,944 bytes).
+DOWNLOAD_URL https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/customer-issue-archive
+DOWNLOAD_VERIFICATION: target user (tomtoe6600@gmail.com) 200 + 377,944 bytes + SHA256 match, unzip -t
+clean; anonymous 302 (login); wrong tenant 403 and non-member 403 asserted against the real route by
+CustomerIssueForensicArchiveStep26A1Test; secret scan PASS (48 files, 0 findings, no .env or
+credentials).
+
+SAFETY
+PRODUCTION_BEHAVIOR_CHANGED: NO — the only code change is inside the shadow archive's grounding
+section (test-covered); no alert, review, Filament, queue or job code touched, Horizon not restarted.
+PRODUCTION_ALERT_ROWS_MODIFIED: 0 by this work — review_risk_alerts checksum ea2871e3df638bbbe4ae7c425ad356d4
+identical before and after the shadow run (207 rows); the table itself was last written 2026-09-17
+00:03:24 by the production review sync that added reviews 429/430 (and their alert rows), which is why
+the corpus grew to 264. REAL_GOOGLE_WRITES: 0.
+
+AI: provider deepseek · model deepseek-v4-pro · this step: 2 corpus calls (3,538 in / 3,709 out) + 1
+playbook dry-run extraction; corpus total 457,849 in / 289,576 out over the 264 current-prompt rows.
+LATENCY mean 10.6s (2.8-53.1s). COST: no USD figure — the router has no price table for the configured
+model.
+TESTS: 19 passed / 143 assertions (14 in CustomerIssueIntelligenceStep26ATest incl. its smoke cases, 5
+in CustomerIssueForensicArchiveStep26A1Test incl. the new named-record grounding test). PINT passed.
+PHPSTAN targeted: no errors.
+FINAL_STATUS: PASS for the complete 264-review corpus; STOP for independent review before Step 26B.
+NEXT: independent review of the actual Customer Issue corpus, then Step 26B production wiring + KISS UX.
