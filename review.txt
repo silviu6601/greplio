@@ -29686,12 +29686,12 @@ ARCHIVE greplio-reportability-step27a1.zip (46 entries): pinned policy snapshot 
   category mapping (official + retired labels), prompt, 264 analyses JSON/CSV, 214/153 recalibration,
   the non-NOT_REPORTABLE audit, all 24 legacy disagreements (JSON + MD), sensitive/possible/evidence
   sections, current vs vNext comparison, schema summary, source and tests, metrics.
-ARCHIVE_SHA256: 022707d11bfa86ddf4c8e66eb5c01523b3190b1dab001c83e141988645feb472 (210,752 bytes).
+ARCHIVE_SHA256: 3b03216993ee5eed46a6a1c777b0a36a8a114c71fc6b18c382e47f513f1b6383 (211,465 bytes).
 DOWNLOAD_URL https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reportability-archive
 DOWNLOAD_VERIFICATION: authenticated tenant admin download PASS — filename
-  greplio-reportability-step27a1.zip, 210,752 bytes, SHA256 identical to the local archive, unzip -t
+  greplio-reportability-step27a1.zip, 211,465 bytes, SHA256 identical to the local archive, unzip -t
   clean (browser flow tests/browser-qa/reportability-archive-download-check.mjs); anonymous 302 →
-  /login; foreign tenant 403. SECRET_SCAN: PASS (44 files, 0 findings, no .env or credentials).
+  /login; foreign tenant 403. SECRET_SCAN: PASS (45 files, 0 findings, no .env or credentials).
 
 SAFETY
 PRODUCTION_BEHAVIOR_CHANGED: NO — the Reportable Reviews UI, ReviewReportabilityService, analyzers,

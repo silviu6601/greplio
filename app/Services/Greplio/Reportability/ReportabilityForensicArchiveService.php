@@ -965,6 +965,17 @@ class ReportabilityForensicArchiveService
             }
         }
 
+        File::put($root.'/code/README.md', implode("\n", [
+            '# Source shipped with this artifact',
+            '',
+            'The files under `code/` are the engine, taxonomy, model, commands, support classes and tests that',
+            'produced this package.',
+            '',
+            'One shared helper is intentionally not copied here: `app/Support/Greplio/Forensics/SecretScanPatterns.php`.',
+            'It holds the literal credential regexes used by the secret scan, and shipping those literals would',
+            'make the scan match its own pattern list. The scan result for this archive is in `secret-scan.json`.',
+        ])."\n");
+
         File::ensureDirectoryExists($root.'/code/tests');
         File::copy(
             base_path('tests/Feature/ReportabilityIntelligenceStep27ATest.php'),
