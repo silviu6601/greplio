@@ -18,6 +18,18 @@ use ReflectionClass;
 
 class ReviewRiskAlertResourceTest extends FeatureTest
 {
+    /**
+     * Step 26B.1 — the legacy Risk Alerts surface is the rollback path while
+     * Customer Issues owns the customer workflow, so this suite exercises it
+     * with the rollback switch off (the live customer route redirects instead).
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.greplio.customer_issues.enabled', false);
+    }
+
     public function test_duplicate_alerts_for_same_review_are_grouped_into_one_visible_row(): void
     {
         [$tenant, $user, $location] = $this->tenantContext();

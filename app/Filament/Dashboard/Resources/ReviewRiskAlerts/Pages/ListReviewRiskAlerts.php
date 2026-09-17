@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages;
 
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskSeverity;
+use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
@@ -16,6 +17,25 @@ use Illuminate\Support\HtmlString;
 class ListReviewRiskAlerts extends ListRecords
 {
     use HasPageHelp;
+
+    /**
+     * Step 26B.1 — while Customer Issues owns the customer workflow, the legacy
+     * Risk Alerts list must never be the page a manager lands on (stale
+     * bookmarks, old e-mail links, cached tabs). It redirects to Customer
+     * Issues instead of rendering the legacy table. With the rollback switch
+     * off (`services.greplio.customer_issues.enabled = false`) the legacy page
+     * renders exactly as before.
+     */
+    public function mount(): void
+    {
+        if (config('services.greplio.customer_issues.enabled', true)) {
+            $this->redirect(CustomerIssueResource::getUrl('index'), navigate: false);
+
+            return;
+        }
+
+        parent::mount();
+    }
 
     protected string $pageHelpKey = 'risk_alerts';
 

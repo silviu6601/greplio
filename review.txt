@@ -29157,6 +29157,104 @@ Risk Alerts experience is replaced, and the workflow is ready for human visual/p
 NEXT: STOP for human visual/product review of Customer Issues before freezing this workflow.
 
 ================================================================================
+STEP 26B.1 — CUSTOMER ISSUES LIVE UX FIX (DEV DID NOT MATCH STEP 26B)
+================================================================================
+
+HEAD_BEFORE: 8d72d157c9a458bf3875abaee3021d8b62e732af
+HEAD_AFTER: (this commit)
+REPORTED: the sidebar said "Customer Issues" but the loaded page showed "Risk Alerts" with the
+legacy columns (Triage summary, Risk type, Why it matters, Manager action). Step 26B must not be
+assumed live because its tests passed.
+
+ROOT_CAUSE (two independent defects, both customer-visible)
+1. LEGACY DEEP LINKS STILL RENDERED THE OLD SURFACE. The new page itself was live and correct when
+   reached from the sidebar (fresh-session trace: /customer-issues → Customer Issues, new columns,
+   4 tabs), but several customer-visible entry points still opened the legacy Risk Alerts pages:
+   - the Reviews page row action labelled "Review risk alert" (and the "Review issue" hand-off)
+     pointed at /review-risk-alerts/{id} for every review that had a legacy alert but no Customer
+     Issue — e.g. the de-escalated reviews 243 and 236, confirmed on the live Reviews page;
+   - manager-brief deep links (ReviewManagerWidget / GreplioManagerWidget "risk_alerts" key) and
+     risk-alert notifications resolved to the legacy list/detail URLs.
+   Clicking any of those from the dashboard or Reviews produced exactly the reported screen: a fresh
+   sidebar that says "Customer Issues" above the legacy Risk Alerts page and its columns.
+2. DEV WAS NOT SERVING THE PANEL STYLES AT ALL. The app was in Vite dev-server mode (public/hot →
+   http://127.0.0.1:5173) with the Vite server bound to loopback, so every remote browser failed to
+   load the Filament dashboard theme and the Livewire client (blocked by Private Network Access).
+   Measured on the live page: body font "Times New Roman", no sidebar layout, 5173 asset requests
+   failing. The customer-facing screen therefore could not visibly match Step 26B, and SPA/tab
+   interactions behaved unpredictably.
+
+FIXES
+- DEV runtime: stopped the Vite dev server, removed the hot marker and rebuilt frontend assets
+  (npm run build) plus cleared the relevant Laravel view/config/route/cache. The live page now loads
+  /build/assets/theme-*.css and Inter with the sidebar at 320px — no 5173 references remain.
+- Legacy route safety: /review-risk-alerts (list AND detail) redirect to Customer Issues while
+  Customer Issues owns the workflow, so an old bookmark, notification or cached tab can never render
+  the legacy Risk Alerts screen. The record resolution used for the redirect is scoped to the
+  signed-in user's own tenants; no legacy alert content is rendered. With the rollback switch off
+  (GREPLIO_CUSTOMER_ISSUES_ENABLED=false) both legacy pages render exactly as before.
+- Reviews page: the issue hand-off never links to the legacy pages — it opens the review's Customer
+  Issue, and the legacy action is hidden/rollback-only.
+- Manager briefs (ReviewManagerWidget, GreplioManagerWidget) and risk-alert notifications now point at
+  Customer Issues.
+- KISS table widths tightened so the default columns fit without horizontal scrolling on desktop
+  (1440 with the sidebar open) and tablet (834).
+- Regression found and fixed during this step: the first version of the legacy route-binding override
+  did not match Filament's method signature and put the whole DEV app into a 500. Browser QA caught it
+  immediately; the signature and the mount order (resolve the record, then redirect) are correct now.
+
+LIVE VERIFICATION (fresh authenticated session, tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8)
+SIDEBAR_TARGET_URL  /dashboard/<tenant>/customer-issues
+ACTUAL_CUSTOMER_ISSUES_URL  /dashboard/<tenant>/customer-issues
+RESOURCE_CLASS  App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource
+   (page App\Filament\Dashboard\Resources\CustomerIssues\Pages\ListCustomerIssues,
+    route filament.dashboard.resources.customer-issues.index)
+LEGACY_ROUTE_STATUS  /review-risk-alerts and /review-risk-alerts/{record} both 200 → redirect to
+   /customer-issues (no 404, no legacy render); they render only with the rollback switch off.
+PAGE_TITLE "Customer Issues" · subtitle about reviews that need a business decision · "How it works?"
+STATUS_TABS  Needs attention 72 · Watching 4 · Resolved 0 · All issues 76
+DEFAULT_COLUMNS  Location · Customer feedback · Greplio found · Pattern · What to do · Priority ·
+   one action "Review issue"
+LEGACY_COLUMNS_VISIBLE: NO (Triage summary / Risk type / Why it matters / Manager action / Confidence /
+   Risk score / Cluster / SLA are absent from the page, the search index and the table)
+SLIDE_OVER_VERIFIED  right slide-over with Customer feedback → What Greplio noticed → What to do next
+   → Pattern (recurring case) → Customer recovery; ordinary, recurring (review 429) and Act now /
+   discrimination (review 424) cases all opened with Mark resolved + secondary actions.
+DB_COUNTS  needs_attention 72 · watching 4 · resolved 0 · all 76 (rows 76) — identical to the tabs,
+   and the 264 canonical v3 analyses remain the only classification source (rendered rows use the
+   canonical labels; no legacy triage text appears in the table).
+NO_PROVIDER_CALLS_ON_RENDER  confirmed — 0 provider requests captured across page, search, filter,
+   slide-over and all viewports; 0 USD/AI spend in this step.
+Legacy data untouched: review_risk_alerts 207 rows, checksum ea2871e3df638bbbe4ae7c425ad356d4.
+REAL_GOOGLE_WRITES: 0.
+
+SCREENSHOTS (.browser-qa/screenshots/customer-issues-<stamp>/)
+01-sidebar-and-customer-issues-top · 02-customer-issues-desktop-full · 03-customer-issue-slide-over ·
+04-slide-over-recurring-with-pattern · 05-slide-over-act-now · 06-customer-issues-resolved-tab ·
+07-customer-issues-search · 08-customer-issues-location-filter · 09 desktop · 10 tablet · 11 mobile.
+Automated verification of the rendered pixels' content: theme stylesheet loaded, Inter applied,
+sidebar 320px, no 5173 requests, no horizontal overflow on desktop/tablet, mobile stacked cards, no
+product console errors, 0 provider requests. (This environment cannot display images to the agent, so
+the screenshots are captured for the human visual review that this step hands off to.)
+
+TESTS: 19 Step 26B tests (incl. new legacy-route redirect, Reviews hand-off, manager-brief and
+rollback coverage) · focused regression 199 passed / 1131 assertions across Customer Issues, manager
+widgets, record detail pages, notification resolver, page help, risk-alert resource, reviews flagship,
+navigation smoke, risk-alert service and dashboard smoke · legacy suites now run explicitly against the
+rollback switch · one stale assertion about the removed legacy alert summary field updated.
+PINT: passed. PHPSTAN: no new findings in any changed code (the legacy pages keep their pre-existing
+baseline findings).
+HORIZON_RESTARTED: YES — the notification deep-link resolver (job-executed code) changed; restarted
+greplio-horizon.service at 2026-09-17 14:30 EEST and verified current HEAD by running
+AnalyzeCustomerIssueJob on the live queue (RUNNING → DONE, fingerprint skip, 0 AI cost).
+
+FINAL_STATUS: PASS — the actual DEV Customer Issues screen now visibly matches Step 26B, the legacy
+Risk Alerts screen is unreachable from the customer workflow, and the fixes are verified in a real
+authenticated browser at desktop, tablet and mobile.
+NEXT: STOP for human visual review. Reportable Reviews stays frozen until the DEV Customer Issues
+screen is confirmed by a human.
+
+================================================================================
 STEP 26A.1.1 — FULL-CORPUS RE-VALIDATION AFTER THE 2026-09-17 SYNC
 ================================================================================
 

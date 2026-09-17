@@ -31,6 +31,7 @@ use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificat
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\CustomerDataConnections\CustomerDataConnectionResource;
+use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\GoogleLiveChecks\GoogleLiveCheckResource;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
@@ -302,7 +303,8 @@ class GreplioNavigationSmokeTest extends FeatureTest
             LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             ReviewReplyDraftResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
-            ReviewRiskAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            // Step 26B.1 — Customer Issues replaced the customer-facing Risk Alerts list.
+            CustomerIssueResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             GreplioAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             ReviewRequestCampaignResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             ReviewRequestAssetResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),

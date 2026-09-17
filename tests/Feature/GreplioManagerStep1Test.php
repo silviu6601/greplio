@@ -212,7 +212,7 @@ class GreplioManagerStep1Test extends FeatureTest
 
         $expected = [
             'reviews' => '/reviews',
-            'risk_alerts' => '/review-risk-alerts',
+            'risk_alerts' => '/customer-issues',
             'reportable' => '/review-reportability-analyses',
             'google_posts' => '/google-posts',
             'suggestions' => '/location-seo-suggestions',

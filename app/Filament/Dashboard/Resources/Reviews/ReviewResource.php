@@ -364,16 +364,26 @@ class ReviewResource extends Resource
     public static function openRiskAlertAction(): Action
     {
         return Action::make('openRiskAlert')
-            ->label(fn (Review $record): string => self::customerIssueUrl($record) !== null
+            /*
+             * Step 26B.1 — once Customer Issues owns the workflow, this action
+             * never opens the legacy Risk Alerts page: it opens the review's
+             * Customer Issue, and hides itself when the review has none. The
+             * legacy hand-off only exists behind the rollback switch.
+             */
+            ->label(fn (Review $record): string => self::customerIssuesOwnTheWorkflow() || self::customerIssueUrl($record) !== null
                 ? __('Review customer issue')
                 : __('Review risk alert'))
-            ->icon(fn (Review $record): string => self::customerIssueUrl($record) !== null
+            ->icon(fn (Review $record): string => self::customerIssuesOwnTheWorkflow() || self::customerIssueUrl($record) !== null
                 ? 'heroicon-o-lifebuoy'
                 : 'heroicon-o-shield-exclamation')
             ->color('warning')
-            ->visible(fn (Review $record): bool => self::customerIssueUrl($record) !== null || self::openRiskAlert($record) !== null)
+            ->visible(fn (Review $record): bool => self::customerIssuesOwnTheWorkflow()
+                ? self::customerIssueUrl($record) !== null
+                : self::openRiskAlert($record) !== null)
             ->url(fn (Review $record): string => self::customerIssueUrl($record)
-                ?? ReviewRiskAlertResource::getUrl('view', ['record' => self::openRiskAlert($record)]));
+                ?? (self::customerIssuesOwnTheWorkflow()
+                    ? self::reviewSlideOverUrl($record)
+                    : ReviewRiskAlertResource::getUrl('view', ['record' => self::openRiskAlert($record)])));
     }
 
     public static function openReportabilityAction(): Action
@@ -403,13 +413,18 @@ class ReviewResource extends Resource
     {
         /*
          * Step 26B — the customer-facing issue workflow is Customer Issues when
-         * it is enabled and this review actually produced an issue. The legacy
-         * alert detail page stays as the compatible fallback.
+         * it is enabled and this review actually produced an issue; otherwise the
+         * review's own slide-over (or the reportability queue) takes over. The
+         * legacy alert detail page stays only behind the rollback switch.
          */
         $customerIssue = self::customerIssueUrl($record);
 
         if ($customerIssue !== null) {
             return $customerIssue;
+        }
+
+        if (self::customerIssuesOwnTheWorkflow()) {
+            return self::reviewSlideOverUrl($record);
         }
 
         $alert = self::openRiskAlert($record);
@@ -419,6 +434,23 @@ class ReviewResource extends Resource
         }
 
         return ReviewReportabilityAnalysisResource::getUrl('index');
+    }
+
+    private static function customerIssuesOwnTheWorkflow(): bool
+    {
+        return (bool) config('services.greplio.customer_issues.enabled', true);
+    }
+
+    /**
+     * The review's own right slide-over: the safe fallback whenever a hand-off
+     * must not open the legacy Risk Alerts surface.
+     */
+    private static function reviewSlideOverUrl(Review $record): string
+    {
+        return static::getUrl('index', [
+            'tableAction' => 'readAndReply',
+            'tableActionRecord' => $record->id,
+        ]);
     }
 
     /**

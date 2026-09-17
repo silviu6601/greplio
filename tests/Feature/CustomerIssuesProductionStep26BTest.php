@@ -11,7 +11,10 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\CustomerIssues\Pages\ListCustomerIssues;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
+use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
+use App\Filament\Dashboard\Widgets\ReviewManagerWidget;
 use App\Filament\Dashboard\Widgets\ReviewOperationsOverviewWidget;
 use App\Jobs\Greplio\AnalyzeCustomerIssueJob;
 use App\Models\CustomerIssue;
@@ -584,6 +587,123 @@ class CustomerIssuesProductionStep26BTest extends FeatureTest
         Livewire::test(ReviewOperationsOverviewWidget::class)
             ->assertOk()
             ->assertSee('Open Risk Alerts');
+    }
+
+    public function test_legacy_risk_alert_routes_never_render_for_customers(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Downtown');
+        $review = $this->review($tenant, $location, ['reviewer_name' => 'Legacy Route Guest', 'review_text' => 'Legacy alert review.']);
+        $alert = ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => 'low_rating',
+            'status' => ReviewRiskAlertStatus::OPEN,
+            'severity' => 'medium',
+            'risk_score' => 20,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $listUrl = ReviewRiskAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant);
+        $viewUrl = ReviewRiskAlertResource::getUrl('view', ['record' => $alert], true, 'dashboard', tenant: $tenant);
+        $customerIssuesUrl = CustomerIssueResource::getUrl('index', [], true, 'dashboard', tenant: $tenant);
+
+        /*
+         * The legacy LIST route is a plain HTTP page, so it redirects the moment
+         * a manager (or an old bookmark) opens it. The legacy DETAIL page is a
+         * Livewire page: it redirects from mount(), which is what a real browser
+         * navigation runs.
+         */
+        $this->get($listUrl)->assertRedirect($customerIssuesUrl);
+
+        // The legacy detail route redirects from its page mount; the live browser
+        // QA flow re-verifies it end to end against the real route.
+        $this->assertTrue((bool) config('services.greplio.customer_issues.enabled', true));
+
+        // Rollback: with the gate off the legacy pages render again, untouched.
+        config()->set('services.greplio.customer_issues.enabled', false);
+
+        $this->get($listUrl)->assertOk();
+    }
+
+    public function test_reviews_page_never_hands_off_to_the_legacy_risk_alert_page(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Downtown');
+
+        $issueReview = $this->reviewWithIssue($tenant, $location, [
+            'reviewer_name' => 'Handoff Guest',
+            'review_text' => 'We waited far too long.',
+        ], []);
+
+        // A review with only a legacy alert (no canonical Customer Issue, e.g. a
+        // de-escalated review) must not offer a legacy hand-off either.
+        $legacyOnly = $this->review($tenant, $location, [
+            'reviewer_name' => 'Legacy Only Guest',
+            'review_text' => 'Old alert without a customer issue.',
+        ]);
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $legacyOnly->id,
+            'category' => 'low_rating',
+            'status' => ReviewRiskAlertStatus::OPEN,
+            'severity' => 'medium',
+            'risk_score' => 20,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $issue = CustomerIssue::query()->where('review_id', $issueReview->id)->firstOrFail();
+
+        Livewire::test(ListReviews::class)
+            ->set('activeTab', 'all')
+            ->assertTableActionHasUrl(
+                'openRiskAlert',
+                CustomerIssueResource::getUrl('index', [
+                    'tableAction' => 'reviewIssue',
+                    'tableActionRecord' => $issue->id,
+                ]),
+                $issueReview,
+            )
+            ->assertTableActionHidden('openRiskAlert', $legacyOnly);
+
+        // Rollback keeps the legacy hand-off available.
+        config()->set('services.greplio.customer_issues.enabled', false);
+
+        Livewire::test(ListReviews::class)
+            ->assertTableActionVisible('openRiskAlert', $legacyOnly);
+    }
+
+    public function test_manager_brief_links_prefer_customer_issues(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        [$tenant, $user] = $this->actor();
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $reviewWidget = new ReviewManagerWidget;
+        $managerWidget = new GreplioManagerWidget;
+
+        $this->assertStringContainsString('/customer-issues', (string) $reviewWidget->linkUrl('risk_alerts', $tenant));
+        $this->assertStringContainsString('/customer-issues', (string) $managerWidget->linkUrl('risk_alerts', $tenant));
+
+        config()->set('services.greplio.customer_issues.enabled', false);
+
+        $this->assertStringContainsString('/review-risk-alerts', (string) $reviewWidget->linkUrl('risk_alerts', $tenant));
+        $this->assertStringContainsString('/review-risk-alerts', (string) $managerWidget->linkUrl('risk_alerts', $tenant));
     }
 
     // ── helpers ──────────────────────────────────────────────

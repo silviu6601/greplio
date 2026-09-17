@@ -190,7 +190,19 @@ class GreplioNotificationRelatedRecordResolverTest extends FeatureTest
 
         $this->assertSame('risk_alert', $resolved['type']);
         $this->assertNotNull($url);
-        $this->assertStringContainsString('/review-risk-alerts/'.$riskAlert->id, $url);
+
+        /*
+         * Step 26B.1 — an alert notification opens Customer Issues while it owns
+         * the customer workflow; the legacy detail URL is the rollback path.
+         */
+        $this->assertStringContainsString('/customer-issues', $url);
+
+        config()->set('services.greplio.customer_issues.enabled', false);
+
+        $rollbackUrl = app(GreplioNotificationRelatedRecordResolver::class)->urlFor($user, $tenant, $resolved);
+
+        $this->assertNotNull($rollbackUrl);
+        $this->assertStringContainsString('/review-risk-alerts/'.$riskAlert->id, $rollbackUrl);
     }
 
     public function test_review_related_record_url_is_hidden_when_inaccessible(): void

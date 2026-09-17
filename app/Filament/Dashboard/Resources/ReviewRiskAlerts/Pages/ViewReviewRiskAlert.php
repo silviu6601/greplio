@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages;
 
 use App\Constants\ReviewRiskAlertStatus;
+use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Models\ReviewRiskAlert;
 use Filament\Notifications\Notification;
@@ -12,6 +13,27 @@ use Filament\Schemas\Schema;
 class ViewReviewRiskAlert extends ViewRecord
 {
     protected static string $resource = ReviewRiskAlertResource::class;
+
+    /**
+     * Step 26B.1 — legacy alert detail links (old bookmarks, notifications) go
+     * to the Customer Issues workflow while it owns the customer experience.
+     * The legacy detail page stays available behind the rollback switch.
+     */
+    public function mount(int|string $record): void
+    {
+        /*
+         * The record is resolved first so the page renders its tenant and
+         * authorization normally; the customer-visible destination is then
+         * Customer Issues instead of the legacy detail page. Filament aborts
+         * with a 404 when a page renders without a resolved record, which is
+         * why the redirect cannot short-circuit mount().
+         */
+        parent::mount($record);
+
+        if (config('services.greplio.customer_issues.enabled', true)) {
+            $this->redirect(CustomerIssueResource::getUrl('index'), navigate: false);
+        }
+    }
 
     protected function getHeaderActions(): array
     {

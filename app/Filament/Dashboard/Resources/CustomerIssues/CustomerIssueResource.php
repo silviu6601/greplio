@@ -2,12 +2,13 @@
 
 namespace App\Filament\Dashboard\Resources\CustomerIssues;
 
+use App\Constants\CustomerIssueCode;
 use App\Constants\CustomerIssuePriority;
 use App\Constants\CustomerIssueStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\CustomerIssues\Pages\ListCustomerIssues;
-use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
+use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
 use App\Models\CustomerIssue;
@@ -69,27 +70,27 @@ class CustomerIssueResource extends Resource
                      * compresses away there because the slide-over always shows
                      * the full recommendation, so a tablet never side-scrolls.
                      */
-                    ->extraCellAttributes(['class' => 'min-w-[8rem] align-top']),
+                    ->extraCellAttributes(['class' => 'min-w-[7rem] align-top']),
                 TextColumn::make('customer_feedback')
                     ->label(__('Customer feedback'))
                     ->state(fn (CustomerIssue $record): string => self::feedbackPlainText($record))
                     ->formatStateUsing(fn (string $state, CustomerIssue $record): HtmlString => self::feedbackCellHtml($record))
                     ->tooltip(fn (CustomerIssue $record): string => self::feedbackPlainText($record))
                     ->searchable(query: fn (Builder $query, string $search): Builder => self::applyReviewSearch($query, $search))
-                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[10rem] lg:min-w-[18rem]']),
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[10rem] lg:min-w-[13rem]']),
                 TextColumn::make('greplio_found')
                     ->label(__('Greplio found'))
                     ->state(fn (CustomerIssue $record): string => self::issueLabel($record))
                     ->formatStateUsing(fn (string $state, CustomerIssue $record): HtmlString => self::foundCellHtml($record))
                     ->searchable(query: fn (Builder $query, string $search): Builder => self::applyFoundSearch($query, $search))
-                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[10rem] lg:min-w-[16rem]']),
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[9rem] lg:min-w-[11rem]']),
                 TextColumn::make('pattern')
                     ->label(__('Pattern'))
                     ->state(fn (CustomerIssue $record): ?string => self::patternText($record))
                     ->placeholder('—')
                     ->wrap()
                     ->extraHeaderAttributes(['class' => 'md:hidden lg:table-cell'])
-                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:hidden lg:table-cell lg:min-w-[14rem]']),
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:hidden lg:table-cell lg:min-w-[9rem]']),
                 TextColumn::make('what_to_do')
                     ->label(__('What to do'))
                     ->state(fn (CustomerIssue $record): string => self::recommendation($record))
@@ -98,7 +99,7 @@ class CustomerIssueResource extends Resource
                     ->lineClamp(3)
                     ->searchable(query: fn (Builder $query, string $search): Builder => self::applyRecommendationSearch($query, $search))
                     ->extraHeaderAttributes(['class' => 'md:hidden lg:table-cell'])
-                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:hidden lg:table-cell lg:min-w-[18rem]']),
+                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:hidden lg:table-cell lg:min-w-[11rem]']),
                 TextColumn::make('priority')
                     ->label(__('Priority'))
                     ->state(fn (CustomerIssue $record): string => (string) ($record->analysis?->priority ?? CustomerIssuePriority::MONITOR))
@@ -474,7 +475,7 @@ class CustomerIssueResource extends Resource
             ->whereHas('analysis', fn (Builder $query): Builder => $query
                 ->where('prompt_version', CustomerIssueIntelligenceEngine::PROMPT_VERSION)
                 ->where('contract_valid', true)
-                ->where('primary_issue_code', '!=', \App\Constants\CustomerIssueCode::NO_SPECIFIC_ISSUE));
+                ->where('primary_issue_code', '!=', CustomerIssueCode::NO_SPECIFIC_ISSUE));
     }
 
     public static function canCreate(): bool
@@ -741,5 +742,4 @@ class CustomerIssueResource extends Resource
             default => 'gray',
         };
     }
-
 }

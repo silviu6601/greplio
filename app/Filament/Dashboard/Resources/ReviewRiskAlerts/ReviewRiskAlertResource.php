@@ -14,6 +14,7 @@ use App\Models\ReviewRiskAlert;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -777,6 +778,45 @@ class ReviewRiskAlertResource extends Resource
     public static function shouldRegisterNavigation(): bool
     {
         return ! config('services.greplio.customer_issues.enabled', true);
+    }
+
+    /**
+     * Step 26B.1 — while Customer Issues owns the customer workflow, a legacy
+     * alert detail URL (old bookmark, notification, cached tab) must land on
+     * Customer Issues instead of a 404 or the legacy detail page. The record is
+     * resolved with an explicit tenant filter only so the page can mount and
+     * redirect; no legacy alert content is ever rendered. With the rollback
+     * switch off the normal scoped binding applies.
+     */
+    public static function resolveRecordRouteBinding(int|string $key, ?Closure $modifyQuery = null): ?Model
+    {
+        if (! config('services.greplio.customer_issues.enabled', true)) {
+            return parent::resolveRecordRouteBinding($key, $modifyQuery);
+        }
+
+        /*
+         * Filament's tenant context is not guaranteed while a Livewire page
+         * resolves its record, so the redirect-safe lookup is scoped to the
+         * signed-in user's own tenants instead of trusting a request parameter.
+         */
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        $query = ReviewRiskAlert::query();
+
+        if ($tenant !== null) {
+            $query->where('tenant_id', $tenant->id);
+        } elseif ($user !== null) {
+            $query->whereIn('tenant_id', $user->tenants()->select('tenants.id'));
+        } else {
+            return null;
+        }
+
+        if ($modifyQuery !== null) {
+            $query = $modifyQuery($query) ?? $query;
+        }
+
+        return $query->whereKey($key)->first();
     }
 
     public static function getNavigationLabel(): string

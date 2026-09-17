@@ -225,7 +225,7 @@ class ReviewManagerStep2Test extends FeatureTest
 
         $expected = [
             'reviews' => '/reviews',
-            'risk_alerts' => '/review-risk-alerts',
+            'risk_alerts' => '/customer-issues',
             'reportable' => '/review-reportability-analyses',
         ];
 

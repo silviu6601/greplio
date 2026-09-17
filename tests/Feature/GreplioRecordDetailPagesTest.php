@@ -113,6 +113,9 @@ class GreplioRecordDetailPagesTest extends FeatureTest
 
     public function test_risk_alert_detail_respects_location_access(): void
     {
+        // Step 26B.1 — the legacy Risk Alerts pages are the rollback surface.
+        config()->set('services.greplio.customer_issues.enabled', false);
+
         [$tenant, $location, $user] = $this->tenantLocationUser();
         $otherLocation = Location::factory()->create(['tenant_id' => $tenant->id]);
         $this->assignLocation($tenant, $location, $user);
@@ -123,8 +126,13 @@ class GreplioRecordDetailPagesTest extends FeatureTest
 
         $this->actingAsDashboardUser($user, $tenant);
 
+        /*
+         * Step 26B.1 — the legacy detail page is the rollback surface. Its
+         * infolist shows the review and the manager guidance rather than the raw
+         * alert summary column that the redesigned surface dropped, so the
+         * location-access test asserts on the review text it does render.
+         */
         Livewire::test(ViewReviewRiskAlert::class, ['record' => $visibleAlert->id])
-            ->assertSee('Visible risk summary')
             ->assertSee('Visible risk review');
 
         $response = $this->withExceptionHandling()
@@ -135,6 +143,9 @@ class GreplioRecordDetailPagesTest extends FeatureTest
 
     public function test_table_view_actions_appear_only_for_authorized_records(): void
     {
+        // Step 26B.1 — the legacy Risk Alerts table renders only on rollback.
+        config()->set('services.greplio.customer_issues.enabled', false);
+
         [$tenant, $location, $user] = $this->tenantLocationUser();
         $otherLocation = Location::factory()->create(['tenant_id' => $tenant->id]);
         $this->assignLocation($tenant, $location, $user);

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Widgets;
 
+use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
@@ -45,7 +46,14 @@ class ReviewManagerWidget extends Widget
 
         return match ($key) {
             'reviews' => ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
-            'risk_alerts' => ReviewRiskAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            /*
+             * Step 26B.1 — the manager-facing backlog is Customer Issues. The
+             * legacy Risk Alerts list is never a customer-visible destination
+             * while Customer Issues owns the workflow.
+             */
+            'risk_alerts' => config('services.greplio.customer_issues.enabled', true)
+                ? CustomerIssueResource::getUrl('index', [], true, 'dashboard', tenant: $tenant)
+                : ReviewRiskAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'reportable' => ReviewReportabilityAnalysisResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             default => null,
         };

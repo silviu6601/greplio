@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
-import { PROJECT_ROOT, SCREENSHOTS_DIR, ensureDirs, qaCredentials, screenshot } from './common.mjs';
+import { PROJECT_ROOT, SCREENSHOTS_DIR, ensureDirs, qaCredentials, screenshot, screenshotFull } from './common.mjs';
 
 const BASE = 'https://dev.greplio.com';
 const TENANT_UUID = '49d2c5a6-157a-406a-a547-84cc376fd2c8';
@@ -163,6 +163,23 @@ $recurring = App\\Models\\CustomerIssue::query()
     ->first();
 echo 'QA_JSON:'.json_encode([
     'tab_counts' => $counts,
+    'db_counts' => [
+        'needs_attention' => App\\Models\\CustomerIssue::query()->where('tenant_id', 2)->where('status', 'needs_attention')->count(),
+        'watching' => App\\Models\\CustomerIssue::query()->where('tenant_id', 2)->where('status', 'watching')->count(),
+        'resolved' => App\\Models\\CustomerIssue::query()->where('tenant_id', 2)->where('status', 'resolved')->count(),
+        'all_issues' => App\\Models\\CustomerIssue::query()->where('tenant_id', 2)->where('status', '!=', 'dismissed')->count(),
+        'rows' => App\\Models\\CustomerIssue::query()->where('tenant_id', 2)->count(),
+    ],
+    'legacy_triage_texts' => App\\Models\\ReviewRiskAlert::query()
+        ->where('tenant_id', 2)
+        ->whereNotNull('summary')
+        ->orderByDesc('id')
+        ->limit(5)
+        ->pluck('summary')
+        ->map(fn ($text) => mb_substr(trim((string) $text), 0, 40))
+        ->values()
+        ->all(),
+    'legacy_alert_id' => App\\Models\\ReviewRiskAlert::query()->where('tenant_id', 2)->orderByDesc('id')->value('id'),
     'location_issue_count' => $resource::scopeStatusTab((clone $base)->where('customer_issues.location_id', ${FILTER_LOCATION_ID}), 'all')->count(),
     'location_name' => App\\Models\\Location::query()->find(${FILTER_LOCATION_ID})?->name,
     'first_needs_attention_reviewer' => (clone $base)->where('customer_issues.status', 'needs_attention')->orderByDesc('customer_issues.id')->first()?->review?->reviewer_name,
@@ -178,6 +195,13 @@ echo 'QA_JSON:'.json_encode([
         $example('discrimination', $byCode(App\\Constants\\CustomerIssueCode::DISCRIMINATION)),
         $example('other', $byCode(App\\Constants\\CustomerIssueCode::OTHER)),
         $recurring === null ? null : $example('recurring', App\\Models\\CustomerIssueAnalysis::query()->find($recurring->analysis_id)),
+        $example('act_now', App\\Models\\CustomerIssueAnalysis::query()
+            ->where('tenant_id', 2)
+            ->where('prompt_version', App\\Services\\Greplio\\CustomerIssues\\CustomerIssueIntelligenceEngine::PROMPT_VERSION)
+            ->where('priority', App\\Constants\\CustomerIssuePriority::ACT_NOW)
+            ->whereHas('review', fn ($q) => $q->whereNull('source_removed_at'))
+            ->orderByDesc('review_occurred_at')
+            ->first()),
         $deescalated === null ? null : [
             'key' => 'old_alert_deescalated',
             'review_id' => $deescalated->id,
@@ -419,6 +443,21 @@ async function drawerText(page) {
   return '';
 }
 
+
+async function openDrawerForReviewer(page, reviewer, fallbackRow = 0) {
+  if (reviewer) {
+    await searchIssue(page, reviewer);
+
+    if (await openIssueDrawer(page, 0)) {
+      return true;
+    }
+
+    await searchIssue(page, '');
+  }
+
+  return openIssueDrawer(page, fallbackRow);
+}
+
 async function closeDrawer(page) {
   const closeButton = page.locator('.fi-modal-window:visible .fi-modal-close-btn').first();
 
@@ -491,7 +530,7 @@ async function captureViewport(browser, viewport, name, cookies) {
 async function main() {
   step('database expectations');
   const expectations = databaseExpectations();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
   const cookies = await loginFresh(browser);
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   await context.addCookies(cookies);
@@ -533,13 +572,52 @@ async function main() {
   result.checks.no_enum_leak = !/(WAIT_TIME|STAFF_BEHAVIOR|BILLING|RESERVATION|NO_SPECIFIC_ISSUE)/.test(bodyText);
   result.checks.no_provider_wording = !/(deepseek|openai|dataforseo|risk score|confidence)/i.test(bodyText);
 
-  const desktopFile = await screenshot(page, RUN_DIR, '01-customer-issues-desktop.png');
-  result.screenshots.push({ file: desktopFile, viewport: 'desktop', name: '01-customer-issues-desktop' });
+  /*
+   * DEV rendering truth (Step 26B.1): the panel must be served with its built
+   * Filament theme. When the app runs in Vite dev-server mode the theme and
+   * Livewire client are fetched from 127.0.0.1:5173, which a remote browser
+   * cannot load — the page then renders unstyled and interactions fail.
+   */
+  result.renderTruth = await page.evaluate(() => {
+    const sheets = Array.from(document.styleSheets).map((sheet) => sheet.href || 'inline');
+    const sidebar = document.querySelector('.fi-sidebar');
+
+    return {
+      stylesheetUrls: sheets,
+      themeStylesheetLoaded: sheets.some((href) => /\/build\/assets\/theme-.*\.css/.test(href)),
+      viteDevServerReferenced: sheets.some((href) => /127\.0\.0\.1:5173/.test(href)),
+      bodyFont: getComputedStyle(document.body).fontFamily.slice(0, 40),
+      sidebarWidth: sidebar ? getComputedStyle(sidebar).width : null,
+      livewireLoaded: !!window.Livewire,
+    };
+  });
+  result.checks.filament_theme_loaded_by_browser =
+    result.renderTruth.themeStylesheetLoaded &&
+    !result.renderTruth.viteDevServerReferenced &&
+    result.renderTruth.livewireLoaded;
+  result.visiblePageText = (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 1200);
+
+  const sidebarFile = await screenshot(page, RUN_DIR, '01-sidebar-and-customer-issues-top.png');
+  result.screenshots.push({ file: sidebarFile, viewport: 'desktop', name: '01-sidebar-and-customer-issues-top' });
+
+  const desktopFile = await screenshotFull(page, RUN_DIR, '02-customer-issues-desktop-full.png');
+  result.screenshots.push({ file: desktopFile, viewport: 'desktop-full', name: '02-customer-issues-desktop-full' });
 
   result.visibleHeaders = await visibleHeaders(page);
   result.checks.default_columns_are_kiss = ['Location', 'Customer feedback', 'Greplio found', 'Pattern', 'What to do', 'Priority'].every(
     (label) => result.visibleHeaders.includes(label),
   );
+
+  /*
+   * Data truth: the rendered rows must come from the canonical Customer Issue
+   * analysis, never from legacy Risk Alert triage text.
+   */
+  const tableText = (await page.locator('table').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
+  const legacyTexts = (expectations?.legacy_triage_texts ?? []).filter((text) => text && text.length > 12);
+  result.legacyTriageTexts = legacyTexts;
+  result.checks.rendered_rows_use_canonical_analysis = legacyTexts.every((text) => !tableText.includes(text));
+  result.checks.rendered_rows_show_canonical_labels =
+    /Long wait|Reservation issue|Billing issue|Staff\/service concern|Food\/product issue|Cleanliness concern|Discrimination concern|Pricing concern|Noise or environment|Other concern|Safety concern|Privacy concern|Accessibility concern/.test(tableText);
 
   result.tabs = await readTabs(page);
   result.defaultRows = await readRows(page);
@@ -562,6 +640,11 @@ async function main() {
       return expected === undefined || Number(tab.badge) === Number(expected);
     });
     result.checks.default_rows_match_database = result.defaultRows.length === Math.min(25, expectations.tab_counts.needs_attention);
+    result.dbCounts = expectations.db_counts ?? null;
+    result.checks.db_counts_match_tabs = (expectations.db_counts?.needs_attention ?? null) === expectations.tab_counts.needs_attention
+      && (expectations.db_counts?.watching ?? null) === expectations.tab_counts.watching
+      && (expectations.db_counts?.resolved ?? null) === expectations.tab_counts.resolved
+      && (expectations.db_counts?.all_issues ?? null) === expectations.tab_counts.all;
   }
 
   step('search');
@@ -576,7 +659,7 @@ async function main() {
   const byInternalMetadata = await searchIssue(page, 'risk score');
   result.checks.search_ignores_internal_metadata = Array.isArray(byInternalMetadata) && byInternalMetadata.length === 0;
 
-  const searchFile = await screenshot(page, RUN_DIR, '02-customer-issues-search.png');
+  const searchFile = await screenshot(page, RUN_DIR, '07-customer-issues-search.png');
   result.screenshots.push({ file: searchFile, viewport: 'desktop', name: '02-customer-issues-search' });
 
   await searchIssue(page, '');
@@ -588,37 +671,54 @@ async function main() {
     result.checks.location_filter_matches_database =
       filteredRows.length === Math.min(25, expectations.location_issue_count) &&
       filteredRows.every((row) => row.cells.join(' ').length > 0);
-    const filterFile = await screenshot(page, RUN_DIR, '03-customer-issues-location-filter.png');
+    const filterFile = await screenshot(page, RUN_DIR, '08-customer-issues-location-filter.png');
     result.screenshots.push({ file: filterFile, viewport: 'desktop', name: '03-customer-issues-location-filter' });
     await clearFilters(page);
   }
+
+  step('legacy routes + reviews page');
+  /*
+   * Nobody may land on the legacy Risk Alerts experience while Customer Issues
+   * owns the workflow: the old list URL redirects, and the Reviews page no
+   * longer offers legacy risk-alert links.
+   */
+  await page.goto(`${DASH}/review-risk-alerts`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await waitFilament(page);
+  result.checks.legacy_list_redirects_to_customer_issues = page.url().endsWith('/customer-issues');
+
+  if (expectations?.examples?.length) {
+    const legacyDetailId = expectations.examples.find((example) => example.review_id)?.issue_id;
+    const legacyUrl = expectations.legacy_alert_id ? `${DASH}/review-risk-alerts/${expectations.legacy_alert_id}` : null;
+
+    if (legacyUrl) {
+      await page.goto(legacyUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await waitFilament(page);
+      result.checks.legacy_detail_redirects_to_customer_issues = page.url().endsWith('/customer-issues');
+    }
+    void legacyDetailId;
+  }
+
+  await page.goto(`${DASH}/reviews`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await waitFilament(page);
+  const legacyReviewLinks = await page.locator('a[href*="review-risk-alerts"]').count();
+  result.checks.reviews_page_has_no_legacy_risk_alert_links = legacyReviewLinks === 0;
 
   step('slide-over');
   await page.goto(ISSUES_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await waitFilament(page);
 
-  let drawerOpened = false;
-  let drawerReviewer = null;
+  const drawerCase = (expectations?.examples ?? []).find((example) => example.key === 'forty_minute_wait')
+    ?? (expectations?.examples ?? [])[0]
+    ?? null;
 
-  if (expectations?.examples) {
-    const recurring = expectations.examples.find((example) => example.key === 'recurring');
-
-    if (recurring?.reviewer) {
-      await searchIssue(page, recurring.reviewer);
-      drawerOpened = await openIssueDrawer(page, 0);
-      drawerReviewer = recurring.reviewer;
-    }
-  }
-
-  if (!drawerOpened) {
-    drawerOpened = await openIssueDrawer(page, 0);
-  }
+  const drawerOpened = await openDrawerForReviewer(page, drawerCase?.reviewer ?? null, 0);
 
   result.checks.slide_over_opens = drawerOpened;
 
   if (drawerOpened) {
     const text = await drawerText(page);
     result.slideOver = {
+      case: drawerCase?.key ?? 'first_row',
       has_customer_feedback: text.includes('Customer feedback'),
       has_full_review: text.includes('Full review'),
       has_what_greplio_noticed: text.includes('What Greplio noticed'),
@@ -627,10 +727,9 @@ async function main() {
       has_primary_action: text.includes('Mark resolved'),
       has_reply_handoff: /Review reply|Generate reply/.test(text),
       has_open_review: text.includes('Open review'),
-      has_pattern_when_meaningful: text.includes('Pattern'),
       mentions_provider_metadata: /(deepseek|openai|dataforseo|confidence|risk score)/i.test(text),
       mentions_enum: /(WAIT_TIME|STAFF_BEHAVIOR|BILLING|RESERVATION)/.test(text),
-      excerpt: text.slice(0, 600),
+      excerpt: text.slice(0, 400),
     };
     result.checks.slide_over_structure_is_kiss =
       result.slideOver.has_customer_feedback &&
@@ -641,8 +740,8 @@ async function main() {
       !result.slideOver.mentions_provider_metadata &&
       !result.slideOver.mentions_enum;
 
-    const drawerFile = await screenshot(page, RUN_DIR, '04-customer-issue-slide-over.png');
-    result.screenshots.push({ file: drawerFile, viewport: 'desktop', name: '04-customer-issue-slide-over' });
+    const drawerFile = await screenshot(page, RUN_DIR, '03-customer-issue-slide-over.png');
+    result.screenshots.push({ file: drawerFile, viewport: 'desktop', name: '03-customer-issue-slide-over' });
 
     step('status transition (reversible)');
     const beforeTransition = tinkerJson(`
@@ -671,8 +770,8 @@ echo 'QA_JSON:'.json_encode([
 
     const resolvedTabOpen = await clickTab(page, 'Resolved');
     const resolvedRows = resolvedTabOpen ? await readRows(page) : [];
-    const resolvedFile = await screenshot(page, RUN_DIR, '05-customer-issues-resolved-tab.png');
-    result.screenshots.push({ file: resolvedFile, viewport: 'desktop', name: '05-customer-issues-resolved-tab' });
+    const resolvedFile = await screenshot(page, RUN_DIR, '06-customer-issues-resolved-tab.png');
+    result.screenshots.push({ file: resolvedFile, viewport: 'desktop', name: '06-customer-issues-resolved-tab' });
 
     let reopenClicked = false;
 
@@ -717,10 +816,47 @@ echo 'QA_JSON:'.json_encode([
     result.checks.status_transition_reverted = (afterReopen?.needs_attention_rows ?? null) === (beforeTransition?.needs_attention_rows ?? null);
   }
 
+  step('recurring + sensitive slide-overs');
+  await page.goto(ISSUES_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await waitFilament(page);
+
+  const recurring = (expectations?.examples ?? []).find((example) => example.key === 'recurring');
+
+  if (recurring?.reviewer) {
+    const opened = await openDrawerForReviewer(page, recurring.reviewer, 0);
+    const text = opened ? await drawerText(page) : '';
+    result.recurringSlideOver = { reviewer: recurring.reviewer, opened, has_pattern: text.includes('Pattern'), text: text.slice(0, 300) };
+    result.checks.recurring_slide_over_shows_pattern = opened && text.includes('Pattern');
+
+    if (opened) {
+      const file = await screenshot(page, RUN_DIR, '04-slide-over-recurring-with-pattern.png');
+      result.screenshots.push({ file, viewport: 'desktop', name: '04-slide-over-recurring-with-pattern' });
+      await closeDrawer(page);
+    }
+  }
+
+  await page.goto(ISSUES_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await waitFilament(page);
+
+  const actNow = (expectations?.examples ?? []).find((example) => example.key === 'act_now');
+
+  if (actNow?.reviewer) {
+    const opened = await openDrawerForReviewer(page, actNow.reviewer, 0);
+    const text = opened ? await drawerText(page) : '';
+    result.sensitiveSlideOver = { reviewer: actNow.reviewer, case: actNow.code, opened, text: text.slice(0, 300) };
+    result.checks.act_now_slide_over_opens = opened;
+
+    if (opened) {
+      const file = await screenshot(page, RUN_DIR, '05-slide-over-act-now.png');
+      result.screenshots.push({ file, viewport: 'desktop', name: '05-slide-over-act-now' });
+      await closeDrawer(page);
+    }
+  }
+
   step('viewports');
-  const desktop = await captureViewport(browser, { width: 1440, height: 1000 }, '06-customer-issues-desktop.png', cookies);
-  const tablet = await captureViewport(browser, { width: 834, height: 1112 }, '07-customer-issues-tablet.png', cookies);
-  const mobile = await captureViewport(browser, { width: 390, height: 844 }, '08-customer-issues-mobile.png', cookies);
+  const desktop = await captureViewport(browser, { width: 1440, height: 1000 }, '09-customer-issues-desktop.png', cookies);
+  const tablet = await captureViewport(browser, { width: 834, height: 1112 }, '10-customer-issues-tablet.png', cookies);
+  const mobile = await captureViewport(browser, { width: 390, height: 844 }, '11-customer-issues-mobile.png', cookies);
 
   const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await mobileContext.addCookies(cookies);

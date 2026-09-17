@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Widgets;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
 use App\Filament\Dashboard\Pages\GrowthAndIssues;
 use App\Filament\Dashboard\Pages\LocalVisibility;
+use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
@@ -61,7 +62,13 @@ class GreplioManagerWidget extends Widget
     {
         return match ($key) {
             'reviews' => ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
-            'risk_alerts' => ReviewRiskAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            /*
+             * Step 26B.1 — manager briefs point at Customer Issues, not the
+             * legacy Risk Alerts list. See ReviewManagerWidget::linkUrl().
+             */
+            'risk_alerts' => config('services.greplio.customer_issues.enabled', true)
+                ? CustomerIssueResource::getUrl('index', [], true, 'dashboard', tenant: $tenant)
+                : ReviewRiskAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'reportable' => ReviewReportabilityAnalysisResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'google_posts' => GooglePostResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'suggestions' => LocationSeoSuggestionResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
