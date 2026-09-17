@@ -2,6 +2,9 @@
 
 namespace App\Support\Greplio\Reportability;
 
+use App\Constants\ReportabilityPolicyCategory;
+use App\Constants\ReportabilityVerdict;
+
 /**
  * Step 27A.1 — why a current production reportability candidate is rejected by
  * the calibrated engine.
@@ -20,9 +23,23 @@ class LegacyCandidateReasoner
     public static function explain(array $entry): array
     {
         $current = (array) ($entry['current'] ?? []);
+        $vnext = (array) ($entry['vnext'] ?? []);
+        $vnextVerdict = (string) ($vnext['verdict'] ?? '');
+        $vnextCategory = (string) ($vnext['policy_category'] ?? '');
         $hasText = (bool) ($entry['has_text'] ?? false);
         $rating = (int) ($entry['rating'] ?? 0);
         $suggested = (string) ($current['suggested_category'] ?? $current['category'] ?? '');
+
+        /*
+         * vNext agrees there is a concern, but names the exact current Google
+         * policy instead of the loose label the current pipeline used.
+         */
+        if (in_array($vnextVerdict, [ReportabilityVerdict::STRONG_CASE, ReportabilityVerdict::POSSIBLE_CASE], true)) {
+            return [
+                'code' => 'accepted_with_an_exact_google_policy_basis',
+                'explanation' => 'The current pipeline surfaced this review with a loose quality label ('.($suggested !== '' ? $suggested : 'none').'); vNext agrees there is a policy concern and maps it to the exact current Google category "'.$vnextCategory.'" ('.ReportabilityPolicyCategory::label($vnextCategory).'), with a human evidence check before any report.',
+            ];
+        }
 
         if (! $hasText) {
             return [
@@ -36,6 +53,15 @@ class LegacyCandidateReasoner
                 'code' => 'positive_review_keyword_false_positive',
                 'explanation' => 'A positive review that merely mentions a keyword (for example a credit-card surcharge) was surfaced as a category signal. The text contains no policy violation, and personal-information rules only cover private details of an identifiable person.',
             ];
+        }
+
+        foreach ((array) ($current['matched_signals'] ?? []) as $signal) {
+            if (str_contains((string) $signal, 'repeated_generic_text')) {
+                return [
+                    'code' => 'repeated_generic_text_heuristic_false_positive',
+                    'explanation' => 'The current heuristics flagged repeated/generic wording, not an actual repeat of the same review. Similar ordinary complaints from different customers are not repetitive content under Google\'s policy, and vNext finds no official category in this text.',
+                ];
+            }
         }
 
         if (($current['category_gate_rejected'] ?? false) === true) {

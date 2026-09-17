@@ -29590,3 +29590,130 @@ in CustomerIssueForensicArchiveStep26A1Test incl. the new named-record grounding
 PHPSTAN targeted: no errors.
 FINAL_STATUS: PASS for the complete 264-review corpus; STOP for independent review before Step 26B.
 NEXT: independent review of the actual Customer Issue corpus, then Step 26B production wiring + KISS UX.
+
+================================================================================
+STEP 27A.1 — REPORTABILITY POLICY TRUTH CALIBRATION (SHADOW)
+================================================================================
+
+HEAD_BEFORE: 73dcd816b21bedf3b889b75dda7e90f940fd3b5c
+HEAD_AFTER: (this commit; docs/handoff commit follows)
+COMMITS: this commit — one frozen policy pack, exact-policy taxonomy, recalibrated 264-review shadow
+  corpus, rebuilt forensic ZIP. Architecture unchanged: same engine, same shadow store, same prompts
+  shape, no redesign.
+GOAL: make Reportability Intelligence production-trustworthy before Step27B.
+NORTH_STAR: CAN THIS REVIEW CREDIBLY BE REPORTED? · WHICH CURRENT GOOGLE POLICY DOES IT ACTUALLY
+  VIOLATE? · WHAT EVIDENCE SUPPORTS THAT? · WHAT SHOULD I DO? — reporting stays rare and evidence-based.
+
+PINNED POLICY PACK (one per corpus, immutable)
+POLICY_PACK_VERSION: reportability-policy-pack:20260917-b22a79707f08
+POLICY_PACK_HASH: b22a79707f0839a3697c12f8930fd63ffaa837a7842a3670c4b7bc9ee6c1d19a
+REFRESHED_AT: 2026-09-17T18:43:58Z (4/4 official Google sources refreshed, HTTP 200, 0 failures:
+  business/answer/4596773, business/answer/13763036, contributionpolicy/answer/7400114,
+  contributionpolicy/answer/7422880)
+CATEGORY_VERSION: 4b5eeba78a2d22aedaf19de04e049b83f082086d3f6427314a2ec6128f3c3395
+POLICY_PACK_VERSIONS_USED: exactly 1 (264/264 rows carry the version AND hash above). The frozen
+  snapshot lives in the new reportability_policy_packs table; the model is immutable (Eloquent refuses
+  update/delete), so clearing caches, running tests or refreshing the pages again cannot rotate the
+  benchmark's pack. Every analysis row now also records policy_pack_hash. The previous Step 27A run had
+  rotated mid-corpus across 2 page-byte hashes; that is fixed structurally, not by hand.
+
+POLICY_TAXONOMY (aligned to actual Google policy; 11 exact categories)
+fake_engagement · misrepresentation · harassment · hate_speech · offensive_content ·
+personal_information · obscenity_and_profanity · off_topic · advertising_and_solicitation ·
+unclear_content · repetitive_content. Each carries the official Google definition, the exact policy
+basis sentence, evidence examples, "not enough" examples, the official source URL and the section
+anchor — shipped in policy/category-mapping.md. Internal grouping stays broader (fake & misleading /
+inappropriate / unhelpful-or-unrelated) while every REPORT or POSSIBLE_CASE must name one exact
+category.
+INVALID_OR_LOOSE_LABELS_REMOVED: low_quality_information, not_helpful (Google does not define them as
+  reportability categories); profanity, harmful, bullying_or_harassment, discrimination_or_hate_speech
+  renamed to the official Google terms (obscenity_and_profanity, offensive_content + harassment,
+  harassment, hate_speech). The engine's schema only accepts the 11 official codes, and an answer that
+  asks for reporting without an exact official category is a contract failure, never a REPORT.
+
+REVIEW_214_VERDICT: POSSIBLE_CASE · REVIEW_EVIDENCE (no REPORT). Step27A's STRONG_CASE/REPORT was
+  withdrawn.
+REVIEW_214_POLICY: unclear_content — EXACT_POLICY_BASIS: "We do not allow the posting of unclear
+  content on Google Maps because it dilutes useful information … This includes: posting content that
+  lacks meaning across languages, such as a random group of characters."
+  WHY: "This closed should. If I had said so." is a broken, non-coherent sentence with no described
+  experience, so the correct basis is Google's unclear-content rule, not a quality label. It is not
+  STRONG_CASE because the sentence is scrambled English rather than meaningless characters: a human
+  should decide whether the intended meaning survives. Missing evidence: whether the intended meaning
+  is understandable despite the word order.
+
+REVIEW_153_VERDICT: NOT_REPORTABLE · DO_NOT_REPORT (Step27A's POSSIBLE_CASE / "not helpful" is
+  withdrawn; "not helpful" is not a Google policy concept).
+REVIEW_153_POLICY: none — no exact Google policy category applies. The text ("Perfect, the water I
+  tasted was nice and wet.") is a short, odd but understandable 5-star comment about the location, so
+  off_topic, unclear_content and every other exact category were tested and rejected.
+  WHY: a harmless/joke-like positive note that clearly refers to this place is not a policy violation.
+
+FULL-CORPUS CALIBRATION ON THE PINNED PACK (shadow only)
+TOTAL_ANALYZED 264 of 264 (contract failures 0 after retrying one transient empty provider response).
+STRONG_CASES 0 · POSSIBLE_CASES 4 · NOT_ENOUGH_EVIDENCE 0 · NOT_REPORTABLE 260.
+REPORT_RECOMMENDATIONS 0 · REVIEW_EVIDENCE_RECOMMENDATIONS 4.
+POLICY_CATEGORY_DISTRIBUTION: personal_information 3 (reviews 176/181/182, all POSSIBLE_CASE /
+  REVIEW_EVIDENCE: a third party's full name and private details are published) · unclear_content 1
+  (review 214). Every other review maps to no category.
+CURRENT_CANDIDATES_REJECTED 23 of the 24 currently surfaced candidates · NEW_CANDIDATES_FOUND 3
+  (176/181/182 — the named third party; all REVIEW_EVIDENCE, none REPORT) · REPORT recommendations on
+  legacy candidates 0.
+GROUNDING_FAILURES 0: no REPORT without an official category, no removal promise, no provider/debug
+  wording, no invented identity/motive/competitor claim, no category on a NOT_REPORTABLE row. The
+  grounding audit is deterministic and now runs inside both the shadow command and the archive.
+NOT_REPORTABLE vs NOT_ENOUGH_EVIDENCE: NOT_REPORTABLE means the supplied content itself provides no
+  credible policy basis (a rating-only review belongs here — there is no content at all);
+  NOT_ENOUGH_EVIDENCE is reserved for a plausible policy concern with genuinely insufficient evidence.
+  The corpus produced 0 NOT_ENOUGH_EVIDENCE: the bucket was deliberately not populated, and the
+  distinction is documented in the artifact.
+
+LEGACY 24 CANDIDATES (every one explained by name in the ZIP)
+Patterns: rating_only_no_written_text 14 · repeated_generic_text_heuristic_false_positive 7 ·
+  positive_review_keyword_false_positive 1 (review 153, the 5★ joke) ·
+  weak_heuristic_signal_rejected_by_the_category_gate 1 (review 96: an insulting-staff bullying signal
+  the gate already rejected; the text is a harsh but ordinary service complaint) ·
+  accepted_with_an_exact_google_policy_basis 1 (review 214).
+Credit-card keyword false positive: review 142 (5★) mentions a card surcharge; the current row is
+  not_reportable and vNext is NOT_REPORTABLE — the personal-information rule covers private details of
+  an identifiable person, not a payment surcharge. Ordinary negatives (293 overcharging/theft claim,
+  347/348/357/361/423/424 service, seating, discrimination allegation) are rejected because they are
+  claims about the business, which is not a reviewer content-policy violation; no damaging review is
+  recommended for reporting.
+
+FORENSIC ZIP + SECURE DOWNLOAD
+ARCHIVE greplio-reportability-step27a1.zip (46 entries): pinned policy snapshot + source manifest +
+  category mapping (official + retired labels), prompt, 264 analyses JSON/CSV, 214/153 recalibration,
+  the non-NOT_REPORTABLE audit, all 24 legacy disagreements (JSON + MD), sensitive/possible/evidence
+  sections, current vs vNext comparison, schema summary, source and tests, metrics.
+ARCHIVE_SHA256: 022707d11bfa86ddf4c8e66eb5c01523b3190b1dab001c83e141988645feb472 (210,752 bytes).
+DOWNLOAD_URL https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reportability-archive
+DOWNLOAD_VERIFICATION: authenticated tenant admin download PASS — filename
+  greplio-reportability-step27a1.zip, 210,752 bytes, SHA256 identical to the local archive, unzip -t
+  clean (browser flow tests/browser-qa/reportability-archive-download-check.mjs); anonymous 302 →
+  /login; foreign tenant 403. SECRET_SCAN: PASS (44 files, 0 findings, no .env or credentials).
+
+SAFETY
+PRODUCTION_BEHAVIOR_CHANGED: NO — the Reportable Reviews UI, ReviewReportabilityService, analyzers,
+  statuses, Filament resources and Google paths were not modified; GoogleReviewReportCategory is
+  untouched and the calibration taxonomy lives in a separate shadow constant. The engine writes only
+  reportability_intelligence_analyses (plus the new reportability_policy_packs table and the new
+  policy_pack_hash column, both additive migrations). 264 Step 27A v1 shadow rows were purged before
+  the re-run; production review_reportability_analyses rows were not touched.
+REAL_GOOGLE_REPORT_ACTIONS 0 · REAL_GOOGLE_WRITES 0 · no review mutation, no reply publication, no
+  Horizon restart (no queue or job code changed).
+
+AI: provider deepseek · model deepseek-v4-pro (from GreplioAiRouter/.env, recorded per row) · this run
+  1,836,973 input / 93,069 output tokens · latency mean 4.6s (2.1–35.9s max). No USD figure: the
+  router has no price table for the configured model.
+TESTS: 13 passed / 186 assertions across the three reportability shadow suites — 5 new Step 27A.1
+  tests (frozen pack immutability, cache clear cannot rotate the pinned pack, official schema enum +
+  prompt rules, legacy pattern classification, archive calibration sections), updated Step 27A tests
+  and the archive/download tests. Broader reportability sweep unchanged against the documented
+  pre-existing stale expectations (ReviewReportabilityServiceTest evidence strings that now live in
+  metadata, ReportableReviewResourceTest old copy, GreplioAnalyzeReportableReviewsCommandTest) —
+  present at HEAD and untouched. PINT passed. PHPSTAN targeted: no errors.
+FINAL_STATUS: PASS — Reportability Intelligence is calibrated against exactly one frozen current Google
+  policy pack, every reportable verdict maps to an exact official policy basis, reporting stays rare
+  (0 REPORT recommendations), and 23 weak legacy candidates are correctly rejected.
+NEXT: STOP for final independent review before Step27B production wiring + KISS UX.

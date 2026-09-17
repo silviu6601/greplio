@@ -288,6 +288,7 @@ class GreplioReportabilityIntelligenceShadowCommand extends Command
                     'confidence_level' => $currentRow->confidence_level,
                     'reason' => (string) ($currentRow->recommended_google_reason ?? ''),
                     'evidence' => is_array($currentRow->evidence_snippets) ? $currentRow->evidence_snippets : [],
+                    'matched_signals' => is_array($currentRow->matched_signals) ? $currentRow->matched_signals : [],
                     'surfaced' => $currentSurfaced,
                     'analysis_source' => data_get($currentRow->metadata, 'analysis_source'),
                     'suggested_category' => data_get($currentRow->metadata, 'suggested_report_category')

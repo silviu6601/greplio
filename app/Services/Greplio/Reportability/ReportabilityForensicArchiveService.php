@@ -133,7 +133,7 @@ class ReportabilityForensicArchiveService
                 'location_id' => (int) $row->location_id,
                 'rating' => (int) $review->rating,
                 'reviewer' => (string) $review->reviewer_name,
-                'review_text' => mb_substr(trim((string) $review->review_text), 0, 800),
+                'review_text' => mb_substr(trim((string) $review->review_text), 0, 4000),
                 'has_text' => filled($review->review_text),
                 'reviewed_at' => self::iso($review->reviewed_at),
                 'current' => $currentRow === null ? null : [
@@ -143,6 +143,7 @@ class ReportabilityForensicArchiveService
                     'confidence_level' => $currentRow->confidence_level,
                     'reason' => (string) ($currentRow->recommended_google_reason ?? ''),
                     'evidence' => is_array($currentRow->evidence_snippets) ? $currentRow->evidence_snippets : [],
+                    'matched_signals' => is_array($currentRow->matched_signals) ? $currentRow->matched_signals : [],
                     'surfaced' => $currentSurfaced,
                     'report_status' => (string) $currentRow->report_status,
                     'analysis_source' => data_get($currentRow->metadata, 'analysis_source'),
@@ -668,6 +669,17 @@ class ReportabilityForensicArchiveService
         File::ensureDirectoryExists($root.'/legacy');
 
         $candidates = array_values(array_filter($entries, fn (array $entry): bool => ($entry['current']['surfaced'] ?? false) === true));
+        /*
+         * Step 27A saw the "credit card" keyword push a positive review into a
+         * personal-information signal. List every positive review with that
+         * wording so the pattern stays auditable (the stored row no longer
+         * carries the rejected keyword hit).
+         */
+        $keywordFalsePositives = array_values(array_filter(
+            $entries,
+            fn (array $entry): bool => (int) $entry['rating'] >= 4
+                && preg_match('/credit card|card surcharge|surcharge/i', (string) $entry['review_text']) === 1,
+        ));
         $patterns = [];
 
         foreach ($candidates as $candidate) {
@@ -680,6 +692,14 @@ class ReportabilityForensicArchiveService
         File::put($root.'/legacy/current-candidates-disagreements.json', (string) json_encode([
             'total_current_candidates' => count($candidates),
             'patterns' => $patterns,
+            'positive_card_wording_reviews' => array_map(fn (array $entry): array => [
+                'review_id' => $entry['review_id'],
+                'rating' => $entry['rating'],
+                'current_status' => $entry['current']['status'] ?? null,
+                'current_suggested_category' => $entry['current']['suggested_category'] ?? null,
+                'vnext_verdict' => $entry['vnext']['verdict'],
+                'vnext_policy_category' => $entry['vnext']['policy_category'],
+            ], $keywordFalsePositives),
             'candidates' => $candidates,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -696,6 +716,24 @@ class ReportabilityForensicArchiveService
 
         foreach ($patterns as $pattern => $count) {
             $lines[] = '- '.$pattern.': '.$count;
+        }
+
+        $lines[] = '';
+        $lines[] = '## Credit-card keyword false-positive audit (positive reviews with card/surcharge wording)';
+        $lines[] = '';
+        $lines[] = 'A positive review that mentions a card or surcharge can trip the "personal information" keyword rule,';
+        $lines[] = 'even though Google\'s personal-information policy only covers private details of an identifiable person.';
+        $lines[] = 'These are the reviews where that wording appears, with the current decision and the vNext verdict.';
+        $lines[] = '';
+
+        if ($keywordFalsePositives === []) {
+            $lines[] = 'None in this corpus.';
+        }
+
+        foreach ($keywordFalsePositives as $entry) {
+            $lines[] = '- Review '.$entry['review_id'].' ('.$entry['rating'].'★): current status '.($entry['current']['status'] ?? 'n/a')
+                .' · suggested category '.($entry['current']['suggested_category'] ?? 'none')
+                .' · vNext '.$entry['vnext']['verdict'].' · '.($entry['vnext']['policy_category'] ?? 'no official category');
         }
 
         $lines[] = '';
