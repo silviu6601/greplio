@@ -164,6 +164,44 @@ class CustomerIssueForensicArchiveStep26A1Test extends FeatureTest
         File::delete($result['zip']);
     }
 
+    public function test_internal_action_grounding_flags_named_internal_records(): void
+    {
+        [$tenant, $location] = $this->tenantWithLocation();
+
+        $reservationReview = $this->reviewWithAnalysis($tenant, $location, [
+            'rating' => 1,
+            'review_text' => 'Our reservation was lost.',
+            'primary_issue_code' => CustomerIssueCode::RESERVATION,
+            'recommended_next_step' => 'First verify the reservation in the booking system and the host log. If confirmed, contact the guest directly with a recovery offer.',
+        ]);
+
+        $this->reviewWithAnalysis($tenant, $location, [
+            'rating' => 2,
+            'review_text' => 'The food was cold.',
+            'primary_issue_code' => CustomerIssueCode::FOOD_OR_PRODUCT,
+            'recommended_next_step' => 'Verify the claim with the people on duty. If confirmed, correct it and reply to the guest.',
+        ]);
+
+        $archive = app(CustomerIssueForensicArchiveService::class);
+        config()->set('services.greplio.customer_issue_archive_dir', storage_path('app/greplio/customer-issue-intelligence-test'));
+        config()->set('services.greplio.customer_issue_archive_path', storage_path('app/greplio/customer-issue-intelligence-test/'.CustomerIssueForensicArchiveService::ARCHIVE_NAME));
+
+        $result = $archive->build($tenant);
+
+        $doc = (string) file_get_contents($result['root'].'/vnext/internal-action-cases.md');
+
+        $this->assertStringContainsString('Unconditional internal instructions flagged: 0.', $doc);
+        $this->assertStringContainsString(
+            'Recommendations naming a concrete internal record/system that was not part of the supplied context (verify-first wording, but the system is assumed to exist): 1.',
+            $doc,
+        );
+        $this->assertStringContainsString('Named-record review ids: '.$reservationReview->id.'.', $doc);
+        $this->assertStringContainsString('names an internal record', $doc);
+
+        File::deleteDirectory($result['root']);
+        File::delete($result['zip']);
+    }
+
     public function test_archive_download_is_restricted_to_the_tenant_admin(): void
     {
         $this->withExceptionHandling();
@@ -256,7 +294,7 @@ class CustomerIssueForensicArchiveStep26A1Test extends FeatureTest
             'reviewed_at' => now()->subDays(3),
         ]);
 
-        CustomerIssueAnalysis::factory()->create([
+        $analysisAttributes = [
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'review_id' => $review->id,
@@ -267,7 +305,13 @@ class CustomerIssueForensicArchiveStep26A1Test extends FeatureTest
             'issue_codes' => [$attributes['primary_issue_code'] ?? CustomerIssueCode::WAIT_TIME],
             'policy_review_needed' => $attributes['policy_review_needed'] ?? false,
             'review_occurred_at' => now()->subDays(3),
-        ]);
+        ];
+
+        if (isset($attributes['recommended_next_step'])) {
+            $analysisAttributes['recommended_next_step'] = $attributes['recommended_next_step'];
+        }
+
+        CustomerIssueAnalysis::factory()->create($analysisAttributes);
 
         return $review;
     }

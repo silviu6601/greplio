@@ -595,6 +595,13 @@ final class CustomerIssueForensicArchiveService
     {
         $pattern = '/refund|charge|billing|payment|invoice|staff|roster|shift|clean|hygiene|reservation|booking|log/i';
 
+        // Naming a concrete internal system is allowed, but only the review may
+        // make the subject clear; the recommendation must stay verifiable when
+        // Greplio has no proof that the system or record exists.
+        $namedRecordPattern = '/(cleaning log|cleaning schedule|order ticket|kitchen display|kitchen ticket|'
+            .'bar ticket|security footage|camera footage|footage|pos system|point of sale|register tape|rota|'
+            .'inventory system|booking system|reservation system|staffing plan|shift log|maintenance log|checklist)/i';
+
         $matches = $records->filter(fn (array $record): bool => preg_match($pattern, (string) $record['vnext']['recommended_next_step']) === 1);
 
         $lines = [
@@ -608,6 +615,9 @@ final class CustomerIssueForensicArchiveService
         ];
 
         $flagged = 0;
+        $namedRecords = 0;
+        $namedRecordIds = [];
+
         foreach ($matches as $record) {
             $step = (string) $record['vnext']['recommended_next_step'];
             $suspicious = preg_match('/^\s*(reverse|refund|fix|replace|change|contact the)/i', $step) === 1
@@ -617,12 +627,27 @@ final class CustomerIssueForensicArchiveService
                 $flagged++;
             }
 
-            $lines[] = '- review '.$record['review_id'].' ('.$record['rating'].'★)'.($suspicious ? ' — **GROUNDING REVIEW**' : '');
+            $namesRecord = preg_match($namedRecordPattern, $step) === 1;
+
+            if ($namesRecord) {
+                $namedRecords++;
+                $namedRecordIds[] = $record['review_id'];
+            }
+
+            $lines[] = '- review '.$record['review_id'].' ('.$record['rating'].'★)'
+                .($suspicious ? ' — **GROUNDING REVIEW**' : '')
+                .($namesRecord ? ' — names an internal record' : '');
             $lines[] = '  - '.$this->text($step);
         }
 
         $lines[] = '';
         $lines[] = 'Unconditional internal instructions flagged: '.$flagged.'.';
+        $lines[] = 'Recommendations naming a concrete internal record/system that was not part of the supplied '
+            .'context (verify-first wording, but the system is assumed to exist): '.$namedRecords.'.';
+
+        if ($namedRecordIds !== []) {
+            $lines[] = 'Named-record review ids: '.implode(', ', $namedRecordIds).'.';
+        }
 
         return implode("\n", $lines)."\n";
     }
