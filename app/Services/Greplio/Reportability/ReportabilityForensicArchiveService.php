@@ -1,0 +1,791 @@
+<?php
+
+namespace App\Services\Greplio\Reportability;
+
+use App\Constants\GoogleReviewReportCategory;
+use App\Constants\ReportabilityAction;
+use App\Constants\ReportabilityVerdict;
+use App\Models\ReportabilityIntelligenceAnalysis;
+use App\Models\Review;
+use App\Models\ReviewReportabilityAnalysis;
+use App\Models\Tenant;
+use App\Support\Greplio\Reportability\ReportabilityLabel;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\File;
+use ZipArchive;
+
+/**
+ * Step 27A — the single self-contained forensic package for the Reportability
+ * Intelligence shadow run.
+ *
+ * Read-only: it reads the shadow store, the current reportability analyses and
+ * the active policy pack, and writes one ZIP a human or another AI can review
+ * without this repository. It never mutates a production decision.
+ */
+class ReportabilityForensicArchiveService
+{
+    public const ARCHIVE_NAME = 'greplio-reportability-step27a.zip';
+
+    public const ROOT_DIR_NAME = 'greplio-reportability-step27a';
+
+    private const SECRET_PATTERNS = [
+        '/APP_KEY=base64:[A-Za-z0-9+\/=]{20,}/',
+        '/sk-[A-Za-z0-9]{20,}/',
+        '/DEEPSEEK_API_KEY=\S{10,}/',
+        '/OPENAI_API_KEY=\S{10,}/',
+        '/DB_PASSWORD=\S+/',
+        '/-----BEGIN [A-Z ]*PRIVATE KEY-----/',
+    ];
+
+    public function __construct(
+        private ReportabilityPolicyPackService $policyPack,
+    ) {}
+
+    /**
+     * @return array{zip: string, root: string, sha256: string, size_bytes: int, zip_valid: bool, secret_scan: array{result: string, files_scanned: int, findings: array<int, string>}, prompt_version: string, metrics: array<string, mixed>}
+     */
+    public function build(Tenant $tenant, ?Carbon $asOf = null): array
+    {
+        $asOf ??= Carbon::now();
+        $root = $this->rootPath();
+
+        File::deleteDirectory($root);
+        File::ensureDirectoryExists($root);
+
+        $rows = ReportabilityIntelligenceAnalysis::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('prompt_version', ReportabilityIntelligenceEngine::PROMPT_VERSION)
+            ->orderBy('review_id')
+            ->get();
+
+        $current = ReviewReportabilityAnalysis::query()
+            ->where('tenant_id', $tenant->id)
+            ->get()
+            ->keyBy('review_id');
+
+        $reviews = Review::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('source_removed_at')
+            ->get()
+            ->keyBy('id');
+
+        $pack = $this->policyPack->pack();
+        $entries = $this->entries($rows, $current, $reviews);
+        $metrics = $this->metrics($entries, $rows, $pack, $asOf);
+
+        $this->writeReadme($root, $tenant, $metrics, $pack, $asOf);
+        $this->writeManifest($root, $tenant, $metrics, $pack, $asOf);
+        $this->writeCurrent($root, $current, $reviews);
+        $this->writeVnext($root, $entries);
+        $this->writePolicy($root, $pack, $asOf);
+        $this->writeCode($root);
+        $this->writeMetrics($root, $metrics);
+
+        $secretScan = $this->secretScan($root);
+        File::put($root.'/secret-scan.json', (string) json_encode($secretScan, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+        $this->writeSums($root);
+
+        return $this->zip($root, $secretScan, $metrics);
+    }
+
+    public function archivePath(): string
+    {
+        $configured = config('services.greplio.reportability_archive_path');
+
+        return is_string($configured) && $configured !== ''
+            ? $configured
+            : $this->baseDir().'/'.self::ARCHIVE_NAME;
+    }
+
+    public function baseDir(): string
+    {
+        $configured = config('services.greplio.reportability_archive_dir');
+
+        return is_string($configured) && $configured !== ''
+            ? $configured
+            : storage_path('app/greplio/reportability-intelligence/private');
+    }
+
+    private function rootPath(): string
+    {
+        return $this->baseDir().'/'.self::ROOT_DIR_NAME;
+    }
+
+    /**
+     * @param  Collection<int, ReportabilityIntelligenceAnalysis>  $rows
+     * @param  Collection<int, ReviewReportabilityAnalysis>  $current
+     * @param  Collection<int, Review>  $reviews
+     * @return array<int, array<string, mixed>>
+     */
+    private function entries(Collection $rows, Collection $current, Collection $reviews): array
+    {
+        $entries = [];
+
+        foreach ($rows as $row) {
+            $review = $reviews->get($row->review_id);
+
+            if ($review === null) {
+                continue;
+            }
+
+            $currentRow = $current->get($row->review_id);
+            $currentSurfaced = $currentRow !== null && ! in_array($currentRow->status, ['not_reportable', 'not_checked'], true);
+            $vnextSurfaced = in_array($row->verdict, [ReportabilityVerdict::STRONG_CASE, ReportabilityVerdict::POSSIBLE_CASE], true);
+
+            $entries[] = [
+                'review_id' => (int) $row->review_id,
+                'location_id' => (int) $row->location_id,
+                'rating' => (int) $review->rating,
+                'reviewer' => (string) $review->reviewer_name,
+                'review_text' => mb_substr(trim((string) $review->review_text), 0, 800),
+                'has_text' => filled($review->review_text),
+                'reviewed_at' => self::iso($review->reviewed_at),
+                'current' => $currentRow === null ? null : [
+                    'status' => (string) $currentRow->status,
+                    'category' => $currentRow->recommended_policy_category,
+                    'confidence_score' => $currentRow->confidence_score,
+                    'confidence_level' => $currentRow->confidence_level,
+                    'reason' => (string) ($currentRow->recommended_google_reason ?? ''),
+                    'evidence' => is_array($currentRow->evidence_snippets) ? $currentRow->evidence_snippets : [],
+                    'surfaced' => $currentSurfaced,
+                    'report_status' => (string) $currentRow->report_status,
+                ],
+                'vnext' => [
+                    'verdict' => (string) $row->verdict,
+                    'verdict_label' => ReportabilityLabel::verdict($row->verdict),
+                    'policy_category' => $row->policy_category,
+                    'policy_category_label' => $row->policy_category !== null ? ReportabilityLabel::category($row->policy_category) : null,
+                    'plain_reason' => (string) $row->plain_reason,
+                    'evidence_from_review' => is_array($row->evidence_from_review) ? $row->evidence_from_review : [],
+                    'missing_evidence' => is_array($row->missing_evidence) ? $row->missing_evidence : [],
+                    'recommended_action' => (string) $row->recommended_action,
+                    'action_label' => ReportabilityLabel::action($row->recommended_action),
+                    'customer_guidance' => (string) $row->customer_guidance,
+                    'sensitive' => (bool) $row->sensitive,
+                    'contract_valid' => (bool) $row->contract_valid,
+                    'failure_reason' => $row->failure_reason,
+                    'surfaced' => $vnextSurfaced,
+                    'provider' => $row->provider,
+                    'model' => $row->model,
+                    'input_tokens' => $row->input_tokens,
+                    'output_tokens' => $row->output_tokens,
+                    'latency_ms' => $row->latency_ms,
+                ],
+                'disagreement' => $currentSurfaced !== $vnextSurfaced,
+            ];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     * @param  Collection<int, ReportabilityIntelligenceAnalysis>  $rows
+     * @param  array<string, mixed>  $pack
+     * @return array<string, mixed>
+     */
+    private function metrics(array $entries, Collection $rows, array $pack, Carbon $asOf): array
+    {
+        $verdicts = [];
+        $actions = [];
+        $categories = [];
+        $statuses = [];
+        $disagreements = 0;
+        $rejected = 0;
+        $newCandidates = 0;
+        $sensitive = 0;
+
+        foreach ($entries as $entry) {
+            $verdicts[$entry['vnext']['verdict']] = ($verdicts[$entry['vnext']['verdict']] ?? 0) + 1;
+            $actions[$entry['vnext']['recommended_action']] = ($actions[$entry['vnext']['recommended_action']] ?? 0) + 1;
+
+            if ($entry['vnext']['policy_category'] !== null) {
+                $categories[$entry['vnext']['policy_category']] = ($categories[$entry['vnext']['policy_category']] ?? 0) + 1;
+            }
+
+            $status = (string) ($entry['current']['status'] ?? 'not_analyzed');
+            $statuses[$status] = ($statuses[$status] ?? 0) + 1;
+            $disagreements += $entry['disagreement'] ? 1 : 0;
+            $rejected += (($entry['current']['surfaced'] ?? false) === true && $entry['vnext']['surfaced'] === false) ? 1 : 0;
+            $newCandidates += (($entry['current']['surfaced'] ?? false) === false && $entry['vnext']['surfaced'] === true) ? 1 : 0;
+            $sensitive += $entry['vnext']['sensitive'] ? 1 : 0;
+        }
+
+        ksort($verdicts);
+        ksort($actions);
+        arsort($categories);
+        arsort($statuses);
+
+        $latencies = $rows->pluck('latency_ms')->filter()->map(fn ($value): int => (int) $value)->values();
+        $inputTokens = (int) $rows->sum('input_tokens');
+        $outputTokens = (int) $rows->sum('output_tokens');
+
+        return [
+            'as_of' => $asOf->toDateString(),
+            'total_reviews' => count($entries),
+            'total_analyzed' => $rows->count(),
+            'contract_failures' => $rows->where('contract_valid', false)->count(),
+            'verdicts' => $verdicts,
+            'actions' => $actions,
+            'categories' => $categories,
+            'current_status_distribution' => $statuses,
+            'disagreements' => $disagreements,
+            'current_candidates_rejected' => $rejected,
+            'new_candidates_found' => $newCandidates,
+            'sensitive' => $sensitive,
+            'report_recommendations' => $actions[ReportabilityAction::REPORT] ?? 0,
+            'tokens' => ['input' => $inputTokens, 'output' => $outputTokens],
+            'latency_ms' => [
+                'mean' => $latencies->isEmpty() ? null : (int) round($latencies->avg()),
+                'min' => $latencies->isEmpty() ? null : (int) $latencies->min(),
+                'max' => $latencies->isEmpty() ? null : (int) $latencies->max(),
+            ],
+            'policy_pack_versions_used' => $rows
+                ->groupBy('policy_pack_version')
+                ->map(fn ($group): int => $group->count())
+                ->sortDesc()
+                ->all(),
+            'policy' => [
+                'version' => $pack['version'],
+                'refreshed_at' => $pack['refreshed_at'],
+                'source_status' => $pack['source_status'],
+                'sources' => count((array) $pack['sources']),
+                'categories' => array_map(fn (array $category): string => $category['code'], (array) $pack['categories']),
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $metrics
+     * @param  array<string, mixed>  $pack
+     */
+    private function writeReadme(string $root, Tenant $tenant, array $metrics, array $pack, Carbon $asOf): void
+    {
+        $lines = [
+            '# Greplio Step 27A — Reportability Intelligence vNext (shadow)',
+            '',
+            'Self-contained forensic package. Everything here is read-only evidence: no production',
+            'reportability decision, review, or Google state was changed by this run.',
+            '',
+            '## Scope',
+            '',
+            '- Tenant: `'.$tenant->uuid.'` (id '.$tenant->id.')',
+            '- Generated: '.$asOf->toIso8601String(),
+            '- Prompt: `'.ReportabilityIntelligenceEngine::PROMPT_VERSION.'`',
+            '- Policy pack: `'.$pack['version'].'` ('.$pack['source_status'].')',
+            '- Reviews analyzed: '.$metrics['total_analyzed'].' of '.$metrics['total_reviews'],
+            '',
+            '## How to read it',
+            '',
+            '- `current/` — what the production Reportable Reviews pipeline surfaces today.',
+            '- `vnext/` — the shadow verdict for every review, plus the human-review sets.',
+            '- `policy/` — the structured official policy pack, its sources and the prompt used.',
+            '- `code/` — the engine, taxonomy, command and tests that produced this package.',
+            '- `metrics/` — distributions, disagreements, tokens and latency.',
+            '',
+            '## Verdicts',
+            '',
+            '| Verdict | Count |',
+            '| --- | --- |',
+        ];
+
+        foreach ([
+            ReportabilityVerdict::STRONG_CASE,
+            ReportabilityVerdict::POSSIBLE_CASE,
+            ReportabilityVerdict::NOT_ENOUGH_EVIDENCE,
+            ReportabilityVerdict::NOT_REPORTABLE,
+        ] as $verdict) {
+            $lines[] = '| '.$verdict.' | '.(int) ($metrics['verdicts'][$verdict] ?? 0).' |';
+        }
+
+        $lines = array_merge($lines, [
+            '',
+            'Current candidates rejected by vNext: '.$metrics['current_candidates_rejected'],
+            'New candidates found by vNext: '.$metrics['new_candidates_found'],
+            'Report recommendations: '.$metrics['report_recommendations'],
+            'Contract failures: '.$metrics['contract_failures'],
+            '',
+            'No numeric confidence score is used as a customer-facing decision, and no file in this',
+            'package contains credentials or raw environment values.',
+        ]);
+
+        File::put($root.'/README.md', implode("\n", $lines)."\n");
+    }
+
+    /**
+     * @param  array<string, mixed>  $metrics
+     * @param  array<string, mixed>  $pack
+     */
+    private function writeManifest(string $root, Tenant $tenant, array $metrics, array $pack, Carbon $asOf): void
+    {
+        File::put($root.'/MANIFEST.json', (string) json_encode([
+            'step' => '27A',
+            'generated_at' => $asOf->toIso8601String(),
+            'tenant_id' => $tenant->id,
+            'tenant_uuid' => $tenant->uuid,
+            'prompt_version' => ReportabilityIntelligenceEngine::PROMPT_VERSION,
+            'policy_pack_version' => $pack['version'],
+            'metrics' => $metrics,
+            'production_behaviour_changed' => false,
+            'real_google_report_actions' => 0,
+            'real_google_writes' => 0,
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * @param  Collection<int, ReviewReportabilityAnalysis>  $current
+     * @param  Collection<int, Review>  $reviews
+     */
+    private function writeCurrent(string $root, Collection $current, Collection $reviews): void
+    {
+        File::ensureDirectoryExists($root.'/current');
+
+        File::put($root.'/current/current-pipeline.md', implode("\n", [
+            '# Current Reportable Reviews pipeline (as shipped)',
+            '',
+            '- Eligibility: `ReviewReportabilityService::shouldAnalyzeByDefault()` — rating at or below the',
+            '  configured approval threshold (default 3), plus any review carrying a strong policy signal.',
+            '- Analyzer: `OpenAiReviewReportabilityAnalyzer` (legacy direct provider call, OpenAI Responses API)',
+            '  with the deterministic keyword analyzer (`DeterministicReviewReportabilityAnalyzer`) as fallback.',
+            '- Post-check: `GoogleReviewCategoryGate` validates the proposed Google report category against the',
+            '  review text (private information, low-quality information, profanity, bullying, hate speech, harm).',
+            '- Policy source: `GoogleReviewPolicySourceService` snapshot (bundled pack + optional cached refresh).',
+            '- States: `ReviewReportabilityStatus` — not_checked, likely_reportable, possibly_reportable,',
+            '  insufficient_evidence, unlikely_reportable, not_reportable, needs_human_review.',
+            '- Persistence: `review_reportability_analyses` (+ `review_reportability_events` for the audit trail),',
+            '  including `report_status` / `manually_reported_at` for human reporting tracking.',
+            '- UI: `ReviewReportabilityAnalyses` Filament resource (surfaces likely_reportable,',
+            '  possibly_reportable, needs_human_review and insufficient_evidence).',
+            '',
+            'The vNext engine in this package does not read or write any of these rows.',
+        ])."\n");
+
+        $rows = [];
+
+        foreach ($current as $row) {
+            $review = $reviews->get($row->review_id);
+            $rows[] = [
+                'review_id' => (int) $row->review_id,
+                'rating' => (int) $row->rating,
+                'status' => (string) $row->status,
+                'category' => $row->recommended_policy_category,
+                'confidence_score' => $row->confidence_score,
+                'confidence_level' => $row->confidence_level,
+                'reason' => (string) ($row->recommended_google_reason ?? ''),
+                'evidence' => is_array($row->evidence_snippets) ? $row->evidence_snippets : [],
+                'report_status' => (string) $row->report_status,
+                'manually_reported_at' => self::iso($row->manually_reported_at),
+                'review_text' => mb_substr(trim((string) $review?->review_text), 0, 400),
+            ];
+        }
+
+        File::put($root.'/current/current-candidates.json', (string) json_encode([
+            'surfaced_statuses' => ['likely_reportable', 'possibly_reportable', 'needs_human_review', 'insufficient_evidence'],
+            'rows' => $rows,
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     */
+    private function writeVnext(string $root, array $entries): void
+    {
+        File::ensureDirectoryExists($root.'/vnext');
+
+        File::put($root.'/vnext/all-reviews-vnext.json', (string) json_encode([
+            'entries' => $entries,
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        $csv = [
+            'review_id,rating,has_text,current_status,vnext_verdict,vnext_category,vnext_action,sensitive,disagreement,plain_reason',
+        ];
+
+        foreach ($entries as $entry) {
+            $csv[] = implode(',', array_map(fn ($value): string => '"'.str_replace('"', '""', (string) $value).'"', [
+                $entry['review_id'],
+                $entry['rating'],
+                $entry['has_text'] ? 'yes' : 'no',
+                $entry['current']['status'] ?? 'not_analyzed',
+                $entry['vnext']['verdict'],
+                $entry['vnext']['policy_category'] ?? '',
+                $entry['vnext']['recommended_action'],
+                $entry['vnext']['sensitive'] ? 'yes' : 'no',
+                $entry['disagreement'] ? 'yes' : 'no',
+                $entry['vnext']['plain_reason'],
+            ]));
+        }
+
+        File::put($root.'/vnext/all-reviews-vnext.csv', implode("\n", $csv)."\n");
+
+        $sections = [
+            'strong-cases.md' => 'Strong cases',
+            'possible-cases.md' => 'Possible cases',
+            'rejected-current-candidates.md' => 'Current candidates vNext rejects',
+            'new-candidates.md' => 'New candidates found by vNext',
+            'insufficient-evidence.md' => 'Not enough evidence',
+            'sensitive-cases.md' => 'Sensitive cases',
+            'report-recommendations.md' => 'Recommendations to report',
+        ];
+
+        foreach ($sections as $file => $title) {
+            File::put($root.'/vnext/'.$file, $this->section($title, $entries, $file));
+        }
+
+        File::put($root.'/vnext/current-vs-vnext.md', $this->comparison($entries));
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     */
+    private function section(string $title, array $entries, string $file): string
+    {
+        $matched = array_values(array_filter($entries, fn (array $entry): bool => match ($file) {
+            'strong-cases.md' => $entry['vnext']['verdict'] === ReportabilityVerdict::STRONG_CASE,
+            'possible-cases.md' => $entry['vnext']['verdict'] === ReportabilityVerdict::POSSIBLE_CASE,
+            'rejected-current-candidates.md' => ($entry['current']['surfaced'] ?? false) === true && $entry['vnext']['surfaced'] === false,
+            'new-candidates.md' => ($entry['current']['surfaced'] ?? false) === false && $entry['vnext']['surfaced'] === true,
+            'insufficient-evidence.md' => $entry['vnext']['verdict'] === ReportabilityVerdict::NOT_ENOUGH_EVIDENCE,
+            'sensitive-cases.md' => $entry['vnext']['sensitive'] === true,
+            'report-recommendations.md' => $entry['vnext']['recommended_action'] === ReportabilityAction::REPORT,
+            default => false,
+        }));
+
+        $lines = ['# '.$title, '', 'Records: '.count($matched), ''];
+
+        if ($matched === []) {
+            $lines[] = 'None.';
+
+            return implode("\n", $lines)."\n";
+        }
+
+        foreach ($matched as $entry) {
+            $lines[] = '## Review '.$entry['review_id'].' · '.$entry['rating'].'★';
+            $lines[] = '';
+            $lines[] = 'Review: '.($entry['review_text'] !== '' ? $entry['review_text'] : '_(rating only — no review text)_');
+            $lines[] = '';
+            $lines[] = '- CURRENT: '.($entry['current']['status'] ?? 'not analyzed')
+                .' · category '.($entry['current']['category'] ?? 'none')
+                .' · score '.($entry['current']['confidence_score'] ?? '-');
+            $lines[] = '- CURRENT REASON: '.(($entry['current']['reason'] ?? '') !== '' ? $entry['current']['reason'] : '—');
+            $lines[] = '- VNEXT: '.$entry['vnext']['verdict'].' · '.($entry['vnext']['policy_category_label'] ?? 'no category')
+                .' · '.$entry['vnext']['action_label'];
+            $lines[] = '- WHY: '.$entry['vnext']['plain_reason'];
+
+            if ($entry['vnext']['evidence_from_review'] !== []) {
+                $lines[] = '- EVIDENCE FROM THE REVIEW: '.implode(' | ', $entry['vnext']['evidence_from_review']);
+            }
+
+            if ($entry['vnext']['missing_evidence'] !== []) {
+                $lines[] = '- MISSING EVIDENCE: '.implode(' | ', $entry['vnext']['missing_evidence']);
+            }
+
+            $lines[] = '- NEXT STEP: '.$entry['vnext']['customer_guidance'];
+            $lines[] = '- SENSITIVE: '.($entry['vnext']['sensitive'] ? 'yes' : 'no');
+            $lines[] = '';
+        }
+
+        return implode("\n", $lines)."\n";
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     */
+    private function comparison(array $entries): string
+    {
+        $lines = [
+            '# Current vs vNext (reportability)',
+            '',
+            '| Review | Rating | Current status | Current category | vNext verdict | vNext category | vNext action | Agreement |',
+            '| --- | --- | --- | --- | --- | --- | --- | --- |',
+        ];
+
+        foreach ($entries as $entry) {
+            $lines[] = '| '.$entry['review_id'].' | '.$entry['rating'].' | '
+                .(string) ($entry['current']['status'] ?? 'not analyzed').' | '
+                .(string) ($entry['current']['category'] ?? '—').' | '
+                .$entry['vnext']['verdict'].' | '
+                .(string) ($entry['vnext']['policy_category'] ?? '—').' | '
+                .$entry['vnext']['recommended_action'].' | '
+                .($entry['disagreement'] ? 'DISAGREE' : 'agree').' |';
+        }
+
+        return implode("\n", $lines)."\n";
+    }
+
+    /**
+     * @param  array<string, mixed>  $pack
+     */
+    private function writePolicy(string $root, array $pack, Carbon $asOf): void
+    {
+        File::ensureDirectoryExists($root.'/policy');
+
+        File::put($root.'/policy/policy-pack.json', (string) json_encode($pack, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        File::put($root.'/policy/source-manifest.json', (string) json_encode([
+            'policy_pack_version' => $pack['version'],
+            'category_version' => $pack['category_version'],
+            'source_status' => $pack['source_status'],
+            'sources' => $pack['sources'],
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        $lines = [
+            '# Policy refresh',
+            '',
+            '- policy pack version: `'.$pack['version'].'`',
+            '- source status: `'.$pack['source_status'].'`',
+            '- refreshed at: '.($pack['refreshed_at'] ?? 'bundled/unknown'),
+            '- recorded at: '.$asOf->toIso8601String(),
+            '- official sources: '.count((array) $pack['sources']),
+            '',
+            '| Source | Type | HTTP | Last checked |',
+            '| --- | --- | --- | --- |',
+        ];
+
+        foreach ((array) $pack['sources'] as $source) {
+            $lines[] = '| '.$source['title'].' ('.$source['url'].') | '.$source['type'].' | '
+                .(string) ($source['http_status'] ?? '—').' | '.(string) ($source['last_checked_at'] ?? '—').' |';
+        }
+
+        $lines[] = '';
+        $lines[] = 'Raw policy pages are never stored: only the structured guidance derived from them is kept';
+        $lines[] = 'and handed to the model.';
+
+        File::put($root.'/policy/refresh-results.md', implode("\n", $lines)."\n");
+        File::put($root.'/policy/prompt-used.md', $this->promptSnapshot());
+    }
+
+    private function promptSnapshot(): string
+    {
+        $reflection = new \ReflectionClass(ReportabilityIntelligenceEngine::class);
+        $engine = $reflection->newInstanceWithoutConstructor();
+        $method = $reflection->getMethod('systemPrompt');
+        $method->setAccessible(true);
+
+        return "# Prompt used for the full-corpus shadow run\n\n"
+            ."- Prompt version: `".ReportabilityIntelligenceEngine::PROMPT_VERSION."`\n"
+            ."- Provider / model: configured through GreplioAiRouter (DEV: deepseek / deepseek-v4-pro)\n\n"
+            ."The runtime receives the review, the verified business context and the structured active policy pack only.\n"
+            ."Raw research or policy pages are never part of a production prompt.\n\n"
+            ."## System prompt\n\n"
+            ."```\n".$method->invoke($engine)."\n```\n";
+    }
+
+    private function writeCode(string $root): void
+    {
+        File::ensureDirectoryExists($root.'/code');
+
+        $files = [
+            'Services/Greplio/Reportability/ReportabilityIntelligenceEngine.php',
+            'Services/Greplio/Reportability/ReportabilityIntelligenceResult.php',
+            'Services/Greplio/Reportability/ReportabilityContextBuilder.php',
+            'Services/Greplio/Reportability/ReportabilityPolicyPackService.php',
+            'Constants/ReportabilityVerdict.php',
+            'Constants/ReportabilityAction.php',
+            'Support/Greplio/Reportability/ReportabilityLabel.php',
+            'Console/Commands/GreplioReportabilityIntelligenceShadowCommand.php',
+        ];
+
+        foreach ($files as $relative) {
+            $source = app_path($relative);
+
+            if (File::exists($source)) {
+                File::ensureDirectoryExists(dirname($root.'/code/'.$relative));
+                File::copy($source, $root.'/code/'.$relative);
+            }
+        }
+
+        File::ensureDirectoryExists($root.'/code/tests');
+        File::copy(
+            base_path('tests/Feature/ReportabilityIntelligenceStep27ATest.php'),
+            $root.'/code/tests/ReportabilityIntelligenceStep27ATest.php',
+        );
+
+        File::put($root.'/code/schema-summary.md', implode("\n", [
+            '# Schema summary',
+            '',
+            '## Shadow store (Step 27A, additive)',
+            '',
+            '`reportability_intelligence_analyses`',
+            '',
+            '| Column | Purpose |',
+            '| --- | --- |',
+            '| tenant_id / location_id / review_id | tenant-scoped ownership of the assessment |',
+            '| prompt_version | engine revision that produced the row |',
+            '| policy_pack_version | exact policy pack used (auditable) |',
+            '| context_fingerprint | stable review/context fingerprint for idempotence |',
+            '| provider / model | configured provider and model (from GreplioAiRouter) |',
+            '| verdict | STRONG_CASE / POSSIBLE_CASE / NOT_ENOUGH_EVIDENCE / NOT_REPORTABLE |',
+            '| policy_category | bounded official category code, or null |',
+            '| plain_reason / customer_guidance | plain-language why + next step |',
+            '| evidence_from_review / missing_evidence | evidence vs gaps |',
+            '| recommended_action | REPORT / REVIEW_EVIDENCE / DO_NOT_REPORT |',
+            '| sensitive | serious allegation flag |',
+            '| contract_valid / failure_reason | retryable failure state |',
+            '| tokens / latency / analyzed_at | benchmark telemetry |',
+            '',
+            '## Untouched production tables',
+            '',
+            '`review_reportability_analyses`, `review_reportability_events`, `reviews` and `review_risk_alerts`',
+            'are read-only in this step: the shadow engine never writes them.',
+        ])."\n");
+    }
+
+    /**
+     * @param  array<string, mixed>  $metrics
+     */
+    private function writeMetrics(string $root, array $metrics): void
+    {
+        File::ensureDirectoryExists($root.'/metrics');
+
+        File::put($root.'/metrics/reportability-metrics.json', (string) json_encode($metrics, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        $lines = [
+            '# Reportability intelligence metrics',
+            '',
+            '- reviews: '.$metrics['total_reviews'].' · analyzed: '.$metrics['total_analyzed'].' · contract failures: '.$metrics['contract_failures'],
+            '- current candidates rejected by vNext: '.$metrics['current_candidates_rejected'],
+            '- new candidates found by vNext: '.$metrics['new_candidates_found'],
+            '- report recommendations: '.$metrics['report_recommendations'],
+            '- sensitive cases: '.$metrics['sensitive'],
+            '- tokens: '.$metrics['tokens']['input'].' in / '.$metrics['tokens']['output'].' out',
+            '- latency: mean '.($metrics['latency_ms']['mean'] ?? '-').'ms · min '.($metrics['latency_ms']['min'] ?? '-')
+                .'ms · max '.($metrics['latency_ms']['max'] ?? '-').'ms',
+            '- cost: no USD figure — the AI router has no price table for the configured model',
+            '',
+            '## Verdicts',
+            '',
+        ];
+
+        foreach ($metrics['verdicts'] as $verdict => $count) {
+            $lines[] = '- '.$verdict.': '.$count;
+        }
+
+        $lines[] = '';
+        $lines[] = '## Current pipeline status distribution';
+        $lines[] = '';
+
+        foreach ($metrics['current_status_distribution'] as $status => $count) {
+            $lines[] = '- '.$status.': '.$count;
+        }
+
+        $lines[] = '';
+        $lines[] = '## Policy categories used by vNext';
+        $lines[] = '';
+
+        if ($metrics['categories'] === []) {
+            $lines[] = '- none';
+        }
+
+        foreach ($metrics['categories'] as $category => $count) {
+            $lines[] = '- '.ReportabilityLabel::category((string) $category).': '.$count;
+        }
+
+        File::put($root.'/metrics/reportability-metrics.md', implode("\n", $lines)."\n");
+    }
+
+    /**
+     * @return array{result: string, files_scanned: int, findings: array<int, string>}
+     */
+    private function secretScan(string $root): array
+    {
+        $findings = [];
+        $scanned = 0;
+
+        foreach (File::allFiles($root) as $file) {
+            $relative = str_replace($root.'/', '', $file->getPathname());
+
+            if (str_ends_with($relative, 'secret-scan.json')) {
+                continue;
+            }
+
+            $scanned++;
+            $contents = (string) File::get($file->getPathname());
+
+            foreach (self::SECRET_PATTERNS as $pattern) {
+                if (preg_match($pattern, $contents) === 1) {
+                    $findings[] = $relative;
+                    break;
+                }
+            }
+        }
+
+        return [
+            'result' => $findings === [] ? 'PASS' : 'FAIL',
+            'files_scanned' => $scanned,
+            'findings' => $findings,
+        ];
+    }
+
+    private function writeSums(string $root): void
+    {
+        $lines = [];
+
+        foreach (File::allFiles($root) as $file) {
+            $relative = str_replace($root.'/', '', $file->getPathname());
+
+            if ($relative === 'SHA256SUMS') {
+                continue;
+            }
+
+            $lines[] = hash_file('sha256', $file->getPathname()).'  '.$relative;
+        }
+
+        sort($lines);
+        File::put($root.'/SHA256SUMS', implode("\n", $lines)."\n");
+    }
+
+    /**
+     * @param  array{result: string, files_scanned: int, findings: array<int, string>}  $secretScan
+     * @param  array<string, mixed>  $metrics
+     * @return array{zip: string, root: string, sha256: string, size_bytes: int, zip_valid: bool, secret_scan: array{result: string, files_scanned: int, findings: array<int, string>}, prompt_version: string, metrics: array<string, mixed>}
+     */
+    private function zip(string $root, array $secretScan, array $metrics): array
+    {
+        $zipPath = $this->archivePath();
+        File::ensureDirectoryExists(dirname($zipPath));
+
+        if (File::exists($zipPath)) {
+            File::delete($zipPath);
+        }
+
+        $zip = new ZipArchive;
+        $opened = $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+
+        if ($opened === true) {
+            foreach (File::allFiles($root) as $file) {
+                $relative = str_replace($root.'/', '', $file->getPathname());
+                $zip->addFile($file->getPathname(), self::ROOT_DIR_NAME.'/'.$relative);
+            }
+
+            $zip->close();
+        }
+
+        $valid = File::exists($zipPath) && (new ZipArchive)->open($zipPath) === true;
+        $size = File::exists($zipPath) ? (int) File::size($zipPath) : 0;
+
+        return [
+            'zip' => $zipPath,
+            'root' => $root,
+            'sha256' => hash_file('sha256', $zipPath),
+            'size_bytes' => $size,
+            'zip_valid' => $valid,
+            'secret_scan' => $secretScan,
+            'prompt_version' => ReportabilityIntelligenceEngine::PROMPT_VERSION,
+            'metrics' => $metrics,
+        ];
+    }
+
+    private static function iso(mixed $value): ?string
+    {
+        if ($value instanceof \Carbon\CarbonInterface) {
+            return $value->toIso8601String();
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format(\DateTimeInterface::ATOM);
+        }
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+}

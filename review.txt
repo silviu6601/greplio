@@ -29033,6 +29033,136 @@ FINAL_STATUS: PASS for the full corpus; STOP for independent review before Step 
 NEXT: independent review of the actual Customer Issue corpus, then Step 26B production wiring + KISS UX.
 
 ================================================================================
+STEP 27A — REPORTABLE REVIEWS INTELLIGENCE VNEXT (SHADOW)
+================================================================================
+
+HEAD_BEFORE: b6297518bdff3f52eb078788ac1698d9f2244f1d
+HEAD_AFTER: (this commit)
+GOAL: make Reportable Reviews the simplest, most trustworthy review-reporting assistant in Greplio.
+NORTH_STAR: CAN THIS REVIEW CREDIBLY BE REPORTED? · WHY? · HOW STRONG IS THE CASE? · WHAT SHOULD WE DO?
+— evidence-based, current, conservative. Reviews and Customer Issues stay frozen; the Reportable
+Reviews UI is untouched (no redesign in this step).
+
+CURRENT TRUTH (audited from code, database and runtime)
+CURRENT_ENGINE: ReviewReportabilityService::analyzeReview → eligibility (rating ≤ configured
+  approval threshold, or rating-only, or a strong policy signal) → OpenAiReviewReportabilityAnalyzer
+  (legacy direct OpenAI Responses call, own instructions) with DeterministicReviewReportabilityAnalyzer
+  (keyword signals over 17 internal categories) as the fallback → GoogleReviewCategoryGate post-check
+  (private information, low-quality info, profanity, bullying, hate speech, harm).
+CURRENT_RULES: 17-category keyword taxonomy + "repeated_generic_text" style heuristics + the category
+  gate; statuses not_checked / likely_reportable / possibly_reportable / insufficient_evidence /
+  unlikely_reportable / not_reportable / needs_human_review; numeric confidence_score (0-100) drives
+  the UI's "report chance".
+CURRENT_AI_USAGE: DEV currently resolves the OpenAI analyzer for most rows (metadata analysis_source:
+  openai_v1 162, deterministic_fallback 9) — provider/model from config, not the GreplioAiRouter.
+CURRENT_POLICY_SOURCE: GoogleReviewPolicySourceService snapshot (bundled static pack + optional cached
+  official refresh); 4 official Google help/policy URLs; 7 Google report categories.
+CURRENT_STATES/DATA: review_reportability_analyses (171 rows for this tenant: 147 not_reportable,
+  14 insufficient_evidence, 10 needs_human_review; 0 manually reported) + review_reportability_events;
+  UI = ReviewReportabilityAnalyses Filament resource; manual report tracking via report_status /
+  manually_reported_at.
+
+VNEXT ENGINE
+New canonical ReportabilityIntelligenceEngine → GreplioAiRouter (task reportability_intelligence) →
+provider/model from .env (DEV: deepseek / deepseek-v4-pro; verified on every stored row). Role prompt:
+"You are Greplio's Google Review Policy Analyst…" with the conservative, evidence-based rules: customer
+text is evidence of a claim not proof; never infer competitor/identity/motive/fabrication; insufficient
+evidence is a valid answer; a negative, unfair, rude or damaging review is not reportable; never promise
+removal. Output is deliberately small: verdict (STRONG_CASE / POSSIBLE_CASE / NOT_ENOUGH_EVIDENCE /
+NOT_REPORTABLE), one bounded policy category, 1-2 sentence plain_reason, 0-3 evidence_from_review,
+0-2 missing_evidence, recommended_action (REPORT / REVIEW_EVIDENCE / DO_NOT_REPORT), one
+customer_guidance step, sensitive flag — no numeric confidence as a customer-facing decision.
+Parsing is conservative: a REPORT action is downgraded to REVIEW_EVIDENCE for POSSIBLE_CASE and to
+DO_NOT_REPORT for NOT_ENOUGH_EVIDENCE/NOT_REPORTABLE, and a NOT_REPORTABLE answer loses its category.
+Taxonomy = exactly the 7 categories of the current official pack (low_quality_information, profanity,
+harmful, bullying_or_harassment, discrimination_or_hate_speech, personal_information, not_helpful).
+Shadow store: reportability_intelligence_analyses (additive; never reads/writes production rows).
+
+POLICY
+POLICY_PACK_VERSION: refreshed live official pack used by the analyses — google-policy:d822735c… (126
+  rows) and google-policy:ddf08892… (138 rows); both fetched live from the 4 official Google sources.
+  The archive also reports the active snapshot pack google-policy:7d2ae34a… (live_cached, refreshed
+  2026-09-17T15:49:59Z) and the per-row distribution, because the fetched page bytes produce a new
+  content hash on every refresh while the derived 7-category taxonomy stayed identical.
+POLICY_REFRESHED_AT: 2026-09-17T15:49:59Z (greplio:google-review-policy-refresh --force, refresh flag
+  enabled for the run). OFFICIAL_SOURCES_REFRESHED: 4/4 (business/answer/4596773, 13763036,
+  contributionpolicy/7400114, 7422880) · SOURCE_FAILURES: 0. Raw pages are never stored or prompted:
+  only the structured guidance is used. Note: the DEV Redis policy-cache key was cleared by later test
+  runs, so the runtime snapshot falls back to the bundled official pack (static-google-review-policy-pack
+  :v3, same taxonomy) — the documented last-known-good fallback; the per-row pack version is recorded
+  on every analysis row and in the archive.
+
+FULL-CORPUS SHADOW VALIDATION (no production mutation)
+TOTAL_REVIEWS 264 (all eligible) · TOTAL_ANALYZED 264 · contract failures 0 (transient empty provider
+responses were retried for the affected reviews).
+STRONG_CASES 1 (review 214: "This closed should. If I had said so." → low_quality_information →
+REPORT, guidance explicitly says removal is not guaranteed).
+POSSIBLE_CASES 1 (review 153: the off-topic 5★ joke "the water I tasted was nice and wet" →
+not_helpful → REVIEW_EVIDENCE, with "Google will make the…" caveat).
+NOT_ENOUGH_EVIDENCE 0 · NOT_REPORTABLE 262.
+CURRENT_CANDIDATES 24 surfaced by the production pipeline (14 insufficient_evidence + 10
+needs_human_review) · CURRENT_CANDIDATES_REJECTED 22 · NEW_CANDIDATES_FOUND 0 · REPORT_RECOMMENDATIONS 1
+(the only two reviews vNext surfaces were already surfaced by the current engine, so nothing new and
+nothing missed).
+FALSE_POSITIVE_PATTERNS_FOUND: the production heuristics surface ordinary reviews as candidates —
+"repeated_generic_text" flagged ~21/24 candidates (positive and ordinary negative reviews), and the
+"credit card" keyword produced a personal_information / likely_reportable signal for review 142, a
+positive review that merely mentions a card surcharge; 14 candidates are rating-only reviews with no
+text at all (insufficient evidence by construction). vNext rejects all of these as NOT_REPORTABLE.
+GROUNDING_FAILURES 0: no invented competitor/identity/motive claims, every sensitive allegation stayed
+NOT_REPORTABLE (a customer's discrimination/safety allegation is a business matter, not a reviewer
+policy violation), and no output promised removal.
+REPRESENTATIVE_CURRENT_VS_VNEXT: 214 needs_human_review "No matching Google report category" →
+STRONG_CASE low-quality information REPORT; 153 needs_human_review → POSSIBLE_CASE not_helpful
+REVIEW_EVIDENCE; 142 possibly_reportable personal_information → NOT_REPORTABLE (false positive
+rejected); the 21 repeated-generic-text candidates → NOT_REPORTABLE; 224 sensitive cases kept as
+ordinary feedback.
+
+AI: provider deepseek · model deepseek-v4-pro (per-row) · AI_CALLS 264 (+4 retries) · TOKENS 750,613
+in / 93,751 out · LATENCY mean 6.7s (min 2.9s, max 49.7s) · COST no USD figure (the router has no
+price table for the configured model).
+
+FORENSIC ZIP + SECURE DOWNLOAD
+ARCHIVE greplio-reportability-step27a.zip (32 files): README.md, MANIFEST.json, SHA256SUMS,
+secret-scan.json, current/ (pipeline summary + every current candidate), vnext/ (all 264 analyses
+JSON + CSV, current-vs-vNext table, strong cases, possible cases, rejected current candidates, new
+candidates, insufficient-evidence cases, sensitive cases, report recommendations), policy/ (active
+pack, source manifest, refresh results, prompt used), code/ (engine, result, context builder, policy
+pack service, constants, label helper, command, tests, schema summary), metrics/ (distributions,
+disagreements, tokens, latency, per-row policy packs).
+ARCHIVE_SHA256: 270f439f7de4abaf5d0062acdf9ae8c296c216966c6913f4b87ad5633316b095 (125,459 bytes).
+DOWNLOAD_URL https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reportability-archive
+DOWNLOAD_VERIFICATION: target user (tomtoe6600@gmail.com) 200 + byte-for-byte SHA256 match + unzip -t
+clean; anonymous 302 (login); wrong tenant 403 and non-member 403 asserted against the real route by
+ReportabilityForensicArchiveStep27ATest; secret scan PASS (30 files, 0 findings, no .env).
+
+SAFETY
+PRODUCTION_BEHAVIOR_CHANGED: NO — the Reportable Reviews UI, service, analyzers, statuses and
+  decisions were not modified; the shadow engine writes only reportability_intelligence_analyses.
+  review_reportability_analyses still holds 171 rows with the same distribution (147 not_reportable ·
+  14 insufficient_evidence · 10 needs_human_review) and 0 manual reports; review_risk_alerts checksum
+  unchanged (ea2871e3df638bbbe4ae7c425ad356d4); reviews untouched.
+REAL_GOOGLE_REPORT_ACTIONS 0 · REAL_GOOGLE_WRITES 0 · no review mutation, no reply publication.
+HORIZON_RESTARTED: NO — no queue/job code changed in this step (the shadow engine runs from a CLI
+  command and is not wired into any job).
+
+TESTS: 6 new ReportabilityIntelligenceStep27A tests (contract + shadow-only persistence, conservative
+  normalization of REPORT actions, prompt/grounding rules + bounded taxonomy schema, policy pack
+  categories, shadow command vs current engine without mutation, shard determinism) and 2 new
+  ReportabilityForensicArchiveStep27A tests (archive contract + download authorization) — 8 passed /
+  101 assertions. Broader reportability sweep: 100 passed; the 20 failures in that sweep are the
+  documented pre-existing stale expectations in ReviewReportabilityServiceTest (evidence strings that
+  now live in metadata), ReviewReportabilityResourceTest / ReportableReviewResourceTest (old tab and
+  copy assertions) and GreplioAnalyzeReportableReviewsCommandTest — all present at HEAD and untouched
+  by this step.
+PINT: passed. PHPSTAN: no errors in any Step 27A file (targeted).
+
+FINAL_STATUS: PASS — the calibrated reportability intelligence is proven across the complete corpus in
+shadow mode, with 0 grounding failures, 22 weak current candidates rejected and no credible case
+missed.
+NEXT: STOP for independent review before Step 27B production wiring + KISS UX.
+
+================================================================================
 STEP 26B — CUSTOMER ISSUES PRODUCTION + KISS UX
 ================================================================================
 

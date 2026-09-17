@@ -182,6 +182,8 @@ return [
          */
         'customer_issue_archive_path' => env('GREPLIO_CUSTOMER_ISSUE_ARCHIVE_PATH'),
         'customer_issue_archive_dir' => env('GREPLIO_CUSTOMER_ISSUE_ARCHIVE_DIR'),
+        'reportability_archive_path' => env('GREPLIO_REPORTABILITY_ARCHIVE_PATH'),
+        'reportability_archive_dir' => env('GREPLIO_REPORTABILITY_ARCHIVE_DIR'),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),
@@ -633,6 +635,15 @@ return [
                      */
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_CUSTOMER_ISSUE_MAX_OUTPUT_TOKENS', 6000),
                     'reasoning_effort' => env('GREPLIO_AI_MANAGER_CUSTOMER_ISSUE_REASONING_EFFORT', 'low'),
+                ],
+                /*
+                 * Step 27A — reportability intelligence is a bounded reasoning
+                 * task: the answer is a short structured verdict, never an
+                 * essay, so the budget stays well below the recovery tasks.
+                 */
+                'reportability_intelligence' => [
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_REPORTABILITY_MAX_OUTPUT_TOKENS', 4000),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_REPORTABILITY_REASONING_EFFORT', 'low'),
                 ],
                 'customer_recovery_playbook' => [
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_CUSTOMER_RECOVERY_PLAYBOOK_MAX_OUTPUT_TOKENS', 4000),

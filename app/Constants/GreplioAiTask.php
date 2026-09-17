@@ -28,6 +28,9 @@ class GreplioAiTask
     /** Step 26A — periodic Customer Recovery & Review Policy playbook extraction. */
     public const CUSTOMER_RECOVERY_PLAYBOOK = 'customer_recovery_playbook';
 
+    /** Step 27A — Google Review Policy / reportability intelligence (shadow). */
+    public const REPORTABILITY_INTELLIGENCE = 'reportability_intelligence';
+
     public const SAFE_VISUAL_FOCUS = 'safe_visual_focus';
 
     public const SAFE_PHOTO_BRIEF = 'safe_photo_brief';
@@ -51,6 +54,7 @@ class GreplioAiTask
             self::BUSINESS_ISSUE_ANALYSIS,
             self::CUSTOMER_ISSUE_INTELLIGENCE,
             self::CUSTOMER_RECOVERY_PLAYBOOK,
+            self::REPORTABILITY_INTELLIGENCE,
             self::SAFE_VISUAL_FOCUS,
             self::SAFE_PHOTO_BRIEF,
             self::SANITIZED_VISUAL_MEANING,

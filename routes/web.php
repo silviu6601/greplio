@@ -5,6 +5,7 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
 use App\Http\Controllers\Greplio\CustomerIssueArchiveDownloadController;
 use App\Http\Controllers\Greplio\NtfyMobileAppController;
+use App\Http\Controllers\Greplio\ReportabilityArchiveDownloadController;
 use App\Http\Controllers\Greplio\ReviewReplyApprovalMagicLinkController;
 use App\Http\Controllers\Greplio\ReviewReplyForensicArchiveDownloadController;
 use App\Http\Controllers\Greplio\ReviewReplyLiveArchiveDownloadController;
@@ -1370,6 +1371,10 @@ Route::get('/dashboard/{tenant:uuid}/review-reply-live-archive', ReviewReplyLive
 Route::get('/dashboard/{tenant:uuid}/customer-issue-archive', CustomerIssueArchiveDownloadController::class)
     ->middleware('auth')
     ->name('dashboard.customer-issue-archive.download');
+
+Route::get('/dashboard/{tenant:uuid}/reportability-archive', ReportabilityArchiveDownloadController::class)
+    ->middleware('auth')
+    ->name('dashboard.reportability-archive.download');
 
 Auth::routes();
 
