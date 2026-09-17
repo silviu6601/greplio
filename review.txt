@@ -29255,6 +29255,105 @@ NEXT: STOP for human visual review. Reportable Reviews stays frozen until the DE
 screen is confirmed by a human.
 
 ================================================================================
+STEP 26B.2 — CUSTOMER ISSUES FINAL INTELLIGENCE CALIBRATION
+================================================================================
+
+HEAD_BEFORE: 5b9720472fd01385892fbc923ceee5d419e1465d
+HEAD_AFTER: (this commit)
+GOAL: freeze Customer Issues as a genuinely useful business recovery workflow. The KISS UX
+architecture (feedback → Greplio found → pattern → what to do → review issue + right slide-over) is
+unchanged. NORTH_STAR: WHAT ACTUALLY WENT WRONG? · IS THIS RECURRING? · WHAT IS THE BEST PRACTICAL
+NEXT STEP?
+
+WHAT CHANGED (intelligence only)
+- Prompt v4 (customer-issue-intelligence:v4) teaches the Customer Recovery Manager to pick the PRIMARY
+  issue that best explains the dissatisfaction (dominance beats first keyword): a long wait before
+  ordering/serving/seating is WAIT_TIME even when food is mentioned; rude/inattentive service is
+  STAFF_BEHAVIOR unless the slowness dominates; a lost/refused reservation that drives the visit is
+  RESERVATION; discrimination, harassment or safety allegations always stay PRIMARY (most serious
+  thing to address), with everything else as secondary codes.
+- Unsupported internal systems are banned unless the verified context actually contains them, and this
+  now applies to things_to_check too: system-neutral, availability-hedged language ("the available
+  visit or reservation records, if available"; checks phrased as the question to answer).
+- Short by contract: one concise recommendation following VERIFY → UNDERSTAND → FIX/RECOVER, at most
+  two useful checks normally (schema hard-caps at three), no stacked operational projects.
+- Recurrence scope made calibration-safe: each review now contributes exactly once through its NEWEST
+  valid analysis (a re-analysis replaces its own earlier row, an older-only row still counts), so a
+  partial recalibration cannot double-count or blank the corpus. The page's canonical rule is the same
+  "newest valid analysis + real issue" rule, so a calibrated "no issue" finding automatically removes
+  a row without deleting its history.
+- "How it works?" modal replaced with the short approved copy (what Customer Issues is, the three
+  columns that matter, Resolve/Watching, and the one caveat: recommendations help you verify, claims
+  are not treated as proven facts).
+
+FULL VISIBLE-ISSUE CALIBRATION (shadow first, then applied)
+ISSUES_REVIEWED 76 (every currently visible Customer Issue; the other 188 reviews were deliberately
+not re-run) · ISSUES_CHANGED 76 · PRIMARY_ISSUES_CHANGED 15 · contract failures during the first pass
+3 (empty provider responses), retried for exactly those 3 reviews (3 extra calls) → 0 failures.
+
+FLAGS (deterministic heuristics, human-reviewed)
+WRONG_PRIMARY_BEFORE 13 (heuristic candidates) → WRONG_PRIMARY_AFTER 12 — all 12 human-reviewed: they
+are sensitive-allegation primaries (306/254 DISCRIMINATION, 157 SAFETY) and reservation-vs-wait
+judgement calls (145/146/156, 219/220), not confirmed errors. Confirmed wrong primaries after: 0.
+UNSUPPORTED_SYSTEM_REFERENCES_BEFORE 22 → AFTER 0 (no "kitchen display", "order ticket/bar ticket",
+"POS/point of sale", "staffing plan", "labour schedule", "cleaning log", "table-management
+timestamps" anywhere in the calibrated recommendations or checks; verified in the DB rows and in the
+live page + drawer text).
+OVERCOMPLEX_ACTIONS_BEFORE 73 → AFTER 21 (the 21 remaining are long but justified multi-part negatives
+that still follow verify → understand → fix, each with ≤3 checks; no stacked projects).
+TOO_VAGUE_BEFORE 0 → AFTER 0.
+
+REPRESENTATIVE_BEFORE_AFTER
+- Review 361 (the reported DEV case): FOOD_OR_PRODUCT + "identify the table from the floor plan/booking
+  … interview the bartender" → WAIT_TIME + "Verify the reported 40-minute service gap, the wrong-table
+  delivery and the server's attitude with the floor team for that shift, and if confirmed, fix the
+  service breakdown and follow up directly." The live drawer now reads "Long wait".
+- Review 429: WAIT_TIME + "Verify the table's order ticket or kitchen display log…" → STAFF_BEHAVIOR +
+  "Check the available order/service records for this visit, if any, to verify the missed dish and
+  timing, and if confirmed …".
+- Review 306 (discrimination allegation): DISCRIMINATION stayed primary in v4 after a first pass tried
+  to demote it to RESERVATION — the sensitive-primary rule now holds it (sensitive=true, ACT_NOW,
+  DISCRIMINATION + RESERVATION + STAFF_BEHAVIOR listed).
+- Review 178 (1★ referencing someone else's video): RESERVATION + "verify the situation shown in the
+  referenced video against the reservation records" → NO_SPECIFIC_ISSUE + "no specifics were given;
+  acknowledge and invite details privately" (no invented verification of an unrelated video).
+- Review 242 (4★, "food average at best, view amazing"): FOOD_OR_PRODUCT → NO_SPECIFIC_ISSUE with the
+  dessert note kept as monitoring only.
+
+LIVE STATE AFTER APPLY
+Visible issues 72 (76 reviewed − 4 re-classified as no specific issue) · tabs Needs attention 69 ·
+Watching 3 · Resolved 0 · All issues 72 · ACT_NOW 9 (3 discrimination, 1 safety, 3 billing, 1
+cleanliness, 1 reservation) · primary code mix WAIT_TIME 17, FOOD_OR_PRODUCT 16, STAFF_BEHAVIOR 15,
+RESERVATION 13, BILLING 7, DISCRIMINATION 3, SAFETY 1, OTHER 1, PRICING 1, CLEANLINESS 1,
+NOISE_OR_ENVIRONMENT 1. Deterministic recurrence is unchanged in method and now calibration-safe;
+review rows and Google state untouched (review_risk_alerts 207 rows, checksum
+ea2871e3df638bbbe4ae7c425ad356d4).
+
+NO_PROVIDER_CALLS_ON_RENDER confirmed (browser QA captured 0 provider requests across page, search,
+filter, slide-over, all viewports) · REAL_GOOGLE_WRITES 0 · AI usage this step: 79 calls
+(189,185 in / 188,865 out tokens, mean 42.3s, max 88.5s, no USD figure — the router has no price table
+for the model).
+HORIZON_RESTARTED yes (analysis/job code changed) at 2026-09-17 17:24 EEST and verified on current
+HEAD by running AnalyzeCustomerIssueJob on the live queue (RUNNING → DONE, fingerprint skip, 0 AI).
+
+BROWSER QA: bin/greplio-browser-qa --flow=customer-issues → login PASS, no network issues, 0 AI calls,
+0 Google posts; audit all-checks-pass including "40-minute wait renders as Long wait", "no named
+internal systems on page or in drawer", tab counts vs database (69/3/0/72), KISS columns, recurring
+drawer with a factual pattern, Act now/discrimination drawer, reversible status transition,
+desktop/tablet no overflow, mobile stacked. Screenshots:
+.browser-qa/screenshots/customer-issues-<stamp>/ (11 images: sidebar+top, full desktop, ordinary /
+recurring / act-now slide-overs, resolved tab, search, filter, desktop, tablet, mobile).
+
+TESTS: 24 Customer Issues tests (5 new Step 26B.2 tests: prompt calibration contract, audit flags,
+shadow-without-mutation, apply, no-issue removal, short help copy) and a focused regression of 223
+passed / 1313 assertions across the Customer Issues, Step 26A/26A.1, review-sync, Reviews flagship,
+navigation, page-help, risk-alert, manager-widget, record-detail and dashboard suites. PINT passed.
+PHPSTAN no new findings in changed code.
+FINAL_STATUS: PASS — Customer Issues intelligence is calibrated, verified in the real DEV browser and
+ready to freeze.
+NEXT: freeze Customer Issues (no further cosmetic iteration) and move on to Reportable Reviews.
+
+================================================================================
 STEP 26A.1.1 — FULL-CORPUS RE-VALIDATION AFTER THE 2026-09-17 SYNC
 ================================================================================
 

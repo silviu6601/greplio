@@ -27,6 +27,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Ai\GreplioAiResult;
 use App\Services\Greplio\Ai\GreplioAiRouter;
+use App\Services\Greplio\CustomerIssues\CustomerIssueCalibrationAudit;
 use App\Services\Greplio\CustomerIssues\CustomerIssueContextFingerprint;
 use App\Services\Greplio\CustomerIssues\CustomerIssueIntelligenceEngine;
 use App\Services\Greplio\CustomerIssues\CustomerIssueMaterializer;
@@ -37,6 +38,7 @@ use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
 use App\Services\Greplio\ReviewSyncService;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
@@ -77,12 +79,30 @@ class CustomerIssuesProductionStep26BTest extends FeatureTest
             'needs_business_action' => false,
         ]);
 
-        // A row whose canonical analysis belongs to an older prompt version is
-        // never customer-facing: the current engine is the only classification.
-        $staleReview = $this->reviewWithIssue($tenant, $location, [
+        /*
+         * Step 26B.2 — the newest valid analysis wins. A row that still points at
+         * a SUPERSEDED analysis stays hidden even when that analysis found a real
+         * issue, because the review has since been re-analyzed.
+         */
+        $staleReview = $this->review($tenant, $location, [
             'reviewer_name' => 'Stale Guest',
             'review_text' => 'Stale analysis review.',
-        ], ['prompt_version' => 'customer-issue-intelligence:v1']);
+        ]);
+        $superseded = $this->analysis($staleReview, [
+            'prompt_version' => 'customer-issue-intelligence:v1',
+            'primary_issue_code' => CustomerIssueCode::WAIT_TIME,
+        ]);
+        $this->analysis($staleReview, [
+            'primary_issue_code' => CustomerIssueCode::BILLING,
+            'recommended_next_step' => 'Verify the charge before replying.',
+        ]);
+        CustomerIssue::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $staleReview->id,
+            'analysis_id' => $superseded->id,
+            'status' => CustomerIssueStatus::NEEDS_ATTENTION,
+        ]);
 
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
@@ -706,6 +726,226 @@ class CustomerIssuesProductionStep26BTest extends FeatureTest
         $this->assertStringContainsString('/review-risk-alerts', (string) $managerWidget->linkUrl('risk_alerts', $tenant));
     }
 
+    public function test_engine_prompt_carries_the_step26b2_calibration_rules(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        [$tenant, $location] = $this->scenarioLocation();
+        $review = $this->review($tenant, $location, [
+            'reviewer_name' => 'Prompt Guest',
+            'review_text' => 'Table of 8 waited over 40 minutes before we could order drinks.',
+        ]);
+
+        $captured = [];
+        $this->mock(GreplioAiRouter::class, function (MockInterface $mock) use (&$captured): void {
+            $mock->shouldReceive('run')->andReturnUsing(function (string $task, array $input, array $options) use (&$captured): GreplioAiResult {
+                $captured['system'] = $input['system'] ?? '';
+                $captured['schema'] = $options['schema'] ?? [];
+
+                return new GreplioAiResult(
+                    task: GreplioAiTask::CUSTOMER_ISSUE_INTELLIGENCE,
+                    provider: 'deepseek',
+                    model: 'deepseek-v4-pro',
+                    protocol: 'responses',
+                    content: '{}',
+                    structured: [
+                        'needs_business_action' => true,
+                        'priority' => 'NEEDS_ATTENTION',
+                        'primary_issue' => 'Long wait before ordering',
+                        'primary_issue_code' => CustomerIssueCode::WAIT_TIME,
+                        'issue_codes' => [CustomerIssueCode::WAIT_TIME, CustomerIssueCode::FOOD_OR_PRODUCT],
+                        'what_happened' => 'A table of eight waited over 40 minutes before ordering drinks.',
+                        'recommended_next_step' => 'Check what happened with this table and, if the wait was avoidable, fix the handoff before replying.',
+                        'reply_timing' => 'CHECK_THEN_REPLY',
+                        'customer_recovery_goal' => 'Show the table the wait is understood and fixed.',
+                        'things_to_check' => ['Table timing'],
+                        'policy_review_needed' => false,
+                        'policy_reason' => null,
+                        'sensitive' => false,
+                    ],
+                    latencyMs: 1000.0,
+                );
+            });
+        });
+
+        app(CustomerIssueIntelligenceEngine::class)->analyze($review, persist: false);
+
+        $system = (string) ($captured['system'] ?? '');
+        $this->assertStringContainsString('primary_issue_code is the SINGLE issue', $system);
+        $this->assertStringContainsString('Dominance beats order', $system);
+        $this->assertStringContainsString('before a table is ready is WAIT_TIME', $system);
+        $this->assertStringContainsString('Only name a concrete internal system', $system);
+        $this->assertStringContainsString('if available', $system);
+        $this->assertStringContainsString('VERIFY', $system);
+        $this->assertStringContainsString('at most two short, useful checks', $system);
+        $this->assertSame(3, data_get($captured, 'schema.properties.things_to_check.maxItems'));
+    }
+
+    public function test_calibration_audit_flags_the_reviewed_problem_classes(): void
+    {
+        $audit = app(CustomerIssueCalibrationAudit::class);
+
+        $this->assertContains(
+            CustomerIssueCalibrationAudit::UNSUPPORTED_INTERNAL_SYSTEM,
+            $audit->flagsFor('Long wait.', CustomerIssueCode::WAIT_TIME, 'Check the kitchen display log for the missing dish.'),
+        );
+
+        $this->assertContains(
+            CustomerIssueCalibrationAudit::OVERLY_COMPLEX_ACTION,
+            $audit->flagsFor('Billing problem.', CustomerIssueCode::BILLING, 'Verify the charge. Check the receipts. Then review the billing process. Finally contact the guest.', ['Bill', 'Receipts', 'Process']),
+        );
+
+        $this->assertContains(
+            CustomerIssueCalibrationAudit::TOO_VAGUE,
+            $audit->flagsFor('Bad service.', CustomerIssueCode::STAFF_BEHAVIOR, 'Be more careful next time.'),
+        );
+
+        // The reported DEV case: a 40-minute wait before ordering filed as food.
+        $this->assertContains(
+            CustomerIssueCalibrationAudit::WRONG_PRIMARY_ISSUE,
+            $audit->flagsFor('Table of 8 waited over 40 minutes before we could order drinks. The food was fine.', CustomerIssueCode::FOOD_OR_PRODUCT, 'Check the service timing for this visit and fix the delay before replying.'),
+        );
+
+        $good = $audit->flagsFor('Table waited 40 minutes.', CustomerIssueCode::WAIT_TIME, 'Check what happened with this table and, if the wait was avoidable, fix the handoff before replying.');
+        $this->assertSame([CustomerIssueCalibrationAudit::GOOD_AS_IS], $good);
+    }
+
+    public function test_recalibration_shadow_run_reports_changes_without_mutating_anything(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        [$tenant, $location] = $this->scenarioLocation();
+        $review = $this->review($tenant, $location, [
+            'reviewer_name' => 'Calibration Guest',
+            'review_text' => 'Table of 8 waited over 40 minutes before we could order drinks.',
+        ]);
+        $analysis = $this->analysis($review, [
+            'prompt_version' => 'customer-issue-intelligence:v3',
+            'primary_issue_code' => CustomerIssueCode::FOOD_OR_PRODUCT,
+            'issue_codes' => [CustomerIssueCode::FOOD_OR_PRODUCT],
+            'recommended_next_step' => 'Check the kitchen display log for this visit.',
+            'things_to_check' => ['Kitchen display log'],
+        ]);
+
+        CustomerIssue::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'analysis_id' => $analysis->id,
+        ]);
+
+        $output = sys_get_temp_dir().'/greplio-step26b2-'.uniqid();
+        File::ensureDirectoryExists($output);
+
+        $this->mockRouter($this->structured([
+            'primary_issue' => 'Long wait before ordering',
+            'primary_issue_code' => CustomerIssueCode::WAIT_TIME,
+            'issue_codes' => [CustomerIssueCode::WAIT_TIME, CustomerIssueCode::FOOD_OR_PRODUCT],
+            'recommended_next_step' => 'Check what happened with this table and, if the wait was avoidable, fix the handoff before replying.',
+            'things_to_check' => ['Table timing'],
+        ]));
+
+        $this->artisan('greplio:customer-issues:recalibrate', [
+            '--tenant-id' => $tenant->id,
+            '--output' => $output,
+        ])->assertSuccessful();
+
+        $files = File::glob($output.'/step26b2-recalibration-*.json');
+        $this->assertCount(1, $files);
+
+        /** @var array<string, mixed> $artifact */
+        $artifact = json_decode((string) File::get($files[0]), true);
+        $this->assertSame(1, $artifact['issues_reviewed']);
+        $this->assertSame(1, $artifact['primary_issues_changed']);
+        $this->assertSame(CustomerIssueCode::FOOD_OR_PRODUCT, $artifact['entries'][0]['before']['primary_issue_code']);
+        $this->assertSame(CustomerIssueCode::WAIT_TIME, $artifact['entries'][0]['after']['primary_issue_code']);
+        $this->assertContains(
+            CustomerIssueCalibrationAudit::UNSUPPORTED_INTERNAL_SYSTEM,
+            $artifact['entries'][0]['before_flags'],
+        );
+        $this->assertNotContains(
+            CustomerIssueCalibrationAudit::UNSUPPORTED_INTERNAL_SYSTEM,
+            $artifact['entries'][0]['after_flags'],
+        );
+
+        // Shadow mode must not touch the canonical rows.
+        $this->assertSame(CustomerIssueCode::FOOD_OR_PRODUCT, $analysis->refresh()->primary_issue_code);
+        $this->assertSame(1, CustomerIssueAnalysis::query()->where('review_id', $review->id)->count());
+
+        // Apply the reviewed artifact (0 further AI calls).
+        $this->artisan('greplio:customer-issues:recalibrate', ['--apply' => $files[0]])->assertSuccessful();
+
+        $applied = CustomerIssueAnalysis::query()
+            ->where('review_id', $review->id)
+            ->where('prompt_version', CustomerIssueIntelligenceEngine::PROMPT_VERSION)
+            ->firstOrFail();
+
+        $this->assertSame(CustomerIssueCode::WAIT_TIME, $applied->primary_issue_code);
+        $this->assertStringContainsString('Check what happened with this table', (string) $applied->recommended_next_step);
+        $this->assertCount(1, $applied->things_to_check);
+        $this->assertSame(
+            $applied->id,
+            CustomerIssue::query()->where('review_id', $review->id)->value('analysis_id'),
+        );
+        File::deleteDirectory($output);
+    }
+
+    public function test_calibration_that_finds_no_issue_takes_the_review_out_of_customer_issues(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        [$tenant, $location] = $this->scenarioLocation();
+        $review = $this->review($tenant, $location, ['reviewer_name' => 'No Issue Guest', 'review_text' => 'Fine, thanks.']);
+        $analysis = $this->analysis($review, [
+            'prompt_version' => 'customer-issue-intelligence:v3',
+            'primary_issue_code' => CustomerIssueCode::WAIT_TIME,
+        ]);
+
+        CustomerIssue::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'analysis_id' => $analysis->id,
+        ]);
+
+        $this->analysis($review, [
+            'primary_issue_code' => CustomerIssueCode::NO_SPECIFIC_ISSUE,
+            'needs_business_action' => false,
+        ]);
+
+        app(CustomerIssueMaterializer::class)->materialize($review);
+
+        $this->assertNull(app(CustomerIssueMaterializer::class)->latestIssueAnalysis($review));
+
+        $this->actingAs($this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]));
+        $this->setDashboardTenant($tenant);
+
+        $this->assertSame(0, CustomerIssueResource::getEloquentQuery()->where('customer_issues.review_id', $review->id)->count());
+    }
+
+    public function test_how_it_works_modal_is_short_and_current(): void
+    {
+        $page = new ListCustomerIssues;
+        $method = new \ReflectionMethod($page, 'howItWorksContent');
+        $method->setAccessible(true);
+        $content = (string) $method->invoke($page);
+
+        $this->assertStringContainsString('Customer Issues surfaces reviews that may reveal a real business problem.', $content);
+        $this->assertStringContainsString('Greplio found', $content);
+        $this->assertStringContainsString('Pattern', $content);
+        $this->assertStringContainsString('What to do', $content);
+        $this->assertStringContainsString('Watching', $content);
+        $this->assertStringContainsString('do not treat customer claims as proven facts', $content);
+        $this->assertStringNotContainsString('How to read each row', $content);
+        $this->assertLessThan(1400, mb_strlen($content));
+    }
+
     // ── helpers ──────────────────────────────────────────────
 
     /**
@@ -883,6 +1123,31 @@ class CustomerIssuesProductionStep26BTest extends FeatureTest
                 ], $review), $this->reviews);
             }
         };
+    }
+
+    /**
+     * A valid Customer Issue structured payload with Step 26B.2 overrides.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function structured(array $overrides = []): array
+    {
+        return array_merge([
+            'needs_business_action' => true,
+            'priority' => 'NEEDS_ATTENTION',
+            'primary_issue' => 'Long wait',
+            'primary_issue_code' => CustomerIssueCode::WAIT_TIME,
+            'issue_codes' => [CustomerIssueCode::WAIT_TIME],
+            'what_happened' => 'A customer reported an issue.',
+            'recommended_next_step' => 'Check what happened with this visit and, if it is confirmed, fix it before replying.',
+            'reply_timing' => 'CHECK_THEN_REPLY',
+            'customer_recovery_goal' => 'Show the customer the issue is being fixed.',
+            'things_to_check' => ['Visit details'],
+            'policy_review_needed' => false,
+            'policy_reason' => null,
+            'sensitive' => false,
+        ], $overrides);
     }
 
     /**

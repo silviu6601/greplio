@@ -221,12 +221,21 @@ class CustomerIssueAnalysisStore
         return CustomerIssueAnalysis::query()
             ->where('customer_issue_analyses.location_id', $locationId)
             /*
-             * Only the current prompt version counts: earlier shadow runs are
-             * evidence, not corpus, and must not double-count a review.
+             * Step 26B.2 — every review contributes exactly once, through its
+             * NEWEST valid analysis. A review re-analyzed by a newer prompt
+             * version replaces its own earlier row instead of being counted
+             * twice, while a review that has only an older row still counts:
+             * recurrence stays complete even when a calibration run re-analyzes
+             * only the currently visible issues.
              */
-            ->where('customer_issue_analyses.prompt_version', CustomerIssueIntelligenceEngine::PROMPT_VERSION)
             ->where('customer_issue_analyses.contract_valid', true)
             ->whereNotNull('customer_issue_analyses.review_occurred_at')
+            ->whereIn('customer_issue_analyses.id', fn ($query) => $query
+                ->selectRaw('MAX(id)')
+                ->from('customer_issue_analyses')
+                ->where('location_id', $locationId)
+                ->where('contract_valid', true)
+                ->groupBy('review_id'))
             ->when($excludeReviewId !== null, fn (Builder $query): Builder => $query->where('customer_issue_analyses.review_id', '!=', $excludeReviewId));
     }
 }

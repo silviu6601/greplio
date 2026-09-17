@@ -118,15 +118,24 @@ class CustomerIssueMaterializer
 
     public function latestIssueAnalysis(Review $review): ?CustomerIssueAnalysis
     {
-        return CustomerIssueAnalysis::query()
+        /*
+         * Step 26B.2 — the newest valid analysis decides, whatever prompt
+         * version produced it: a calibration that finds no real issue takes the
+         * review out of Customer Issues instead of leaving the older row behind.
+         */
+        $analysis = CustomerIssueAnalysis::query()
             ->where('tenant_id', $review->tenant_id)
             ->where('review_id', $review->id)
-            ->where('prompt_version', CustomerIssueIntelligenceEngine::PROMPT_VERSION)
             ->where('contract_valid', true)
-            ->where('primary_issue_code', '!=', CustomerIssueCode::NO_SPECIFIC_ISSUE)
             ->orderByDesc('analyzed_at')
             ->orderByDesc('id')
             ->first();
+
+        if ($analysis === null || $analysis->primary_issue_code === CustomerIssueCode::NO_SPECIFIC_ISSUE) {
+            return null;
+        }
+
+        return $analysis;
     }
 
     /**

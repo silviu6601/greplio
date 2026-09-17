@@ -31,8 +31,13 @@ class CustomerIssueIntelligenceEngine
      * v3 (Step 26A.1) — the full-corpus run showed the OTHER bucket mixing
      * "no identifiable issue" with genuinely uncategorized issues; the taxonomy
      * now carries NO_SPECIFIC_ISSUE so OTHER stays meaningful.
+     * v4 (Step 26B.2) — intelligence calibration: the PRIMARY issue is the one
+     * that best explains the dissatisfaction (not the first matching keyword),
+     * recommendations never name an internal system that was not supplied in
+     * the verified context, and the answer stays short (one recommendation,
+     * at most two useful checks).
      */
-    public const PROMPT_VERSION = 'customer-issue-intelligence:v3';
+    public const PROMPT_VERSION = 'customer-issue-intelligence:v4';
 
     public function __construct(
         private readonly GreplioAiRouter $router,
@@ -156,12 +161,50 @@ class CustomerIssueIntelligenceEngine
             'Reserve OTHER for a real issue that genuinely does not fit any other code.',
             'Never state counts or trends: any numbers you are given are already verified facts, and you must not create new ones.',
             '',
+            'Choosing the primary issue (the most important judgement you make):',
+            '- primary_issue_code is the SINGLE issue that best explains why the customer is dissatisfied',
+            '  and what the manager most needs to address. Dominance beats order: never pick the first',
+            '  matching keyword, and never pick a secondary detail over the dominant complaint.',
+            '- A long wait before ordering, before being served, or before a table is ready is WAIT_TIME, even',
+            '  when food or drinks are also mentioned.',
+            '- A rude, dismissive or inattentive server with otherwise fine food is STAFF_BEHAVIOR; if the',
+            '  slowness itself is what dominates the complaint, use WAIT_TIME.',
+            '- A lost, wrong or refused reservation that drives the whole experience is RESERVATION, with the',
+            '  later service problems as secondary codes.',
+            '- A charge, refund, invoice or billing dispute is BILLING. Complaints that the food or drink',
+            '  itself was bad quality are FOOD_OR_PRODUCT.',
+            '- List every meaningfully mentioned aspect in issue_codes, but keep exactly one primary code,',
+            '  and keep the taxonomy small: two or three codes are usually enough.',
+            'Unsupported internal systems:',
+            '- Only name a concrete internal system, tool or record (kitchen display, order tickets, POS or',
+            '  table-management timestamps, labour schedules, cleaning logs, camera footage, booking systems)',
+            '  when the supplied verified context actually contains it.',
+            '- Otherwise stay system-neutral and concrete, and hedge availability: "the order/service records',
+            '  for this visit, if available", "the available visit or reservation records",',
+            '  "whatever records you have for that shift".',
+            '- This applies to things_to_check as well: never list a named system, ticket, log, schedule or',
+            '  checklist as a check. Write the check as the question to answer, for example "whether the dish',
+            '  was missed or fired late" or "whether the bar was understaffed at peak time".',
+            '- Never imply a system exists just because the review describes the customer experience of it.',
+            '- When the customer experienced discrimination, harassment or a safety risk, that allegation is the',
+            '  PRIMARY issue even if other problems are described: it is the most serious thing a manager must',
+            '  address. Keep the other aspects as secondary codes.',
+            '',
+            'Length and shape of the answer:',
+            '- recommended_next_step is ONE concise practical recommendation a busy manager can act on in',
+            '  seconds. Do not stack several projects into one sentence; no operating manual.',
+            '- things_to_check normally holds at most two short, useful checks, and never more than three.',
+            '- The best recommendations follow VERIFY → UNDERSTAND → FIX/RECOVER: verify the claim, understand',
+            '  what happened, then fix or recover — for example "Check what happened with this reservation',
+            '  and, if the booking was mishandled, fix the booking process before replying publicly."',
+            '- what_happened is one or two sentences: what the customer experienced and what Greplio found.',
+            '',
             'Grounding rules for every recommendation:',
             '- Separate what is KNOWN (from the review or the supplied verified context) from what the CUSTOMER CLAIMS.',
             '- Anything about internal records, process or history that was not supplied is a THING TO VERIFY, never a fact.',
             '- Recommend the verification or check first, and only then the possible action, in that order.',
             '- Never instruct an unconditional internal action such as reversing a charge, refunding an amount, changing staffing, or checking a specific log or record unless the context actually contains it.',
-            '- Write it as: verify the claim, and if it is confirmed, take the concrete corrective action; name the specific record, system or policy where the review makes the subject clear.',
+            '- Write it as: verify the claim, and if it is confirmed, take the concrete corrective action.',
             'Keep the recommendation concrete and operational — this is guidance about what to do first, not a generic apology.',
         ]);
     }
@@ -202,7 +245,12 @@ class CustomerIssueIntelligenceEngine
                 'recommended_next_step' => ['type' => 'string'],
                 'reply_timing' => ['type' => 'string', 'enum' => ['REPLY_NOW', 'CHECK_THEN_REPLY', 'RESOLVE_PRIVATELY_FIRST']],
                 'customer_recovery_goal' => ['type' => 'string'],
-                'things_to_check' => ['type' => 'array', 'items' => ['type' => 'string']],
+                /*
+                 * Step 26B.2 — a hard cap backs the "short answer" calibration:
+                 * managers get at most three checks even if the model tries to
+                 * turn the answer into an operating manual.
+                 */
+                'things_to_check' => ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => 3],
                 'policy_review_needed' => ['type' => 'boolean'],
                 'policy_reason' => ['type' => ['string', 'null']],
                 'sensitive' => ['type' => 'boolean'],

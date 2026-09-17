@@ -13,7 +13,6 @@ use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
 use App\Models\CustomerIssue;
 use App\Models\ReviewReplyDraft;
-use App\Services\Greplio\CustomerIssues\CustomerIssueIntelligenceEngine;
 use App\Services\Greplio\CustomerIssues\CustomerIssuePatternText;
 use App\Services\Greplio\CustomerIssues\CustomerIssueWorkflowService;
 use App\Services\TenantPermissionService;
@@ -468,14 +467,20 @@ class CustomerIssueResource extends Resource
             ->with(['location', 'review', 'analysis'])
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             /*
-             * Only the current canonical classification is customer-facing: a row
-             * whose analysis is stale, failed, or says "no specific issue" is not
-             * an issue the manager should see.
+             * Step 26B.2 — the row's analysis must BE the review's newest valid
+             * analysis and must describe a real issue. Anything superseded,
+             * failed or re-classified as "no specific issue" disappears from
+             * Customer Issues automatically, so a calibration run cannot leave a
+             * stale classification on screen and older prompt versions never
+             * compete with the newest one.
              */
             ->whereHas('analysis', fn (Builder $query): Builder => $query
-                ->where('prompt_version', CustomerIssueIntelligenceEngine::PROMPT_VERSION)
                 ->where('contract_valid', true)
-                ->where('primary_issue_code', '!=', CustomerIssueCode::NO_SPECIFIC_ISSUE));
+                ->where('primary_issue_code', '!=', CustomerIssueCode::NO_SPECIFIC_ISSUE))
+            ->whereRaw(
+                'customer_issues.analysis_id = (select max(src.id) from customer_issue_analyses src'
+                .' where src.review_id = customer_issues.review_id and src.contract_valid = 1)',
+            );
     }
 
     public static function canCreate(): bool

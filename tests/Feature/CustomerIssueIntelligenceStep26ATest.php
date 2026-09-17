@@ -257,7 +257,9 @@ class CustomerIssueIntelligenceStep26ATest extends FeatureTest
         $this->assertStringContainsString('KNOWN', (string) $system);
         $this->assertStringContainsString('THING TO VERIFY', (string) $system);
         $this->assertStringContainsString('Never instruct an unconditional internal action', (string) $system);
-        $this->assertSame('customer-issue-intelligence:v3', CustomerIssueIntelligenceEngine::PROMPT_VERSION);
+        // Step 26B.2 bumped the prompt to the calibrated v4 text.
+        $this->assertSame('customer-issue-intelligence:v4', CustomerIssueIntelligenceEngine::PROMPT_VERSION);
+        $this->assertStringContainsString('Dominance beats order', (string) $system);
     }
 
     public function test_context_packet_is_bounded_and_verified(): void

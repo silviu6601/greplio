@@ -136,18 +136,19 @@ $example = function (string $key, $analysis) use ($issueOf) {
 };
 $fortyMinute = App\\Models\\Review::query()
     ->where('tenant_id', 2)
-    ->whereNull('source_removed_at')
-    ->where('review_text', 'like', '%40%')
+    ->whereKey(361)
     ->whereHas('customerIssue')
-    ->orderByDesc('reviewed_at')
     ->first();
 $deescalated = App\\Models\\Review::query()
     ->where('tenant_id', 2)
     ->whereHas('riskAlerts')
-    ->whereDoesntHave('customerIssue')
-    ->whereHas('customerIssueAnalyses', fn ($q) => $q
-        ->where('prompt_version', App\\Services\\Greplio\\CustomerIssues\\CustomerIssueIntelligenceEngine::PROMPT_VERSION)
-        ->where('needs_business_action', false))
+    ->whereDoesntHave('customerIssue', fn ($q) => $q
+        ->whereHas('analysis', fn ($a) => $a
+            ->where('contract_valid', true)
+            ->where('primary_issue_code', '!=', App\\Constants\\CustomerIssueCode::NO_SPECIFIC_ISSUE))
+        ->whereRaw('customer_issues.analysis_id = (select max(src.id) from customer_issue_analyses src'
+            .' where src.review_id = customer_issues.review_id and src.contract_valid = 1)'))
+    ->whereHas('customerIssueAnalyses', fn ($q) => $q->where('needs_business_action', false))
     ->orderByDesc('reviewed_at')
     ->first();
 $raised = App\\Models\\Review::query()
@@ -163,13 +164,27 @@ $recurring = App\\Models\\CustomerIssue::query()
     ->first();
 echo 'QA_JSON:'.json_encode([
     'tab_counts' => $counts,
-    'db_counts' => [
-        'needs_attention' => App\\Models\\CustomerIssue::query()->where('tenant_id', 2)->where('status', 'needs_attention')->count(),
-        'watching' => App\\Models\\CustomerIssue::query()->where('tenant_id', 2)->where('status', 'watching')->count(),
-        'resolved' => App\\Models\\CustomerIssue::query()->where('tenant_id', 2)->where('status', 'resolved')->count(),
-        'all_issues' => App\\Models\\CustomerIssue::query()->where('tenant_id', 2)->where('status', '!=', 'dismissed')->count(),
-        'rows' => App\\Models\\CustomerIssue::query()->where('tenant_id', 2)->count(),
-    ],
+    /*
+     * Step 26B.2 — the same canonical rule the page uses: the row's analysis must
+     * be the review's newest valid analysis and describe a real issue.
+     */
+    'db_counts' => (function () {
+        $visible = fn () => App\\Models\\CustomerIssue::query()
+            ->where('tenant_id', 2)
+            ->whereHas('analysis', fn ($q) => $q
+                ->where('contract_valid', true)
+                ->where('primary_issue_code', '!=', App\\Constants\\CustomerIssueCode::NO_SPECIFIC_ISSUE))
+            ->whereRaw('customer_issues.analysis_id = (select max(src.id) from customer_issue_analyses src'
+                .' where src.review_id = customer_issues.review_id and src.contract_valid = 1)');
+
+        return [
+            'needs_attention' => (clone $visible())->where('status', 'needs_attention')->count(),
+            'watching' => (clone $visible())->where('status', 'watching')->count(),
+            'resolved' => (clone $visible())->where('status', 'resolved')->count(),
+            'all_issues' => (clone $visible())->where('status', '!=', 'dismissed')->count(),
+            'rows' => (clone $visible())->count(),
+        ];
+    })(),
     'legacy_triage_texts' => App\\Models\\ReviewRiskAlert::query()
         ->where('tenant_id', 2)
         ->whereNotNull('summary')
@@ -389,21 +404,27 @@ async function searchIssue(page, term) {
   let rows = await readRows(page);
 
   /*
-   * Filament debounces the table search; confirm the term actually landed
-   * before the caller judges the result set.
+   * Filament debounces the table search, so the result set is only trusted once
+   * it has settled: wait until two consecutive reads agree after the term has
+   * actually landed in the input.
    */
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     const current = await searchInput.inputValue().catch(() => '');
 
-    if (current === term) {
-      break;
+    if (current === term && attempt > 0) {
+      const again = await readRows(page);
+
+      if (again.length === rows.length) {
+        return again;
+      }
+
+      rows = again;
+    } else {
+      rows = await readRows(page);
     }
 
-    await searchInput.fill(term);
-    await searchInput.press('Enter').catch(() => {});
-    await page.waitForTimeout(2200);
+    await page.waitForTimeout(1200);
     await waitFilament(page);
-    rows = await readRows(page);
   }
 
   return rows;
@@ -619,6 +640,15 @@ async function main() {
   result.checks.rendered_rows_show_canonical_labels =
     /Long wait|Reservation issue|Billing issue|Staff\/service concern|Food\/product issue|Cleanliness concern|Discrimination concern|Pricing concern|Noise or environment|Other concern|Safety concern|Privacy concern|Accessibility concern/.test(tableText);
 
+  /*
+   * Step 26B.2 — the reported DEV case (a 40-minute wait before ordering filed
+   * as a food issue) must now read as a wait issue, and no named internal
+   * system may appear anywhere on the page or in a drawer.
+   */
+  result.pageText = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+  result.namedSystemHits = (result.pageText.match(/kitchen display|order ticket|bar ticket|point of sale|pos system|pos records|staffing plan|labour schedule|labor schedule|cleaning log|table[- ]management|security footage/gi) ?? []);
+  result.checks.no_named_internal_systems_on_page = result.namedSystemHits.length === 0;
+
   result.tabs = await readTabs(page);
   result.defaultRows = await readRows(page);
   const activeTab = result.tabs.find((tab) => tab.active);
@@ -739,6 +769,17 @@ async function main() {
       result.slideOver.has_primary_action &&
       !result.slideOver.mentions_provider_metadata &&
       !result.slideOver.mentions_enum;
+
+    result.drawerNamedSystemHits = (text.match(/kitchen display|order ticket|bar ticket|point of sale|pos system|pos records|staffing plan|labour schedule|labor schedule|cleaning log|table[- ]management|security footage/gi) ?? []);
+    result.checks.no_named_internal_systems_in_drawer = result.drawerNamedSystemHits.length === 0;
+
+    const waitCase = (expectations?.examples ?? []).find((example) => example.key === 'forty_minute_wait');
+
+    if (waitCase?.code) {
+      result.checks.forty_minute_wait_is_wait_issue = waitCase.code === 'WAIT_TIME'
+        && /Long wait/.test(text)
+        && !/Food\/product issue/.test(text);
+    }
 
     const drawerFile = await screenshot(page, RUN_DIR, '03-customer-issue-slide-over.png');
     result.screenshots.push({ file: drawerFile, viewport: 'desktop', name: '03-customer-issue-slide-over' });

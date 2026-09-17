@@ -46,17 +46,29 @@ class CustomerIssueForensicArchiveStep26A1Test extends FeatureTest
         }
     }
 
-    public function test_analysis_store_only_counts_the_current_prompt_version(): void
+    public function test_analysis_store_counts_each_review_once_through_its_newest_analysis(): void
     {
         [$tenant, $location] = $this->tenantWithLocation();
+        $store = app(CustomerIssueAnalysisStore::class);
 
-        $this->analysis($tenant, $location, CustomerIssueCode::WAIT_TIME, now()->subDays(5));
+        /*
+         * Step 26B.2 — a review re-analyzed by a newer prompt version replaces
+         * its own earlier row; it is never counted twice and never lost.
+         */
+        $reanalyzed = $this->analysis($tenant, $location, CustomerIssueCode::WAIT_TIME, now()->subDays(5));
+        $this->analysis($tenant, $location, CustomerIssueCode::BILLING, now()->subDays(5), 'customer-issue-intelligence:v1', $reanalyzed->review_id);
+
+        $this->assertSame(1, $store->occurrences((int) $location->id, CustomerIssueCode::BILLING, now())['last_30_days']);
+        $this->assertSame(0, $store->occurrences((int) $location->id, CustomerIssueCode::WAIT_TIME, now())['last_30_days']);
+
+        /*
+         * A review that only has an older-version row still counts, so
+         * recurrence stays complete when a calibration re-analyzes a subset.
+         */
         $this->analysis($tenant, $location, CustomerIssueCode::WAIT_TIME, now()->subDays(6), 'customer-issue-intelligence:v1');
 
-        $occurrences = app(CustomerIssueAnalysisStore::class)
-            ->occurrences((int) $location->id, CustomerIssueCode::WAIT_TIME, now());
-
-        $this->assertSame(1, $occurrences['last_30_days']);
+        $this->assertSame(1, $store->occurrences((int) $location->id, CustomerIssueCode::WAIT_TIME, now())['last_30_days']);
+        $this->assertSame(1, $store->occurrences((int) $location->id, CustomerIssueCode::BILLING, now())['last_30_days']);
     }
 
     public function test_forensic_archive_contains_every_required_section(): void
@@ -261,13 +273,16 @@ class CustomerIssueForensicArchiveStep26A1Test extends FeatureTest
         string $code,
         $occurredAt,
         string $promptVersion = CustomerIssueIntelligenceEngine::PROMPT_VERSION,
+        ?int $reviewId = null,
     ): CustomerIssueAnalysis {
-        $review = Review::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'rating' => 2,
-            'reviewed_at' => $occurredAt,
-        ]);
+        $review = $reviewId !== null
+            ? Review::query()->findOrFail($reviewId)
+            : Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 2,
+                'reviewed_at' => $occurredAt,
+            ]);
 
         return CustomerIssueAnalysis::factory()->create([
             'tenant_id' => $tenant->id,
