@@ -2,12 +2,15 @@
 
 namespace App\Services\Greplio;
 
+use App\Constants\CustomerIssueCode;
+use App\Constants\CustomerIssueStatus;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
+use App\Models\CustomerIssue;
 use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSnapshot;
@@ -19,6 +22,7 @@ use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
 use App\Models\Tenant;
+use App\Services\Greplio\CustomerIssues\CustomerIssueIntelligenceEngine;
 use App\Services\Greplio\Reporting\QrScanMetricsService;
 use App\Services\Greplio\Reporting\ReviewRequestMetricsService;
 use Carbon\CarbonImmutable;
@@ -78,6 +82,12 @@ class GreplioDashboardMetricsService
                 'risky_reviews' => (clone $reviews)->where('is_risky', true)->count(),
                 'open_risk_alerts' => $this->openRiskAlertsQuery($tenant, $locationIds)->count(),
                 'high_critical_alerts' => $this->openRiskAlertsQuery($tenant, $locationIds)->whereIn('severity', ['high', 'critical'])->count(),
+                /*
+                 * Step 26B — the customer-facing backlog is Customer Issues, not
+                 * the legacy rule-alert rows. The legacy metrics stay untouched
+                 * for reports and health scoring.
+                 */
+                'open_customer_issues' => $this->openCustomerIssuesQuery($tenant, $locationIds)->count(),
                 'pending_reply_drafts' => $this->pendingReplyDraftsQuery($tenant, $locationIds)->count(),
                 'reportable_reviews' => ReviewReportabilityAnalysis::query()
                     ->where('tenant_id', $tenant->id)
@@ -226,6 +236,24 @@ class GreplioDashboardMetricsService
             ->where('tenant_id', $tenant->id)
             ->whereIn('location_id', $locationIds)
             ->where('status', ReviewRiskAlertStatus::OPEN);
+    }
+
+    /**
+     * Step 26B — open customer-facing issues (the Customer Issues workflow),
+     * scoped to the canonical classification of the current prompt version.
+     *
+     * @param  array<int, int>  $locationIds
+     */
+    private function openCustomerIssuesQuery(Tenant $tenant, array $locationIds): Builder
+    {
+        return CustomerIssue::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->whereIn('status', CustomerIssueStatus::open())
+            ->whereHas('analysis', fn (Builder $analysis): Builder => $analysis
+                ->where('prompt_version', CustomerIssueIntelligenceEngine::PROMPT_VERSION)
+                ->where('contract_valid', true)
+                ->where('primary_issue_code', '!=', CustomerIssueCode::NO_SPECIFIC_ISSUE));
     }
 
     /**

@@ -29033,6 +29033,130 @@ FINAL_STATUS: PASS for the full corpus; STOP for independent review before Step 
 NEXT: independent review of the actual Customer Issue corpus, then Step 26B production wiring + KISS UX.
 
 ================================================================================
+STEP 26B — CUSTOMER ISSUES PRODUCTION + KISS UX
+================================================================================
+
+HEAD_BEFORE: 6e92977dfd05de6c1c90882d41c0af92c641e225
+HEAD_AFTER: (this commit)
+GOAL: replace the customer-facing Risk Alerts experience with Greplio Customer Issues — a simple
+Customer Recovery & Business Issues manager. NORTH_STAR: WHAT HAPPENED? · DO I NEED TO ACT? · WHAT
+SHOULD I DO NEXT? · IS THIS HAPPENING REPEATEDLY? — in seconds, in plain business language, with
+policy/reportability secondary.
+
+CUSTOMER-FACING NAME + ENGINE
+Navigation label, page title, subtitle, "How it works?" copy and the dashboard backlog stat are now
+Customer Issues. Classification stays canonical: the approved CustomerIssueIntelligenceEngine through
+GreplioAiRouter, provider/model from .env (DEV: deepseek / deepseek-v4-pro) — nothing hardcoded, one
+production classification only. customer_issue_analyses remains the single intelligence source; the
+new customer_issues table stores the human workflow state and a pointer to the analysis, never a
+second classification. Legacy risk-alert rows and their writers stay untouched for rollback/history.
+ROLLBACK_PATH: GREPLIO_CUSTOMER_ISSUES_ENABLED=false (services.greplio.customer_issues.enabled) hides
+Customer Issues and brings the legacy Risk Alerts navigation back; nothing is deleted or rewritten,
+and the legacy detail routes keep working.
+
+ASYNC ANALYSIS PATH
+ReviewSyncService queues App\Jobs\Greplio\AnalyzeCustomerIssueJob for a new or materially changed
+review (review text, rating, owner reply, payload hash) on the existing redis-intelligence /
+review-intelligence queue. The job is unique per review, tries 3 times with 120s backoff, and skips
+the paid provider call when a stored analysis already matches the review/context fingerprint
+(prompt version + playbook version + review content). A failed analysis is persisted as a retryable
+state (contract_valid = false + failure reason) and retried by the queue; inline/sync execution
+records the state without breaking the sync run. Nothing customer-facing calls the provider while
+rendering — proven by tests and by browser QA counting zero provider requests.
+
+PLAYBOOK
+PLAYBOOK_VERSION crp-20260916-db8e6b4e (refreshed 2026-09-16 19:23 UTC, the version the whole corpus
+was analysed with). The existing manual refresh is now scheduled:
+`greplio:customer-recovery-playbook:refresh` at cron 0 5 */30 * * (next due ~1 week), enabled by
+GREPLIO_CUSTOMER_RECOVERY_PLAYBOOK_REFRESH_ENABLED=true, with the last-known-good playbook used when a
+source fails. Trusted sources only, official Google policy first; no per-review browsing.
+
+CUSTOMER ISSUES DATASET
+ISSUES_VISIBLE 76 of the 264 analysed reviews; NO_SPECIFIC_ISSUE_HIDDEN 188 (positive, rating-only and
+too-vague reviews stay in Reviews). One row per review (unique tenant + review, enforced in the
+schema); no duplicate alerts for the same review; a discarded/dismissed issue leaves the working tabs
+without deleting history.
+
+STATUS WORKFLOW + PRIORITY
+STATUS_TABS: Needs attention (72) · Watching (4) · Resolved (0) · All issues (76); dismissed issues
+leave every tab. Priority stays inside the issue: Act now (4) · Needs attention (68) · Monitor (4).
+Every count above was verified against the database (tabs, page badge and browser QA). No confidence,
+AI model, rule source, risk score, SLA, cluster or taxonomy code is customer-visible.
+
+KISS TABLE + SLIDE-OVER
+DEFAULT_COLUMNS: LOCATION · CUSTOMER FEEDBACK (stars + review) · GREPLIO FOUND (plain-language issue +
+explanation) · PATTERN · WHAT TO DO · PRIORITY · one ACTION ("Review issue"). Retired from the
+customer experience: Triage summary, Risk type, Why it matters, Manager action, Confidence, Cluster,
+unknown SLA, rule-based guidance and duplicated owner-action blocks.
+The right slide-over mirrors the Reviews benchmark: CUSTOMER FEEDBACK (reviewer, stars, location, date,
+full review) → WHAT GREPLIO NOTICED (issue label + concise explanation) → WHAT TO DO NEXT (one
+recommendation + 0–3 things to check, only when the analysis listed them) → PATTERN (only when
+meaningful) → CUSTOMER RECOVERY (suggested-reply status + hand-off). Empty sections are hidden, never
+rendered blank. On tablet the pattern/what-to-do columns compress into the slide-over so the table
+never side-scrolls (verified); mobile stacks into readable cards.
+
+PATTERN INTELLIGENCE
+Counts come from the deterministic recurrence facts stored on each analysis (never from the model) and
+are phrased in plain language: "5 wait-time complaints in the last 30 days", "2 discrimination
+complaints in the last 30 days; none in the previous 30 days", "First billing complaint in the last
+30 days".
+Meaningless "0 vs 0" text is suppressed by CustomerIssuePatternText.
+
+HAND-OFFS + SAFETY
+REVIEW_REPLY_HANDOFF: "Review reply" / "Generate reply" opens the normal Reviews slide-over
+(tableAction=readAndReply&tableActionRecord=…) — one source of truth for replies, no reply editing or
+generation inside Customer Issues. REPORTABILITY_HANDOFF: "May violate Google policy" + "Check
+reportability" appear only when policy_review_needed = true and hand off to the existing Reportable
+Reviews page; no Reportable Reviews logic is duplicated or changed. Human controls only: Mark
+resolved / Move to watching / Dismiss / Reopen, Review reply, Open review, Check reportability.
+No Google reply publishing, no review mutation, no automatic policy decisions.
+
+LEGACY SURFACE
+LEGACY_RISK_ALERT_UI_STATUS: hidden from customer navigation while Customer Issues is enabled; the
+resource, its routes and its data remain for rollback and historical links (openAlertReviewCount and
+legacy metrics still work). The Reviews page's issue hand-off now prefers the Customer Issues
+slide-over and falls back to the legacy alert detail page. LEGACY_DATA_PRESERVED: yes — review_risk_alerts
+rows, statuses and writers untouched (checksum unchanged).
+
+REAL DEV VALIDATION
+Initial production view uses the validated Step 26A.1 analyses (0 new AI calls): materialize created 76
+issues and backfilled 264 fingerprints in one 0-AI pass. REAL_DEV_CASES_VERIFIED across the corpus:
+40-minute wait, reservation, billing, staff, cleanliness, discrimination, a recurring issue, an old
+alert correctly de-escalated (review 358, NO_SPECIFIC_ISSUE) and a previously missed issue now raised
+(review 347, no legacy alert). Browser QA drove the real page with the private QA session and verified
+tab counts against the database, search (reviewer, review text, location, issue label, recommendation)
+and that internal metadata is not searchable, the canonical location filter, the slide-over structure,
+and a reversible status transition (Mark resolved 72 → 71 · Resolved 1, then Reopen → back to 72/0).
+
+HORIZON
+HORIZON_RESTARTED: yes (systemd greplio-horizon.service, last restart 2026-09-17 10:56 EEST).
+HORIZON_CURRENT_HEAD: verified by dispatching AnalyzeCustomerIssueJob for review 429 on the live queue
+— Horizon logged RUNNING → DONE (45.84ms), the fingerprint skipped the provider call (analyzed_at
+unchanged, 0 new tokens), the issue row stayed intact and review_risk_alerts checksum was unchanged.
+
+NO_PROVIDER_CALLS_ON_RENDER: confirmed (browser QA captured 0 provider requests across page, search,
+filter, slide-over and all three viewports; feature tests mock the router and assert it is never called).
+PRODUCTION_ALERT_ROWS_MODIFIED: 0 — review_risk_alerts checksum ea2871e3df638bbbe4ae7c425ad356d4
+unchanged (207 rows). REAL_GOOGLE_WRITES: 0.
+
+TESTS: 16 new Step 26B tests (dataset, tabs/transitions, search, tenant isolation, KISS columns,
+slide-over, pattern rules, reply/reportability hand-offs, async queue dispatch, fingerprint skip,
+retryable failure, materializer, rollback switch, dashboard stat, zero provider calls). Focused
+regression run: 123 passed / 734 assertions across the Customer Issues, Reviews flagship, Risk Alert
+resource, navigation, location-scoping, empty-state, review-sync, dashboard smoke and dashboard metric
+suites. PINT: passed. PHPSTAN: no errors in any new or changed Customer Issues code (targeted).
+Known pre-existing baseline (not from this step): two stale FilamentReviewUiFoundationTest assertions
+about the legacy Risk Alerts table (they reference columns absent at HEAD) and MetricServiceTest ARPU.
+
+BROWSER QA: bin/greplio-browser-qa --flow=customer-issues (new flow) — all checks pass, desktop 1440,
+tablet 834 (no horizontal overflow) and mobile 390 (stacked cards); screenshots + console/network
+capture in .browser-qa; the only console messages are DEV Vite loopback CORS noise.
+
+FINAL_STATUS: PASS for Step 26B on the real tenant. Customer Issues is production-facing, the legacy
+Risk Alerts experience is replaced, and the workflow is ready for human visual/product review.
+NEXT: STOP for human visual/product review of Customer Issues before freezing this workflow.
+
+================================================================================
 STEP 26A.1.1 — FULL-CORPUS RE-VALIDATION AFTER THE 2026-09-17 SYNC
 ================================================================================
 

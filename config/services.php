@@ -695,6 +695,16 @@ return [
          * never turn into an open crawl. Raw research content is digested into
          * structured guidance and discarded.
          */
+        /*
+         * Step 26B — customer-facing Customer Issues.
+         *
+         * `enabled` is the rollback switch: turning it off hides the Customer
+         * Issues surface and brings the legacy Risk Alerts navigation back,
+         * without deleting or rewriting any analysis, issue row or legacy alert.
+         */
+        'customer_issues' => [
+            'enabled' => env('GREPLIO_CUSTOMER_ISSUES_ENABLED', true),
+        ],
         'customer_recovery' => [
             'playbook_refresh_enabled' => env('GREPLIO_CUSTOMER_RECOVERY_PLAYBOOK_REFRESH_ENABLED', false),
             'playbook_refresh_days' => (int) env('GREPLIO_CUSTOMER_RECOVERY_PLAYBOOK_REFRESH_DAYS', 30),

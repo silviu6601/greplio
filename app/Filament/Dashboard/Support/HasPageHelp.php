@@ -162,6 +162,24 @@ trait HasPageHelp
 <li>'.__('Dismiss or resolve alerts after addressing the underlying issue.').'</li>
 </ul>',
             ],
+            'customer_issues' => [
+                'description' => __('Reviews that need a business decision, not a compliance report.'),
+                'content' => '<p>'.__('Customer Issues shows only the reviews that reveal something a manager should act on. Positive and rating-only reviews stay in Reviews.').'</p>
+<p><strong>'.__('How to read each row:').'</strong></p>
+<ul>
+<li>'.__('Customer feedback — what the customer actually said.').'</li>
+<li>'.__('Greplio found — the issue in plain business language.').'</li>
+<li>'.__('Pattern — how often a similar issue has been reported recently, counted from your stored review history.').'</li>
+<li>'.__('What to do — one practical next step, and anything worth checking before you reply or promise a fix.').'</li>
+</ul>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Open an issue to see the full review, the recommendation and the pattern.').'</li>
+<li>'.__('Use Review reply to open the normal Reviews workflow and send the reply yourself.').'</li>
+<li>'.__('Mark resolved when the underlying issue is handled, or move it to Watching if you are still monitoring it.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('publish replies, change Reportable Reviews decisions, or imply that a customer claim is proven. Recommendations ask you to verify before acting.').'</p>',
+            ],
             'reviews_list' => [
                 'description' => __('Review imported Google reviews and A.I.-assisted reply drafts.'),
                 'content' => '<p>'.__('This page shows imported Google reviews and Greplio\'s A.I.-assisted reply drafts.').'</p>

@@ -160,4 +160,23 @@ class Review extends Model
         return $this->hasOne(ReviewRiskAlert::class)
             ->ofMany(['id' => 'MAX'], fn ($query) => $query->where('status', ReviewRiskAlertStatus::OPEN));
     }
+
+    /**
+     * Step 26B — the customer-facing Customer Issue workflow row for this
+     * review, when the canonical analysis found a real issue.
+     *
+     * @return HasOne<CustomerIssue, $this>
+     */
+    public function customerIssue(): HasOne
+    {
+        return $this->hasOne(CustomerIssue::class);
+    }
+
+    /**
+     * @return HasMany<CustomerIssueAnalysis, $this>
+     */
+    public function customerIssueAnalyses(): HasMany
+    {
+        return $this->hasMany(CustomerIssueAnalysis::class);
+    }
 }

@@ -40,9 +40,18 @@ class ReviewOperationsOverviewWidget extends BaseWidget
             Stat::make(__('Unanswered'), $stats['unanswered_reviews'])
                 ->description(__('Reviews without an owner reply'))
                 ->color($stats['unanswered_reviews'] > 0 ? 'warning' : 'success'),
-            Stat::make(__('Open Risk Alerts'), $stats['open_risk_alerts'])
-                ->description(__('Risk alerts still open'))
-                ->color($stats['open_risk_alerts'] > 0 ? 'danger' : 'success'),
+            /*
+             * Step 26B — the customer-facing backlog is Customer Issues. The
+             * legacy alert count stays available for reports and health scoring
+             * and is shown again if the rollback switch turns Customer Issues off.
+             */
+            ...(config('services.greplio.customer_issues.enabled', true)
+                ? [Stat::make(__('Customer issues needing attention'), $stats['open_customer_issues'])
+                    ->description(__('Open customer issues from recent feedback'))
+                    ->color($stats['open_customer_issues'] > 0 ? 'warning' : 'success')]
+                : [Stat::make(__('Open Risk Alerts'), $stats['open_risk_alerts'])
+                    ->description(__('Risk alerts still open'))
+                    ->color($stats['open_risk_alerts'] > 0 ? 'danger' : 'success')]),
             Stat::make(__('Pending Reply Drafts'), $stats['pending_reply_drafts'])
                 ->description(__('AI-assisted drafts waiting for human review'))
                 ->color($stats['pending_reply_drafts'] > 0 ? 'warning' : 'success'),

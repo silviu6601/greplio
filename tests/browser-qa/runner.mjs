@@ -24,6 +24,7 @@ const FLAGS = {
   full: ARGS.includes('--full'),
   googlePosts: ARGS.some((a) => a.startsWith('--flow=google-posts')) || ARGS.includes('--full'),
   reviewsUx: ARGS.some((a) => a.startsWith('--flow=reviews-ux')) || ARGS.includes('--full'),
+  customerIssues: ARGS.some((a) => a.startsWith('--flow=customer-issues')) || ARGS.includes('--full'),
   mobile: ARGS.includes('--mobile') || ARGS.includes('--full'),
   headed: ARGS.includes('--headed'),
   publish: ARGS.includes('--publish'),
@@ -90,6 +91,9 @@ async function main() {
     }
     if (FLAGS.reviewsUx) {
       reviewsFlagshipUxFlow(runDir, report);
+    }
+    if (FLAGS.customerIssues) {
+      customerIssuesFlow(runDir, report);
     }
 
     await page.goto(`${DASH}`, { waitUntil: 'domcontentloaded' });
@@ -255,6 +259,62 @@ function reviewsFlagshipUxFlow(runDir, report) {
           { file: path.join(summary.runDir, '03-review-slide-over.png'), page: 'Review slide-over', viewport: 'desktop', flow: 'reviews-flagship-ux' },
           { file: path.join(summary.runDir, '04-reviews-tablet.png'), page: 'Reviews', viewport: 'tablet', flow: 'reviews-flagship-ux' },
           { file: path.join(summary.runDir, '05-reviews-mobile.png'), page: 'Reviews', viewport: '390px', flow: 'reviews-flagship-ux' },
+        ]
+      : []),
+  );
+}
+
+/**
+ * Step 26B — read-only verification of the Customer Issues workflow that
+ * replaced the Risk Alerts experience: KISS columns, status tabs vs database,
+ * search, location filter, right slide-over, the reversible status transition,
+ * responsive desktop/tablet/mobile, and zero provider calls while rendering.
+ */
+function customerIssuesFlow(runDir, report) {
+  const script = path.join(PROJECT_ROOT, 'tests/browser-qa/customer-issues-audit.mjs');
+  const res = spawnSync('node', [script], {
+    cwd: PROJECT_ROOT,
+    encoding: 'utf8',
+    timeout: 900000,
+  });
+
+  const output = res.stdout || '';
+  const start = output.indexOf('{');
+  let summary = null;
+
+  if (start !== -1) {
+    try {
+      summary = JSON.parse(output.slice(start));
+    } catch {
+      summary = null;
+    }
+  }
+
+  const flow = {
+    name: 'customer-issues',
+    exitCode: res.status,
+    summary,
+  };
+
+  if (!summary) {
+    flow.output = `${output}${res.stderr || ''}`.slice(-1200);
+  }
+
+  if (res.status !== 0) {
+    report.networkIssues.push(
+      `customer-issues: failed checks ${JSON.stringify(summary?.failedChecks ?? 'unknown')}`,
+    );
+  }
+
+  report.flows.push(flow);
+  report.customerIssues = summary;
+  report.screenshots.push(
+    ...(summary?.runDir
+      ? [
+          { file: path.join(summary.runDir, '01-customer-issues-desktop.png'), page: 'Customer Issues', viewport: 'desktop', flow: 'customer-issues' },
+          { file: path.join(summary.runDir, '04-customer-issue-slide-over.png'), page: 'Customer issue slide-over', viewport: 'desktop', flow: 'customer-issues' },
+          { file: path.join(summary.runDir, '07-customer-issues-tablet.png'), page: 'Customer Issues', viewport: 'tablet', flow: 'customer-issues' },
+          { file: path.join(summary.runDir, '08-customer-issues-mobile.png'), page: 'Customer Issues', viewport: '390px', flow: 'customer-issues' },
         ]
       : []),
   );

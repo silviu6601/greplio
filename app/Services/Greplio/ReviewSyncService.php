@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Constants\ReviewSyncStatus;
+use App\Jobs\Greplio\AnalyzeCustomerIssueJob;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\Review;
@@ -284,6 +285,8 @@ class ReviewSyncService
 
                 $this->autoAnalyzeReportabilityForSyncedReview($review->refresh());
 
+                $this->queueCustomerIssueAnalysis($review->refresh(), $reviewAlreadyExists);
+
                 if ($provider->providerSlug() === 'dataforseo') {
                     $draft = $this->reviewReplyDraftService->createDraftForImportedReview($review->refresh(), 'dataforseo', [
                         'tenant' => $location->tenant,
@@ -302,6 +305,34 @@ class ReviewSyncService
 
             return [$newReviewsCount, $updatedReviewsCount];
         });
+    }
+
+    /**
+     * Step 26B — Customer Issues analyzes new or materially changed reviews in
+     * the queue, never on page render. Re-syncing identical reviews is free: the
+     * job compares the stored context fingerprint and skips the provider call.
+     */
+    private function queueCustomerIssueAnalysis(Review $review, bool $reviewAlreadyExists): void
+    {
+        if (! config('services.greplio.customer_issues.enabled', true)) {
+            return;
+        }
+
+        $materiallyChanged = $review->wasChanged([
+            'review_text',
+            'rating',
+            'owner_reply_text',
+            'owner_answer',
+            'is_answered',
+            'has_owner_answer',
+            'source_payload_hash',
+        ]);
+
+        if ($reviewAlreadyExists && ! $materiallyChanged) {
+            return;
+        }
+
+        AnalyzeCustomerIssueJob::dispatch($review->id)->afterCommit();
     }
 
     private function logImportedReplyGeneration(Review $review, ?ReviewReplyDraft $draft): void

@@ -7,6 +7,7 @@ use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
@@ -15,6 +16,7 @@ use App\Filament\Dashboard\Resources\Reviews\Pages\ViewReview;
 use App\Filament\Dashboard\Resources\Reviews\Schemas\ReviewInfolist;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
+use App\Models\CustomerIssue;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewAnalysisSource;
@@ -362,11 +364,16 @@ class ReviewResource extends Resource
     public static function openRiskAlertAction(): Action
     {
         return Action::make('openRiskAlert')
-            ->label(__('Review risk alert'))
-            ->icon('heroicon-o-shield-exclamation')
+            ->label(fn (Review $record): string => self::customerIssueUrl($record) !== null
+                ? __('Review customer issue')
+                : __('Review risk alert'))
+            ->icon(fn (Review $record): string => self::customerIssueUrl($record) !== null
+                ? 'heroicon-o-lifebuoy'
+                : 'heroicon-o-shield-exclamation')
             ->color('warning')
-            ->visible(fn (Review $record): bool => self::openRiskAlert($record) !== null)
-            ->url(fn (Review $record): string => ReviewRiskAlertResource::getUrl('view', ['record' => self::openRiskAlert($record)]));
+            ->visible(fn (Review $record): bool => self::customerIssueUrl($record) !== null || self::openRiskAlert($record) !== null)
+            ->url(fn (Review $record): string => self::customerIssueUrl($record)
+                ?? ReviewRiskAlertResource::getUrl('view', ['record' => self::openRiskAlert($record)]));
     }
 
     public static function openReportabilityAction(): Action
@@ -394,6 +401,17 @@ class ReviewResource extends Resource
 
     private static function issueHandoffUrl(Review $record): string
     {
+        /*
+         * Step 26B — the customer-facing issue workflow is Customer Issues when
+         * it is enabled and this review actually produced an issue. The legacy
+         * alert detail page stays as the compatible fallback.
+         */
+        $customerIssue = self::customerIssueUrl($record);
+
+        if ($customerIssue !== null) {
+            return $customerIssue;
+        }
+
         $alert = self::openRiskAlert($record);
 
         if ($alert !== null) {
@@ -401,6 +419,31 @@ class ReviewResource extends Resource
         }
 
         return ReviewReportabilityAnalysisResource::getUrl('index');
+    }
+
+    /**
+     * Deep link into the Customer Issues slide-over for this review, when
+     * Customer Issues owns the workflow and the review produced an issue.
+     */
+    private static function customerIssueUrl(Review $record): ?string
+    {
+        if (! config('services.greplio.customer_issues.enabled', true)) {
+            return null;
+        }
+
+        $issue = CustomerIssue::query()
+            ->where('tenant_id', $record->tenant_id)
+            ->where('review_id', $record->id)
+            ->first();
+
+        if ($issue === null) {
+            return null;
+        }
+
+        return CustomerIssueResource::getUrl('index', [
+            'tableAction' => 'reviewIssue',
+            'tableActionRecord' => $issue->id,
+        ]);
     }
 
     public static function readAndReplyAction(): Action

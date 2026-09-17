@@ -766,6 +766,19 @@ class ReviewRiskAlertResource extends Resource
         return 'danger';
     }
 
+    /**
+     * Step 26B — Risk Alerts is replaced by Customer Issues for customers.
+     *
+     * The resource, its routes and its data stay in place so the rollback
+     * switch (services.greplio.customer_issues.enabled = false) restores the
+     * previous customer experience immediately, and so historical
+     * /review-risk-alerts/{record} links keep working.
+     */
+    public static function shouldRegisterNavigation(): bool
+    {
+        return ! config('services.greplio.customer_issues.enabled', true);
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('Risk Alerts');
