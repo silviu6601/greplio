@@ -168,7 +168,7 @@ class GoogleProfileManagerIntelligenceEngine
                 'deferred_actions' => $result->deferredActions,
                 'context_signals' => $result->contextSignals,
                 'what_is_good' => $result->whatIsGood,
-                'warnings' => array_values(array_merge((array) ($context['warnings'] ?? []), $result->warnings)),
+                'warnings' => $this->mergeWarnings((array) ($context['warnings'] ?? []), $result->warnings),
                 'facts' => $context['facts'] ?? null,
                 'capability_audit' => $result->capabilityAudit,
                 'raw_response' => $rawResponse,
@@ -181,6 +181,58 @@ class GoogleProfileManagerIntelligenceEngine
                 'analyzed_at' => now(),
             ],
         );
+    }
+
+    /**
+     * The model often echoes a supplied warning; the manager must not read the
+     * same caveat twice.
+     *
+     * @param  array<int, array<string, mixed>>  $supplied
+     * @param  array<int, array<string, mixed>>  $generated
+     * @return array<int, array<string, mixed>>
+     */
+    private function mergeWarnings(array $supplied, array $generated): array
+    {
+        $merged = [];
+        $seen = [];
+        $suppliedCodes = [];
+
+        foreach ($supplied as $warning) {
+            if (is_array($warning) && ($warning['code'] ?? null) !== null) {
+                $suppliedCodes[(string) $warning['code']] = true;
+            }
+        }
+
+        foreach ($supplied as $warning) {
+            if (is_array($warning)) {
+                $merged[] = $warning;
+            }
+        }
+
+        foreach ($generated as $warning) {
+            if (! is_array($warning)) {
+                continue;
+            }
+
+            /*
+             * The supplied provenance warning is authoritative: the model's
+             * re-worded echo of the same code adds no information.
+             */
+            if (isset($suppliedCodes[(string) ($warning['code'] ?? '')])) {
+                continue;
+            }
+
+            $key = mb_strtolower((string) ($warning['code'] ?? '').'|'.(string) ($warning['message'] ?? ''));
+
+            if (isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $merged[] = $warning;
+        }
+
+        return $merged;
     }
 
     private function systemPrompt(): string

@@ -21,10 +21,16 @@ class GoogleProfileActionRules
      */
     public const CODES = [
         'missing_phone' => 'customer_edit_in_google',
+        'missing_phone_website' => 'customer_edit_in_google',
         'missing_website' => 'customer_edit_in_google',
         'missing_hours' => 'customer_edit_in_google',
         'missing_special_hours' => 'customer_edit_in_google',
         'missing_description' => 'customer_edit_in_google',
+        'incomplete_description' => 'customer_edit_in_google',
+        'poor_description' => 'customer_edit_in_google',
+        'weak_description' => 'customer_edit_in_google',
+        'weak_primary_category' => 'customer_choose_category',
+        'primary_category_mismatch' => 'customer_choose_category',
         'missing_logo' => 'customer_edit_in_google',
         'missing_cover_photo' => 'customer_edit_in_google',
         'weak_photos' => 'customer_add_photos_in_google',
@@ -118,10 +124,16 @@ class GoogleProfileActionRules
      */
     public const CUSTOMER_TITLES = [
         'missing_phone' => 'Add a working phone number',
+        'missing_phone_website' => 'Add a phone number and website',
         'missing_website' => 'Add your website',
         'missing_hours' => 'Add your opening hours',
         'missing_special_hours' => 'Add special hours for holidays',
         'missing_description' => 'Improve your business description',
+        'incomplete_description' => 'Improve your business description',
+        'poor_description' => 'Improve your business description',
+        'weak_description' => 'Improve your business description',
+        'weak_primary_category' => 'Choose the right primary category',
+        'primary_category_mismatch' => 'Choose the right primary category',
         'missing_logo' => 'Add your logo',
         'missing_cover_photo' => 'Add a cover photo',
         'weak_photos' => 'Add more current photos',
@@ -176,7 +188,7 @@ class GoogleProfileActionRules
 
         foreach (self::INTERNAL_TITLE_PATTERNS as $pattern) {
             if (preg_match($pattern, $proposed) === 1) {
-                return $canonical ?? $proposed;
+                return $canonical ?? __('Improve your profile information');
             }
         }
 
@@ -198,7 +210,18 @@ class GoogleProfileActionRules
         }
 
         if (in_array($issueCode, self::INTERNAL_DATA_CODES, true)) {
-            return false;
+            /*
+             * Only an actual internal stored-vs-verified conflict is out of
+             * scope for the customer. If the model reused the code for a
+             * normal profile improvement it stays a customer action.
+             */
+            foreach ((array) ($facts['warnings'] ?? []) as $warning) {
+                if (($warning['class'] ?? null) === 'greplio_record_needs_review') {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         return true;

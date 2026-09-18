@@ -30020,6 +30020,93 @@ NEXT: STOP for human review of the real prioritized location plans before Step 2
   one-row-per-location KISS UX.
 
 ────────────────────────────────────────────────────────────────────────────
+STEP28A.1 — GOOGLE PROFILE MANAGER PLAN CALIBRATION
+
+GOAL: make the approved Step 28A intelligence KISS and trustworthy before production wiring.
+NORTH_STAR: what should I fix first · why · what are the next 2–3 useful improvements · can Greplio do
+  any of them — never another long checklist.
+
+LOCATIONS_ANALYZED: 5 (all real locations of tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8).
+ACTIONS_BEFORE (28A): 29 → CUSTOMER_ACTIONS_AFTER (28A.1): 14 → DEFERRED_LOW_PRIORITY_ACTIONS: 0.
+  KISS contract enforced in code: exactly one top action and at most three next actions per location
+  (plan-comparison.md in the artifact: 6→2, 7→4, 7→4, 5→2, 4→2). Extra findings beyond the cap become
+  internal deferred entries, never customer tasks.
+TOP_ACTIONS_BY_LOCATION: 9 Rooftop Bars NYC → Add a phone number (OPEN_GOOGLE) · 10 Berăria Veche →
+  Check owner access to this profile (OPEN_GOOGLE, conditional) · 11 La Umbreluțe → Check owner access
+  to this profile (OPEN_GOOGLE, conditional) · 12 RoofTop at Exchange Place → Add special hours
+  (OPEN_GOOGLE, IMPROVE) · 30 Dental Clinic Demo Postify → Improve your business description
+  (OPEN_GOOGLE).
+PROFILE_STATES: FIX_FIRST 3 · IMPROVE 2 · UP_TO_DATE 0 (28A: 4 / 1 / 0).
+
+CLAIM_STATE_EVIDENCE: business_profile_snapshots.is_claimed, mapped in
+  DataForSeoBusinessProfileProvider from raw_payload.is_claimed (["is_claimed","claimed","is_verified"]).
+  Provider documentation reads: "shows whether the entity is verified by its owner on Google Maps".
+  Values from the 2026-09-18 snapshot: 9 claimed · 10 not claimed · 11 not claimed · 12 claimed · 30 claimed.
+CLAIM_STATE_TRUST: medium — an explicit provider field, but a third-party daily snapshot, never a live
+  Google read and never inferred from missing fields. Customer rule enforced: the title is normalised to
+  "Check owner access to this profile" and the action uses conditional wording ("If you do not already
+  manage this profile, claim and verify it in Google Business Profile."). A deterministic scan counts
+  overstatements ("is unclaimed", "your profile is not claimed", …): UNSUPPORTED_CLAIM_STATEMENTS = 0.
+
+ADDRESS_CONFLICT_ANALYSIS: location 12's stored google_maps_url carries the SAME Google CID
+  (17030817452629342147) as the verified provider snapshot, so both refer to one business. Greplio's
+  stored record ("1st St #1", address_components route=1st Street, locality=Jersey City, last updated
+  2026-06-26) is Google-Places-shaped but has never been refreshed; the verified snapshot (dataforseo,
+  2026-09-18) shows the current Google profile address "1 Exchange Pl". Class: greplio_record_needs_review
+  with customer_action_safe=false → it is an internal location-record question, not a Google Profile task.
+ROOFTOP_EXCHANGE_RESULT: no longer the fix-first action. It appears once as a provenance warning
+  ("Greplio's saved location address differs from the current Google profile… confirm the correct address
+  before changing either system"), and the calibrated plan instead offers Add special hours. No false
+  "fix Google" instruction remains.
+DENTAL_CLINIC_RESULT: the top action is now "Improve your business description" — the model's
+  "address-only description" / "poor_description" title is replaced with the canonical plain title by
+  GoogleProfileActionRules, and the action tells the customer to replace the address-only text with a real
+  description in Google. Next action: add current photos of the clinic.
+
+REVIEWS_DUPLICATION_REMOVED: review replies are never a plan action (deferred_reason other_workflow when
+  the model proposes one) and appear only as context signals: 4 locations show "N reviews still need
+  replies → Open Reviews" (27 / 66 / 14 / 5). Reviews and Profile Manager stay separate workflows.
+GOOGLE_POSTS_HANDOFF: posts reuse the existing Google Posts workflow; capability GREPLIO_CAN_DO only when
+  a verified Google destination exists. Calibrated result: 2 × GREPLIO_CAN_DO (locations 9 and 10),
+  location 12's post suggestion honestly reads OPEN_GOOGLE because no verified destination exists.
+CAPABILITIES: GREPLIO_CAN_DO 2 · OPEN_GOOGLE 12 · NEEDS_CUSTOMER_INFO 0 · UNSUPPORTED_ACTIONS 0 ·
+  UNSUPPORTED_RANKING_CLAIMS 0 · UNSUPPORTED_CLAIM_STATEMENTS 0 · CONTEXT_CONFLICTS 1.
+GENERIC_REASONING: 12 of 12 current Health reasons boilerplate → 0 of 14 calibrated actions.
+
+PRODUCTION_ASYNC_CONTRACT: AnalyzeGoogleProfileManagerJob on the existing intelligence connection
+  (redis-intelligence) and queue (profile-intelligence, added to the existing supervisor-intelligence) —
+  no second queue subsystem. tries 3, backoff 120s, timeout 600s, unique per location, async only: nothing
+  AI-related runs on a page render. Step 28B wires the dispatch from the profile sync.
+FINGERPRINT_BEHAVIOR: fingerprint = verified facts + conflict classes + playbook hash + prompt version.
+  An unchanged fingerprint with a stored valid plan returns without any paid call (job test asserts one
+  provider call for two executions).
+LAST_GOOD_PLAN_BEHAVIOR: a provider failure records a retryable failed state and never overwrites a valid
+  stored plan (regression-tested); the last good plan stays visible until a replacement succeeds.
+
+AI_CALLS: 11 successful calibration calls (5 + 5 + 1 focused re-run), 0 provider failures this step.
+  Stored corpus usage: 17,801 in / 24,919 out tokens, 367.6 s total (~73 s per location).
+  COST: not metered by the router (null). LATENCY per location 52–96 s.
+REAL_GOOGLE_WRITES: 0. No production mutation, no Profile Health UI change, no engine redesign.
+Horizon was restarted after the queue change and the greplio workers started after the code commit
+  (master 3865143, 13:47:04 vs commit 13:47:01) with one worker consuming profile-intelligence.
+
+TESTS: 38 passed / 209 assertions across the Step 27B, 27B.2 and 28A suites (Step 28A now 19 tests:
+KISS cap, review-workflow separation, internal-conflict exclusion, claim evidence + conditional wording,
+plain titles for description aliases, UP_TO_DATE freshness handling, state/action consistency, async
+job fingerprint skip and queue, archive + capability audit + download authorization).
+PINT: passed on the touched paths only (an over-broad Pint invocation was reverted before commit).
+PHPSTAN: no errors on the Profile Manager files.
+ARTIFACT: greplio-google-profile-manager-step28a.zip — sha256
+  8e5009139124f0812e7ee9d15b0e4a577ccc9c95a3b7a9c903fd214fb3bdcb18 (28,423 bytes, 16 files, secret scan
+  PASS, prompt google-profile-manager:v2). Adds claim-state-evidence.json, address-conflict-evidence.json
+  and plan-comparison.md (28A vs 28A.1) alongside the facts, plans, capability audit, prompt and playbook.
+FINAL_STATUS: PASS — one obvious top action per location, at most three next actions, zero unsupported
+  capabilities or claim statements, no false fix-Google advice, no duplicated Reviews workflow, no ranking
+  promises, and a defined async/fingerprint/last-good-plan production contract.
+NEXT: Step 28B productionizes the calibrated plan and replaces Google Profile Health with the
+  one-row-per-location KISS UX.
+
+────────────────────────────────────────────────────────────────────────────
 STEP27B RE-VERIFICATION ADDENDUM — 2026-09-18 at HEAD ccb3429d
 
 RE-VERIFIED

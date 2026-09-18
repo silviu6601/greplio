@@ -119,6 +119,23 @@ class GoogleProfileManagerResult
         }
 
         $whatIsGood = self::stringList($parsed['what_is_good'] ?? [], 3, 200);
+
+        /*
+         * State/action consistency: a profile cannot be "up to date" while
+         * still having a fix-first task. A freshness suggestion is optional
+         * upkeep, so it becomes the first next action and the state stays
+         * up to date; a real fix flips the state to improve.
+         */
+        if ($state === GoogleProfileManager::STATE_UP_TO_DATE && is_array($topAction)) {
+            if (($topAction['priority'] ?? null) === GoogleProfileManager::PRIORITY_KEEP_FRESH) {
+                array_unshift($otherActions, $topAction);
+                $otherActions = array_slice($otherActions, 0, 1);
+                $topAction = null;
+            } else {
+                $state = GoogleProfileManager::STATE_IMPROVE;
+            }
+        }
+
         $warnings = [];
 
         foreach ((array) ($parsed['warnings'] ?? []) as $warning) {
@@ -147,7 +164,8 @@ class GoogleProfileManagerResult
         $contractValid = ($topAction !== null
                 && (string) ($topAction['title'] ?? '') !== ''
                 && (string) ($topAction['recommended_action'] ?? '') !== '')
-            || $deferredActions !== [];
+            || $deferredActions !== []
+            || ($state === GoogleProfileManager::STATE_UP_TO_DATE && $candidates !== []);
 
         return new self(
             contractValid: $contractValid,

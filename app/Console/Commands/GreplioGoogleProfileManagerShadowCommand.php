@@ -249,7 +249,8 @@ class GreplioGoogleProfileManagerShadowCommand extends Command
 
         $conflicts = collect($perLocation)
             ->flatMap(fn (array $location): array => (array) ($location['vnext']['warnings'] ?? []))
-            ->filter(fn ($warning): bool => is_array($warning) && ($warning['tone'] ?? null) === 'conflict')
+            ->filter(fn ($warning): bool => is_array($warning)
+                && str_starts_with((string) ($warning['code'] ?? ''), 'stored_vs_verified_'))
             ->count();
 
         arsort($topActions);

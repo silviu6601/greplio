@@ -320,6 +320,72 @@ class GoogleProfileManagerStep28ATest extends FeatureTest
         $result = app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
 
         $this->assertSame('Improve your business description', $result->topAction['title']);
+
+        // The model also uses description aliases; they must not leak jargon either.
+        $plan['top_action'] = $this->action('incomplete_description');
+        $plan['top_action']['title'] = 'Replace the address-only description with a plain description';
+        $this->mockRouter($plan);
+
+        $result = app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
+
+        $this->assertSame('Improve your business description', $result->topAction['title']);
+        $this->assertNotContains('incomplete_description', $result->capabilityAudit['unknown_issue_codes']);
+    }
+
+    public function test_an_up_to_date_profile_keeps_freshness_as_optional_upkeep(): void
+    {
+        $location = $this->location();
+        $this->profileSnapshot($location);
+
+        $plan = $this->plan();
+        $plan['profile_state'] = GoogleProfileManager::STATE_UP_TO_DATE;
+        $plan['top_action'] = $this->action('stale_google_posts');
+        $plan['top_action']['priority'] = GoogleProfileManager::PRIORITY_KEEP_FRESH;
+        $plan['other_actions'] = [];
+
+        $this->mockRouter($plan);
+
+        $result = app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
+
+        $this->assertTrue($result->contractValid);
+        $this->assertSame(GoogleProfileManager::STATE_UP_TO_DATE, $result->state());
+        $this->assertNull($result->topAction);
+        $this->assertCount(1, $result->otherActions);
+        $this->assertSame('stale_google_posts', $result->otherActions[0]['issue_code']);
+    }
+
+    public function test_a_fix_action_flips_an_inconsistent_up_to_date_state(): void
+    {
+        $location = $this->location();
+        $this->profileSnapshot($location);
+
+        $plan = $this->plan();
+        $plan['profile_state'] = GoogleProfileManager::STATE_UP_TO_DATE;
+        $plan['other_actions'] = [];
+
+        $this->mockRouter($plan);
+
+        $result = app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
+
+        $this->assertSame(GoogleProfileManager::STATE_IMPROVE, $result->state());
+        $this->assertSame('missing_phone', $result->topAction['issue_code']);
+    }
+
+    public function test_conflict_code_is_a_normal_action_without_an_internal_conflict(): void
+    {
+        $location = $this->location();
+        $this->profileSnapshot($location);
+
+        $plan = $this->plan();
+        $plan['top_action'] = $this->action('profile_data_conflict');
+        $plan['other_actions'] = [];
+
+        $this->mockRouter($plan);
+
+        $result = app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
+
+        $this->assertNotNull($result->topAction);
+        $this->assertSame('profile_data_conflict', $result->topAction['issue_code']);
     }
 
     public function test_async_job_skips_paid_calls_when_the_fingerprint_is_unchanged(): void
