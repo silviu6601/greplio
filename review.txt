@@ -29929,6 +29929,92 @@ FINAL_STATUS: PASS — the workflow now answers why, which policy, how to report
 NEXT: Freeze Reportable Reviews.
 
 ────────────────────────────────────────────────────────────────────────────
+STEP28A — GOOGLE PROFILE MANAGER INTELLIGENCE VNEXT (SHADOW)
+
+GOAL: turn Google Profile Health from a generic per-field checklist into an AI
+Google Business Profile manager that answers what needs attention, what to fix
+first, why it matters and whether Greplio can do it — proven in shadow first.
+NORTH_STAR: keep every profile accurate, complete, useful to customers and
+actively maintained, with the least possible work from the owner.
+
+CURRENT_PROFILE_HEALTH_ENGINE: App\Services\Greplio\GoogleProfileHealthService — flat per-field issue
+  rows for one location (missing_profile_fields, photos<5, main image, logo, posts count, post older than
+  45 days, completeness<70). CURRENT_PRIORITY_LOGIC: none (every row is "Needs attention"); CURRENT_ACTION_LOGIC:
+  only a Google-Post action links anywhere, everything else is an inert label ("Fix in Google", "Add logo").
+CURRENT_DATA_PROVIDERS: DataForSEO business profile + business updates
+  (BusinessProfileSyncService/DataForSeoBusinessProfileProvider, Via SyncLocationSeoDataJob) into
+  business_profile_snapshots and location_seo_snapshots; Bundle.social for Google Posts and review replies.
+CURRENT_DB_MODELS: BusinessProfileSnapshot, LocationSeoSnapshot, BusinessProfileSyncRun, LocationBusinessPost,
+  LocationSeoProviderTask, ExternalLocationIdentity.
+CURRENT_GOOGLE_WRITE_CAPABILITIES: Google Post publishing (LocationSeoSuggestion + BundleGooglePostPublisher +
+  LocationSocialDestinationResolver with a verified destination) and human-approved review replies
+  (BundleReviewReplyPublisher). There is NO Google Business Profile field write API: hours, phone, website,
+  category, description, photos, logo and claim/verification are OPEN_GOOGLE.
+CURRENT_BUNDLE_SOCIAL_CAPABILITIES: team/social-account lookup, create/get post, media upload, review-reply
+  publishing, connection + destination verification.
+
+VNEXT_ENGINE: App\Services\Greplio\ProfileManager\GoogleProfileManagerIntelligenceEngine — deterministic
+  GoogleProfileFactsBuilder supplies verified facts, the frozen playbook supplies guidance, one structured
+  plan per LOCATION is returned and contract-checked. AI_PROVIDER_MODEL: deepseek / deepseek-v4-pro via
+  GreplioAiRouter task google_profile_manager (never hardcoded; DEV provider config).
+
+PLAYBOOK_VERSION: google-profile-playbook:20260918-917e65ddf315 (hash 917e65ddf315868d98fbadc248b3c6f44b0f19f43d731e51d1715584ecbea864)
+PLAYBOOK_REFRESH: operator-only `greplio:google-profile-playbook:pin --refresh`; immutable rows in
+  google_profile_playbooks; per-location analysis reads the frozen pack and never browses the web.
+OFFICIAL_GOOGLE_SOURCES: 6 bounded sources, all HTTP 200 —
+  answer/7091 (local ranking guidance), answer/3038177 (business representation guidelines),
+  answer/13763036 (eligibility), answer/7342169 (posts), answer/6103862 (photos),
+  answer/6303076 (special hours). SOURCE_FAILURES: 0.
+  Source status: live_cached. Sections: 11. Raw pages are never stored or prompted; only the structured
+  sections and the source digests are.
+
+LOCATIONS_ANALYZED: 5 (all real locations of tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8).
+PROFILE_STATES: FIX_FIRST 4 · IMPROVE 1 · UP_TO_DATE 0.
+CURRENT_ISSUE_COUNT: 12 · VNEXT_ACTION_COUNT: 29 (one ordered plan per location instead of equal rows).
+TOP_ACTIONS_BY_LOCATION: 9 Rooftop Bars NYC → missing_phone · 10 Berăria Veche → unclaimed_profile ·
+  11 La Umbreluțe → unclaimed_profile · 12 RoofTop at Exchange Place → profile_data_conflict (trust warning
+  instead of acting on uncertain address data) · 30 Dental Clinic Demo Postify → missing_description.
+CAPABILITIES: GREPLIO_CAN_DO 5 · OPEN_GOOGLE 19 · NEEDS_CUSTOMER_INFO 5.
+UNSUPPORTED_ACTIONS: 1 — location 12's plan asked to publish a Google Post with GREPLIO_CAN_DO while that
+  location has no verified Google destination; GoogleProfileActionRules corrected it to OPEN_GOOGLE and the
+  row is flagged capability_corrected. No fake automated buttons exist.
+UNSUPPORTED_RANKING_CLAIMS: 0 (prompt rule + deterministic claim scan). CONTEXT_CONFLICTS: 1 (stored vs
+  verified address on location 12).
+GENERIC_REASONING_BEFORE: 12 of 12 current Health reasons are boilerplate repeats.
+GENERIC_REASONING_AFTER: 0 of 29 vNext actions reuse vague or repeated reasoning.
+ONE known taxonomy gap: location 10's plan invented "unhelpful_description"; it is safely downgraded to
+  OPEN_GOOGLE and recorded in the capability audit rather than trusted.
+
+AI_CALLS: 21 provider attempts for the step (8 successful plan calls, 13 failed: 5 bad_request from the
+  initial schema-required bug, 4 empty_response from the first 6000-token ceiling, 4 insufficient_balance).
+TOKENS: 25,666 in / 44,853 out (70,519 total measured). COST: not metered by the router (null); optional
+  price env keys exist for an indicative estimate. LATENCY: 1,039,858 ms total, ~49.5 s average per attempt;
+  stored plans 73–103 s each. Two real DEV blockers were hit and fixed/resolved during the run: DeepSeek
+  returned HTTP 402 "Insufficient Balance" mid-corpus (external), and the reasoning budget had to rise to
+  8000 output tokens because DeepSeek counts reasoning tokens inside the ceiling.
+
+ARTIFACT: greplio-google-profile-manager-step28a.zip — sha256
+  3b8df2a50da201009da02143a60e0828a4ee25a07299aa826b9d84b01ae97d72 (27,327 bytes), 13 files, secret scan
+  PASS. Contains every location's verified facts, current Health issues, the vNext plan, the prompt, the
+  active playbook, the source manifest, the action-capability audit and representative before/after cases.
+  DOWNLOAD: authenticated tenant admin route dashboard.google-profile-manager-archive.download
+  (admin/owner only; anonymous redirects, foreign tenant 403 — pinned by a feature test).
+
+PRODUCTION_BEHAVIOR_CHANGED: NO — shadow only. The Profile Health page, snapshots, production decisions and
+  Google were never touched. REAL_GOOGLE_WRITES: 0. No Horizon restart was needed (no job/queue change; the
+  run is a console command).
+TESTS: 10 passed / 49 assertions (facts vs conflicts, one-plan-per-location persistence, capability
+  correction, verified-destination keep, ranking-claim detection, last-good-plan protection on provider
+  failure, playbook immutability without page fetches, shadow command leaves production health untouched,
+  archive contents + secret scan, archive download authorization).
+PINT: passed. PHPSTAN: no errors on the new files (fixed the timestamp/payload typing findings).
+FINAL_STATUS: PASS for the shadow deliverable — real, prioritized, category-aware and honest plans for all
+  five locations, with the write-capability audit enforced in code. Human review now decides whether the
+  #1 action, the explanation and the capability labels are right before Step 28B.
+NEXT: STOP for human review of the real prioritized location plans before Step 28B production wiring +
+  one-row-per-location KISS UX.
+
+────────────────────────────────────────────────────────────────────────────
 STEP27B RE-VERIFICATION ADDENDUM — 2026-09-18 at HEAD ccb3429d
 
 RE-VERIFIED

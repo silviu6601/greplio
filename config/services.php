@@ -196,6 +196,15 @@ return [
          */
         'reportability_canonical_enabled' => env('GREPLIO_REPORTABILITY_CANONICAL_ENABLED', false),
         'reportability_auto_analyze_enabled' => env('GREPLIO_REPORTABILITY_AUTO_ANALYZE_ENABLED', true),
+        /*
+         * Step 28A — the Google Profile Optimization Playbook. Refresh stays
+         * operator-only; per-location analysis always reads the frozen or
+         * bundled structured guidance and never browses the web.
+         */
+        'google_profile_playbook_version' => env('GREPLIO_GOOGLE_PROFILE_PLAYBOOK_VERSION'),
+        'google_profile_playbook_refresh_enabled' => env('GREPLIO_GOOGLE_PROFILE_PLAYBOOK_REFRESH_ENABLED', false),
+        'google_profile_playbook_refresh_days' => env('GREPLIO_GOOGLE_PROFILE_PLAYBOOK_REFRESH_DAYS', 30),
+        'google_profile_manager_archive_path' => env('GREPLIO_GOOGLE_PROFILE_MANAGER_ARCHIVE_PATH'),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),
@@ -656,6 +665,29 @@ return [
                 'reportability_intelligence' => [
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_REPORTABILITY_MAX_OUTPUT_TOKENS', 4000),
                     'reasoning_effort' => env('GREPLIO_AI_MANAGER_REPORTABILITY_REASONING_EFFORT', 'low'),
+                ],
+                /*
+                 * Step 28A — Google Profile Manager Intelligence (shadow). One
+                 * structured prioritized plan per location: small JSON, bounded
+                 * reasoning, provider/model inherited from the AI manager.
+                 */
+                'google_profile_manager' => [
+                    /*
+                     * DeepSeek reasoning tokens count inside output_tokens: the
+                     * whole-location plan is longer than one small verdict, so
+                     * the budget matches the other reasoning tasks (6000). A
+                     * smaller budget returns "incomplete / max_output_tokens"
+                     * with no visible JSON.
+                     */
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_GOOGLE_PROFILE_MANAGER_MAX_OUTPUT_TOKENS', 8000),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_GOOGLE_PROFILE_MANAGER_REASONING_EFFORT', 'low'),
+                    /*
+                     * Optional indicative pricing for the shadow metrics. When
+                     * unset the report states that the router does not meter a
+                     * cost, and only the measured token counts are reported.
+                     */
+                    'input_price_per_1m' => env('GREPLIO_AI_MANAGER_GOOGLE_PROFILE_MANAGER_INPUT_PRICE_PER_1M'),
+                    'output_price_per_1m' => env('GREPLIO_AI_MANAGER_GOOGLE_PROFILE_MANAGER_OUTPUT_PRICE_PER_1M'),
                 ],
                 'customer_recovery_playbook' => [
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_CUSTOMER_RECOVERY_PLAYBOOK_MAX_OUTPUT_TOKENS', 4000),

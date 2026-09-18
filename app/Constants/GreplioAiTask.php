@@ -31,6 +31,9 @@ class GreplioAiTask
     /** Step 27A — Google Review Policy / reportability intelligence (shadow). */
     public const REPORTABILITY_INTELLIGENCE = 'reportability_intelligence';
 
+    /** Step 28A — Google Profile Manager Intelligence (shadow). */
+    public const GOOGLE_PROFILE_MANAGER = 'google_profile_manager';
+
     public const SAFE_VISUAL_FOCUS = 'safe_visual_focus';
 
     public const SAFE_PHOTO_BRIEF = 'safe_photo_brief';
@@ -55,6 +58,7 @@ class GreplioAiTask
             self::CUSTOMER_ISSUE_INTELLIGENCE,
             self::CUSTOMER_RECOVERY_PLAYBOOK,
             self::REPORTABILITY_INTELLIGENCE,
+            self::GOOGLE_PROFILE_MANAGER,
             self::SAFE_VISUAL_FOCUS,
             self::SAFE_PHOTO_BRIEF,
             self::SANITIZED_VISUAL_MEANING,

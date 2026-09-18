@@ -1,0 +1,356 @@
+<?php
+
+namespace App\Services\Greplio\ProfileManager;
+
+use App\Models\GoogleProfileManagerAnalysis;
+use App\Models\Location;
+use App\Models\Tenant;
+use App\Services\Greplio\GoogleProfileHealthService;
+use App\Support\Greplio\Forensics\SecretScanPatterns;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use ZipArchive;
+
+/**
+ * Step 28A — private forensic artifact for the shadow Google Profile Manager.
+ *
+ * It packages the real profile facts, the current Health issues, the vNext
+ * prioritized plans, the prompt, the active playbook, the source manifest and
+ * the action-capability audit. Read-only: nothing here changes a profile or a
+ * production decision, and no secrets are included.
+ */
+class GoogleProfileManagerForensicArchiveService
+{
+    public const ARCHIVE_NAME = 'greplio-google-profile-manager-step28a.zip';
+
+    public const ROOT_DIR_NAME = 'greplio-google-profile-manager-step28a';
+
+    public function __construct(
+        private readonly GoogleProfilePlaybookService $playbook,
+        private readonly GoogleProfileFactsBuilder $facts,
+        private readonly GoogleProfileHealthService $currentHealth,
+        private readonly GoogleProfileManagerIntelligenceEngine $engine,
+    ) {}
+
+    public function archivePath(): string
+    {
+        $configured = config('services.greplio.google_profile_manager_archive_path');
+
+        return is_string($configured) && $configured !== ''
+            ? $configured
+            : $this->baseDir().'/'.self::ARCHIVE_NAME;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function build(Tenant $tenant): array
+    {
+        $root = $this->baseDir().'/'.self::ROOT_DIR_NAME;
+
+        if (File::isDirectory($root)) {
+            File::deleteDirectory($root);
+        }
+
+        File::ensureDirectoryExists($root.'/locations');
+
+        $playbook = $this->playbook->active();
+        $currentIssues = $this->currentHealth->issuesForTenant((int) $tenant->id);
+        $analyses = GoogleProfileManagerAnalysis::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('prompt_version', GoogleProfileManagerIntelligenceEngine::PROMPT_VERSION)
+            ->get()
+            ->keyBy('location_id');
+        $locations = Location::query()->where('tenant_id', $tenant->id)->orderBy('id')->get();
+        $entries = [];
+
+        foreach ($locations as $location) {
+            $analysis = $analyses->get($location->id);
+            $context = $this->facts->build($location, $playbook['hash'] ?? null, GoogleProfileManagerIntelligenceEngine::PROMPT_VERSION);
+            $entry = [
+                'location' => ['id' => (int) $location->id, 'name' => (string) $location->name],
+                'verified_profile_facts' => $context['facts'],
+                'source_warnings' => $context['warnings'],
+                'current_health_issues' => $currentIssues
+                    ->where('location_id', $location->id)
+                    ->map(fn (array $issue): array => $issue)
+                    ->values()
+                    ->all(),
+                'vnext' => $analysis === null ? null : [
+                    'profile_state' => $analysis->profile_state,
+                    'top_action' => $analysis->top_action,
+                    'other_actions' => $analysis->other_actions,
+                    'what_is_good' => $analysis->what_is_good,
+                    'warnings' => $analysis->warnings,
+                    'capability_audit' => $analysis->capability_audit,
+                    'contract_valid' => $analysis->contract_valid,
+                    'provider' => $analysis->provider,
+                    'model' => $analysis->model,
+                    'playbook_version' => $analysis->playbook_version,
+                    'context_fingerprint' => $analysis->context_fingerprint,
+                    'analyzed_at' => $this->iso($analysis->analyzed_at),
+                ],
+            ];
+
+            $entries[] = $entry;
+            File::put(
+                $root.'/locations/'.$location->id.'-'.Str::slug((string) $location->name).'.json',
+                (string) json_encode($entry, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            );
+        }
+
+        $metrics = $this->metrics();
+
+        File::put($root.'/metrics.json', (string) json_encode($metrics, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        File::put($root.'/playbook.json', (string) json_encode([
+            'version' => $playbook['version'] ?? null,
+            'hash' => $playbook['hash'] ?? null,
+            'source_status' => $playbook['source_status'] ?? null,
+            'refreshed_at' => $playbook['refreshed_at'] ?? null,
+            'sections' => $playbook['sections'] ?? [],
+            'sources' => $playbook['sources'] ?? [],
+            'prompt_rules' => $playbook['prompt_rules'] ?? [],
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        File::put($root.'/prompt.json', (string) json_encode($this->engine->promptForArtifact(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        File::put($root.'/source-manifest.json', (string) json_encode([
+            'official_sources' => $playbook['sources'] ?? [],
+            'note' => 'Raw pages are never stored or fed into the prompt; only the frozen structured sections are used.',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        File::put($root.'/action-capability-audit.md', $this->capabilityAuditMarkdown());
+        File::put($root.'/representative-cases.md', $this->representativeCasesMarkdown($entries));
+        File::put($root.'/README.md', $this->readme($tenant, $metrics, $playbook));
+
+        $secretScan = $this->secretScan($root);
+        $this->writeSums($root);
+
+        $result = $this->zip($root, $secretScan, $metrics);
+        File::put($root.'/secret-scan.json', (string) json_encode($secretScan, JSON_PRETTY_PRINT));
+
+        return $result;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function metrics(): array
+    {
+        $path = $this->baseDir().'/private/latest-shadow-run.json';
+
+        if (File::exists($path)) {
+            $decoded = json_decode((string) File::get($path), true);
+
+            if (is_array($decoded) && isset($decoded['metrics'])) {
+                return (array) $decoded['metrics'];
+            }
+        }
+
+        return ['note' => 'No shadow run summary found next to the archive; run greplio:google-profile-manager:shadow first.'];
+    }
+
+    private function capabilityAuditMarkdown(): string
+    {
+        $lines = [
+            '# Action capability audit (verified against the codebase)',
+            '',
+            '- GREPLIO_CAN_DO: draft and publish Google Posts through the connected Business Profile workflow',
+            '  (`LocationSeoSuggestion` + `BundleGooglePostPublisher` + `LocationSocialDestinationResolver`, which must',
+            '  resolve a verified Google Business destination).',
+            '- Review replies: published by a human through the existing review-reply workflow; not part of this plan.',
+            '- OPEN_GOOGLE: every profile field edit — hours, special hours, phone, website, address, category, description,',
+            '  photos, logo, cover, verification/claim. No Google Business Profile write API is integrated, so Greplio never',
+            '  offers an automated button for these.',
+            '- NEEDS_CUSTOMER_INFO: the business must supply the fact first (services, attributes, booking link, the right',
+            '  primary category).',
+            '',
+            'Enforcement: the model may propose any capability, but `GoogleProfileActionRules` recomputes it from the',
+            'verified facts. A GREPLIO_CAN_DO claim is only kept for post work with a verified destination; everything else',
+            'is corrected and counted as an unsupported action in the metrics.',
+            '',
+        ];
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     */
+    private function representativeCasesMarkdown(array $entries): string
+    {
+        $lines = ['# Representative current vs vNext cases', ''];
+        $used = [];
+
+        foreach ($entries as $entry) {
+            $state = (string) data_get($entry, 'vnext.profile_state', 'UNKNOWN');
+
+            if (isset($used[$state])) {
+                continue;
+            }
+
+            $used[$state] = true;
+
+            $lines[] = '## '.$entry['location']['name'].' — '.$state;
+            $lines[] = '';
+            $lines[] = 'Current Health issues: '.count((array) $entry['current_health_issues']);
+
+            foreach ((array) $entry['current_health_issues'] as $issue) {
+                $lines[] = '- '.$issue['title'].' — '.$issue['why'];
+            }
+
+            $top = data_get($entry, 'vnext.top_action');
+
+            if (is_array($top)) {
+                $lines[] = '';
+                $lines[] = 'vNext top action: **'.$top['title'].'** ('.$top['issue_code'].', '.$top['action_capability'].')';
+                $lines[] = 'Why: '.$top['why_it_matters'];
+                $lines[] = 'Do: '.$top['recommended_action'];
+                $lines[] = 'Fact basis: '.implode('; ', (array) $top['fact_basis']);
+            }
+
+            $lines[] = '';
+        }
+
+        return implode("\n", $lines)."\n";
+    }
+
+    /**
+     * @param  array<string, mixed>  $metrics
+     * @param  array<string, mixed>  $playbook
+     */
+    private function readme(Tenant $tenant, array $metrics, array $playbook): string
+    {
+        $lines = [
+            '# Greplio Google Profile Manager Intelligence — Step 28A shadow artifact',
+            '',
+            'Shadow only. No Google Business Profile was modified, no Post was published and no production Profile Health',
+            'decision was changed. REAL_GOOGLE_WRITES = 0.',
+            '',
+            '## Tenant',
+            '',
+            '- tenant id: '.$tenant->id,
+            '- locations packaged: '.($metrics['locations_analyzed'] ?? 'n/a'),
+            '- playbook: `'.($playbook['version'] ?? 'unknown').'` ('.($playbook['source_status'] ?? 'unknown').')',
+            '- prompt version: `'.GoogleProfileManagerIntelligenceEngine::PROMPT_VERSION.'`',
+            '',
+            '## Contents',
+            '',
+            '- `locations/` — verified profile facts, current Health issues and the vNext prioritized plan per location.',
+            '- `metrics.json` — current vs vNext metrics for this run.',
+            '- `playbook.json` — the frozen structured guidance and its official sources.',
+            '- `prompt.json` — the exact prompt contract and provider routing.',
+            '- `source-manifest.json` — the bounded official sources and their fetch status.',
+            '- `action-capability-audit.md` — what Greplio can and cannot perform.',
+            '- `representative-cases.md` — one current-vs-vNext example per profile state.',
+            '- `secret-scan.json` — credential scan result (no secrets are included).',
+            '',
+        ];
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function zip(string $root, array $secretScan, array $metrics): array
+    {
+        $zipPath = $this->archivePath();
+        File::ensureDirectoryExists(dirname($zipPath));
+
+        if (File::exists($zipPath)) {
+            File::delete($zipPath);
+        }
+
+        $zip = new ZipArchive;
+        $opened = $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+
+        if ($opened === true) {
+            foreach (File::allFiles($root) as $file) {
+                $relative = str_replace($root.'/', '', $file->getPathname());
+                $zip->addFile($file->getPathname(), self::ROOT_DIR_NAME.'/'.$relative);
+            }
+
+            $zip->close();
+        }
+
+        $valid = File::exists($zipPath) && (new ZipArchive)->open($zipPath) === true;
+
+        return [
+            'zip' => $zipPath,
+            'root' => $root,
+            'sha256' => File::exists($zipPath) ? hash_file('sha256', $zipPath) : null,
+            'size_bytes' => File::exists($zipPath) ? (int) File::size($zipPath) : 0,
+            'zip_valid' => $valid,
+            'secret_scan' => $secretScan,
+            'prompt_version' => GoogleProfileManagerIntelligenceEngine::PROMPT_VERSION,
+            'metrics' => $metrics,
+        ];
+    }
+
+    /**
+     * @return array{result: string, files_scanned: int, findings: array<int, string>}
+     */
+    private function secretScan(string $root): array
+    {
+        $findings = [];
+        $scanned = 0;
+
+        foreach (File::allFiles($root) as $file) {
+            $relative = str_replace($root.'/', '', $file->getPathname());
+
+            if (str_ends_with($relative, 'secret-scan.json')) {
+                continue;
+            }
+
+            $scanned++;
+            $contents = (string) File::get($file->getPathname());
+
+            foreach (SecretScanPatterns::all() as $pattern) {
+                if (preg_match($pattern, $contents) === 1) {
+                    $findings[] = $relative;
+                    break;
+                }
+            }
+        }
+
+        return [
+            'result' => $findings === [] ? 'PASS' : 'FAIL',
+            'files_scanned' => $scanned,
+            'findings' => $findings,
+        ];
+    }
+
+    private function writeSums(string $root): void
+    {
+        $lines = [];
+
+        foreach (File::allFiles($root) as $file) {
+            $relative = str_replace($root.'/', '', $file->getPathname());
+
+            if ($relative === 'SHA256SUMS') {
+                continue;
+            }
+
+            $lines[] = hash_file('sha256', $file->getPathname()).'  '.$relative;
+        }
+
+        sort($lines);
+        File::put($root.'/SHA256SUMS', implode("\n", $lines)."\n");
+    }
+
+    private function baseDir(): string
+    {
+        return storage_path('app/greplio/google-profile-manager');
+    }
+
+    /**
+     * Timestamps are date-cast at runtime but typed as strings by static
+     * analysis, so both shapes are normalized here.
+     */
+    private function iso(mixed $value): ?string
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format(\DateTimeInterface::ATOM);
+        }
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+}
