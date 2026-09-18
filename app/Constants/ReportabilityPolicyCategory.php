@@ -49,6 +49,15 @@ class ReportabilityPolicyCategory
 
     public const REPORT_HELP_URL = 'https://support.google.com/business/answer/4596773';
 
+    /**
+     * Step 27B.2 — the official Google places a reported review is followed up
+     * in. Kept on the structured policy taxonomy so customer guidance never
+     * scatters hardcoded links through views.
+     */
+    public const REVIEWS_MANAGEMENT_TOOL_URL = 'https://support.google.com/business/workflow/9945796';
+
+    public const APPEAL_HELP_URL = self::REPORT_HELP_URL.'#submit-one-time-appeal';
+
     public const GROUP_FAKE_AND_MISLEADING = 'fake_and_misleading_content_and_behavior';
 
     public const GROUP_INAPPROPRIATE = 'inappropriate_content_and_behavior';

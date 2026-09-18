@@ -16,6 +16,7 @@ use App\Models\ReviewReportabilityAnalysis;
 use App\Services\Greplio\Reportability\ReportableReviewCaseService;
 use App\Services\Greplio\ReviewReportabilityService;
 use App\Services\TenantPermissionService;
+use App\Support\Greplio\Reportability\ReportabilityReportingGuide;
 use BackedEnum;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
@@ -427,6 +428,36 @@ class ReviewReportabilityAnalysisResource extends Resource
                         ->columnSpanFull(),
                 ])
                 ->columns(2),
+            Section::make(__('How to report this review'))
+                ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::reportingStepsAreRelevant($record))
+                ->schema([
+                    Placeholder::make('case_report_policy')
+                        ->label(__('Policy'))
+                        ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::caseView($record)['policy_label'] !== null)
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => (string) self::caseView($record)['policy_label']),
+                    Placeholder::make('case_report_hint')
+                        ->label(__('Guidance'))
+                        ->content(fn (ReviewReportabilityAnalysis $record): string => ReportabilityReportingGuide::policyHint($record->vnext_policy_category))
+                        ->columnSpanFull(),
+                    Placeholder::make('case_report_steps')
+                        ->label(__('Steps'))
+                        ->content(fn (): HtmlString => self::orderedListHtml(ReportabilityReportingGuide::steps()))
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
+            Section::make(__('What happens next'))
+                ->visible(fn (ReviewReportabilityAnalysis $record): bool => self::reportingOutcomeIsRelevant($record))
+                ->schema([
+                    Placeholder::make('case_report_outcome')
+                        ->label('')
+                        ->content(fn (): string => ReportabilityReportingGuide::whatHappensNext())
+                        ->columnSpanFull(),
+                    Placeholder::make('case_report_follow_up')
+                        ->label('')
+                        ->content(fn (): HtmlString => self::reportFollowUpHtml())
+                        ->columnSpanFull(),
+                ])
+                ->columns(1),
             Section::make(__('Report status'))
                 ->schema([
                     Placeholder::make('case_report_status')
@@ -726,6 +757,58 @@ class ReviewReportabilityAnalysisResource extends Resource
         }
 
         return new HtmlString($html.'</ul>');
+    }
+
+    /**
+     * The manual reporting steps only help while the case is still unreported
+     * and the canonical verdict supports reporting.
+     */
+    private static function reportingStepsAreRelevant(ReviewReportabilityAnalysis $record): bool
+    {
+        return self::reportingOutcomeIsRelevant($record)
+            && $record->report_status !== ReviewReportStatus::REPORTED_MANUALLY;
+    }
+
+    /**
+     * What happens after a report stays useful even once the case is reported.
+     */
+    private static function reportingOutcomeIsRelevant(ReviewReportabilityAnalysis $record): bool
+    {
+        return ReportabilityReportingGuide::reportingIsRelevant(self::caseView($record)['verdict_key']);
+    }
+
+    /**
+     * @param  array<int, string>  $items
+     */
+    private static function orderedListHtml(array $items): HtmlString
+    {
+        $html = '<ol class="list-decimal space-y-1 pl-5 text-sm text-gray-950 dark:text-white">';
+
+        foreach ($items as $item) {
+            $html .= '<li>'.e($item).'</li>';
+        }
+
+        return new HtmlString($html.'</ol>');
+    }
+
+    private static function reportFollowUpHtml(): HtmlString
+    {
+        return new HtmlString(
+            '<div class="space-y-1.5 text-sm text-gray-950 dark:text-white">'
+            .'<p>'.e(ReportabilityReportingGuide::whatHappensNext()).'</p>'
+            .'<p>'.e(ReportabilityReportingGuide::appealNote()).'</p>'
+            .'<p class="flex flex-wrap items-center gap-x-2 gap-y-1">'
+            .self::externalLinkHtml(ReportabilityReportingGuide::managementToolUrl(), ReportabilityReportingGuide::managementToolLabel())
+            .'<span class="text-gray-300 dark:text-gray-600">·</span>'
+            .self::externalLinkHtml(ReportabilityReportingGuide::appealUrl(), ReportabilityReportingGuide::appealLabel())
+            .'</p>'
+            .'</div>',
+        );
+    }
+
+    private static function externalLinkHtml(string $url, string $label): string
+    {
+        return '<a href="'.e($url).'" target="_blank" rel="noopener noreferrer" class="font-medium text-primary-600 underline hover:text-primary-500 dark:text-primary-400">'.e($label).'</a>';
     }
 
     private static function reviewerLabel(ReviewReportabilityAnalysis $record): string

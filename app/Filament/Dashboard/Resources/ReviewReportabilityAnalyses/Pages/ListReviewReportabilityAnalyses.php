@@ -4,9 +4,15 @@ namespace App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages;
 
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Support\Greplio\Reportability\ReportabilityReportingGuide;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\RenderHook;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
@@ -47,5 +53,25 @@ class ListReviewReportabilityAnalyses extends ListRecords
     public function getDefaultActiveTab(): string|int|null
     {
         return 'needs_review';
+    }
+
+    /**
+     * Step 27B.2 — the same table plus one lightweight educational section under
+     * it: how Google review reporting works, and that a negative review is not
+     * reportable by itself.
+     */
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([
+            $this->getTabsContentComponent(),
+            RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE),
+            EmbeddedTable::make(),
+            RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER),
+            View::make('filament.dashboard.review-reportability.how-google-review-reporting-works')
+                ->viewData(fn (): array => [
+                    'steps' => ReportabilityReportingGuide::bottomSteps(),
+                    'truth' => ReportabilityReportingGuide::truthStatement(),
+                ]),
+        ]);
     }
 }

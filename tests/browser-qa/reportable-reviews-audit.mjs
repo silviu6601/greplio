@@ -453,6 +453,19 @@ try {
     /(STRONG_CASE|POSSIBLE_CASE|NOT_REPORTABLE|NOT_ENOUGH_EVIDENCE|confidence|deepseek|policy_pack)/i.test(row.text),
   );
 
+  step('bottom guide');
+  const desktopGuide = await page.locator('body').innerText();
+  result.checks.bottom_guide_present = [
+    'How Google review reporting works',
+    'Greplio finds a possible policy issue.',
+    'You review the evidence.',
+    'You report the review directly in Google.',
+    'Mark it as reported in Greplio and track the result.',
+  ].every((line) => desktopGuide.includes(line));
+  result.checks.bottom_guide_truth_statement = desktopGuide.includes(
+    'A low rating or negative review is not automatically reportable. Google only removes reviews that violate its policies.',
+  );
+
   step('search + location filter');
   const searchTerm = (expectations.cases[0]?.text ?? '').split(' ').slice(0, 3).join(' ');
   const searchRows = (await searchCases(page, searchTerm)) ?? [];
@@ -487,6 +500,29 @@ try {
   result.checks.drawer_recommendation = possibleText.includes('Review evidence');
   result.checks.drawer_human_reporting = possibleText.includes('Greplio cannot submit a report to Google for you');
   result.checks.drawer_no_technical_labels = !/(STRONG_CASE|POSSIBLE_CASE|NOT_REPORTABLE|NOT_ENOUGH_EVIDENCE|confidence|deepseek|policy_pack|gpt-)/i.test(possibleText);
+  result.checks.drawer_report_steps = [
+    'How to report this review',
+    'Open the review in Google.',
+    'Choose Google\'s report or flag review action.',
+    'Select the reporting reason that best matches the policy Greplio identified.',
+    'Submit the report in Google.',
+    'Return to Greplio and mark the case as reported.',
+    'What happens next',
+    'Google reviews the report and decides whether the review violates its policy. This can take several days.',
+    'Reviews Management Tool',
+  ].every((line) => possibleText.includes(line));
+  result.checks.drawer_policy_specific_report_reason = possibleText.includes(
+    'Choose the closest Google reporting reason related to content that is unclear or hard to understand.',
+  );
+  const dialogLabels = await page
+    .locator('[role="dialog"] button, [role="dialog"] a')
+    .allInnerTexts()
+    .catch(() => []);
+  result.drawerActions = dialogLabels.map((label) => label.trim()).filter(Boolean);
+  result.checks.drawer_never_claims_greplio_reports = !result.drawerActions
+    .some((label) => /^report to google$/i.test(label));
+  result.checks.drawer_primary_action_opens_google = result.drawerActions
+    .some((label) => /^open in google to report$/i.test(label));
   result.reviewsHandoff = {
     label: possibleText.includes('Review reply') || possibleText.includes('Generate reply'),
   };
@@ -501,6 +537,11 @@ try {
   result.drawers.personal_information = { text: personalDrawerText.slice(0, 900) };
   result.screenshots.push(await screenshot(page, RUN_DIR, '03-personal-information-drawer.png'));
   result.checks.personal_information_policy = personalDrawerText.includes('Personal information');
+  result.checks.personal_information_report_reason = personalDrawerText.includes(
+    'Choose the closest Google reporting reason related to personal information or privacy.',
+  );
+  result.checks.personal_information_report_guide = personalDrawerText.includes('How to report this review')
+    && personalDrawerText.includes('What happens next');
 
   step('manual reporting tracking (Greplio record only, no Google action)');
   const markReported = page.locator('[role="dialog"] button:has-text("Mark as reported")').last();
@@ -628,6 +669,8 @@ echo 'QA_JSON:'.json_encode([
   result.checks.mobile_no_horizontal_overflow = await page
     .evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)
     .catch(() => false);
+  result.checks.mobile_bottom_guide_visible = (await page.locator('body').innerText())
+    .includes('How Google review reporting works');
 
   step('tenant isolation');
   const foreign = await page
