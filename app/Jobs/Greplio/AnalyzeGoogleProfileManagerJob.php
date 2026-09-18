@@ -5,6 +5,7 @@ namespace App\Jobs\Greplio;
 use App\Models\GoogleProfileManagerAnalysis;
 use App\Models\Location;
 use App\Services\Greplio\ProfileManager\GoogleProfileFactsBuilder;
+use App\Services\Greplio\ProfileManager\GoogleProfileHealthIssueMaterializer;
 use App\Services\Greplio\ProfileManager\GoogleProfileManagerIntelligenceEngine;
 use App\Services\Greplio\ProfileManager\GoogleProfilePlaybookService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -52,6 +53,7 @@ class AnalyzeGoogleProfileManagerJob implements ShouldBeUnique, ShouldQueue
         GoogleProfileManagerIntelligenceEngine $engine,
         GoogleProfileFactsBuilder $facts,
         GoogleProfilePlaybookService $playbook,
+        GoogleProfileHealthIssueMaterializer $materializer,
     ): void {
         $location = Location::query()->find($this->locationId);
 
@@ -78,10 +80,18 @@ class AnalyzeGoogleProfileManagerJob implements ShouldBeUnique, ShouldQueue
         if ($current !== null
             && $current->contract_valid
             && $current->context_fingerprint === $context['fingerprint']) {
+            /*
+             * The plan is current, but the issue rows are the customer-facing
+             * workflow: keep them in sync with the facts on every run.
+             */
+            $materializer->materializeLocation($location);
+
             return;
         }
 
         $result = $engine->analyze($location, true);
+
+        $materializer->materializeLocation($location);
 
         if ($result->contractValid) {
             return;

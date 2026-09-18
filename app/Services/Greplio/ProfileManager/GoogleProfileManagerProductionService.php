@@ -107,6 +107,9 @@ class GoogleProfileManagerProductionService
             'signals' => $this->signals($analysis, $location),
             'data_warning' => $this->dataWarning($analysis),
             'profile_summary' => $this->profileSummary($sourceFacts, $location),
+            'plan_facts' => $sourceFacts,
+            'plan_fingerprint' => $analysis?->context_fingerprint,
+            'plan_analyzed_at' => $this->iso($analysis?->analyzed_at),
             'refresh_pending' => $analysis !== null && ! $fingerprintCurrent,
             'has_plan' => $analysis !== null,
         ];
@@ -291,12 +294,25 @@ class GoogleProfileManagerProductionService
             ['label' => __('Phone'), 'value' => (string) ($verified['phone'] ?? '')],
             ['label' => __('Website'), 'value' => (string) ($verified['website'] ?? '')],
             ['label' => __('Hours'), 'value' => $hours > 0 ? __(':count days a week', ['count' => $hours]) : ''],
-            ['label' => __('Photos'), 'value' => $verified['total_photos'] !== null ? (string) $verified['total_photos'] : ''],
-            ['label' => __('Recent posts'), 'value' => $observed['posts_observed_count'] !== null ? (string) $observed['posts_observed_count'] : ''],
+            ['label' => __('Photos'), 'value' => ($verified['total_photos'] ?? null) !== null ? (string) $verified['total_photos'] : ''],
+            ['label' => __('Recent posts'), 'value' => ($observed['posts_observed_count'] ?? null) !== null ? (string) $observed['posts_observed_count'] : ''],
             ['label' => __('Address'), 'value' => (string) ($location->formatted_address ?? '')],
         ];
 
         return array_values(array_filter($rows, fn (array $row): bool => trim($row['value']) !== ''));
+    }
+
+    /**
+     * Timestamps are date-cast at runtime but typed as strings by static
+     * analysis, so both shapes are normalized here.
+     */
+    private function iso(mixed $value): ?string
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format(\DateTimeInterface::ATOM);
+        }
+
+        return is_string($value) && $value !== '' ? $value : null;
     }
 
     private function stateKey(string $state): string
