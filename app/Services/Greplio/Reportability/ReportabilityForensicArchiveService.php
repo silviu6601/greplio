@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Support\Greplio\Forensics\SecretScanPatterns;
 use App\Support\Greplio\Reportability\LegacyCandidateReasoner;
 use App\Support\Greplio\Reportability\ReportabilityLabel;
+use App\Support\Greplio\Reportability\ReportabilityReportingGuide;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -866,6 +867,22 @@ class ReportabilityForensicArchiveService
                 'AUTOMATED_OR_MANUAL' => 'manual',
                 'TRACKING_BEHAVIOR' => 'ReviewReportabilityService::markManuallyReported / updateReportStatus (report_status + manually_reported_at); Greplio cannot submit a Google report and never claims to',
             ],
+            'reporting_guidance' => [
+                'CONTEXTUAL_GUIDE' => 'slide-over section: how to report this review (policy-specific Google reporting reason) + what happens next + one-time appeal',
+                'BOTTOM_GUIDE' => 'page section: how Google review reporting works + the truth statement that a negative review is not automatically reportable',
+                'STEPS' => ReportabilityReportingGuide::steps(),
+                'BOTTOM_STEPS' => ReportabilityReportingGuide::bottomSteps(),
+                'TRUTH_STATEMENT' => ReportabilityReportingGuide::truthStatement(),
+                'GOOGLE_STATUS_GUIDANCE' => ReportabilityReportingGuide::whatHappensNext(),
+                'APPEAL_GUIDANCE' => ReportabilityReportingGuide::appealNote(),
+                'OFFICIAL_LINKS' => [
+                    'REVIEWS_MANAGEMENT_TOOL' => ReportabilityReportingGuide::managementToolUrl(),
+                    'APPEAL' => ReportabilityReportingGuide::appealUrl(),
+                    'REPORT_HELP' => ReportabilityPolicyCategory::REPORT_HELP_URL,
+                ],
+                'POLICY_HINT_SOURCE' => 'structured policy taxonomy (App\\Constants\\ReportabilityPolicyCategory) — no hardcoded links in views',
+                'PER_REVIEW_WEB_SEARCH' => 'no',
+            ],
             'case_rows' => $visible->map(fn ($row): array => [
                 'review_id' => (int) $row->review_id,
                 'verdict' => (string) $row->vnext_verdict,
@@ -904,6 +921,15 @@ class ReportabilityForensicArchiveService
             '',
             'Greplio has no Google report submission API: the primary action opens the real review in Google and the',
             'manager records the outcome here. Greplio never promises removal and never reports automatically.',
+            '',
+            '## User guidance (Step 27B.2)',
+            '',
+            '- Contextual guide: '.$summary['reporting_guidance']['CONTEXTUAL_GUIDE'],
+            '- Bottom guide: '.$summary['reporting_guidance']['BOTTOM_GUIDE'],
+            '- Google status guidance: '.$summary['reporting_guidance']['GOOGLE_STATUS_GUIDANCE'],
+            '- Appeal guidance: '.$summary['reporting_guidance']['APPEAL_GUIDANCE'],
+            '- Official links come from the structured policy taxonomy: no hardcoded view links.',
+            '- Per-review web search: no.',
             '',
             '## Cases in this corpus',
             '',
@@ -1085,6 +1111,7 @@ class ReportabilityForensicArchiveService
             'Models/ReportabilityPolicyPack.php',
             'Models/ReviewReportabilityAnalysis.php',
             'Support/Greplio/Reportability/ReportabilityLabel.php',
+            'Support/Greplio/Reportability/ReportabilityReportingGuide.php',
             'Support/Greplio/Reportability/LegacyCandidateReasoner.php',
             'Services/Greplio/Reportability/ReportableReviewCaseService.php',
             'Services/Greplio/Reportability/ReportabilityContextFingerprint.php',
