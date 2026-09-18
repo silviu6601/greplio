@@ -199,6 +199,21 @@ class GoogleProfileHealthProductionStep28BTest extends FeatureTest
             ->assertSee('Recommended action');
     }
 
+    public function test_analysis_is_queued_asynchronously_only(): void
+    {
+        $service = app(GoogleProfileManagerProductionService::class);
+
+        config()->set('services.greplio.google_profile_manager_canonical_enabled', true);
+        config()->set('queue.default', 'sync');
+        $this->assertFalse($service->shouldQueueAnalysis());
+
+        config()->set('queue.default', 'redis');
+        $this->assertTrue($service->shouldQueueAnalysis());
+
+        config()->set('services.greplio.google_profile_manager_canonical_enabled', false);
+        $this->assertFalse($service->shouldQueueAnalysis());
+    }
+
     public function test_tenant_isolation_and_no_provider_calls_on_render(): void
     {
         [$tenant, $user] = $this->actor();

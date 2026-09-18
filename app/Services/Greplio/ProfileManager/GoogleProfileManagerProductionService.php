@@ -46,6 +46,15 @@ class GoogleProfileManagerProductionService
     }
 
     /**
+     * Analysis is async only. With a sync queue the dispatch would run the paid
+     * provider call inline inside the sync request, so it is skipped instead.
+     */
+    public function shouldQueueAnalysis(): bool
+    {
+        return $this->enabled() && config('queue.default') !== 'sync';
+    }
+
+    /**
      * @return Collection<int, array<string, mixed>>
      */
     public function plansForTenant(int $tenantId, ?User $user = null, ?Tenant $tenant = null): Collection

@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\BusinessProfileProviderInterface;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\ProvidesBusinessProfileRawPayloads;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\ProvidesBusinessProfileSyncMetadata;
+use App\Services\Greplio\ProfileManager\GoogleProfileManagerProductionService;
 use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
 use Illuminate\Support\Arr;
 use InvalidArgumentException;
@@ -118,7 +119,7 @@ class BusinessProfileSyncService
      */
     private function queueProfileManagerAnalysis(Location $location): void
     {
-        if (! (bool) config('services.greplio.google_profile_manager_canonical_enabled', false)) {
+        if (! app(GoogleProfileManagerProductionService::class)->shouldQueueAnalysis()) {
             return;
         }
 
