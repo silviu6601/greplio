@@ -338,7 +338,11 @@ class GoogleProfileManagerForensicArchiveService
 
     private function baseDir(): string
     {
-        return storage_path('app/greplio/google-profile-manager');
+        $configured = config('services.greplio.google_profile_manager_archive_dir');
+
+        return is_string($configured) && $configured !== ''
+            ? $configured
+            : storage_path('app/greplio/google-profile-manager');
     }
 
     /**

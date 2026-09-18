@@ -286,6 +286,7 @@ class GoogleProfileManagerStep28ATest extends FeatureTest
         $this->mockRouter($this->plan());
         app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
 
+        config()->set('services.greplio.google_profile_manager_archive_dir', storage_path('app/greplio/google-profile-manager-test'));
         config()->set('services.greplio.google_profile_manager_archive_path', storage_path('app/greplio/google-profile-manager-test/archive.zip'));
 
         $result = app(GoogleProfileManagerForensicArchiveService::class)->build($tenant);
@@ -309,7 +310,6 @@ class GoogleProfileManagerStep28ATest extends FeatureTest
         $this->assertContains('greplio-google-profile-manager-step28a/playbook.json', $names);
 
         File::deleteDirectory(storage_path('app/greplio/google-profile-manager-test'));
-        File::deleteDirectory(storage_path('app/greplio/google-profile-manager'));
     }
 
     // ── helpers ──────────────────────────────────────────────

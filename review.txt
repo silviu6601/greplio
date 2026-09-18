@@ -29994,11 +29994,12 @@ TOKENS: 25,666 in / 44,853 out (70,519 total measured). COST: not metered by the
   8000 output tokens because DeepSeek counts reasoning tokens inside the ceiling.
 
 ARTIFACT: greplio-google-profile-manager-step28a.zip — sha256
-  3b8df2a50da201009da02143a60e0828a4ee25a07299aa826b9d84b01ae97d72 (27,327 bytes), 13 files, secret scan
+  822a4dd8e7b2121a47b9d8d4344022ac649a3a55c36106af147d07df2233c641 (27,327 bytes), 13 files, secret scan
   PASS. Contains every location's verified facts, current Health issues, the vNext plan, the prompt, the
   active playbook, the source manifest, the action-capability audit and representative before/after cases.
   DOWNLOAD: authenticated tenant admin route dashboard.google-profile-manager-archive.download
-  (admin/owner only; anonymous redirects, foreign tenant 403 — pinned by a feature test).
+  (admin/owner only; live check: 200 application/zip with a byte-identical SHA-256, anonymous 302 → /login,
+  foreign tenant 403 — pinned by a feature test).
 
 PRODUCTION_BEHAVIOR_CHANGED: NO — shadow only. The Profile Health page, snapshots, production decisions and
   Google were never touched. REAL_GOOGLE_WRITES: 0. No Horizon restart was needed (no job/queue change; the
@@ -30008,6 +30009,10 @@ TESTS: 10 passed / 49 assertions (facts vs conflicts, one-plan-per-location pers
   failure, playbook immutability without page fetches, shadow command leaves production health untouched,
   archive contents + secret scan, archive download authorization).
 PINT: passed. PHPSTAN: no errors on the new files (fixed the timestamp/payload typing findings).
+DEFECT FOUND AND FIXED DURING VERIFICATION: the first archive test cleaned up the real
+  storage/app/greplio/google-profile-manager directory, which deleted the built artifact. The archive base
+  directory is now configuration-driven (google_profile_manager_archive_dir) and the tests use an isolated
+  directory, so a test run can never delete the private artifact again.
 FINAL_STATUS: PASS for the shadow deliverable — real, prioritized, category-aware and honest plans for all
   five locations, with the write-capability audit enforced in code. Human review now decides whether the
   #1 action, the explanation and the capability labels are right before Step 28B.

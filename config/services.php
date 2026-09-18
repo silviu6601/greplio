@@ -205,6 +205,7 @@ return [
         'google_profile_playbook_refresh_enabled' => env('GREPLIO_GOOGLE_PROFILE_PLAYBOOK_REFRESH_ENABLED', false),
         'google_profile_playbook_refresh_days' => env('GREPLIO_GOOGLE_PROFILE_PLAYBOOK_REFRESH_DAYS', 30),
         'google_profile_manager_archive_path' => env('GREPLIO_GOOGLE_PROFILE_MANAGER_ARCHIVE_PATH'),
+        'google_profile_manager_archive_dir' => env('GREPLIO_GOOGLE_PROFILE_MANAGER_ARCHIVE_DIR'),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),
