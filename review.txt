@@ -29859,6 +29859,76 @@ FINAL_STATUS: PASS — Reportability Intelligence is canonical in production, an
 NEXT: STOP for human visual/product review of Reportable Reviews before freezing the workflow.
 
 ────────────────────────────────────────────────────────────────────────────
+STEP27B.2 — REPORTABLE REVIEWS USER GUIDANCE — 2026-09-18 at HEAD 2a72b220
+
+GOAL: complete Reportable Reviews by showing exactly how to act on a possible
+policy case without touching the Step 27B intelligence or the KISS table.
+NORTH_STAR: why might this be reportable · what policy applies · how do I report it ·
+what happens afterward — always human-controlled, Google decides removal.
+
+CONTEXTUAL_REPORT_GUIDE: slide-over Section "How to report this review" between "Greplio
+  recommends" and "Report status". Shows the plain policy label, the policy-specific pointer
+  to Google's reporting reason, and the five manual steps (open in Google · choose Google's
+  report/flag action · pick the matching reporting reason · submit in Google · return and mark
+  as reported). Visible for a possible/strong case while it is not yet reported; hidden for
+  more-evidence and already-reported cases. Google's exact UI wording is never claimed.
+BOTTOM_PAGE_GUIDE: one lightweight section under the table, "How Google review reporting
+  works" (Greplio finds → you review the evidence → you report in Google → mark and track),
+  closing with the truth statement that a low rating or negative review is not automatically
+  reportable and Google only removes policy-violating reviews. No cards, no extra dashboard.
+GOOGLE_STATUS_GUIDANCE: "Google reviews the report and decides whether the review violates
+  its policy. This can take several days." plus the official Reviews Management Tool link.
+APPEAL_GUIDANCE: "If Google finds no violation, you may be able to submit a one-time appeal
+  through Google's Reviews Management Tool." with the official appeal link.
+
+POLICY_REFRESH_ARCHITECTURE: unchanged — official Google sources → scheduled/manual refresh →
+  immutable structured policy pack → DeepSeek reportability analysis. The active pack stays
+  reportability-policy-pack:20260917-b22a79707f08 and no analysis was re-run or recalibrated.
+MANUAL_REFRESH: verified — `greplio:google-review-policy-refresh {--dry-run} {--force}` is the
+  operator-only manual refresh (dry run executed: 4 official sources listed, 0 writes; the
+  pack pin command and the policy-cache watchdog also exist). No policy-refresh control is
+  rendered anywhere in the customer dashboard, and a regression test pins that.
+PER_REVIEW_WEB_SEARCH: NO — links come from the structured policy taxonomy constants
+  (ReportabilityPolicyCategory::REVIEWS_MANAGEMENT_TOOL_URL / APPEAL_HELP_URL / REPORT_HELP_URL).
+
+COPY VERIFIED against current official Google sources at implementation time (2026-09-18):
+- https://support.google.com/business/answer/4596773 — only reviews that violate Google
+  policies are eligible for removal; "Do not report a review just because you disagree with it
+  or dislike it"; report from the Business Profile review (Report → reason → Send report);
+  "Review evaluation typically takes several days"; status lives in the Reviews Management
+  Tool; after "Report reviewed - no policy violation" a one-time appeal is offered.
+- https://support.google.com/business/workflow/9945796 — Reviews Management Tool (HTTP 200).
+
+CASE_214_QA: live drawer shows Unclear content and "Choose the closest Google reporting reason
+  related to content that is unclear or hard to understand.", the five steps, what happens next
+  and the appeal note; primary action "Open in Google to report".
+CASE_176_QA: live drawer shows Personal information and "Choose the closest Google reporting
+  reason related to personal information or privacy." with the same steps and outcome guidance.
+NO_PROVIDER_CALLS_ON_RENDER: 0 provider requests recorded while rendering the table, the
+  drawers and the new guide (the page only reads stored analyses).
+REAL_GOOGLE_REPORT_ACTIONS: 0 · REAL_GOOGLE_WRITES: 0 — the QA only used the internal tracker
+  (mark as reported → reopen, which now clears the tracking) and never submitted a report.
+DESKTOP_QA: 1440×1000 table + possible-case drawer + personal-information drawer, all with the
+  new guide, captured in .browser-qa/screenshots/reportable-reviews-20260918T073520Z/.
+MOBILE_QA: 390×844 full-page capture with the bottom guide visible and no horizontal overflow;
+  tablet 834×1112 likewise. Browser audit: 37/37 checks passed (previously 28).
+- Caveat: this session cannot render PNGs, so the visual evidence was validated through the
+  audit's DOM/layout assertions; human visual review remains the explicit next step.
+
+TESTS: 19 passed / 121 assertions across the two Step 27B suites (8 new B.2 tests: personal
+  information steps, unclear-content pointer, hidden for more-evidence, hidden once reported
+  while the outcome guidance stays, bottom guide + truth statement, links sourced from the
+  taxonomy, render without a provider call, operator-only refresh). Archive suite still green.
+PINT: passed. PHPSTAN: no errors on the touched files.
+ARTIFACT (regenerated with the B.2 source and sections)
+ARCHIVE greplio-reportability-step27b.zip — sha256
+  95a820b8dfe4da0abe768061d6befa881571f4ec922aefade37a785253f26db0 (260,928 bytes),
+  secret scan PASS (56 files), policy pack reportability-policy-pack:20260917-b22a79707f08.
+FINAL_STATUS: PASS — the workflow now answers why, which policy, how to report and what
+  happens next, in plain language, with reporting still manual and Google making the call.
+NEXT: Freeze Reportable Reviews.
+
+────────────────────────────────────────────────────────────────────────────
 STEP27B RE-VERIFICATION ADDENDUM — 2026-09-18 at HEAD ccb3429d
 
 RE-VERIFIED
