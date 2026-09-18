@@ -30164,14 +30164,15 @@ CONFIG_KEYS: google_profile_manager_canonical_enabled · google_profile_playbook
 
 ASYNC_ANALYSIS_PATH: AnalyzeGoogleProfileManagerJob on redis-intelligence / profile-intelligence, dispatched
   by BusinessProfileSyncService after a verified profile snapshot and by
-  greplio:google-profile-health:queue-stale. The page never dispatches and never calls a provider.
+  greplio:google-profile-health:queue-stale. The page never dispatches and never calls a provider, and the
+  dispatch is skipped entirely on a sync queue so the analysis can never run inline.
 FINGERPRINT_BEHAVIOR: verified facts + conflict/trust state + playbook hash + prompt version. The job
   returns without a provider call when the stored valid plan already matches; the backfill reported
   stale_locations: 0 for the tenant, so the validated Step 28A.1 plans were reused with no AI spend.
 LAST_GOOD_PLAN_BEHAVIOR: a failed analysis is retryable and never replaces a valid plan; the last good plan
   stays visible (a fingerprint mismatch only marks refresh_pending).
-HORIZON_RESTARTED: yes. HORIZON_CURRENT_HEAD: greplio master 3934274 started 14:32:08, HEAD 12ca2bfa at
-  14:32:02, with one worker consuming profile-intelligence.
+HORIZON_RESTARTED: yes. HORIZON_CURRENT_HEAD: greplio master 3940759 started 14:35:47, HEAD 97002029 at
+  14:35:47, with one worker consuming profile-intelligence.
 
 LOCATION_COUNT 5 · PLAN_COUNT 5 · STALE_PLAN_COUNT 0
 PROFILE_STATES: Fix first 3 · Improve 2 · Up to date 0
@@ -30199,7 +30200,7 @@ NO_PROVIDER_CALLS_ON_RENDER: verified — 0 provider requests across the table, 
   navigation and the responsive passes.
 
 DESKTOP_QA: 1440×1000 table + La Umbreluțe, RoofTop at Exchange Place and Dental Clinic drawers captured in
-  .browser-qa/screenshots/google-profile-health-20260918T113225Z/.
+  .browser-qa/screenshots/google-profile-health-20260918T113600Z/.
 TABLET_QA: 834 full-page capture with no page-level horizontal overflow.
 MOBILE_QA: 390×844 full-page capture, no overflow; the stacked card keeps location, state, fix-first and the
   action. Browser audit: 23/23 checks passed, 0 provider requests, foreign tenant 403/404.
@@ -30211,7 +30212,7 @@ TESTS: focused suites green (Step 28B: 6 new tests — one row per location, dra
 PINT: passed. PHPSTAN: no errors on the touched files (including the pre-existing tenant-id finding, now
   narrowed properly).
 ARTIFACT: greplio-google-profile-manager-step28a.zip — sha256
-  fa5c8e4263943e747df6fdc5982109c04c080ff909456815ecba520dfccc2846 (31,852 bytes, 18 files, secret scan
+  8d7b1dda51835833ec7fad9f567ae5156f42a3150f134d4dcfe47d7f95b15d9d (31,853 bytes, 18 files, secret scan
   PASS, prompt google-profile-manager:v2). New `production/` section: canonical switch + rollback, config
   keys, async/fingerprint contract, the live plan table with capability totals and the browser QA summary.
 FINAL_STATUS: PASS — one row per location, one obvious fix-first action, truthful capabilities, conditional
