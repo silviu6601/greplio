@@ -35,6 +35,7 @@ class GoogleProfileHealthIssueMaterializer
     public function __construct(
         private readonly GoogleProfileManagerProductionService $plans,
         private readonly GoogleProfilePlaybookService $playbook,
+        private readonly GoogleProfileIssuePredicate $predicate,
     ) {}
 
     /**
@@ -105,7 +106,6 @@ class GoogleProfileHealthIssueMaterializer
         }
 
         $now = now();
-        $seen = [];
         $created = $updated = $reopened = $skippedConflicts = 0;
 
         foreach ($actions as [$action, $role]) {
@@ -121,7 +121,6 @@ class GoogleProfileHealthIssueMaterializer
                 continue;
             }
 
-            $seen[$canonicalKey] = true;
             /*
              * The plan view model exposes the capability as `capability`; older
              * shapes used `action_capability`. Both must map to the same truth.
@@ -176,14 +175,19 @@ class GoogleProfileHealthIssueMaterializer
             $updated++;
         }
 
-        $verified = $this->verifyFixed($location, array_keys($seen), $now);
+        /*
+         * Verification is factual, never plan-based: every issue of this
+         * location is checked against the deterministic condition, including
+         * issues the AI plan no longer surfaces (they stay open).
+         */
+        $verification = $this->verifyAgainstFacts($location, $now);
 
         return [
             'materialized' => true,
             'created' => $created,
             'updated' => $updated,
-            'reopened' => $reopened,
-            'verified' => $verified,
+            'reopened' => $reopened + $verification['reopened'],
+            'verified' => $verification['verified'],
             'skipped_conflicts' => $skippedConflicts,
         ];
     }
@@ -243,41 +247,92 @@ class GoogleProfileHealthIssueMaterializer
     }
 
     /**
-     * Verified facts decide whether an open issue is fixed: an open issue that
-     * the current plan no longer reports is marked resolved by verification,
-     * never by the AI.
+     * The deterministic lifecycle: verified facts decide fixedness.
+     *
+     * - open + condition no longer true → verified fixed
+     * - open + condition still true → stays open, even when the AI plan dropped it
+     * - user resolved + still true → reopened as still detected
+     * - user resolved + no longer true → upgraded to verified fixed
+     * - dismissed → untouched here; the condition signature governs reopening
+     * - unknown → never resolved, provenance records that Greplio could not check
+     *
+     * @return array{verified: int, reopened: int}
      */
-    private function verifyFixed(Location $location, array $seenKeys, mixed $now): int
+    private function verifyAgainstFacts(Location $location, mixed $now): array
     {
-        $query = GoogleProfileHealthIssue::query()
+        $issues = GoogleProfileHealthIssue::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
-            ->whereIn('status', [GoogleProfileHealthIssueStatus::NEEDS_ACTION, GoogleProfileHealthIssueStatus::DISMISSED]);
+            ->get();
 
-        if ($seenKeys !== []) {
-            $query->whereNotIn('issue_key', $seenKeys);
+        if ($issues->isEmpty()) {
+            return ['verified' => 0, 'reopened' => 0];
         }
 
+        $evaluations = $this->predicate->evaluateMany($location, $issues->pluck('issue_key')->all());
         $verified = 0;
+        $reopened = 0;
 
-        foreach ($query->get() as $issue) {
-            $attributes = ['last_verified_at' => $now];
+        foreach ($issues as $issue) {
+            $evaluation = $evaluations[(string) $issue->issue_key] ?? null;
+
+            if (! is_array($evaluation)) {
+                continue;
+            }
+
+            $attributes = [
+                'last_verified_at' => $now,
+                'verification' => $evaluation + ['checked_at' => $now],
+            ];
+
+            if ($evaluation['result'] === GoogleProfileIssuePredicate::RESULT_UNKNOWN) {
+                $issue->update($attributes);
+
+                continue;
+            }
+
+            $stillPresent = $evaluation['result'] === GoogleProfileIssuePredicate::RESULT_PRESENT;
 
             if ($issue->isOpen()) {
+                if (! $stillPresent) {
+                    $attributes += [
+                        'status' => GoogleProfileHealthIssueStatus::RESOLVED,
+                        'resolution_source' => GoogleProfileHealthIssueStatus::RESOLUTION_VERIFIED,
+                        'resolved_at' => $now,
+                        'resolved_by' => null,
+                        'verified_fixed_at' => $now,
+                    ];
+                    $verified++;
+                }
+            } elseif ($issue->isResolved() && $stillPresent) {
+                $provenance = (array) ($issue->plan_provenance ?? []);
+                $provenance['reopened_at'] = $now;
+                $provenance['reopened_reason'] = 'still_detected_in_latest_google_profile';
+
                 $attributes += [
-                    'status' => GoogleProfileHealthIssueStatus::RESOLVED,
-                    'resolution_source' => GoogleProfileHealthIssueStatus::RESOLUTION_VERIFIED,
-                    'resolved_at' => $now,
+                    'status' => GoogleProfileHealthIssueStatus::NEEDS_ACTION,
+                    'resolution_source' => null,
+                    'resolved_at' => null,
                     'resolved_by' => null,
+                    'verified_fixed_at' => null,
+                    'plan_provenance' => $provenance,
+                ];
+                $reopened++;
+            } elseif ($issue->isResolved() && $issue->resolution_source !== GoogleProfileHealthIssueStatus::RESOLUTION_VERIFIED) {
+                /*
+                 * The human said it was done and the facts agree: promote the
+                 * claim to verified instead of waiting forever.
+                 */
+                $attributes += [
+                    'resolution_source' => GoogleProfileHealthIssueStatus::RESOLUTION_VERIFIED,
                     'verified_fixed_at' => $now,
                 ];
-                $verified++;
             }
 
             $issue->update($attributes);
         }
 
-        return $verified;
+        return ['verified' => $verified, 'reopened' => $reopened];
     }
 
     /**

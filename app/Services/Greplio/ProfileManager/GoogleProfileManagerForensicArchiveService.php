@@ -567,13 +567,23 @@ class GoogleProfileManagerForensicArchiveService
             .' · resolved: '.$workflow['resolved'].' · dismissed: '.$workflow['dismissed'];
         $lines[] = '- Verification: verified facts decide whether an issue is fixed; a still-detected user-resolved issue reopens, a dismissed one stays dismissed unless its condition signature changes.';
         $lines[] = '- Conflicts materialized as Google tasks: '.$workflow['conflict_issues'].' (must stay 0).';
+        $lines[] = '- AI plan membership is never used for verification: only the deterministic predicates decide fixedness.';
         $lines[] = '';
-        $lines[] = '| Location | Issue | Status | Capability | First detected | Fix path |';
-        $lines[] = '| --- | --- | --- | --- | --- | --- |';
+        $lines[] = '### Predicate table';
+        $lines[] = '';
+
+        foreach ($workflow['predicates'] as $key => $condition) {
+            $lines[] = '- `'.$key.'` → '.$condition;
+        }
+
+        $lines[] = '';
+        $lines[] = '| Location | Issue | Status | Capability | Verified | Source | First detected |';
+        $lines[] = '| --- | --- | --- | --- | --- | --- | --- |';
 
         foreach ($workflow['issues'] as $issue) {
             $lines[] = '| '.$issue['location'].' | '.$issue['title'].' | '.$issue['status'].' | '.$issue['capability']
-                .' | '.$issue['first_detected_at'].' | '.$issue['how_to_fix_source'].' |';
+                .' | '.($issue['verification_result'] ?? '—').' | '.($issue['verification_source'] ?? '—')
+                .' | '.$issue['first_detected_at'].' |';
         }
 
         $qa = $this->latestProfileHealthBrowserQaSummary();
@@ -619,15 +629,24 @@ class GoogleProfileManagerForensicArchiveService
             'resolved' => $issues->where('status', GoogleProfileHealthIssueStatus::RESOLVED)->count(),
             'dismissed' => $issues->where('status', GoogleProfileHealthIssueStatus::DISMISSED)->count(),
             'conflict_issues' => $issues->filter(fn (GoogleProfileHealthIssue $issue): bool => str_contains((string) $issue->issue_key, 'conflict'))->count(),
-            'issues' => $issues->map(fn (GoogleProfileHealthIssue $issue): array => [
-                'location' => (string) ($issue->location?->name ?? ''),
-                'issue_key' => (string) $issue->issue_key,
-                'title' => (string) $issue->title,
-                'status' => (string) $issue->status,
-                'capability' => (string) $issue->action_capability,
-                'first_detected_at' => $this->iso($issue->first_detected_at) ?? '—',
-                'how_to_fix_source' => (string) $issue->how_to_fix_source,
-            ])->values()->all(),
+            'issues' => $issues->map(function (GoogleProfileHealthIssue $issue): array {
+                $verification = (array) ($issue->verification ?? []);
+
+                return [
+                    'location' => (string) ($issue->location?->name ?? ''),
+                    'issue_key' => (string) $issue->issue_key,
+                    'title' => (string) $issue->title,
+                    'status' => (string) $issue->status,
+                    'capability' => (string) $issue->action_capability,
+                    'first_detected_at' => $this->iso($issue->first_detected_at) ?? '—',
+                    'how_to_fix_source' => (string) $issue->how_to_fix_source,
+                    'verification_result' => $issue->verificationResult(),
+                    'verification_source' => $issue->verificationSourceLabel(),
+                    'verification_trust' => $verification['trust'] ?? null,
+                    'last_verified_at' => $this->iso($issue->last_verified_at),
+                ];
+            })->values()->all(),
+            'predicates' => GoogleProfileIssuePredicate::catalog(),
         ];
     }
 

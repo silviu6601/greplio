@@ -517,19 +517,11 @@ class GoogleProfileHealth extends Page implements HasTable
 
     private static function verificationLabel(GoogleProfileHealthIssue $issue): string
     {
-        if ($issue->isVerifiedFixed()) {
-            return __('Greplio confirmed from your current Google profile that this is fixed.');
-        }
-
-        if ($issue->isResolved()) {
+        if ($issue->isResolved() && ! $issue->isVerifiedFixed()) {
             return __('You marked this resolved. Greplio will confirm it from the next Google profile check.');
         }
 
-        if ($issue->isDismissed()) {
-            return __('You dismissed this recommendation.');
-        }
-
-        return __('Still visible in your current Google profile.');
+        return $issue->verificationLabel();
     }
 
     private static function modalDescription(GoogleProfileHealthIssue $issue): string

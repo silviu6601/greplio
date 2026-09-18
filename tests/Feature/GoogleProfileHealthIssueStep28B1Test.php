@@ -49,6 +49,10 @@ class GoogleProfileHealthIssueStep28B1Test extends FeatureTest
                 $this->action('missing_hours', 'Add regular opening hours'),
                 $this->action('missing_phone', 'Add a phone number'),
             ],
+        ], [
+            'is_claimed' => false,
+            'phone' => null,
+            'work_hours' => null,
         ]);
 
         $materializer = app(GoogleProfileHealthIssueMaterializer::class);
@@ -97,13 +101,21 @@ class GoogleProfileHealthIssueStep28B1Test extends FeatureTest
         $this->plan($tenant, $location, [
             'top_action' => $this->action('missing_phone', 'Add a phone number'),
             'other_actions' => [$this->action('missing_logo', 'Add your logo')],
+        ], [
+            'phone' => null,
+            'raw_payload' => ['logo' => false],
+            'synced_at' => now()->subHours(2),
         ]);
         app(GoogleProfileHealthIssueMaterializer::class)->materializeTenant((int) $tenant->getKey());
 
-        // The next verified profile shows the logo: the plan no longer reports it.
+        // The next verified profile actually shows the logo: the fact is fixed.
         $this->plan($tenant, $location, [
             'top_action' => $this->action('missing_phone', 'Add a phone number'),
             'other_actions' => [],
+        ], [
+            'phone' => null,
+            'raw_payload' => ['logo' => true],
+            'synced_at' => now()->subMinutes(30),
         ]);
         $result = app(GoogleProfileHealthIssueMaterializer::class)->materializeTenant((int) $tenant->getKey());
 
@@ -121,7 +133,9 @@ class GoogleProfileHealthIssueStep28B1Test extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant, 'La Umbreluțe');
 
-        $this->plan($tenant, $location, ['top_action' => $this->action('missing_hours', 'Add regular opening hours')]);
+        $this->plan($tenant, $location, ['top_action' => $this->action('missing_hours', 'Add regular opening hours')], [
+            'work_hours' => null,
+        ]);
         app(GoogleProfileHealthIssueMaterializer::class)->materializeTenant((int) $tenant->getKey());
 
         $issue = GoogleProfileHealthIssue::query()->where('location_id', $location->id)->firstOrFail();
@@ -144,7 +158,9 @@ class GoogleProfileHealthIssueStep28B1Test extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant, 'Berăria Veche');
 
-        $this->plan($tenant, $location, ['top_action' => $this->action('missing_logo', 'Add your logo')]);
+        $this->plan($tenant, $location, ['top_action' => $this->action('missing_logo', 'Add your logo')], [
+            'raw_payload' => ['logo' => false],
+        ]);
         app(GoogleProfileHealthIssueMaterializer::class)->materializeTenant((int) $tenant->getKey());
 
         $issue = GoogleProfileHealthIssue::query()->where('location_id', $location->id)->firstOrFail();
@@ -171,7 +187,9 @@ class GoogleProfileHealthIssueStep28B1Test extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant, 'Rooftop Bars NYC');
 
-        $this->plan($tenant, $location, ['top_action' => $this->action('missing_phone', 'Add a phone number')]);
+        $this->plan($tenant, $location, ['top_action' => $this->action('missing_phone', 'Add a phone number')], [
+            'phone' => null,
+        ]);
         app(GoogleProfileHealthIssueMaterializer::class)->materializeTenant((int) $tenant->getKey());
 
         $issue = GoogleProfileHealthIssue::query()->where('location_id', $location->id)->firstOrFail();
@@ -353,7 +371,7 @@ class GoogleProfileHealthIssueStep28B1Test extends FeatureTest
                 'Open the business on Google Maps and check whether you already manage this profile.',
                 'Action',
                 'Verification',
-                'Still visible in your current Google profile.',
+                'Still detected on Google',
                 'Mark resolved',
                 'Dismiss',
             ])

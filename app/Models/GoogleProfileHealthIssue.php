@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Constants\GoogleProfileHealthDismissalReason;
 use App\Constants\GoogleProfileHealthIssueStatus;
 use App\Constants\GoogleProfileManager;
+use App\Services\Greplio\ProfileManager\GoogleProfileIssuePredicate;
 use Database\Factories\GoogleProfileHealthIssueFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -55,6 +56,7 @@ class GoogleProfileHealthIssue extends Model
         'dismissal_note',
         'fact_basis',
         'plan_provenance',
+        'verification',
     ];
 
     protected function casts(): array
@@ -63,6 +65,7 @@ class GoogleProfileHealthIssue extends Model
             'how_to_fix_steps' => 'array',
             'fact_basis' => 'array',
             'plan_provenance' => 'array',
+            'verification' => 'array',
             'first_detected_at' => 'datetime',
             'last_detected_at' => 'datetime',
             'last_verified_at' => 'datetime',
@@ -121,7 +124,7 @@ class GoogleProfileHealthIssue extends Model
     public function statusDetail(): ?string
     {
         if ($this->isVerifiedFixed()) {
-            return __('Verified on Google');
+            return __('Verified fixed on Google');
         }
 
         if ($this->isResolved()) {
@@ -132,7 +135,56 @@ class GoogleProfileHealthIssue extends Model
             return GoogleProfileHealthDismissalReason::label($this->dismissal_reason);
         }
 
-        return null;
+        return $this->verificationResult() === GoogleProfileIssuePredicate::RESULT_PRESENT
+            ? __('Still detected on Google')
+            : null;
+    }
+
+    public function verificationResult(): ?string
+    {
+        $verification = (array) ($this->verification ?? []);
+        $result = $verification['result'] ?? null;
+
+        return is_string($result) ? $result : null;
+    }
+
+    /**
+     * The one-sentence verification state shown in the drawer.
+     */
+    public function verificationLabel(): string
+    {
+        if ($this->isVerifiedFixed()) {
+            return __('Verified fixed on Google');
+        }
+
+        if ($this->isResolved()) {
+            return __('Waiting for next profile check');
+        }
+
+        if ($this->isDismissed()) {
+            return __('You dismissed this recommendation.');
+        }
+
+        return match ($this->verificationResult()) {
+            GoogleProfileIssuePredicate::RESULT_PRESENT => __('Still detected on Google'),
+            GoogleProfileIssuePredicate::RESULT_FIXED => __('Verified fixed on Google'),
+            default => __('Greplio has not been able to check this against the current profile yet.'),
+        };
+    }
+
+    /**
+     * What Greplio actually looked at, for the drawer's provenance line.
+     */
+    public function verificationSourceLabel(): ?string
+    {
+        $verification = (array) ($this->verification ?? []);
+        $source = $verification['source'] ?? null;
+
+        if (! is_string($source) || $source === '') {
+            return null;
+        }
+
+        return $source;
     }
 
     public function capabilityLabel(): string

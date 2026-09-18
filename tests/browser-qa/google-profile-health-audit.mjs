@@ -241,6 +241,9 @@ try {
   result.screenshots.push(await screenshot(page, RUN_DIR, '02-la-umbrelute-drawer.png'));
   result.checks.drawer_sections = ['Issue', 'Why it matters', 'How to fix', 'Action', 'Verification']
     .every((label) => umbrella.includes(label));
+  result.checks.drawer_verification_truth = (umbrella.includes('Still detected on Google')
+      || umbrella.includes('Verified fixed on Google'))
+    && umbrella.includes('Last checked');
   result.checks.drawer_has_steps = /Open the business on Google Maps|Open your Google Business Profile|Edit profile/i.test(umbrella);
   result.checks.drawer_lifecycle_buttons = umbrella.includes('Mark resolved') && umbrella.includes('Dismiss');
   result.checks.drawer_truthful_action = umbrella.includes('Open Google') || umbrella.includes('Create Google Post');
