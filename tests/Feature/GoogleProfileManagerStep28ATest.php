@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Constants\GoogleProfileManager;
 use App\Constants\GreplioAiTask;
 use App\Constants\TenancyPermissionConstants;
+use App\Jobs\Greplio\AnalyzeGoogleProfileManagerJob;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\GoogleProfileManagerAnalysis;
 use App\Models\GoogleProfilePlaybook;
 use App\Models\Location;
 use App\Models\LocationSeoSnapshot;
+use App\Models\Review;
 use App\Models\Tenant;
 use App\Services\Greplio\Ai\GreplioAiException;
 use App\Services\Greplio\Ai\GreplioAiResult;
@@ -191,6 +193,163 @@ class GoogleProfileManagerStep28ATest extends FeatureTest
         $this->assertSame('missing_phone', $after->top_action['issue_code']);
     }
 
+    public function test_plan_is_capped_to_one_top_action_and_three_next_actions(): void
+    {
+        $location = $this->location();
+        $this->profileSnapshot($location);
+
+        $plan = $this->plan();
+        $plan['other_actions'] = [];
+
+        foreach (['missing_logo', 'missing_description', 'weak_photos', 'missing_hours', 'missing_services', 'missing_attributes'] as $code) {
+            $plan['other_actions'][] = $this->action($code);
+        }
+
+        $this->mockRouter($plan);
+
+        $result = app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
+        $analysis = GoogleProfileManagerAnalysis::query()->where('location_id', $location->id)->firstOrFail();
+
+        $this->assertSame('missing_phone', $result->topAction['issue_code']);
+        $this->assertCount(3, $result->otherActions);
+        $this->assertCount(3, $analysis->deferred_actions);
+        $this->assertSame(4, $analysis->capability_audit['customer_actions']);
+        $this->assertSame(3, $analysis->capability_audit['deferred_actions']);
+    }
+
+    public function test_review_replies_are_context_only_and_never_a_profile_action(): void
+    {
+        $location = $this->location();
+        $this->profileSnapshot($location);
+
+        Review::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'rating' => 3,
+            'review_text' => 'Fine but slow.',
+            'owner_reply_text' => null,
+        ]);
+
+        $plan = $this->plan();
+        $plan['other_actions'] = [$this->action('awaiting_review_reply')];
+
+        $this->mockRouter($plan);
+
+        $result = app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
+
+        $this->assertSame('missing_phone', $result->topAction['issue_code']);
+        $this->assertSame([], array_column($result->otherActions, 'issue_code'));
+        $this->assertSame('awaiting_review_reply', $result->deferredActions[0]['issue_code']);
+        $this->assertSame('other_workflow', $result->deferredActions[0]['deferred_reason']);
+        $this->assertSame('reviews_awaiting_reply', $result->contextSignals()[0]['code']);
+        $this->assertSame(1, $result->contextSignals()[0]['count']);
+    }
+
+    public function test_internal_address_conflict_is_never_a_customer_google_action(): void
+    {
+        $location = $this->location([
+            'formatted_address' => '1st St #1, Jersey City, NJ 07302, USA',
+            'address_components' => [
+                ['types' => ['route'], 'long_name' => '1st Street'],
+                ['types' => ['locality'], 'long_name' => 'Jersey City'],
+            ],
+            'google_maps_url' => 'https://maps.google.com/?cid=17030817452629342147',
+        ]);
+        $this->profileSnapshot($location, ['address' => '1 Exchange Pl, Jersey City, NJ 07302']);
+
+        $context = app(GoogleProfileFactsBuilder::class)->build($location, 'h', 'v2');
+        $conflict = collect($context['conflicts'])->firstWhere('field', 'address');
+
+        $this->assertSame('greplio_record_needs_review', $conflict['class']);
+        $this->assertFalse($conflict['customer_action_safe']);
+        $this->assertStringContainsString('Google address components', $conflict['stored_source']);
+
+        $plan = $this->plan();
+        $plan['profile_state'] = GoogleProfileManager::STATE_IMPROVE;
+        $plan['top_action'] = $this->action('profile_data_conflict');
+        $plan['other_actions'] = [];
+
+        $this->mockRouter($plan);
+
+        $result = app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
+
+        $this->assertNull($result->topAction);
+        $this->assertSame('internal_data_quality', $result->deferredActions[0]['deferred_reason']);
+        $this->assertTrue($result->contractValid);
+    }
+
+    public function test_claim_state_evidence_is_provider_based_and_wording_stays_conditional(): void
+    {
+        $location = $this->location();
+        $this->profileSnapshot($location, ['is_claimed' => false]);
+
+        $context = app(GoogleProfileFactsBuilder::class)->build($location, 'h', 'v2');
+        $evidence = $context['facts']['verified_profile']['claimed_evidence'];
+
+        $this->assertSame('not_claimed', $context['facts']['verified_profile']['claimed_state']);
+        $this->assertSame('raw_payload.is_claimed', $evidence['provider_field']);
+        $this->assertSame('business_profile_snapshots.is_claimed', $evidence['source_table'].'.'.$evidence['source_column']);
+        $this->assertSame('medium', $evidence['trust']);
+
+        $plan = $this->plan();
+        $plan['top_action'] = $this->action('unclaimed_profile');
+        $plan['top_action']['title'] = 'Your profile is not claimed';
+        $plan['top_action']['why_it_matters'] = 'The profile is unclaimed, so customers see incomplete information.';
+        $plan['other_actions'] = [];
+
+        $this->mockRouter($plan);
+
+        $result = app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
+
+        $this->assertSame('Check owner access to this profile', $result->topAction['title']);
+        $this->assertNotEmpty($result->capabilityAudit['claim_overstatements']);
+    }
+
+    public function test_internal_jargon_titles_are_replaced_with_plain_customer_wording(): void
+    {
+        $location = $this->location();
+        $this->profileSnapshot($location, ['description' => 'Strada Neculau 2, 700522 Iași']);
+
+        $plan = $this->plan();
+        $plan['top_action'] = $this->action('missing_description');
+        $plan['top_action']['title'] = 'Replace the address-only description';
+        $plan['other_actions'] = [];
+
+        $this->mockRouter($plan);
+
+        $result = app(GoogleProfileManagerIntelligenceEngine::class)->analyze($location, true);
+
+        $this->assertSame('Improve your business description', $result->topAction['title']);
+    }
+
+    public function test_async_job_skips_paid_calls_when_the_fingerprint_is_unchanged(): void
+    {
+        $location = $this->location();
+        $this->profileSnapshot($location);
+
+        $calls = 0;
+        $this->mockRouter($this->plan(), $calls);
+
+        (new AnalyzeGoogleProfileManagerJob($location->id))->handle(
+            app(GoogleProfileManagerIntelligenceEngine::class),
+            app(GoogleProfileFactsBuilder::class),
+            app(GoogleProfilePlaybookService::class),
+        );
+        $this->assertSame(1, $calls);
+
+        (new AnalyzeGoogleProfileManagerJob($location->id))->handle(
+            app(GoogleProfileManagerIntelligenceEngine::class),
+            app(GoogleProfileFactsBuilder::class),
+            app(GoogleProfilePlaybookService::class),
+        );
+        $this->assertSame(1, $calls);
+
+        config()->set('queue.default', 'redis');
+        $job = new AnalyzeGoogleProfileManagerJob($location->id);
+        $this->assertSame('profile-intelligence', $job->queue);
+        $this->assertSame('redis-intelligence', $job->connection);
+    }
+
     public function test_playbook_is_versioned_immutable_and_never_fetches_pages_per_analysis(): void
     {
         $service = app(GoogleProfilePlaybookService::class);
@@ -347,6 +506,25 @@ class GoogleProfileManagerStep28ATest extends FeatureTest
             'raw_payload' => ['logo' => true, 'services' => [['name' => 'Dinner']]],
             'synced_at' => $syncedAt ?? now()->subHour(),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function action(string $issueCode): array
+    {
+        return [
+            'issue_code' => $issueCode,
+            'title' => 'Improve '.str_replace('_', ' ', $issueCode),
+            'why_it_matters' => 'This helps customers see accurate information about the business and what it offers.',
+            'recommended_action' => 'Update this detail and keep it accurate.',
+            'action_type' => 'customer_edit_in_google',
+            'priority' => 'IMPROVE',
+            'fact_basis' => ['verified_profile'],
+            'customer_impact' => 'Customers get clearer information.',
+            'local_visibility_relevance' => null,
+            'action_capability' => GoogleProfileManager::CAPABILITY_OPEN_GOOGLE,
+        ];
     }
 
     /**

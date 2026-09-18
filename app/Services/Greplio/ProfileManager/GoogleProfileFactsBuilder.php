@@ -140,6 +140,26 @@ class GoogleProfileFactsBuilder
             'local_business_links_count' => is_array(data_get($raw, 'local_business_links')) ? count((array) data_get($raw, 'local_business_links')) : 0,
             'rating' => $profile->rating,
             'review_count' => $profile->review_count,
+            /*
+             * Anonymous owner-verification state. The provider field is the
+             * only evidence: it is a daily third-party snapshot, so the trust
+             * level is medium and customer wording must stay conditional.
+             */
+            'claimed_state' => match (true) {
+                $profile->is_claimed === true => 'claimed',
+                $profile->is_claimed === false => 'not_claimed',
+                default => 'unknown',
+            },
+            'claimed_evidence' => [
+                'source_table' => 'business_profile_snapshots',
+                'source_column' => 'is_claimed',
+                'provider_field' => 'raw_payload.is_claimed',
+                'provider' => (string) $profile->provider_slug,
+                'provider_meaning' => 'Provider reports whether the entity is verified by its owner on Google Maps.',
+                'value' => $profile->is_claimed,
+                'synced_at' => $this->iso($profile->synced_at),
+                'trust' => $profile->is_claimed === null ? 'unknown' : 'medium',
+            ],
         ];
     }
 
@@ -167,6 +187,10 @@ class GoogleProfileFactsBuilder
             'profile_completeness_score' => $seo?->profile_completeness_score,
             'reported_missing_fields' => array_values((array) ($seo->missing_profile_fields ?? [])),
             'greplio_published_posts_count' => $this->publishedGreplioPosts($location),
+            'other_greplio_workflow' => [
+                'reviews_awaiting_reply' => $this->reviewFacts($location)['awaiting_reply'],
+                'note' => 'Reviews and replies are handled by the Reviews workflow and are never a Profile Manager customer action.',
+            ],
         ];
     }
 
@@ -228,7 +252,11 @@ class GoogleProfileFactsBuilder
      * Stored (Greplio) vs verified (provider) disagreements. The customer must
      * never be told to act on uncertain information.
      *
-     * @return array<int, array<string, string>>
+     * Every conflict carries its provenance and a deterministic class so the
+     * plan can never turn an internal Greplio data-quality problem into a
+     * "fix Google" customer task.
+     *
+     * @return array<int, array<string, mixed>>
      */
     private function conflicts(Location $location, ?BusinessProfileSnapshot $profile, ?LocationSeoSnapshot $seo): array
     {
@@ -244,9 +272,17 @@ class GoogleProfileFactsBuilder
             'address' => [$location->formatted_address ?: $location->address_line_1, $profile->address],
         ] as $field => [$stored, $verified]) {
             if ($this->differs($field, $stored, $verified)) {
+                $analysis = $this->conflictAnalysis($field, $stored, $verified, $location, $profile);
                 $conflicts[] = [
                     'code' => 'stored_vs_verified_'.$field,
-                    'message' => __('The stored :field differs from the verified Google profile data.', ['field' => $field]),
+                    'field' => $field,
+                    'stored_value' => is_scalar($stored) ? (string) $stored : null,
+                    'verified_value' => is_scalar($verified) ? (string) $verified : null,
+                    'stored_source' => $analysis['stored_source'],
+                    'verified_source' => $analysis['verified_source'],
+                    'class' => $analysis['class'],
+                    'customer_action_safe' => $analysis['customer_action_safe'],
+                    'message' => $analysis['message'],
                 ];
             }
         }
@@ -257,12 +293,75 @@ class GoogleProfileFactsBuilder
             if (in_array($field, $missing, true) && filled($value)) {
                 $conflicts[] = [
                     'code' => 'reported_missing_but_present_'.$field,
+                    'field' => $field,
+                    'stored_value' => null,
+                    'verified_value' => is_scalar($value) ? 'present' : null,
+                    'stored_source' => 'greplio location_seo_snapshots.missing_profile_fields',
+                    'verified_source' => 'business_profile_snapshots.'.$field,
+                    'class' => 'greplio_record_needs_review',
+                    'customer_action_safe' => false,
                     'message' => __(':field is reported missing in one source and present in the verified profile snapshot.', ['field' => $field]),
                 ];
             }
         }
 
         return $conflicts;
+    }
+
+    /**
+     * @return array{stored_source: string, verified_source: string, class: string, customer_action_safe: bool, message: string}
+     */
+    private function conflictAnalysis(string $field, mixed $stored, mixed $verified, Location $location, BusinessProfileSnapshot $profile): array
+    {
+        $storedSource = 'greplio location record (locations.'.($field === 'address' ? 'formatted_address' : $field).')';
+        $verifiedSource = 'verified Google profile snapshot ('.(string) $profile->provider_slug.', '.($this->iso($profile->synced_at) ?? 'unknown').')';
+
+        if ($field === 'address' && $this->storedAddressComesFromGooglePlaces($location)) {
+            /*
+             * Both sides came from Google data, and only the provider snapshot
+             * is refreshed. That makes this a Greplio location-record problem,
+             * not a customer Google Profile task: never tell the customer to
+             * change their Google address from this evidence alone.
+             */
+            return [
+                'stored_source' => $storedSource.' derived from Google address components, last updated '.($this->iso($location->updated_at) ?? 'unknown'),
+                'verified_source' => $verifiedSource,
+                'class' => 'greplio_record_needs_review',
+                'customer_action_safe' => false,
+                'message' => __('Greplio\'s saved location address differs from the current Google profile. This is an internal location-record question, not a Google Profile Health task: confirm the correct address before changing either system.'),
+            ];
+        }
+
+        return [
+            'stored_source' => $storedSource,
+            'verified_source' => $verifiedSource,
+            'class' => 'unverified',
+            'customer_action_safe' => false,
+            'message' => __('The saved :field and the current Google profile do not match. Confirm which value is correct before changing anything.', ['field' => $field]),
+        ];
+    }
+
+    private function storedAddressComesFromGooglePlaces(Location $location): bool
+    {
+        $components = (array) ($location->address_components ?? []);
+
+        if ($components === []) {
+            return false;
+        }
+
+        $types = [];
+
+        foreach ($components as $component) {
+            if (is_array($component)) {
+                foreach ((array) ($component['types'] ?? []) as $type) {
+                    if (is_string($type)) {
+                        $types[] = $type;
+                    }
+                }
+            }
+        }
+
+        return in_array('route', $types, true) && in_array('locality', $types, true);
     }
 
     private function differs(string $field, mixed $stored, mixed $verified): bool
@@ -360,7 +459,9 @@ class GoogleProfileFactsBuilder
             $warnings[] = [
                 'code' => (string) $conflict['code'],
                 'message' => (string) $conflict['message'],
-                'tone' => 'conflict',
+                'tone' => ($conflict['class'] ?? '') === 'greplio_record_needs_review' ? 'context' : 'conflict',
+                'class' => (string) ($conflict['class'] ?? 'unverified'),
+                'customer_action_safe' => (bool) ($conflict['customer_action_safe'] ?? false),
             ];
         }
 

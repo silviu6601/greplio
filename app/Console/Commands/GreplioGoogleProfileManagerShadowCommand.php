@@ -123,6 +123,8 @@ class GreplioGoogleProfileManagerShadowCommand extends Command
                     'failure_reason' => $analysis->failure_reason,
                     'top_action' => $analysis->top_action,
                     'other_actions' => $analysis->other_actions,
+                    'deferred_actions' => $analysis->deferred_actions,
+                    'context_signals' => $analysis->context_signals,
                     'what_is_good' => $analysis->what_is_good,
                     'warnings' => $analysis->warnings,
                     'capability_audit' => $analysis->capability_audit,
@@ -159,11 +161,16 @@ class GreplioGoogleProfileManagerShadowCommand extends Command
         $this->line('profile_states: '.json_encode($metrics['profile_states']));
         $this->line('current_issue_count: '.$metrics['current_issue_count']);
         $this->line('vnext_action_count: '.$metrics['vnext_action_count']);
+        $this->line('actions_before_step28a: '.$metrics['actions_before_step28a']);
+        $this->line('customer_actions: '.$metrics['customer_actions']);
+        $this->line('deferred_actions: '.$metrics['deferred_actions']);
+        $this->line('context_signals: '.$metrics['context_signals']);
         $this->line('generic_reasons_current: '.$metrics['generic_reasons_current']);
         $this->line('generic_reasons_vnext: '.$metrics['generic_reasons_vnext']);
         $this->line('capabilities: '.json_encode($metrics['capabilities']));
         $this->line('unsupported_actions: '.$metrics['unsupported_actions']);
         $this->line('unsupported_ranking_claims: '.$metrics['unsupported_ranking_claims']);
+        $this->line('unsupported_claim_statements: '.$metrics['unsupported_claim_statements']);
         $this->line('context_conflicts: '.$metrics['context_conflicts']);
         $this->line('ai_calls: '.$metrics['ai_calls']);
         $this->line('tokens: '.$metrics['input_tokens'].' in / '.$metrics['output_tokens'].' out');
@@ -193,6 +200,9 @@ class GreplioGoogleProfileManagerShadowCommand extends Command
         $vnextActions = 0;
         $unsupportedActions = 0;
         $rankingClaims = 0;
+        $claimOverstatements = 0;
+        $deferredActions = 0;
+        $contextSignals = 0;
         $failedLocations = [];
         $vnextReasonsByLocation = [];
         $currentReasons = [];
@@ -221,6 +231,9 @@ class GreplioGoogleProfileManagerShadowCommand extends Command
             $audit = (array) ($location['vnext']['capability_audit'] ?? []);
             $unsupportedActions += (int) ($audit['corrected'] ?? 0);
             $rankingClaims += count((array) ($audit['ranking_claims'] ?? []));
+            $claimOverstatements += count((array) ($audit['claim_overstatements'] ?? []));
+            $deferredActions += (int) ($audit['deferred_actions'] ?? 0);
+            $contextSignals += count((array) ($location['vnext']['context_signals'] ?? []));
 
             if (($location['vnext']['contract_valid'] ?? false) !== true) {
                 $failedLocations[] = [
@@ -247,6 +260,10 @@ class GreplioGoogleProfileManagerShadowCommand extends Command
             'top_action_distribution' => $topActions,
             'current_issue_count' => $currentIssues->count(),
             'vnext_action_count' => $vnextActions,
+            'customer_actions' => $vnextActions,
+            'deferred_actions' => $deferredActions,
+            'context_signals' => $contextSignals,
+            'actions_before_step28a' => $this->previousPlanActionCount($tenant),
             /*
              * Current Health repeats one boilerplate sentence for many
              * different rows, so cross-row repetition counts there. A vNext
@@ -262,6 +279,7 @@ class GreplioGoogleProfileManagerShadowCommand extends Command
             'capabilities' => $capabilities,
             'unsupported_actions' => $unsupportedActions,
             'unsupported_ranking_claims' => $rankingClaims,
+            'unsupported_claim_statements' => $claimOverstatements,
             'context_conflicts' => $conflicts,
             'ai_failures' => count($failedLocations),
             'failed_locations' => $failedLocations,
@@ -325,5 +343,26 @@ class GreplioGoogleProfileManagerShadowCommand extends Command
         }
 
         return round((($inputTokens / 1_000_000) * (float) $inputPrice) + (($outputTokens / 1_000_000) * (float) $outputPrice), 6);
+    }
+
+    /**
+     * The Step 28A (v1) plan size, kept in the shadow store so the calibration
+     * report can compare before/after without a second paid run.
+     */
+    private function previousPlanActionCount(Tenant $tenant): int
+    {
+        $rows = GoogleProfileManagerAnalysis::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('prompt_version', '!=', GoogleProfileManagerIntelligenceEngine::PROMPT_VERSION)
+            ->where('contract_valid', true)
+            ->get(['top_action', 'other_actions']);
+
+        $count = 0;
+
+        foreach ($rows as $row) {
+            $count += count(array_filter(array_merge([$row->top_action], (array) $row->other_actions), 'is_array'));
+        }
+
+        return $count;
     }
 }

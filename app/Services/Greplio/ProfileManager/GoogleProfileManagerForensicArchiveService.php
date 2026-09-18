@@ -118,6 +118,9 @@ class GoogleProfileManagerForensicArchiveService
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         File::put($root.'/action-capability-audit.md', $this->capabilityAuditMarkdown());
         File::put($root.'/representative-cases.md', $this->representativeCasesMarkdown($entries));
+        File::put($root.'/claim-state-evidence.json', (string) json_encode($this->claimStateEvidence($entries), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        File::put($root.'/address-conflict-evidence.json', (string) json_encode($this->conflictEvidence($entries), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        File::put($root.'/plan-comparison.md', $this->planComparisonMarkdown($tenant, $entries));
         File::put($root.'/README.md', $this->readme($tenant, $metrics, $playbook));
 
         $secretScan = $this->secretScan($root);
@@ -240,11 +243,129 @@ class GoogleProfileManagerForensicArchiveService
             '- `source-manifest.json` — the bounded official sources and their fetch status.',
             '- `action-capability-audit.md` — what Greplio can and cannot perform.',
             '- `representative-cases.md` — one current-vs-vNext example per profile state.',
+            '- `claim-state-evidence.json` — the exact provider fields behind any owner-verification statement.',
+            '- `address-conflict-evidence.json` — provenance and class for every stored-vs-verified conflict.',
+            '- `plan-comparison.md` — Step 28A vs Step 28A.1 plan size and the KISS cap.',
             '- `secret-scan.json` — credential scan result (no secrets are included).',
             '',
         ];
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     * @return array<string, mixed>
+     */
+    private function claimStateEvidence(array $entries): array
+    {
+        $rows = [];
+
+        foreach ($entries as $entry) {
+            $facts = (array) ($entry['verified_profile_facts']['verified_profile'] ?? []);
+            $evidence = (array) ($facts['claimed_evidence'] ?? []);
+
+            $rows[] = [
+                'location_id' => $entry['location']['id'],
+                'location_name' => $entry['location']['name'],
+                'claimed_state' => $facts['claimed_state'] ?? 'unknown',
+                'raw_structured_field' => $evidence['provider_field'] ?? null,
+                'source_table_column' => ($evidence['source_table'] ?? null).'.'.($evidence['source_column'] ?? ''),
+                'provider' => $evidence['provider'] ?? null,
+                'provider_meaning' => $evidence['provider_meaning'] ?? null,
+                'value' => $evidence['value'] ?? null,
+                'synced_at' => $evidence['synced_at'] ?? null,
+                'trust_level' => $evidence['trust'] ?? 'unknown',
+                'customer_rule' => 'Owner-verification wording stays conditional: never state the profile is unclaimed as a fact.',
+            ];
+        }
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'note' => 'Only the provider snapshot establishes claim state. Greplio never infers it from a missing website or empty fields.',
+            'locations' => $rows,
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     * @return array<string, mixed>
+     */
+    private function conflictEvidence(array $entries): array
+    {
+        $rows = [];
+
+        foreach ($entries as $entry) {
+            foreach ((array) ($entry['source_warnings'] ?? []) as $warning) {
+                if (! is_array($warning) || ! str_starts_with((string) ($warning['code'] ?? ''), 'stored_vs_verified_')) {
+                    continue;
+                }
+
+                $rows[] = [
+                    'location_id' => $entry['location']['id'],
+                    'location_name' => $entry['location']['name'],
+                    'code' => $warning['code'],
+                    'class' => $warning['class'] ?? 'unverified',
+                    'customer_action_safe' => (bool) ($warning['customer_action_safe'] ?? false),
+                    'message' => $warning['message'],
+                ];
+            }
+        }
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'note' => 'A conflict whose class is greplio_record_needs_review is an internal location-record question and is never turned into a customer Google Profile task.',
+            'conflicts' => $rows,
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     */
+    private function planComparisonMarkdown(Tenant $tenant, array $entries): string
+    {
+        $current = GoogleProfileManagerAnalysis::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('prompt_version', GoogleProfileManagerIntelligenceEngine::PROMPT_VERSION)
+            ->get()
+            ->keyBy('location_id');
+        $previous = GoogleProfileManagerAnalysis::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('prompt_version', '!=', GoogleProfileManagerIntelligenceEngine::PROMPT_VERSION)
+            ->get()
+            ->keyBy('location_id');
+
+        $lines = [
+            '# Step 28A → Step 28A.1 plan comparison',
+            '',
+            '| Location | 28A actions | 28A.1 customer actions | 28A.1 deferred |',
+            '| --- | --- | --- | --- |',
+        ];
+        $before = 0;
+        $after = 0;
+        $deferred = 0;
+
+        foreach ($entries as $entry) {
+            $id = $entry['location']['id'];
+            $old = $previous->get($id);
+            $new = $current->get($id);
+            $oldCount = $old === null ? 0 : count(array_filter(array_merge([$old->top_action], (array) $old->other_actions), 'is_array'));
+            $newCount = $new === null ? 0 : count(array_filter(array_merge([$new->top_action], (array) $new->other_actions), 'is_array'));
+            $deferredCount = $new === null ? 0 : count((array) ($new->deferred_actions ?? []));
+            $before += $oldCount;
+            $after += $newCount;
+            $deferred += $deferredCount;
+
+            $lines[] = '| '.$entry['location']['name'].' | '.$oldCount.' | '.$newCount.' | '.$deferredCount.' |';
+        }
+
+        $lines[] = '| **Total** | **'.$before.'** | **'.$after.'** | **'.$deferred.'** |';
+        $lines[] = '';
+        $lines[] = 'KISS contract: exactly one top action per location and at most three next actions. Everything else is a deferred finding, not a customer task.';
+        $lines[] = '';
+        $lines[] = 'Reviews awaiting replies are surfaced as a context signal to the Reviews workflow and never counted as a Google Profile action.';
+
+        return implode("\n", $lines)."\n";
     }
 
     /**

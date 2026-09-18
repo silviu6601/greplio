@@ -80,6 +80,130 @@ class GoogleProfileActionRules
         '/\bbest (seo|ranking) (practice|trick)\b/i',
     ];
 
+    /**
+     * Asserting claim/verification state as hard fact is not supported: the
+     * provider snapshot is third-party evidence, so customer wording must stay
+     * conditional ("if you do not already manage this profile").
+     *
+     * @var array<int, string>
+     */
+    public const CLAIM_OVERSTATEMENT_PATTERNS = [
+        '/\b(is|appears) (currently )?unclaimed\b/i',
+        '/\byour profile is not (claimed|verified)\b/i',
+        '/\bprofile (is|has) not been (claimed|verified)\b/i',
+        '/\byou have not claimed\b/i',
+        '/\bnot verified by (the )?owner\b/i',
+    ];
+
+    /**
+     * Internal taxonomy phrasing that must never reach the customer.
+     *
+     * @var array<int, string>
+     */
+    public const INTERNAL_TITLE_PATTERNS = [
+        '/\baddress[- ]only\b/i',
+        '/\bunhelpful\b/i',
+        '/\blow[- ]quality\b/i',
+        '/\bunclear[_ ]content\b/i',
+        '/\bissue[_ ]code\b/i',
+        '/\bfield\b/i',
+        '/\bseo\b/i',
+        '/\battribute\b/i',
+    ];
+
+    /**
+     * Canonical, plain customer titles for the bounded issue codes.
+     *
+     * @var array<string, string>
+     */
+    public const CUSTOMER_TITLES = [
+        'missing_phone' => 'Add a working phone number',
+        'missing_website' => 'Add your website',
+        'missing_hours' => 'Add your opening hours',
+        'missing_special_hours' => 'Add special hours for holidays',
+        'missing_description' => 'Improve your business description',
+        'missing_logo' => 'Add your logo',
+        'missing_cover_photo' => 'Add a cover photo',
+        'weak_photos' => 'Add more current photos',
+        'unclaimed_profile' => 'Check owner access to this profile',
+        'profile_data_conflict' => 'Confirm the correct business details',
+        'missing_primary_category' => 'Choose the right primary category',
+        'missing_services' => 'Add the services you offer',
+        'missing_attributes' => 'Add details customers look for',
+        'missing_booking_link' => 'Add a booking link',
+        'no_google_posts' => 'Publish a current update',
+        'stale_google_posts' => 'Publish a current update',
+        'awaiting_review_reply' => 'Reply to customer reviews',
+    ];
+
+    /**
+     * Workflow that belongs to another Greplio product surface, never to the
+     * Google Profile plan itself.
+     *
+     * @var array<int, string>
+     */
+    private const OTHER_WORKFLOW_CODES = [
+        'awaiting_review_reply',
+    ];
+
+    /**
+     * An internal data-quality conflict must never become a customer Google
+     * task: it depends on Greplio's own stored location record.
+     *
+     * @var array<int, string>
+     */
+    private const INTERNAL_DATA_CODES = [
+        'profile_data_conflict',
+    ];
+
+    public static function titleFor(string $issueCode, ?string $proposed = null, ?bool $claimEvidenceStrong = null): string
+    {
+        $canonical = self::CUSTOMER_TITLES[$issueCode] ?? null;
+        $proposed = is_string($proposed) ? trim($proposed) : '';
+
+        /*
+         * Claim-state wording is fixed when the only evidence is a third-party
+         * snapshot: the customer is asked to check owner access, not told the
+         * profile is unclaimed.
+         */
+        if ($issueCode === 'unclaimed_profile' && $claimEvidenceStrong !== true) {
+            return self::CUSTOMER_TITLES['unclaimed_profile'];
+        }
+
+        if ($proposed === '') {
+            return $canonical ?? __('Improve this profile detail');
+        }
+
+        foreach (self::INTERNAL_TITLE_PATTERNS as $pattern) {
+            if (preg_match($pattern, $proposed) === 1) {
+                return $canonical ?? $proposed;
+            }
+        }
+
+        if (mb_strlen($proposed) > 90) {
+            return $canonical ?? $proposed;
+        }
+
+        return $proposed;
+    }
+
+    /**
+     * Whether this issue may be shown to the customer as a Google Profile
+     * action at all.
+     */
+    public static function isCustomerActionAllowed(string $issueCode, array $facts): bool
+    {
+        if (in_array($issueCode, self::OTHER_WORKFLOW_CODES, true)) {
+            return false;
+        }
+
+        if (in_array($issueCode, self::INTERNAL_DATA_CODES, true)) {
+            return false;
+        }
+
+        return true;
+    }
+
     public static function actionTypeFor(string $issueCode, ?string $proposed = null): string
     {
         if (is_string($proposed) && preg_match('/^[a-z0-9_]{3,60}$/', $proposed) === 1) {
@@ -121,6 +245,22 @@ class GoogleProfileActionRules
         $matches = [];
 
         foreach (self::RANKING_CLAIM_PATTERNS as $pattern) {
+            if (preg_match($pattern, $text) === 1) {
+                $matches[] = $pattern;
+            }
+        }
+
+        return $matches;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function claimOverstatements(string $text): array
+    {
+        $matches = [];
+
+        foreach (self::CLAIM_OVERSTATEMENT_PATTERNS as $pattern) {
             if (preg_match($pattern, $text) === 1) {
                 $matches[] = $pattern;
             }

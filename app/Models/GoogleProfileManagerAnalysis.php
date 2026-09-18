@@ -25,6 +25,8 @@ class GoogleProfileManagerAnalysis extends Model
         'profile_state',
         'top_action',
         'other_actions',
+        'deferred_actions',
+        'context_signals',
         'what_is_good',
         'warnings',
         'facts',
@@ -44,6 +46,8 @@ class GoogleProfileManagerAnalysis extends Model
         return [
             'top_action' => 'array',
             'other_actions' => 'array',
+            'deferred_actions' => 'array',
+            'context_signals' => 'array',
             'what_is_good' => 'array',
             'warnings' => 'array',
             'facts' => 'array',

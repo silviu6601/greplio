@@ -26,7 +26,12 @@ use Throwable;
  */
 class GoogleProfileManagerIntelligenceEngine
 {
-    public const PROMPT_VERSION = 'google-profile-manager:v1';
+    /**
+     * v2 (Step 28A.1) — KISS calibration: one top action, at most three next
+     * actions, conditional claim-state wording, internal data conflicts kept
+     * out of the customer plan and other workflows (reviews) kept separate.
+     */
+    public const PROMPT_VERSION = 'google-profile-manager:v2';
 
     public function __construct(
         private readonly GreplioAiRouter $router,
@@ -160,6 +165,8 @@ class GoogleProfileManagerIntelligenceEngine
                 'profile_state' => $result->state(),
                 'top_action' => $result->topAction,
                 'other_actions' => $result->otherActions,
+                'deferred_actions' => $result->deferredActions,
+                'context_signals' => $result->contextSignals,
                 'what_is_good' => $result->whatIsGood,
                 'warnings' => array_values(array_merge((array) ($context['warnings'] ?? []), $result->warnings)),
                 'facts' => $context['facts'] ?? null,
@@ -191,23 +198,29 @@ class GoogleProfileManagerIntelligenceEngine
             '',
             'Prioritization rules:',
             '- Return ONE plan for the whole location, not one equal-weight row per missing field.',
+            '- Exactly one top_action and at most 3 other_actions. Choose the smallest set that materially improves the profile and stop there.',
+            '- Never invent an action just because a field could theoretically be better. If the profile is fine, say so with an empty other_actions list.',
             '- Generally put incorrect or missing essential customer information first, then profile enrichment, then freshness or optional enhancements.',
             '- Let the business type decide what matters: a restaurant, dentist, hotel, law firm and service-area business do not need identical advice.',
             '- Only recommend features the supplied facts show Google supports for this business.',
             '- A mostly complete profile can be UP_TO_DATE with no FIX_FIRST action.',
+            '- Titles and actions must be plain customer language: never use internal taxonomy words like "address-only", "unhelpful", "field", "attribute" or "SEO".',
             '',
             'Honesty rules:',
             '- fact_basis must reference the supplied verified facts only. Never invent a fact, a field value or a business detail.',
             '- action_capability must be honest: GREPLIO_CAN_DO only when Greplio actually performs that action (currently only Google Post publishing through the connected Business Profile workflow); OPEN_GOOGLE when the customer edits the profile in Google; NEEDS_CUSTOMER_INFO when Greplio first needs information from the business.',
+            '- Google Posts: only use GREPLIO_CAN_DO when verified_facts.capabilities.can_publish_google_post is true; otherwise the honest state is OPEN_GOOGLE.',
             '- Never claim Greplio can edit hours, phone, categories, photos, the logo or the description.',
-            '- When the supplied warnings say profile data conflicts or is stale, do not tell the customer to act on uncertain data; surface the trust warning instead.',
+            '- Claim/verification: the supplied claimed_evidence is a third-party snapshot with medium trust. Never state that the profile is unclaimed or not verified as a fact; use conditional wording such as "If you do not already manage this profile, claim and verify it."',
+            '- Reviews and replies belong to the Reviews workflow, never to this plan: do not create a review-reply action. The supplied context signal exists so you can acknowledge it in warnings only.',
+            '- When a supplied warning has customer_action_safe: false, it is an internal Greplio data question: never turn it into a "fix Google" action. Surface it as a warning and leave it out of the plan.',
             '',
             'Grounded wording (no SEO mythology):',
             '- Say things like "Google recommends keeping business information complete and accurate.", "This can help customers understand when and how to visit.", "Your primary category helps Google understand what the business does.", "Recent updates can help customers see current information."',
             '- Never say that posting weekly improves ranking, that adding photos will move the business higher, or that completing something guarantees more visibility.',
             '- Describe local-visibility relevance carefully, and leave it null when it is not genuinely supported.',
             '',
-            'Output: profile_state, one top_action, up to 6 ordered other_actions, 0-3 what_is_good strengths, and any warnings.',
+            'Output: profile_state, exactly one top_action, at most 3 ordered other_actions, 0-3 what_is_good strengths, and any warnings.',
         ]);
     }
 

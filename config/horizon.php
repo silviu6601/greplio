@@ -220,7 +220,11 @@ return [
          */
         'supervisor-intelligence' => [
             'connection' => 'redis-intelligence',
-            'queue' => ['review-intelligence'],
+            /*
+             * Step 28A.1 — profile-intelligence reuses the existing
+             * intelligence supervisor/connection instead of a second subsystem.
+             */
+            'queue' => ['review-intelligence', 'profile-intelligence'],
             'balance' => false,
             'maxProcesses' => 1,
             'maxTime' => 0,
