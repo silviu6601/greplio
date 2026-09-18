@@ -1,4 +1,8 @@
 <x-filament-panels::page>
+    @if ($this->canonicalEnabled())
+        {{-- Step 28B — one row per location; the plan lives in the right slide-over. --}}
+        {{ $this->table }}
+    @else
     <div class="space-y-6">
         @php $issues = $this->issues(); @endphp
         @if ($issues->isEmpty())
@@ -54,4 +58,5 @@
             </div>
         @endif
     </div>
+    @endif
 </x-filament-panels::page>

@@ -283,15 +283,16 @@ trait HasPageHelp
 <p><strong>'.__('Greplio does not:').'</strong> '.__('publish to Google automatically.').'</p>',
             ],
             'google_profile_health' => [
-                'description' => __('Diagnostic Google Business Profile issues: missing, stale, or incomplete profile information.'),
-                'content' => '<p>'.__('Google Profile Health shows what is missing, stale, or incomplete on your Google Business Profiles — for example missing business hours, a missing phone number, few photos, or no recent Google post.').'</p>
+                'description' => __('One plan per location: what to fix first, why it matters, and what Greplio can do.'),
+                'content' => '<p>'.__('Google Profile Health keeps every Google Business Profile accurate, complete and useful to customers. Greplio reviews the verified profile facts once per location and shows the single most valuable thing to fix first, plus a few useful next improvements.').'</p>
+<p>'.__('A negative review or a low rating is never a profile health problem, and Greplio never promises rankings.').'</p>
 <p><strong>'.__('How to use it:').'</strong></p>
 <ul>
-<li>'.__('Each row is one health issue for one location, grounded in the latest synced Google profile data.').'</li>
-<li>'.__('Follow the recommended action: fix the profile in Google, add photos, or publish a current business update.').'</li>
-<li>'.__('A "Create Google post" action appears only for posting-cadence health issues.').'</li>
+<li>'.__('Each row is one location. Open it to see the plan, the reason and the evidence behind it.').'</li>
+<li>'.__('Use the action on the fix-first step: Greplio opens the right place, or does the work itself when it can.').'</li>
+<li>'.__('Reviews and Google Posts stay in their own workflows; Profile Health links to them instead of duplicating them.').'</li>
 </ul>
-<p><strong>'.__('Greplio does not:').'</strong> '.__('change your Google profile automatically or turn health issues into content by itself.').'</p>',
+<p><strong>'.__('Greplio does not:').'</strong> '.__('change profile fields automatically. It tells you exactly what to change in Google, and any plan is refreshed automatically when the profile facts change.').'</p>',
             ],
             'local_visibility' => [
                 'description' => __('Where your locations appear in sampled local Google searches near your business area.'),

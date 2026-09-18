@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Constants\ReviewSyncStatus;
+use App\Jobs\Greplio\AnalyzeGoogleProfileManagerJob;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\ExternalLocationIdentity;
@@ -77,6 +78,8 @@ class BusinessProfileSyncService
 
             $this->logSyncRunPersistence($syncRun->refresh(), 'completed');
 
+            $this->queueProfileManagerAnalysis($location);
+
             return $syncRun->refresh();
         } catch (ReviewProviderNotReadyException $exception) {
             $providerSyncRunData = $this->providerSyncRunData($provider);
@@ -106,6 +109,20 @@ class BusinessProfileSyncService
 
             throw $exception;
         }
+    }
+
+    /**
+     * Step 28B — a materially changed verified profile queues the canonical
+     * Profile Manager analysis. The job is fingerprint-guarded, so an unchanged
+     * profile costs nothing, and nothing runs inline on a page render.
+     */
+    private function queueProfileManagerAnalysis(Location $location): void
+    {
+        if (! (bool) config('services.greplio.google_profile_manager_canonical_enabled', false)) {
+            return;
+        }
+
+        AnalyzeGoogleProfileManagerJob::dispatch((int) $location->id);
     }
 
     private function syncRun(Location $location, BusinessProfileProviderInterface $provider, ?ExternalLocationIdentity $identity, array $options): BusinessProfileSyncRun

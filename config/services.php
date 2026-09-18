@@ -206,6 +206,13 @@ return [
         'google_profile_playbook_refresh_days' => env('GREPLIO_GOOGLE_PROFILE_PLAYBOOK_REFRESH_DAYS', 30),
         'google_profile_manager_archive_path' => env('GREPLIO_GOOGLE_PROFILE_MANAGER_ARCHIVE_PATH'),
         'google_profile_manager_archive_dir' => env('GREPLIO_GOOGLE_PROFILE_MANAGER_ARCHIVE_DIR'),
+        /*
+         * Step 28B — the canonical Profile Health decision layer. When it is on,
+         * Google Profile Health reads the stored Profile Manager plans (one row
+         * per location); off restores the legacy flat checklist. The legacy
+         * data itself is never deleted.
+         */
+        'google_profile_manager_canonical_enabled' => env('GREPLIO_GOOGLE_PROFILE_MANAGER_CANONICAL_ENABLED', false),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),

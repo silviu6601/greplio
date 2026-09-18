@@ -121,6 +121,7 @@ class GoogleProfileManagerForensicArchiveService
         File::put($root.'/claim-state-evidence.json', (string) json_encode($this->claimStateEvidence($entries), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         File::put($root.'/address-conflict-evidence.json', (string) json_encode($this->conflictEvidence($entries), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         File::put($root.'/plan-comparison.md', $this->planComparisonMarkdown($tenant, $entries));
+        $this->writeProduction($root, $tenant, $entries);
         File::put($root.'/README.md', $this->readme($tenant, $metrics, $playbook));
 
         $secretScan = $this->secretScan($root);
@@ -246,6 +247,7 @@ class GoogleProfileManagerForensicArchiveService
             '- `claim-state-evidence.json` — the exact provider fields behind any owner-verification statement.',
             '- `address-conflict-evidence.json` — provenance and class for every stored-vs-verified conflict.',
             '- `plan-comparison.md` — Step 28A vs Step 28A.1 plan size and the KISS cap.',
+            '- `production/` — Step 28B wiring: the canonical switch, the page contract and the live QA evidence.',
             '- `secret-scan.json` — credential scan result (no secrets are included).',
             '',
         ];
@@ -455,6 +457,165 @@ class GoogleProfileManagerForensicArchiveService
 
         sort($lines);
         File::put($root.'/SHA256SUMS', implode("\n", $lines)."\n");
+    }
+
+    /**
+     * Step 28B — the production wiring evidence: the canonical switch, the page
+     * contract, the live plan table and the browser QA summary.
+     *
+     * @param  array<int, array<string, mixed>>  $entries
+     */
+    private function writeProduction(string $root, Tenant $tenant, array $entries): void
+    {
+        File::ensureDirectoryExists($root.'/production');
+
+        $plans = app(GoogleProfileManagerProductionService::class);
+        $table = [];
+        $capabilities = [
+            'GREPLIO_CAN_DO' => 0,
+            'OPEN_GOOGLE' => 0,
+            'NEEDS_CUSTOMER_INFO' => 0,
+        ];
+
+        foreach (Location::query()->where('tenant_id', $tenant->id)->orderBy('name')->get() as $location) {
+            $plan = $plans->planForLocation($location);
+            $fixFirst = $plan['fix_first'];
+
+            if (is_array($fixFirst)) {
+                $capability = (string) $fixFirst['capability'];
+                $capabilities[$capability] = ($capabilities[$capability] ?? 0) + 1;
+            }
+
+            $table[] = [
+                'location' => $plan['location_name'],
+                'state' => $plan['state_label'],
+                'fix_first' => is_array($fixFirst) ? $fixFirst['title'] : null,
+                'capability' => is_array($fixFirst) ? $fixFirst['capability'] : null,
+                'button' => is_array($fixFirst) ? $fixFirst['button_label'] : null,
+                'next_actions' => count($plan['next_actions']),
+                'other_improvements' => $plan['other_improvements_count'],
+                'data_warning' => $plan['data_warning'] !== null,
+                'refresh_pending' => (bool) $plan['refresh_pending'],
+            ];
+        }
+
+        $summary = [
+            'generated_at' => now()->toIso8601String(),
+            'production_engine' => $plans->enabled() ? 'google-profile-manager (canonical)' : 'legacy profile health checklist',
+            'rollback_path' => 'config services.greplio.google_profile_manager_canonical_enabled = false (env GREPLIO_GOOGLE_PROFILE_MANAGER_CANONICAL_ENABLED); legacy rows stay untouched',
+            'config_keys' => [
+                'services.greplio.google_profile_manager_canonical_enabled',
+                'services.greplio.google_profile_playbook_version',
+                'services.greplio.google_profile_playbook_refresh_enabled',
+                'services.greplio.google_profile_manager_archive_path',
+                'services.greplio.ai_manager.tasks.google_profile_manager.max_output_tokens',
+                'services.greplio.ai_manager.tasks.google_profile_manager.reasoning_effort',
+            ],
+            'async_analysis_path' => 'App\\Jobs\\Greplio\\AnalyzeGoogleProfileManagerJob (redis-intelligence / profile-intelligence) dispatched by the verified profile sync and by greplio:google-profile-health:queue-stale',
+            'fingerprint' => 'verified profile facts + conflict/trust state + playbook hash + prompt version',
+            'last_good_plan' => 'a failed analysis keeps the last valid plan visible and is retryable',
+            'page_contract' => [
+                'rows' => 'one row per location',
+                'columns' => ['Location', 'Profile state', 'Fix first', 'Why', 'Action', 'Other improvements'],
+                'states' => ['Fix first', 'Improve', 'Up to date', 'Preparing plan'],
+                'drawer_sections' => ['Profile summary', 'Fix first', 'Next improvements', 'What looks good', 'Other Greplio work', 'Data warning'],
+                'max_next_actions' => GoogleProfileManagerResult::MAX_OTHER_ACTIONS,
+            ],
+            'capability_totals' => $capabilities,
+            'stale_plans' => count($plans->staleLocationIds($tenant)),
+            'plan_table' => $table,
+        ];
+
+        File::put($root.'/production/production-wiring.json', (string) json_encode($summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        $lines = [
+            '# Step 28B production wiring',
+            '',
+            '- Production engine: `'.$summary['production_engine'].'`',
+            '- Rollback: '.$summary['rollback_path'],
+            '- Async analysis: '.$summary['async_analysis_path'],
+            '- Fingerprint: '.$summary['fingerprint'],
+            '- Failed analysis: '.$summary['last_good_plan'],
+            '- Stale plans at packaging time: '.$summary['stale_plans'],
+            '',
+            '## Page contract',
+            '',
+            '- One row per location: '.implode(' · ', $summary['page_contract']['columns']),
+            '- States: '.implode(' · ', $summary['page_contract']['states']),
+            '- Slide-over: '.implode(' · ', $summary['page_contract']['drawer_sections']),
+            '- Capability totals: '.json_encode($capabilities),
+            '',
+            '| Location | State | Fix first | Capability | Button | Next | Warning |',
+            '| --- | --- | --- | --- | --- | --- | --- |',
+        ];
+
+        foreach ($table as $row) {
+            $lines[] = '| '.$row['location'].' | '.$row['state'].' | '.($row['fix_first'] ?? '—')
+                .' | '.($row['capability'] ?? '—').' | '.($row['button'] ?? '—').' | '.$row['next_actions']
+                .' | '.($row['data_warning'] ? 'yes' : '—').' |';
+        }
+
+        $qa = $this->latestProfileHealthBrowserQaSummary();
+        $lines[] = '';
+        $lines[] = '## Browser QA';
+        $lines[] = '';
+
+        if ($qa === null) {
+            $lines[] = 'No Google Profile Health browser QA summary was found next to the archive.';
+        } else {
+            $lines[] = '- captured at: '.($qa['capturedAt'] ?? 'unknown');
+            $lines[] = '- run dir: `'.($qa['runDir'] ?? '').'`';
+            $lines[] = '- checks passed: '.(collect((array) ($qa['checks'] ?? []))->every(fn ($value): bool => $value === true) ? 'yes' : 'no')
+                .' ('.count((array) ($qa['checks'] ?? [])).' checks)';
+            $lines[] = '- provider requests during render: '.count((array) ($qa['providerRequests'] ?? []));
+        }
+
+        File::put($root.'/production/production-wiring.md', implode("\n", $lines)."\n");
+
+        if ($qa !== null) {
+            File::put($root.'/production/browser-qa.json', (string) json_encode($qa, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        }
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function latestProfileHealthBrowserQaSummary(): ?array
+    {
+        $dirs = glob(base_path('.browser-qa/screenshots/google-profile-health-*')) ?: [];
+
+        if ($dirs === []) {
+            return null;
+        }
+
+        usort($dirs, fn (string $a, string $b): int => filemtime($b) <=> filemtime($a));
+
+        foreach ($dirs as $dir) {
+            $path = $dir.'/google-profile-health-summary.json';
+
+            if (! File::exists($path)) {
+                continue;
+            }
+
+            $decoded = json_decode((string) File::get($path), true);
+
+            if (! is_array($decoded)) {
+                continue;
+            }
+
+            return [
+                'capturedAt' => $decoded['capturedAt'] ?? null,
+                'runDir' => $decoded['runDir'] ?? null,
+                'checks' => $decoded['checks'] ?? [],
+                'providerRequests' => $decoded['providerRequests'] ?? [],
+                'screenshots' => array_map(
+                    fn ($shot): string => basename((string) $shot),
+                    (array) ($decoded['screenshots'] ?? []),
+                ),
+            ];
+        }
+
+        return null;
     }
 
     private function baseDir(): string
