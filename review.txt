@@ -30373,3 +30373,56 @@ ARTIFACT: greplio-google-profile-manager-step28a.zip — sha256
 FINAL_STATUS: PASS — an issue is now closed as fixed only when the verified Google facts show the condition
   is gone; AI prioritisation can change what leads the queue but never the truth.
 NEXT: If PASS, freeze Google Profile Health.
+
+────────────────────────────────────────────────────────────────────────────
+GOOGLE PROFILE HEALTH — FROZEN
+
+FROZEN_AT: d0787376 (frozen code) · freeze record in this section
+FROZEN_SCOPE: the whole Google Profile Health workflow — intelligence, plan materialisation, persistent issue
+  queue, lifecycle and verification truth. No further changes without a new numbered step.
+
+FROZEN_COMPONENTS
+- Decision engine: GoogleProfileManagerIntelligenceEngine, prompt version `google-profile-manager:v2`, routed
+  through GreplioAiRouter (provider/model from configuration; DEV resolves to DeepSeek).
+- Guidance: Google Profile Optimization Playbook `google-profile-playbook:20260918-917e65ddf315`
+  (hash 917e65ddf315868d98fbadc248b3c6f44b0f19f43d731e51d1715584ecbea864, live_cached, 11 sections,
+  6 official Google sources, 0 source failures) — now explicitly PINNED so an operator refresh cannot rotate
+  the guidance under the frozen workflow.
+- Plan → issues: GoogleProfileHealthIssueMaterializer, one persistent issue per actionable improvement, stable
+  identity tenant + location + semantic issue key, 1 top action + max 3 next actions, conflicts never
+  materialised.
+- Lifecycle: needs_action / resolved / dismissed with user-vs-verified resolution and the dismissal
+  condition-signature rule.
+- Verification: GoogleProfileIssuePredicate over the verified profile facts (AI plan membership is never used
+  for fixedness), provenance persisted per issue.
+- Page: GoogleProfileHealth issue queue (Location · Issue · Why it matters · How to fix · Detected · Status ·
+  Action), tabs Needs action / Resolved / Dismissed / All, filters Location / Status / Priority, search, and
+  the right slide-over with steps, truthful action, verification state and resolve / dismiss / reopen.
+- Runtime: AnalyzeGoogleProfileManagerJob on redis-intelligence / profile-intelligence, fingerprint-stable,
+  async only (skipped on a sync queue), last good plan preserved on provider failure, verified-profile sync
+  dispatch + `greplio:google-profile-health:queue-stale`.
+
+FROZEN_CONFIG (DEV)
+- GREPLIO_GOOGLE_PROFILE_MANAGER_CANONICAL_ENABLED=true (canonical engine + issue workflow)
+- GREPLIO_GOOGLE_PROFILE_PLAYBOOK_VERSION=google-profile-playbook:20260918-917e65ddf315 (pin)
+- GREPLIO_GOOGLE_PROFILE_PLAYBOOK_REFRESH_ENABLED=false (operator-only, controlled refresh)
+- services.greplio.ai_manager.tasks.google_profile_manager (output budget / reasoning effort from .env)
+
+FROZEN_EVIDENCE (re-verified at freeze time)
+- 42 focused tests / 245 assertions green (Step 28B.1.1 9, Step 28B.1 10, Step 28B 4, Step 28A 19).
+- Authenticated browser QA: 30/30 checks, 14 issue rows, 0 provider requests, lifecycle restore to
+  14 needs action; screenshots in .browser-qa/screenshots/google-profile-health-20260918T133522Z/.
+- Live data: 5 locations, 5 fresh plans (STALE_PLAN_COUNT 0), 14 issues, all needs_action, all
+  verification=still_present; 12 OPEN_GOOGLE + 2 GREPLIO_CAN_DO, 0 conflicts materialised.
+- Artifact: greplio-google-profile-manager-step28a.zip — sha256
+  1dc4d2f1dfdd36195e56befc7b28d8a8918bb51cf8deca48576d947a8dbed71f (33,755 bytes, 18 files, secret scan
+  PASS).
+- Horizon: workers run current HEAD (one profile-intelligence worker); REAL_GOOGLE_WRITES 0.
+
+CHANGE_CONTROL: prompt version, playbook version/pin, issue identity keys, predicates, lifecycle transitions,
+  table columns/tabs/filters and the queue contract are frozen. Any change to them requires a new numbered
+  step with its own validation; ordinary environment tuning (provider, budgets, archive paths) stays
+  configuration-only.
+ROLLBACK: services.greplio.google_profile_manager_canonical_enabled = false restores the legacy flat checklist
+  on the same route and nav entry; the pinned playbook and the stored plans/issues remain untouched for audit.
+FINAL_STATUS: FROZEN — Google Profile Health is the canonical, human-controlled profile management workflow.
