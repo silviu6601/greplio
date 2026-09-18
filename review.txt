@@ -29857,3 +29857,42 @@ FINAL_STATUS: PASS — Reportability Intelligence is canonical in production, an
   fingerprint-stable, the queue shows exactly the four validated cases in plain language, reporting is
   human-controlled with explicit capabilities, and nothing reaches Google automatically.
 NEXT: STOP for human visual/product review of Reportable Reviews before freezing the workflow.
+
+────────────────────────────────────────────────────────────────────────────
+STEP27B RE-VERIFICATION ADDENDUM — 2026-09-18 at HEAD ccb3429d
+
+RE-VERIFIED
+- Focused Step 27B suite: 11 passed / 73 assertions (the 10 shipped tests plus the reopen regression).
+- Browser QA re-run on live DEV: 28/28 checks passed, 0 provider requests while rendering the table,
+  the drawers, the tabs and the hand-off.
+  Screenshots .browser-qa/screenshots/reportable-reviews-20260918T065828Z/: desktop table, possible-case
+  drawer, personal-information drawer, tablet, mobile.
+- DB truth re-checked directly for tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 (id 2): 267 canonical rows
+  — 4 POSSIBLE_CASE, 263 NOT_REPORTABLE. Visible cases are 176 / 181 / 182 (Personal information) and 214
+  (Unclear content); 142 and 153 stay NOT_REPORTABLE and absent from the queue. Tabs 4 / 0 / 0 / 4.
+- Horizon: greplio-horizon.service restarted after the code change; supervisor-intelligence consumes
+  review-intelligence and the workers were started after the final app-code commit.
+
+DEFECT FOUND AND FIXED DURING RE-VERIFICATION (commit ccb3429d)
+- Reopening a case set report_status back to not_reported but left manually_reported_at /
+  manually_reported_by, so the slide-over showed "Tracking: Not reported" next to a stale "Reported on"
+  date and the model still treated the row as manually tracked. Surfaced on review 182 through the
+  browser audit's own cleanup path.
+- ReviewReportabilityService::updateReportStatus now clears the manual-report tracking when a case returns
+  to not_reported; the transition itself stays auditable in ReviewReportabilityEvent. A new service
+  regression test plus a browser-audit check (reopen_clears_reported_tracking) pin the behaviour, and the
+  DEV row was restored to a clean state.
+
+PRE-EXISTING BASELINE (not introduced by Step 27B)
+- `php artisan test --filter=Reportab` at HEAD: 29 failed / 138 passed. The same suite at c710bd28^
+  (Step 27A.1 docs, before Step 27B) failed 30: the same 29 plus ReportabilityPolicyPackStep27A1Test,
+  which Step 27B fixed. Step 27B therefore adds no failing test; the rest are legacy reportability suites
+  already red at the parent commit (legacy deterministic wording drift and the replaced legacy resource UI).
+- Targeted PHPStan on ReviewReportabilityService.php: 8 findings, identical before and after this change
+  (only line numbers shift).
+
+ARTIFACT (regenerated with the fix)
+ARCHIVE greplio-reportability-step27b.zip — sha256
+  672a7bc60dc0eba9d49cd9a2fe5430932a9085a7fd50d84c3a9af15aed3864fb (256,383 bytes),
+  secret scan PASS (55 files), policy pack reportability-policy-pack:20260917-b22a79707f08.
+NEXT: STOP for human visual/product review of Reportable Reviews before freezing the workflow.
