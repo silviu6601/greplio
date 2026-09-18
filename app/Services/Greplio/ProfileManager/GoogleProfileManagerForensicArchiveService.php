@@ -2,6 +2,8 @@
 
 namespace App\Services\Greplio\ProfileManager;
 
+use App\Constants\GoogleProfileHealthIssueStatus;
+use App\Models\GoogleProfileHealthIssue;
 use App\Models\GoogleProfileManagerAnalysis;
 use App\Models\Location;
 use App\Models\Tenant;
@@ -524,6 +526,7 @@ class GoogleProfileManagerForensicArchiveService
             'capability_totals' => $capabilities,
             'stale_plans' => count($plans->staleLocationIds($tenant)),
             'plan_table' => $table,
+            'issue_workflow' => $this->issueWorkflowSummary($tenant),
         ];
 
         File::put($root.'/production/production-wiring.json', (string) json_encode($summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
@@ -555,6 +558,24 @@ class GoogleProfileManagerForensicArchiveService
                 .' | '.($row['data_warning'] ? 'yes' : '—').' |';
         }
 
+        $workflow = $summary['issue_workflow'];
+        $lines[] = '';
+        $lines[] = '## Issue workflow (Step 28B.1)';
+        $lines[] = '';
+        $lines[] = '- Identity: tenant + location + semantic issue key (a refreshed plan updates the same row).';
+        $lines[] = '- Issues: '.$workflow['total'].' · needs action: '.$workflow['needs_action']
+            .' · resolved: '.$workflow['resolved'].' · dismissed: '.$workflow['dismissed'];
+        $lines[] = '- Verification: verified facts decide whether an issue is fixed; a still-detected user-resolved issue reopens, a dismissed one stays dismissed unless its condition signature changes.';
+        $lines[] = '- Conflicts materialized as Google tasks: '.$workflow['conflict_issues'].' (must stay 0).';
+        $lines[] = '';
+        $lines[] = '| Location | Issue | Status | Capability | First detected | Fix path |';
+        $lines[] = '| --- | --- | --- | --- | --- | --- |';
+
+        foreach ($workflow['issues'] as $issue) {
+            $lines[] = '| '.$issue['location'].' | '.$issue['title'].' | '.$issue['status'].' | '.$issue['capability']
+                .' | '.$issue['first_detected_at'].' | '.$issue['how_to_fix_source'].' |';
+        }
+
         $qa = $this->latestProfileHealthBrowserQaSummary();
         $lines[] = '';
         $lines[] = '## Browser QA';
@@ -575,6 +596,39 @@ class GoogleProfileManagerForensicArchiveService
         if ($qa !== null) {
             File::put($root.'/production/browser-qa.json', (string) json_encode($qa, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         }
+    }
+
+    /**
+     * Step 28B.1 — the persistent issue workflow snapshot.
+     *
+     * @return array<string, mixed>
+     */
+    private function issueWorkflowSummary(Tenant $tenant): array
+    {
+        $issues = GoogleProfileHealthIssue::query()
+            ->where('tenant_id', $tenant->id)
+            ->with('location')
+            ->orderBy('location_id')
+            ->orderBy('issue_role')
+            ->orderBy('id')
+            ->get();
+
+        return [
+            'total' => $issues->count(),
+            'needs_action' => $issues->where('status', GoogleProfileHealthIssueStatus::NEEDS_ACTION)->count(),
+            'resolved' => $issues->where('status', GoogleProfileHealthIssueStatus::RESOLVED)->count(),
+            'dismissed' => $issues->where('status', GoogleProfileHealthIssueStatus::DISMISSED)->count(),
+            'conflict_issues' => $issues->filter(fn (GoogleProfileHealthIssue $issue): bool => str_contains((string) $issue->issue_key, 'conflict'))->count(),
+            'issues' => $issues->map(fn (GoogleProfileHealthIssue $issue): array => [
+                'location' => (string) ($issue->location?->name ?? ''),
+                'issue_key' => (string) $issue->issue_key,
+                'title' => (string) $issue->title,
+                'status' => (string) $issue->status,
+                'capability' => (string) $issue->action_capability,
+                'first_detected_at' => $this->iso($issue->first_detected_at) ?? '—',
+                'how_to_fix_source' => (string) $issue->how_to_fix_source,
+            ])->values()->all(),
+        ];
     }
 
     /**

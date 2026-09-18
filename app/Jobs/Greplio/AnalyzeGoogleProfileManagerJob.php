@@ -53,8 +53,10 @@ class AnalyzeGoogleProfileManagerJob implements ShouldBeUnique, ShouldQueue
         GoogleProfileManagerIntelligenceEngine $engine,
         GoogleProfileFactsBuilder $facts,
         GoogleProfilePlaybookService $playbook,
-        GoogleProfileHealthIssueMaterializer $materializer,
+        ?GoogleProfileHealthIssueMaterializer $materializer = null,
     ): void {
+        $materializer ??= app(GoogleProfileHealthIssueMaterializer::class);
+
         $location = Location::query()->find($this->locationId);
 
         if ($location === null) {

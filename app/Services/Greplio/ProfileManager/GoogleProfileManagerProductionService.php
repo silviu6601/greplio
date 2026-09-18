@@ -183,6 +183,7 @@ class GoogleProfileManagerProductionService
             'why' => (string) ($action['why_it_matters'] ?? ''),
             'action' => (string) ($action['recommended_action'] ?? ''),
             'capability' => $capability,
+            'action_capability' => $capability,
             'capability_label' => match ($capability) {
                 GoogleProfileManager::CAPABILITY_GREPLIO_CAN_DO => __('Greplio can do this'),
                 GoogleProfileManager::CAPABILITY_NEEDS_CUSTOMER_INFO => __('Needs your details'),

@@ -6,7 +6,6 @@ use App\Constants\GoogleProfileHealthDismissalReason;
 use App\Constants\GoogleProfileHealthIssueStatus;
 use App\Constants\GoogleProfileManager;
 use Database\Factories\GoogleProfileHealthIssueFactory;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -157,19 +156,5 @@ class GoogleProfileHealthIssue extends Model
         }
 
         return __('Open Google');
-    }
-
-    /**
-     * @param  Builder<GoogleProfileHealthIssue>  $query
-     * @return Builder<GoogleProfileHealthIssue>
-     */
-    public function scopeForStatus(Builder $query, string $status): Builder
-    {
-        return match ($status) {
-            'all' => $query,
-            GoogleProfileHealthIssueStatus::RESOLVED => $query->where('status', GoogleProfileHealthIssueStatus::RESOLVED),
-            GoogleProfileHealthIssueStatus::DISMISSED => $query->where('status', GoogleProfileHealthIssueStatus::DISMISSED),
-            default => $query->where('status', GoogleProfileHealthIssueStatus::NEEDS_ACTION),
-        };
     }
 }

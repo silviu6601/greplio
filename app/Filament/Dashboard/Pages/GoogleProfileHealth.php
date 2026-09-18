@@ -134,7 +134,7 @@ class GoogleProfileHealth extends Page implements HasTable
     /**
      * Legacy checklist rows (rollback path only).
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, array{location_id: int, location_name: string, code: string, title: string, why: string, action: string, action_type: string}>
      */
     public function issues(): Collection
     {
@@ -261,16 +261,16 @@ class GoogleProfileHealth extends Page implements HasTable
         return [
             GoogleProfileHealthIssueStatus::NEEDS_ACTION => Tab::make(__('Needs action'))
                 ->badge($counts[GoogleProfileHealthIssueStatus::NEEDS_ACTION])
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->forStatus(GoogleProfileHealthIssueStatus::NEEDS_ACTION)),
+                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatus($query, GoogleProfileHealthIssueStatus::NEEDS_ACTION)),
             GoogleProfileHealthIssueStatus::RESOLVED => Tab::make(__('Resolved'))
                 ->badge($counts[GoogleProfileHealthIssueStatus::RESOLVED])
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->forStatus(GoogleProfileHealthIssueStatus::RESOLVED)),
+                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatus($query, GoogleProfileHealthIssueStatus::RESOLVED)),
             GoogleProfileHealthIssueStatus::DISMISSED => Tab::make(__('Dismissed'))
                 ->badge($counts[GoogleProfileHealthIssueStatus::DISMISSED])
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->forStatus(GoogleProfileHealthIssueStatus::DISMISSED)),
+                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatus($query, GoogleProfileHealthIssueStatus::DISMISSED)),
             'all' => Tab::make(__('All'))
                 ->badge($counts['all'])
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->forStatus('all')),
+                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatus($query, 'all')),
         ];
     }
 
@@ -282,11 +282,25 @@ class GoogleProfileHealth extends Page implements HasTable
         $base = fn (): Builder => LocationScopedDashboardResource::scope(GoogleProfileHealthIssue::query());
 
         return [
-            GoogleProfileHealthIssueStatus::NEEDS_ACTION => $base()->forStatus(GoogleProfileHealthIssueStatus::NEEDS_ACTION)->count(),
-            GoogleProfileHealthIssueStatus::RESOLVED => $base()->forStatus(GoogleProfileHealthIssueStatus::RESOLVED)->count(),
-            GoogleProfileHealthIssueStatus::DISMISSED => $base()->forStatus(GoogleProfileHealthIssueStatus::DISMISSED)->count(),
+            GoogleProfileHealthIssueStatus::NEEDS_ACTION => self::scopeStatus($base(), GoogleProfileHealthIssueStatus::NEEDS_ACTION)->count(),
+            GoogleProfileHealthIssueStatus::RESOLVED => self::scopeStatus($base(), GoogleProfileHealthIssueStatus::RESOLVED)->count(),
+            GoogleProfileHealthIssueStatus::DISMISSED => self::scopeStatus($base(), GoogleProfileHealthIssueStatus::DISMISSED)->count(),
             'all' => $base()->count(),
         ];
+    }
+
+    /**
+     * @param  Builder<GoogleProfileHealthIssue>  $query
+     * @return Builder<GoogleProfileHealthIssue>
+     */
+    public static function scopeStatus(Builder $query, string $status): Builder
+    {
+        return match ($status) {
+            'all' => $query,
+            GoogleProfileHealthIssueStatus::RESOLVED => $query->where('status', GoogleProfileHealthIssueStatus::RESOLVED),
+            GoogleProfileHealthIssueStatus::DISMISSED => $query->where('status', GoogleProfileHealthIssueStatus::DISMISSED),
+            default => $query->where('status', GoogleProfileHealthIssueStatus::NEEDS_ACTION),
+        };
     }
 
     /**

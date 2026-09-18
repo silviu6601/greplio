@@ -122,7 +122,13 @@ class GoogleProfileHealthIssueMaterializer
             }
 
             $seen[$canonicalKey] = true;
-            $capability = (string) ($action['action_capability'] ?? GoogleProfileManager::CAPABILITY_OPEN_GOOGLE);
+            /*
+             * The plan view model exposes the capability as `capability`; older
+             * shapes used `action_capability`. Both must map to the same truth.
+             */
+            $capability = (string) ($action['action_capability']
+                ?? $action['capability']
+                ?? GoogleProfileManager::CAPABILITY_OPEN_GOOGLE);
             $signature = $this->conditionSignature($canonicalKey, (array) ($action['fact_basis'] ?? []), $facts);
             $attributes = [
                 'issue_role' => $role,
