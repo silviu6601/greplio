@@ -538,6 +538,7 @@ foreach ($rows as $row) {
 }
 echo 'QA_JSON:'.json_encode([
     'restored' => $rows->count(),
+    'tracking_left_on_restored' => $rows->filter(fn ($row) => $row->fresh()->manually_reported_at !== null)->count(),
     'remaining_reported' => App\\Models\\ReviewReportabilityAnalysis::query()
         ->where('tenant_id', 2)
         ->where('report_status', '!=', App\\Constants\\ReviewReportStatus::NOT_REPORTED)
@@ -546,6 +547,7 @@ echo 'QA_JSON:'.json_encode([
 `);
   result.statusTransition.restore = restored;
   result.checks.tracking_restored_to_not_reported = (restored?.remaining_reported ?? 1) === 0;
+  result.checks.reopen_clears_reported_tracking = (restored?.tracking_left_on_restored ?? 1) === 0;
 
   await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
   await waitFilament(page);

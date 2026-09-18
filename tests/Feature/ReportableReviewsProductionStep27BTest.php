@@ -21,6 +21,7 @@ use App\Services\Greplio\Ai\GreplioAiRouter;
 use App\Services\Greplio\Reportability\ReportabilityIntelligenceEngine;
 use App\Services\Greplio\Reportability\ReportableReviewCaseService;
 use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
+use App\Services\Greplio\ReviewReportabilityService;
 use App\Services\Greplio\ReviewSyncService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
@@ -294,6 +295,37 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
         $counts = ReviewReportabilityAnalysisResource::tabCounts();
         $this->assertSame(0, $counts['needs_review']);
         $this->assertSame(1, $counts['reported']);
+    }
+
+    public function test_reopening_a_reported_case_clears_the_reported_tracking(): void
+    {
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant);
+
+        $possible = $this->review($tenant, $location, 'Call me on +1 (555) 010-9999 for a discount code.', 1, 'Reported Guest');
+        $this->analysis($tenant, $location, $possible, 'POSSIBLE_CASE', ReportabilityPolicyCategory::ADVERTISING_AND_SOLICITATION,
+            'The review is an advertisement with contact details.',
+            ['Call me on +1 (555) 010-9999']);
+        app(ReportableReviewCaseService::class)->materializeTenant($tenant->id);
+
+        $case = ReviewReportabilityAnalysis::query()->where('review_id', $possible->id)->firstOrFail();
+        $reportability = app(ReviewReportabilityService::class);
+
+        $reported = $reportability->markManuallyReported($case, $user);
+        $this->assertNotNull($reported->manually_reported_at);
+
+        $reopened = $reportability->updateReportStatus($reported, ReviewReportStatus::NOT_REPORTED, $user);
+
+        $this->assertSame(ReviewReportStatus::NOT_REPORTED, $reopened->report_status);
+        $this->assertNull($reopened->manually_reported_at);
+        $this->assertNull($reopened->manually_reported_by);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $counts = ReviewReportabilityAnalysisResource::tabCounts();
+        $this->assertSame(1, $counts['needs_review']);
+        $this->assertSame(0, $counts['reported']);
     }
 
     public function test_rollback_switch_returns_the_legacy_reportability_dataset(): void

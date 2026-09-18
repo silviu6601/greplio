@@ -241,12 +241,24 @@ class ReviewReportabilityService
         }
 
         $fromStatus = $analysis->report_status;
-        $analysis->update([
+        $attributes = [
             'report_status' => $status,
             'metadata' => array_merge($analysis->metadata ?? [], [
                 'latest_status_metadata' => $this->safeMetadata($metadata),
             ]),
-        ]);
+        ];
+
+        if ($status === ReviewReportStatus::NOT_REPORTED) {
+            /*
+             * Reopening a case returns it to the needs-review queue, so the
+             * "reported on" tracking must not linger and contradict the status.
+             * The transition itself stays auditable through ReviewReportabilityEvent.
+             */
+            $attributes['manually_reported_at'] = null;
+            $attributes['manually_reported_by'] = null;
+        }
+
+        $analysis->update($attributes);
 
         $this->recordEvent(
             $analysis->refresh(),
