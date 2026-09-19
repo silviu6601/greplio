@@ -2,7 +2,7 @@
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <x-filament::section>
             <x-slot name="heading">
-                {{ __('Sources') }}
+                {{ __('Content sources') }}
             </x-slot>
             <x-slot name="description">
                 {{ __('Business information, photos and ideas Greplio can use when creating content.') }}
@@ -21,7 +21,7 @@
 
             <div class="mt-4 flex flex-wrap gap-2">
                 <x-filament::button :href="$sourcesUrl" tag="a">
-                    {{ __('View sources') }}
+                    {{ __('View content sources') }}
                 </x-filament::button>
                 <x-filament::button :href="$addSourceUrl" tag="a" color="gray">
                     {{ __('Add source') }}
@@ -34,18 +34,18 @@
 
         <x-filament::section>
             <x-slot name="heading">
-                {{ __('Suggestions') }}
+                {{ __('Content Ideas') }}
             </x-slot>
             <x-slot name="description">
-                {{ __('Content and profile improvements Greplio recommends for your locations.') }}
+                {{ __('What to post next, grounded in your business, customers and local context.') }}
             </x-slot>
 
             @if (($suggestions['best'] ?? 0) === 0)
                 <p class="text-sm text-gray-500 dark:text-gray-400">
-                    {{ __('Greplio is monitoring for useful content and profile suggestions.') }}
+                    {{ __('Greplio is preparing content ideas for your locations.') }}
                 </p>
             @else
-                <p class="text-2xl font-semibold">{{ $suggestions['best'] }} {{ __('suggestions') }}</p>
+                <p class="text-2xl font-semibold">{{ $suggestions['best'] }} {{ __('content ideas') }}</p>
                 @if (($suggestions['needs_verification'] ?? 0) > 0)
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ $suggestions['needs_verification'] }} {{ __('need verification') }}</p>
                 @endif
@@ -53,7 +53,7 @@
 
             <div class="mt-4">
                 <x-filament::button :href="$suggestionsUrl" tag="a">
-                    {{ __('View suggestions') }}
+                    {{ __('View content ideas') }}
                 </x-filament::button>
             </div>
         </x-filament::section>

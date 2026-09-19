@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\AdvancedMonitoring;
 use App\Filament\Dashboard\Pages\AutonomySettings;
+use App\Filament\Dashboard\Pages\ContentIdeas;
 use App\Filament\Dashboard\Pages\CustomerSummary;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
@@ -215,8 +216,12 @@ class GreplioNavigationSmokeTest extends FeatureTest
             'Growth' => [
                 [GooglePostResource::class, 'Google Posts'],
                 [LocalVisibility::class, 'Local Visibility'],
-                [LocationSeoSuggestionResource::class, 'Suggestions'],
-                [LocationContentIdeaResource::class, 'Ideas & Sources'],
+                /*
+                 * Step 29A — Content Ideas replaced the Suggestions queue as
+                 * the customer-facing "what to post next" destination. Ideas &
+                 * Sources moved behind Google Posts as "Content sources".
+                 */
+                [ContentIdeas::class, 'Content Ideas'],
             ],
             'Get More Reviews' => [
                 [ReviewRequestCampaignResource::class, 'Review Requests'],
@@ -284,6 +289,13 @@ class GreplioNavigationSmokeTest extends FeatureTest
             SalesDemo::class,
             AdvancedMonitoring::class,
             SetupGoLive::class,
+            /*
+             * Step 29A — the legacy Suggestions queue and the Content sources
+             * page are reachable through their hubs (Content Ideas rollback
+             * switch and Google Posts → Content sources).
+             */
+            LocationSeoSuggestionResource::class,
+            LocationContentIdeaResource::class,
         ];
 
         foreach ($hidden as $class) {
@@ -311,6 +323,7 @@ class GreplioNavigationSmokeTest extends FeatureTest
             ReputationTaskResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             AlertNotificationDeliveryResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             WeeklyReportResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            ContentIdeas::getUrl([], true, 'dashboard', tenant: $tenant),
         ];
     }
 

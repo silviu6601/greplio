@@ -43,7 +43,12 @@ class ListGooglePosts extends ListRecords
             CreateAction::make()
                 ->label(__('Create Google post')),
             Action::make('sources')
-                ->label(__('Sources'))
+                /*
+                 * Step 29A — business facts and customer-approved sources are
+                 * a secondary surface behind Google Posts, not a primary
+                 * customer job. Content Ideas owns "what to publish".
+                 */
+                ->label(__('Content sources'))
                 ->icon('heroicon-o-light-bulb')
                 ->color('gray')
                 ->tooltip(__('Business facts and ideas Greplio can use to prepare posts.'))

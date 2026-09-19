@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\ContentIdeas;
 use App\Filament\Dashboard\Pages\GoogleContent;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\GooglePosts\Pages\ListGooglePosts;
@@ -57,15 +58,21 @@ class GoogleContentStep2Test extends FeatureTest
 
     public function test_content_items_visible_in_their_navigation_groups(): void
     {
-        // Step 24H.4 — Ideas & Sources is contextual inside Google Posts →
-        // Sources, so it keeps its label/group but not a primary nav entry.
+        // Step 29A — Content sources is contextual inside Google Posts, so it
+        // keeps its label/group but not a primary nav entry.
         $this->assertFalse(LocationContentIdeaResource::shouldRegisterNavigation());
         $this->assertSame('Growth', LocationContentIdeaResource::getNavigationGroup());
-        $this->assertSame('Ideas & Sources', LocationContentIdeaResource::getNavigationLabel());
+        $this->assertSame('Content sources', LocationContentIdeaResource::getNavigationLabel());
 
-        $this->assertTrue(LocationSeoSuggestionResource::shouldRegisterNavigation());
-        $this->assertSame('Growth', LocationSeoSuggestionResource::getNavigationGroup());
-        $this->assertSame('Suggestions', LocationSeoSuggestionResource::getNavigationLabel());
+        /*
+         * Step 29A — Content Ideas replaced the Suggestions queue. The legacy
+         * queue stays routable and returns to navigation only through the
+         * rollback switch.
+         */
+        $this->assertTrue(ContentIdeas::shouldRegisterNavigation());
+        $this->assertSame('Growth', ContentIdeas::getNavigationGroup());
+        $this->assertSame('Content Ideas', ContentIdeas::getNavigationLabel());
+        $this->assertFalse(LocationSeoSuggestionResource::shouldRegisterNavigation());
 
         $this->assertTrue(GooglePostResource::shouldRegisterNavigation());
         $this->assertSame('Growth', GooglePostResource::getNavigationGroup());
@@ -87,7 +94,9 @@ class GoogleContentStep2Test extends FeatureTest
         $html = Livewire::test(GoogleContent::class)->html();
 
         $this->assertStringContainsString('location-content-ideas', $html);
-        $this->assertStringContainsString('location-seo-suggestions', $html);
+        // Step 29A — the landing page now points at Content Ideas.
+        $this->assertStringContainsString('content-ideas', $html);
+        $this->assertStringNotContainsString('location-seo-suggestions', $html);
         $this->assertStringContainsString('google-posts', $html);
         $this->assertStringContainsString('location-content-ideas/create', $html);
         $this->assertStringContainsString('google-posts/create', $html);

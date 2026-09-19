@@ -223,8 +223,12 @@ return [
             /*
              * Step 28A.1 — profile-intelligence reuses the existing
              * intelligence supervisor/connection instead of a second subsystem.
+             *
+             * Step 29A — content-intelligence (Content Ideas) uses the same
+             * supervisor: same async discipline, one paid reasoning call per
+             * stale location at most.
              */
-            'queue' => ['review-intelligence', 'profile-intelligence'],
+            'queue' => ['review-intelligence', 'profile-intelligence', 'content-intelligence'],
             'balance' => false,
             'maxProcesses' => 1,
             'maxTime' => 0,

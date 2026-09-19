@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\Locations\Tables;
 use App\Constants\LocationConnectionState;
 use App\Constants\LocationStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\ContentIdeas;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
@@ -20,6 +21,7 @@ use App\Models\LocationSeoSuggestion;
 use App\Models\TeamReviewRoutine;
 use App\Services\Greplio\Activation\LocationActivationSummaryService;
 use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityPoolService;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
 use App\Services\Greplio\LocationConnectionHealthService;
@@ -334,10 +336,19 @@ class LocationsTable
                                 ->send();
                         }),
                     Action::make('seoSuggestions')
-                        ->label(__('SEO Suggestions'))
-                        ->icon('heroicon-o-sparkles')
-                        ->tooltip(__('Suggestions only. Confirm accuracy before publishing. Greplio does not post to Google automatically.'))
-                        ->url(fn (): string => LocationSeoSuggestionResource::getUrl('index')),
+                        /*
+                         * Step 29A — Content Ideas is the customer-facing "what
+                         * to post next" page. The legacy SEO queue stays only
+                         * as a rollback when Content Ideas is switched off.
+                         */
+                        ->label(fn (): string => app(ContentOpportunityPoolService::class)->enabled()
+                            ? __('Content Ideas')
+                            : __('SEO Suggestions'))
+                        ->icon('heroicon-o-light-bulb')
+                        ->tooltip(__('Ideas only. Confirm accuracy before publishing. Greplio does not post to Google automatically.'))
+                        ->url(fn (): string => app(ContentOpportunityPoolService::class)->enabled()
+                            ? ContentIdeas::getUrl()
+                            : LocationSeoSuggestionResource::getUrl('index')),
                     Action::make('growthPlan')
                         ->label(__('Growth Plan'))
                         ->icon('heroicon-o-rocket-launch')

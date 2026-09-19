@@ -39,7 +39,8 @@ class GreplioGrowthOwnershipStep24H4Test extends FeatureTest
 
         $this->assertFalse(LocationContentIdeaResource::shouldRegisterNavigation());
         $this->assertSame('Growth', LocationContentIdeaResource::getNavigationGroup());
-        $this->assertSame('Ideas & Sources', LocationContentIdeaResource::getNavigationLabel());
+        // Step 29A — the contextual surface is now "Content sources".
+        $this->assertSame('Content sources', LocationContentIdeaResource::getNavigationLabel());
 
         $this->get(LocationContentIdeaResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful();
@@ -57,7 +58,7 @@ class GreplioGrowthOwnershipStep24H4Test extends FeatureTest
 
         $this->get(ListGooglePosts::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee('Sources');
+            ->assertSee('Content sources');
     }
 
     public function test_prepared_suggestions_leave_the_opportunity_queue(): void

@@ -3,10 +3,12 @@
 namespace App\Filament\Dashboard\Resources\GooglePosts\Pages;
 
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
+use App\Models\ContentIdea;
 use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\BundleGooglePostPublisher;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityMaterializer;
 use App\Services\Greplio\GooglePostTextGenerator;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -24,9 +26,37 @@ class CreateGooglePost extends CreateRecord
 {
     protected static string $resource = GooglePostResource::class;
 
+    /**
+     * Step 29A — the Content Idea this post is being prepared from, if any.
+     * Kept as component state so the handoff survives the Livewire request.
+     */
+    public ?int $contentIdeaId = null;
+
     public function mount(): void
     {
         parent::mount();
+
+        $this->contentIdeaId = ($contentIdeaId = request()->integer('content_idea_id')) > 0 ? $contentIdeaId : null;
+
+        if ($this->contentIdeaId !== null) {
+            $contentIdea = ContentIdea::query()
+                ->where('tenant_id', Filament::getTenant()?->id)
+                ->whereKey($this->contentIdeaId)
+                ->first();
+
+            if ($contentIdea === null) {
+                $this->contentIdeaId = null;
+            } else {
+                $this->data['location_id'] = $contentIdea->location_id;
+
+                if (blank($this->data['title'] ?? null)) {
+                    $this->data['title'] = (string) $contentIdea->title;
+                }
+
+                $this->data['language_code'] = $this->data['language_code']
+                    ?? GooglePostResource::defaultLanguageCode((int) $contentIdea->location_id);
+            }
+        }
 
         $suggestionId = request()->integer('suggestion_id');
 
@@ -244,6 +274,24 @@ class CreateGooglePost extends CreateRecord
                     $metadata['prepared_as_post_id'] = (int) $this->record->getKey();
                     $source->forceFill(['metadata' => $metadata])->save();
                 }
+            }
+        }
+
+        /*
+         * Step 29A — a post prepared from a Content Idea retires that idea from
+         * "what to post next" and keeps the link, so the same opportunity never
+         * appears as two unrelated customer tasks.
+         */
+        $contentIdeaId = (int) ($this->contentIdeaId ?? 0);
+
+        if ($contentIdeaId > 0) {
+            $contentIdea = ContentIdea::query()
+                ->where('tenant_id', Filament::getTenant()?->id)
+                ->whereKey($contentIdeaId)
+                ->first();
+
+            if ($contentIdea !== null && $contentIdea->status !== ContentIdea::STATUS_USED) {
+                app(ContentOpportunityMaterializer::class)->markPrepared($contentIdea, (int) $this->record->getKey());
             }
         }
 

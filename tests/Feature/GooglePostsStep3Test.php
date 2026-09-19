@@ -1155,7 +1155,7 @@ class GooglePostsStep3Test extends FeatureTest
 
         Livewire::test(ListLocationContentIdeas::class)
             ->assertOk()
-            ->assertSee('Ideas & Sources');
+            ->assertSee('Content Sources');
     }
 
     public function test_suggestions_page_boots(): void

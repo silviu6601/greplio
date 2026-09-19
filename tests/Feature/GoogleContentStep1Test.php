@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\ContentIdeas;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\GooglePosts\Pages\ListGooglePosts;
 use App\Filament\Dashboard\Resources\LocationContentIdeas\LocationContentIdeaResource;
@@ -12,7 +13,10 @@ use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationGrowthPlan;
 use App\Models\LocationSeoSuggestion;
+use App\Models\Tenant;
+use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use ReflectionClass;
@@ -37,7 +41,7 @@ class GoogleContentStep1Test extends FeatureTest
 
         Livewire::test(ListLocationContentIdeas::class)
             ->assertOk()
-            ->assertSee('Ideas & Sources')
+            ->assertSee('Content Sources')
             ->assertSee('Sunday brunch every Sunday.');
     }
 
@@ -81,7 +85,7 @@ class GoogleContentStep1Test extends FeatureTest
 
     public function test_location_is_required(): void
     {
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         LocationContentIdea::query()->create([
             'tenant_id' => 1,
@@ -187,15 +191,26 @@ class GoogleContentStep1Test extends FeatureTest
             'location_id' => $location->id,
         ]);
 
-        $this->assertSame(1, LocationGrowthPlan::query()->count());
-        $this->assertSame($plan->id, LocationGrowthPlan::query()->first()->id);
+        /*
+         * The shared test database keeps rows from earlier classes, so the
+         * "no duplication" check is scoped to this location.
+         */
+        $plans = LocationGrowthPlan::query()->where('location_id', $location->id)->get();
+
+        $this->assertCount(1, $plans);
+        $this->assertSame($plan->id, $plans->first()->id);
         $this->assertSame(['Private events'], $plan->fresh()->planned_services);
     }
 
     public function test_business_facts_hidden_but_ideas_visible(): void
     {
         $this->assertFalse(LocationGrowthPlanResource::shouldRegisterNavigation());
-        $this->assertTrue(LocationContentIdeaResource::shouldRegisterNavigation());
+        /*
+         * Step 29A — Content sources stay behind Google Posts, and the primary
+         * content surface is the Content Ideas page.
+         */
+        $this->assertFalse(LocationContentIdeaResource::shouldRegisterNavigation());
+        $this->assertTrue(ContentIdeas::shouldRegisterNavigation());
     }
 
     public function test_google_posts_index_boots_with_no_image_records(): void
@@ -220,7 +235,7 @@ class GoogleContentStep1Test extends FeatureTest
     }
 
     /**
-     * @return array{0: \App\Models\Tenant, 1: \App\Models\User}
+     * @return array{0: Tenant, 1: User}
      */
     private function dashboardActor(): array
     {

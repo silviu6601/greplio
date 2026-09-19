@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\GooglePosts\Pages\CreateGooglePost;
 use App\Filament\Dashboard\Resources\GooglePosts\Pages\EditGooglePost;
 use App\Filament\Dashboard\Resources\GooglePosts\Pages\ListGooglePosts;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
+use App\Models\ContentIdea;
 use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationSeoSuggestion;
@@ -1042,6 +1043,12 @@ class GooglePostResource extends Resource
 
     private static function requestedLocationId(): ?int
     {
+        $contentIdeaId = request()->integer('content_idea_id');
+
+        if ($contentIdeaId > 0) {
+            return ContentIdea::query()->whereKey($contentIdeaId)->value('location_id');
+        }
+
         $ideaId = request()->integer('idea_id');
         $suggestionId = request()->integer('suggestion_id');
 
@@ -1126,6 +1133,16 @@ class GooglePostResource extends Resource
 
     private static function requestedTitle(): ?string
     {
+        /*
+         * Step 29A — a Content Idea already decided the topic, so the composer
+         * opens on that topic and the existing copy workflow drafts the text.
+         */
+        $contentIdeaId = request()->integer('content_idea_id');
+
+        if ($contentIdeaId > 0) {
+            return ContentIdea::query()->whereKey($contentIdeaId)->value('title');
+        }
+
         $ideaId = request()->integer('idea_id');
 
         if ($ideaId <= 0) {

@@ -213,6 +213,12 @@ return [
          * data itself is never deleted.
          */
         'google_profile_manager_canonical_enabled' => env('GREPLIO_GOOGLE_PROFILE_MANAGER_CANONICAL_ENABLED', false),
+        /*
+         * Step 29A — Content Ideas is the canonical "what to post next"
+         * workflow. Off restores the legacy Suggestions page (rollback only);
+         * stored Content Ideas are never deleted.
+         */
+        'content_ideas_enabled' => env('GREPLIO_CONTENT_IDEAS_ENABLED', true),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),
@@ -700,6 +706,15 @@ return [
                 'customer_recovery_playbook' => [
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_CUSTOMER_RECOVERY_PLAYBOOK_MAX_OUTPUT_TOKENS', 4000),
                     'reasoning_effort' => env('GREPLIO_AI_MANAGER_CUSTOMER_RECOVERY_PLAYBOOK_REASONING_EFFORT', 'low'),
+                ],
+                /*
+                 * Step 29A — Content Ideas: a small, structured set of content
+                 * opportunities for one location. Provider/model are inherited
+                 * from the AI manager (DEV: deepseek / deepseek-v4-pro).
+                 */
+                'content_opportunity' => [
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_CONTENT_OPPORTUNITY_MAX_OUTPUT_TOKENS', 6000),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_CONTENT_OPPORTUNITY_REASONING_EFFORT', 'low'),
                 ],
             ],
             'providers' => [

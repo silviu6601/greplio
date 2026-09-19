@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Widgets;
 
+use App\Filament\Dashboard\Pages\ContentIdeas;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
 use App\Filament\Dashboard\Pages\GrowthAndIssues;
 use App\Filament\Dashboard\Pages\LocalVisibility;
@@ -14,6 +15,7 @@ use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabi
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Models\Tenant;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityPoolService;
 use App\Services\Greplio\GreplioManagerBriefService;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
@@ -71,7 +73,14 @@ class GreplioManagerWidget extends Widget
                 : ReviewRiskAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'reportable' => ReviewReportabilityAnalysisResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'google_posts' => GooglePostResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
-            'suggestions' => LocationSeoSuggestionResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            /*
+             * Step 29A — "suggestions" now resolves to Content Ideas when the
+             * canonical workflow is on, so no customer link lands on a hidden
+             * legacy page.
+             */
+            'suggestions' => app(ContentOpportunityPoolService::class)->enabled()
+                ? ContentIdeas::getUrl([], true, 'dashboard', tenant: $tenant)
+                : LocationSeoSuggestionResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'profile_health' => GoogleProfileHealth::getUrl([], true, 'dashboard', tenant: $tenant),
             'local_visibility' => LocalVisibility::getUrl([], true, 'dashboard', tenant: $tenant),
             'growth_and_issues' => GrowthAndIssues::getUrl([], true, 'dashboard', tenant: $tenant),

@@ -8,6 +8,7 @@ use App\Filament\Dashboard\Resources\LocationContentIdeas\LocationContentIdeaRes
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityPoolService;
 use App\Services\Greplio\GoogleContentSummaryService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -58,7 +59,9 @@ class GoogleContent extends Page
         return array_merge($summary, [
             'sourcesUrl' => LocationContentIdeaResource::getUrl('index'),
             'addSourceUrl' => LocationContentIdeaResource::getUrl('create'),
-            'suggestionsUrl' => LocationSeoSuggestionResource::getUrl('index'),
+            'suggestionsUrl' => app(ContentOpportunityPoolService::class)->enabled()
+                ? ContentIdeas::getUrl()
+                : LocationSeoSuggestionResource::getUrl('index'),
             'postsUrl' => GooglePostResource::getUrl('index'),
             'createPostUrl' => GooglePostResource::getUrl('create'),
             'businessFactsUrl' => LocationGrowthPlanResource::getUrl('index'),

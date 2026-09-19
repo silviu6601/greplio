@@ -34,6 +34,9 @@ class GreplioAiTask
     /** Step 28A — Google Profile Manager Intelligence (shadow). */
     public const GOOGLE_PROFILE_MANAGER = 'google_profile_manager';
 
+    /** Step 29A — Content Ideas / content opportunity intelligence. */
+    public const CONTENT_OPPORTUNITY = 'content_opportunity';
+
     public const SAFE_VISUAL_FOCUS = 'safe_visual_focus';
 
     public const SAFE_PHOTO_BRIEF = 'safe_photo_brief';
@@ -59,6 +62,7 @@ class GreplioAiTask
             self::CUSTOMER_RECOVERY_PLAYBOOK,
             self::REPORTABILITY_INTELLIGENCE,
             self::GOOGLE_PROFILE_MANAGER,
+            self::CONTENT_OPPORTUNITY,
             self::SAFE_VISUAL_FOCUS,
             self::SAFE_PHOTO_BRIEF,
             self::SANITIZED_VISUAL_MEANING,

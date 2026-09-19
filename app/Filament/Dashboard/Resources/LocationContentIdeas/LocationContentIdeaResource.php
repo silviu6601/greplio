@@ -256,16 +256,16 @@ class LocationContentIdeaResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Ideas & Sources');
+        return __('Content sources');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Idea & Source');
+        return __('Content source');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Ideas & Sources');
+        return __('Content sources');
     }
 }

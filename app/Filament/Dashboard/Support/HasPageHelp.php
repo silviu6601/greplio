@@ -282,6 +282,19 @@ trait HasPageHelp
 <p><strong>'.__('Profile health:').'</strong> '.__('missing hours, missing phone, photos, or posting-cadence signals live under Google Profile Health, not here.').'</p>
 <p><strong>'.__('Greplio does not:').'</strong> '.__('publish to Google automatically.').'</p>',
             ],
+            'content_ideas' => [
+                'description' => __('What to post next, why it is worth posting, and what the post should cover.'),
+                'content' => '<p>'.__('Content Ideas is Greplio\'s content strategist. It looks at your business information, your verified Google profile, recent customer reviews and local context, then decides the small set of topics genuinely worth posting.').'</p>
+<p>'.__('Each location gets one "Post next" idea and up to two more good ideas. Greplio replaces stale ideas as your business changes and remembers what you already used or dismissed, so the same topic does not come back.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Open an idea to see why it is worth posting, what the post should cover, the suggested visual and the plain-language basis.').'</li>
+<li>'.__('Use Prepare post to open the Google post composer with the location and topic already filled in. Greplio drafts the copy there; you review and publish.').'</li>
+<li>'.__('Use later keeps an idea for another day. Dismiss removes it and stops Greplio repeating that topic.').'</li>
+</ul>
+<p><strong>'.__('Content sources:').'</strong> '.__('your own approved business facts and ideas are managed separately, behind Google Posts → Content sources.').'</p>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('invent services, offers or events, or publish anything automatically.').'</p>',
+            ],
             'google_profile_health' => [
                 'description' => __('One plan per location: what to fix first, why it matters, and what Greplio can do.'),
                 'content' => '<p>'.__('Google Profile Health keeps every Google Business Profile accurate, complete and useful to customers. Greplio reviews the verified profile facts once per location and shows the single most valuable thing to fix first, plus a few useful next improvements.').'</p>

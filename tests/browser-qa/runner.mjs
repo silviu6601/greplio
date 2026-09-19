@@ -25,6 +25,7 @@ const FLAGS = {
   googlePosts: ARGS.some((a) => a.startsWith('--flow=google-posts')) || ARGS.includes('--full'),
   reviewsUx: ARGS.some((a) => a.startsWith('--flow=reviews-ux')) || ARGS.includes('--full'),
   customerIssues: ARGS.some((a) => a.startsWith('--flow=customer-issues')) || ARGS.includes('--full'),
+  contentIdeas: ARGS.some((a) => a.startsWith('--flow=content-ideas')) || ARGS.includes('--full'),
   mobile: ARGS.includes('--mobile') || ARGS.includes('--full'),
   headed: ARGS.includes('--headed'),
   publish: ARGS.includes('--publish'),
@@ -94,6 +95,9 @@ async function main() {
     }
     if (FLAGS.customerIssues) {
       customerIssuesFlow(runDir, report);
+    }
+    if (FLAGS.contentIdeas) {
+      contentIdeasFlow(runDir, report);
     }
 
     await page.goto(`${DASH}`, { waitUntil: 'domcontentloaded' });
@@ -270,6 +274,63 @@ function reviewsFlagshipUxFlow(runDir, report) {
  * search, location filter, right slide-over, the reversible status transition,
  * responsive desktop/tablet/mobile, and zero provider calls while rendering.
  */
+/**
+ * Step 29A — read-only verification of the Content Ideas workflow: the KISS
+ * columns, status tabs that match the database, the small active set, the
+ * search/location filter, the right slide-over, the Prepare/Review handoff,
+ * responsive layouts and zero provider calls while rendering.
+ */
+function contentIdeasFlow(runDir, report) {
+  const script = path.join(PROJECT_ROOT, 'tests/browser-qa/content-ideas-audit.mjs');
+  const res = spawnSync('node', [script], {
+    cwd: PROJECT_ROOT,
+    encoding: 'utf8',
+    timeout: 900000,
+  });
+
+  const output = res.stdout || '';
+  const start = output.indexOf('{');
+  let summary = null;
+
+  if (start !== -1) {
+    try {
+      summary = JSON.parse(output.slice(start));
+    } catch {
+      summary = null;
+    }
+  }
+
+  const flow = {
+    name: 'content-ideas',
+    exitCode: res.status,
+    summary,
+  };
+
+  if (!summary) {
+    flow.output = `${output}${res.stderr || ''}`.slice(-1200);
+  }
+
+  if (res.status !== 0) {
+    report.networkIssues.push(
+      `content-ideas: failed checks ${JSON.stringify(summary?.failedChecks ?? 'unknown')}`,
+    );
+  }
+
+  report.flows.push(flow);
+  report.contentIdeas = summary;
+  report.screenshots.push(
+    ...(summary?.runDir
+      ? [
+          { file: path.join(summary.runDir, '01-content-ideas-desktop.png'), page: 'Content Ideas', viewport: 'desktop', flow: 'content-ideas' },
+          { file: path.join(summary.runDir, '02-content-idea-slide-over.png'), page: 'Content idea slide-over', viewport: 'desktop', flow: 'content-ideas' },
+          { file: path.join(summary.runDir, '03-content-ideas-location-filter.png'), page: 'Content Ideas filter', viewport: 'desktop', flow: 'content-ideas' },
+          { file: path.join(summary.runDir, '04-content-ideas-tablet.png'), page: 'Content Ideas', viewport: 'tablet', flow: 'content-ideas' },
+          { file: path.join(summary.runDir, '05-content-ideas-mobile.png'), page: 'Content Ideas', viewport: '390px', flow: 'content-ideas' },
+        ]
+      : []),
+  );
+}
+
 function customerIssuesFlow(runDir, report) {
   const script = path.join(PROJECT_ROOT, 'tests/browser-qa/customer-issues-audit.mjs');
   const res = spawnSync('node', [script], {

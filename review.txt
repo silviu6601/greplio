@@ -30426,3 +30426,125 @@ CHANGE_CONTROL: prompt version, playbook version/pin, issue identity keys, predi
 ROLLBACK: services.greplio.google_profile_manager_canonical_enabled = false restores the legacy flat checklist
   on the same route and nav entry; the pinned playbook and the stored plans/issues remain untouched for audit.
 FINAL_STATUS: FROZEN — Google Profile Health is the canonical, human-controlled profile management workflow.
+
+────────────────────────────────────────────────────────────────────────────
+STEP 29A — CONTENT IDEAS VNEXT + KISS UX
+
+HEAD_BEFORE: 6058f523 (Google Profile Health freeze)
+GOAL: replace the overlapping Suggestions / Ideas & Sources / Google Posts idea
+  surfaces with one simple Content Ideas workflow that answers "what should I
+  post next?" and does most of the thinking for the business owner.
+NORTH_STAR: a busy owner immediately understands WHAT to post next, WHY it is
+  worth posting, WHAT the post should cover and CAN Greplio prepare it.
+
+CURRENT_SURFACES (before)
+- "Suggestions" nav → LocationSeoSuggestionResource (legacy SEO/event/cadence queue)
+- "Ideas & Sources" (nav-hidden) → LocationContentIdeaResource, reached from
+  Google Posts → Sources action
+- Google Posts header action "Sources"
+- Google Content landing page (nav-hidden) with Sources / Suggestions / Posts cards
+- Content Manager "What Greplio prepared" widget on Google Posts
+MERGED_OR_RETIRED_SURFACES
+- Suggestions nav retired (rollback-only): new Content Ideas page is the primary
+  destination; LocationSeoSuggestionResource::shouldRegisterNavigation() now
+  returns false unless Content Ideas is switched off.
+- "Ideas & Sources" renamed to "Content sources" and kept as a secondary surface
+  behind Google Posts ("Content sources" action, nav-hidden).
+- Google Content landing page now points at Content Ideas and Content sources.
+- Manager widget / Locations table deep links resolve to Content Ideas.
+
+VNEXT_ENGINE: ContentOpportunityIntelligenceEngine
+  (prompt version content-opportunity:v1) via GreplioAiRouter task
+  `content_opportunity`. Strategy only: it never writes final Facebook/Google
+  copy.
+AI_PROVIDER_MODEL: provider/model from services.greplio.ai_manager (not
+  hardcoded). DEV resolved to deepseek / deepseek-v4-pro (verified in the stored
+  rows and the ai_router log).
+CONTEXT_USED: verified Google profile (category, categories, description,
+  verified services/attributes), customer-confirmed business facts
+  (LocationGrowthPlan services/products/offers/events/notes), approved customer
+  content sources (LocationContentIdea), brand voice summary, recent published
+  posts, used/dismissed idea history, recent 4–5 star review themes (positive
+  themes only; complaints never become promotional claims), discovered local
+  events, and the current date/season. Weekly-bucketed fingerprint so unchanged
+  inputs never re-bill.
+
+LOCATIONS_ANALYZED: 5 (Rooftop Bars NYC, Berăria Veche, La Umbreluțe,
+  RoofTop at Exchange Place, Dental Clinic Demo Postify)
+ACTIVE_IDEAS: 15 · POST_NEXT 5 · MORE_IDEAS (Good ideas) 10 · USED 0 ·
+  DISMISSED 0 · RETIRED 0 · max 3 active per location, exactly 1 Post next
+IDEAS_BY_LOCATION (active, verbatim titles)
+- Rooftop Bars NYC: Sunday Rooftop Brunch Is Running: What to Know Before You
+  Book (time-sensitive, from the approved customer content source + reviews);
+  How to Plan a Group Night Out at a NYC Rooftop Bar Without the Stress;
+  What It's Really Like at a NYC Rooftop Bar: View, Vibe, and What to Expect
+- Berăria Veche: New to Berăria Veche in Iași? Start with the hot platter guests
+  keep mentioning; Why Berăria Veche feels like a tucked-away find in Iași;
+  What a crowded weeknight is actually like at Berăria Veche
+- La Umbreluțe: A first look at La Umbreluțe: what guests notice on Bulevardul
+  Dacia; What makes a bar feel welcoming? A few things La Umbreluțe already
+  does; Autumn rhythms in Iași: a calm corner on Bulevardul Dacia
+- RoofTop at Exchange Place: Why early fall is the best time for skyline
+  cocktails at RoofTop at Exchange Place; First time at RoofTop? Here's what
+  guests keep ordering; Why Jersey City residents don't have to cross the river
+  for a night out
+- Dental Clinic Demo Postify: A kind note from a recent patient – thank you,
+  Iași; September in Iași: a practical time for a dental check-up; Our clinic
+  location: Strada Neculau 2, Iași
+GENERIC_IDEAS: none observed. Every active idea names the business, the place or
+  a concrete customer signal.
+DUPLICATE_TOPICS: 0 (no duplicate idea_key, no duplicate active title per
+  location; semantic repetition guard also drops near-restatements of
+  used/dismissed topics and recent posts).
+UNSUPPORTED_FACTS: 0 observed. Ideas reuse verified profile data, customer
+  approved sources, recent review language and local events only; the Dental
+  Clinic set stays on patient education / practical reminders with no invented
+  doctors, equipment, treatments, prices or offers.
+CONTENT_SOURCES_UX: business facts + customer-approved sources renamed to
+  "Content sources" and demoted behind Google Posts; the Content Ideas page help
+  and drawer explain the separation.
+GOOGLE_POSTS_HANDOFF: Content Idea → "Prepare post" opens the existing Google
+  Posts composer with the location and topic prefilled (?content_idea_id=…);
+  saving the draft marks the idea Used and stores prepared_as_post_id, so the
+  same opportunity shows "Draft ready / Review draft" instead of a duplicate
+  task.
+
+DEFAULT_COLUMNS: Location · What to post · Why now · Ready · Action
+STATUS_TABS: Post next (default) · More ideas · Used · Dismissed
+SLIDE_OVER: What to post · Why this idea · What the post should cover ·
+  Suggested visual · Based on (plain-language evidence) with Review draft /
+  Prepare post, Dismiss and Use later / Bring back.
+NO_PROVIDER_CALLS_ON_RENDER: verified — 24/24 browser checks and 0 provider
+  requests across table, tabs, search, filter, drawer and responsive passes;
+  analysis is async only (AnalyzeContentOpportunitiesJob on
+  redis-intelligence / content-intelligence, fingerprint-stable, last good
+  ideas preserved on provider failure, empty pool refreshes).
+
+HORIZON_RESTARTED: yes (terminated + systemd restart, 2026-09-19 20:42 EEST)
+HORIZON_CURRENT_HEAD: workers run the current worktree; supervisor-intelligence
+  consumes review-intelligence, profile-intelligence, content-intelligence.
+DESKTOP_QA: 1440×1000 — .browser-qa/screenshots/content-ideas-20260919T181329Z/
+TABLET_QA: 834×1112 full page, no horizontal overflow
+MOBILE_QA: 390×844 full page, no horizontal overflow
+REAL_FACEBOOK_WRITES: 0
+REAL_GOOGLE_WRITES: 0 (no post was published; the audit only opened pages)
+
+TESTS: 14 focused tests / 88 assertions for Step 29A green (normalization,
+  small active set, refresh in place, retire stale, used/dismissed lifecycle,
+  semantic repetition, provider failure preservation, fingerprint gate + empty
+  pool refresh, tenant scoping + real route, handoff, rollback switch, tab
+  counts). Regression runs: Google Posts, Google Content, Growth ownership,
+  navigation smoke and content suggestion suites green (132 + 156 tests).
+PINT: passed. PHPSTAN: no errors on the new Step 29A files; touched Filament
+  files show only their pre-existing baseline findings.
+ARTIFACT: greplio-content-ideas-step29a.zip — sha256
+  414814640720bcb623e4b3deb7f4008e8bef50f441fdcd51e0e036d814afc65d
+  (storage/app/greplio/content-ideas/, secret scan PASS) with prompt.json,
+  production/ideas.json, production/metrics.json, source-manifest.json.
+FINAL_STATUS: PASS — one canonical Content Ideas workflow replaces the confusing
+  Suggestions / Ideas & Sources split; the customer sees a small, grounded,
+  human-controlled set of ideas and a one-click handoff into the existing Google
+  Posts draft workflow.
+
+NEXT: STOP for human product review of Content Ideas before changing final
+  Facebook or Google post generation.

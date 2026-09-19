@@ -10,6 +10,7 @@ use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Pages\ListLocationSe
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\BundleGooglePostPublisher;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityPoolService;
 use App\Services\Greplio\LocationSeoSuggestionQueueService;
 use App\Services\Greplio\LocationSeoSuggestions\ProfileFieldNormalizer;
 use App\Services\Greplio\LocationSeoSuggestionService;
@@ -264,7 +265,12 @@ class LocationSeoSuggestionResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return true;
+        /*
+         * Step 29A — Content Ideas ("What to post next") is the primary
+         * customer workflow. The legacy Suggestions queue only reappears as a
+         * rollback when Content Ideas is switched off in configuration.
+         */
+        return ! app(ContentOpportunityPoolService::class)->enabled();
     }
 
     // ── Filters ──────────────────────────────────────────────
