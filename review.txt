@@ -30973,3 +30973,170 @@ verified; the nine previously reported "real asset" visuals are now honest
 subject suggestions.
 
 NEXT: freeze Content Ideas and move to the Facebook copy-quality experiment.
+
+================================================================
+STEP 29C — "GENERATE IMAGE WITH AI" RUNTIME REGRESSION FIX
+================================================================
+
+TASK
+----
+Fix the real customer-facing failure of "Generate image with AI" in the
+existing Google Posts workflow. Reuse the approved image pipeline; no redesign.
+
+HEAD BEFORE
+-----------
+adf5936e (docs(content-ideas): record the Step 29B.1 visual asset truth handoff)
+
+HEAD AFTER
+----------
+cd0efdc5 (last code commit; this docs/handoff update follows)
+
+COMMITS
+-------
+73e31042 durable Generate image with AI (queue instead of inline)
+352b20bb image job on the long-running supervisor + stale-state guard
+07c20f55 source-kind resolution + canonical theme-first prompt
+d4b86420 canonical prompt actually reached + no spend without text
+39210eff regenerated image appears without a manual reload
+cd0efdc5 type-safe staleness check
+
+FAILURE_REPRODUCED: YES — through the real authenticated customer workflow.
+CUSTOMER_VISIBLE_FAILURE: clicking "Generate image with AI" on a draft left the
+  page loading for minutes and then the browser logged
+  "Failed to load resource: the server responded with a status of 524"; no
+  image, no error message, no way to know whether anything happened. Retrying
+  started the whole expensive sequence again.
+
+Evidence from the reproduction (2026-09-20 15:36 UTC, dental draft):
+- click → the Livewire request never returned (edge timeout at ~100s, 524)
+- server-side the provider still ran: images were generated, then the pixel gate
+  rejected them and deleted the files, leaving the day's storage folder empty
+- repeated clicks generated duplicate paid work with nothing to attach it to.
+
+ROOT_CAUSE (four linked defects, all proven with live evidence)
+1. The create-page action ran the whole pixel-verified generation INLINE inside
+   one Livewire request (up to 3 × ~2 min provider calls + vision calls), which
+   cannot fit inside the ~100s edge timeout → 524, nothing attached, orphan PNG.
+2. The durable job that the editor uses ran on `supervisor-1`, whose worker
+   timeout is 60s while the provider needs 100–140s → the job was killed
+   mid-generation and the request stayed "generating" forever (no failure, no
+   image, endless "Generating image…").
+3. `post_source_record_id` was resolved as a legacy suggestion regardless of
+   kind, so a post created from Content Idea 27 pulled the unrelated suggestion
+   id 27 ("Complete missing profile field: Business Categories", another
+   location) into the visual intent → the image had nothing to do with the
+   topic → the pixel gate rejected it as LOW_TOPIC_RELEVANCE (3/3 attempts).
+   This only surfaced once Step 29C persisted post_source=content_idea.
+4. For drafts with no canonical theme metadata the generator used the legacy
+   family-lexicon prompt and still auto-rejected on the strict pixel gate, while
+   the approved canonical theme-first path (which keeps human review
+   authoritative) was never reached.
+
+IMAGE_ACTION: Action::make('generateImage') / ('regenerateImage') in
+  GooglePostResource (Google Posts composer "Photo" section)
+IMAGE_SERVICE: GooglePostImageGenerationService (durable request + dispatch),
+  VerifiedGooglePostImageService (generation + pixel verification),
+  GreplioCanonicalM3PostImageService (approved theme-first prompt)
+IMAGE_JOB: App\Jobs\Greplio\GenerateGooglePostImageJob
+IMAGE_PROVIDER: OpenAI images (`gpt-image-2`), vision audit `gpt-4.1`
+IMAGE_MODEL: services.greplio.google_post_image_model (gpt-image-2)
+
+FIX_IMPLEMENTED
+1. The customer action never runs the provider inline: a brand-new post is saved
+   as a draft and the existing durable job is queued for that record; the editor
+   opens with the existing progress overlay, and the 120s double-click lock is
+   kept.
+2. `GenerateGooglePostImageJob` now runs on redis-intelligence /
+   `google-post-image`, served by `supervisor-intelligence` (timeout 1000s,
+   retry_after 1200s) with a 600s job timeout — the timeout chain is pinned by a
+   test. A stale queued/generating request (>15 min) reports failure instead of
+   loading forever.
+3. The source is resolved by kind: `LocationSeoSuggestion::sourceSuggestion()`
+   only looks in the suggestion table for suggestion-shaped sources, and a
+   Content Idea contributes its approved brief (topic, angle, key points, visual)
+   through `groundedSourceText()`. The same guard was applied to the visual
+   semantic kernel.
+4. Drafts without canonical theme metadata now compile the approved theme-first
+   prompt from the business category context plus a primary post theme drawn
+   from the post's own text or its Content Idea brief. When there is nothing to
+   ground a visual in, Greplio does not spend a generation: it records a
+   permanent `missing_post_text` failure with an operator log.
+5. Operator truth: provider failures, verification failures and every pixel-gate
+   rejection (with reason codes) are logged; the customer only ever sees simple
+   copy. The attached image records image_strategy, category_context and
+   primary_post_theme.
+6. A regenerated image now reaches the open editor through the existing poll
+   (`uiStateFor` finally reports ready) instead of only after a manual reload.
+
+REFERENCE_ONLY_ASSET_SAFETY: unchanged and verified — the generation path never
+  reads the Content Ideas visual asset state and never sends an external profile
+  or website image as an input; a reference-only asset cannot become a post
+  image or a generation reference (Step 29B.1 tests still green).
+REUSABLE_ASSET_BEHAVIOR: customer uploads/approved media still win; a genuine
+  tenant-controlled asset is never overwritten by AI generation
+  (customerHasOverride guard unchanged).
+
+CONTROLLED_REAL_GENERATION: PASS
+- Draft used: Google Post 5407 (Dental Clinic Demo Postify, created from Content
+  Idea 27 through the Content Ideas → Prepare post path).
+- Customer path: Content Ideas → Prepare post → Generate image with AI (first
+  run, 16:25 UTC) → "Generating image…" → image visible in the editor at ~130s
+  → page refresh still shows it.
+- Second, validation run through the same button (Regenerate, 16:31–16:39 UTC)
+  with the canonical theme-first prompt: new image attached and shown.
+PROVIDER_RESULT: HTTP 200, gpt-image-2, 1 attempt, 123s (first run); the earlier
+  failing attempts returned successes too — the failure was Greplio-side.
+JOB_RESULT: generation row status ready, started 16:25:54, completed 16:27:57,
+  exactly one row per click (no duplicates).
+STORAGE_DISK: public (storage/app/public)
+STORAGE_PATH: google-posts/2026/09/20/9a0559d2-1424-4a09-973a-4614c1a41b84.png
+FILE_BYTES: 1611107 · MIME_TYPE: image/png · dimensions 1024×1024
+POST_IMAGE_ATTACHED: yes — post 5407.generated_image_path + post_image_url
+  (https://dev.greplio.com/storage/...) and metadata.manager.image.image_source
+  = ai_generated.
+
+BUTTON_LOADING_STATE: the action returns immediately with "Draft saved. Image
+  generation started."; the editor shows "Generating image… this may take a
+  couple of minutes" and leaves that state on success or failure.
+DUPLICATE_PROTECTION: the existing per-tenant/per-user lock blocks a second
+  click; tests pin one draft and one generation row per click; the service still
+  supersedes superseded requests.
+RETRY_BEHAVIOR: a failed or stale request can be retried from the same button;
+  the new request supersedes the old one and no stale result can attach.
+
+HORIZON_RESTARTED: yes — `php artisan horizon:terminate` after each code commit
+  (last: 2026-09-20 19:44 EEST).
+HORIZON_CURRENT_HEAD: workers run the current worktree; the intelligence
+  supervisor consumes review-intelligence, profile-intelligence,
+  content-intelligence and google-post-image.
+
+NO_PROVIDER_CALLS_ON_RENDER: yes — rendering the editor/composer makes no
+  provider call (all calls happen inside the queue job).
+
+REAL_IMAGE_GENERATIONS: 2 attached QA generations (plus the reproduction's
+  rejected/orphaned attempts listed above).
+REAL_FACEBOOK_WRITES: 0
+REAL_GOOGLE_WRITES: 0 (no post was published or scheduled)
+
+DESKTOP_QA: 1440×1000 — .browser-qa/screenshots/step29c/ PNGs (10-draft-before,
+  11-draft-generating, 12-draft-result, 13-draft-after-refresh, 20-draft-canonical)
+REFRESH_PERSISTENCE_QA: after a full page reload the editor still shows the
+  generated image; 0 console errors in both runs.
+CUSTOMER URL:
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/5407/edit
+
+TESTS: 139 focused tests / 610 assertions green (new Step29C suite plus Google
+  Posts runtime, composer, async-image and content suites).
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+ARTIFACT: greplio-content-ideas-step29a.zip regenerated — sha256
+  b7453ace5793f87487485464f405eb916a644b81cda4ed0afe71bf6b95292670
+  (secret scan PASS; the dental Content Idea now shows used/prepared against
+  draft 5407).
+
+FINAL_STATUS: PASS — "Generate image with AI" now queues durable work on the
+  long-running supervisor, generates a grounded theme-first image, persists it
+  correctly, shows it in the editor (including after regeneration), and reports
+  honest, actionable failures instead of a silent hang.
+
+NEXT: freeze the image-generation regression fix and proceed to the Facebook
+  copy-quality experiment.
