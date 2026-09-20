@@ -197,6 +197,91 @@ class LocationSeoSuggestion extends Model implements HasMedia
         return $this->belongsTo(LocationContentIdea::class, 'post_source_record_id');
     }
 
+    /**
+     * Source kinds whose `post_source_record_id` points at another
+     * LocationSeoSuggestion row. Anything else (Content Idea, customer idea,
+     * manual) must never be resolved in this table: the same numeric id belongs
+     * to a different record type.
+     *
+     * @var array<int, string>
+     */
+    public const SUGGESTION_SOURCE_KINDS = [
+        'profile_opportunity',
+        'local_event',
+        'seasonal',
+        'review_driven',
+        'local_visibility',
+    ];
+
+    /**
+     * The legacy suggestion this post was prepared from, or null when the post
+     * came from a different source kind (for example a Content Idea).
+     */
+    public function sourceSuggestion(): ?self
+    {
+        if (
+            ! in_array((string) $this->post_source, self::SUGGESTION_SOURCE_KINDS, true)
+            || blank($this->post_source_record_id)
+        ) {
+            return null;
+        }
+
+        return self::query()
+            ->where('tenant_id', $this->tenant_id)
+            ->whereKey((int) $this->post_source_record_id)
+            ->first();
+    }
+
+    /**
+     * The Content Idea this post was prepared from, if any.
+     */
+    public function contentIdeaSource(): ?ContentIdea
+    {
+        if ($this->post_source !== 'content_idea' || blank($this->post_source_record_id)) {
+            return null;
+        }
+
+        return ContentIdea::query()
+            ->where('tenant_id', $this->tenant_id)
+            ->whereKey((int) $this->post_source_record_id)
+            ->first();
+    }
+
+    /**
+     * The grounded text behind this post: its own copy plus the source it came
+     * from. A Content Idea contributes its approved strategy brief; a legacy
+     * suggestion contributes its own text. A source of any other kind
+     * contributes nothing, so an unrelated row can never leak into generation.
+     */
+    public function groundedSourceText(): string
+    {
+        $parts = [
+            (string) $this->title,
+            (string) $this->summary,
+            (string) $this->suggested_post_text,
+        ];
+
+        $candidate = $this->sourceSuggestion();
+
+        if ($candidate !== null) {
+            $parts[] = (string) $candidate->title;
+            $parts[] = (string) $candidate->summary;
+            $parts[] = (string) $candidate->suggested_post_text;
+        }
+
+        $contentIdea = $this->contentIdeaSource();
+
+        if ($contentIdea !== null) {
+            $brief = $contentIdea->strategyBrief();
+            $parts[] = (string) ($brief['topic'] ?? '');
+            $parts[] = (string) ($brief['content_angle'] ?? '');
+            $parts[] = implode(' ', (array) ($brief['key_points'] ?? []));
+            $parts[] = (string) ($brief['visual']['visual_description'] ?? '');
+        }
+
+        return implode(' ', array_filter($parts, fn (string $part): bool => trim($part) !== ''));
+    }
+
     public function isGooglePost(): bool
     {
         return in_array($this->suggestion_type, self::POST_TYPES, true);

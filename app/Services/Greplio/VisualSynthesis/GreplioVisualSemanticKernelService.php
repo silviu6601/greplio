@@ -325,22 +325,11 @@ final class GreplioVisualSemanticKernelService
 
     private function contentText(LocationSeoSuggestion $post): string
     {
-        $parts = [
-            (string) $post->title,
-            (string) $post->summary,
-            (string) $post->suggested_post_text,
-        ];
-
-        if (filled($post->post_source_record_id)) {
-            $candidate = LocationSeoSuggestion::query()->find((int) $post->post_source_record_id);
-            if ($candidate !== null) {
-                $parts[] = (string) $candidate->title;
-                $parts[] = (string) $candidate->summary;
-                $parts[] = (string) $candidate->suggested_post_text;
-            }
-        }
-
-        return implode(' ', array_filter($parts, fn (string $part): bool => trim($part) !== ''));
+        /*
+         * Step 29C — resolve the source by kind so a Content Idea id is never
+         * looked up as a legacy suggestion.
+         */
+        return $post->groundedSourceText();
     }
 
     private function seasonFor(LocationSeoSuggestion $post): string

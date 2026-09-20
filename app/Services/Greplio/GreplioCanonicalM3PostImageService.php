@@ -236,7 +236,7 @@ PROMPT;
     /**
      * @return array<string, mixed>
      */
-    public function themeFor(LocationSeoSuggestion $post, string $categoryContext): array
+    public function themeFor(LocationSeoSuggestion $post, string $categoryContext, ?string $postText = null): array
     {
         $metadata = is_array($post->metadata) ? $post->metadata : [];
         $manager = is_array($metadata['manager'] ?? null) ? $metadata['manager'] : [];
@@ -257,10 +257,53 @@ PROMPT;
         $location = $post->location;
 
         return $this->themeGenerator->generate(
-            trim((string) $post->suggested_post_text),
+            trim((string) ($postText ?? $post->suggested_post_text)),
             $location !== null ? $this->protectedTokens($location) : [],
             $categoryContext !== '' ? $this->categoryTokens($categoryContext) : [],
         );
+    }
+
+    /**
+     * Step 29C — the canonical theme-first prompt for a post that was not
+     * prepared by the Content Manager (for example a draft the customer just
+     * created, or one created from a Content Idea).
+     *
+     * It reuses the approved category-context and primary-theme inputs, drawing
+     * the theme from the post's own grounded text (its copy plus any Content
+     * Idea brief). Returns null when Greplio has nothing to ground a visual in,
+     * so callers can stop before spending a paid generation.
+     *
+     * @return array{category_context: string, theme: string, prompt: string, theme_calls: int, theme_provider: string, theme_model: string}|null
+     */
+    public function themeFirstPromptFor(LocationSeoSuggestion $post, ?Tenant $tenant = null): ?array
+    {
+        $category = $this->categoryFor($post);
+        $categoryContext = $category !== '' ? $this->categoryContextService->normalize($category) : '';
+
+        if ($categoryContext === '') {
+            return null;
+        }
+
+        $postText = trim($post->groundedSourceText());
+
+        if ($postText === '') {
+            return null;
+        }
+
+        $theme = $this->themeFor($post, $categoryContext, $postText);
+
+        if (($theme['ok'] ?? false) !== true || ! is_string($theme['theme'] ?? null) || trim($theme['theme']) === '') {
+            return null;
+        }
+
+        return [
+            'category_context' => $categoryContext,
+            'theme' => (string) $theme['theme'],
+            'prompt' => $this->compileImagePrompt($categoryContext, (string) $theme['theme']),
+            'theme_calls' => (int) ($theme['calls'] ?? 0),
+            'theme_provider' => (string) ($theme['provider'] ?? ''),
+            'theme_model' => (string) ($theme['model'] ?? ''),
+        ];
     }
 
     private function categoryFor(LocationSeoSuggestion $post): string

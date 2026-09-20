@@ -408,22 +408,12 @@ class GenericVisualIntentService
 
     private function contentText(LocationSeoSuggestion $post): string
     {
-        $parts = [
-            (string) $post->title,
-            (string) $post->summary,
-            (string) $post->suggested_post_text,
-        ];
-
-        if (filled($post->post_source_record_id)) {
-            $candidate = LocationSeoSuggestion::query()->find((int) $post->post_source_record_id);
-            if ($candidate !== null) {
-                $parts[] = (string) $candidate->title;
-                $parts[] = (string) $candidate->summary;
-                $parts[] = (string) $candidate->suggested_post_text;
-            }
-        }
-
-        return implode(' ', array_filter($parts, fn (string $part): bool => trim($part) !== ''));
+        /*
+         * Step 29C — the source is resolved by kind. A Content Idea id must never
+         * be looked up in the suggestion table: the same number is a different
+         * record there, and its text would derail the visual intent.
+         */
+        return $post->groundedSourceText();
     }
 
     /**

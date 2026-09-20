@@ -39,14 +39,34 @@ class VerifiedGooglePostImageService
         $lastDecision = null;
         $usedAttempts = 0;
 
+        /*
+         * Step 29C — image generation is grounded in the approved theme-first
+         * strategy: the canonical prompt is compiled from the business category
+         * context plus a primary post theme drawn from the post's own text and
+         * any Content Idea brief. Greplio refuses to spend a paid generation
+         * when there is nothing to ground a visual in.
+         */
+        $canonical = $this->canonicalVisualInputs($post);
+
+        if ($canonical === null && trim($post->groundedSourceText()) === '') {
+            Log::warning('greplio.google_post_image_missing_post_text', [
+                'tenant_id' => $post->tenant_id,
+                'location_id' => $post->location_id,
+                'post_id' => $post->id,
+            ]);
+
+            return $this->result('failed', $post, $this->intentService->forPost($post), 0, null, null, 'missing_post_text');
+        }
+
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             $usedAttempts = $attempt;
             $reasonCodes = $lastDecision['reason_codes'] ?? [];
-            $intent = $attempt === 1
+            $intent = $attempt === 1 || $canonical !== null
                 ? $this->intentService->forPost($post)
                 : $this->intentService->saferRetryIntent($post, $reasonCodes, $attempt);
-            $prompt = $intent->toPrompt();
-            if ($attempt > 1) {
+            $prompt = $canonical['prompt'] ?? $intent->toPrompt();
+
+            if ($canonical === null && $attempt > 1) {
                 $prompt = $this->intentService->saferRetryPrompt($post, $reasonCodes, $attempt);
             }
 
@@ -66,7 +86,7 @@ class VerifiedGooglePostImageService
             }
 
             if (! $verificationEnabled) {
-                return $this->result('ready', $post, $intent, $attempt, $lastDecision, $image, null);
+                return $this->result('ready', $post, $intent, $attempt, $lastDecision, $image, null, $canonical);
             }
 
             try {
@@ -90,7 +110,7 @@ class VerifiedGooglePostImageService
             }
 
             if ($decision['passed']) {
-                return $this->result('ready', $post, $intent, $attempt, $decision, $image, null);
+                return $this->result('ready', $post, $intent, $attempt, $decision, $image, null, $canonical);
             }
 
             /*
@@ -126,6 +146,30 @@ class VerifiedGooglePostImageService
     }
 
     /**
+     * Canonical, approved theme-first visual inputs for this post, or null when
+     * the business category or the grounded text is missing.
+     *
+     * @return array{category_context: string, theme: string, prompt: string, theme_calls: int, theme_provider: string, theme_model: string}|null
+     */
+    private function canonicalVisualInputs(LocationSeoSuggestion $post): ?array
+    {
+        try {
+            return app(GreplioCanonicalM3PostImageService::class)
+                ->themeFirstPromptFor($post, Tenant::query()->find($post->tenant_id));
+        } catch (Throwable $exception) {
+            /* A theme failure must not become an image failure: fall back to the grounded generic intent. */
+            Log::warning('greplio.google_post_image_theme_failed', [
+                'tenant_id' => $post->tenant_id,
+                'location_id' => $post->location_id,
+                'post_id' => $post->id,
+                'failure' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
      * @param  array<string, mixed>|null  $decision
      * @param  array{path: string, url: string, prompt: string}|null  $image
      * @return array<string, mixed>
@@ -138,11 +182,15 @@ class VerifiedGooglePostImageService
         ?array $decision,
         ?array $image,
         ?string $reason,
+        ?array $canonical = null,
     ): array {
         return [
             'status' => $status,
             'post_id' => (int) $post->id,
             'attempts' => $attempts,
+            'image_strategy' => $canonical !== null ? GreplioCanonicalM3PostImageService::IMAGE_STRATEGY : 'GENERIC_VISUAL_INTENT',
+            'category_context' => $canonical['category_context'] ?? null,
+            'primary_post_theme' => $canonical['theme'] ?? null,
             'visual_mode' => $intent->visual_mode->value,
             'topic_relevance' => $decision['topic_relevance'] ?? 'STRONG',
             'business_reality_risk' => $decision['business_reality_risk'] ?? 'LOW',
