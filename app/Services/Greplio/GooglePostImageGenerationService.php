@@ -6,6 +6,7 @@ use App\Jobs\Greplio\GenerateGooglePostImageJob;
 use App\Models\GooglePostImageGeneration;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -115,8 +116,11 @@ class GooglePostImageGenerationService
     {
         $startedAt = $request->started_at ?? $request->requested_at;
 
-        return $startedAt !== null
-            && $startedAt->diffInSeconds(now()) >= self::STALE_AFTER_SECONDS;
+        if ($startedAt === null) {
+            return false;
+        }
+
+        return now()->diffInSeconds(Carbon::parse((string) $startedAt)) >= self::STALE_AFTER_SECONDS;
     }
 
     public function customerHasOverride(LocationSeoSuggestion $post): bool
