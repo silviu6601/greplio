@@ -10,6 +10,7 @@ use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\ContentIdeas\ContentIdeaVisualGuidance;
 use App\Services\Greplio\ContentIdeas\ContentIdeaVisualGuidanceService;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityIntelligenceEngine;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityMaterializer;
@@ -69,7 +70,7 @@ class ContentIdeasStep29BTest extends FeatureTest
             ->assertSee('Why gums can bleed even when a tooth does not hurt');
     }
 
-    public function test_visual_guidance_only_claims_an_existing_photo_when_the_profile_has_one(): void
+    public function test_visual_guidance_never_turns_external_photos_into_reusable_assets(): void
     {
         [$tenant] = $this->actor();
         $location = $this->location($tenant, 'Visual Location');
@@ -80,10 +81,12 @@ class ContentIdeasStep29BTest extends FeatureTest
 
         $service = app(ContentIdeaVisualGuidanceService::class);
 
-        // No verified profile photos: guidance stays conditional.
-        $this->assertFalse($service->hasVerifiedPhotos((int) $tenant->id, (int) $location->id));
-        $this->assertStringContainsString('if you have it', $service->for($idea)['text']);
+        // No verified profile photos and no tenant-controlled asset.
+        $this->assertSame(ContentIdeaVisualGuidance::ASSET_NONE, $service->resolve($idea)->assetState);
+        $this->assertStringContainsString('if you have one', $service->resolve($idea)->customerText);
 
+        // Hundreds of Google profile photos are external imagery: the subject may
+        // be suggested, but the image is never offered for reuse.
         BusinessProfileSnapshot::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
@@ -94,8 +97,12 @@ class ContentIdeasStep29BTest extends FeatureTest
             'synced_at' => now(),
         ]);
 
-        $this->assertTrue($service->hasVerifiedPhotos((int) $tenant->id, (int) $location->id));
-        $this->assertStringContainsString('reuse a photo you already have', $service->for($idea)['text']);
+        $guidance = $service->resolve($idea);
+
+        $this->assertSame(ContentIdeaVisualGuidance::ASSET_REFERENCE_ONLY, $guidance->assetState);
+        $this->assertNull($guidance->reusableAssetId);
+        $this->assertStringNotContainsString('existing photo', $guidance->customerText);
+        $this->assertStringContainsString('A real photo of your own would work well here.', $guidance->customerText);
 
         // A street-view thumbnail of the address is not the business's own photo.
         BusinessProfileSnapshot::factory()->create([
@@ -108,7 +115,7 @@ class ContentIdeasStep29BTest extends FeatureTest
             'synced_at' => now()->addMinute(),
         ]);
 
-        $this->assertFalse($service->hasVerifiedPhotos((int) $tenant->id, (int) $location->id));
+        $this->assertSame(ContentIdeaVisualGuidance::ASSET_NONE, $service->resolve($idea)->assetState);
     }
 
     public function test_dismissing_the_post_next_promotes_the_next_good_idea(): void

@@ -6,6 +6,8 @@ use App\Models\ContentIdea;
 use App\Models\Location;
 use App\Models\Tenant;
 use App\Services\Greplio\ContentIdeas\ContentIdeaRepetitionGuard;
+use App\Services\Greplio\ContentIdeas\ContentIdeaVisualGuidance;
+use App\Services\Greplio\ContentIdeas\ContentIdeaVisualGuidanceService;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityFactsBuilder;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityGroundingGuard;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityIntelligenceEngine;
@@ -132,6 +134,7 @@ class GreplioContentIdeasArchiveCommand extends Command
         File::put($production.'/duplicate-analysis.json', $this->pretty($duplicates));
         File::put($production.'/unsupported-fact-checks.json', $this->pretty($factChecks));
         File::put($production.'/ui-browser-qa.json', $this->pretty($this->browserQaSummary()));
+        File::put($production.'/visual-assets.json', $this->pretty($this->visualAssetTruth($evaluations)));
         File::put($base.'/audit.json', $this->pretty($this->architectureAudit()));
         File::put($base.'/prompt.json', $this->pretty($engine->promptForArtifact()));
         File::put($base.'/README.md', $this->readme($tenant, $metrics, $duplicates, $factChecks));
@@ -181,6 +184,56 @@ class GreplioContentIdeasArchiveCommand extends Command
         $this->line('unsupported_facts: '.$factChecks['summary']['unsupported_facts']);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Step 29B.1 — visual asset truth per active idea.
+     *
+     * Google profile photos and website images are external imagery with
+     * unknown reuse rights: they may describe a subject, they are never
+     * reported as a reusable asset.
+     *
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @return array<string, mixed>
+     */
+    private function visualAssetTruth(array $evaluations): array
+    {
+        $guidance = app(ContentIdeaVisualGuidanceService::class);
+        $counts = [
+            ContentIdeaVisualGuidance::ASSET_REUSABLE => 0,
+            ContentIdeaVisualGuidance::ASSET_REFERENCE_ONLY => 0,
+            ContentIdeaVisualGuidance::ASSET_NONE => 0,
+        ];
+        $locations = [];
+
+        foreach ($evaluations as $evaluation) {
+            $location = $evaluation['location'];
+            $ideas = [];
+
+            foreach ($evaluation['ideas']->whereIn('status', ContentIdea::ACTIVE_STATUSES) as $idea) {
+                $resolved = $guidance->resolve($idea);
+                $counts[$resolved->assetState] = ($counts[$resolved->assetState] ?? 0) + 1;
+                $ideas[] = [
+                    'title' => (string) $idea->title,
+                    'status' => (string) $idea->status,
+                    'customer_visual_guidance' => $resolved->customerText,
+                ] + $resolved->toArray();
+            }
+
+            $locations[] = [
+                'location_id' => (int) $location->id,
+                'location' => (string) $location->name,
+                'external_profile_photos' => $guidance->externalPhotoProfile((int) $location->tenant_id, (int) $location->id),
+                'ideas' => $ideas,
+            ];
+        }
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'note' => 'External profile/website imagery is reference only: ownership is never inferred from a URL or a domain.',
+            'counts' => $counts,
+            'locations' => $locations,
+        ];
     }
 
     /**
@@ -912,6 +965,7 @@ class GreplioContentIdeasArchiveCommand extends Command
             'app/Services/Greplio/ContentIdeas/ContentOpportunityResult.php',
             'app/Services/Greplio/ContentIdeas/ContentIdeaRepetitionGuard.php',
             'app/Services/Greplio/ContentIdeas/ContentOpportunityPoolService.php',
+            'app/Services/Greplio/ContentIdeas/ContentIdeaVisualGuidance.php',
             'app/Services/Greplio/ContentIdeas/ContentIdeaVisualGuidanceService.php',
             'app/Services/Greplio/GooglePostCopyContextBuilder.php',
             'app/Jobs/Greplio/AnalyzeContentOpportunitiesJob.php',
@@ -921,6 +975,7 @@ class GreplioContentIdeasArchiveCommand extends Command
             'tests/Feature/ContentIdeasStep29ATest.php',
             'tests/Feature/ContentIdeasShadowStep29ATest.php',
             'tests/Feature/ContentIdeasStep29BTest.php',
+            'tests/Feature/ContentIdeasVisualAssetTruthStep29B1Test.php',
             'tests/browser-qa/content-ideas-audit.mjs',
         ];
     }

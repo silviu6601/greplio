@@ -138,6 +138,29 @@ echo 'QA_JSON:'.json_encode([
         ->where('status', App\\Models\\ContentIdea::STATUS_POST_NEXT)
         ->count(),
     'filter_location_name' => App\\Models\\Location::query()->find(${FILTER_LOCATION_ID})?->name,
+    'visual_assets' => (function () use ($ideas) {
+        $resolver = app(App\\Services\\Greplio\\ContentIdeas\\ContentIdeaVisualGuidanceService::class);
+        $states = ['REUSABLE_ASSET' => 0, 'REFERENCE_ONLY' => 0, 'NO_VERIFIED_ASSET' => 0];
+        $falseReuse = 0;
+        $perLocation = [];
+
+        foreach ($ideas->whereIn('status', App\\Models\\ContentIdea::ACTIVE_STATUSES) as $idea) {
+            $guidance = $resolver->resolve($idea);
+            $states[$guidance->assetState] = ($states[$guidance->assetState] ?? 0) + 1;
+
+            if ($guidance->assetState !== 'REUSABLE_ASSET' && str_contains(mb_strtolower($guidance->customerText), 'existing photo')) {
+                $falseReuse++;
+            }
+
+            $perLocation[] = [
+                'location_id' => $idea->location_id,
+                'state' => $guidance->assetState,
+                'reusable_asset_id' => $guidance->reusableAssetId,
+            ];
+        }
+
+        return ['states' => $states, 'false_reuse_claims' => $falseReuse, 'per_location' => $perLocation];
+    })(),
     'first_active_title' => $activeRows->where('location_id', ${FILTER_LOCATION_ID})->first()?->title
         ?? $activeRows->first()?->title,
     'first_active_location' => App\\Models\\Location::query()->find($activeRows->first()?->location_id)?->name,
@@ -428,6 +451,15 @@ async function main() {
   record('max_post_next_per_location', (db.max_post_next_per_location ?? 0) <= 1, String(db.max_post_next_per_location));
   record('no_duplicate_keys', ((db.duplicate_keys || []).length === 0), JSON.stringify(db.duplicate_keys || []));
   record('no_duplicate_titles', ((db.duplicate_titles || []).length === 0), JSON.stringify(db.duplicate_titles || []));
+
+  const visual = db.visual_assets || { states: {}, false_reuse_claims: null };
+  result.visualAssets = visual;
+  record('visual_no_false_reuse_claims', (visual.false_reuse_claims ?? 1) === 0, String(visual.false_reuse_claims));
+  record(
+    'visual_states_cover_active_ideas',
+    ((visual.states?.REUSABLE_ASSET ?? 0) + (visual.states?.REFERENCE_ONLY ?? 0) + (visual.states?.NO_VERIFIED_ASSET ?? 0)) === (db.active_total ?? -1),
+    JSON.stringify(visual.states || {}),
+  );
 
   const desktopShot = await screenshot(page, RUN_DIR, '01-content-ideas-desktop.png');
   result.screenshots.push(desktopShot);

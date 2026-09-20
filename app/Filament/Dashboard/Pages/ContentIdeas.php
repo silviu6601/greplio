@@ -436,7 +436,7 @@ class ContentIdeas extends Page implements HasTable
                 ->schema([
                     Placeholder::make('idea_visual')
                         ->label('')
-                        ->content(app(ContentIdeaVisualGuidanceService::class)->for($idea)['text'])
+                        ->content(app(ContentIdeaVisualGuidanceService::class)->resolve($idea)->customerText)
                         ->columnSpanFull(),
                 ])
                 ->visible(filled($idea->suggested_visual)),

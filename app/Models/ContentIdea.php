@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Greplio\ContentIdeas\ContentIdeaVisualGuidanceService;
 use Database\Factories\ContentIdeaFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -157,6 +158,12 @@ class ContentIdea extends Model
             'key_points' => array_values(array_filter((array) ($this->key_points ?? []), 'is_string')),
             'evidence_labels' => array_values(array_unique($evidenceLabels)),
             'suggested_visual' => (string) ($this->suggested_visual ?? ''),
+            /*
+             * Step 29B.1 — the visual contract carries the subject plus the
+             * honest asset state, so a downstream generator may only offer an
+             * existing image when the tenant really controls one.
+             */
+            'visual' => app(ContentIdeaVisualGuidanceService::class)->resolve($this)->toArray(),
             'freshness' => (string) $this->freshness,
             'location_id' => (int) $this->location_id,
             'business' => [
