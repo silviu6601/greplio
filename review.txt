@@ -31140,3 +31140,110 @@ FINAL_STATUS: PASS — "Generate image with AI" now queues durable work on the
 
 NEXT: freeze the image-generation regression fix and proceed to the Facebook
   copy-quality experiment.
+
+================================================================
+STEP 29D — GOOGLE POSTS KISS CLEANUP
+================================================================
+
+TASK
+----
+Remove the large "Greplio Content Manager" block from the Google Posts list
+page so the page is a simple draft/review/publish workspace. No redesign of
+Google Posts functionality.
+
+HEAD BEFORE
+-----------
+57293208 (docs(google-posts): record the Step 29C image generation regression handoff)
+
+HEAD AFTER
+----------
+7d34325c (last code commit; this docs/handoff update follows)
+
+REMOVED_BLOCK: the entire "Greplio Content Manager" header widget
+  (resources/views/filament/dashboard/widgets/google-content-manager-widget.blade.php)
+  with "What I found", "What Greplio prepared", "Best next content" and
+  "What happens next". ListGooglePosts no longer registers it as a header widget.
+UNDERLYING_SERVICES_REMOVED: NO — GoogleContentManagerWidget,
+  GoogleContentManagerDecisionService, GreplioManagerBriefService and the briefing
+  data are untouched; they remain covered by GoogleContentManagerStep3ATest
+  (services, decisions, scoping) only the page rendering changed.
+
+GOOGLE_CONNECTION_WARNING: new GooglePostConnectionNotice widget
+  (app/Filament/Dashboard/Widgets/GooglePostConnectionNotice.php +
+  resources/views/filament/dashboard/widgets/google-post-connection-notice.blade.php)
+WARNING_BEHAVIOR:
+- scoped to the user's accessible, ACTIVE locations in the current tenant
+- a location counts as blocked only when it has no verified Google publishing
+  destination (the same truth publishing uses:
+  GoogleContentManagerDecisionService::hasVerifiedDestinationFor)
+- renders nothing at all when every location can publish
+  (getHeaderWidgets() is empty, so no empty card and no layout gap)
+- compact one-line amber notice: "X location(s) need a Google connection before
+  posts can be published." with a "Connect Google" link
+- exactly one blocked location: the link opens that location's
+  Connect Google Business page; more than one: it opens the Locations list
+
+PAGE_STRUCTURE_BEFORE:
+  Google Posts title → description → header actions → large Content Manager card
+  ("What I found / What Greplio prepared / Review the prepared posts / What
+  happens next", ~most of the first screen) → posts table
+PAGE_STRUCTURE_AFTER:
+  Google Posts → "Draft, review, schedule, and publish your Google Business
+  Profile posts." → [Create Google post] [More ⌄] → compact connection notice
+  (only when needed) → posts table. On DEV the table starts at y≈455px in a
+  1440×1000 viewport, so it is above the fold.
+
+CONTENT_IDEAS_DUPLICATION: REMOVED — the list page no longer shows content
+  recommendations, cadence intelligence, "best next content" or prepared-post
+  coaching. Live check: no "What I found", "What Greplio prepared" or "What
+  happens next" text on desktop, tablet or mobile.
+
+SOURCES_LOCATION: still secondary — inside the header "More" menu
+  (verified live: the menu opens and contains "Content sources" →
+  /dashboard/{tenant}/location-content-ideas). No primary Sources action was
+  restored.
+
+CREATE_POST_UNCHANGED: yes — "Create Google post" is the first header action and
+  opens the composer (live check: /google-posts/create renders with "Post text").
+CONTENT_IDEA_HANDOFF_UNCHANGED: yes — Prepare post still opens the composer with
+  the idea prefill and post_source=content_idea (Step 29B/29C behaviour and
+  tests unchanged).
+IMAGE_GENERATION_UNCHANGED: yes — the Step 29C durable path, canonical
+  theme-first prompt and editor refresh behaviour are untouched (Step 29C suite
+  still green); no image was generated for this task.
+PUBLISHING_UNCHANGED: yes — publishing, scheduling, statuses, connection logic,
+  filters, search and existing post records were not modified. No publication
+  happened (REAL_GOOGLE_WRITES: 0, REAL_FACEBOOK_WRITES: 0).
+
+NO_PROVIDER_CALLS_ON_RENDER: verified live — 0 provider requests
+  (openai/deepseek/bundle.social/dataforseo) while opening the page on desktop,
+  tablet and mobile; no console errors; no horizontal overflow.
+
+DESKTOP_QA: 1440×1000 — .browser-qa/screenshots/step29d/01-desktop.png
+  (10 rows, table top ≈455px, notice "2 locations need a Google connection
+  before posts can be published.")
+TABLET_QA: 834×1112 — .browser-qa/screenshots/step29d/02-tablet.png (10 rows,
+  same notice, no overflow)
+MOBILE_QA: 390×844 — .browser-qa/screenshots/step29d/03-mobile.png (10 rows,
+  same notice, no overflow)
+MORE_MENU_QA: .browser-qa/screenshots/step29d/04-more-menu.png
+CREATE_COMPOSER_QA: .browser-qa/screenshots/step29d/05-create-composer.png
+Warning scope checked against the database: locations 9, 10 and 30 have verified
+Google destinations; locations 11 (La Umbreluțe) and 12 (RoofTop at Exchange
+Place) do not — the notice correctly says 2.
+Customer URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+TESTS: 165 focused tests / 720 assertions green, including the new
+  GooglePostsListKissStep29DTest (manager block gone, table visible, notice
+  absent when connected, singular/plural notice and its link target, sources
+  still secondary, services intact, no provider calls) and the updated
+  GoogleContentManagerStep3ATest.
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files
+  (the staleness comparison was also corrected to stay type-safe and to report a
+  stuck generation honestly).
+
+FINAL_STATUS: PASS — Google Posts is now an execution workspace: title,
+description, create action, an optional real blocker, then the posts.
+
+NEXT: freeze Google Posts list-page UX and proceed to the Facebook
+  copy-quality experiment.
