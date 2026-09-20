@@ -31687,3 +31687,123 @@ FINAL_STATUS: PASS — Local Visibility is now an all-location manager: every
 
 NEXT: STOP for human visual/product review of the real all-location Local
   Visibility experience. If PASS, freeze Local Visibility.
+
+================================================================
+STEP 31B.1 — LOCAL VISIBILITY LOCATION TRUTH + READINESS/COST CORRECTION
+================================================================
+
+TASK
+----
+Fix three truth issues before freezing Local Visibility: wrong-market location
+data, misleading portfolio readiness wording, and the measurement cost
+projection. UI model unchanged.
+
+HEAD BEFORE
+-----------
+f204dbce (docs(local-visibility): record the Step 31B production + KISS UX handoff)
+
+HEAD AFTER
+----------
+372bf399 (last code commit; this docs/handoff update follows)
+
+BERARIA_LOCATION_DB: locations.id=10 · name "Berăria Veche" · city "Miami" ·
+  state "IS" · country "RO" · website berariavecheiasi.poloniq.ro
+BERARIA_STORED_ADDRESS: none stored on the location row (formatted address empty)
+BERARIA_VERIFIED_PROFILE_ADDRESS: "Strada Sărărie 212, 700452 Iași" (latest
+  BusinessProfileSnapshot, business_name "Berăria Veche", category restaurant)
+BERARIA_LAT_LNG: 47.1814853, 27.5722627 (Iași, Romania — matches the verified
+  address, not Miami)
+BERARIA_PLACE_ID_OR_CID: no place id / CID column exists on locations; identity
+  comes from the Google profile snapshot above
+BERARIA_PROVIDER_CITY: the profile snapshot address is the provider-derived city:
+  Iași
+BERARIA_SEARCH_GENERATION_CITY: Miami (searches were derived from the stale
+  locations.city field: "restaurant miami", "ber restaurant miami")
+BERARIA_MARKET_REFERENCE_CITY: none — the market-reference map has no 'miami'
+  entry, so the area view was never measured
+
+ROOT_CAUSE_WRONG_MARKET: the location's stored `city` column held "Miami" while
+  the coordinates, country and verified Google profile address are all Iași.
+  Tracked-search generation trusted `city` alone and never cross-checked the
+  verified profile, so Greplio built Miami searches for an Iași business and
+  could not resolve a market reference for them.
+
+MEASUREMENT_LOCATION_STATE: new LocalVisibilityLocationTruthService resolves
+  TRUSTED / CONFLICT / INSUFFICIENT from the verified profile address (primary),
+  coordinates and country. Live result: Rooftop Bars NYC, La Umbreluțe, RoofTop
+  at Exchange Place and Dental Clinic TRUSTED; Berăria Veche was CONFLICT
+  (now TRUSTED after the repair). CONFLICT/INSUFFICIENT locations cannot derive
+  searches or spend provider calls, and show "Location information needs review"
+  with a handoff to the location record.
+
+OLD_MARKET: Miami (stored city) → NEW_MARKET: Iași (verified profile)
+OLD_SEARCHES: ["restaurant miami", "ber restaurant miami"] → NEW_SEARCHES:
+  ["restaurant iasi", "ber restaurant iasi"]
+INVALID_OBSERVATIONS_EXCLUDED: 6 wrong-market snapshots invalidated
+  (invalidated_at + reason wrong_market_measurement:…) and their 2 searches
+  retired; the rows stay in the database as audit history but never enter
+  metrics, competitors, trend or the analyst context.
+The Greplio location record was corrected from the verified profile
+("Miami" → "Iași"); the Google Business Profile was not touched.
+
+BERARIA_NEAR_STATE: Not enough data yet (2 trusted observations)
+BERARIA_AREA_STATE: Not measured yet (the two across-Iași measurements returned
+  provider errors — reported as "Could not measure — Greplio will retry", never
+  as "not found")
+BERARIA_TREND: Not enough history
+BERARIA_COMPETITORS: 3 recurring businesses from the trusted Iași sample only
+  (MUSE, Andalu Gastrobar, Zorbas Mediterranean Restaurant); no Miami competitor
+  survives.
+
+PORTFOLIO_SUMMARY_BEFORE: "5 locations monitored · 5 have enough data for a
+  visibility assessment · 0 gathering more data" (misleading: it counted a
+  single near view as a full assessment)
+PORTFOLIO_SUMMARY_AFTER: "5 locations monitored · 1 has both visibility views ·
+  4 still gathering broader-area data" plus "4 near views ready · 1 area view
+  ready · 4 with trend history" — derived live from the database.
+LOCATIONS_MONITORED 5 · NEAR_VIEW_READY 4 · AREA_VIEW_READY 1 ·
+FULL_VISIBILITY_READY 1 · GATHERING_MORE_DATA 4 · TREND_READY 4
+
+PROVIDER_COST_PER_CALL: $0.002 (measured)
+MAX_CALLS_PER_WEEK: 30 (5 eligible locations × 3 searches × 2 views)
+CURRENT_EXPECTED_CALLS_PER_WEEK: 30
+COST_PER_WEEK: $0.06
+PROJECTED_MONTHLY_COST: $0.261
+CALCULATION_FORMULA: eligible_locations × searches_per_location × views =
+  calls/week; × $0.002 = cost/week; × 4.35 weekly runs per month
+  (365.25 / 12 / 7) = monthly projection — pinned by a test.
+
+GRID_DEFAULT: OFF (two views only; the bounded repair made 4 provider calls)
+NEW_PROVIDER_CALLS: 4 · NEW_PROVIDER_COST: $0.004 (Berăria Veche repair: 2
+  searches × 2 views)
+AI_CALLS: 4 (one per location with sufficient trusted data; the conflict
+  location was never sent to the analyst)
+
+NO_PROVIDER_CALLS_ON_RENDER: verified live (0 provider requests across desktop,
+  tablet, mobile and the drawer). NO_AI_CALLS_ON_RENDER: the same runs made 0 AI
+  calls.
+HORIZON_RESTARTED: yes earlier in this delivery (22:49 EEST); no queue/job code
+  changed in 31B.1 · HORIZON_CURRENT_HEAD: workers run the current worktree.
+
+DESKTOP_QA: 1440×1000 — .browser-qa/screenshots/step31b/01-desktop-*.png
+  (Berăria Veche row: city Iași, near Not enough data yet, area Not measured yet,
+  trend Not enough history, no Miami anywhere)
+TABLET_QA: 834×1112 — 02-tablet-*.png, no overflow
+MOBILE_QA: 390×844 — 03-mobile-*.png, no overflow
+Drawer re-check: RoofTop at Exchange Place opens with the approved structure and
+no internal terms.
+
+REAL_GOOGLE_WRITES: 0 · REAL_FACEBOOK_WRITES: 0
+
+TESTS: 22 focused tests / 158 assertions green (Step 31A, Step 31B and the new
+  Step 31B.1 suite: conflict detection, conflict cannot generate searches or
+  measure, trusted locations derive trusted-market searches, wrong-market
+  observations excluded from metrics and competitors, fingerprint changes with
+  the trusted geography, readiness counts, cost arithmetic).
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+
+FINAL_STATUS: PASS — Local Visibility now knows which business, in which market,
+  with which searches and with how much data, and never presents confident
+  intelligence from the wrong geography.
+
+NEXT: If PASS, freeze Local Visibility.
