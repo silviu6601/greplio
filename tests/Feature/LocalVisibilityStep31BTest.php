@@ -194,15 +194,27 @@ class LocalVisibilityStep31BTest extends FeatureTest
             ->assertDontSee('distinctive_name_overlap')
             ->assertDontSee('40.7157');
 
-        /* Opening the drawer is a pure read too. */
-        Livewire::test(LocalVisibility::class)
-            ->call('selectLocation', $measured->id)
-            ->assertSee('Visibility summary')
-            ->assertSee('What Greplio found')
-            ->assertSee('What to do next')
-            ->assertSee('Searches to watch')
-            ->assertSee('Competitors to watch')
-            ->assertSee('Measurement details');
+        /*
+         * Step 31B.2 — the detail uses the same right slide-over pattern as
+         * Google Profile Health: the 4xl slide-over action is mounted from the
+         * row and receives the location id as its argument.
+         */
+        $action = LocalVisibility::reviewLocationAction();
+        $this->assertSame('reviewLocation', $action->getName());
+        $this->assertSame('4xl', $action->getModalWidth());
+
+        $row = LocalVisibility::rowFromArguments(['locationId' => $measured->id]);
+        $this->assertNotNull($row);
+        $this->assertSame('RoofTop at Exchange Place', $row['location']);
+        /* Everything the drawer renders comes from this one row contract. */
+        foreach (['near_label', 'area_label', 'trend_label', 'searches', 'competitors', 'next_step', 'last_checked_label', 'opportunity_unavailable'] as $key) {
+            $this->assertArrayHasKey($key, $row);
+        }
+
+        /* Every portfolio row offers the detail affordance. */
+        $html = Livewire::test(LocalVisibility::class)->html();
+        /* Each row exposes the detail affordance in the table and the mobile card. */
+        $this->assertGreaterThanOrEqual(4, substr_count($html, "mountAction('reviewLocation'"));
 
         $this->mock(GreplioAiRouter::class, function (MockInterface $mock): void {
             $mock->shouldNotReceive('run');

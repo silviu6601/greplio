@@ -8,11 +8,14 @@ use App\Services\Greplio\LocalVisibility\LocalVisibilityPortfolioService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilitySummaryService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Placeholder;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Section;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Contracts\View\View;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 /**
@@ -38,9 +41,328 @@ class LocalVisibility extends Page
     protected string $view = 'filament.dashboard.pages.local-visibility';
 
     /**
-     * Step 31B — the location whose right slide-over is open, if any.
+     * Step 31B.2 — the location detail uses the same Filament right slide-over
+     * pattern as Google Profile Health. The action is mounted from the portfolio
+     * row with the location id as an argument.
      */
     public ?int $selectedLocationId = null;
+
+    /**
+     * @return array<int, Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            /* Registered for the portfolio rows; never shown as a header button. */
+            self::reviewLocationAction()->extraAttributes(['class' => 'hidden']),
+        ];
+    }
+
+    public static function reviewLocationAction(string $name = 'reviewLocation'): Action
+    {
+        return Action::make($name)
+            ->label(__('Review details'))
+            ->icon('heroicon-o-chart-bar')
+            ->slideOver()
+            ->modalWidth('4xl')
+            ->modalHeading(fn (array $arguments): string => (string) (self::rowFromArguments($arguments)['location'] ?? __('Location')))
+            ->modalDescription(fn (array $arguments): string => self::drawerSubline($arguments))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->schema(fn (array $arguments): array => self::drawerSections($arguments))
+            ->extraModalFooterActions(fn (array $arguments): array => self::drawerFooterActions($arguments));
+    }
+
+    /**
+     * Resolve the portfolio row the drawer is showing.
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>|null
+     */
+    public static function rowFromArguments(array $arguments): ?array
+    {
+        $locationId = (int) ($arguments['locationId'] ?? 0);
+
+        if ($locationId <= 0) {
+            return null;
+        }
+
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null) {
+            return null;
+        }
+
+        /* Resolve straight from the service: never instantiate the page here. */
+        $portfolio = app(LocalVisibilityPortfolioService::class)->portfolio($tenant, $user);
+
+        foreach ($portfolio['rows'] as $row) {
+            if ((int) $row['location_id'] === $locationId) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     */
+    private static function drawerSubline(array $arguments): string
+    {
+        $row = self::rowFromArguments($arguments);
+
+        if ($row === null) {
+            return '';
+        }
+
+        $parts = array_filter([
+            $row['city'] !== '' ? (string) $row['city'] : null,
+            __('Last checked').': '.$row['last_checked_label'],
+            __('Measured every :days days', ['days' => (int) config('services.greplio.local_visibility.refresh_cadence_days', 7)]),
+        ]);
+
+        return implode(' · ', $parts);
+    }
+
+    /**
+     * The drawer body: the same approved information, presented with the same
+     * hierarchy as Google Profile Health and without repeating one sentence in
+     * several sections.
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array<int, Section>
+     */
+    private static function drawerSections(array $arguments): array
+    {
+        $row = self::rowFromArguments($arguments);
+
+        if ($row === null) {
+            return [];
+        }
+
+        $found = array_values(array_filter((array) ($row['what_i_found'] ?? []), 'is_string'));
+        $searches = array_values((array) ($row['searches'] ?? []));
+        $competitors = array_values((array) ($row['competitors'] ?? []));
+        $step = $row['next_step'];
+
+        $sections = [
+            Section::make(__('Visibility summary'))
+                ->schema([
+                    Placeholder::make('lv_near')->label(__('Near your business'))->content((string) $row['near_label']),
+                    Placeholder::make('lv_area')->label(__('Across your area'))->content((string) $row['area_label']),
+                    Placeholder::make('lv_trend')->label(__('Trend'))->content((string) $row['trend_label']),
+                ])
+                ->columns(3),
+        ];
+
+        if ($row['location_truth_message'] !== null) {
+            $sections[] = Section::make(__('Location needs review'))
+                ->schema([
+                    Placeholder::make('lv_truth')
+                        ->label('')
+                        ->content((string) $row['location_truth_message'].' — '.__('Greplio pauses measurements here until the market is confirmed.'))
+                        ->columnSpanFull(),
+                ]);
+        }
+
+        $sections[] = Section::make(__('What Greplio found'))
+            ->schema(array_values(array_filter([
+                $found === [] ? Placeholder::make('lv_found_empty')
+                    ->label('')
+                    ->content(__('Not enough data yet — Greplio keeps measuring this location each week.'))
+                    ->columnSpanFull() : null,
+                $found === [] ? null : Placeholder::make('lv_found')
+                    ->label('')
+                    ->content(new HtmlString(
+                        '<ul class="list-disc space-y-1 pl-5 text-sm text-gray-950 dark:text-white">'
+                        .implode('', array_map(fn (string $fact): string => '<li>'.e($fact).'</li>', array_slice($found, 0, 3)))
+                        .'</ul>',
+                    ))
+                    ->columnSpanFull(),
+                /* Only shown when it genuinely adds meaning beyond the bullets. */
+                filled($row['what_it_means'] ?? null) && $found !== [] ? Placeholder::make('lv_meaning')
+                    ->label('')
+                    ->content((string) $row['what_it_means'])
+                    ->columnSpanFull() : null,
+            ])));
+
+        $sections[] = Section::make(__('Biggest opportunity'))
+            ->schema([
+                Placeholder::make('lv_opportunity')
+                    ->label('')
+                    ->content((string) ($row['biggest_opportunity'] ?? $row['opportunity_unavailable']))
+                    ->columnSpanFull(),
+            ]);
+
+        $sections[] = Section::make(__('What to do next'))
+            ->schema(array_values(array_filter([
+                Placeholder::make('lv_step_title')->label('')->content((string) $step['title'])->columnSpanFull(),
+                filled($step['why'] ?? null) ? Placeholder::make('lv_step_why')->label('')->content((string) $step['why'])->columnSpanFull() : null,
+                filled($step['note'] ?? null) ? Placeholder::make('lv_step_note')->label('')->content((string) $step['note'])->columnSpanFull() : null,
+            ])));
+
+        $sections[] = Section::make(__('Searches to watch'))
+            ->schema([
+                Placeholder::make('lv_searches')
+                    ->label('')
+                    ->visible($searches !== [])
+                    ->content(new HtmlString(self::searchesHtml($searches)))
+                    ->columnSpanFull(),
+                Placeholder::make('lv_searches_empty')
+                    ->label('')
+                    ->visible($searches === [])
+                    ->content(__('Greplio has no tracked searches for this location yet.'))
+                    ->columnSpanFull(),
+            ]);
+
+        $sections[] = Section::make(__('Competitors to watch'))
+            ->schema([
+                Placeholder::make('lv_competitors')
+                    ->label('')
+                    ->visible($competitors !== [])
+                    ->content(new HtmlString(self::competitorsHtml($competitors, (int) $row['competitor_window_days'])))
+                    ->columnSpanFull(),
+                Placeholder::make('lv_competitors_empty')
+                    ->label('')
+                    ->visible($competitors === [])
+                    ->content(__('No recurring competitor in the recent sample.'))
+                    ->columnSpanFull(),
+            ]);
+
+        $sections[] = Section::make(__('Measurement details'))
+            ->collapsed()
+            ->schema([
+                Placeholder::make('lv_details')
+                    ->label('')
+                    ->content(new HtmlString(self::detailsHtml($row)))
+                    ->columnSpanFull(),
+            ]);
+
+        return $sections;
+    }
+
+    /**
+     * Compact search rows: the search phrase plus the observed near/area result
+     * and trend. No prose repetition, no coordinates, no internal taxonomy.
+     *
+     * @param  array<int, array<string, mixed>>  $searches
+     */
+    private static function searchesHtml(array $searches): string
+    {
+        $rows = [];
+
+        foreach ($searches as $search) {
+            $near = self::cellLabel($search['near'] ?? []);
+            $area = self::cellLabel($search['area'] ?? []);
+
+            $rows[] = '<div class="rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-white/10">'
+                .'<p class="font-medium text-gray-950 dark:text-white">'.e((string) $search['term']).'</p>'
+                .'<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">'
+                .e(__('Near')).': '.e($near).' · '.e(__('Across area')).': '.e($area).' · '.e(__('Trend')).': '.e((string) $search['trend'])
+                .'</p></div>';
+        }
+
+        return implode('', $rows);
+    }
+
+    /**
+     * @param  array<string, mixed>  $cell
+     */
+    private static function cellLabel(array $cell): string
+    {
+        $observed = (int) ($cell['observed'] ?? 0);
+        $found = (int) ($cell['found'] ?? 0);
+        $best = $cell['best'] ?? null;
+
+        if ($observed === 0) {
+            return __('Not measured');
+        }
+
+        if ($found === 0 || $best === null) {
+            return __('Not seen');
+        }
+
+        return '#'.(int) $best;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $competitors
+     */
+    private static function competitorsHtml(array $competitors, int $windowDays): string
+    {
+        $rows = ['<p class="text-xs text-gray-500 dark:text-gray-400">'.e(__('Businesses that repeatedly appeared in recent sampled searches (last :days days).', ['days' => $windowDays])).'</p>'];
+
+        foreach ($competitors as $competitor) {
+            $meta = [__('Appeared in :count sampled searches', ['count' => (int) ($competitor['occurrences'] ?? 0)])];
+
+            if (($competitor['rating'] ?? null) !== null) {
+                $meta[] = '⭐ '.number_format((float) $competitor['rating'], 1);
+            }
+
+            if (($competitor['review_count'] ?? null) !== null) {
+                $meta[] = trans_choice('{1} :count review|[2,*] :count reviews', (int) $competitor['review_count'], ['count' => (int) $competitor['review_count']]);
+            }
+
+            $rows[] = '<div class="mt-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-white/10">'
+                .'<p class="font-medium text-gray-950 dark:text-white">'.e((string) $competitor['name']).'</p>'
+                .'<p class="text-xs text-gray-500 dark:text-gray-400">'.e(implode(' · ', $meta)).'</p></div>';
+        }
+
+        return implode('', $rows);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private static function detailsHtml(array $row): string
+    {
+        $items = [
+            __('Observations stored').': '.(int) $row['observations'],
+            __('Tracked searches').': '.count((array) $row['searches']),
+        ];
+
+        if (filled($row['strongest_search'] ?? null)) {
+            $items[] = __('Strongest measured search').': '.(string) $row['strongest_search'];
+        }
+
+        if (filled($row['weakest_search'] ?? null)) {
+            $items[] = __('Weakest measured search').': '.(string) $row['weakest_search'];
+        }
+
+        $items[] = __('Last intelligence update').': '.(string) ($row['last_intelligence_at'] ?? __('Not analysed yet'));
+
+        return '<ul class="list-disc space-y-1 pl-5 text-sm text-gray-700 dark:text-gray-300">'
+            .implode('', array_map(fn (string $item): string => '<li>'.e($item).'</li>', $items))
+            .'</ul>';
+    }
+
+    /**
+     * The sticky footer carries the one real action (or nothing when Greplio is
+     * already monitoring the location).
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array<int, Action>
+     */
+    private static function drawerFooterActions(array $arguments): array
+    {
+        $row = self::rowFromArguments($arguments);
+
+        if ($row === null || ! filled($row['next_step']['url'] ?? null)) {
+            return [];
+        }
+
+        return [
+            Action::make('lvPrimaryAction')
+                ->label((string) $row['next_step']['title'])
+                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->button()
+                ->url((string) $row['next_step']['url'])
+                ->openUrlInNewTab()
+                ->extraAttributes(['rel' => 'noopener noreferrer']),
+        ];
+    }
 
     public static function getNavigationLabel(): string
     {

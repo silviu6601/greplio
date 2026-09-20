@@ -17,6 +17,7 @@ use App\Services\Greplio\LocalVisibility\LocalVisibilityMetricsService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityPortfolioService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityScanService;
 use App\Services\Greplio\LocalVisibility\LocationVisibilityTermService;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
 
 /**

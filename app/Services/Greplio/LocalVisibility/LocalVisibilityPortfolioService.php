@@ -54,6 +54,19 @@ class LocalVisibilityPortfolioService
      */
     public function portfolio(Tenant $tenant, User $user): array
     {
+        /*
+         * Step 31B.2 — the slide-over evaluates its schema closures many times
+         * per render, so the portfolio is memoized once per request.
+         */
+        $cacheKey = 'greplio.local_visibility.portfolio.'.$tenant->id.'.'.$user->id;
+
+        if (app()->bound($cacheKey)) {
+            /** @var array<string, mixed> $cached */
+            $cached = app($cacheKey);
+
+            return $cached;
+        }
+
         $locationIds = $this->locationAccess->accessibleLocationIds($user, $tenant);
 
         $rows = Location::query()
@@ -64,13 +77,17 @@ class LocalVisibilityPortfolioService
             ->map(fn (Location $location): array => $this->row($location, $tenant))
             ->values();
 
-        return [
+        $result = [
             'rows' => $rows->all(),
             'summary' => $this->summary($rows),
             'cost' => $this->costProjection($rows),
             'cadence_days' => (int) config('services.greplio.local_visibility.refresh_cadence_days', 7),
             'competitor_window_days' => self::COMPETITOR_RECURRENCE_WINDOW_DAYS,
         ];
+
+        app()->instance($cacheKey, $result);
+
+        return $result;
     }
 
     /**
