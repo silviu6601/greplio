@@ -30845,3 +30845,131 @@ location and a one-click handoff into the existing Google Posts draft workflow.
 
 NEXT: STOP for human visual/product review. If PASS, freeze Content Ideas and
   move to the separate Facebook copy-quality experiment.
+
+================================================================
+STEP 29B.1 — CONTENT IDEAS VISUAL ASSET TRUTH
+================================================================
+
+TASK
+----
+Trust correction only: a photo visible on a Google Business Profile (or any
+external page) must never be treated as a reusable business-owned asset. No
+redesign of Content Ideas; everything else from Step29B stays intact.
+
+HEAD BEFORE
+-----------
+97bf2949 (docs(content-ideas): record the Step 29B production + KISS UX handoff)
+
+HEAD AFTER
+----------
+c4153490 (last code commit; this docs/handoff update follows)
+
+CURRENT_VISUAL_SOURCES (audited, tenant 2)
+------------------------------------------
+- Spatie media (`media` table): EMPTY for every tenant — no customer upload into
+  Greplio anywhere. When present it is CUSTOMER_UPLOADED.
+- Customer-approved content sources (`location_content_ideas`, `idea_photos`
+  media): 1 row for tenant 2, text only, no photo. Photos here would be
+  CUSTOMER_APPROVED.
+- Google Post images: 26 rows for tenant 2, all Greplio AI-generated
+  (`metadata.manager.image.image_source` = ai_generated /
+  ai_background_deterministic_overlay, `generated_image_path` set). Zero
+  customer_upload rows. GREPLIO_GENERATED for this tenant.
+- `google_post_image_generations`: 6 rows, all Greplio-generated QA images.
+- Google Business Profile photos (`raw_payload.total_photos`, `main_image`):
+  EXTERNAL_UNKNOWN_RIGHTS (741–3763 photos for the restaurants; the dental
+  clinic has a single street-view thumbnail).
+- Website images: URL only, nothing hosted by Greplio — EXTERNAL_UNKNOWN_RIGHTS.
+- Facebook/content assets: not implemented, nothing stored.
+
+ASSET_PROVENANCE_MODEL
+----------------------
+`ContentIdeaVisualGuidance` (value object) + `ContentIdeaVisualGuidanceService`
+resolve one question: does Greplio know of an asset this tenant controls?
+- REUSABLE_ASSET: a customer upload/approval, or a Greplio-generated image for
+  this tenant, actually linked to the idea (its prepared post, or an approved
+  content source the idea is built on).
+- REFERENCE_ONLY: a relevant subject is visible on the verified profile, rights
+  unknown — suggest the subject, never the reuse.
+- NO_VERIFIED_ASSET: nothing verified — suggest a photo the customer could take.
+Provenance vocabulary (internal): customer_upload, customer_approved,
+greplio_generated, google_profile_photo_external, none. Ownership is never
+inferred from a URL or a domain, and street-view thumbnails are not assets.
+
+CLASSIFICATIONS
+---------------
+GBP_PHOTO_CLASSIFICATION: REFERENCE_ONLY (external imagery, rights unknown).
+WEBSITE_IMAGE_CLASSIFICATION: REFERENCE_ONLY (URL only, no Greplio-hosted asset).
+CUSTOMER_UPLOAD_CLASSIFICATION: REUSABLE_ASSET (none exist for this tenant yet).
+GREPLIO_GENERATED_CLASSIFICATION: REUSABLE_ASSET for this tenant, but only when
+  the image is actually linked to the idea.
+
+LIVE RESULT — 15 active ideas (tenant 2, 5 locations)
+----------------------------------------------------
+REUSABLE_ASSET_COUNT: 0
+REFERENCE_ONLY_COUNT: 9
+NO_VERIFIED_ASSET_COUNT: 6
+FALSE_REUSE_CLAIMS_BEFORE: 9 (Step29B reported REAL_ASSET_VISUALS 9 for
+  locations with hundreds of Google profile photos).
+FALSE_REUSE_CLAIMS_AFTER: 0.
+
+VISUAL_RESULT_BY_LOCATION
+-------------------------
+- Rooftop Bars NYC (756 verified profile photos → REFERENCE_ONLY, 3/3):
+  "… A real photo of your own would work well here."
+- Berăria Veche (1212 → REFERENCE_ONLY, 3/3): "… A real photo of your own would
+  work well here."
+- RoofTop at Exchange Place (3763 → REFERENCE_ONLY, 3/3): "… A real photo of
+  your own would work well here."
+- La Umbreluțe (2 photos, latest main image is street view → NO_VERIFIED_ASSET,
+  3/3): "… Use a real photo of your own if you have one, or take a quick one."
+- Dental Clinic Demo Postify (1 street-view thumbnail → NO_VERIFIED_ASSET, 3/3):
+  "… Use a real photo of your own if you have one, or take a quick one."
+DENTAL_CLINIC_VISUAL: unchanged in substance and still honest — a real photo of
+  the clinic reception/treatment room if the clinic has one; Street View is never
+  offered as a reusable asset, and no staff, patients or interiors are invented.
+When a suggested photo would include people, the guidance adds "If anyone
+appears in the photo, use it only with their permission."
+
+DOWNSTREAM_ASSET_SAFETY
+-----------------------
+The visual contract now travels with the idea: visual_description,
+visual_asset_state, reusable_asset_id and visual_provenance (internal/audit
+only; the UI never shows those names). `ContentIdea::strategyBrief()` and the
+Google Post copy context expose it to writers, and the composer still opens with
+topic/location/language only — a REFERENCE_ONLY subject never becomes a selected
+post image or an image-generation reference automatically. Pinned by tests:
+google profile photos are reference only, street view is not an asset, customer
+uploads and Greplio-generated images are reusable, and reference-only ideas send
+no image fields into the composer.
+
+QA
+--
+NO_PROVIDER_CALLS_ON_RENDER: verified live — 30/30 browser checks, 0 provider
+  requests across table, tabs, search, filter, slide-over, tablet and mobile.
+New checks: visual_no_false_reuse_claims and visual_states_cover_active_ideas.
+DESKTOP_QA / TABLET_QA / MOBILE_QA:
+  .browser-qa/screenshots/content-ideas-20260920T150009Z (1440×1000, 834×1112,
+  390×844 — no horizontal overflow; 0 console errors; 0 network issues).
+HORIZON_RESTARTED: yes (horizon:terminate, 2026-09-20 14:5x EEST) as a
+  precaution; no queue/job/materializer code changed in this step.
+HORIZON_CURRENT_HEAD: workers run the current worktree.
+REAL_FACEBOOK_WRITES: 0 · REAL_GOOGLE_WRITES: 0.
+
+VERIFICATION
+------------
+TESTS: 34 focused tests / 302 assertions green (Step29A, Step29B, new Step29B.1
+  visual-asset-truth suite and the shadow suite).
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+ARTIFACT: greplio-content-ideas-step29a.zip — sha256
+  b55493eb0d1f70dfc4c3135d7309d45f3e180f8ef4af6e17216571303620c746
+  (production/visual-assets.json added; secret scan PASS).
+ARTIFACT VERIFICATION: authenticated download 200 application/zip with an
+  identical SHA-256; anonymous 302 to /login; foreign tenant 403; unzip clean;
+  `sha256sum -c SHA256SUMS` clean.
+
+FINAL_STATUS: PASS — Content Ideas no longer implies reuse rights it has not
+verified; the nine previously reported "real asset" visuals are now honest
+subject suggestions.
+
+NEXT: freeze Content Ideas and move to the Facebook copy-quality experiment.
