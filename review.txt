@@ -31376,3 +31376,168 @@ FINAL_STATUS: PASS — Content Ideas now answers both "what should I post next?"
 
 NEXT: freeze manual Content Ideas and continue to the Facebook copy-quality
   experiment.
+
+================================================================
+STEP 31A — LOCAL VISIBILITY VNEXT (ALL-LOCATION SHADOW INTELLIGENCE)
+================================================================
+
+TASK
+----
+Prove that local visibility can be measured and explained for EVERY location:
+deterministic measurements own the facts, DeepSeek only explains, prioritises
+and recommends one next step. Production UI unchanged.
+
+HEAD BEFORE
+-----------
+a20a4eea (docs(content-ideas): record the Step 29E manual ideas handoff)
+
+HEAD AFTER
+----------
+f85b0a8f (last code commit; this docs/handoff update follows)
+
+CURRENT_PROVIDER: DataForSEO Google Maps SERP live advanced
+CURRENT_PROVIDER_ENDPOINTS: POST /v3/serp/google/maps/live/advanced (one
+  synchronous call per tracked search per origin, up to 100 local results)
+CURRENT_MEASUREMENT_METHOD: exactly one origin per measurement — the business
+  coordinate ("near your business") or a provider location name ("across your
+  area"). Observed position = rank_absolute inside that result window. This is
+  NOT a geo-grid and not Local Finder. Absence is recorded as not found; no
+  position is ever estimated.
+CURRENT_SEARCH_ORIGINS: near_premises (location_coordinate) and
+  market_reference (location_name)
+CURRENT_TABLES: location_visibility_terms, location_visibility_snapshots,
+  location_visibility_results, local_visibility_manager_analyses
+CURRENT_MODELS: LocationVisibilityTerm, LocationVisibilitySnapshot,
+  LocationVisibilityResult, LocalVisibilityManagerAnalysis
+CURRENT_JOBS: RunLocalVisibilitySnapshotForLocationJob (per-location, bounded)
+CURRENT_SCHEDULE: weekly command greplio:local-visibility:weekly, gated behind
+  services.greplio.local_visibility.enabled (currently false)
+CURRENT_SCAN_FREQUENCY: configured refresh_cadence_days = 7; no hourly refresh,
+  no grid scanning
+CURRENT_SEARCH_SELECTION: grounded only — verified GBP categories, the verified
+  location name, verified services/business facts; hard cap 5 per location
+CURRENT_HISTORY_DEPTH: tenant 2 had 21 snapshots for location 12 (30 Aug – 31
+  Aug) and 1 for location 10; nothing for the other three
+CURRENT_COMPETITOR_LOGIC: every observed result row is stored; the previous UI
+  listed them per observation
+CURRENT_AI_LOGIC: LocalVisibilityManagerAnalysisService (single location,
+  manager_reasoning task, validated JSON) + the new Step 31A analyst
+CURRENT_COST_PER_SCAN: measured $0.002 per provider call (19 calls = $0.026 in
+  this run)
+
+LOCATION_COVERAGE BEFORE (tenant 2): only 2 of 5 locations had any visibility
+  data at all (location 12: 5 terms/4 active, 21 snapshots; location 10: 1
+  inactive term, 1 snapshot, target not found). Locations 9, 11 and 30 were
+  never measured — that is why the old page effectively showed intelligence for
+  one location only.
+LOCATION_COVERAGE AFTER the authorised refresh: all 5 locations have tracked
+  searches and fresh observations (12 tracked searches, 39 observations).
+  Honest states: 1 FRESH (location 12) and 4 INSUFFICIENT_DATA (1–2
+  observations each — too few to describe a pattern; they are not given
+  invented analysis).
+
+GRID_SUPPORTED: the provider supports bounded multi-point sampling (any
+  coordinate per call), but Greplio deliberately measures one origin per search
+  today. No production measurement configuration was changed.
+GRID_EXPERIMENT: one bounded real shadow experiment — RoofTop at Exchange Place
+  (location 12), search "rooftop bar jersey city", 5 points (premises + ~600 m
+  north/south/east/west). Result: 5/5 points found the business at observed
+  position #1 with 6 results each — the extra points added NO material
+  information for this search, so a 3×3-style grid is not justified yet.
+GRID_COST_ESTIMATE: 5 points ≈ $0.01 per search per run (vs $0.002 today); a
+  5-point sample for all locations at 3 searches ≈ $0.15 per run, ≈ $0.65/month
+  weekly. Technically cheap, but only worth it where the single-origin view is
+  ambiguous (locations whose near/broader-area views disagree).
+
+VNEXT_ENGINE: LocalVisibilityIntelligenceEngine (shadow; app/Services/Greplio/
+  LocalVisibility/LocalVisibilityIntelligenceEngine.php)
+AI_PROVIDER_MODEL: deepseek / deepseek-v4-pro (read from
+  services.greplio.ai_manager, never hardcoded)
+PROMPT_VERSION: local-visibility-intelligence:v1
+PLAYBOOK: local-visibility-playbook:v1 (Google relevance/distance/prominence +
+  profile completeness, measurement-method notes, forbidden claims)
+
+LOCATIONS_ANALYZED: 5 (all real locations of tenant 2)
+DATA_STATE_BY_LOCATION: Rooftop Bars NYC INSUFFICIENT_DATA · Berăria Veche
+  INSUFFICIENT_DATA · La Umbreluțe INSUFFICIENT_DATA · RoofTop at Exchange Place
+  FRESH · Dental Clinic Demo Postify INSUFFICIENT_DATA
+VISIBILITY_STATE_BY_LOCATION: NOT_ENOUGH_DATA ×4 · STRONG (RoofTop at Exchange
+  Place)
+TREND_BY_LOCATION: NOT_ENOUGH_HISTORY ×4 · DECLINING (RoofTop at Exchange Place)
+BIGGEST_OPPORTUNITY_BY_LOCATION: the four thin locations get "Not enough measured
+  data yet" (no invented opportunity); RoofTop at Exchange Place: "Visibility for
+  'bars jersey city' is weaker than for 'rooftop bar jersey city'" (average
+  observed position 20 vs 1).
+NEXT_ACTION_BY_LOCATION: REFRESH_MEASUREMENTS ×4 (measure more before judging);
+  TRACK_SEARCH for RoofTop at Exchange Place ("Track 'bars jersey city'
+  visibility weekly").
+ACTION_DESTINATIONS: REFRESH_MEASUREMENTS/TRACK_SEARCH → Local Visibility ·
+  PROFILE_HEALTH → Google Profile Health · CONTENT_IDEA → Content Ideas ·
+  REVIEW_GROWTH → Review Requests · MONITOR/NO_ACTION → none.
+
+TRACKED_SEARCHES_TOTAL: 12 · OBSERVATIONS_TOTAL: 39
+TOP3_OBSERVATIONS: 33 · TOP10_OBSERVATIONS: 35
+COMPETITORS_SURFACED: 3 (only recurring ones: The Ashford 26×, Six26 – Lounge
+  and Rooftop 26×, Greene Hook Bar & Kitchen 19×, with rating/review counts when
+  the provider returned them)
+
+UNSUPPORTED_CAUSATION_CLAIMS: 0 (analysis/causation-audit.md scanned the output
+  for because/caused/will improve/will rank/guarantee/due to Google)
+INVENTED_RANKS: 0 (every number in the output traces to a stored observation)
+UNSUPPORTED_RECOMMENDATIONS: 0 (the recommended action is TRACK_SEARCH, directly
+  supported by the weakest measured search and the declining trend)
+
+FINGERPRINT_BEHAVIOR: measurement dataset + history + competitor evidence +
+  playbook hash + prompt version. Verified live: re-running the shadow command
+  with unchanged measurements made 0 AI calls and reused the stored analysis.
+LAST_GOOD_RESULT_BEHAVIOR: a provider failure keeps the stored payload and only
+  records the failure beside it (pinned by test).
+
+AI_CALLS: 1 (deepseek-v4-pro) · TOKENS: 1,883 in + 3,082 out (4,965 total,
+  including 2,490 reasoning tokens) · LATENCY: 29,466 ms · AI_COST: not
+  measurable (no price configured for this task)
+VISIBILITY_PROVIDER_CALLS: 19 (all-location refresh) + 5 (bounded geo
+  experiment) = 24 read-only measurements in the final runs (plus the earlier
+  inspection runs recorded in the log)
+VISIBILITY_PROVIDER_COST: $0.026 (refresh) + $0.010 (geo experiment) ≈ $0.036
+
+PROPOSED_MEASUREMENT_CADENCE: weekly for every location at up to 3 tracked
+  searches × 2 origins (current config default), with on-demand refresh when a
+  location is older than twice the cadence; bounded 5-point sampling only as
+  opt-in calibration.
+PROJECTED_MONTHLY_COST: ≈ $0.16/month for 5 locations weekly (≈ $0.65/month if
+  a 5-point sample were enabled everywhere).
+
+HUMAN REVIEW NOTES: the four thin locations answer "what should I post/check
+next?" with an honest refresh action instead of a fabricated story; the STRONG
+location reads plainly (strong near the business, weaker for broad "bars"
+searches) and its action is supported and useful even if rankings do not move.
+
+PRODUCTION_BEHAVIOR_CHANGED: NO (no page, schedule, config or measurement change;
+  shadow table + artifact only)
+REAL_GOOGLE_WRITES: 0 · REAL_FACEBOOK_WRITES: 0
+
+TESTS: 8 focused tests / 66 assertions green (data-state determinism, competitor
+  bounding, no paid analysis for thin samples, fingerprint reuse, last-good on
+  failure, artifact layout + checksums + secret scan, authenticated route
+  restrictions, no provider calls on the production page render).
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+No queue or job code changed, so no Horizon restart was required.
+
+ARTIFACT: greplio-local-visibility-step31a.zip (27 files) — current/,
+  measurements/ (including the bounded geo experiment), playbook/, prompt/,
+  vnext/, analysis/ plus README.md, MANIFEST.json, SHA256SUMS, secret-scan.json
+DOWNLOAD_URL:
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/local-visibility-archive
+SHA256: f16ed292a41c83ae72bcb23994860bcb6143f5698c4ffc373e84108fdd7171d8
+SECRET_SCAN: PASS · authenticated download 200 application/zip with an identical
+  SHA-256 · anonymous 302 to /login · foreign tenant 403 · unzip clean ·
+  sha256sum -c SHA256SUMS clean
+
+FINAL_STATUS: PASS — the measurement model and the DeepSeek explanation were
+  proven across all five real locations, with honest truth for the four whose
+  samples are still too thin to judge.
+
+NEXT: STOP for human review. If PASS, Step31B productionizes the intelligence and
+  replaces the current single-location/dense Local Visibility page with the KISS
+  all-location portfolio + location drill-down.
