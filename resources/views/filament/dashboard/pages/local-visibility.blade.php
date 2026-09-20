@@ -1,4 +1,7 @@
 <x-filament-panels::page>
+    @if (\App\Filament\Dashboard\Pages\LocalVisibility::vnextEnabled())
+        @include('filament.dashboard.pages.local-visibility-vnext-content')
+    @else
     @php $summary = $this->summary(); @endphp
     <div class="space-y-6">
         <div class="rounded-lg border border-gray-950/10 bg-white px-4 py-3 text-sm text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">
@@ -207,4 +210,5 @@
             </div>
         @endif
     </div>
+    @endif
 </x-filament-panels::page>

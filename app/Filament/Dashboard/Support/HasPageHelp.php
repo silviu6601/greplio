@@ -308,15 +308,12 @@ trait HasPageHelp
 <p><strong>'.__('Greplio does not:').'</strong> '.__('change profile fields automatically. It tells you exactly what to change in Google, and any plan is refreshed automatically when the profile facts change.').'</p>',
             ],
             'local_visibility' => [
-                'description' => __('Where your locations appear in sampled local Google searches near your business area.'),
-                'content' => '<p>'.__('Local Visibility shows measured observations from sampled local Google searches around each location — which tracked searches found the business, at what observed position, and which other businesses repeatedly appeared in the same samples.').'</p>
-<p><strong>'.__('How to use it:').'</strong></p>
-<ul>
-<li>'.__('Check the tracked search table to see where each location appears in the measured local search sample.').'</li>
-<li>'.__('Positions are observed at a specific time and search origin — they are not your exact Google ranking.').'</li>
-<li>'.__('Use the competitors table to see which businesses repeatedly appear in the same local searches.').'</li>
-</ul>
-<p><strong>'.__('Greplio does not:').'</strong> '.__('estimate positions without a real measurement, modify Google, or publish anything from this page.').'</p>',
+                'description' => __('How customers find each location in sampled local Google searches.'),
+                'content' => '<p>'.__('Greplio runs a small set of selected Google searches for each location and records where the business appears in the results.').'</p>
+<p>'.__('Each search is measured from two geographic views: near your business and across your area. Results can differ depending on where someone searches from, which is why a business can be easy to find nearby and harder to find further away.').'</p>
+<p>'.__('A position is an observation from that sample, not a permanent Google rank, and not every search returns the same result window. When the business is not in the sampled results, Greplio records that it was not seen in this sample rather than guessing a position.').'</p>
+<p>'.__('Greplio compares patterns over time (improving, stable or declining) and shows the one thing most worth doing next. Every measurement runs weekly in the background — you never have to trigger it yourself.').'</p>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('change your Google profile, publish anything, or promise that a change will improve your ranking.').'</p>',
             ],
             'growth_and_issues' => [
                 'description' => __('Review growth opportunities, recurring customer issues, prepared actions, and observed outcomes.'),

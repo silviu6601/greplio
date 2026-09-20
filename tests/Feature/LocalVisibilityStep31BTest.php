@@ -1,0 +1,304 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\LocalVisibility;
+use App\Models\Location;
+use App\Models\LocationVisibilityResult;
+use App\Models\LocationVisibilitySnapshot;
+use App\Models\LocationVisibilityTerm;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Greplio\Ai\GreplioAiRouter;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityPortfolioService;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
+use Mockery\MockInterface;
+
+/**
+ * Step 31B — the all-location Local Visibility experience.
+ *
+ * Deterministic states only; no provider call and no AI call on render.
+ */
+class LocalVisibilityStep31BTest extends FeatureTest
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+        Http::fake();
+        config()->set('services.greplio.local_visibility.vnext_enabled', true);
+    }
+
+    public function test_every_active_location_appears_even_without_measurements(): void
+    {
+        [$tenant, $user] = $this->actor();
+        $measured = $this->location($tenant, 'RoofTop at Exchange Place');
+        $term = $this->term($measured);
+
+        foreach ([1, 2, 1] as $position) {
+            $this->snapshot($measured, $term, ['target_found' => true, 'target_position' => $position]);
+            $this->snapshot($measured, $term, ['target_found' => true, 'target_position' => $position, 'market_reference' => true]);
+        }
+
+        $this->location($tenant, 'Dental Clinic Demo Postify');
+        $this->location($tenant, 'La Umbreluțe');
+
+        $portfolio = app(LocalVisibilityPortfolioService::class)->portfolio($tenant, $user);
+
+        $this->assertCount(3, $portfolio['rows']);
+        $names = array_column($portfolio['rows'], 'location');
+        $this->assertContains('Dental Clinic Demo Postify', $names);
+        $this->assertContains('La Umbreluțe', $names);
+        $this->assertSame(3, $portfolio['summary']['locations_total']);
+        $this->assertSame(1, $portfolio['summary']['with_enough_data']);
+        $this->assertSame(2, $portfolio['summary']['gathering_data']);
+    }
+
+    public function test_near_and_area_views_are_reported_separately(): void
+    {
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Split Location');
+        $term = $this->term($location);
+
+        /* Strong near the business, weak across the area. */
+        foreach ([1, 1, 2] as $position) {
+            $this->snapshot($location, $term, ['target_found' => true, 'target_position' => $position]);
+        }
+
+        foreach ([1, 2, 3, 4] as $index) {
+            $this->snapshot($location, $term, ['target_found' => false, 'target_position' => null, 'market_reference' => true]);
+        }
+
+        $row = app(LocalVisibilityPortfolioService::class)->portfolio($tenant, $user)['rows'][0];
+
+        $this->assertSame(LocalVisibilityPortfolioService::STATE_STRONG, $row['near_state']);
+        $this->assertSame(LocalVisibilityPortfolioService::STATE_WEAK, $row['area_state']);
+        $this->assertSame('Strong', $row['near_label']);
+        $this->assertSame('Needs attention', $row['area_label']);
+    }
+
+    public function test_thin_data_is_honest_and_gets_no_invented_opportunity(): void
+    {
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Thin Location');
+        $term = $this->term($location);
+        $this->snapshot($location, $term, ['target_found' => true, 'target_position' => 4]);
+
+        $row = app(LocalVisibilityPortfolioService::class)->portfolio($tenant, $user)['rows'][0];
+
+        $this->assertTrue($row['near_state'] === LocalVisibilityPortfolioService::STATE_NOT_ENOUGH_DATA);
+        $this->assertSame(LocalVisibilityPortfolioService::STATE_NOT_MEASURED, $row['area_state']);
+        $this->assertSame('Not enough data yet', $row['near_label']);
+        $this->assertSame('Not measured yet', $row['area_label']);
+        $this->assertNull($row['biggest_opportunity']);
+        $this->assertSame([], $row['what_i_found']);
+        $this->assertSame('Not enough history', $row['trend_label']);
+        $this->assertSame('Refresh measurements', $row['next_step']['title']);
+    }
+
+    public function test_a_measurement_failure_is_not_reported_as_not_found(): void
+    {
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Failing Location');
+        $term = $this->term($location);
+
+        LocationVisibilitySnapshot::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'tracked_term_id' => $term->id,
+            'searched_at' => now(),
+            'provider' => 'dataforseo',
+            'target_found' => false,
+            'target_position' => null,
+            'result_count' => 0,
+            'status' => 'provider_error',
+            'error_class' => 'provider_error',
+        ]);
+
+        $row = app(LocalVisibilityPortfolioService::class)->portfolio($tenant, $user)['rows'][0];
+
+        $this->assertSame(1, $row['measurement_failures']);
+        $this->assertSame('Could not measure — Greplio will retry', $row['measurement_failure_notice']);
+        $this->assertSame(0, $row['observations']);
+    }
+
+    public function test_competitors_are_limited_to_the_recent_window_and_bounded_to_three(): void
+    {
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Competitor Location');
+        $term = $this->term($location);
+
+        /* Recent competitor appearances. */
+        foreach (range(1, 3) as $index) {
+            $snapshot = $this->snapshot($location, $term, ['target_found' => true, 'target_position' => 5]);
+            $this->observedResult($snapshot, 1, 'Recent Rival');
+        }
+
+        /* An old competitor must not dominate the default list. */
+        $old = $this->snapshot($location, $term, [
+            'target_found' => true,
+            'target_position' => 6,
+            'searched_at' => now()->subDays(LocalVisibilityPortfolioService::COMPETITOR_RECURRENCE_WINDOW_DAYS + 10),
+        ]);
+
+        foreach (range(1, 20) as $position) {
+            $this->observedResult($old, $position, 'Ancient Rival');
+        }
+
+        foreach (['Second Recent', 'Third Recent', 'Fourth Recent'] as $position => $name) {
+            $this->observedResult($this->snapshot($location, $term, ['target_found' => true, 'target_position' => 7]), $position + 2, $name);
+        }
+
+        $row = app(LocalVisibilityPortfolioService::class)->portfolio($tenant, $user)['rows'][0];
+        $names = array_column($row['competitors'], 'name');
+
+        $this->assertLessThanOrEqual(3, count($row['competitors']));
+        $this->assertContains('Recent Rival', $names);
+        $this->assertNotContains('Ancient Rival', $names);
+    }
+
+    public function test_the_page_renders_all_locations_without_provider_or_ai_calls(): void
+    {
+        [$tenant, $user] = $this->actor();
+        $measured = $this->location($tenant, 'RoofTop at Exchange Place');
+        $thin = $this->location($tenant, 'Dental Clinic Demo Postify');
+        $term = $this->term($measured);
+
+        foreach ([1, 2, 1] as $position) {
+            $this->snapshot($measured, $term, ['target_found' => true, 'target_position' => $position]);
+        }
+
+        $this->snapshot($thin, $this->term($thin), ['target_found' => true, 'target_position' => 3]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(LocalVisibility::class)
+            ->assertOk()
+            ->assertSee('RoofTop at Exchange Place')
+            ->assertSee('Dental Clinic Demo Postify')
+            ->assertSee('Near your business')
+            ->assertSee('Across your area')
+            ->assertSee('Biggest opportunity')
+            ->assertSee('Next step')
+            ->assertSee('Last checked')
+            /* Raw technical vocabulary never reaches the customer. */
+            ->assertDontSee('near_premises')
+            ->assertDontSee('market_reference')
+            ->assertDontSee('generic_market')
+            ->assertDontSee('distinctive_name_overlap')
+            ->assertDontSee('40.7157');
+
+        /* Opening the drawer is a pure read too. */
+        Livewire::test(LocalVisibility::class)
+            ->call('selectLocation', $measured->id)
+            ->assertSee('Visibility summary')
+            ->assertSee('What Greplio found')
+            ->assertSee('What to do next')
+            ->assertSee('Searches to watch')
+            ->assertSee('Competitors to watch')
+            ->assertSee('Measurement details');
+
+        $this->mock(GreplioAiRouter::class, function (MockInterface $mock): void {
+            $mock->shouldNotReceive('run');
+        });
+
+        Http::assertNothingSent();
+    }
+
+    public function test_the_rollback_switch_restores_the_previous_report(): void
+    {
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Rollback Location');
+        $this->snapshot($location, $this->term($location), ['target_found' => true, 'target_position' => 2]);
+
+        config()->set('services.greplio.local_visibility.vnext_enabled', false);
+        $this->assertFalse(LocalVisibility::vnextEnabled());
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(LocalVisibility::class)->assertOk()->assertSee('Local Visibility');
+
+        config()->set('services.greplio.local_visibility.vnext_enabled', true);
+        $this->assertTrue(LocalVisibility::vnextEnabled());
+    }
+
+    // ── helpers ──────────────────────────────────────────────
+
+    /**
+     * @return array{0: Tenant, 1: User}
+     */
+    private function actor(): array
+    {
+        $tenant = $this->createTenant();
+
+        return [$tenant, $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ])];
+    }
+
+    private function location(Tenant $tenant, string $name): Location
+    {
+        return Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => $name,
+            'latitude' => 40.7157003,
+            'longitude' => -74.0337627,
+        ]);
+    }
+
+    private function term(Location $location, string $term = 'rooftop bar jersey city'): LocationVisibilityTerm
+    {
+        return LocationVisibilityTerm::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'term' => $term,
+            'source_type' => 'business_profile_category',
+            'is_active' => true,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function snapshot(Location $location, LocationVisibilityTerm $term, array $attributes = []): LocationVisibilitySnapshot
+    {
+        $market = (bool) ($attributes['market_reference'] ?? false);
+        unset($attributes['market_reference']);
+
+        return LocationVisibilitySnapshot::query()->create($attributes + [
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'tracked_term_id' => $term->id,
+            'searched_at' => now(),
+            'search_origin_latitude' => $market ? null : (float) $location->latitude,
+            'search_origin_longitude' => $market ? null : (float) $location->longitude,
+            'search_origin_label' => $market ? 'market_reference:location_name:Jersey City' : 'near_premises:location_coordinate',
+            'provider' => 'dataforseo',
+            'target_found' => true,
+            'target_position' => 1,
+            'result_count' => 10,
+            'provider_cost' => 0.002,
+            'status' => 'success',
+        ]);
+    }
+
+    private function observedResult(LocationVisibilitySnapshot $snapshot, int $position, string $name): LocationVisibilityResult
+    {
+        return LocationVisibilityResult::query()->create([
+            'snapshot_id' => $snapshot->id,
+            'position' => $position,
+            'business_name' => $name,
+            'rating_value' => 4.4,
+            'votes_count' => 500,
+        ]);
+    }
+}

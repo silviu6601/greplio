@@ -364,6 +364,12 @@ return [
                 'trim',
                 explode(',', (string) env('GREPLIO_LOCAL_VISIBILITY_TENANTS', '')),
             ))),
+            /*
+             * Step 31B — the all-location KISS experience is the canonical
+             * Local Visibility page. Turning this off restores the previous
+             * dense single-location report as the rollback path.
+             */
+            'vnext_enabled' => env('GREPLIO_LOCAL_VISIBILITY_VNEXT_ENABLED', true),
             'refresh_cadence_days' => (int) env('GREPLIO_LOCAL_VISIBILITY_REFRESH_DAYS', 7),
             'weekly_schedule_day' => (int) env('GREPLIO_LOCAL_VISIBILITY_WEEKLY_DAY', 1),
             'weekly_schedule_at' => env('GREPLIO_LOCAL_VISIBILITY_WEEKLY_AT', '04:00'),
@@ -425,8 +431,17 @@ return [
              * alternative. Empty/unlisted cities have NO market reference;
              * the scan refuses rather than inventing one.
              */
+            /*
+             * Step 31B — one deterministic market reference per city, so every
+             * location can be measured from both views ("near your business"
+             * and "across your area"). DataForSEO location_name semantics;
+             * at most one reference per location, never a geo-grid.
+             */
             'market_references' => [
                 'jersey city' => 'Jersey City,New Jersey,United States',
+                'new york' => 'New York,New York,United States',
+                'iași' => 'Iași,Romania',
+                'iasi' => 'Iași,Romania',
             ],
             'market_location_codes' => [],
         ],
