@@ -173,6 +173,11 @@ class ContentOpportunityMaterializer
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
             ->whereIn('status', ContentIdea::ACTIVE_STATUSES)
+            /*
+             * Step 29E — a customer's own idea is never Greplio's to retire:
+             * only Greplio suggestions are replaced when the pool refreshes.
+             */
+            ->where('origin', ContentIdea::ORIGIN_GREPLIO)
             ->when($keptKeys !== [], fn ($query) => $query->whereNotIn('idea_key', $keptKeys))
             ->update([
                 'status' => ContentIdea::STATUS_RETIRED,

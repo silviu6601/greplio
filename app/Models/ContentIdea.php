@@ -40,6 +40,12 @@ class ContentIdea extends Model
 
     public const FRESHNESS_EVERGREEN = 'evergreen';
 
+    /** Greplio suggested this idea. */
+    public const ORIGIN_GREPLIO = 'greplio';
+
+    /** The customer typed this idea: their text is authoritative. */
+    public const ORIGIN_CUSTOMER = 'customer';
+
     public const ACTIVE_STATUSES = [self::STATUS_POST_NEXT, self::STATUS_GOOD_IDEA];
 
     /** At most one "Post next" plus two "Good ideas" per location. */
@@ -49,6 +55,8 @@ class ContentIdea extends Model
         'tenant_id',
         'location_id',
         'idea_key',
+        'origin',
+        'customer_notes',
         'status',
         'freshness',
         'title',
@@ -103,6 +111,19 @@ class ContentIdea extends Model
         return $this->status === self::STATUS_POST_NEXT;
     }
 
+    public function isCustomerIdea(): bool
+    {
+        return $this->origin === self::ORIGIN_CUSTOMER;
+    }
+
+    /**
+     * Customer-facing origin label. Greplio's own ideas need no label.
+     */
+    public function originLabel(): ?string
+    {
+        return $this->isCustomerIdea() ? __('Your idea') : null;
+    }
+
     public function hasPreparedPost(): bool
     {
         return (int) ($this->prepared_as_post_id ?? 0) > 0;
@@ -153,11 +174,18 @@ class ContentIdea extends Model
         return [
             'content_idea_id' => (int) $this->getKey(),
             'topic' => (string) $this->title,
-            'why_this_idea' => (string) $this->why_now,
-            'content_angle' => (string) $this->content_angle,
+            'why_this_idea' => (string) ($this->why_now ?? ''),
+            'content_angle' => (string) ($this->content_angle ?? ''),
             'key_points' => array_values(array_filter((array) ($this->key_points ?? []), 'is_string')),
             'evidence_labels' => array_values(array_unique($evidenceLabels)),
             'suggested_visual' => (string) ($this->suggested_visual ?? ''),
+            /*
+             * Step 29E — customer text stays customer-provided context and is
+             * never silently promoted to a verified business fact.
+             */
+            'origin' => (string) ($this->origin ?? self::ORIGIN_GREPLIO),
+            'source' => $this->isCustomerIdea() ? 'CUSTOMER_PROVIDED' : 'GREPLIO_SUGGESTED',
+            'customer_notes' => (string) ($this->customer_notes ?? ''),
             /*
              * Step 29B.1 — the visual contract carries the subject plus the
              * honest asset state, so a downstream generator may only offer an

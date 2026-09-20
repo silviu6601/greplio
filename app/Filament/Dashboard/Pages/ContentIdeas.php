@@ -7,10 +7,12 @@ use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ContentIdea;
+use App\Models\Location;
 use App\Models\Tenant;
 use App\Services\Greplio\ContentIdeas\ContentIdeaVisualGuidanceService;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityMaterializer;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityPoolService;
+use App\Services\Greplio\ContentIdeas\CustomerContentIdeaService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -18,11 +20,16 @@ use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Resources\Concerns\HasTabs;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -34,6 +41,7 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
+use Livewire\Component;
 use UnitEnum;
 
 /**
@@ -81,6 +89,137 @@ class ContentIdeas extends Page implements HasTable
     public function mount(): void
     {
         $this->loadDefaultActiveTab();
+    }
+
+    /**
+     * Step 29E — the complementary flow: "I already know what I want to post
+     * about". A customer idea is created here, in seconds, and is immediately
+     * usable through the same Prepare post handoff as Greplio's own ideas.
+     *
+     * @return array<int, Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            self::addIdeaAction(),
+        ];
+    }
+
+    public static function addIdeaAction(string $name = 'addIdea'): Action
+    {
+        return Action::make($name)
+            ->label(__('+ Add idea'))
+            ->icon('heroicon-o-plus')
+            ->color('primary')
+            ->modalHeading(__('Add your own idea'))
+            ->modalDescription(__('Type the idea in your own words. Greplio prepares the post from it.'))
+            ->modalSubmitActionLabel(__('Add idea'))
+            ->schema(fn (): array => [
+                Select::make('location_id')
+                    ->label(__('Location'))
+                    ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
+                    ->required()
+                    ->searchable()
+                    ->native(false),
+                TextInput::make('topic')
+                    ->label(__('What do you want to post about?'))
+                    ->placeholder(__("e.g. Tips for keeping children's teeth healthy during Halloween"))
+                    ->required()
+                    ->maxLength(160)
+                    ->live(onBlur: true),
+                Textarea::make('notes')
+                    ->label(__('Notes'))
+                    ->placeholder(__('Anything you want the post to mention? Optional.'))
+                    ->rows(3)
+                    ->maxLength(1000),
+                Placeholder::make('duplicate_warning')
+                    ->hiddenLabel()
+                    ->content(fn (Get $get): string => ($similar = self::similarIdeaFor($get)) !== null
+                        ? __('You already have a similar idea: :title', ['title' => (string) $similar->title])
+                        : '')
+                    ->visible(fn (Get $get): bool => self::similarIdeaFor($get) !== null),
+                Toggle::make('add_anyway')
+                    ->label(__('Add anyway'))
+                    ->helperText(__('Keep your wording instead of the idea you already have.'))
+                    ->visible(fn (Get $get): bool => self::similarIdeaFor($get) !== null),
+            ])
+            ->action(function (array $data, ?Component $livewire = null): void {
+                $location = self::locationFromState($data['location_id'] ?? null);
+
+                if ($location === null) {
+                    Notification::make()
+                        ->title(__('Choose a location for this idea.'))
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
+                $service = app(CustomerContentIdeaService::class);
+                $topic = trim((string) ($data['topic'] ?? ''));
+                $similar = $service->similarActiveIdea($location, $topic);
+
+                if ($similar !== null && ($data['add_anyway'] ?? false) !== true) {
+                    Notification::make()
+                        ->title(__('You already have a similar idea.'))
+                        ->body((string) $similar->title)
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
+                $idea = $service->create($location, $topic, isset($data['notes']) ? (string) $data['notes'] : null);
+
+                Notification::make()
+                    ->title(__('Idea added.'))
+                    ->body(__('Use Prepare post whenever you are ready.'))
+                    ->success()
+                    ->send();
+
+                /* Show the customer their own idea straight away. */
+                if ($livewire instanceof self) {
+                    $livewire->activeTab = $idea->status === ContentIdea::STATUS_GOOD_IDEA
+                        ? 'more_ideas'
+                        : $idea->status;
+                    $livewire->resetTable();
+                }
+            });
+    }
+
+    /**
+     * The reactive duplicate hint: deterministic similarity only, no paid call.
+     */
+    private static function similarIdeaFor(Get $get): ?ContentIdea
+    {
+        $topic = trim((string) ($get('topic') ?? ''));
+        $location = self::locationFromState($get('location_id'));
+
+        if ($topic === '' || $location === null) {
+            return null;
+        }
+
+        return app(CustomerContentIdeaService::class)->similarActiveIdea($location, $topic);
+    }
+
+    private static function locationFromState(mixed $locationId): ?Location
+    {
+        $tenant = Filament::getTenant();
+
+        if (! $tenant instanceof Tenant) {
+            return null;
+        }
+
+        $id = (int) $locationId;
+
+        if ($id <= 0) {
+            return null;
+        }
+
+        return Location::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereKey($id)
+            ->first();
     }
 
     public function content(Schema $schema): Schema
@@ -143,7 +282,8 @@ class ContentIdeas extends Page implements HasTable
                     ->wrap()
                     ->weight(fn (ContentIdea $record): string => $record->isPostNext() ? 'semibold' : 'normal')
                     ->searchable()
-                    ->description(fn (ContentIdea $record): ?string => $record->isPostNext() ? __('Post next') : null)
+                    ->description(fn (ContentIdea $record): ?string => $record->originLabel()
+                        ?? ($record->isPostNext() ? __('Post next') : null))
                     ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[13rem]']),
                 TextColumn::make('why_now')
                     ->label(__('Why this idea'))
@@ -179,6 +319,7 @@ class ContentIdeas extends Page implements HasTable
                 self::reviewIdeaAction(),
                 self::draftAction(),
                 ActionGroup::make([
+                    self::editIdeaAction(),
                     self::useLaterAction(),
                     self::dismissAction(),
                     self::reopenAction(),
@@ -273,6 +414,7 @@ class ContentIdeas extends Page implements HasTable
             ->schema(fn (ContentIdea $record): array => self::drawerSections($record))
             ->extraModalFooterActions(fn (ContentIdea $record): array => array_values(array_filter([
                 self::draftAction('drawerDraft'),
+                $record->isCustomerIdea() && ! $record->hasPreparedPost() ? self::editIdeaAction('drawerEditIdea') : null,
                 $record->status === ContentIdea::STATUS_POST_NEXT ? self::useLaterAction() : null,
                 in_array($record->status, ContentIdea::ACTIVE_STATUSES, true) ? self::dismissAction() : null,
                 $record->status === ContentIdea::STATUS_DISMISSED ? self::reopenAction() : null,
@@ -301,6 +443,57 @@ class ContentIdeas extends Page implements HasTable
             ->visible(fn (ContentIdea $record): bool => $record->status === ContentIdea::STATUS_POST_NEXT)
             ->action(function (ContentIdea $record): void {
                 self::useLater($record);
+            });
+    }
+
+    /**
+     * Step 29E — a customer's own idea stays editable until it has produced a
+     * draft; after that the brief must not change silently under the draft.
+     */
+    public static function editIdeaAction(string $name = 'editIdea'): Action
+    {
+        return Action::make($name)
+            ->label(__('Edit idea'))
+            ->icon('heroicon-o-pencil-square')
+            ->color('gray')
+            ->visible(fn (ContentIdea $record): bool => $record->isCustomerIdea() && ! $record->hasPreparedPost())
+            ->modalHeading(__('Edit your idea'))
+            ->modalSubmitActionLabel(__('Save idea'))
+            ->fillForm(fn (ContentIdea $record): array => [
+                'location_id' => $record->location_id,
+                'topic' => (string) $record->title,
+                'notes' => (string) ($record->customer_notes ?? ''),
+            ])
+            ->schema([
+                Select::make('location_id')
+                    ->label(__('Location'))
+                    ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
+                    ->required()
+                    ->searchable()
+                    ->native(false),
+                TextInput::make('topic')
+                    ->label(__('What do you want to post about?'))
+                    ->required()
+                    ->maxLength(160),
+                Textarea::make('notes')
+                    ->label(__('Notes'))
+                    ->rows(3)
+                    ->maxLength(1000),
+            ])
+            ->action(function (ContentIdea $record, array $data): void {
+                $location = self::locationFromState($data['location_id'] ?? null);
+
+                app(CustomerContentIdeaService::class)->update(
+                    $record,
+                    (string) ($data['topic'] ?? $record->title),
+                    isset($data['notes']) ? (string) $data['notes'] : null,
+                    $location,
+                );
+
+                Notification::make()
+                    ->title(__('Idea updated.'))
+                    ->success()
+                    ->send();
             });
     }
 
@@ -406,6 +599,9 @@ class ContentIdeas extends Page implements HasTable
     {
         $points = array_values(array_filter((array) ($idea->key_points ?? []), 'is_string'));
         $evidence = array_values(array_filter((array) ($idea->evidence_basis ?? []), 'is_array'));
+        $notes = trim((string) ($idea->customer_notes ?? ''));
+        $why = trim((string) ($idea->why_now ?? ''));
+        $angle = trim((string) ($idea->content_angle ?? ''));
 
         return [
             Section::make(__('What to post'))
@@ -413,15 +609,26 @@ class ContentIdeas extends Page implements HasTable
                     Placeholder::make('idea_location')->label(__('Location'))->content((string) ($idea->location?->name ?? '')),
                     Placeholder::make('idea_freshness')->label(__('Good to post'))->content($idea->freshnessLabel()),
                     Placeholder::make('idea_title')->label('')->content((string) $idea->title)->columnSpanFull(),
+                    /* The customer's own words, exactly as they typed them. */
+                    Placeholder::make('idea_customer_notes')
+                        ->label(__('Your notes'))
+                        ->visible($idea->isCustomerIdea() && $notes !== '')
+                        ->content($notes)
+                        ->columnSpanFull(),
                 ])
                 ->columns(2),
+            /*
+             * Step 29E — never show an empty AI section: a customer idea is
+             * complete without Greplio's enrichment.
+             */
             Section::make(__('Why this idea'))
                 ->schema([
-                    Placeholder::make('idea_why')->label('')->content((string) $idea->why_now)->columnSpanFull(),
-                ]),
+                    Placeholder::make('idea_why')->label('')->content($why)->columnSpanFull(),
+                ])
+                ->visible($why !== ''),
             Section::make(__('What the post should cover'))
                 ->schema([
-                    Placeholder::make('idea_angle')->label('')->content((string) $idea->content_angle)->columnSpanFull(),
+                    Placeholder::make('idea_angle')->label('')->content($angle)->columnSpanFull(),
                     Placeholder::make('idea_points')
                         ->label('')
                         ->visible($points !== [])
@@ -431,7 +638,8 @@ class ContentIdeas extends Page implements HasTable
                             .'</ul>',
                         ))
                         ->columnSpanFull(),
-                ]),
+                ])
+                ->visible($angle !== '' || $points !== []),
             Section::make(__('Suggested visual'))
                 ->schema([
                     Placeholder::make('idea_visual')
