@@ -31247,3 +31247,132 @@ description, create action, an optional real blocker, then the posts.
 
 NEXT: freeze Google Posts list-page UX and proceed to the Facebook
   copy-quality experiment.
+
+================================================================
+STEP 29E — MANUAL CONTENT IDEAS
+================================================================
+
+TASK
+----
+Let a customer add their own Content Idea in seconds and immediately prepare a
+post from it, on the existing approved Content Ideas workflow. No new content
+system.
+
+HEAD BEFORE
+-----------
+6d8c9760 (docs(google-posts): record the Step 29D KISS list-page handoff)
+
+HEAD AFTER
+----------
+b2ee1e2e (last code commit; this docs/handoff update follows)
+
+ADD_IDEA_ACTION: primary page-header action on "What to post next" —
+  Action::make('addIdea')->label('+ Add idea') (ContentIdeas::getHeaderActions).
+  Not in the kebab menu; verified visible on desktop, tablet and mobile.
+FORM_FIELDS: Location (required, searchable), "What do you want to post about?"
+  (required, placeholder "e.g. Tips for keeping children's teeth healthy during
+  Halloween"), Notes (optional, placeholder "Anything you want the post to
+  mention? Optional."). No prompt/source/keywords/SEO/image-mode/hashtags/tone
+  fields.
+
+MANUAL_IDEA_MODEL: reused App\Models\ContentIdea (no second table, no parallel
+  workflow). Forward migration 2026_09_20_181055 adds `origin`
+  (default 'greplio', indexed) and `customer_notes`, and makes `why_now` and
+  `content_angle` nullable so no Greplio strategy text has to be invented.
+ORIGIN_PROVENANCE: origin = ContentIdea::ORIGIN_CUSTOMER ('customer'), customer
+  label "Your idea", evidence_basis = [['label' => 'Your idea']], and
+  ContentIdea::strategyBrief() reports source = CUSTOMER_PROVIDED (versus
+  GREPLIO_SUGGESTED) plus the untouched customer_notes, so downstream writers
+  treat the text as customer-provided context instead of a verified business
+  fact.
+
+MANUAL_IDEA_CREATED: CustomerContentIdeaService::create() — deterministic idea
+  key, status GOOD_IDEA when the location already has a Post next, POST_NEXT only
+  when it has none.
+CUSTOMER_TOPIC_PRESERVED: title is the customer's text verbatim (trimmed, max
+  160 chars), notes stored separately and never rewritten by Greplio.
+
+ENRICHMENT_BEHAVIOR: not enabled in this step. The Content Strategist engine is
+  pool-level (it proposes a fresh set for a location and would risk the customer
+  idea and the Post next slot), so reusing it per-idea was judged not clean; the
+  customer's topic + notes are already a complete brief for the platform writer
+  (strategyBrief + GooglePostCopyContextBuilder). No AI call is made for a
+  customer idea.
+ENRICHMENT_FAILURE_BEHAVIOR: trivially safe — nothing to fail. A customer idea
+  never depends on AI, is never hidden or lost, and stays usable immediately.
+
+TABLE_PRESENTATION: the idea appears in the normal Content Ideas table with the
+  location, the customer topic, the subtle origin label "Your idea", "Idea
+  ready" and both row actions (Review idea / Prepare post).
+DRAWER_PRESENTATION: What to post (location, "Good to post", the topic and
+  "Your notes" with the customer's own words) → Based on ("Your idea") → Ready.
+  "Why this idea", "What the post should cover" and "Suggested visual" are hidden
+  while they are empty (verified live: the slide-over contains only the customer
+  content and the origin).
+
+PREPARE_POST_HANDOFF: unchanged route — Prepare post opens
+  /google-posts/create?content_idea_id=<id>; verified live for the QA idea
+  (topic in form state, location_id=30 Dental Clinic Demo Postify,
+  language_code=ro). The composer still receives the idea brief through
+  post_source=content_idea.
+EDIT_BEHAVIOR: customer ideas are editable (topic, notes, location) while they
+  have no draft — row "More" menu and slide-over footer; once
+  prepared_as_post_id is set the edit action disappears (pinned by test).
+USED_BEHAVIOR: the same markPrepared lifecycle — status used, prepared_as_post_id
+  linked, next Good idea promoted (pinned by test).
+DISMISS_BEHAVIOR: the same dismiss action with the optional reason; the QA idea
+  was dismissed live with reason "Not right now" and moved to the Dismissed tab.
+
+DUPLICATE_BEHAVIOR: deterministic only (ContentIdeaRepetitionGuard, no paid
+  call): while typing, a similar active idea shows "You already have a similar
+  idea: <title>" plus an "Add anyway" toggle. Submitting without the toggle keeps
+  the existing idea and shows a warning; the toggle keeps the customer's own
+  wording (pinned by test).
+
+ASSET_PROVENANCE_UNCHANGED: yes — Step 29B.1 rules untouched. A customer idea has
+  no image, so ContentIdeaVisualGuidanceService resolves NO_VERIFIED_ASSET
+  ("Use a real photo of your own if you have one, or take a quick one"); an image
+  merely mentioned in the customer's notes is never treated as an upload.
+NO_PROVIDER_CALLS_ON_RENDER: verified live — 0 provider requests across page
+  render, modal, save, drawer, composer and tabs; 0 console errors.
+
+QA (live, tenant 2, dental location)
+------------------------------------
+One controlled manual idea:
+  "Simple tips for protecting children's teeth around Halloween"
+  notes "Mention sweets, brushing habits and that a check-up is easy to book."
+- modal opens with the three fields and the customer examples
+- idea saved, labelled "Your idea", listed in More ideas (Greplio's Post next
+  for that location was left untouched)
+- reloading the page shows exactly one copy of the idea (no duplicate record)
+- drawer shows the topic and the notes, with the empty AI sections hidden
+- Prepare post opens the composer with the idea, correct location and language
+- duplicate handling, edit-before-draft and dismiss were exercised
+- DISMISSED afterwards as QA data: idea id 30, status dismissed, reason
+  "not_right_now", visible under the Dismissed tab. Greplio's own pool for the
+  location is back to its previous state (Post next "Dental X-rays…", More idea
+  "What happens during a routine dental cleaning?").
+- REAL_FACEBOOK_WRITES: 0 · REAL_GOOGLE_WRITES: 0 (nothing prepared, published
+  or scheduled for the QA idea; the composer was only opened)
+
+DESKTOP_QA: 1440×1000 — .browser-qa/screenshots/step29e/01..05 PNGs
+TABLET_QA: 834×1112 — 06-tablet-page.png / 06-tablet-modal.png,
+  "+ Add idea" visible, modal fits (786px), no horizontal overflow
+MOBILE_QA: 390×844 — 07-mobile-page.png / 07-mobile-modal.png, "+ Add idea"
+  visible without scrolling to a menu, modal fits (358px), no overflow
+Dismiss evidence: 08-dismissed-tab.png
+Customer URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/content-ideas
+
+TESTS: 54 focused tests / 433 assertions green across the Content Ideas suites
+  including the new ContentIdeasManualStep29ETest (action + form, CUSTOMER_PROVIDED
+  provenance, no displacement of Post next, survival of the automatic strategist,
+  immediate Prepare post, duplicate warning + Add anyway, edit-before-draft,
+  used/dismissed lifecycle, no provider calls).
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+No queue or job code changed, so no Horizon restart was required.
+
+FINAL_STATUS: PASS — Content Ideas now answers both "what should I post next?"
+  and "I already know what I want to post about", through one KISS workflow.
+
+NEXT: freeze manual Content Ideas and continue to the Facebook copy-quality
+  experiment.
