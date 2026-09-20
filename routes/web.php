@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
+use App\Http\Controllers\Greplio\ContentIdeasArchiveDownloadController;
 use App\Http\Controllers\Greplio\CustomerIssueArchiveDownloadController;
 use App\Http\Controllers\Greplio\GoogleProfileManagerArchiveDownloadController;
 use App\Http\Controllers\Greplio\NtfyMobileAppController;
@@ -1380,6 +1381,14 @@ Route::get('/dashboard/{tenant:uuid}/reportability-archive', ReportabilityArchiv
 Route::get('/dashboard/{tenant:uuid}/google-profile-manager-archive', GoogleProfileManagerArchiveDownloadController::class)
     ->middleware('auth')
     ->name('dashboard.google-profile-manager-archive.download');
+
+/*
+ * Step 29A — single allow-listed Content Ideas forensic archive download. No
+ * path or file parameter is accepted; tenant admin/owner only.
+ */
+Route::get('/dashboard/{tenant:uuid}/content-ideas-archive', ContentIdeasArchiveDownloadController::class)
+    ->middleware('auth')
+    ->name('dashboard.content-ideas-archive.download');
 
 Auth::routes();
 

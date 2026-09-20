@@ -5,11 +5,13 @@ namespace App\Console\Commands;
 use App\Models\ContentIdea;
 use App\Models\Location;
 use App\Models\Tenant;
+use App\Services\Greplio\ContentIdeas\ContentIdeaRepetitionGuard;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityFactsBuilder;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityIntelligenceEngine;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use ZipArchive;
 
@@ -21,10 +23,21 @@ use ZipArchive;
  * context summary, the deterministic metrics and a secret scan so a human can
  * review the strategy without opening the database.
  */
-#[Signature('greplio:content-ideas:archive {--tenant-id=2 : Tenant to snapshot} {--label=greplio-content-ideas-step29a : Artifact directory name}')]
+#[Signature('greplio:content-ideas:archive
+    {--tenant-id=2 : Tenant to snapshot}
+    {--label=greplio-content-ideas-step29a : Artifact directory name}
+    {--qa-run-dir= : Latest Content Ideas browser QA screenshot directory}
+    {--qa-checks= : Browser QA result, for example 24/24}
+    {--qa-notes= : Short UI/browser QA summary line}')]
 #[Description('Build the read-only Step 29A Content Ideas review artifact.')]
 class GreplioContentIdeasArchiveCommand extends Command
 {
+    /** Canonical artifact label, also used by the authenticated download route. */
+    public const ARCHIVE_LABEL = 'greplio-content-ideas-step29a';
+
+    /** Statuses that are history only and must not return as active ideas. */
+    private const HISTORY_STATUSES = [ContentIdea::STATUS_USED, ContentIdea::STATUS_DISMISSED, ContentIdea::STATUS_RETIRED];
+
     public function handle(
         ContentOpportunityIntelligenceEngine $engine,
         ContentOpportunityFactsBuilder $facts,
@@ -45,6 +58,7 @@ class GreplioContentIdeasArchiveCommand extends Command
 
         $locations = Location::query()->where('tenant_id', $tenant->id)->orderBy('id')->get();
         $ideasByLocation = [];
+        $evaluations = [];
         $metrics = [
             'generated_at' => now()->toIso8601String(),
             'tenant_id' => (int) $tenant->id,
@@ -67,6 +81,12 @@ class GreplioContentIdeasArchiveCommand extends Command
 
             $active = $ideas->whereIn('status', ContentIdea::ACTIVE_STATUSES);
             $context = $facts->build($location);
+
+            $evaluations[] = [
+                'location' => $location,
+                'context' => $context,
+                'ideas' => $ideas,
+            ];
 
             $metrics['locations']++;
             $metrics['active_ideas'] += $active->count();
@@ -101,17 +121,29 @@ class GreplioContentIdeasArchiveCommand extends Command
             ];
         }
 
+        $duplicates = $this->duplicateAnalysis($evaluations);
+        $factChecks = $this->unsupportedFactChecks($evaluations);
+
         File::put($production.'/ideas.json', $this->pretty($ideasByLocation));
         File::put($production.'/metrics.json', $this->pretty($metrics));
+        File::put($production.'/context-packets.json', $this->pretty($this->contextPackets($evaluations)));
+        File::put($production.'/recent-content-comparison.json', $this->pretty($this->recentContentComparison($evaluations)));
+        File::put($production.'/duplicate-analysis.json', $this->pretty($duplicates));
+        File::put($production.'/unsupported-fact-checks.json', $this->pretty($factChecks));
+        File::put($production.'/ui-browser-qa.json', $this->pretty($this->browserQaSummary()));
+        File::put($base.'/audit.json', $this->pretty($this->architectureAudit()));
         File::put($base.'/prompt.json', $this->pretty($engine->promptForArtifact()));
-        File::put($base.'/README.md', $this->readme($tenant, $metrics));
+        File::put($base.'/README.md', $this->readme($tenant, $metrics, $duplicates, $factChecks));
         File::put($base.'/source-manifest.json', $this->pretty([
             'generated_at' => now()->toIso8601String(),
             'git_head' => trim((string) @shell_exec('git rev-parse HEAD')),
             'files' => $this->sourceFiles(),
         ]));
 
-        $secretScan = $this->secretScan([$production.'/ideas.json', $base.'/prompt.json', $base.'/README.md']);
+        $secretScan = $this->secretScan(array_merge(
+            File::glob($production.'/*.json') ?: [],
+            [$base.'/prompt.json', $base.'/README.md', $base.'/audit.json'],
+        ));
         File::put($base.'/secret-scan.json', $this->pretty($secretScan));
 
         $sums = [];
@@ -143,14 +175,18 @@ class GreplioContentIdeasArchiveCommand extends Command
         $this->line('artifact_sha256: '.hash_file('sha256', $zipPath));
         $this->line('secret_scan: '.($secretScan['passed'] ? 'PASS' : 'FAIL'));
         $this->line('metrics: '.json_encode($metrics, JSON_UNESCAPED_SLASHES));
+        $this->line('semantic_duplicates: '.$duplicates['summary']['semantic_duplicates']);
+        $this->line('unsupported_facts: '.$factChecks['summary']['unsupported_facts']);
 
         return self::SUCCESS;
     }
 
     /**
      * @param  array<string, mixed>  $metrics
+     * @param  array<string, mixed>  $duplicates
+     * @param  array<string, mixed>  $factChecks
      */
-    private function readme(Tenant $tenant, array $metrics): string
+    private function readme(Tenant $tenant, array $metrics, array $duplicates, array $factChecks): string
     {
         return implode("\n", [
             '# Step 29A — Content Ideas',
@@ -166,15 +202,517 @@ class GreplioContentIdeasArchiveCommand extends Command
             '- Active ideas: '.$metrics['active_ideas'].' (Post next '.$metrics['post_next'].', Good ideas '.$metrics['good_ideas'].')',
             '- History: Used '.$metrics['used'].' · Dismissed '.$metrics['dismissed'].' · Retired '.$metrics['retired'],
             '- Prepared posts linked: '.$metrics['prepared_posts'],
+            '- Semantic duplicates: '.$duplicates['summary']['semantic_duplicates'],
+            '- Unsupported facts: '.$factChecks['summary']['unsupported_facts'],
             '',
             'Files:',
             '- prompt.json — the exact system prompt and output schema sent to the model.',
+            '- audit.json — the architecture audit (surfaces, models, tables, generators,',
+            '  data sources, duplication, reusable infrastructure, hidden internals).',
             '- production/ideas.json — every stored idea per location with its plain-language basis.',
+            '- production/context-packets.json — the exact verified context packet per location.',
+            '- production/recent-content-comparison.json — active ideas against recent posts and history.',
+            '- production/duplicate-analysis.json — exact and semantic duplicate detection.',
+            '- production/unsupported-fact-checks.json — rule-based check for unsupported claims,',
+            '  invented events/offers/staff and fear marketing (rule-based, human review still required).',
+            '- production/ui-browser-qa.json — the latest Content Ideas browser QA capture summary.',
             '- production/metrics.json — the deterministic counts above.',
             '- source-manifest.json — git HEAD and the source files that implement the step.',
             '- secret-scan.json — no credentials, keys or tokens are stored in this artifact.',
             '',
         ]);
+    }
+
+    /**
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @return array<int, array<string, mixed>>
+     */
+    private function contextPackets(array $evaluations): array
+    {
+        $packets = [];
+
+        foreach ($evaluations as $evaluation) {
+            $location = $evaluation['location'];
+            $context = $evaluation['context'];
+
+            $packets[] = [
+                'location_id' => (int) $location->id,
+                'location' => (string) $location->name,
+                'city' => $location->city,
+                'fact_fingerprint' => $context['fingerprint'],
+                'fact_keys' => $context['fact_keys'],
+                'warnings' => $context['warnings'],
+                'facts' => $context['facts'],
+            ];
+        }
+
+        return $packets;
+    }
+
+    /**
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @return array<int, array<string, mixed>>
+     */
+    private function recentContentComparison(array $evaluations): array
+    {
+        $comparison = [];
+
+        foreach ($evaluations as $evaluation) {
+            $location = $evaluation['location'];
+            $ideas = $evaluation['ideas'];
+            $context = $evaluation['context'];
+
+            $recentTopics = $this->recentTopics($context);
+            $historyTitles = $ideas
+                ->whereIn('status', self::HISTORY_STATUSES)
+                ->pluck('title')
+                ->map(fn (mixed $title): string => (string) $title)
+                ->values()
+                ->all();
+
+            $checks = [];
+
+            foreach ($ideas->whereIn('status', ContentIdea::ACTIVE_STATUSES) as $idea) {
+                $checks[] = [
+                    'title' => (string) $idea->title,
+                    'repeats_recent_topic' => $this->nearestTopic((string) $idea->title, array_merge($recentTopics, $historyTitles)) !== null,
+                    'closest_prior_topic' => $this->nearestTopic((string) $idea->title, array_merge($recentTopics, $historyTitles)),
+                ];
+            }
+
+            $comparison[] = [
+                'location_id' => (int) $location->id,
+                'location' => (string) $location->name,
+                'recent_published_or_prepared_topics' => array_values(array_unique($recentTopics)),
+                'used_dismissed_or_retired_topics' => $historyTitles,
+                'active_idea_checks' => $checks,
+            ];
+        }
+
+        return $comparison;
+    }
+
+    /**
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @return array{summary: array<string, int|float>, locations: array<int, array<string, mixed>>}
+     */
+    private function duplicateAnalysis(array $evaluations): array
+    {
+        $guard = new ContentIdeaRepetitionGuard;
+        $locations = [];
+        $semanticDuplicates = 0;
+        $exactDuplicates = 0;
+        $historyRepeats = 0;
+
+        foreach ($evaluations as $evaluation) {
+            $location = $evaluation['location'];
+            $ideas = $evaluation['ideas'];
+            $active = $ideas->whereIn('status', ContentIdea::ACTIVE_STATUSES)->values();
+            $titles = $active->pluck('title')->map(fn (mixed $title): string => (string) $title)->all();
+
+            $exact = [];
+            $semantic = [];
+
+            foreach ($titles as $index => $title) {
+                foreach (array_slice($titles, $index + 1) as $other) {
+                    if (mb_strtolower(trim($title)) === mb_strtolower(trim($other))) {
+                        $exact[] = ['a' => $title, 'b' => $other];
+
+                        continue;
+                    }
+
+                    $similarity = $this->similarity($title, $other);
+
+                    if ($similarity >= ContentIdeaRepetitionGuard::SIMILARITY_THRESHOLD) {
+                        $semantic[] = ['a' => $title, 'b' => $other, 'similarity' => round($similarity, 3)];
+                    }
+                }
+            }
+
+            $historyTitles = $ideas
+                ->whereIn('status', self::HISTORY_STATUSES)
+                ->pluck('title')
+                ->map(fn (mixed $title): string => (string) $title)
+                ->all();
+
+            $repeats = [];
+
+            foreach ($titles as $title) {
+                if ($guard->isRepeat($title, $historyTitles)) {
+                    $repeats[] = $title;
+                }
+            }
+
+            $duplicateKeys = $ideas
+                ->groupBy('idea_key')
+                ->filter(fn ($group): bool => $group->count() > 1)
+                ->keys()
+                ->all();
+
+            $semanticDuplicates += count($semantic);
+            $exactDuplicates += count($exact);
+            $historyRepeats += count($repeats);
+
+            $locations[] = [
+                'location_id' => (int) $location->id,
+                'location' => (string) $location->name,
+                'active_titles' => $titles,
+                'exact_duplicate_titles' => $exact,
+                'semantic_duplicates' => $semantic,
+                'repeats_used_dismissed_or_retired' => $repeats,
+                'duplicate_idea_keys' => $duplicateKeys,
+            ];
+        }
+
+        return [
+            'summary' => [
+                'exact_duplicates' => $exactDuplicates,
+                'semantic_duplicates' => $semanticDuplicates,
+                'repeats_of_used_dismissed_or_retired' => $historyRepeats,
+                'similarity_threshold' => ContentIdeaRepetitionGuard::SIMILARITY_THRESHOLD,
+            ],
+            'locations' => $locations,
+        ];
+    }
+
+    /**
+     * Rule-based guard against unsupported claims. It is a review aid, not a
+     * substitute for human review: a rule only fires when the idea mentions a
+     * claim type that the verified context does not support.
+     *
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @return array{summary: array<string, int>, rules: array<int, array<string, string>>, findings: array<int, array<string, mixed>>}
+     */
+    private function unsupportedFactChecks(array $evaluations): array
+    {
+        $rules = [
+            [
+                'code' => 'unsupported_offer',
+                'pattern' => '/(% off|\bdiscount\b|\bvoucher\b|\bcoupon\b|\bpromotion\b|special offer|happy hour|\bfree\b|\bcomplimentary\b|two for one|2 for 1)/i',
+                'support' => ['% off', 'discount', 'voucher', 'coupon', 'promotion', 'special offer', 'happy hour', 'free', 'complimentary', 'two for one', '2 for 1'],
+            ],
+            [
+                'code' => 'unsupported_price',
+                'pattern' => '/(\d+([.,]\d+)?)\s*(lei|ron|eur|€|\$)|(\bprice\b|\bpricing\b|\bcost\b|\bcosts\b)/i',
+                'support' => ['lei', 'ron', 'eur', '€', '$', 'price', 'pricing', 'cost'],
+            ],
+            [
+                'code' => 'unsupported_award',
+                'pattern' => '/(award|award-winning|#1|number one|best in|voted)/i',
+                'support' => ['award', 'award-winning', '#1', 'number one', 'best in', 'voted'],
+            ],
+            [
+                'code' => 'invented_event',
+                'pattern' => '/(festival|concert|\bmarket\b|parade|\bfair\b|fanfare|\bparty\b)/i',
+                'support' => ['festival', 'concert', 'market', 'parade', 'fair', 'fanfare', 'party'],
+            ],
+            [
+                'code' => 'invented_staff',
+                'pattern' => '/(\bdr\.|\bdoctor\b|\bdentist\b|\bchef\b|\bbarista\b|\bsommelier\b|\bmedical director\b)/i',
+                'support' => ['dr.', 'doctor', 'dentist', 'chef', 'barista', 'sommelier', 'medical director'],
+            ],
+            [
+                'code' => 'unsupported_history',
+                'pattern' => '/(since (19|20)\d{2}|est\.? (19|20)\d{2}|\d+ years of)/i',
+                'support' => ['since 19', 'since 20', 'est. 19', 'est. 20', 'years of'],
+            ],
+            [
+                'code' => 'fear_marketing',
+                'pattern' => '/(dangerous|deadly|will lose your|serious damage|untreated .{0,20}(kill|lose|dying))/i',
+                'support' => [],
+            ],
+            [
+                'code' => 'complaint_as_promotion',
+                'pattern' => '/(rude|dirty|slow service|cold food|long wait|noisy|disappoint)/i',
+                'support' => [],
+                /**
+                 * A coverage bullet may legitimately prepare the reader for a
+                 * real review theme ("arrive before peak hours to reduce the
+                 * chance of a long wait"), so only the idea's own pitch is
+                 * checked here.
+                 */
+                'fields' => ['title', 'why_now', 'content_angle'],
+            ],
+        ];
+
+        $findings = [];
+        $counts = [];
+
+        foreach ($rules as $rule) {
+            $counts[$rule['code']] = 0;
+        }
+
+        foreach ($evaluations as $evaluation) {
+            $location = $evaluation['location'];
+            $contextText = $this->contextText($evaluation['context']);
+
+            foreach ($evaluation['ideas']->whereIn('status', ContentIdea::ACTIVE_STATUSES) as $idea) {
+                $ideaText = $this->ideaText($idea, $rule['fields'] ?? null);
+
+                foreach ($rules as $rule) {
+                    if (preg_match($rule['pattern'], $ideaText, $matches) !== 1) {
+                        continue;
+                    }
+
+                    $supported = $rule['support'] !== [] && $this->contextSupports($contextText, $rule['support']);
+                    $counts[$rule['code']]++;
+
+                    $findings[] = [
+                        'location_id' => (int) $location->id,
+                        'location' => (string) $location->name,
+                        'rule' => $rule['code'],
+                        'idea' => (string) $idea->title,
+                        'matched' => $matches[0],
+                        'supported_by_verified_context' => $supported,
+                        'verdict' => $supported ? 'supported' : 'unsupported',
+                    ];
+                }
+            }
+        }
+
+        $unsupported = array_values(array_filter($findings, fn (array $finding): bool => $finding['verdict'] === 'unsupported'));
+
+        return [
+            'summary' => [
+                'active_ideas_checked' => array_sum(array_map(fn (array $evaluation): int => $evaluation['ideas']->whereIn('status', ContentIdea::ACTIVE_STATUSES)->count(), $evaluations)),
+                'findings' => count($findings),
+                'supported_findings' => count($findings) - count($unsupported),
+                'unsupported_facts' => count($unsupported),
+                'rules_with_findings' => count(array_filter($counts, fn (int $count): bool => $count > 0)),
+            ],
+            'rules' => array_map(fn (array $rule): array => ['code' => $rule['code'], 'pattern' => $rule['pattern']], $rules),
+            'rule_counts' => $counts,
+            'findings' => $findings,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function browserQaSummary(): array
+    {
+        $runDir = (string) ($this->option('qa-run-dir') ?? '');
+        $screenshots = [];
+
+        if ($runDir === '') {
+            $candidates = glob(base_path('.browser-qa/screenshots/content-ideas-*')) ?: [];
+            sort($candidates);
+            $runDir = (string) (end($candidates) ?: '');
+        }
+
+        if ($runDir !== '' && File::isDirectory($runDir)) {
+            foreach (File::files($runDir) as $file) {
+                $screenshots[] = $file->getFilename();
+            }
+
+            sort($screenshots);
+        }
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'flow' => 'bin/greplio-browser-qa --flow=content-ideas',
+            'run_dir' => $runDir,
+            'checks' => (string) ($this->option('qa-checks') ?? ''),
+            'screenshots' => $screenshots,
+            'notes' => (string) ($this->option('qa-notes') ?? ''),
+            'tenant' => '49d2c5a6-157a-406a-a547-84cc376fd2c8',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function architectureAudit(): array
+    {
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'current_surfaces' => [
+                ['surface' => 'Content Ideas (What to post next)', 'entry' => 'app/Filament/Dashboard/Pages/ContentIdeas.php', 'role' => 'primary customer workflow, Step 29A'],
+                ['surface' => 'Google Posts', 'entry' => 'app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php', 'role' => 'draft/review/publish workflow, unchanged'],
+                ['surface' => 'Content sources', 'entry' => 'app/Filament/Dashboard/Resources/LocationContentIdeas/LocationContentIdeaResource.php', 'role' => 'secondary, nav-hidden, reached from Google Posts'],
+                ['surface' => 'Suggestions (legacy)', 'entry' => 'app/Filament/Dashboard/Resources/LocationSeoSuggestions/LocationSeoSuggestionResource.php', 'role' => 'rollback only, nav hidden while Content Ideas is enabled'],
+                ['surface' => 'Google Content landing (legacy)', 'entry' => 'app/Filament/Dashboard/Pages/GoogleContent.php', 'role' => 'nav-hidden landing, now links to Content Ideas and Content sources'],
+                ['surface' => 'Location Growth Plans', 'entry' => 'app/Filament/Dashboard/Resources/LocationGrowthPlans/LocationGrowthPlanResource.php', 'role' => 'customer-confirmed guardrail facts, unchanged'],
+                ['surface' => 'Event opportunities / event post ideas (legacy)', 'entry' => 'app/Filament/Dashboard/Resources/LocationSeoEventOpportunities', 'role' => 'local event discovery feeding the context packet'],
+            ],
+            'current_nav_items' => [
+                'Content Ideas (Growth) — visible',
+                'Google Posts (Growth) — visible',
+                'Content sources — nav hidden (Google Posts action)',
+                'Suggestions — nav hidden while Content Ideas is enabled',
+                'Google Content — nav hidden',
+            ],
+            'current_models' => [
+                'App\\Models\\ContentIdea (content_ideas)',
+                'App\\Models\\LocationContentIdea (location_content_ideas)',
+                'App\\Models\\LocationSeoSuggestion (location_seo_suggestions)',
+                'App\\Models\\LocationSeoEventOpportunity (location_seo_event_opportunities)',
+                'App\\Models\\LocationGrowthPlan (location_growth_plans)',
+                'App\\Models\\GooglePost (google_posts)',
+            ],
+            'current_tables' => [
+                'content_ideas',
+                'location_content_ideas',
+                'location_seo_suggestions',
+                'location_seo_event_opportunities',
+                'location_growth_plans',
+                'google_posts',
+            ],
+            'current_generators' => [
+                'App\\Services\\Greplio\\ContentIdeas\\ContentOpportunityIntelligenceEngine (Step 29A, AI)',
+                'App\\Services\\Greplio\\ContentIdeas\\ContentOpportunityMaterializer',
+                'App\\Jobs\\Greplio\\AnalyzeContentOpportunitiesJob (content-intelligence queue)',
+                'App\\Services\\Greplio\\LocationSeoSuggestionService / LocationSeoSuggestionQueueService (legacy)',
+                'App\\Services\\Greplio\\GoogleContentManagerDecisionService (legacy prepared posts)',
+            ],
+            'current_data_sources' => [
+                'verified Google profile snapshot (category, categories, description, services, attributes)',
+                'customer-confirmed business facts (LocationGrowthPlan services/products/offers/events/notes)',
+                'customer-approved content sources (LocationContentIdea)',
+                'brand voice settings',
+                'recent published/prepared posts (GooglePost, LocationSeoSuggestion)',
+                'recent positive review themes (4-5 star reviews only)',
+                'discovered local events (LocationSeoEventOpportunity)',
+                'current date and season',
+            ],
+            'current_duplication' => [
+                'Suggestions vs Content Ideas both proposed what to publish',
+                'Ideas & Sources vs Content sources naming for the same records',
+                'Google Posts sources action vs the Sources resource',
+                'prepared recommendations (Content Manager) vs Content Ideas proposals',
+            ],
+            'reusable' => [
+                'GreplioAiRouter + services.greplio.ai_manager task configuration',
+                'ContentOpportunityFactsBuilder context packet',
+                'ContentIdeaRepetitionGuard semantic comparison',
+                'AnalyzeContentOpportunitiesJob queue + fingerprint gate',
+                'Google Posts draft workflow as the prepare/review handoff',
+                'authenticated review-artifact download pattern',
+            ],
+            'hidden_from_customers' => [
+                'raw prompts, provider/model names, prompt versions',
+                'source IDs, embeddings, cluster metadata, scoring internals, AI confidence',
+                'SEO metadata and internal issue codes',
+                'DataForSEO and other provider/debug wording',
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @return array<int, string>
+     */
+    private function recentTopics(array $context): array
+    {
+        $facts = (array) ($context['facts']['recent_content_history'] ?? []);
+        $topics = [];
+
+        foreach ($facts as $value) {
+            if (is_string($value) && trim($value) !== '') {
+                $topics[] = $value;
+
+                continue;
+            }
+
+            if (! is_array($value)) {
+                continue;
+            }
+
+            foreach ($value as $entry) {
+                if (is_string($entry) && trim($entry) !== '') {
+                    $topics[] = $entry;
+                } elseif (is_array($entry)) {
+                    foreach (['title', 'topic', 'subject'] as $key) {
+                        if (isset($entry[$key]) && is_string($entry[$key])) {
+                            $topics[] = $entry[$key];
+                        }
+                    }
+                }
+            }
+        }
+
+        return $topics;
+    }
+
+    /**
+     * @param  array<int, string>  $topics
+     */
+    private function nearestTopic(string $title, array $topics): ?string
+    {
+        $closest = null;
+        $best = 0.0;
+
+        foreach ($topics as $topic) {
+            if (trim($topic) === '') {
+                continue;
+            }
+
+            $similarity = $this->similarity($title, $topic);
+
+            if ($similarity > $best) {
+                $best = $similarity;
+                $closest = $topic;
+            }
+        }
+
+        return $best >= ContentIdeaRepetitionGuard::SIMILARITY_THRESHOLD ? $closest : null;
+    }
+
+    private function similarity(string $left, string $right): float
+    {
+        $guard = new ContentIdeaRepetitionGuard;
+        $leftTokens = $guard->tokens($left);
+        $rightTokens = $guard->tokens($right);
+
+        if ($leftTokens === [] || $rightTokens === []) {
+            return 0.0;
+        }
+
+        return count(array_intersect($leftTokens, $rightTokens)) / max(1, min(count($leftTokens), count($rightTokens)));
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    private function contextText(array $context): string
+    {
+        return mb_strtolower((string) json_encode($context['facts'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+    }
+
+    /**
+     * @param  array<int, string>  $support
+     */
+    private function contextSupports(string $contextText, array $support): bool
+    {
+        foreach ($support as $needle) {
+            if ($needle !== '' && str_contains($contextText, mb_strtolower($needle))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<int, string>|null  $fields
+     */
+    private function ideaText(ContentIdea $idea, ?array $fields = null): string
+    {
+        $points = is_array($idea->key_points) ? implode(' ', array_map('strval', $idea->key_points)) : '';
+
+        $available = [
+            'title' => (string) $idea->title,
+            'why_now' => (string) $idea->why_now,
+            'content_angle' => (string) $idea->content_angle,
+            'key_points' => $points,
+            'suggested_visual' => (string) $idea->suggested_visual,
+        ];
+
+        if ($fields !== null) {
+            $available = array_intersect_key($available, array_flip($fields));
+        }
+
+        return trim(implode(' ', array_filter($available, fn (string $value): bool => $value !== '')));
     }
 
     /**

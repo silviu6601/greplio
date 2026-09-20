@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\GreplioContentIdeasArchiveCommand;
 use App\Constants\GreplioAiTask;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\ContentIdeas;
 use App\Filament\Dashboard\Resources\GooglePosts\Pages\CreateGooglePost;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
+use App\Http\Controllers\Greplio\ContentIdeasArchiveDownloadController;
 use App\Jobs\Greplio\AnalyzeContentOpportunitiesJob;
 use App\Models\ContentIdea;
 use App\Models\Location;
@@ -21,7 +23,9 @@ use App\Services\Greplio\ContentIdeas\ContentOpportunityIntelligenceEngine;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityMaterializer;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityPoolService;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityResult;
+use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Mockery\MockInterface;
@@ -382,6 +386,113 @@ class ContentIdeasStep29ATest extends FeatureTest
             ContentIdea::STATUS_USED => 1,
             ContentIdea::STATUS_DISMISSED => 1,
         ], ContentIdeas::tabCounts());
+    }
+
+    public function test_content_ideas_archive_contains_the_required_review_sections(): void
+    {
+        [$tenant] = $this->actor();
+        $location = $this->location($tenant, 'Archive Location');
+
+        ContentIdea::factory()->forLocation($location, 'archive-post-next')->create([
+            'title' => 'Archive check idea',
+            'why_now' => 'A real customer signal.',
+            'status' => ContentIdea::STATUS_POST_NEXT,
+        ]);
+        ContentIdea::factory()->forLocation($location, 'archive-used')->create([
+            'title' => 'An already used idea',
+            'status' => ContentIdea::STATUS_USED,
+        ]);
+
+        $label = 'greplio-content-ideas-step29a-test';
+        $base = storage_path('app/greplio/content-ideas/'.$label);
+
+        File::deleteDirectory($base);
+
+        $this->artisan('greplio:content-ideas:archive', [
+            '--tenant-id' => $tenant->id,
+            '--label' => $label,
+            '--qa-checks' => '24/24',
+        ])->assertSuccessful();
+
+        foreach ([
+            'audit.json',
+            'prompt.json',
+            'secret-scan.json',
+            'source-manifest.json',
+            'production/ideas.json',
+            'production/metrics.json',
+            'production/context-packets.json',
+            'production/recent-content-comparison.json',
+            'production/duplicate-analysis.json',
+            'production/unsupported-fact-checks.json',
+            'production/ui-browser-qa.json',
+        ] as $file) {
+            $this->assertFileExists($base.'/'.$file, $file.' is missing from the artifact');
+        }
+
+        $audit = json_decode((string) File::get($base.'/audit.json'), true);
+
+        foreach (['current_surfaces', 'current_nav_items', 'current_models', 'current_tables', 'current_generators', 'current_data_sources', 'current_duplication', 'reusable', 'hidden_from_customers'] as $key) {
+            $this->assertArrayHasKey($key, $audit, $key.' is missing from the audit');
+        }
+
+        $packets = json_decode((string) File::get($base.'/production/context-packets.json'), true);
+        $this->assertSame('Archive Location', $packets[0]['location']);
+        $this->assertArrayHasKey('facts', $packets[0]);
+        $this->assertArrayHasKey('fact_fingerprint', $packets[0]);
+
+        $facts = json_decode((string) File::get($base.'/production/unsupported-fact-checks.json'), true);
+        $this->assertArrayHasKey('unsupported_facts', $facts['summary']);
+        $this->assertArrayHasKey('rules', $facts);
+
+        $qa = json_decode((string) File::get($base.'/production/ui-browser-qa.json'), true);
+        $this->assertSame('24/24', $qa['checks']);
+
+        $secretScan = json_decode((string) File::get($base.'/secret-scan.json'), true);
+        $this->assertTrue($secretScan['passed']);
+
+        $this->assertFileExists($base.'.zip');
+
+        File::deleteDirectory($base);
+        File::delete($base.'.zip');
+    }
+
+    public function test_content_ideas_archive_download_is_restricted_to_the_tenant_admin(): void
+    {
+        $this->withExceptionHandling();
+
+        $archivePath = storage_path('app/greplio/content-ideas-test/download.zip');
+        File::ensureDirectoryExists(dirname($archivePath));
+        File::put($archivePath, "PK\x03\x04 step29a test archive payload");
+
+        config()->set('services.greplio.content_ideas_archive_path', $archivePath);
+
+        $tenant = $this->createTenant();
+        $admin = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $admin, TenancyPermissionConstants::ROLE_ADMIN);
+
+        $response = $this->actingAs($admin)->get(route('dashboard.content-ideas-archive.download', $tenant));
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/zip');
+
+        $otherTenant = $this->createTenant();
+        $otherAdmin = $this->createUser($otherTenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($otherTenant, $otherAdmin, TenancyPermissionConstants::ROLE_ADMIN);
+
+        $this->actingAs($otherAdmin)
+            ->get(route('dashboard.content-ideas-archive.download', $tenant))
+            ->assertForbidden();
+
+        auth()->logout();
+        $this->get(route('dashboard.content-ideas-archive.download', $tenant))->assertRedirect();
+
+        config()->set('services.greplio.content_ideas_archive_path', null);
+        $this->assertStringContainsString(
+            'content-ideas/'.GreplioContentIdeasArchiveCommand::ARCHIVE_LABEL.'.zip',
+            ContentIdeasArchiveDownloadController::archivePath(),
+        );
+
+        File::deleteDirectory(storage_path('app/greplio/content-ideas-test'));
     }
 
     // ── helpers ──────────────────────────────────────────────
