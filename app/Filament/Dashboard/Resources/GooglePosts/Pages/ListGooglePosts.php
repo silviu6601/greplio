@@ -5,7 +5,7 @@ namespace App\Filament\Dashboard\Resources\GooglePosts\Pages;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\LocationContentIdeas\LocationContentIdeaResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
-use App\Filament\Dashboard\Widgets\GoogleContentManagerWidget;
+use App\Filament\Dashboard\Widgets\GooglePostConnectionNotice;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
@@ -24,18 +24,23 @@ class ListGooglePosts extends ListRecords
     protected static string $resource = GooglePostResource::class;
 
     /**
+     * Step 29D — Google Posts is an execution workspace: title, one create
+     * action, then the posts themselves. The only header extra is a compact
+     * notice when a location genuinely cannot publish because Google is not
+     * connected; it renders nothing when every location can publish.
+     *
      * @return array<class-string<Widget> | WidgetConfiguration>
      */
     public function getHeaderWidgets(): array
     {
-        return [
-            GoogleContentManagerWidget::class,
-        ];
+        return app(GooglePostConnectionNotice::class)->notice() === null
+            ? []
+            : [GooglePostConnectionNotice::class];
     }
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Draft, review, and publish Google Business Profile posts with AI text, images, and scheduling. Greplio never posts automatically.'));
+        return $this->subheadingWithHelp(__('Draft, review, schedule, and publish your Google Business Profile posts.'));
     }
 
     protected function getHeaderActions(): array

@@ -120,7 +120,10 @@ class GooglePostImageGenerationService
             return false;
         }
 
-        return now()->diffInSeconds(Carbon::parse((string) $startedAt)) >= self::STALE_AFTER_SECONDS;
+        /* Explicit comparison: Carbon's diff direction must not decide staleness. */
+        return Carbon::parse((string) $startedAt)
+            ->addSeconds(self::STALE_AFTER_SECONDS)
+            ->lessThanOrEqualTo(now());
     }
 
     public function customerHasOverride(LocationSeoSuggestion $post): bool

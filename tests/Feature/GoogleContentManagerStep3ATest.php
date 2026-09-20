@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
 
 class GoogleContentManagerStep3ATest extends FeatureTest
 {
-    public function test_content_manager_renders_above_google_posts_workflow(): void
+    public function test_content_manager_block_is_gone_from_google_posts_workflow(): void
     {
         Http::fake();
 
@@ -39,13 +39,23 @@ class GoogleContentManagerStep3ATest extends FeatureTest
         $location = $this->locationWithStaleCadence($tenant, 'Needs Content');
         $this->candidateFor($location);
 
+        /*
+         * Step 29D — Google Posts is a clean execution workspace. The manager
+         * block no longer renders there, while the services behind it stay
+         * intact for the intelligence surfaces that still use them.
+         */
         $this->get(GooglePostResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertOk()
-            ->assertSee('Greplio Content Manager')
-            ->assertSee('AI Google Reputation & Growth Manager')
-            ->assertSee('What I found')
-            ->assertSee('Best next content')
-            ->assertSee('What happens next');
+            ->assertDontSee('Greplio Content Manager')
+            ->assertDontSee('What I found')
+            ->assertDontSee('What Greplio prepared')
+            ->assertDontSee('What happens next')
+            ->assertSee('Create Google post');
+
+        $brief = $this->decisionService()->briefFor($tenant, $user, [(int) $location->id]);
+
+        $this->assertSame(1, $brief['metrics']['locations_needing_content']);
+        $this->assertNotEmpty($brief['best_next_content']);
 
         Http::assertNothingSent();
     }
