@@ -126,7 +126,17 @@ class LocationVisibilityTermService
             ->latest('synced_at')
             ->first();
 
-        $city = $this->normalizeToken((string) $location->city);
+        /*
+         * Step 31B.1 — never derive searches from a guessed market. The city
+         * comes from the canonical trusted geography, not the stored column.
+         */
+        $truth = app(LocalVisibilityLocationTruthService::class)->forLocation($location);
+
+        if ($truth['state'] !== LocalVisibilityLocationTruthService::STATE_TRUSTED) {
+            return [];
+        }
+
+        $city = $this->normalizeToken((string) ($truth['trusted_city'] ?? $location->city));
         $primary = $this->normalizeToken((string) ($snapshot?->primary_category ?? ''));
         $additional = collect($snapshot?->additional_categories ?? [])
             ->map(fn (mixed $category): string => $this->normalizeToken((string) $category))

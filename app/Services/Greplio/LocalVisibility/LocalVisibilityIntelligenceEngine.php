@@ -170,6 +170,12 @@ class LocalVisibilityIntelligenceEngine
             self::PROMPT_VERSION,
             LocalVisibilityPlaybook::VERSION,
             $this->playbook->hash(),
+            /* Step 31B.1 — changing the trusted geography invalidates the analysis. */
+            [
+                'location_id' => $metrics['location_id'],
+                'location' => $metrics['location'],
+                'trusted_geography' => $metrics['trusted_geography'] ?? null,
+            ],
             [
                 'data_state' => $metrics['data_state'],
                 'last_measured_at' => $metrics['last_measured_at'],

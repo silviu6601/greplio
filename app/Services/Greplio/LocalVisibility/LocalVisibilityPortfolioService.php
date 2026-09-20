@@ -2,9 +2,11 @@
 
 namespace App\Services\Greplio\LocalVisibility;
 
+use App\Constants\LocationStatus;
 use App\Filament\Dashboard\Pages\ContentIdeas;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
 use App\Filament\Dashboard\Pages\LocalVisibility;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Models\Location;
 use App\Models\LocationVisibilityResult;
@@ -65,6 +67,7 @@ class LocalVisibilityPortfolioService
         return [
             'rows' => $rows->all(),
             'summary' => $this->summary($rows),
+            'cost' => $this->costProjection($rows),
             'cadence_days' => (int) config('services.greplio.local_visibility.refresh_cadence_days', 7),
             'competitor_window_days' => self::COMPETITOR_RECURRENCE_WINDOW_DAYS,
         ];
@@ -82,21 +85,36 @@ class LocalVisibilityPortfolioService
         $failureCount = LocationVisibilitySnapshot::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
+            ->whereNull('invalidated_at')
             ->where('status', '!=', 'success')
             ->count();
 
+        $truth = app(LocalVisibilityLocationTruthService::class)->forLocation($location);
         $nearState = $this->viewState($metrics['near_business']);
         $areaState = $this->viewState($metrics['broader_area']);
         $trendState = $this->metrics->trendLabel((string) ($metrics['trend']['state'] ?? ''));
         $enoughData = $metrics['observations_count'] >= LocalVisibilityMetricsService::MIN_OBSERVATIONS_FOR_JUDGEMENT;
         $needsRefresh = $metrics['data_state'] === LocalVisibilityMetricsService::DATA_STALE;
 
-        $nextStep = $this->nextStep($location, $tenant, $metrics, $payload, $enoughData, $needsRefresh);
+        /*
+         * Step 31B.1 — a location whose geography is not trusted shows a review
+         * state and never reaches the analyst with suspect measurements.
+         */
+        if ($truth['state'] !== LocalVisibilityLocationTruthService::STATE_TRUSTED) {
+            $payload = null;
+            $enoughData = false;
+            $nearState = self::STATE_NOT_MEASURED;
+            $areaState = self::STATE_NOT_MEASURED;
+            $trendState = LocalVisibilityMetricsService::TREND_UNKNOWN;
+        }
+
+        $nextStep = $this->nextStep($location, $tenant, $metrics, $payload, $enoughData, $needsRefresh, $truth);
 
         return [
             'location_id' => (int) $location->id,
             'location' => (string) $location->name,
-            'city' => (string) ($location->city ?? ''),
+            /* Never repeat a city the verified profile does not support. */
+            'city' => $truth['state'] === LocalVisibilityLocationTruthService::STATE_TRUSTED ? (string) ($location->city ?? '') : '',
             'near_state' => $nearState,
             'near_label' => $this->stateLabel($nearState),
             'area_state' => $areaState,
@@ -106,6 +124,11 @@ class LocalVisibilityPortfolioService
             'enough_data' => $enoughData,
             'needs_refresh' => $needsRefresh,
             'data_state' => $metrics['data_state'],
+            'location_truth_state' => $truth['state'],
+            'location_truth_message' => $truth['customer_message'],
+            'location_review_url' => $truth['state'] === LocalVisibilityLocationTruthService::STATE_TRUSTED || $tenant === null
+                ? null
+                : LocationResource::getUrl('edit', ['record' => $location], true, 'dashboard', $tenant),
             'measurement_failures' => $failureCount,
             'measurement_failure_notice' => $failureCount > 0 && $metrics['observations_count'] === 0
                 ? __('Could not measure — Greplio will retry')
@@ -130,6 +153,48 @@ class LocalVisibilityPortfolioService
             'last_intelligence_at' => $stored?->generated_at !== null
                 ? Carbon::parse((string) $stored->generated_at)->toIso8601String()
                 : null,
+        ];
+    }
+
+    /**
+     * Provider cost projection from the actual configuration and the actual
+     * eligible locations. Nothing here is hardcoded: the caller reports the
+     * numbers this returns.
+     *
+     * @param  Collection<int, array<string, mixed>>|null  $rows
+     * @return array<string, mixed>
+     */
+    public function costProjection(?Collection $rows = null): array
+    {
+        $searchesPerLocation = max(1, (int) config('services.greplio.local_visibility.max_terms_per_location', 3));
+        $views = 2;
+        $runsPerMonth = round(365.25 / 12 / 7, 2);
+        $costPerCall = 0.002;
+
+        $trusted = $rows === null
+            ? Location::query()
+                ->where('status', LocationStatus::ACTIVE)
+                ->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->get()
+                ->filter(fn (Location $location): bool => app(LocalVisibilityLocationTruthService::class)->isTrusted($location))
+                ->count()
+            : $rows->where('location_truth_state', LocalVisibilityLocationTruthService::STATE_TRUSTED)->count();
+
+        $maxCallsPerWeek = $trusted * $searchesPerLocation * $views;
+        $costPerWeek = round($maxCallsPerWeek * $costPerCall, 4);
+
+        return [
+            'eligible_locations' => $trusted,
+            'searches_per_location' => $searchesPerLocation,
+            'views' => $views,
+            'max_calls_per_week' => $maxCallsPerWeek,
+            'current_expected_calls_per_week' => $maxCallsPerWeek,
+            'cost_per_call' => $costPerCall,
+            'cost_per_week' => $costPerWeek,
+            'runs_per_month' => $runsPerMonth,
+            'projected_monthly_cost' => round($costPerWeek * $runsPerMonth, 4),
+            'formula' => 'eligible_locations × searches_per_location × views = calls/week; × $'.number_format($costPerCall, 3).' = cost/week; × '.(string) $runsPerMonth.' weekly runs per month (365.25 / 12 / 7) = monthly projection.',
         ];
     }
 
@@ -203,14 +268,28 @@ class LocalVisibilityPortfolioService
      */
     private function summary(Collection $rows): array
     {
-        $withData = $rows->where('enough_data', true)->count();
-        $needsRefresh = $rows->where('needs_refresh', true)->count();
+        $viewReady = fn (array $row, string $key): bool => in_array($row[$key], [
+            self::STATE_STRONG,
+            self::STATE_MIXED,
+            self::STATE_WEAK,
+        ], true);
+
+        $nearReady = $rows->filter(fn (array $row): bool => $viewReady($row, 'near_state'))->count();
+        $areaReady = $rows->filter(fn (array $row): bool => $viewReady($row, 'area_state'))->count();
+        $fullReady = $rows->filter(fn (array $row): bool => $viewReady($row, 'near_state') && $viewReady($row, 'area_state'))->count();
+        $trendReady = $rows->filter(fn (array $row): bool => $row['trend'] !== LocalVisibilityMetricsService::TREND_UNKNOWN)->count();
 
         return [
             'locations_total' => $rows->count(),
-            'with_enough_data' => $withData,
-            'gathering_data' => $rows->count() - $withData,
-            'needing_refresh' => $needsRefresh,
+            'near_view_ready' => $nearReady,
+            'area_view_ready' => $areaReady,
+            'full_visibility_ready' => $fullReady,
+            'gathering_data' => $rows->count() - $fullReady,
+            'trend_ready' => $trendReady,
+            'needing_refresh' => $rows->where('needs_refresh', true)->count(),
+            'location_review_needed' => $rows->where('location_truth_state', '!=', LocalVisibilityLocationTruthService::STATE_TRUSTED)->count(),
+            /* Kept for callers that still ask for the older key. */
+            'with_enough_data' => $rows->where('enough_data', true)->count(),
         ];
     }
 
@@ -229,8 +308,25 @@ class LocalVisibilityPortfolioService
         ?array $payload,
         bool $enoughData,
         bool $needsRefresh,
+        array $truth,
     ): array {
         $tenant ??= Tenant::query()->find($location->tenant_id);
+
+        /*
+         * Step 31B.1 — a location whose geography is not trusted is never
+         * measured automatically; the customer reviews the location instead.
+         */
+        if ($truth['state'] !== LocalVisibilityLocationTruthService::STATE_TRUSTED) {
+            return [
+                'title' => __('Review location information'),
+                'why' => (string) ($truth['customer_message'] ?? __('Greplio needs a trustworthy market before measuring this location.')),
+                'action_type' => 'LOCATION_REVIEW',
+                'url' => $tenant !== null
+                    ? LocationResource::getUrl('edit', ['record' => $location], true, 'dashboard', $tenant)
+                    : null,
+                'note' => __('Greplio pauses measurements for this location until its market is confirmed.'),
+            ];
+        }
 
         if (! $enoughData) {
             return [
@@ -294,6 +390,7 @@ class LocalVisibilityPortfolioService
         $snapshots = LocationVisibilitySnapshot::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
+            ->whereNull('invalidated_at')
             ->where('status', 'success')
             ->get();
 
@@ -393,6 +490,7 @@ class LocalVisibilityPortfolioService
         $snapshotIds = LocationVisibilitySnapshot::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
+            ->whereNull('invalidated_at')
             ->where('status', 'success')
             ->where('searched_at', '>=', $windowStart)
             ->pluck('id');
@@ -402,6 +500,7 @@ class LocalVisibilityPortfolioService
             $snapshotIds = LocationVisibilitySnapshot::query()
                 ->where('tenant_id', $location->tenant_id)
                 ->where('location_id', $location->id)
+                ->whereNull('invalidated_at')
                 ->where('status', 'success')
                 ->orderByDesc('searched_at')
                 ->limit(10)

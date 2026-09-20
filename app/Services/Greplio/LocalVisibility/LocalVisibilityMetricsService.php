@@ -83,9 +83,14 @@ class LocalVisibilityMetricsService
             ->orderBy('id')
             ->get();
 
+        /*
+         * Step 31B.1 — invalidated (wrong-market) measurements stay in the
+         * database as audit history but never enter the canonical dataset.
+         */
         $snapshots = LocationVisibilitySnapshot::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
+            ->whereNull('invalidated_at')
             ->orderBy('searched_at')
             ->get();
 
@@ -121,10 +126,16 @@ class LocalVisibilityMetricsService
         $strongest = $ranked->first();
         $weakest = $ranked->last();
 
+        $truth = app(LocalVisibilityLocationTruthService::class)->forLocation($location);
+
         return [
             'location_id' => (int) $location->id,
             'location' => (string) $location->name,
             'city' => (string) ($location->city ?? ''),
+            'trusted_geography' => $truth['state'] === LocalVisibilityLocationTruthService::STATE_TRUSTED
+                ? $truth['trusted_city']
+                : null,
+            'location_truth_state' => $truth['state'],
             'data_state' => $dataState,
             'last_measured_at' => $lastMeasuredAt !== null ? Carbon::parse((string) $lastMeasuredAt)->toIso8601String() : null,
             'data_age_days' => $dataAgeDays,
@@ -262,6 +273,9 @@ class LocalVisibilityMetricsService
     private function perSearch(Collection $terms, Collection $observations): array
     {
         return $terms
+            /* Canonical searches are the active ones: a retired search is not part of the dataset. */
+            ->filter(fn (LocationVisibilityTerm $term): bool => (bool) $term->is_active)
+            ->values()
             ->map(function (LocationVisibilityTerm $term) use ($observations): array {
                 $rows = $observations->where('tracked_term_id', $term->id);
                 $found = $rows->where('target_found', true);

@@ -73,6 +73,28 @@ class LocalVisibilityScanService
             ]);
         }
 
+        /*
+         * Step 31B.1 — never spend provider calls against a guessed market: a
+         * location whose stored city contradicts its verified profile (or whose
+         * location context is insufficient) is blocked from measuring.
+         */
+        $truth = app(LocalVisibilityLocationTruthService::class)->forLocation($location);
+
+        if ($truth['state'] !== LocalVisibilityLocationTruthService::STATE_TRUSTED) {
+            return $this->outcome($startedAt, [
+                'status' => 'blocked',
+                'reason' => 'location_context_'.$truth['state'],
+                'terms_checked' => 0,
+                'provider_requests' => 0,
+                'target_found_count' => 0,
+                'target_not_found_count' => 0,
+                'results_stored' => 0,
+                'failed' => 0,
+                'skipped' => 1,
+                'provider_cost_total' => 0.0,
+            ]);
+        }
+
         if ((int) $location->tenant_id !== (int) $tenant->id) {
             return $this->outcome($startedAt, [
                 'status' => 'blocked',

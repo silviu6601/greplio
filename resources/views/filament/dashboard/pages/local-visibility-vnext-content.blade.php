@@ -14,24 +14,27 @@
 
 <div class="space-y-4">
         <p class="text-sm text-gray-600 dark:text-gray-300">
-            {{ trans_choice(
-                '{1} :count location monitored|[2,*] :count locations monitored',
-                $summary['locations_total'],
-                ['count' => $summary['locations_total']],
-            ) }}
+            {{ trans_choice('{1} :count location monitored|[2,*] :count locations monitored', $summary['locations_total'], ['count' => $summary['locations_total']]) }}
             ·
-            {{ trans_choice(
-                '{1} :count has enough data for a visibility assessment|[2,*] :count have enough data for a visibility assessment',
-                $summary['with_enough_data'],
-                ['count' => $summary['with_enough_data']],
-            ) }}
+            {{ trans_choice('{1} :count has both visibility views|[2,*] :count have both visibility views', $summary['full_visibility_ready'], ['count' => $summary['full_visibility_ready']]) }}
             ·
-            {{ trans_choice(
-                '{1} :count gathering more data|[2,*] :count gathering more data',
-                $summary['gathering_data'],
-                ['count' => $summary['gathering_data']],
-            ) }}
+            {{ trans_choice('{1} :count still gathering broader-area data|[2,*] :count still gathering broader-area data', $summary['gathering_data'], ['count' => $summary['gathering_data']]) }}
         </p>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+            {{ trans_choice('{1} :count near view ready|[2,*] :count near views ready', $summary['near_view_ready'], ['count' => $summary['near_view_ready']]) }}
+            · {{ trans_choice('{1} :count area view ready|[2,*] :count area views ready', $summary['area_view_ready'], ['count' => $summary['area_view_ready']]) }}
+            · {{ trans_choice('{1} :count with trend history|[2,*] :count with trend history', $summary['trend_ready'], ['count' => $summary['trend_ready']]) }}
+        </p>
+
+        @if ($summary['location_review_needed'] > 0)
+            <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                {{ trans_choice(
+                    '{1} :count location needs its location information reviewed before Greplio measures it|[2,*] :count locations need their location information reviewed before Greplio measures them',
+                    $summary['location_review_needed'],
+                    ['count' => $summary['location_review_needed']],
+                ) }}
+            </div>
+        @endif
 
         @if ($summary['needing_refresh'] > 0)
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950">
@@ -71,6 +74,11 @@
                                 {{ $row['location'] }}
                                 @if ($row['city'] !== '')
                                     <span class="block text-xs font-normal text-gray-400">{{ $row['city'] }}</span>
+                                @endif
+                                @if ($row['location_truth_message'] !== null)
+                                    <span class="mt-1 block text-xs font-normal text-amber-700 dark:text-amber-300">
+                                        {{ $row['location_truth_message'] }}
+                                    </span>
                                 @endif
                             </td>
                             <td class="px-4 py-3">
@@ -129,6 +137,9 @@
                     <span class="mt-1 block text-sm font-medium text-primary-600 dark:text-primary-400">
                         {{ $row['next_step']['title'] }}
                     </span>
+                    @if ($row['location_truth_message'] !== null)
+                        <span class="mt-1 block text-xs text-amber-700 dark:text-amber-300">{{ $row['location_truth_message'] }}</span>
+                    @endif
                     <span class="mt-1 block text-xs text-gray-400">{{ __('Last checked') }}: {{ $row['last_checked_label'] }}</span>
                 </button>
             @endforeach
@@ -172,6 +183,11 @@
                             <dd class="font-medium text-gray-950 dark:text-white">{{ $selected['trend_label'] }}</dd>
                         </div>
                     </dl>
+                    @if ($selected['location_truth_message'] !== null)
+                        <p class="mt-3 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                            {{ $selected['location_truth_message'] }} — {{ __('Greplio pauses measurements here until the market is confirmed.') }}
+                        </p>
+                    @endif
                     @if ($selected['measurement_failure_notice'] !== null)
                         <p class="mt-3 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
                             {{ $selected['measurement_failure_notice'] }}
