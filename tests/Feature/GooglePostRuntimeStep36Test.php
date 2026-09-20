@@ -10,7 +10,10 @@ use App\Constants\SocialWorkspaceRole;
 use App\Constants\SocialWorkspaceStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\GooglePosts\Pages\CreateGooglePost;
+use App\Filament\Dashboard\Resources\GooglePosts\Pages\EditGooglePost;
+use App\Jobs\Greplio\GenerateGooglePostImageJob;
 use App\Models\ExternalLocationIdentity;
+use App\Models\GooglePostImageGeneration;
 use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationGrowthPlan;
@@ -23,9 +26,12 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\BundleGooglePostPublisher;
 use App\Services\Greplio\BundleSocial\BundleSocialClientException;
+use App\Services\Greplio\GooglePostImageGenerationService;
 use App\Services\Greplio\GooglePostTextGenerator;
+use App\Services\Greplio\VerifiedGooglePostImageService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -377,6 +383,7 @@ class GooglePostRuntimeStep36Test extends FeatureTest
     public function test_generate_image_action_stores_durable_file_with_correct_mime_and_dimensions(): void
     {
         Storage::fake('public');
+        Queue::fake();
         [$tenant, $user] = $this->dashboardActor();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
         $png = $this->imageBytes(1024, 1024);
@@ -387,7 +394,11 @@ class GooglePostRuntimeStep36Test extends FeatureTest
             ]),
         ]);
 
-        $test = Livewire::test(CreateGooglePost::class)
+        /*
+         * Step 29C — the customer action never runs the provider inline: it
+         * saves the draft, queues the durable job and returns immediately.
+         */
+        Livewire::test(CreateGooglePost::class)
             ->fillForm([
                 'location_id' => $location->id,
                 'post_type' => 'update',
@@ -396,9 +407,23 @@ class GooglePostRuntimeStep36Test extends FeatureTest
             ])
             ->callFormComponentAction('photo::data::section', 'generateImage')
             ->assertHasNoFormErrors()
-            ->assertNotified('Image generated.');
+            ->assertNotified('Draft saved. Image generation started.');
 
-        $path = $test->get('data.generated_image_path');
+        Http::assertNothingSent();
+        Queue::assertPushed(GenerateGooglePostImageJob::class);
+
+        $post = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->where('suggestion_type', 'google_post')
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->runImageJobFor($post);
+
+        $post->refresh();
+        $path = $post->generated_image_path;
+
         $this->assertNotNull($path);
         $this->assertTrue(Storage::disk('public')->exists((string) $path));
         $this->assertStringEndsWith('.png', (string) $path);
@@ -406,10 +431,10 @@ class GooglePostRuntimeStep36Test extends FeatureTest
         $absolute = Storage::disk('public')->path((string) $path);
         $this->assertSame('image/png', mime_content_type($absolute));
         $this->assertSame([1024, 1024], [getimagesize($absolute)[0], getimagesize($absolute)[1]]);
+        $this->assertGreaterThan(0, (int) filesize($absolute));
 
-        $url = $test->get('data.post_image_url');
-        $this->assertStringContainsString((string) $path, (string) $url);
-        $this->assertStringContainsString((string) $url, $test->html());
+        $this->assertStringContainsString((string) $path, (string) $post->post_image_url);
+        $this->assertSame('ai_generated', data_get($post->metadata, 'manager.image.image_source'));
     }
 
     public function test_image_request_uses_output_format_and_not_response_format(): void
@@ -449,8 +474,26 @@ class GooglePostRuntimeStep36Test extends FeatureTest
 
     public function test_image_provider_failure_is_customer_safe(): void
     {
+        Storage::fake('public');
+        Queue::fake();
         [$tenant, $user] = $this->dashboardActor();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'suggested_post_text' => 'Copy for a failing image request.',
+                'language_code' => 'en',
+            ])
+            ->callFormComponentAction('photo::data::section', 'generateImage')
+            ->assertNotified('Draft saved. Image generation started.');
+
+        $post = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('suggestion_type', 'google_post')
+            ->latest('id')
+            ->firstOrFail();
 
         Http::fake([
             'openai.test/v1/images/*' => Http::response([
@@ -461,25 +504,45 @@ class GooglePostRuntimeStep36Test extends FeatureTest
             ], 400),
         ]);
 
-        $test = Livewire::test(CreateGooglePost::class)
-            ->fillForm([
-                'location_id' => $location->id,
-                'post_type' => 'update',
-                'language_code' => 'en',
-            ])
-            ->callFormComponentAction('photo::data::section', 'generateImage');
+        $this->runImageJobFor($post);
 
-        $this->assertNotificationBody('Could not generate image.', 'Could not generate the image. Please try again.');
-        $this->assertStringNotContainsString('openai_image_400', $test->html());
-        $this->assertStringNotContainsString('response_format', $test->html());
-        $test->assertNotified('Could not generate image.');
+        $post->refresh();
+        $request = app(GooglePostImageGenerationService::class)->currentFor($post);
+
+        $this->assertSame(GooglePostImageGeneration::STATUS_FAILED, $request->status);
+        $this->assertNotNull($request->failed_at);
+        $this->assertNull($post->generated_image_path);
+        $this->assertSame('failed', app(GooglePostImageGenerationService::class)->uiStateFor($post));
+
+        /* The editor shows simple copy and never leaks provider detail. */
+        $html = Livewire::test(EditGooglePost::class, ['record' => $post->id])->html();
+        $this->assertStringContainsString("couldn't generate the image", $html);
+        $this->assertStringNotContainsString('openai_image_400', $html);
+        $this->assertStringNotContainsString('response_format', $html);
     }
 
     public function test_image_generation_retries_on_server_error_then_succeeds(): void
     {
         Storage::fake('public');
+        Queue::fake();
         [$tenant, $user] = $this->dashboardActor();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'suggested_post_text' => 'Copy for a retrying image request.',
+                'language_code' => 'en',
+            ])
+            ->callFormComponentAction('photo::data::section', 'generateImage')
+            ->assertNotified('Draft saved. Image generation started.');
+
+        $post = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('suggestion_type', 'google_post')
+            ->latest('id')
+            ->firstOrFail();
 
         Http::fake([
             'openai.test/v1/images/*' => Http::sequence()
@@ -489,16 +552,14 @@ class GooglePostRuntimeStep36Test extends FeatureTest
                 ]),
         ]);
 
-        $test = Livewire::test(CreateGooglePost::class)
-            ->fillForm([
-                'location_id' => $location->id,
-                'post_type' => 'update',
-                'language_code' => 'en',
-            ])
-            ->callFormComponentAction('photo::data::section', 'generateImage')
-            ->assertNotified('Image generated.');
+        $this->runImageJobFor($post);
 
-        $this->assertNotNull($test->get('data.generated_image_path'));
+        $post->refresh();
+        $this->assertNotNull($post->generated_image_path);
+        $this->assertSame(
+            GooglePostImageGeneration::STATUS_READY,
+            app(GooglePostImageGenerationService::class)->currentFor($post)->status,
+        );
         Http::assertSentCount(2);
     }
 
@@ -527,6 +588,17 @@ class GooglePostRuntimeStep36Test extends FeatureTest
 
         Http::assertNothingSent();
         $lock->release();
+    }
+
+    private function runImageJobFor(LocationSeoSuggestion $post): void
+    {
+        $request = app(GooglePostImageGenerationService::class)->currentFor($post);
+        $this->assertNotNull($request);
+
+        (new GenerateGooglePostImageJob($request->id))->handle(
+            app(GooglePostImageGenerationService::class),
+            app(VerifiedGooglePostImageService::class),
+        );
     }
 
     // ── BUNDLE MEDIA UPLOAD ────────────────────────────────

@@ -14,9 +14,7 @@ use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\BundleGooglePostPublisher;
 use App\Services\Greplio\GoogleMediaLibraryService;
 use App\Services\Greplio\GooglePostImageGenerationService;
-use App\Services\Greplio\GooglePostImageGenerator;
 use App\Services\Greplio\GooglePostTextGenerator;
-use App\Services\Greplio\VerifiedGooglePostImageService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Closure;
@@ -49,6 +47,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Livewire\Component;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class GooglePostResource extends Resource
@@ -244,8 +243,8 @@ class GooglePostResource extends Resource
                             ->icon('heroicon-o-arrow-path')
                             ->color('gray')
                             ->visible(fn (Get $get): bool => filled($get('generated_image_path')))
-                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
-                                self::runImageGeneration($get, $set, $record);
+                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record, ?Component $livewire = null): void {
+                                self::runImageGeneration($get, $set, $record, $livewire);
                             }),
                         Action::make('removeImage')
                             ->label(__('Remove'))
@@ -305,8 +304,8 @@ class GooglePostResource extends Resource
                             ->icon('heroicon-o-sparkles')
                             ->color('primary')
                             ->visible(fn (Get $get): bool => blank($get('generated_image_path')))
-                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
-                                self::runImageGeneration($get, $set, $record);
+                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record, ?Component $livewire = null): void {
+                                self::runImageGeneration($get, $set, $record, $livewire);
                             }),
                     ])
                         ->columnSpanFull(),
@@ -909,11 +908,14 @@ class GooglePostResource extends Resource
     /**
      * @param  Get<string, mixed>  $get
      */
-    private static function runImageGeneration(Get $get, Set $set, ?LocationSeoSuggestion $record): void
+    private static function runImageGeneration(Get $get, Set $set, ?LocationSeoSuggestion $record, ?Component $livewire = null): void
     {
-        // Saved posts use the durable asynchronous path: the UI only queues a
-        // job and returns immediately (customer never waits on the provider
-        // through Livewire/Cloudflare).
+        /*
+         * Image generation always uses the durable asynchronous path: the UI
+         * only queues a job and returns immediately. The provider needs minutes
+         * per attempt, which cannot fit inside one Livewire request — the edge
+         * aborts it (524) and the customer would see nothing at all.
+         */
         if ($record !== null) {
             app(GooglePostImageGenerationService::class)->startForPost($record, (int) Filament::auth()->id());
             $set('generated_image_path', null);
@@ -929,46 +931,22 @@ class GooglePostResource extends Resource
             return;
         }
 
-        $lock = self::generationLock('google-post-image');
-        if (! $lock->get()) {
-            Notification::make()
-                ->title(__('Generation already in progress.'))
-                ->body(__('Please wait a moment and try again.'))
-                ->warning()
-                ->send();
+        /*
+         * A brand-new post has no record yet, so there is nothing the generated
+         * image could be attached to. Save the draft first, then queue the same
+         * durable generation for it.
+         */
+        if ($livewire instanceof CreateGooglePost) {
+            $livewire->saveDraftAndGenerateImage();
 
             return;
         }
 
-        $post = self::workingPost($record, $get);
-        $post->suggested_post_text = $get('suggested_post_text');
-        $post->post_image_url = $get('post_image_url');
-
-        try {
-            $verified = app(VerifiedGooglePostImageService::class)->prepare($post);
-            if ($verified['status'] !== 'ready' || ! isset($verified['image'])) {
-                throw new \RuntimeException((string) ($verified['reason'] ?? 'pixel_reality_rejected'));
-            }
-            $image = $verified['image'];
-        } catch (\Throwable $exception) {
-            Notification::make()
-                ->title(__('Could not generate image.'))
-                ->body(GooglePostImageGenerator::customerFacingReason($exception))
-                ->danger()
-                ->send();
-
-            return;
-        } finally {
-            $lock->release();
-        }
-
-        $set('generated_image_path', $image['path']);
-        $set('post_image_url', $image['url']);
-        $set('post_image_alt', Str::limit((string) ($get('post_image_alt') ?: $post->title ?: 'Google post image'), 255));
-        $set('image_source_key', 'ai_generated');
-        $set('image_media_id', null);
-
-        Notification::make()->title(__('Image generated.'))->body(__('Review it before publishing. You can regenerate, upload instead, or remove it.'))->success()->send();
+        Notification::make()
+            ->title(__('Save the draft first.'))
+            ->body(__('Greplio saves the draft before it can generate the image.'))
+            ->warning()
+            ->send();
     }
 
     /**
@@ -976,7 +954,7 @@ class GooglePostResource extends Resource
      * The lock auto-expires after 2 minutes even if a request dies mid-flight,
      * so a failed generation can always be retried.
      */
-    private static function generationLock(string $operation): Lock
+    public static function generationLock(string $operation): Lock
     {
         $tenantId = Filament::getTenant()?->getKey();
         $userId = Filament::auth()->id();

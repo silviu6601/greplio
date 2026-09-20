@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Models\LocationSeoSuggestion;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -52,6 +53,15 @@ class VerifiedGooglePostImageService
             try {
                 $image = $this->generator->generate($post, $prompt);
             } catch (Throwable $exception) {
+                /* Operator truth: the customer sees simple copy, operators see the cause. */
+                Log::warning('greplio.google_post_image_failed', [
+                    'tenant_id' => $post->tenant_id,
+                    'location_id' => $post->location_id,
+                    'post_id' => $post->id,
+                    'attempt' => $attempt,
+                    'failure' => $exception->getMessage(),
+                ]);
+
                 return $this->result('failed', $post, $intent, $attempt, $lastDecision, null, 'image_provider:'.$exception->getMessage());
             }
 
@@ -68,6 +78,14 @@ class VerifiedGooglePostImageService
             } catch (Throwable $exception) {
                 Storage::disk('public')->delete($image['path']);
 
+                Log::warning('greplio.google_post_image_verification_failed', [
+                    'tenant_id' => $post->tenant_id,
+                    'location_id' => $post->location_id,
+                    'post_id' => $post->id,
+                    'attempt' => $attempt,
+                    'failure' => $exception->getMessage(),
+                ]);
+
                 return $this->result('failed', $post, $intent, $attempt, $lastDecision, null, 'pixel_verification:'.$exception->getMessage());
             }
 
@@ -75,11 +93,34 @@ class VerifiedGooglePostImageService
                 return $this->result('ready', $post, $intent, $attempt, $decision, $image, null);
             }
 
+            /*
+             * A rejected attempt is never silent: the reason codes are recorded
+             * for operators. No provider payload or credential is logged here.
+             */
+            Log::warning('greplio.google_post_image_pixel_rejected', [
+                'tenant_id' => $post->tenant_id,
+                'location_id' => $post->location_id,
+                'post_id' => $post->id,
+                'attempt' => $attempt,
+                'visual_mode' => $intent->visual_mode->value,
+                'reason_codes' => $decision['reason_codes'] ?? [],
+                'topic_relevance' => $decision['topic_relevance'] ?? null,
+                'business_reality_risk' => $decision['business_reality_risk'] ?? null,
+            ]);
+
             $lastDecision = $decision;
             Storage::disk('public')->delete($image['path']);
         }
 
         $finalIntent = $this->intentService->saferRetryIntent($post, $lastDecision['reason_codes'] ?? [], $usedAttempts);
+
+        Log::warning('greplio.google_post_image_rejected', [
+            'tenant_id' => $post->tenant_id,
+            'location_id' => $post->location_id,
+            'post_id' => $post->id,
+            'attempts' => $usedAttempts,
+            'reason_codes' => $lastDecision['reason_codes'] ?? [],
+        ]);
 
         return $this->result('rejected', $post, $finalIntent, $usedAttempts, $lastDecision, null, 'pixel_reality_rejected_after_max_retries');
     }

@@ -17,6 +17,7 @@ use App\Filament\Dashboard\Resources\LocationContentIdeas\LocationContentIdeaRes
 use App\Filament\Dashboard\Resources\LocationContentIdeas\Pages\ListLocationContentIdeas;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Pages\ListLocationSeoSuggestions;
+use App\Jobs\Greplio\GenerateGooglePostImageJob;
 use App\Models\BrandVoiceSetting;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\ExternalLocationIdentity;
@@ -31,13 +32,16 @@ use App\Models\SocialWorkspace;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\BundleGooglePostPublisher;
+use App\Services\Greplio\GooglePostImageGenerationService;
 use App\Services\Greplio\GooglePostImageGenerator;
 use App\Services\Greplio\GooglePostTextGenerator;
+use App\Services\Greplio\VerifiedGooglePostImageService;
 use Filament\Facades\Filament;
 use Filament\Schemas\Components\Grid;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileUnacceptableForCollection;
@@ -1594,15 +1598,21 @@ class GooglePostsStep3Test extends FeatureTest
     public function test_ai_image_action_updates_preview_state(): void
     {
         Storage::fake('public');
+        Queue::fake();
         [$tenant, $user] = $this->dashboardActor();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
 
         Http::fake([
             'openai.test/v1/images/*' => Http::response([
-                'data' => [['b64_json' => base64_encode(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='))]],
+                'data' => [['b64_json' => base64_encode($this->imageBytes(320, 320))]],
             ]),
         ]);
 
+        /*
+         * Step 29C — the create-page action saves the draft and queues the
+         * durable generation; the editor preview then hydrates from the record
+         * once the background job has attached the image.
+         */
         Livewire::test(CreateGooglePost::class)
             ->fillForm([
                 'location_id' => $location->id,
@@ -1612,6 +1622,24 @@ class GooglePostsStep3Test extends FeatureTest
             ])
             ->callFormComponentAction('photo::data::section', 'generateImage')
             ->assertHasNoFormErrors()
+            ->assertNotified('Draft saved. Image generation started.');
+
+        $post = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('suggestion_type', 'google_post')
+            ->latest('id')
+            ->firstOrFail();
+
+        $request = app(GooglePostImageGenerationService::class)->currentFor($post);
+        $this->assertNotNull($request);
+
+        (new GenerateGooglePostImageJob($request->id))->handle(
+            app(GooglePostImageGenerationService::class),
+            app(VerifiedGooglePostImageService::class),
+        );
+
+        Livewire::test(EditGooglePost::class, ['record' => $post->id])
+            ->call('refreshGooglePostImageGeneration')
             ->assertSet('data.generated_image_path', fn (?string $path): bool => filled($path))
             ->assertSet('data.post_image_url', fn (?string $url): bool => filled($url));
     }

@@ -9,6 +9,7 @@ use App\Models\LocationContentIdea;
 use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\BundleGooglePostPublisher;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityMaterializer;
+use App\Services\Greplio\GooglePostImageGenerationService;
 use App\Services\Greplio\GooglePostTextGenerator;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -31,6 +32,12 @@ class CreateGooglePost extends CreateRecord
      * Kept as component state so the handoff survives the Livewire request.
      */
     public ?int $contentIdeaId = null;
+
+    /**
+     * Step 29C — "Generate image with AI" on a brand-new post saves the draft
+     * first and then queues the durable generation for that record.
+     */
+    public bool $generateImageAfterCreate = false;
 
     public function mount(): void
     {
@@ -219,6 +226,39 @@ class CreateGooglePost extends CreateRecord
     }
 
     /**
+     * Step 29C — the image provider needs minutes per attempt, so generation
+     * never runs inline in a Livewire request. Save the draft, queue the job and
+     * let the editor's existing progress/refresh behaviour show the result.
+     */
+    public function saveDraftAndGenerateImage(): void
+    {
+        $lock = GooglePostResource::generationLock('google-post-image');
+
+        if (! $lock->get()) {
+            Notification::make()
+                ->title(__('Generation already in progress.'))
+                ->body(__('Please wait a moment and try again.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $this->data['publish_mode'] = 'draft';
+        $this->generateImageAfterCreate = true;
+        $this->create();
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        if ($this->generateImageAfterCreate && $this->record !== null) {
+            return GooglePostResource::getUrl('edit', ['record' => $this->record]);
+        }
+
+        return parent::getRedirectUrl();
+    }
+
+    /**
      * Livewire poll target for async image generation on an existing record
      * (the create page only reaches this after a draft has been saved).
      */
@@ -245,6 +285,25 @@ class CreateGooglePost extends CreateRecord
 
     protected function afterCreate(): void
     {
+        /*
+         * Step 29C — "Generate image with AI" on a new post: the draft now
+         * exists, so the durable generation can be queued for it. The customer
+         * lands on the editor, where the existing progress overlay and refresh
+         * show the generated image.
+         */
+        if ($this->generateImageAfterCreate) {
+            app(GooglePostImageGenerationService::class)->startForPost(
+                $this->record,
+                (int) (Filament::auth()->id() ?? 0) ?: null,
+            );
+
+            Notification::make()
+                ->title(__('Draft saved. Image generation started.'))
+                ->body(__('Generating image… this may take a couple of minutes. You can leave this page.'))
+                ->info()
+                ->send();
+        }
+
         $manager = is_array($this->record->metadata['manager'] ?? null) ? $this->record->metadata['manager'] : [];
         if (($manager['image']['image_source'] ?? null) === null && $this->record->getMedia('post_image')->isNotEmpty()) {
             $image = is_array($manager['image'] ?? null) ? $manager['image'] : [];
@@ -342,17 +401,6 @@ class CreateGooglePost extends CreateRecord
         $selectedIdeaId = (int) ($this->data['source_idea_id'] ?? 0);
         $selectedSuggestionId = (int) ($this->data['source_suggestion_id'] ?? 0);
 
-        /*
-         * Step 29B — the post keeps the Content Idea it was prepared from, so
-         * the copy writer receives the approved strategy brief instead of
-         * rediscovering the topic. The idea itself already carries the
-         * ready-made brief (topic, angle, key points, evidence, visual).
-         */
-        if (($contentIdeaId = (int) ($this->contentIdeaId ?? 0)) > 0) {
-            $data['post_source'] = 'content_idea';
-            $data['post_source_record_id'] = $contentIdeaId;
-        }
-
         if ($selectedIdeaId > 0) {
             $ideaId = $selectedIdeaId;
         }
@@ -361,7 +409,16 @@ class CreateGooglePost extends CreateRecord
             $suggestionId = $selectedSuggestionId;
         }
 
-        if ($ideaId > 0) {
+        /*
+         * Step 29B — the post keeps the Content Idea it was prepared from, so
+         * the copy writer receives the approved strategy brief instead of
+         * rediscovering the topic. Step 29C fixed this branch: the trailing
+         * "manual" fallback used to overwrite the Content Idea provenance.
+         */
+        if (($contentIdeaId = (int) ($this->contentIdeaId ?? 0)) > 0) {
+            $data['post_source'] = 'content_idea';
+            $data['post_source_record_id'] = $contentIdeaId;
+        } elseif ($ideaId > 0) {
             $data['post_source'] = 'idea_source';
             $data['post_source_record_id'] = $ideaId;
             $idea = LocationContentIdea::query()->find($ideaId);
