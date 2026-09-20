@@ -30548,3 +30548,124 @@ FINAL_STATUS: PASS — one canonical Content Ideas workflow replaces the confusi
 
 NEXT: STOP for human product review of Content Ideas before changing final
   Facebook or Google post generation.
+
+================================================================
+STEP 29A vNEXT — DONE-FOR-YOU CONTENT STRATEGIST (SHADOW RUN)
+================================================================
+
+TASK
+----
+Redesign the intelligence behind Suggestions / Ideas & Sources so Greplio tells
+the customer what is genuinely worth publishing next, prove it as a shadow
+vNext engine on the real tenant, and publish a private forensic artifact. No
+production UI redesign, no Google/Facebook post generation, no images, no
+publication.
+
+HEAD BEFORE
+-----------
+c8ed8f12 (test(content-ideas): cover the remaining Step 29A QA captures)
+
+HEAD AFTER
+----------
+f0368eb7 (last code commit; this docs/handoff update follows)
+
+WHAT ALREADY EXISTED AT HEAD (audited, reused, not rebuilt)
+-----------------------------------------------------------
+ContentOpportunityIntelligenceEngine + FactsBuilder + Materializer +
+ContentIdeaRepetitionGuard + ContentOpportunityPoolService +
+AnalyzeContentOpportunitiesJob (content-intelligence queue), the KISS Content
+Ideas page, and the authenticated archive download route. This step added the
+shadow inspection path on top instead of a second content system.
+
+WHAT THIS STEP CHANGED
+----------------------
+- ContentOpportunityGroundingGuard: the rule table behind the grounding audit
+  now lives in one place (the archive command consumes it).
+- FactsBuilder prompt version v1 -> v2: only real, dated, upcoming local events
+  discovered from a real source reach the strategist. Undated listing pages,
+  past events and Greplio's own "seasonal prompt" placeholders are excluded, so
+  the model can no longer invent an event from discovery bookkeeping.
+- Engine prompt v2: honest category education is allowed when verified signals
+  are thin (labelled "Evergreen education"), the address/opening hours/
+  thank-you note/"we exist" announcement can no longer be the subject of an
+  idea, and fear/urgency/medical claims are banned.
+- New `php artisan greplio:content-ideas:shadow` command: runs the strategist
+  for every location of a tenant and writes the inspection artifact only. It
+  never writes the customer pool, reuses an unchanged fingerprint without a
+  paid call, keeps the last good result when the provider fails, and records
+  calls/tokens/latency/failures.
+- Archive command now also ships the requested layout: current/, context/,
+  prompt/, vnext/, analysis/, MANIFEST.json, whole-artifact secret scan.
+
+REAL RUN (tenant 2 "Tom Toe workspace #1", 5 locations)
+-------------------------------------------------------
+AI_PROVIDER_MODEL: deepseek / deepseek-v4-pro (from services.greplio.ai_manager)
+PROMPT_VERSION: content-opportunity:v2
+AI_CALLS: 5 (one per location) · REUSED_WITHOUT_PAID_CALL: 5 on the follow-up run
+TOKENS: 8,127 in + 15,646 out = 23,773 · LATENCY: 226,661.5 ms total,
+  45,332.3 ms average · COST: not measurable (no content_opportunity price set)
+PROVIDER_FAILURES: 0
+VNEXT_OPPORTUNITIES: 15 (Post next 5 · Good ideas 10 · 3 per location, never more)
+TIME_SENSITIVE: 4 · EVERGREEN: 11
+EVIDENCE_SOURCE_DISTRIBUTION: Recent customer reviews 4 · Business profile 2 ·
+  Evergreen education 2 · Seasonal opportunity 2 · Approved customer source 1 ·
+  Your website 1
+EXACT_DUPLICATES: 0 · SEMANTIC_DUPLICATES: 0 · RECENT_TOPIC_COLLISIONS: 1
+  (RoofTop at Exchange Place: the shadow proposal reworded the idea the pool
+  already holds; in production the materializer retires the old key instead of
+  showing both, so the active pool stays duplicate-free)
+GENERIC_IDEAS: 0 (nothing reaches the customer without a plain-language basis)
+CATEGORY_EDUCATION_ONLY: 4 (honest education with no business signal: 1 bar,
+  3 dental) — reviewed as useful, not as filler marketing
+UNSUPPORTED_FACTS: 6 rule-aid findings, 0 confirmed after human review
+  ("party"/"fair"/"dentist"/"slow service"/"pricing" are phrasing hits, not
+  invented offers, staff, events or prices)
+CURRENT_ACTIVE_IDEAS (production pool today): 15
+
+DENTAL CLINIC DEMO POSTIFY (fixed brief for the later Facebook work)
+-------------------------------------------------------------------
+POST NEXT — "Toamna este un moment potrivit pentru un control dentar de rutină
+  în Iași" (why: September routine + planning before the end-of-year rush;
+  angle: practical, no alarmism, what a routine check-up covers and how to
+  prepare; visual: a photo of the clinic's treatment room)
+GOOD IDEA — "La ce să te aștepți la prima vizită la dentist"
+GOOD IDEA — "Semne timpurii ale cariilor: când merită să discuți cu medicul"
+  dentist" (early cavity signs, neutrally framed, no diagnosis, no invented
+  doctor, no treatment or outcome claim)
+Replaces the v1 pool ("A kind note from a recent patient", "Our clinic
+location: Strada Neculau 2") — patient education and prevention now win.
+
+PRODUCTION SAFETY
+-----------------
+PRODUCTION_BEHAVIOR_CHANGED: NO (no UI, navigation, Google Posts or Facebook
+  change; the shadow command writes inspection files only, verified by test:
+  the customer pool row count is unchanged after a shadow run).
+REAL_FACEBOOK_WRITES: 0 · REAL_GOOGLE_WRITES: 0
+No queue/job code changed, so no Horizon restart was required.
+
+ARTIFACT
+--------
+greplio-content-ideas-step29a.zip — sha256
+  1dbc47b09c805386fe8a31ec9109204fc3ec0ccb7c005845aafbbdf8d8dae751
+Layout: README.md, MANIFEST.json, SHA256SUMS, current/ (surfaces, ideas, system
+  map), context/ (one sanitized packet per location), prompt/ (role, prompt,
+  output schema), vnext/ (raw outputs, parsed opportunities, human-readable
+  opportunities, run metrics), analysis/ (grounding audit, repetition audit,
+  current-vs-vNext, lifecycle/post-linkage audit, proposed KISS UX contract).
+Live verification through the authenticated route
+  /dashboard/{tenant}/content-ideas-archive with the QA session:
+  authenticated 200 application/zip and the downloaded SHA-256 matches the
+  artifact exactly; anonymous 302 to /login; foreign tenant 403; unzip clean;
+  `sha256sum -c SHA256SUMS` clean; secret scan PASS (0 credential patterns).
+
+TESTS: 22 focused tests / 241 assertions green across
+  ContentIdeasStep29ATest + ContentIdeasShadowStep29ATest (dated-event
+  grounding, prompt contract, shadow run writes no customer data, fingerprint
+  reuse without a paid call, forced refresh, provider-failure last-good
+  preservation, full artifact layout, manifest/checksum consistency, zip
+  contents, route permissions).
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+
+NEXT: STOP for human review of the real Content Ideas. If PASS, Step 29B
+  replaces Suggestions with the KISS "What to post next" experience and demotes
+  Sources to secondary/internal evidence.
