@@ -273,7 +273,7 @@ class CreateGooglePost extends CreateRecord
         if (
             $fresh === null
             || blank($fresh->generated_image_path)
-            || filled($this->data['generated_image_path'] ?? null)
+            || ($this->data['generated_image_path'] ?? null) === $fresh->generated_image_path
         ) {
             return;
         }

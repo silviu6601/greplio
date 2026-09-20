@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\GooglePosts\Pages\CreateGooglePost;
+use App\Filament\Dashboard\Resources\GooglePosts\Pages\EditGooglePost;
 use App\Jobs\Greplio\GenerateGooglePostImageJob;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\ContentIdea;
@@ -439,6 +440,49 @@ class GooglePostImageGenerationStep29CTest extends FeatureTest
             ]);
 
         $this->assertSame('failed', $service->uiStateFor($post->refresh()));
+    }
+
+    public function test_a_regenerated_image_reaches_the_editor_without_a_manual_reload(): void
+    {
+        Queue::fake();
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Dental Clinic Demo Postify');
+
+        $post = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'publish_status' => 'draft',
+            'generated_image_path' => 'google-posts/2026/09/20/old-image.png',
+            'post_image_url' => '/storage/google-posts/2026/09/20/old-image.png',
+        ]);
+
+        $this->actingAs($user);
+        $this->dashboardTenant($tenant);
+
+        $editor = Livewire::test(EditGooglePost::class, ['record' => $post->id]);
+        $this->assertSame('google-posts/2026/09/20/old-image.png', $editor->get('data.generated_image_path'));
+
+        $service = app(GooglePostImageGenerationService::class);
+        $request = $service->startForPost($post, $user->id);
+
+        $this->assertSame('queued', $service->uiStateFor($post));
+
+        /* The job finished and replaced the image while the editor stayed open. */
+        $request->forceFill([
+            'status' => GooglePostImageGeneration::STATUS_READY,
+            'completed_at' => now(),
+            'generated_image_path' => 'google-posts/2026/09/20/new-image.png',
+        ])->save();
+        $post->forceFill([
+            'generated_image_path' => 'google-posts/2026/09/20/new-image.png',
+            'post_image_url' => '/storage/google-posts/2026/09/20/new-image.png',
+        ])->save();
+
+        $this->assertSame('ready', $service->uiStateFor($post->refresh()));
+
+        $editor->call('refreshGooglePostImageGeneration')
+            ->assertSet('data.generated_image_path', 'google-posts/2026/09/20/new-image.png');
     }
 
     // ── helpers ──────────────────────────────────────────────

@@ -985,9 +985,13 @@ class GooglePostResource extends Resource
                     .__("We couldn't generate the image. Try again.").'</div>';
             } elseif (
                 $state === 'ready'
-                && blank($get('generated_image_path'))
                 && filled($fresh->generated_image_path)
+                && ($get('generated_image_path') ?? null) !== $fresh->generated_image_path
             ) {
+                /*
+                 * Step 29C — the job finished (or replaced the image): keep
+                 * polling until the editor shows the image the record holds.
+                 */
                 $overlay = '<div wire:poll.1s="refreshGooglePostImageGeneration" class="hidden"></div>';
             }
         }

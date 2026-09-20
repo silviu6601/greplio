@@ -104,6 +104,10 @@ class GooglePostImageGenerationService
             return 'failed';
         }
 
+        if ($last?->status === GooglePostImageGeneration::STATUS_READY) {
+            return 'ready';
+        }
+
         return 'idle';
     }
 

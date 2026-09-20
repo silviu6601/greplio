@@ -140,7 +140,11 @@ class EditGooglePost extends EditRecord
         if (
             $fresh === null
             || blank($fresh->generated_image_path)
-            || filled($this->data['generated_image_path'] ?? null)
+            /*
+             * Step 29C — a regeneration replaces the image, so hydrate whenever
+             * the record's image is newer than what the form is showing.
+             */
+            || ($this->data['generated_image_path'] ?? null) === $fresh->generated_image_path
         ) {
             return;
         }
