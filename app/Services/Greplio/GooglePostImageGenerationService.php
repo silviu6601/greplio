@@ -19,6 +19,14 @@ use Illuminate\Support\Str;
  */
 class GooglePostImageGenerationService
 {
+    /**
+     * Step 29C — a request that never leaves queued/generating (for example a
+     * worker killed mid-generation) must not leave the customer staring at a
+     * loading state. After this window the UI reports a normal failure and the
+     * customer can retry.
+     */
+    public const STALE_AFTER_SECONDS = 900;
+
     public function startForPost(LocationSeoSuggestion $post, ?int $userId = null): GooglePostImageGeneration
     {
         return DB::transaction(function () use ($post, $userId): GooglePostImageGeneration {
@@ -82,6 +90,10 @@ class GooglePostImageGenerationService
     {
         $request = $this->activeFor($post);
         if ($request !== null) {
+            if ($this->isStale($request)) {
+                return 'failed';
+            }
+
             return $request->status === GooglePostImageGeneration::STATUS_GENERATING
                 ? 'generating'
                 : 'queued';
@@ -93,6 +105,14 @@ class GooglePostImageGenerationService
         }
 
         return 'idle';
+    }
+
+    public function isStale(GooglePostImageGeneration $request): bool
+    {
+        $startedAt = $request->started_at ?? $request->requested_at;
+
+        return $startedAt !== null
+            && $startedAt->diffInSeconds(now()) >= self::STALE_AFTER_SECONDS;
     }
 
     public function customerHasOverride(LocationSeoSuggestion $post): bool

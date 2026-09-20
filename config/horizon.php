@@ -227,8 +227,13 @@ return [
              * Step 29A — content-intelligence (Content Ideas) uses the same
              * supervisor: same async discipline, one paid reasoning call per
              * stale location at most.
+             *
+             * Step 29C — google-post-image reuses the same supervisor because
+             * the image provider needs up to a couple of minutes per attempt;
+             * the default supervisor (60s) would kill the job mid-generation
+             * and leave the customer waiting on a state that never resolves.
              */
-            'queue' => ['review-intelligence', 'profile-intelligence', 'content-intelligence'],
+            'queue' => ['review-intelligence', 'profile-intelligence', 'content-intelligence', 'google-post-image'],
             'balance' => false,
             'maxProcesses' => 1,
             'maxTime' => 0,

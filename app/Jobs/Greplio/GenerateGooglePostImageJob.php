@@ -32,9 +32,20 @@ class GenerateGooglePostImageJob implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 300;
+    /**
+     * Step 29C — the image provider needs minutes per attempt, so this job must
+     * run on the long-running supervisor. Its timeout has to stay below that
+     * supervisor's timeout (1000s) and the connection retry_after (1200s).
+     */
+    public int $timeout = 600;
 
-    public function __construct(public readonly int $generationId) {}
+    public function __construct(public readonly int $generationId)
+    {
+        if (config('queue.default') === 'redis') {
+            $this->onConnection('redis-intelligence');
+            $this->onQueue('google-post-image');
+        }
+    }
 
     public function uniqueId(): string
     {

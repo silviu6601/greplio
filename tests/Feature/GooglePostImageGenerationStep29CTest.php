@@ -288,6 +288,52 @@ class GooglePostImageGenerationStep29CTest extends FeatureTest
         $this->assertStringNotContainsString('$verified = app(VerifiedGooglePostImageService::class)->prepare($post);', $source);
     }
 
+    public function test_the_generation_job_runs_on_supervisor_that_outlives_the_provider(): void
+    {
+        config()->set('queue.default', 'redis');
+
+        $job = new GenerateGooglePostImageJob(1);
+        $supervisor = config('horizon.defaults.supervisor-intelligence');
+
+        $this->assertSame('redis-intelligence', $job->connection);
+        $this->assertSame('google-post-image', $job->queue);
+        $this->assertContains('google-post-image', $supervisor['queue']);
+        /* Timeout chain: job < supervisor < connection retry_after. */
+        $this->assertGreaterThan($job->timeout, $supervisor['timeout']);
+        $this->assertGreaterThan($supervisor['timeout'], (int) config('queue.connections.redis-intelligence.retry_after'));
+        /* The default supervisor is far too short for a multi-minute provider call. */
+        $this->assertLessThan($job->timeout, (int) config('horizon.defaults.supervisor-1.timeout'));
+    }
+
+    public function test_a_stuck_generation_leaves_the_loading_state_instead_of_hanging_forever(): void
+    {
+        Queue::fake();
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Dental Clinic Demo Postify');
+
+        $post = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'publish_status' => 'draft',
+        ]);
+
+        $service = app(GooglePostImageGenerationService::class);
+        $service->startForPost($post, $user->id);
+
+        $this->assertSame('queued', $service->uiStateFor($post));
+
+        GooglePostImageGeneration::query()
+            ->where('post_id', $post->id)
+            ->update([
+                'status' => GooglePostImageGeneration::STATUS_GENERATING,
+                'requested_at' => now()->subSeconds(GooglePostImageGenerationService::STALE_AFTER_SECONDS + 60),
+                'started_at' => now()->subSeconds(GooglePostImageGenerationService::STALE_AFTER_SECONDS + 60),
+            ]);
+
+        $this->assertSame('failed', $service->uiStateFor($post->refresh()));
+    }
+
     // ── helpers ──────────────────────────────────────────────
 
     private function runGenerationFor(LocationSeoSuggestion $post): void
