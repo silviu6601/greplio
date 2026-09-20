@@ -31807,3 +31807,85 @@ FINAL_STATUS: PASS — Local Visibility now knows which business, in which marke
   intelligence from the wrong geography.
 
 NEXT: If PASS, freeze Local Visibility.
+
+================================================================
+STEP 31B.2 — LOCAL VISIBILITY RIGHT-SIDE DETAIL UX
+================================================================
+
+TASK
+----
+Presentation only: make the Local Visibility location detail use the same
+right-side slide-over convention as Google Profile Health, with readable width,
+full content, clear hierarchy and responsive behaviour. No measurement or
+intelligence changes.
+
+HEAD BEFORE
+-----------
+985e6fe0 (docs(local-visibility): record the Step 31B.1 location truth handoff)
+
+HEAD AFTER
+----------
+04bf12d9 (last code commit; this docs/handoff update follows)
+
+DRAWER_SIDE_BEFORE: custom fixed panel inside the page markup (flex overlay)
+DRAWER_SIDE_AFTER: Filament slide-over mounted as a page action — the same
+  mechanism Google Profile Health uses (`->slideOver()->modalWidth('4xl')`)
+DRAWER_WIDTH_BEFORE: content-driven, no modal width contract (narrow, cramped)
+DRAWER_WIDTH_AFTER: measured live 73% of a 1440px viewport on desktop and 94% on
+  tablet, 92% (≈full width) on mobile at 390px; max-width keeps the main table
+  visible behind the overlay
+GOOGLE_PROFILE_HEALTH_PATTERN_REUSED: yes — same `reviewIssueAction()` shape:
+  `->slideOver()`, `->modalWidth('4xl')`, `->modalHeading()`,
+  `->modalDescription()`, `->modalSubmitAction(false)`,
+  `->modalCancelActionLabel(__('Close'))`, `->schema(fn () => sections)`,
+  `->extraModalFooterActions(fn () => [primary action])`
+
+DRAWER_STRUCTURE: header (location + city/market + "Last checked … · Measured
+every 7 days") → Visibility summary (Near your business / Across your area /
+Trend) → optional location-needs-review notice → What Greplio found (max 3
+bullets, with the explanation paragraph only when it adds meaning) → Biggest
+opportunity → What to do next (action title + one explanation + "Greplio is
+already monitoring this location." when nothing else is needed) → Searches to
+watch (compact rows: phrase, Near #x / Not seen / Not measured, Across area …,
+Trend) → Competitors to watch (max 3, recent 35-day window, occurrences, rating,
+reviews) → Measurement details (collapsed).
+STICKY_FOOTER_BEHAVIOR: the one real action is a footer button (Refresh
+  measurements / Track search / Open …), so the body explains and the footer acts;
+  monitoring locations get Close only.
+ROW_CLICK_BEHAVIOR: the whole portfolio row (and the mobile card) mounts the
+  action; an explicit "Review details" affordance is also present for
+  accessibility.
+TEXT_CLIPPING: 0 · HORIZONTAL_OVERFLOW: 0 (measured inside the panel on desktop,
+  tablet and mobile)
+
+DESKTOP_QA: 1440×1000 — .browser-qa/screenshots/step31b2/04-lean-desktop-rooftop.png,
+  05-lean-desktop-beraria.png, 06-lean-desktop-dental.png
+TABLET_QA: 834×1112 — 07-lean-tablet-rooftop.png (94% width, no overflow)
+MOBILE_QA: 390×844 — 08-lean-mobile-dental.png, 09-mobile-dental-drawer.png
+  (92% width, all seven sections, footer present)
+ROOFTOP_EXCHANGE_QA: drawer opens with all 7 sections, near Strong / area Mixed /
+  trend Declining, compact search rows, 3 recurring competitors, footer action.
+BERARIA_QA: opens with the not-enough-data states and the honest
+  "we need a few more measurements" opportunity; no Miami search anywhere.
+DENTAL_QA: opens with the long explanation case, action in the footer, no
+  clipping and no horizontal scroll.
+NO_PROVIDER_CALLS_ON_DRAWER_OPEN: verified (0 provider requests across all drawer
+  runs) · NO_AI_CALLS_ON_DRAWER_OPEN: verified (no intelligence call on mount).
+
+MEASUREMENT_LOGIC_CHANGED: NO · INTELLIGENCE_LOGIC_CHANGED: NO (only the
+  portfolio result is memoized once per request so the drawer's schema closures
+  stay fast; measurements, trust, cadence, recurrence, cost and the DeepSeek
+  prompt are untouched).
+REAL_GOOGLE_WRITES: 0 · REAL_FACEBOOK_WRITES: 0.
+
+TESTS: 22 focused tests / 166 assertions green (31A + 31B + 31B.1 suites; the
+  Step 31B suite now asserts the slide-over action contract, the 4xl width and
+  that every portfolio row exposes the detail affordance).
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+No queue/job code changed, so no Horizon restart was required.
+
+FINAL_STATUS: PASS — Local Visibility detail now matches the Greplio right-side
+  slide-over convention used by Google Profile Health, with full content visible
+  and no logic changes.
+
+NEXT: If PASS, freeze Local Visibility.
