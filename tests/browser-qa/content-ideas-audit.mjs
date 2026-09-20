@@ -220,6 +220,59 @@ async function readRows(page) {
     .catch(() => []);
 }
 
+async function clickTab(page, label) {
+  const tab = page.locator('[role="tab"]').filter({ hasText: label }).first();
+
+  if (! (await tab.isVisible().catch(() => false))) {
+    return false;
+  }
+
+  await tab.click({ timeout: 10000 }).catch(() => {});
+  await waitFilament(page);
+
+  return true;
+}
+
+/**
+ * Click the row of one location and return the slide-over text, or null when
+ * the row is not visible.
+ */
+async function openRowFor(page, locationName) {
+  const index = await page
+    .locator('table tbody tr')
+    .evaluateAll((rows, needle) => rows.findIndex((row) => (row.innerText || '').includes(needle)), locationName)
+    .catch(() => -1);
+
+  if (index < 0) {
+    return null;
+  }
+
+  const row = page.locator('table tbody tr').nth(index);
+  const reviewButton = row.locator('button:has-text("Review idea")').first();
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (await reviewButton.isVisible().catch(() => false)) {
+      await reviewButton.click({ timeout: 15000 }).catch(() => {});
+    } else {
+      await row.click({ timeout: 15000 }).catch(() => {});
+    }
+
+    for (let poll = 0; poll < 12; poll++) {
+      await page.waitForTimeout(500);
+      const text = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+
+      if (text.includes('Why this idea')) {
+        return text;
+      }
+    }
+
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.waitForTimeout(700);
+  }
+
+  return (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+}
+
 async function visibleHeaders(page) {
   return page
     .locator('table.fi-ta-table thead th, .fi-ta-ctn table thead th')
@@ -318,6 +371,12 @@ function record(name, passed, detail = null) {
   if (! passed) failedChecks.push(detail ? `${name}: ${detail}` : name);
 }
 
+function drawerExcerpt(text) {
+  const at = text.indexOf('Why this idea');
+
+  return at === -1 ? text.slice(0, 200) : text.slice(Math.max(0, at - 80), at + 200);
+}
+
 async function main() {
   step('loading database expectations');
   result.db = databaseExpectations();
@@ -399,21 +458,100 @@ async function main() {
   }
 
   step('searching');
-  const search = page.locator('input[type="search"], .fi-ta-search-field input').first();
+  const search = page.locator('.fi-ta-ctn input[type="search"]').first();
 
   if (await search.isVisible().catch(() => false)) {
-    const term = (db.filter_location_name || FILTER_LOCATION_NAME).split(' ')[0];
-    await search.fill(term);
-    await waitFilament(page);
-    const searched = await readRows(page);
+    const term = db.filter_location_name || FILTER_LOCATION_NAME;
+    const expectedSearch = db.filter_location_post_next ?? 1;
+    let searched = [];
+
+    /* Livewire can morph the toolbar while it settles: keep the value and poll. */
+    for (let poll = 0; poll < 12; poll++) {
+      if ((await search.inputValue().catch(() => '')) !== term) {
+        await search.fill(term).catch(() => {});
+      }
+
+      await page.waitForTimeout(500);
+      searched = await readRows(page);
+
+      if (searched.length === expectedSearch) {
+        break;
+      }
+    }
+
     result.searchTerm = term;
     result.searchRows = searched.length;
-    record('search_filters_rows', searched.length > 0 && searched.length <= result.defaultRows.length, `${searched.length} of ${result.defaultRows.length}`);
+    record(
+      'search_filters_rows',
+      searched.length === expectedSearch && searched.every((row) => row.text.includes(term)),
+      `${searched.length} of ${result.defaultRows.length} (expected ${expectedSearch})`,
+    );
     await search.fill('');
     await waitFilament(page);
   } else {
     record('search_filters_rows', false, 'search input not visible');
   }
+
+  step('used and dismissed tabs');
+  const tabCounts = db.tab_counts || {};
+
+  if (await clickTab(page, 'Used')) {
+    const usedRows = await readRows(page);
+    result.usedRows = usedRows.length;
+    record('used_tab_rows', usedRows.length === (tabCounts.used ?? 0), `${usedRows.length} vs ${tabCounts.used ?? 0}`);
+    const usedShot = await screenshot(page, RUN_DIR, '06-content-ideas-used-tab.png');
+    result.screenshots.push(usedShot);
+  } else {
+    record('used_tab_rows', false, 'Used tab not clickable');
+  }
+
+  if (await clickTab(page, 'Dismissed')) {
+    const dismissedRows = await readRows(page);
+    result.dismissedRows = dismissedRows.length;
+    record('dismissed_tab_rows', dismissedRows.length === (tabCounts.dismissed ?? 0), `${dismissedRows.length} vs ${tabCounts.dismissed ?? 0}`);
+    const dismissedShot = await screenshot(page, RUN_DIR, '07-content-ideas-dismissed-tab.png');
+    result.screenshots.push(dismissedShot);
+  } else {
+    record('dismissed_tab_rows', false, 'Dismissed tab not clickable');
+  }
+
+  await clickTab(page, 'Post next');
+
+  step('location drawers');
+  await page.goto(IDEAS_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await waitFilament(page);
+  const dentalText = await openRowFor(page, 'Dental Clinic');
+
+  if (dentalText) {
+    record(
+      'dental_drawer',
+      dentalText.includes('Why this idea') && /Prepare post|Review draft/.test(dentalText) && dentalText.includes('Based on'),
+      drawerExcerpt(dentalText),
+    );
+    const dentalShot = await screenshot(page, RUN_DIR, '08-content-ideas-dental-drawer.png');
+    result.screenshots.push(dentalShot);
+  } else {
+    record('dental_drawer', false, 'Dental Clinic row not found');
+  }
+
+  /* "Ber" matches only Berăria Veche and keeps this file ASCII-safe. */
+  await page.goto(IDEAS_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await waitFilament(page);
+  const barText = await openRowFor(page, 'Ber');
+
+  if (barText) {
+    record('bar_drawer', barText.includes('Why this idea') && /Prepare post|Review draft/.test(barText), drawerExcerpt(barText));
+    const barShot = await screenshot(page, RUN_DIR, '09-content-ideas-bar-drawer.png');
+    result.screenshots.push(barShot);
+  } else {
+    const barShot = await screenshot(page, RUN_DIR, '09-content-ideas-bar-drawer.png');
+    result.screenshots.push(barShot);
+    record('bar_drawer', false, 'bar row not found');
+  }
+
+  /* Leave the drawer behind before the filter/search state checks. */
+  await page.goto(IDEAS_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await waitFilament(page);
 
   step('filtering by location');
   const filtered = await chooseLocationFilter(page, (db.filter_location_name || FILTER_LOCATION_NAME));
