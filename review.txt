@@ -30669,3 +30669,179 @@ PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
 NEXT: STOP for human review of the real Content Ideas. If PASS, Step 29B
   replaces Suggestions with the KISS "What to post next" experience and demotes
   Sources to secondary/internal evidence.
+
+================================================================
+STEP 29B — CONTENT IDEAS PRODUCTION + KISS "WHAT TO POST NEXT" UX
+================================================================
+
+TASK
+----
+Productionize the approved Step29A Content Strategist and make Content Ideas
+extremely simple and useful: what to post next, why it is a good idea, what the
+post should cover, what visual to use, and "Greplio can prepare it for me".
+No publishing, no Facebook copy work, no Google Posts generation redesign.
+
+HEAD BEFORE
+-----------
+cc306245 (docs(content-ideas): record the Step 29A vNext shadow strategist handoff)
+
+HEAD AFTER
+----------
+b84c6e3b (last code commit; this docs/handoff update follows)
+
+PRODUCTION_ENGINE
+-----------------
+ContentOpportunityIntelligenceEngine is now the canonical content-strategy
+engine for the customer pool. The approved Step29A engine, materializer, async
+job (content-intelligence queue), content_ideas lifecycle and prepared_as_post_id
+handoff are unchanged in shape; only the vNext shape became the production one.
+DEV runs this engine with prompt version content-opportunity:v3.
+ROLLBACK_PATH: services.greplio.content_ideas.enabled (GREPLIO_CONTENT_IDEAS_ENABLED)
+  — switching it off hides Content Ideas and restores the legacy Suggestions
+  navigation as the rollback surface. Legacy records are untouched.
+CONFIG_KEYS: services.greplio.content_ideas.enabled,
+  services.greplio.ai_manager.provider (deepseek) and
+  services.greplio.ai_manager.providers.deepseek.model (deepseek-v4-pro),
+  services.greplio.content_ideas_archive_path (artifact download path).
+
+PROMPT v3 (the only strategy change)
+------------------------------------
+Added one rule: never claim a rush, deadline, shortage or time pressure (for
+example a year-end rush) unless that exact fact is in verified_context — when
+the real reason is the season or routine prevention, say that instead. This is
+what removed the unsupported "before the year-end rush" framing from the dental
+Post next idea; the idea is now "Back-to-school dental check-ups: a simple
+autumn reminder for Iași families" ("September marks the start of the school
+year, when many families naturally turn to routine health checks").
+
+PRODUCTION REFRESH
+------------------
+Horizon was terminated and restarted before the refresh (workers run the
+current worktree; supervisor-intelligence still serves content-intelligence).
+`greplio:content-ideas:queue-stale --tenant-id=2` dispatched 5 fingerprinted
+jobs; all 5 succeeded (0 provider failures) and replaced the v1 pool with v3:
+5 Post next + 10 More ideas, 3 per location, one Post next per location, the 14
+stale v1 ideas retired as history, 0 used / 0 dismissed / 0 prepared drafts
+before or after. A later forced shadow run produced the same 5 locations as 14
+opportunities (La Umbreluțe returned one Post next plus one More idea only):
+quality over quantity, no filler on demand.
+
+CUSTOMER EXPERIENCE (live DEV)
+------------------------------
+Navigation before: Suggestions (Legacy Growth) + Google Posts + hidden
+  Ideas & Sources behind Google Posts.
+Navigation after: Content Ideas (Growth) + Google Posts. No primary item named
+  Suggestions, Ideas & Sources or Sources; the legacy Suggestions queue stays
+  hidden as the rollback surface.
+SUGGESTIONS_STATUS: hidden/rollback only (data intact, no migration of records).
+SOURCES_STATUS: demoted. Content sources is no longer a header button on Google
+  Posts; it lives behind the Google Posts "More" menu and stays out of the
+  primary workflow (infrastructure kept: grounding, provenance, website facts).
+DEFAULT COLUMNS: Location · What to post · Why this idea · Ready · Action.
+TABS: Post next (default) · More ideas · Used · Dismissed.
+SLIDE-OVER: What to post → Why this idea → What the post should cover →
+  Suggested visual → Based on → Ready, with Prepare post / View draft as the
+  primary action and Use later, Dismiss / Bring back as secondary actions.
+WHY_THIS_IDEA_BEHAVIOR: the column and the drawer use "Why this idea" and show
+  the strategist's own one-sentence reason; timing is mentioned only when the
+  idea is genuinely time-sensitive (freshness stays visible as "Good now" versus
+  "Evergreen"), never as a generic "why now" label.
+
+LIVE RESULTS (tenant 2, all five real locations)
+------------------------------------------------
+LOCATION_COUNT: 5
+POST_NEXT: 5 · MORE_IDEAS: 10 · USED: 0 · DISMISSED: 0
+IDEAS_PER_LOCATION: 3 (Post next 1, More ideas 2) — max 3 per location, max 1
+  Post next per location, 0 duplicate keys, 0 duplicate titles.
+IDEA_ONLY: 15 · DRAFT_PREPARED: 0.
+DENTAL_CLINIC_RESULT: Post next "Back-to-school dental check-ups: a simple
+  autumn reminder for Iași families" (Seasonal opportunity + Evergreen
+  education) plus "Dental X-rays: why your dentist may recommend them and what
+  they reveal" and "What happens during a routine dental cleaning?" — prevention
+  and patient education, no fear marketing, no invented dentist, equipment,
+  treatment or outcome claim, no unsupported urgency.
+GENERIC_IDEAS: 0 · UNSUPPORTED_FACTS: 2 rule-aid phrasing hits, 0 confirmed on
+  human review ("give a fair preview" matched the invented-event rule; "your
+  dentist may recommend them" matched the invented-staff rule).
+DUPLICATE_TOPICS: 0 exact, 0 semantic.
+VISUAL_GUIDANCE_BEHAVIOR: the strategist describes a subject; the page decides
+  how to phrase it. A location only gets "you can reuse a photo you already
+  have" when its verified Google profile really carries usable photos.
+REAL_ASSET_VISUALS: 9 (Rooftop Bars NYC, Berăria Veche, RoofTop at Exchange
+  Place — each profile has 700+ verified photos).
+CONDITIONAL_VISUALS: 6 (La Umbreluțe and Dental Clinic Demo Postify get
+  "A real photo of your own works best here — use one if you have it"; the
+  dental profile only has a street-view thumbnail of the address).
+UNSAFE_OR_INVENTED_VISUALS: 0 (no image-prompt language, no fake staff or
+  fabricated interiors).
+
+HANDOFF AND LIFECYCLE
+---------------------
+PREPARE_POST_HANDOFF: "Prepare post" opens the existing Google Posts composer
+  with the location, language (ro for Iași), and the idea title prefilled (live
+  DEV check on content_idea_id=27). The post now also records
+  post_source=content_idea and post_source_record_id=<idea>, and
+  GooglePostCopyContextBuilder exposes content_strategy_brief (topic,
+  why_this_idea, content_angle, key_points, evidence_labels, suggested_visual,
+  location/business context) — the platform writer translates an approved brief
+  instead of rediscovering strategy.
+REVIEW_DRAFT_HANDOFF: once prepared_as_post_id is set the idea is used, the row
+  shows "Draft ready"/"Review draft" and the action opens that draft; "Prepare
+  post" is never offered twice for the same idea.
+USED_BEHAVIOR: markPrepared marks the idea used and promotes the next More idea
+  so the location never loses its Post next.
+DISMISS_BEHAVIOR: optional reason (Not relevant / Already covered / Not right
+  now / Other), no explanation required; the reason is persisted, the topic
+  stays in Dismissed history and the next More idea is promoted.
+
+SAFETY AND BEHAVIOUR GUARANTEES
+-------------------------------
+FINGERPRINT_BEHAVIOR: unchanged context + prompt version reuses the stored
+  result (the shadow run reused 5/5 with 0 paid calls when nothing changed).
+LAST_GOOD_RESULT_BEHAVIOR: a provider failure keeps the last good active ideas.
+NO_PROVIDER_CALLS_ON_RENDER: verified live — 28/28 browser checks with 0
+  provider requests across table, tabs, search, filter, slide-over, tablet and
+  mobile; analysis stays async and fingerprint-gated.
+HORIZON_RESTARTED: yes (horizon:terminate, 2026-09-20 12:47 EEST; workers
+  restarted and consumed the Step29B engine before the production refresh).
+HORIZON_CURRENT_HEAD: workers run the current worktree (no job changes in this
+  step).
+REAL_FACEBOOK_WRITES: 0 · REAL_GOOGLE_WRITES: 0 (nothing published; the live
+  checks only opened pages).
+
+QA
+--
+DESKTOP_QA: 1440×1000 —
+  .browser-qa/screenshots/content-ideas-20260920T131127Z/01..09 PNGs
+TABLET_QA: 834×1112 full page, no horizontal overflow
+MOBILE_QA: 390×844 full page, no horizontal overflow
+BROWSER_QA: 28/28 checks, 0 console errors, 0 network issues, 0 AI calls.
+  Customer URLs:
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/content-ideas
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/create?content_idea_id=27
+
+VERIFICATION
+------------
+TESTS: 28 focused tests / 273 assertions green across ContentIdeasStep29ATest,
+  ContentIdeasStep29BTest (prompt v3 honesty, customer language, visual
+  guidance truth, dismiss reason + promotion, prepare promotion, strategy brief
+  handoff) and ContentIdeasShadowStep29ATest; plus 37 Google Posts / Content /
+  Growth-ownership regression tests green.
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files
+  (the remaining Google Posts findings are the pre-existing baseline).
+ARTIFACT: greplio-content-ideas-step29a.zip — sha256
+  edb9d21cf7738b092e3f4d8131ad11c09a978d438105c808a85aa4f66303f069
+  (storage/app/greplio/content-ideas/, secret scan PASS) with production/,
+  current/, context/, prompt/, vnext/ and analysis/ (grounding, repetition,
+  current-vs-vNext, lifecycle/post-linkage, proposed KISS contract).
+ARTIFACT VERIFICATION: authenticated download 200 application/zip with a
+  SHA-256 identical to the artifact; anonymous 302 to /login; foreign tenant
+  403; unzip clean; `sha256sum -c SHA256SUMS` clean.
+
+FINAL_STATUS: PASS — Content Ideas is the customer-facing "What to post next"
+workflow on the vNext strategist, with one honest, grounded Post next per
+location and a one-click handoff into the existing Google Posts draft workflow.
+
+NEXT: STOP for human visual/product review. If PASS, freeze Content Ideas and
+  move to the separate Facebook copy-quality experiment.
