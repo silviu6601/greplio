@@ -183,6 +183,10 @@ return [
         'customer_issue_archive_path' => env('GREPLIO_CUSTOMER_ISSUE_ARCHIVE_PATH'),
         'customer_issue_archive_dir' => env('GREPLIO_CUSTOMER_ISSUE_ARCHIVE_DIR'),
         'reportability_archive_path' => env('GREPLIO_REPORTABILITY_ARCHIVE_PATH'),
+        /*
+         * Step 31A — single allow-listed Local Visibility forensic artifact.
+         */
+        'local_visibility_archive_path' => env('GREPLIO_LOCAL_VISIBILITY_ARCHIVE_PATH'),
         'reportability_archive_dir' => env('GREPLIO_REPORTABILITY_ARCHIVE_DIR'),
         /*
          * Step 27A.1 — the frozen policy-pack version a benchmark is pinned to.
@@ -715,6 +719,16 @@ return [
                 'content_opportunity' => [
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_CONTENT_OPPORTUNITY_MAX_OUTPUT_TOKENS', 6000),
                     'reasoning_effort' => env('GREPLIO_AI_MANAGER_CONTENT_OPPORTUNITY_REASONING_EFFORT', 'low'),
+                ],
+                /*
+                 * Step 31A — Local Visibility Analyst (shadow vNext). Short
+                 * structured output: a headline, at most three measured facts,
+                 * one explanation and one next step. The budget only has to
+                 * cover reasoning tokens plus a small JSON body.
+                 */
+                'local_visibility_intelligence' => [
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_LOCAL_VISIBILITY_MAX_OUTPUT_TOKENS', 4000),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_LOCAL_VISIBILITY_REASONING_EFFORT', 'low'),
                 ],
             ],
             'providers' => [

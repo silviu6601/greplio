@@ -37,6 +37,9 @@ class GreplioAiTask
     /** Step 29A — Content Ideas / content opportunity intelligence. */
     public const CONTENT_OPPORTUNITY = 'content_opportunity';
 
+    /** Step 31A — Local Visibility Analyst (shadow vNext). */
+    public const LOCAL_VISIBILITY_INTELLIGENCE = 'local_visibility_intelligence';
+
     public const SAFE_VISUAL_FOCUS = 'safe_visual_focus';
 
     public const SAFE_PHOTO_BRIEF = 'safe_photo_brief';
@@ -63,6 +66,7 @@ class GreplioAiTask
             self::REPORTABILITY_INTELLIGENCE,
             self::GOOGLE_PROFILE_MANAGER,
             self::CONTENT_OPPORTUNITY,
+            self::LOCAL_VISIBILITY_INTELLIGENCE,
             self::SAFE_VISUAL_FOCUS,
             self::SAFE_PHOTO_BRIEF,
             self::SANITIZED_VISUAL_MEANING,
