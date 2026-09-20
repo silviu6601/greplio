@@ -31541,3 +31541,149 @@ FINAL_STATUS: PASS — the measurement model and the DeepSeek explanation were
 NEXT: STOP for human review. If PASS, Step31B productionizes the intelligence and
   replaces the current single-location/dense Local Visibility page with the KISS
   all-location portfolio + location drill-down.
+
+================================================================
+STEP 31B — LOCAL VISIBILITY PRODUCTION + ALL-LOCATION KISS UX
+================================================================
+
+TASK
+----
+Productionize the approved Step31A Local Visibility intelligence and replace the
+dense single-location report with an all-location visibility manager.
+
+HEAD BEFORE
+-----------
+501813ee (docs(local-visibility): record the Step 31A shadow intelligence handoff)
+
+HEAD AFTER
+----------
+21b00561 (last code commit; this docs/handoff update follows)
+
+PRODUCTION_ENGINE: LocalVisibilityPortfolioService (deterministic contract) +
+  LocalVisibilityMetricsService (measurement truth) + LocalVisibilityIntelligenceEngine
+  (DeepSeek explanation, only when enough data exists).
+ROLLBACK_PATH: services.greplio.local_visibility.vnext_enabled = false restores
+  the previous dense single-location report (the legacy Blade block is still in
+  the same view and is exercised by a test).
+CONFIG_KEYS: services.greplio.local_visibility.{enabled, tenant_allowlist,
+  refresh_cadence_days, max_terms_per_location, market_references,
+  market_location_codes, vnext_enabled} + services.greplio.ai_manager task
+  local_visibility_intelligence.
+
+MEASUREMENT_CADENCE: weekly (refresh_cadence_days = 7), scheduled command
+  greplio:local-visibility:weekly → one bounded job per active location.
+MEASUREMENT_ENABLED: yes in DEV (.env: GREPLIO_LOCAL_VISIBILITY_ENABLED=true,
+  GREPLIO_LOCAL_VISIBILITY_MAX_TERMS=3, tenant allowlist = the QA tenant UUID).
+  Market references were mapped for the real cities (New York, Iași) so each
+  location can be measured from both views.
+
+PROVIDER: DataForSEO Google Maps SERP live advanced (unchanged)
+PROVIDER_COST_PER_CALL: ~$0.002 (measured)
+PROJECTED_MONTHLY_COST: 5 locations × 3 searches × 2 views = 30 calls/week ≈
+  $0.06/week ≈ $0.12–0.13/month at the measured price (recomputed against the
+  final search/origin count, not the earlier $0.16 estimate).
+
+GRID_DEFAULT: OFF — the bounded two-view model (near your business / across your
+  area) stays the default; no heat map, no multi-point sampling in production.
+
+LOCATIONS_TOTAL: 5 · LOCATIONS_WITH_ENOUGH_DATA: 5 (after the pre-QA refresh)
+LOCATIONS_GATHERING_DATA: 0 · LOCATIONS_NEEDING_REFRESH: 0
+
+PORTFOLIO_COLUMNS: Location · Near your business · Across your area · Trend ·
+  Biggest opportunity · Next step · Last checked (mobile cards keep Location,
+  Near, Across area, Trend, opportunity, next step, last checked).
+
+NEAR_STATE_BY_LOCATION / AREA_STATE_BY_LOCATION / TREND_BY_LOCATION:
+- Rooftop Bars NYC: near Strong · area Not enough data yet · Declining
+- Berăria Veche: near Needs attention · area Not measured yet · Not enough history
+- La Umbreluțe: near Strong · area Not measured yet · Stable
+- RoofTop at Exchange Place: near Strong · area Mixed · Declining
+- Dental Clinic Demo Postify: near Strong · area Not measured yet · Stable
+The two views are never merged into one label, exactly as the example required.
+
+BIGGEST_OPPORTUNITY_BY_LOCATION (from the analysed payload when data supports it):
+- Rooftop Bars NYC: measuring the same searches across a wider area
+- Berăria Veche: none yet (still gathering data)
+- La Umbreluțe: the wider Iași area is currently unmeasured
+- RoofTop at Exchange Place: "bars jersey city" — found but averaging position
+  22.3 while rooftop-specific searches average position 1
+- Dental Clinic Demo Postify: collecting broader-area measurements
+NEXT_STEP_BY_LOCATION: Monitor the rooftop search for two more cycles · Refresh
+  measurements · Keep monitoring the two tracked searches weekly · Monitor the
+  declining trend for one cycle · Add an across-your-area measurement. Each links
+  to an existing Greplio workflow (Local Visibility / Profile Health / Content
+  Ideas / Review Requests) and never shows an internal action code.
+
+COMPETITOR_RECURRENCE_WINDOW: the most recent 35 days of measurements (falling
+  back to the newest ten observations when nothing falls inside the window), so
+  ancient appearances cannot dominate the list.
+COMPETITORS_BY_LOCATION: 3 per location (bounded), each with appearances,
+  best observed position and rating/review count when the provider returned them.
+
+MEASUREMENT_FAILURE_BEHAVIOR: distinct from "not found". A failed measurement
+  produces "Could not measure — Greplio will retry"; an empty sample produces
+  "Not seen in this sample"; never-measured stays "Not measured yet". No
+  provider error is ever turned into a ranking conclusion.
+
+DETAIL_DRAWER_STRUCTURE: Visibility summary (near, area, trend, last checked,
+freshness) → What Greplio found (max 3 measured facts) → Biggest opportunity →
+What to do next (one action + why + CTA) → Searches to watch (query, near result,
+area result, trend) → Competitors to watch (max 3, recurring) → Measurement
+details (collapsed: observations, tracked searches, strongest/weakest search,
+last intelligence update).
+RAW_TECHNICAL_FIELDS_HIDDEN: coordinates, origin slugs, generic_market,
+  distinctive_name_overlap, raw gap numbers and internal query taxonomy are not
+  rendered anywhere (asserted by tests and by live browser QA on all three
+  viewports).
+
+DEEPSEEK_USAGE: only for locations with enough observations (5 analyses in the
+  final run); thin/not-measured locations get deterministic copy with no paid
+  call. DeepSeek may summarise measured differences, prioritise one opportunity,
+  explain why it matters and pick an existing Greplio handoff — it may not invent
+  positions, claim causation, promise ranking improvement or recommend
+  unsupported SEO tactics.
+FINGERPRINT_BEHAVIOR: measurement dataset + history + competitor evidence +
+  playbook hash + prompt version; unchanged input → 0 AI calls (verified in
+  Step 31A and still true here).
+LAST_GOOD_RESULT_BEHAVIOR: a provider failure keeps the stored analysis visible.
+
+PROVIDER_CALLS: 20 (pre-QA production refresh) + 15 earlier refresh calls =
+  35 in the delivery session · PROVIDER_FAILURES: 0 · PROVIDER_COST: $0.03
+  (pre-QA refresh) plus $0.026 earlier ≈ $0.056 total.
+AI_CALLS: 5 (one per location with enough data) · AI_COST: not measurable (no
+  price configured) · tokens/latency recorded per run in the artifact.
+UNSUPPORTED_CAUSATION_CLAIMS: 0 · INVENTED_RANKS: 0 (the Step 31A causation
+  audit and the deterministic-first contract still hold; the drawer shows only
+  measured numbers).
+
+NO_PROVIDER_CALLS_ON_RENDER: verified live — 0 provider requests across page
+  load, drawer open, tablet and mobile runs. NO_AI_CALLS_ON_RENDER: the same
+  runs made 0 AI calls (the analyst only runs from the command / queue).
+HORIZON_RESTARTED: yes (2026-09-20 22:49 EEST) · HORIZON_CURRENT_HEAD: workers
+  run the current worktree (default and intelligence supervisors).
+
+DESKTOP_QA: 1440×1000 — .browser-qa/screenshots/step31b/01-desktop-*.png
+TABLET_QA: 834×1112 — 02-tablet-*.png (no horizontal overflow)
+MOBILE_QA: 390×844 — 03-mobile-*.png (card layout, no overflow)
+Live checks: all five locations visible without selecting one · near vs area
+distinction present · thin data honest · competitor list bounded to 3 · no raw
+coordinates/internal terms · 0 console errors · next-step links point at existing
+Greplio areas.
+Customer URL:
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/local-visibility
+
+REAL_GOOGLE_WRITES: 0 · REAL_FACEBOOK_WRITES: 0 (only read-only visibility
+measurements; no profile change, no post, no publication)
+
+TESTS: 15 focused tests / 116 assertions green across the Step 31A shadow suite
+  and the new Step 31B suite (all locations present, near/area split, thin-data
+  honesty, measurement-failure wording, competitor window + bound, page and
+  drawer render without provider/AI calls, rollback switch).
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+
+FINAL_STATUS: PASS — Local Visibility is now an all-location manager: every
+  location appears, the two geographic views are reported separately, states are
+  deterministic and honest, and exactly one supported next step is offered.
+
+NEXT: STOP for human visual/product review of the real all-location Local
+  Visibility experience. If PASS, freeze Local Visibility.
