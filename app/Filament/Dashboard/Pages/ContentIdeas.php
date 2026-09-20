@@ -8,12 +8,16 @@ use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ContentIdea;
 use App\Models\Tenant;
+use App\Services\Greplio\ContentIdeas\ContentIdeaVisualGuidanceService;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityMaterializer;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityPoolService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Select;
 use Filament\Pages\Page;
 use Filament\Resources\Concerns\HasTabs;
 use Filament\Schemas\Components\EmbeddedTable;
@@ -142,7 +146,7 @@ class ContentIdeas extends Page implements HasTable
                     ->description(fn (ContentIdea $record): ?string => $record->isPostNext() ? __('Post next') : null)
                     ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[13rem]']),
                 TextColumn::make('why_now')
-                    ->label(__('Why now'))
+                    ->label(__('Why this idea'))
                     ->wrap()
                     ->lineClamp(3)
                     ->searchable()
@@ -151,7 +155,7 @@ class ContentIdeas extends Page implements HasTable
                 TextColumn::make('ready')
                     ->label(__('Ready'))
                     ->badge()
-                    ->state(fn (ContentIdea $record): string => $record->hasPreparedPost() ? __('Draft ready') : __('Not yet'))
+                    ->state(fn (ContentIdea $record): string => $record->hasPreparedPost() ? __('Draft ready') : __('Idea ready'))
                     ->color(fn (ContentIdea $record): string => $record->hasPreparedPost() ? 'success' : 'gray')
                     ->visibleFrom('sm')
                     ->extraCellAttributes(['class' => 'whitespace-nowrap align-top']),
@@ -174,13 +178,25 @@ class ContentIdeas extends Page implements HasTable
             ->recordActions([
                 self::reviewIdeaAction(),
                 self::draftAction(),
+                ActionGroup::make([
+                    self::useLaterAction(),
+                    self::dismissAction(),
+                    self::reopenAction(),
+                ])
+                    ->label(__('More'))
+                    ->icon('heroicon-o-ellipsis-vertical')
+                    ->iconButton(),
             ])
             ->recordActionsAlignment('end')
             ->defaultSort(fn (Builder $query): Builder => $query
                 ->orderByRaw("case status when 'post_next' then 0 when 'good_idea' then 1 when 'used' then 2 else 3 end")
                 ->orderByDesc('updated_at'))
-            ->emptyStateHeading(__('Nothing to post yet'))
-            ->emptyStateDescription(__('Greplio lists a topic here when it finds something genuinely worth posting for this location.'));
+            ->emptyStateHeading(fn (): string => $this->activeTab === ContentIdea::STATUS_POST_NEXT
+                ? __('No strong new idea right now')
+                : __('Nothing to post yet'))
+            ->emptyStateDescription(fn (): string => $this->activeTab === ContentIdea::STATUS_POST_NEXT
+                ? __('Greplio will keep looking. It only suggests something when it is genuinely worth posting for this location.')
+                : __('Greplio lists a topic here when it finds something genuinely worth posting for this location.'));
     }
 
     /**
@@ -282,6 +298,7 @@ class ContentIdeas extends Page implements HasTable
             ->label(__('Use later'))
             ->icon('heroicon-o-clock')
             ->color('gray')
+            ->visible(fn (ContentIdea $record): bool => $record->status === ContentIdea::STATUS_POST_NEXT)
             ->action(function (ContentIdea $record): void {
                 self::useLater($record);
             });
@@ -293,8 +310,24 @@ class ContentIdeas extends Page implements HasTable
             ->label(__('Dismiss'))
             ->icon('heroicon-o-x-mark')
             ->color('gray')
-            ->action(function (ContentIdea $record): void {
-                self::dismiss($record);
+            ->visible(fn (ContentIdea $record): bool => in_array($record->status, ContentIdea::ACTIVE_STATUSES, true))
+            ->modalHeading(__('Dismiss this idea?'))
+            ->modalDescription(__('Greplio stops proposing this topic. You can bring it back from the Dismissed tab.'))
+            ->modalSubmitActionLabel(__('Dismiss idea'))
+            ->schema([
+                Select::make('reason')
+                    ->label(__('Why? (optional)'))
+                    ->options([
+                        'not_relevant' => __('Not relevant'),
+                        'already_covered' => __('Already covered'),
+                        'not_right_now' => __('Not right now'),
+                        'other' => __('Other'),
+                    ])
+                    ->placeholder(__('No reason needed'))
+                    ->native(false),
+            ])
+            ->action(function (ContentIdea $record, array $data): void {
+                self::dismiss($record, is_string($data['reason'] ?? null) ? $data['reason'] : null);
             });
     }
 
@@ -304,6 +337,7 @@ class ContentIdeas extends Page implements HasTable
             ->label(__('Bring back'))
             ->icon('heroicon-o-arrow-uturn-left')
             ->color('gray')
+            ->visible(fn (ContentIdea $record): bool => $record->status === ContentIdea::STATUS_DISMISSED)
             ->action(function (ContentIdea $record): void {
                 self::reopen($record);
             });
@@ -330,25 +364,25 @@ class ContentIdeas extends Page implements HasTable
          * Keep exactly one "post next" when another good idea exists, so the
          * page always answers "what should I post next?".
          */
-        $next = ContentIdea::query()
-            ->where('tenant_id', $idea->tenant_id)
-            ->where('location_id', $idea->location_id)
-            ->where('status', ContentIdea::STATUS_GOOD_IDEA)
-            ->whereKeyNot($idea->getKey())
-            ->orderBy('id')
-            ->first();
-
-        $next?->forceFill(['status' => ContentIdea::STATUS_POST_NEXT])->save();
+        app(ContentOpportunityMaterializer::class)->promoteNextIdea($idea);
     }
 
-    private static function dismiss(ContentIdea $idea): void
+    private static function dismiss(ContentIdea $idea, ?string $reason = null): void
     {
+        $reason = filled($reason) ? $reason : 'customer_dismissed';
+
         $idea->forceFill([
             'status' => ContentIdea::STATUS_DISMISSED,
             'dismissed_at' => now(),
             'dismissed_by' => auth()->id(),
-            'dismissed_reason' => 'customer_dismissed',
+            'dismissed_reason' => $reason,
         ])->save();
+
+        /*
+         * A dismissed "Post next" must not leave the location without a
+         * suggestion: promote the next good idea that is already there.
+         */
+        app(ContentOpportunityMaterializer::class)->promoteNextIdea($idea);
     }
 
     private static function reopen(ContentIdea $idea): void
@@ -361,6 +395,8 @@ class ContentIdeas extends Page implements HasTable
             'used_at' => null,
             'prepared_as_post_id' => null,
         ])->save();
+
+        app(ContentOpportunityMaterializer::class)->promoteNextIdea($idea);
     }
 
     /**
@@ -398,7 +434,10 @@ class ContentIdeas extends Page implements HasTable
                 ]),
             Section::make(__('Suggested visual'))
                 ->schema([
-                    Placeholder::make('idea_visual')->label('')->content((string) ($idea->suggested_visual ?? __('A current photo of this business.')))->columnSpanFull(),
+                    Placeholder::make('idea_visual')
+                        ->label('')
+                        ->content(app(ContentIdeaVisualGuidanceService::class)->for($idea)['text'])
+                        ->columnSpanFull(),
                 ])
                 ->visible(filled($idea->suggested_visual)),
             Section::make(__('Based on'))
@@ -406,6 +445,15 @@ class ContentIdeas extends Page implements HasTable
                     Placeholder::make('idea_evidence')
                         ->label('')
                         ->content(fn (): HtmlString => new HtmlString(self::evidenceList($evidence)))
+                        ->columnSpanFull(),
+                ]),
+            Section::make(__('Ready'))
+                ->schema([
+                    Placeholder::make('idea_ready')
+                        ->label('')
+                        ->content($idea->hasPreparedPost()
+                            ? __('Draft ready — the post is waiting in Google Posts for your review.')
+                            : __('Idea ready — Greplio can prepare the post for you.'))
                         ->columnSpanFull(),
                 ]),
         ];

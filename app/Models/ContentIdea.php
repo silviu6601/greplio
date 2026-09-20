@@ -125,4 +125,44 @@ class ContentIdea extends Model
             default => __('Idea'),
         };
     }
+
+    /**
+     * The approved creative brief handed to a platform writer.
+     *
+     * Content strategy is decided here; how a Facebook or Google post says it
+     * stays a separate, platform-specific step. A writer receiving this brief
+     * must not have to rediscover the topic, angle, evidence or visual.
+     *
+     * @return array<string, mixed>
+     */
+    public function strategyBrief(): array
+    {
+        $evidenceLabels = [];
+
+        foreach ((array) ($this->evidence_basis ?? []) as $entry) {
+            $label = is_array($entry)
+                ? trim((string) ($entry['label'] ?? ''))
+                : trim((string) $entry);
+
+            if ($label !== '') {
+                $evidenceLabels[] = $label;
+            }
+        }
+
+        return [
+            'content_idea_id' => (int) $this->getKey(),
+            'topic' => (string) $this->title,
+            'why_this_idea' => (string) $this->why_now,
+            'content_angle' => (string) $this->content_angle,
+            'key_points' => array_values(array_filter((array) ($this->key_points ?? []), 'is_string')),
+            'evidence_labels' => array_values(array_unique($evidenceLabels)),
+            'suggested_visual' => (string) ($this->suggested_visual ?? ''),
+            'freshness' => (string) $this->freshness,
+            'location_id' => (int) $this->location_id,
+            'business' => [
+                'location' => (string) ($this->location?->name ?? ''),
+                'city' => (string) ($this->location?->city ?? ''),
+            ],
+        ];
+    }
 }

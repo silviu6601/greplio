@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
  */
 class ContentOpportunityFactsBuilder
 {
-    public const PROMPT_VERSION = 'content-opportunity:v2';
+    public const PROMPT_VERSION = 'content-opportunity:v3';
 
     public function __construct(
         private readonly BrandVoiceSettingsService $brandVoice,

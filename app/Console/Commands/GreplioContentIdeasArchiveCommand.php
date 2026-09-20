@@ -912,12 +912,15 @@ class GreplioContentIdeasArchiveCommand extends Command
             'app/Services/Greplio/ContentIdeas/ContentOpportunityResult.php',
             'app/Services/Greplio/ContentIdeas/ContentIdeaRepetitionGuard.php',
             'app/Services/Greplio/ContentIdeas/ContentOpportunityPoolService.php',
+            'app/Services/Greplio/ContentIdeas/ContentIdeaVisualGuidanceService.php',
+            'app/Services/Greplio/GooglePostCopyContextBuilder.php',
             'app/Jobs/Greplio/AnalyzeContentOpportunitiesJob.php',
             'app/Console/Commands/GreplioContentIdeasShadowCommand.php',
             'app/Console/Commands/GreplioContentIdeasArchiveCommand.php',
             'app/Filament/Dashboard/Pages/ContentIdeas.php',
             'tests/Feature/ContentIdeasStep29ATest.php',
             'tests/Feature/ContentIdeasShadowStep29ATest.php',
+            'tests/Feature/ContentIdeasStep29BTest.php',
             'tests/browser-qa/content-ideas-audit.mjs',
         ];
     }

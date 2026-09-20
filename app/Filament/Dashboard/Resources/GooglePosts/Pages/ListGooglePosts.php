@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\LocationContentIdeas\LocationContentIdeaRes
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Widgets\GoogleContentManagerWidget;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\ListRecords;
@@ -42,17 +43,22 @@ class ListGooglePosts extends ListRecords
         return [
             CreateAction::make()
                 ->label(__('Create Google post')),
-            Action::make('sources')
-                /*
-                 * Step 29A — business facts and customer-approved sources are
-                 * a secondary surface behind Google Posts, not a primary
-                 * customer job. Content Ideas owns "what to publish".
-                 */
-                ->label(__('Content sources'))
-                ->icon('heroicon-o-light-bulb')
-                ->color('gray')
-                ->tooltip(__('Business facts and ideas Greplio can use to prepare posts.'))
-                ->url(fn (): string => LocationContentIdeaResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant())),
+            /*
+             * Step 29B — Content Ideas owns "what to publish". Business facts
+             * and customer-approved sources stay reachable as a secondary
+             * control surface, but they no longer compete with the customer's
+             * publishing task.
+             */
+            ActionGroup::make([
+                Action::make('sources')
+                    ->label(__('Content sources'))
+                    ->icon('heroicon-o-light-bulb')
+                    ->tooltip(__('Business facts and ideas Greplio can use to prepare posts.'))
+                    ->url(fn (): string => LocationContentIdeaResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant())),
+            ])
+                ->label(__('More'))
+                ->icon('heroicon-o-ellipsis-horizontal')
+                ->color('gray'),
         ];
     }
 }

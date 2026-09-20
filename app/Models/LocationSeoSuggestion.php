@@ -206,6 +206,7 @@ class LocationSeoSuggestion extends Model implements HasMedia
     {
         return match ($this->post_source) {
             'idea_source' => 'Your idea',
+            'content_idea' => 'Your content idea',
             'local_event' => 'Local opportunity',
             'seasonal' => 'Seasonal opportunity',
             'profile_opportunity' => 'Greplio recommendation',

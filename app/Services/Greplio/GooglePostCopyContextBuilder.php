@@ -4,6 +4,7 @@ namespace App\Services\Greplio;
 
 use App\Models\BrandVoiceSetting;
 use App\Models\BusinessProfileSnapshot;
+use App\Models\ContentIdea;
 use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationGrowthPlan;
@@ -49,11 +50,26 @@ class GooglePostCopyContextBuilder
             ? LocationContentIdea::query()->find($post->post_source_record_id)
             : null;
 
-        $sourceSuggestion = $post->post_source_record_id && ! $idea
+        /*
+         * Step 29B — a post prepared from a Content Idea carries the approved
+         * strategy brief: topic, angle, key points, grounding and visual. The
+         * writer translates that brief; it never has to rediscover strategy.
+         */
+        $contentIdea = $post->post_source === 'content_idea' && $post->post_source_record_id
+            ? ContentIdea::query()
+                ->where('tenant_id', $post->tenant_id)
+                ->whereKey((int) $post->post_source_record_id)
+                ->first()
+            : null;
+
+        $sourceSuggestion = $post->post_source !== 'content_idea' && $post->post_source_record_id && ! $idea
             ? LocationSeoSuggestion::query()->find($post->post_source_record_id)
             : null;
 
+        $contentStrategyBrief = $contentIdea?->strategyBrief();
+
         return [
+            'content_strategy_brief' => $contentStrategyBrief,
             'post' => [
                 'title' => $post->title,
                 'summary' => $post->summary,

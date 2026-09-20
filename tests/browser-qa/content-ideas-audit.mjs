@@ -229,6 +229,8 @@ async function clickTab(page, label) {
 
   await tab.click({ timeout: 10000 }).catch(() => {});
   await waitFilament(page);
+  /* The table re-renders asynchronously; give the row swap a moment to settle. */
+  await page.waitForTimeout(1200);
 
   return true;
 }
@@ -406,7 +408,7 @@ async function main() {
 
   const headers = await visibleHeaders(page);
   result.headers = headers;
-  record('columns', ['Location', 'What to post', 'Why now', 'Ready'].every((h) => headers.includes(h)), headers.join(' | '));
+  record('columns', ['Location', 'What to post', 'Why this idea', 'Ready'].every((h) => headers.includes(h)), headers.join(' | '));
 
   result.tabs = await readTabs(page);
   const tabLabels = result.tabs.map((tab) => tab.label);
@@ -433,8 +435,20 @@ async function main() {
   if (result.defaultRows.length > 0) {
     step('opening the row slide-over');
 
-    await page.locator('table tbody tr').first().click({ timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(1200);
+    /*
+     * Filament renders each cell as a button; click the customer-visible
+     * "Review idea" action so the slide-over always opens.
+     */
+    const firstRow = page.locator('table tbody tr').first();
+    const reviewTrigger = firstRow.getByText('Review idea').first();
+
+    if (await reviewTrigger.isVisible().catch(() => false)) {
+      await reviewTrigger.click({ timeout: 15000 }).catch(() => {});
+    } else {
+      await firstRow.click({ timeout: 15000 }).catch(() => {});
+    }
+
+    await page.waitForTimeout(2000);
 
     const slideText = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
     result.slideOver = {

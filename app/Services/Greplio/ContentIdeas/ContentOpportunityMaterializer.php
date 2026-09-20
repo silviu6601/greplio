@@ -123,6 +123,45 @@ class ContentOpportunityMaterializer
             'prepared_as_post_id' => $googlePostId,
             'used_at' => now(),
         ])->save();
+
+        /*
+         * "Post next" always answers the customer's question: when the idea
+         * they just used was the one Post next, the next good idea takes its
+         * place instead of leaving the location without a suggestion.
+         */
+        $this->promoteNextIdea($idea);
+    }
+
+    /**
+     * Keep exactly one Post next per location.
+     *
+     * Called whenever the current Post next leaves the active pool (used,
+     * dismissed or demoted). The pool is replenished asynchronously afterwards;
+     * this only promotes what is already there, and never invents an idea.
+     */
+    public function promoteNextIdea(ContentIdea $idea): ?ContentIdea
+    {
+        $hasPostNext = ContentIdea::query()
+            ->where('tenant_id', $idea->tenant_id)
+            ->where('location_id', $idea->location_id)
+            ->where('status', ContentIdea::STATUS_POST_NEXT)
+            ->exists();
+
+        if ($hasPostNext) {
+            return null;
+        }
+
+        $next = ContentIdea::query()
+            ->where('tenant_id', $idea->tenant_id)
+            ->where('location_id', $idea->location_id)
+            ->where('status', ContentIdea::STATUS_GOOD_IDEA)
+            ->whereKeyNot($idea->getKey())
+            ->orderBy('id')
+            ->first();
+
+        $next?->forceFill(['status' => ContentIdea::STATUS_POST_NEXT])->save();
+
+        return $next;
     }
 
     /**

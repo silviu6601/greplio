@@ -165,6 +165,7 @@ class ContentOpportunityIntelligenceEngine
             '- verified_context.business.primary_category tells you what kind of business this is. When the verified signals are thin (few reviews, no services, a short description), use that category to propose general education or a common customer question and label its evidence_basis "Evergreen education". General education must stay general: describe what is true for this kind of business, never a specific treatment, product, price, diagnosis or result of this business.',
             '- Never turn a complaint or negative review into a promotional claim.',
             '- Never use fear, urgency, exaggerated consequences or medical claims to make an idea compelling.',
+            '- Never claim a rush, deadline, shortage or time pressure (for example a year-end rush, a booked-out season or "before prices rise") unless that exact fact is in verified_context. When the real reason is simply the season or routine prevention, say that instead.',
             '- suggested_visual must describe a real, photographable subject for this business, not a stock concept.',
             '- key_points must be 2-4 short points the post should cover; they are a brief, not finished copy.',
             '- evidence_basis must name the plain-language source of each idea (for example "Recent customer reviews", "Your website", "Local event", "Business profile", "Seasonal opportunity", "Evergreen education", "Your own business information").',

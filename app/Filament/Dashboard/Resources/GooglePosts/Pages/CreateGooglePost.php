@@ -342,6 +342,17 @@ class CreateGooglePost extends CreateRecord
         $selectedIdeaId = (int) ($this->data['source_idea_id'] ?? 0);
         $selectedSuggestionId = (int) ($this->data['source_suggestion_id'] ?? 0);
 
+        /*
+         * Step 29B — the post keeps the Content Idea it was prepared from, so
+         * the copy writer receives the approved strategy brief instead of
+         * rediscovering the topic. The idea itself already carries the
+         * ready-made brief (topic, angle, key points, evidence, visual).
+         */
+        if (($contentIdeaId = (int) ($this->contentIdeaId ?? 0)) > 0) {
+            $data['post_source'] = 'content_idea';
+            $data['post_source_record_id'] = $contentIdeaId;
+        }
+
         if ($selectedIdeaId > 0) {
             $ideaId = $selectedIdeaId;
         }

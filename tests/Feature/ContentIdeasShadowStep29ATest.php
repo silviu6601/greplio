@@ -92,7 +92,7 @@ class ContentIdeasShadowStep29ATest extends FeatureTest
 
         $facts = app(ContentOpportunityFactsBuilder::class)->build($location);
 
-        $this->assertSame('content-opportunity:v2', ContentOpportunityFactsBuilder::PROMPT_VERSION);
+        $this->assertSame(ContentOpportunityIntelligenceEngine::PROMPT_VERSION, ContentOpportunityFactsBuilder::PROMPT_VERSION);
         $this->assertSame(
             ['Iasi Autumn Street Market'],
             array_column($facts['facts']['local_events'], 'title'),
@@ -165,7 +165,7 @@ class ContentIdeasShadowStep29ATest extends FeatureTest
         $this->assertArrayHasKey('Evergreen education', $metrics['evidence_source_distribution']);
 
         $packet = $this->readJson($base.'/context/location-'.$location->id.'-shadow-location.json');
-        $this->assertSame('content-opportunity:v2', $packet['prompt_version']);
+        $this->assertSame(ContentOpportunityIntelligenceEngine::PROMPT_VERSION, $packet['prompt_version']);
         $this->assertNotEmpty($packet['context_fingerprint']);
 
         $raw = $this->readJson($base.'/vnext/raw-outputs.json');
@@ -274,7 +274,7 @@ class ContentIdeasShadowStep29ATest extends FeatureTest
 
         $manifest = $this->readJson($base.'/MANIFEST.json');
         $this->assertSame($label, $manifest['label']);
-        $this->assertSame('content-opportunity:v2', $manifest['prompt_version']);
+        $this->assertSame(ContentOpportunityIntelligenceEngine::PROMPT_VERSION, $manifest['prompt_version']);
         $this->assertArrayHasKey('analysis/grounding-audit.md', $manifest['files']);
         $this->assertSame(
             hash_file('sha256', $base.'/vnext/parsed-opportunities.json'),

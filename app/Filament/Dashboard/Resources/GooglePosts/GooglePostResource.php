@@ -1225,6 +1225,17 @@ class GooglePostResource extends Resource
 
     private static function recordSourceDetail(LocationSeoSuggestion $record): ?string
     {
+        if ($record->post_source === 'content_idea' && $record->post_source_record_id !== null) {
+            $contentIdea = ContentIdea::query()
+                ->where('tenant_id', $record->tenant_id)
+                ->whereKey((int) $record->post_source_record_id)
+                ->first();
+
+            if ($contentIdea !== null) {
+                return Str::limit((string) $contentIdea->why_now, 220);
+            }
+        }
+
         if ($record->post_source === 'idea_source' && $record->post_source_record_id !== null) {
             $idea = LocationContentIdea::query()->find($record->post_source_record_id);
 
