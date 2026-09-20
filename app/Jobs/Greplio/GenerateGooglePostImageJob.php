@@ -220,6 +220,10 @@ class GenerateGooglePostImageJob implements ShouldBeUnique, ShouldQueue
         if (str_contains($message, '429') || str_contains($message, 'credit_balance')) {
             return GooglePostImageGeneration::FAILURE_PERMANENT;
         }
+        /* Nothing to ground a visual in: retrying changes nothing. */
+        if (str_contains($message, 'missing_post_text')) {
+            return GooglePostImageGeneration::FAILURE_PERMANENT;
+        }
         if (str_contains($message, 'timeout') || str_contains($message, 'network') || str_contains($message, 'connection')) {
             return GooglePostImageGeneration::FAILURE_NETWORK;
         }

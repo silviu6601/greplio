@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Models\LocationSeoSuggestion;
+use App\Models\Tenant;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;

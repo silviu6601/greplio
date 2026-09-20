@@ -288,6 +288,113 @@ class GooglePostImageGenerationStep29CTest extends FeatureTest
         $this->assertStringNotContainsString('$verified = app(VerifiedGooglePostImageService::class)->prepare($post);', $source);
     }
 
+    public function test_a_draft_without_canonical_metadata_uses_the_theme_first_prompt(): void
+    {
+        Queue::fake();
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Dental Clinic Demo Postify');
+
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'primary_category' => 'Dental Clinic',
+            'synced_at' => now(),
+        ]);
+
+        $post = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'publish_status' => 'draft',
+            'title' => 'Back-to-school dental check-ups',
+            'suggested_post_text' => 'A calm reminder about routine dental prevention.',
+            /* Canonical theme already known: no theme provider call is needed. */
+            'metadata' => [
+                'manager' => [
+                    'image' => [
+                        'category_context' => 'dental wellness / oral care',
+                        'primary_post_theme' => 'a parent and child brushing teeth together at home',
+                    ],
+                ],
+            ],
+        ]);
+
+        $request = app(GooglePostImageGenerationService::class)->startForPost($post, $user->id);
+
+        Http::fake([
+            'openai.test/v1/images/*' => Http::response([
+                'data' => [['b64_json' => base64_encode($this->png(1024, 1024))]],
+            ]),
+        ]);
+
+        (new GenerateGooglePostImageJob($request->id))->handle(
+            app(GooglePostImageGenerationService::class),
+            app(VerifiedGooglePostImageService::class),
+        );
+
+        $post->refresh();
+
+        $this->assertSame(GooglePostImageGeneration::STATUS_READY, $request->refresh()->status);
+        $this->assertSame(
+            'STEP20M3_THEME_FIRST',
+            data_get($post->metadata, 'manager.image.image_strategy'),
+        );
+        $this->assertSame(
+            'a parent and child brushing teeth together at home',
+            data_get($post->metadata, 'manager.image.primary_post_theme'),
+        );
+
+        /* The provider received the canonical theme-first prompt, not the family lexicon fallback. */
+        Http::assertSent(function ($httpRequest): bool {
+            $body = (string) $httpRequest->body();
+
+            return str_contains($body, 'The MAIN subject or visible action of the photograph must clearly represent')
+                && str_contains($body, 'a parent and child brushing teeth together at home')
+                && ! str_contains($body, 'FICTIONAL BUSINESS-GENERIC');
+        });
+    }
+
+    public function test_a_post_with_no_text_and_no_source_never_spends_a_generation(): void
+    {
+        Queue::fake();
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Dental Clinic Demo Postify');
+
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'primary_category' => 'Dental Clinic',
+            'synced_at' => now(),
+        ]);
+
+        $post = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'publish_status' => 'draft',
+            'title' => '',
+            'summary' => '',
+            'suggested_post_text' => null,
+            'post_source' => null,
+            'post_source_record_id' => null,
+        ]);
+
+        $request = app(GooglePostImageGenerationService::class)->startForPost($post, $user->id);
+
+        Http::fake();
+
+        (new GenerateGooglePostImageJob($request->id))->handle(
+            app(GooglePostImageGenerationService::class),
+            app(VerifiedGooglePostImageService::class),
+        );
+
+        $request->refresh();
+
+        $this->assertSame(GooglePostImageGeneration::STATUS_FAILED, $request->status);
+        $this->assertSame(GooglePostImageGeneration::FAILURE_PERMANENT, $request->failure_category);
+        Http::assertNothingSent();
+    }
+
     public function test_the_generation_job_runs_on_supervisor_that_outlives_the_provider(): void
     {
         config()->set('queue.default', 'redis');
