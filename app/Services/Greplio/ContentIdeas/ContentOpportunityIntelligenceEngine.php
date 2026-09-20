@@ -29,6 +29,9 @@ class ContentOpportunityIntelligenceEngine
     /** @var array<string, mixed> */
     private array $materialization = [];
 
+    /** @var array<string, mixed>|null */
+    private ?array $rawStructured = null;
+
     public function __construct(
         private readonly GreplioAiRouter $router,
         private readonly ContentOpportunityFactsBuilder $facts,
@@ -86,6 +89,8 @@ class ContentOpportunityIntelligenceEngine
                 throw new \RuntimeException('content_opportunity_empty_structured_output');
             }
 
+            $this->rawStructured = $parsed;
+
             $result = ContentOpportunityResult::fromStructured($parsed, $meta + [
                 'provider' => $response->provider,
                 'model' => $response->model,
@@ -129,6 +134,17 @@ class ContentOpportunityIntelligenceEngine
         return $this->materialization;
     }
 
+    /**
+     * The exact structured payload the model returned, kept for the shadow
+     * artifact. Nothing in the customer workflow reads it.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function lastRawStructured(): ?array
+    {
+        return $this->rawStructured;
+    }
+
     private function systemPrompt(): string
     {
         return implode("\n", [
@@ -142,12 +158,16 @@ class ContentOpportunityIntelligenceEngine
             'Rules:',
             '- Return at most 3 ideas: exactly one priority POST_NEXT when a genuinely strong idea exists, the rest GOOD_IDEA.',
             '- Each idea must be specific to this business and this location, not interchangeable with any other business in the same category.',
+            '- The reader must gain something: a useful answer, a piece of practical knowledge, or a fair picture of what this place is really like.',
+            '- Never make the address, opening hours, a "find us" note, a thank-you note or a "we exist" announcement the subject of an idea.',
             '- Nothing may restate a topic in recent_content_history: recent content, used ideas and dismissed ideas are off the table.',
             '- Never invent services, offers, events, staff, products, prices, awards or business history. If a fact is not in verified_context or recent_content_history, it does not exist.',
+            '- verified_context.business.primary_category tells you what kind of business this is. When the verified signals are thin (few reviews, no services, a short description), use that category to propose general education or a common customer question and label its evidence_basis "Evergreen education". General education must stay general: describe what is true for this kind of business, never a specific treatment, product, price, diagnosis or result of this business.',
             '- Never turn a complaint or negative review into a promotional claim.',
+            '- Never use fear, urgency, exaggerated consequences or medical claims to make an idea compelling.',
             '- suggested_visual must describe a real, photographable subject for this business, not a stock concept.',
             '- key_points must be 2-4 short points the post should cover; they are a brief, not finished copy.',
-            '- evidence_basis must name the plain-language source of each idea (for example "Recent customer reviews", "Your website", "Local event", "Business profile", "Your own business information").',
+            '- evidence_basis must name the plain-language source of each idea (for example "Recent customer reviews", "Your website", "Local event", "Business profile", "Seasonal opportunity", "Evergreen education", "Your own business information").',
             '- freshness is TIME_SENSITIVE only when the idea genuinely depends on a date, season or upcoming local event; otherwise EVERGREEN.',
             '- Write in plain customer language. Never mention AI, providers, prompts or internal wording.',
             '',

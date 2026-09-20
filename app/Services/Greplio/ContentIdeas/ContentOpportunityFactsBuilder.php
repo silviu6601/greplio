@@ -11,7 +11,6 @@ use App\Models\LocationGrowthPlan;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\Review;
 use App\Services\Greplio\BrandVoiceSettingsService;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -25,7 +24,7 @@ use Illuminate\Support\Str;
  */
 class ContentOpportunityFactsBuilder
 {
-    public const PROMPT_VERSION = 'content-opportunity:v1';
+    public const PROMPT_VERSION = 'content-opportunity:v2';
 
     public function __construct(
         private readonly BrandVoiceSettingsService $brandVoice,
@@ -236,6 +235,13 @@ class ContentOpportunityFactsBuilder
     }
 
     /**
+     * Only real, dated, upcoming local events reach the strategist.
+     *
+     * A usable local event must come from a discovered source, carry a date and
+     * be in the future. Undated listing pages, past events and Greplio's own
+     * seasonal prompt records are discovery bookkeeping, not events; passing
+     * them on as "local events" is what makes a model invent one.
+     *
      * @return array<int, array<string, string>>
      */
     private function localEventFacts(Location $location): array
@@ -245,9 +251,12 @@ class ContentOpportunityFactsBuilder
             ->where('location_id', $location->id)
             ->where('default_queue_visible', true)
             ->whereNotNull('title')
-            ->where(function (Builder $query): void {
-                $query->whereNull('parsed_event_start_date')
-                    ->orWhere('parsed_event_start_date', '>=', now()->subDay()->toDateString());
+            ->whereNotNull('source_domain')
+            ->whereNotNull('parsed_event_start_date')
+            ->where('parsed_event_start_date', '>=', now()->startOfDay()->toDateString())
+            ->where(function ($query): void {
+                $query->whereNull('event_record_type')
+                    ->orWhere('event_record_type', '!=', 'seasonal_prompt');
             })
             ->orderBy('parsed_event_start_date')
             ->limit(4)

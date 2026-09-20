@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\Tenant;
 use App\Services\Greplio\ContentIdeas\ContentIdeaRepetitionGuard;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityFactsBuilder;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityGroundingGuard;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityIntelligenceEngine;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -140,11 +141,12 @@ class GreplioContentIdeasArchiveCommand extends Command
             'files' => $this->sourceFiles(),
         ]));
 
-        $secretScan = $this->secretScan(array_merge(
-            File::glob($production.'/*.json') ?: [],
-            [$base.'/prompt.json', $base.'/README.md', $base.'/audit.json'],
-        ));
+        $this->writeCurrentSection($base, $evaluations, $metrics);
+
+        $secretScan = $this->secretScan($this->artifactFiles($base));
         File::put($base.'/secret-scan.json', $this->pretty($secretScan));
+
+        File::put($base.'/MANIFEST.json', $this->pretty($this->manifest($base, $metrics, $duplicates, $factChecks)));
 
         $sums = [];
 
@@ -179,6 +181,202 @@ class GreplioContentIdeasArchiveCommand extends Command
         $this->line('unsupported_facts: '.$factChecks['summary']['unsupported_facts']);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The "where we are today" section of the artifact: the customer-facing
+     * surfaces, the idea pool the customer actually sees and the system map.
+     *
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @param  array<string, mixed>  $metrics
+     */
+    private function writeCurrentSection(string $base, array $evaluations, array $metrics): void
+    {
+        $audit = $this->architectureAudit();
+        File::ensureDirectoryExists($base.'/current');
+
+        $surfaces = ['# Current customer surfaces and navigation', ''];
+
+        foreach ($audit['current_surfaces'] as $surface) {
+            $surfaces[] = '- **'.$surface['surface'].'** — `'.$surface['entry'].'` — '.$surface['role'];
+        }
+
+        $surfaces[] = '';
+        $surfaces[] = 'Navigation today:';
+
+        foreach ($audit['current_nav_items'] as $item) {
+            $surfaces[] = '- '.$item;
+        }
+
+        $surfaces[] = '';
+        File::put($base.'/current/current-surfaces.md', implode("\n", $surfaces)."\n");
+
+        $map = [
+            '# Current system map (content ideas)',
+            '',
+            'Models:',
+        ];
+
+        foreach ($audit['current_models'] as $model) {
+            $map[] = '- '.$model;
+        }
+
+        $map[] = '';
+        $map[] = 'Tables:';
+
+        foreach ($audit['current_tables'] as $table) {
+            $map[] = '- '.$table;
+        }
+
+        $map[] = '';
+        $map[] = 'Generators:';
+
+        foreach ($audit['current_generators'] as $generator) {
+            $map[] = '- '.$generator;
+        }
+
+        $map[] = '';
+        $map[] = 'Data sources:';
+
+        foreach ($audit['current_data_sources'] as $source) {
+            $map[] = '- '.$source;
+        }
+
+        $map[] = '';
+        $map[] = 'Where concepts overlap today:';
+
+        foreach ($audit['current_duplication'] as $overlap) {
+            $map[] = '- '.$overlap;
+        }
+
+        $map[] = '';
+        $map[] = 'Reusable infrastructure kept for vNext:';
+
+        foreach ($audit['reusable'] as $reusable) {
+            $map[] = '- '.$reusable;
+        }
+
+        $map[] = '';
+        $map[] = 'Never shown to customers:';
+
+        foreach ($audit['hidden_from_customers'] as $hidden) {
+            $map[] = '- '.$hidden;
+        }
+
+        $map[] = '';
+        File::put($base.'/current/current-system-map.md', implode("\n", $map)."\n");
+
+        $ideas = ['generated_at' => now()->toIso8601String(), 'metrics' => $metrics, 'locations' => []];
+
+        foreach ($evaluations as $evaluation) {
+            $location = $evaluation['location'];
+            $ideas['locations'][] = [
+                'location_id' => (int) $location->id,
+                'location' => (string) $location->name,
+                'city' => $location->city,
+                'ideas' => $evaluation['ideas']->map(fn (ContentIdea $idea): array => [
+                    'idea_key' => (string) $idea->idea_key,
+                    'status' => (string) $idea->status,
+                    'freshness' => $idea->freshness,
+                    'title' => (string) $idea->title,
+                    'why_now' => (string) $idea->why_now,
+                    'prepared_as_post_id' => $idea->prepared_as_post_id !== null ? (int) $idea->prepared_as_post_id : null,
+                ])->values()->all(),
+            ];
+        }
+
+        File::put($base.'/current/current-ideas.json', $this->pretty($ideas));
+    }
+
+    /**
+     * @param  array<string, mixed>  $metrics
+     * @param  array<string, mixed>  $duplicates
+     * @param  array<string, mixed>  $factChecks
+     * @return array<string, mixed>
+     */
+    private function manifest(string $base, array $metrics, array $duplicates, array $factChecks): array
+    {
+        $files = [];
+
+        foreach (File::allFiles($base) as $file) {
+            $relative = str_replace($base.'/', '', $file->getPathname());
+
+            if (in_array($relative, ['MANIFEST.json', 'SHA256SUMS'], true)) {
+                continue;
+            }
+
+            $files[$relative] = [
+                'bytes' => $file->getSize(),
+                'sha256' => hash_file('sha256', $file->getPathname()),
+            ];
+        }
+
+        ksort($files);
+
+        return [
+            'label' => basename($base),
+            'generated_at' => now()->toIso8601String(),
+            'git_head' => trim((string) @shell_exec('git rev-parse HEAD')),
+            'prompt_version' => ContentOpportunityIntelligenceEngine::PROMPT_VERSION,
+            'ai_task' => 'content_opportunity',
+            'metrics' => $metrics,
+            'duplicates' => $duplicates['summary'],
+            'unsupported_facts' => $factChecks['summary'],
+            'shadow_run' => $this->shadowRunSummary($base),
+            'expected_layout' => [
+                'README.md',
+                'MANIFEST.json',
+                'SHA256SUMS',
+                'current/current-surfaces.md',
+                'current/current-ideas.json',
+                'current/current-system-map.md',
+                'context/<one sanitized packet per location>.json',
+                'prompt/role.md',
+                'prompt/prompt.txt',
+                'prompt/output-schema.json',
+                'vnext/raw-outputs.json',
+                'vnext/parsed-opportunities.json',
+                'vnext/opportunities-by-location.md',
+                'analysis/grounding-audit.md',
+                'analysis/repetition-audit.md',
+                'analysis/current-vs-vnext.md',
+                'analysis/lifecycle-post-linkage-audit.md',
+                'analysis/proposed-kiss-ux-contract.md',
+            ],
+            'files' => $files,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function shadowRunSummary(string $base): ?array
+    {
+        $path = $base.'/vnext/metrics.json';
+
+        if (! File::exists($path)) {
+            return null;
+        }
+
+        $decoded = json_decode((string) File::get($path), true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * Every artifact file the secret scan must cover.
+     *
+     * @return array<int, string>
+     */
+    private function artifactFiles(string $base): array
+    {
+        $paths = [];
+
+        foreach (File::allFiles($base) as $file) {
+            $paths[] = $file->getPathname();
+        }
+
+        return $paths;
     }
 
     /**
@@ -219,6 +417,17 @@ class GreplioContentIdeasArchiveCommand extends Command
             '- production/metrics.json — the deterministic counts above.',
             '- source-manifest.json — git HEAD and the source files that implement the step.',
             '- secret-scan.json — no credentials, keys or tokens are stored in this artifact.',
+            '',
+            'Step 29A forensic layout:',
+            '- current/ — where we are today: customer surfaces, the idea pool the customer sees, system map.',
+            '- context/ — one sanitized verified context packet per location.',
+            '- prompt/ — the exact role, the exact prompt and the structured output schema.',
+            '- vnext/ — the shadow Content Strategist run: raw model output, parsed opportunities,',
+            '  the same opportunities in plain language, and run metrics (calls, tokens, latency, failures).',
+            '- analysis/ — grounding audit, repetition audit, current-vs-vNext comparison,',
+            '  lifecycle/post-linkage audit and the proposed KISS UX contract for Step 29B.',
+            '- MANIFEST.json — every artifact file with size and SHA-256, plus the shadow run summary.',
+            '- SHA256SUMS — checksums of every artifact file except itself.',
             '',
         ]);
     }
@@ -385,55 +594,7 @@ class GreplioContentIdeasArchiveCommand extends Command
      */
     private function unsupportedFactChecks(array $evaluations): array
     {
-        $rules = [
-            [
-                'code' => 'unsupported_offer',
-                'pattern' => '/(% off|\bdiscount\b|\bvoucher\b|\bcoupon\b|\bpromotion\b|special offer|happy hour|\bfree\b|\bcomplimentary\b|two for one|2 for 1)/i',
-                'support' => ['% off', 'discount', 'voucher', 'coupon', 'promotion', 'special offer', 'happy hour', 'free', 'complimentary', 'two for one', '2 for 1'],
-            ],
-            [
-                'code' => 'unsupported_price',
-                'pattern' => '/(\d+([.,]\d+)?)\s*(lei|ron|eur|€|\$)|(\bprice\b|\bpricing\b|\bcost\b|\bcosts\b)/i',
-                'support' => ['lei', 'ron', 'eur', '€', '$', 'price', 'pricing', 'cost'],
-            ],
-            [
-                'code' => 'unsupported_award',
-                'pattern' => '/(award|award-winning|#1|number one|best in|voted)/i',
-                'support' => ['award', 'award-winning', '#1', 'number one', 'best in', 'voted'],
-            ],
-            [
-                'code' => 'invented_event',
-                'pattern' => '/(festival|concert|\bmarket\b|parade|\bfair\b|fanfare|\bparty\b)/i',
-                'support' => ['festival', 'concert', 'market', 'parade', 'fair', 'fanfare', 'party'],
-            ],
-            [
-                'code' => 'invented_staff',
-                'pattern' => '/(\bdr\.|\bdoctor\b|\bdentist\b|\bchef\b|\bbarista\b|\bsommelier\b|\bmedical director\b)/i',
-                'support' => ['dr.', 'doctor', 'dentist', 'chef', 'barista', 'sommelier', 'medical director'],
-            ],
-            [
-                'code' => 'unsupported_history',
-                'pattern' => '/(since (19|20)\d{2}|est\.? (19|20)\d{2}|\d+ years of)/i',
-                'support' => ['since 19', 'since 20', 'est. 19', 'est. 20', 'years of'],
-            ],
-            [
-                'code' => 'fear_marketing',
-                'pattern' => '/(dangerous|deadly|will lose your|serious damage|untreated .{0,20}(kill|lose|dying))/i',
-                'support' => [],
-            ],
-            [
-                'code' => 'complaint_as_promotion',
-                'pattern' => '/(rude|dirty|slow service|cold food|long wait|noisy|disappoint)/i',
-                'support' => [],
-                /**
-                 * A coverage bullet may legitimately prepare the reader for a
-                 * real review theme ("arrive before peak hours to reduce the
-                 * chance of a long wait"), so only the idea's own pitch is
-                 * checked here.
-                 */
-                'fields' => ['title', 'why_now', 'content_angle'],
-            ],
-        ];
+        $rules = app(ContentOpportunityGroundingGuard::class)->rules();
 
         $findings = [];
         $counts = [];
@@ -745,14 +906,18 @@ class GreplioContentIdeasArchiveCommand extends Command
         return [
             'app/Models/ContentIdea.php',
             'app/Services/Greplio/ContentIdeas/ContentOpportunityFactsBuilder.php',
+            'app/Services/Greplio/ContentIdeas/ContentOpportunityGroundingGuard.php',
             'app/Services/Greplio/ContentIdeas/ContentOpportunityIntelligenceEngine.php',
             'app/Services/Greplio/ContentIdeas/ContentOpportunityMaterializer.php',
             'app/Services/Greplio/ContentIdeas/ContentOpportunityResult.php',
             'app/Services/Greplio/ContentIdeas/ContentIdeaRepetitionGuard.php',
             'app/Services/Greplio/ContentIdeas/ContentOpportunityPoolService.php',
             'app/Jobs/Greplio/AnalyzeContentOpportunitiesJob.php',
+            'app/Console/Commands/GreplioContentIdeasShadowCommand.php',
+            'app/Console/Commands/GreplioContentIdeasArchiveCommand.php',
             'app/Filament/Dashboard/Pages/ContentIdeas.php',
             'tests/Feature/ContentIdeasStep29ATest.php',
+            'tests/Feature/ContentIdeasShadowStep29ATest.php',
             'tests/browser-qa/content-ideas-audit.mjs',
         ];
     }
