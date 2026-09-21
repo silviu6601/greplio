@@ -153,6 +153,25 @@ class LocalVisibilityMetricsService
             'biggest_measured_gap' => $this->biggestGap($strongest, $weakest),
             'trend' => $this->trend($terms, $observations),
             'competitors' => $this->competitors($location, $terms, $observations),
+            /*
+             * Step 31C — canonical context signature inputs. A change to the
+             * tracked-search set, to the invalidated measurements or to the
+             * current dataset must invalidate any stored intelligence.
+             */
+            'search_set' => $terms
+                ->where('is_active', true)
+                ->map(fn (LocationVisibilityTerm $term): array => [
+                    'id' => (int) $term->id,
+                    'term' => (string) $term->term,
+                ])
+                ->values()
+                ->all(),
+            'invalidated_observations' => LocationVisibilitySnapshot::query()
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->whereNotNull('invalidated_at')
+                ->count(),
+            'measurement_failures' => $snapshots->where('status', '!=', 'success')->count(),
             'origins_used' => $observations
                 ->map(fn (LocationVisibilitySnapshot $snapshot): string => $this->originRole($snapshot))
                 ->unique()

@@ -40,6 +40,9 @@ class GreplioAiTask
     /** Step 31A — Local Visibility Analyst (shadow vNext). */
     public const LOCAL_VISIBILITY_INTELLIGENCE = 'local_visibility_intelligence';
 
+    /** Step 31C — Local Visibility Action Manager (shadow business decisions). */
+    public const LOCAL_VISIBILITY_ACTION_MANAGER = 'local_visibility_action_manager';
+
     public const SAFE_VISUAL_FOCUS = 'safe_visual_focus';
 
     public const SAFE_PHOTO_BRIEF = 'safe_photo_brief';
@@ -67,6 +70,7 @@ class GreplioAiTask
             self::GOOGLE_PROFILE_MANAGER,
             self::CONTENT_OPPORTUNITY,
             self::LOCAL_VISIBILITY_INTELLIGENCE,
+            self::LOCAL_VISIBILITY_ACTION_MANAGER,
             self::SAFE_VISUAL_FOCUS,
             self::SAFE_PHOTO_BRIEF,
             self::SANITIZED_VISUAL_MEANING,

@@ -30,6 +30,15 @@ class LocalVisibilityIntelligenceEngine
 
     public const STATUS_FAILED = 'failed';
 
+    /** Step 31C — deterministic stored-analysis states. */
+    public const STATE_CURRENT = 'current';
+
+    public const STATE_STALE = 'stale_context';
+
+    public const STATE_FAILED = 'failed';
+
+    public const STATE_MISSING = 'missing';
+
     /** Action types tied to real Greplio workflows (no new subsystem). */
     public const ACTION_REFRESH_MEASUREMENTS = 'REFRESH_MEASUREMENTS';
 
@@ -175,6 +184,18 @@ class LocalVisibilityIntelligenceEngine
                 'location_id' => $metrics['location_id'],
                 'location' => $metrics['location'],
                 'trusted_geography' => $metrics['trusted_geography'] ?? null,
+                'location_truth_state' => $metrics['location_truth_state'] ?? null,
+            ],
+            /*
+             * Step 31C — the canonical measurement context. A repaired
+             * tracked-search set, an invalidated observation or a different
+             * current dataset must invalidate the stored analysis instead of
+             * leaving stale market text on screen.
+             */
+            [
+                'search_set' => $metrics['search_set'] ?? null,
+                'invalidated_observations' => $metrics['invalidated_observations'] ?? null,
+                'measurement_failures' => $metrics['measurement_failures'] ?? null,
             ],
             [
                 'data_state' => $metrics['data_state'],
@@ -209,6 +230,49 @@ class LocalVisibilityIntelligenceEngine
             && $stored->status === self::STATUS_OK
             && $stored->prompt_version === self::PROMPT_VERSION
             && $stored->context_fingerprint === $fingerprint;
+    }
+
+    /**
+     * Step 31C — the only payload a customer-facing surface may render.
+     *
+     * The analysis is usable while the canonical context (trusted geography,
+     * tracked-search set, invalidated observations, current dataset, playbook
+     * and prompt version) is unchanged. A context change invalidates it: the
+     * caller must show deterministic language and queue a fresh analysis
+     * instead of displaying last week's market.
+     *
+     * @param  array<string, mixed>  $metrics
+     */
+    public function currentPayload(Location $location, array $metrics): ?array
+    {
+        if (! $this->storedIsCurrent($location, $this->fingerprint($metrics))) {
+            return null;
+        }
+
+        $payload = $this->storedFor($location)?->payload;
+
+        return is_array($payload) ? $payload : null;
+    }
+
+    /**
+     * Deterministic intelligence state for one location: current, stale
+     * (a stored analysis exists but the context moved), failed or missing.
+     *
+     * @param  array<string, mixed>  $metrics
+     */
+    public function storedState(Location $location, array $metrics): string
+    {
+        $stored = $this->storedFor($location);
+
+        if ($stored === null) {
+            return self::STATE_MISSING;
+        }
+
+        if ($this->storedIsCurrent($location, $this->fingerprint($metrics))) {
+            return self::STATE_CURRENT;
+        }
+
+        return $stored->status === self::STATUS_OK ? self::STATE_STALE : self::STATE_FAILED;
     }
 
     /**

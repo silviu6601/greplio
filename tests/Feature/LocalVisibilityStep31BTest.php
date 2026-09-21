@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Constants\GreplioLocalVisibilityActionKind;
+use App\Constants\GreplioLocalVisibilitySystemAction;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\LocalVisibility;
 use App\Models\BusinessProfileSnapshot;
@@ -14,6 +16,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Ai\GreplioAiRouter;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityIntelligenceEngine;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityMetricsService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityPortfolioService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
@@ -100,7 +103,12 @@ class LocalVisibilityStep31BTest extends FeatureTest
         $this->assertNull($row['biggest_opportunity']);
         $this->assertSame([], $row['what_i_found']);
         $this->assertSame('Not enough history', $row['trend_label']);
-        $this->assertSame('Refresh measurements', $row['next_step']['title']);
+        /* Step 31C — gathering more data is Greplio's job, not a customer task. */
+        $this->assertSame(GreplioLocalVisibilityActionKind::SYSTEM_ACTION, $row['next_step']['kind']);
+        $this->assertSame(GreplioLocalVisibilitySystemAction::WAIT_FOR_MORE_DATA, $row['next_step']['system_action']);
+        $this->assertSame('Greplio is gathering more data.', $row['next_step']['title']);
+        $this->assertNull($row['next_step']['url']);
+        $this->assertNull($row['next_step']['customer_action']);
     }
 
     public function test_a_measurement_failure_is_not_reported_as_not_found(): void
@@ -388,6 +396,10 @@ class LocalVisibilityStep31BTest extends FeatureTest
         return Location::factory()->create([
             'tenant_id' => $tenant->id,
             'name' => $name,
+            /* The pinned coordinates are Jersey City: keep the market coherent. */
+            'city' => 'Jersey City',
+            'state' => 'NJ',
+            'country' => 'US',
             'latitude' => 40.7157003,
             'longitude' => -74.0337627,
         ]);
@@ -445,11 +457,14 @@ class LocalVisibilityStep31BTest extends FeatureTest
      */
     private function storedAnalysis(Location $location, array $payload): LocalVisibilityIntelligence
     {
+        /* Step 31C — only an analysis whose context still matches is rendered. */
+        $metrics = app(LocalVisibilityMetricsService::class)->forLocation($location);
+
         return LocalVisibilityIntelligence::query()->create([
             'tenant_id' => $location->tenant_id,
             'location_id' => $location->id,
             'prompt_version' => LocalVisibilityIntelligenceEngine::PROMPT_VERSION,
-            'context_fingerprint' => str_repeat('b', 64),
+            'context_fingerprint' => app(LocalVisibilityIntelligenceEngine::class)->fingerprint($metrics),
             'status' => LocalVisibilityIntelligenceEngine::STATUS_OK,
             'payload' => $payload,
             'raw' => $payload,

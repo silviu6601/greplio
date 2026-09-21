@@ -6,6 +6,7 @@ use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
 use App\Http\Controllers\Greplio\ContentIdeasArchiveDownloadController;
 use App\Http\Controllers\Greplio\CustomerIssueArchiveDownloadController;
 use App\Http\Controllers\Greplio\GoogleProfileManagerArchiveDownloadController;
+use App\Http\Controllers\Greplio\LocalVisibilityActionManagerArchiveDownloadController;
 use App\Http\Controllers\Greplio\LocalVisibilityArchiveDownloadController;
 use App\Http\Controllers\Greplio\NtfyMobileAppController;
 use App\Http\Controllers\Greplio\ReportabilityArchiveDownloadController;
@@ -1398,6 +1399,14 @@ Route::get('/dashboard/{tenant:uuid}/content-ideas-archive', ContentIdeasArchive
 Route::get('/dashboard/{tenant:uuid}/local-visibility-archive', LocalVisibilityArchiveDownloadController::class)
     ->middleware('auth')
     ->name('dashboard.local-visibility-archive.download');
+
+/*
+ * Step 31C — single allow-listed Local Visibility Action Manager forensic
+ * archive download. Same contract: code-owned path, tenant admin/owner only.
+ */
+Route::get('/dashboard/{tenant:uuid}/local-visibility-action-archive', LocalVisibilityActionManagerArchiveDownloadController::class)
+    ->middleware('auth')
+    ->name('dashboard.local-visibility-action-archive.download');
 
 Auth::routes();
 

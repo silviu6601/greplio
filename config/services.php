@@ -745,6 +745,29 @@ return [
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_LOCAL_VISIBILITY_MAX_OUTPUT_TOKENS', 4000),
                     'reasoning_effort' => env('GREPLIO_AI_MANAGER_LOCAL_VISIBILITY_REASONING_EFFORT', 'low'),
                 ],
+                /*
+                 * Step 31C — the Local Visibility Action Manager decides one
+                 * customer-value action (or none). Same model as the rest of
+                 * the manager stack (DEV: deepseek-v4-pro), never hardcoded.
+                 */
+                'local_visibility_action_manager' => [
+                    /*
+                     * DeepSeek reasoning tokens count inside output_tokens: the
+                     * action contract (decision + evidence + experiment +
+                     * verification plan) needs the same headroom as the other
+                     * reasoning tasks, otherwise the model returns an empty
+                     * visible answer.
+                     */
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_LOCAL_VISIBILITY_ACTION_MAX_OUTPUT_TOKENS', 12000),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_LOCAL_VISIBILITY_ACTION_REASONING_EFFORT', 'low'),
+                    /*
+                     * Optional indicative pricing for the shadow report. When
+                     * unset the report states that the router does not meter a
+                     * cost and only reports the measured token counts.
+                     */
+                    'input_price_per_1m' => env('GREPLIO_AI_MANAGER_LOCAL_VISIBILITY_ACTION_INPUT_PRICE_PER_1M'),
+                    'output_price_per_1m' => env('GREPLIO_AI_MANAGER_LOCAL_VISIBILITY_ACTION_OUTPUT_PRICE_PER_1M'),
+                ],
             ],
             'providers' => [
                 'deepseek' => [

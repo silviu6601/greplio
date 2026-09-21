@@ -149,7 +149,12 @@ class LocationVisibilityTermService
         $rows = [];
         $seen = [];
         $push = function (string $term, string $sourceType, ?int $sourceId, string $provenance) use (&$rows, &$seen, $location): void {
-            $term = $this->normalizeTerm($term);
+            /*
+             * Step 31C — never derive a phrase that repeats a token
+             * ("dental dental clinic iași"): a duplicated word is not a
+             * natural customer query and must not become an opportunity.
+             */
+            $term = $this->collapseDuplicateTokens($this->normalizeTerm($term));
             if ($term === '' || isset($seen[$term])) {
                 return;
             }
@@ -325,11 +330,28 @@ class LocationVisibilityTermService
     /**
      * Bounded, configurable tracked-term cap (hard max 5 per location).
      */
-    private function termLimit(?int $limit = null): int
+    public function termLimit(?int $limit = null): int
     {
         $configured = max(1, (int) config('services.greplio.local_visibility.max_terms_per_location', 5));
 
         return min($configured, self::MAX_TERMS_HARD_CAP, max(1, $limit ?? $configured));
+    }
+
+    /**
+     * Collapse a phrase that repeats the same token, keeping the first mention.
+     */
+    private function collapseDuplicateTokens(string $term): string
+    {
+        $tokens = $term === '' ? [] : (preg_split('/\s+/', $term) ?: []);
+        $kept = [];
+
+        foreach ($tokens as $token) {
+            if (! in_array($token, $kept, true)) {
+                $kept[] = $token;
+            }
+        }
+
+        return implode(' ', $kept);
     }
 
     private function normalizeTerm(string $term): string
