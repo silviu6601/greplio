@@ -131,6 +131,11 @@ class LocalVisibility extends Page
      * hierarchy as Google Profile Health and without repeating one sentence in
      * several sections.
      *
+     * Step 31B.3 — content blocks use hiddenLabel() because the section heading
+     * already explains them. An empty label would fall back to the schema key
+     * ("lv_found" → "Lv found"), which is internal wording, so every key is
+     * customer-safe as well.
+     *
      * @param  array<string, mixed>  $arguments
      * @return array<int, Section>
      */
@@ -150,9 +155,9 @@ class LocalVisibility extends Page
         $sections = [
             Section::make(__('Visibility summary'))
                 ->schema([
-                    Placeholder::make('lv_near')->label(__('Near your business'))->content((string) $row['near_label']),
-                    Placeholder::make('lv_area')->label(__('Across your area'))->content((string) $row['area_label']),
-                    Placeholder::make('lv_trend')->label(__('Trend'))->content((string) $row['trend_label']),
+                    Placeholder::make('near_your_business')->label(__('Near your business'))->content((string) $row['near_label']),
+                    Placeholder::make('across_your_area')->label(__('Across your area'))->content((string) $row['area_label']),
+                    Placeholder::make('visibility_trend')->label(__('Trend'))->content((string) $row['trend_label']),
                 ])
                 ->columns(3),
         ];
@@ -160,8 +165,8 @@ class LocalVisibility extends Page
         if ($row['location_truth_message'] !== null) {
             $sections[] = Section::make(__('Location needs review'))
                 ->schema([
-                    Placeholder::make('lv_truth')
-                        ->label('')
+                    Placeholder::make('location_review_notice')
+                        ->hiddenLabel()
                         ->content((string) $row['location_truth_message'].' — '.__('Greplio pauses measurements here until the market is confirmed.'))
                         ->columnSpanFull(),
                 ]);
@@ -169,12 +174,12 @@ class LocalVisibility extends Page
 
         $sections[] = Section::make(__('What Greplio found'))
             ->schema(array_values(array_filter([
-                $found === [] ? Placeholder::make('lv_found_empty')
-                    ->label('')
+                $found === [] ? Placeholder::make('what_greplio_found_empty')
+                    ->hiddenLabel()
                     ->content(__('Not enough data yet — Greplio keeps measuring this location each week.'))
                     ->columnSpanFull() : null,
-                $found === [] ? null : Placeholder::make('lv_found')
-                    ->label('')
+                $found === [] ? null : Placeholder::make('what_greplio_found')
+                    ->hiddenLabel()
                     ->content(new HtmlString(
                         '<ul class="list-disc space-y-1 pl-5 text-sm text-gray-950 dark:text-white">'
                         .implode('', array_map(fn (string $fact): string => '<li>'.e($fact).'</li>', array_slice($found, 0, 3)))
@@ -182,36 +187,36 @@ class LocalVisibility extends Page
                     ))
                     ->columnSpanFull(),
                 /* Only shown when it genuinely adds meaning beyond the bullets. */
-                filled($row['what_it_means'] ?? null) && $found !== [] ? Placeholder::make('lv_meaning')
-                    ->label('')
+                filled($row['what_it_means'] ?? null) && $found !== [] ? Placeholder::make('what_this_means')
+                    ->hiddenLabel()
                     ->content((string) $row['what_it_means'])
                     ->columnSpanFull() : null,
             ])));
 
         $sections[] = Section::make(__('Biggest opportunity'))
             ->schema([
-                Placeholder::make('lv_opportunity')
-                    ->label('')
+                Placeholder::make('biggest_opportunity')
+                    ->hiddenLabel()
                     ->content((string) ($row['biggest_opportunity'] ?? $row['opportunity_unavailable']))
                     ->columnSpanFull(),
             ]);
 
         $sections[] = Section::make(__('What to do next'))
             ->schema(array_values(array_filter([
-                Placeholder::make('lv_step_title')->label('')->content((string) $step['title'])->columnSpanFull(),
-                filled($step['why'] ?? null) ? Placeholder::make('lv_step_why')->label('')->content((string) $step['why'])->columnSpanFull() : null,
-                filled($step['note'] ?? null) ? Placeholder::make('lv_step_note')->label('')->content((string) $step['note'])->columnSpanFull() : null,
+                Placeholder::make('next_step')->hiddenLabel()->content((string) $step['title'])->columnSpanFull(),
+                filled($step['why'] ?? null) ? Placeholder::make('next_step_explanation')->hiddenLabel()->content((string) $step['why'])->columnSpanFull() : null,
+                filled($step['note'] ?? null) ? Placeholder::make('next_step_monitoring_note')->hiddenLabel()->content((string) $step['note'])->columnSpanFull() : null,
             ])));
 
         $sections[] = Section::make(__('Searches to watch'))
             ->schema([
-                Placeholder::make('lv_searches')
-                    ->label('')
+                Placeholder::make('searches_to_watch')
+                    ->hiddenLabel()
                     ->visible($searches !== [])
                     ->content(new HtmlString(self::searchesHtml($searches)))
                     ->columnSpanFull(),
-                Placeholder::make('lv_searches_empty')
-                    ->label('')
+                Placeholder::make('searches_to_watch_empty')
+                    ->hiddenLabel()
                     ->visible($searches === [])
                     ->content(__('Greplio has no tracked searches for this location yet.'))
                     ->columnSpanFull(),
@@ -219,13 +224,13 @@ class LocalVisibility extends Page
 
         $sections[] = Section::make(__('Competitors to watch'))
             ->schema([
-                Placeholder::make('lv_competitors')
-                    ->label('')
+                Placeholder::make('competitors_to_watch')
+                    ->hiddenLabel()
                     ->visible($competitors !== [])
                     ->content(new HtmlString(self::competitorsHtml($competitors, (int) $row['competitor_window_days'])))
                     ->columnSpanFull(),
-                Placeholder::make('lv_competitors_empty')
-                    ->label('')
+                Placeholder::make('competitors_to_watch_empty')
+                    ->hiddenLabel()
                     ->visible($competitors === [])
                     ->content(__('No recurring competitor in the recent sample.'))
                     ->columnSpanFull(),
@@ -234,8 +239,8 @@ class LocalVisibility extends Page
         $sections[] = Section::make(__('Measurement details'))
             ->collapsed()
             ->schema([
-                Placeholder::make('lv_details')
-                    ->label('')
+                Placeholder::make('measurement_details')
+                    ->hiddenLabel()
                     ->content(new HtmlString(self::detailsHtml($row)))
                     ->columnSpanFull(),
             ]);

@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\LocalVisibility;
+use App\Models\BusinessProfileSnapshot;
+use App\Models\LocalVisibilityIntelligence;
 use App\Models\Location;
 use App\Models\LocationVisibilityResult;
 use App\Models\LocationVisibilitySnapshot;
@@ -11,6 +13,7 @@ use App\Models\LocationVisibilityTerm;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Ai\GreplioAiRouter;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityIntelligenceEngine;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityPortfolioService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
@@ -223,6 +226,117 @@ class LocalVisibilityStep31BTest extends FeatureTest
         Http::assertNothingSent();
     }
 
+    /**
+     * Step 31B.3 — the drawer is customer copy only.
+     *
+     * Filament falls back to the schema key when a label is empty ("lv_found"
+     * → "Lv found"), so hiding the label is what removes the internal wording.
+     */
+    public function test_the_drawer_never_renders_an_internal_field_label(): void
+    {
+        [$tenant, $user] = $this->actor();
+
+        /* Enough data: facts, meaning, searches and a recurring competitor exist. */
+        $measured = $this->location($tenant, 'RoofTop at Exchange Place');
+        $term = $this->term($measured);
+
+        foreach ([1, 2, 1] as $position) {
+            $this->observedResult($this->snapshot($measured, $term, ['target_found' => true, 'target_position' => $position]), 3, 'Recent Rival');
+            $this->snapshot($measured, $term, ['target_found' => true, 'target_position' => $position, 'market_reference' => true]);
+        }
+
+        $this->storedAnalysis($measured, [
+            'headline' => 'Rooftop searches are strong near your business.',
+            'what_i_found' => ['You appeared near your business in every sampled search this week.'],
+            'what_it_means' => 'People close to you find you easily; the wider area still lags.',
+            'biggest_opportunity' => 'Improve the wider-area result for rooftop searches.',
+        ]);
+
+        /* Insufficient data: the honest gathering-data copy. */
+        $thin = $this->location($tenant, 'Dental Clinic Demo Postify');
+        $this->snapshot($thin, $this->term($thin), ['target_found' => true, 'target_position' => 4]);
+
+        /* Location information needs review: measurements are paused. */
+        $conflicted = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Conflicted Location',
+            'city' => 'Miami',
+            'state' => 'IS',
+            'country' => 'RO',
+            'latitude' => 47.1814853,
+            'longitude' => 27.5722627,
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $conflicted->id,
+            'business_name' => 'Conflicted Location',
+            'address' => 'Strada Sărărie 212, 700452 Iași',
+            'primary_category' => 'restaurant',
+            'synced_at' => now(),
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        /* The exact wording the schema keys used to leak into the drawer. */
+        $internalLabels = [
+            'Lv ',
+            'lv_',
+            'Lv found',
+            'Lv meaning',
+            'Lv opportunity',
+            'Lv step title',
+            'Lv step why',
+            'Lv step note',
+            'Lv searches',
+            'Lv competitors',
+            'Lv near',
+            'Lv area',
+            'Lv trend',
+            'Lv details',
+            'Lv truth',
+        ];
+
+        Livewire::test(LocalVisibility::class)
+            ->mountAction('reviewLocation', ['locationId' => $measured->id])
+            /* Useful customer labels and the measured evidence stay. */
+            ->assertMountedActionModalSee([
+                'Near your business',
+                'Across your area',
+                'Trend',
+                'What Greplio found',
+                'You appeared near your business in every sampled search this week.',
+                'People close to you find you easily; the wider area still lags.',
+                'Biggest opportunity',
+                'Improve the wider-area result for rooftop searches.',
+                'What to do next',
+                'Searches to watch',
+                'Competitors to watch',
+                'Recent Rival',
+            ])
+            /* No schema key, DTO field or internal action name reaches the customer. */
+            ->assertMountedActionModalDontSee($internalLabels);
+
+        Livewire::test(LocalVisibility::class)
+            ->mountAction('reviewLocation', ['locationId' => $thin->id])
+            ->assertMountedActionModalSee([
+                'Near your business',
+                'Not enough data yet',
+                'We need a few more measurements before identifying a reliable visibility opportunity.',
+            ])
+            ->assertMountedActionModalDontSee($internalLabels);
+
+        Livewire::test(LocalVisibility::class)
+            ->mountAction('reviewLocation', ['locationId' => $conflicted->id])
+            ->assertMountedActionModalSee([
+                'Location needs review',
+                'Location information needs review',
+                'Greplio pauses measurements here until the market is confirmed.',
+            ])
+            ->assertMountedActionModalDontSee($internalLabels);
+    }
+
     public function test_the_rollback_switch_restores_the_previous_report(): void
     {
         [$tenant, $user] = $this->actor();
@@ -311,6 +425,23 @@ class LocalVisibilityStep31BTest extends FeatureTest
             'business_name' => $name,
             'rating_value' => 4.4,
             'votes_count' => 500,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function storedAnalysis(Location $location, array $payload): LocalVisibilityIntelligence
+    {
+        return LocalVisibilityIntelligence::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'prompt_version' => LocalVisibilityIntelligenceEngine::PROMPT_VERSION,
+            'context_fingerprint' => str_repeat('b', 64),
+            'status' => LocalVisibilityIntelligenceEngine::STATUS_OK,
+            'payload' => $payload,
+            'raw' => $payload,
+            'generated_at' => now(),
         ]);
     }
 }
