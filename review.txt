@@ -32212,3 +32212,181 @@ NEXT: STOP for human review. If PASS, Step31D productionizes the Action Manager
   so Local Visibility becomes: Greplio is monitoring → Greplio prepared
   something useful → you review only when needed → Greplio rechecks and reports
   the result.
+
+
+STEP 31C.1 — LOCAL VISIBILITY ACTION TRUTH + CUSTOMER-VALUE ARBITRATION
+================================================================
+
+GOAL
+----
+Close the last two Step 31C blockers before production wiring: a
+malformed/retired tracked search must never influence customer-visible
+intelligence, and Greplio's internal measurement/analysis maintenance must
+never hide a useful business action.
+
+HEAD BEFORE
+-----------
+9714ced1 (docs(local-visibility): record the Step 31C action manager shadow
+  handoff)
+
+HEAD AFTER
+----------
+ace48c8b (last code commit; this docs/handoff update follows)
+
+NORTH STAR
+----------
+The customer sees exactly one of: a useful business action Greplio recommends,
+or nothing to do right now while Greplio monitors. Internal maintenance is
+Greplio's responsibility and is secondary context only.
+
+1 — CANONICAL ELIGIBLE-SEARCH CONTRACT
+--------------------------------------
+`LocalVisibilitySearchQuality::eligibleTerms()` is now the ONE contract that
+answers "which tracked searches may feed customer intelligence?" (active, well
+formed, correct geography, not retired/superseded/internal). It also exposes
+`eligibleTermIds()`, `eligibilitySignature()` and `validActiveTerms()`.
+Consumers: the metrics dataset, the portfolio row, the drawer, the Action
+Manager evidence packet and (through those) the verification baselines.
+Filtering is no longer duplicated anywhere.
+
+DENTAL_MALFORMED_TERM_BEFORE: "dental dental clinic iași" was an active search
+  (location_name provenance) and participated in strongest/weakest, the
+  opportunity comparison and the AI evidence packet.
+DENTAL_MALFORMED_TERM_AFTER: rejected as duplicated_words, excluded from the
+  canonical dataset (eligible set = ["dental clinic iași"]), 0 occurrences in
+  the customer page/drawer, 0 occurrences in the AI prompt, and 0 comparisons
+  against retired data.
+Historical/audit storage still holds the row (search-quality/rejected-terms.json
+in the artifact).
+
+2 — METRICS RECOMPUTED FROM ELIGIBLE OBSERVATIONS ONLY
+-----------------------------------------------------
+`LocalVisibilityMetricsService::forLocation()` now builds the canonical dataset
+from eligible terms only and recomputes strongest/weakest, per-search averages,
+trend, competitor evidence and the biggest measured gap from it. Retired
+observations are counted separately (`retired_observations`) and never
+compared. With fewer than two comparable eligible searches,
+`comparison_available` is false, strongest/weakest stay null, and the customer
+copy says the broader comparison is not available yet instead of showing a
+manufactured gap.
+
+3 — DETERMINISTIC CUSTOMER-DISPLAY ARBITRATION
+----------------------------------------------
+CUSTOMER BUSINESS ACTION > NO_ACTION_MONITOR > SYSTEM MAINTENANCE STATUS.
+Four separate concepts, never overloaded onto one field:
+`business_decision`, `business_action`, `system_work`, `customer_status`
+(ACTION_READY / MONITORING / GATHERING_DATA / CHECKING_RESULTS).
+`next_step` is now business-first: it carries the customer value, and the
+maintenance list is only its `note`/secondary status. System maintenance can no
+longer become the customer's next step; REFRESH_ANALYSIS is never exposed as
+customer status.
+
+DECISION_BY_LOCATION · BUSINESS_ACTION_BY_LOCATION · SYSTEM_WORK_BY_LOCATION ·
+CUSTOMER_STATUS_BY_LOCATION (live tenant 2, shadow decisions refreshed)
+  - Rooftop Bars NYC: FIX_PROFILE → PROFILE_HEALTH_ISSUE_ID 2 (/Share a current
+    Google Post/) · system work REFRESH_ANALYSIS · ACTION_READY
+  - Berăria Veche: NO_ACTION_MONITOR · ADD_MISSING_AREA_MEASUREMENT +
+    REFRESH_ANALYSIS · MONITORING
+  - La Umbreluțe: START_REVIEW_GROWTH → REVIEW_REQUEST_WORKFLOW ·
+    ADD_MISSING_AREA_MEASUREMENT + REFRESH_ANALYSIS · ACTION_READY
+  - RoofTop at Exchange Place: FIX_PROFILE → PROFILE_HEALTH_ISSUE_ID 12 · system
+    work REFRESH_ANALYSIS · ACTION_READY
+  - Dental Clinic Demo Postify: NO_ACTION_MONITOR · REPLACE_BAD_TRACKED_SEARCH +
+    ADD_MISSING_AREA_MEASUREMENT + REFRESH_ANALYSIS · GATHERING_DATA
+
+PRIMARY_CUSTOMER_MESSAGE / SECONDARY_GREPLIO_STATUS_BY_LOCATION
+  - NYC: "Share the prepared Google Post" / "Greplio is continuing to monitor
+    local visibility." (CTA: Google Profile Health)
+  - Berăria: "Nothing to change yet" / "Greplio is adding the missing wider-area
+    measurement." (no CTA)
+  - La Umbreluțe: "Approve and send the prepared review request campaign" /
+    "Greplio is adding the missing wider-area measurement." (CTA: Review
+    Requests)
+  - Exchange Place: "Approve and publish the prepared Google profile update" /
+    "Greplio is continuing to monitor local visibility." (CTA: Google Profile
+    Health); WHY names the weak broad "bars jersey city" search and the recheck.
+  - Dental: "Nothing to do right now" / "Greplio replaced an invalid search and
+    will measure the new one next week." (no CTA)
+
+BUSINESS_ACTION_MASKED_BY_SYSTEM_WORK_BEFORE: NYC showed "Greplio is updating
+  this location's analysis automatically." as its next step while a supported
+  FIX_PROFILE existed.
+BUSINESS_ACTION_MASKED_BY_SYSTEM_WORK_AFTER: the business action is the
+  primary next step with its CTA, and the analysis refresh is secondary
+  ("Greplio is continuing to monitor local visibility."). Regression tests cover
+  FIX_PROFILE + REFRESH_ANALYSIS and PREPARE_CONTENT + ADD_MISSING_AREA_MEASUREMENT.
+
+CAPABILITY TRUTH
+----------------
+Capability is deterministic, not model-authored: NO_ACTION_MONITOR → NO_ACTION,
+CUSTOMER_INFO_REQUIRED/needs_customer → NEEDS_CUSTOMER, already-prepared work →
+GREPLIO_ALREADY_HANDLING (and then needs_customer must be false), otherwise
+GREPLIO_CAN_PREPARE. The validator rejects capability/needs_customer
+contradictions, the rule is applied on write AND on read, so a stored decision
+can never tell the customer "Greplio is already handling this" while also asking
+them to approve or publish something.
+
+NYC_FIX_PROFILE_VALIDATION
+  - The selected Profile Health issue (id 2, publish_google_post) still exists
+    with status needs_action.
+  - Its stored verification predicate still reports present:
+    trust medium, exists true, result still_present, source
+    greplio_observed.latest_observed_post_at, checked 2026-09-21T00:01.
+  - The exact issue id is carried as the action destination
+    (PROFILE_HEALTH_ISSUE_ID = 2) and the CTA links to Google Profile Health.
+  - The action is not inferred from declining ranks: the reason is the verified
+    open issue plus the prepared post waiting for approval.
+  - Wording claims no ranking effect ("while 'rooftop bar new york' is only #10
+    in the wider area and declining" / verification plan compares the same
+    searches before/after). No causation language anywhere (validator rejects
+    it).
+
+9 — UI SIMULATION (artifact, not productionised)
+------------------------------------------------
+The artifact now contains `current/proposed-customer-copy.json` and
+`analysis/31C.1-UI-simulation.md` showing exactly how NEXT STEP /
+GREPLIO IS HANDLING / CTA render per location. Simulation only: the live drawer
+keeps its approved layout; it simply receives the business-first contract.
+
+11 — TESTS
+----------
+New `LocalVisibilityStep31C1Test` (9 focused regressions) plus updated Step 31B
+and 31C suites: invalid search excluded from strongest/weakest metrics, from the
+opportunity, from the AI evidence packet and from the verification baseline
+(the captured prompt is asserted); business action outranks system maintenance;
+PREPARE_CONTENT outranks the missing-area measurement; NO_ACTION gives the
+customer a "nothing to do" state; a change to the eligible set invalidates the
+stored analysis; and the rendered customer UI (page HTML + mounted drawer)
+contains zero malformed-query text. The Dental duplicated-query fixture is used
+throughout.
+
+12 — REAL QA
+------------
+Live tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8, five locations, authenticated
+browser run (.browser-qa/step31b3-drawer-qa.mjs, screenshots/step31b3):
+MALFORMED_TERMS_IN_CUSTOMER_UI: 0 · MALFORMED_TERMS_IN_AI_CONTEXT: 0 ·
+TEXT_CLIPPING: 0 · HORIZONTAL_OVERFLOW: 0 · no internal labels in text or DOM ·
+0 provider calls, 0 AI calls and 0 console errors on render/row click/drawer
+open. Footers: CTA + Close for NYC, La Umbreluțe and Exchange Place; Close only
+for Berăria Veche and Dental Clinic Demo Postify.
+
+UNSUPPORTED_CAUSATION_CLAIMS: 0 · REAL_GOOGLE_WRITES: 0 ·
+REAL_FACEBOOK_WRITES: 0 · PRODUCTION_BUSINESS_ACTIONS_CHANGED: NO (shadow
+decisions are displayed as recommendations only; nothing is created, sent or
+published).
+
+TESTS: 48 focused tests / 429 assertions green (31A, 31B, 31B.1, 31C, 31C
+  deterministic and the Action Manager suite).
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+No queue/job code changed, so no Horizon restart was required.
+
+ARTIFACT: greplio-local-visibility-step31c.zip (33 files, now including the UI
+  simulation and the proposed customer copy)
+DOWNLOAD_URL: /dashboard/{tenant:uuid}/local-visibility-action-archive
+SHA256: cbfc009485a6eec643b491a563980844193178692c9e08b5225eca280737694b
+SECRET_SCAN: clean.
+
+FINAL_STATUS: PASS — both Step 31C blockers are closed; the contract is ready
+  for Step 31D to productionise.
+
+NEXT: If PASS, Step31D productionizes this corrected contract.
