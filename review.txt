@@ -32390,3 +32390,174 @@ FINAL_STATUS: PASS — both Step 31C blockers are closed; the contract is ready
   for Step 31D to productionise.
 
 NEXT: If PASS, Step31D productionizes this corrected contract.
+
+
+STEP 31C.2 — LOCAL VISIBILITY ACTION RELEVANCE GATE
+================================================================
+
+GOAL
+----
+Before Step31D productionization: prove that every customer business action
+shown by Local Visibility is actually relevant to the measured opportunity and
+is not merely an unrelated prepared workflow that happens to exist.
+
+HEAD BEFORE
+-----------
+aed9b804 (docs(local-visibility): record the Step 31C.1 action truth +
+  arbitration handoff)
+
+HEAD AFTER
+----------
+472a3eec (last code commit; this docs/handoff update follows)
+
+NORTH STAR
+----------
+A customer action may only appear when the whole chain is defensible: what was
+measured -> which supported business weakness exists -> why this action is
+reasonable for it -> what Greplio already prepared -> what Greplio will measure
+afterwards. Otherwise: "Nothing to change yet — Greplio will keep monitoring."
+
+ACTION_RELEVANCE_GATE
+---------------------
+New deterministic `LocalVisibilityActionRelevanceGate` (no AI, no writes) that
+the portfolio runs before any business action becomes customer-primary:
+A real measured problem (eligible comparison gap, decline, or weak area view)
++ a verified condition (open Profile Health issue with a still-present
+predicate, or a reputation gap against recurring competitors) + an action that
+addresses that condition + a playbook basis + an existing target object +
+a verification plan. The playbook now carries the gate itself: an allow-list of
+discoverability issue keys, a post/Google-Post exclusion list, review-growth
+thresholds (min competitor recurrence 4, rating gap >= 0.3, review ratio
+<= 0.75 of the competitor median) and the rule that content needs a supported
+reason (v1 has none, so a weak phrase or a prepared post is never a remedy).
+DeepSeek proposes; the gate authorizes. Contracts now persist/derive
+action_relevance_status, action_relevance_reason, action_evidence_refs,
+playbook_basis, target_type and target_id (never shown to customers).
+
+FIVE-LOCATION AUDIT (live tenant 2, decisions refreshed after the gate)
+----------------------------------------------------------------------
+LOCATION_COUNT: 5
+
+1) Rooftop Bars NYC
+   MEASURED_PROBLEM: "rooftop bar new york" weakest (#10 in area, declining);
+     comparison available.
+   VERIFIED_CONDITION: open Profile Health issue 2 — publish_google_post
+     ("Share a current Google Post"), predicate still present (medium trust).
+   ACTION_BEFORE: "Publish the prepared Google Post on the profile"
+   RELEVANCE_RESULT: UNSUPPORTED (issue_is_not_a_visibility_remedy)
+   PLAYBOOK_BASIS: a post is content work, not a remedy for a measured search
+     weakness.
+   ACTION_AFTER: none — "Nothing to change yet" / "Greplio is continuing to
+     monitor local visibility."
+   TARGET_TYPE/TARGET_ID: profile_health_issue / 2 (rejected target).
+   VERIFICATION_PLAN: n/a for a suppressed action; the monitoring copy promises
+     a recheck after the next measurements.
+
+2) Berăria Veche
+   MEASURED_PROBLEM: near-premises strong, wider area not measured yet.
+   VERIFIED_CONDITION: none required (no candidate action proposed).
+   ACTION_BEFORE: none (NO_ACTION_MONITOR).
+   RELEVANCE_RESULT: NO_CANDIDATE · ACTION_AFTER: none — "Nothing to change
+     yet" / "Greplio is adding the missing wider-area measurement."
+
+3) La Umbreluțe  (the one supported action)
+   MEASURED_PROBLEM: "bar iași" weaker than "la bar iași"; recurring
+     competitors appear in 9 samples each.
+   VERIFIED_CONDITION: verified rating 3.8 vs competitor max 4.9 (gap 1.1) and
+     41 reviews vs competitor median 63 (ratio 0.65); prepared draft review
+     request campaign id 6 (0 sends).
+   ACTION_BEFORE: "Approve the ready review request campaign" (shadow
+     proposal).
+   RELEVANCE_RESULT: SUPPORTED under the playbook's review-growth rule.
+   PLAYBOOK_BASIS: recurring competitors measured in the same sampled searches
+     with a materially stronger rating/review base.
+   ACTION_AFTER: "Approve and send the prepared review request campaign"
+     (customer-primary, CTA to Review Requests).
+   TARGET_TYPE/TARGET_ID: review_request_campaign / 6.
+   VERIFICATION_PLAN: recheck 2 weekly cycles over the same eligible searches;
+     "visibility changed after the action", never causality.
+
+4) RoofTop at Exchange Place
+   MEASURED_PROBLEM: "bars jersey city" weak in the wider area (#29, declining).
+   VERIFIED_CONDITION: the proposal targeted Profile Health issue 12 —
+     publish_google_post ("Share a current update on your profile") and the
+     prepared Google Post drafts (location_seo_suggestions 4839/3494, draft).
+     The model's "prepared Google profile update" wording was actually a post,
+     not a profile-field edit.
+   ACTION_BEFORE: "Publish the prepared current update on the Google Business
+     Profile".
+   RELEVANCE_RESULT: UNSUPPORTED (issue_is_not_a_visibility_remedy).
+   PLAYBOOK_BASIS: same rule as NYC.
+   ACTION_AFTER: none — "Nothing to change yet" / "Greplio is continuing to
+     monitor local visibility."
+   TARGET_TYPE/TARGET_ID: profile_health_issue / 12 (rejected target).
+
+5) Dental Clinic Demo Postify
+   MEASURED_PROBLEM: only one eligible search remains; no broader comparison
+     is available yet.
+   VERIFIED_CONDITION: none (no candidate action proposed).
+   RELEVANCE_RESULT: NO_CANDIDATE · ACTION_AFTER: "Nothing to do right now" /
+     "Greplio replaced an invalid search and will measure the new one next
+     week."
+
+SUPPORTED_ACTIONS_BEFORE: 3 (NYC, La Umbreluțe, Exchange Place)
+SUPPORTED_ACTIONS_AFTER: 1 (La Umbreluțe)
+UNSUPPORTED_ACTIONS_REMOVED: 2 (NYC post, Exchange Place post)
+
+DEEP DIVES
+----------
+NYC_GOOGLE_POST_RELEVANCE: the post issue is open and its predicate still says
+  present, but the post is content work; the playbook cannot defend
+  "publishing this post addresses the weak 'rooftop bar new york' area result"
+  without implying SEO causation. Suppressed; the prepared post remains
+  available in Google Posts through the normal content flow.
+EXCHANGE_PROFILE_UPDATE_EXACT_OBJECT: the "profile update" was
+  google_profile_health_issues.id 12 (key publish_google_post, status
+  needs_action, capability OPEN_GOOGLE) plus the prepared Google Post drafts
+  location_seo_suggestions 4839 and 3494 (publish_status draft, waiting for
+  approval). It is a post, not a profile-field edit; the CTA would have landed
+  on Google Profile Health. Not demonstrably relevant to the broad-area weak
+  search -> suppressed.
+LA_UMBRELUTE_REVIEW_GROWTH_RELEVANCE: supported by Local Visibility's own
+  measurements (competitors recurring 9x each with rating 4.6/4.8/4.9 and
+  63/237/27 reviews vs our verified 3.8 and 41), not by the mere existence of a
+  campaign; the prepared draft campaign id 6 is only the delivery vehicle the
+  customer approves. Wording avoids "reviews guarantee higher ranking".
+
+VERIFICATION / WORDING
+----------------------
+Supported actions carry a recheck plan (1-4 weekly cycles, the same eligible
+searches, before/after comparison) and use "visibility changed after the
+action" language; unsupported causation wording is rejected by the validator
+and by the gate's deterministic copy (customer copy is built from the verified
+object, not from model prose).
+UNSUPPORTED_CAUSATION_CLAIMS: 0
+MALFORMED_TERMS_IN_CUSTOMER_UI: 0 · MALFORMED_TERMS_IN_AI_CONTEXT: 0
+NO_AI_CALLS_ON_RENDER: yes · NO_PROVIDER_CALLS_ON_RENDER: yes
+REAL_GOOGLE_WRITES: 0 · REAL_FACEBOOK_WRITES: 0 · REAL_REVIEW_REQUEST_SENDS: 0
+(reading persisted prepared-workflow state only)
+
+TESTS: 61 focused tests / 493 assertions green (31A, 31B, 31B.1, 31C, 31C.1
+  and 31C.2 including: prepared post unsupported -> not surfaced; campaign
+  without reputation evidence -> not surfaced; verified issue with supported
+  relation -> surfaced with a valid target id; resolved/verified-fixed target
+  cannot be surfaced; causation wording never produced; maintenance never
+  outranks a supported action; no supported action renders "Nothing to change
+  right now"; malformed/retired searches stay excluded; verification baseline
+  uses eligible measurements only).
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+No queue/job code changed, so no Horizon restart was required.
+
+ARTIFACT: greplio-local-visibility-step31c.zip (36 files) now also carries
+  analysis/action-relevance-audit.json, analysis/action-relevance-human-
+  readable.md and current/customer-action-before-after.json
+SHA256: 90beb6f4bdea33993bd045e8fa90000808817c456afa7080589e1622eaa70fd9
+SECRET_SCAN: clean.
+LIVE QA: portfolio table + drawer read on the real tenant: 0 malformed-query
+  text, 0 internal workflow codes, no clipping/overflow, no AI/provider calls.
+
+FINAL_STATUS: PASS — the gate is in place, two unsupported actions were removed
+  and the one remaining action is supported by measurable evidence.
+
+NEXT: If PASS, Step31D productionizes the Action Manager and freezes Local
+  Visibility.
