@@ -256,6 +256,10 @@ class LocalVisibilityStep31BTest extends FeatureTest
         $thin = $this->location($tenant, 'Dental Clinic Demo Postify');
         $this->snapshot($thin, $this->term($thin), ['target_found' => true, 'target_position' => 4]);
 
+        /* No tracked search: both empty states ("no tracked searches" / "no
+         * recurring competitor") render in the same drawer. */
+        $untracked = $this->location($tenant, 'La Umbreluțe');
+
         /* Location information needs review: measurements are paused. */
         $conflicted = Location::factory()->create([
             'tenant_id' => $tenant->id,
@@ -333,6 +337,14 @@ class LocalVisibilityStep31BTest extends FeatureTest
                 'Location needs review',
                 'Location information needs review',
                 'Greplio pauses measurements here until the market is confirmed.',
+            ])
+            ->assertMountedActionModalDontSee($internalLabels);
+
+        Livewire::test(LocalVisibility::class)
+            ->mountAction('reviewLocation', ['locationId' => $untracked->id])
+            ->assertMountedActionModalSee([
+                'Greplio has no tracked searches for this location yet.',
+                'No recurring competitor in the recent sample.',
             ])
             ->assertMountedActionModalDontSee($internalLabels);
     }
