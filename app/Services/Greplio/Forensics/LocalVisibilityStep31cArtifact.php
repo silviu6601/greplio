@@ -40,6 +40,9 @@ class LocalVisibilityStep31cArtifact
         $this->writeJson($base, 'current/current-customer-actions.json', $this->currentCustomerActions($run));
         $this->write($base, 'current/screenshots-summary.md', $this->screenshotsSummary());
         $this->writeJson($base, 'current/proposed-customer-copy.json', $this->proposedCustomerCopy($run));
+        $this->writeJson($base, 'current/customer-action-before-after.json', $this->customerActionBeforeAfter($run));
+        $this->writeJson($base, 'analysis/action-relevance-audit.json', $this->actionRelevanceAudit($run));
+        $this->write($base, 'analysis/action-relevance-human-readable.md', $this->actionRelevanceReport($run));
 
         foreach ((array) $run['locations'] as $location) {
             $slug = $this->slug((string) $location['location_name']).'-'.$location['location_id'];
@@ -236,6 +239,113 @@ class LocalVisibilityStep31cArtifact
      * @param  array<string, mixed>  $run
      * @return array<string, mixed>
      */
+    /**
+     * Step 31C.2 — the Action Relevance Gate audit for every location.
+     *
+     * @param  array<string, mixed>  $run
+     * @return array<string, mixed>
+     */
+    private function actionRelevanceAudit(array $run): array
+    {
+        return [
+            'generated_at' => $run['generated_at'],
+            'gate' => 'Deterministic: measured problem + verified condition + action addressing it + playbook basis + existing target + verification plan. Prepared work alone is never sufficient.',
+            'locations' => array_map(fn (array $location): array => $this->relevanceRow($location), (array) $run['locations']),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $run
+     */
+    private function actionRelevanceReport(array $run): string
+    {
+        $lines = [
+            '# Action relevance audit — human readable',
+            '',
+            'The Action Manager may propose an action; the deterministic relevance gate authorizes it',
+            'before the customer sees it. Prepared work existing elsewhere is never enough.',
+            '',
+        ];
+
+        foreach ((array) $run['locations'] as $location) {
+            $row = $this->relevanceRow($location);
+
+            $lines[] = '## '.$location['location_name'];
+            $lines[] = '';
+            $lines[] = 'MEASURED_PROBLEM: '.$row['MEASURED_PROBLEM'];
+            $lines[] = 'VERIFIED_CONDITION: '.$row['VERIFIED_CONDITION'];
+            $lines[] = 'PROPOSED_ACTION (Action Manager): '.$row['PROPOSED_ACTION'];
+            $lines[] = 'ACTION_TARGET: '.$row['ACTION_TARGET'];
+            $lines[] = 'PLAYBOOK_SUPPORT: '.($row['PLAYBOOK_SUPPORT'] ?: '—');
+            $lines[] = 'RELEVANCE_RESULT: '.$row['RELEVANCE_RESULT'];
+            $lines[] = 'CUSTOMER_ACTION_AFTER_GATE: '.$row['CUSTOMER_ACTION_AFTER_GATE'];
+            $lines[] = 'VERIFICATION_PLAN: recheck after '.(int) ($row['VERIFICATION_PLAN']['recheck_after_cycles'] ?? 1).' weekly cycle(s) · '.(string) ($row['VERIFICATION_PLAN']['what_will_be_compared'] ?? '');
+            $lines[] = 'EVIDENCE_REFS: '.json_encode($row['EVIDENCE_REFS'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $lines[] = '';
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @param  array<string, mixed>  $run
+     * @return array<string, mixed>
+     */
+    private function customerActionBeforeAfter(array $run): array
+    {
+        return [
+            'generated_at' => $run['generated_at'],
+            'note' => 'BEFORE is what the Action Manager proposed; AFTER is what the relevance gate authorized for the customer.',
+            'locations' => array_map(fn (array $location): array => [
+                'location' => $location['location_name'],
+                'BEFORE' => (string) ($location['action_before']['title'] ?? 'nothing to change yet'),
+                'BEFORE_TARGET' => $location['action_before']['target'] ?? null,
+                'AFTER' => (string) ($location['action_after']['title'] ?? 'Nothing to change right now'),
+                'AFTER_TARGET' => ($location['action_after']['target_type'] ?? null) !== null
+                    ? (string) $location['action_after']['target_type'].':'.json_encode($location['action_after']['target_id'])
+                    : 'none',
+                'RELEVANCE_RESULT' => (string) ($location['action_relevance']['action_relevance_status'] ?? 'NO_CANDIDATE'),
+                'CUSTOMER_STATUS' => (string) ($location['customer_status'] ?? ''),
+            ], (array) $run['locations']),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $location
+     * @return array<string, mixed>
+     */
+    private function relevanceRow(array $location): array
+    {
+        $relevance = (array) ($location['action_relevance'] ?? []);
+        $before = (array) ($location['action_before'] ?? []);
+        $after = $location['action_after'] ?? null;
+        $decision = (array) ($location['payload'] ?? []);
+
+        $status = (string) ($relevance['action_relevance_status']
+            ?? (($before['decision'] ?? null) === null ? 'NO_CANDIDATE' : 'UNSUPPORTED'));
+
+        return [
+            'location' => $location['location_name'],
+            'MEASURED_PROBLEM' => (string) ($location['measured_problem'] ?? ''),
+            'VERIFIED_CONDITION' => (string) ($relevance['action_relevance_reason'] ?? ($decision['plain_language_problem'] ?? '')),
+            'PROPOSED_ACTION' => trim((string) ($before['title'] ?? '')) !== ''
+                ? (string) $before['title'].' ('.(string) ($before['action_type'] ?? '').')'
+                : 'none proposed',
+            'ACTION_TARGET' => ($relevance['target_type'] ?? null) !== null
+                ? (string) $relevance['target_type'].':'.json_encode($relevance['target_id'] ?? null)
+                : 'none',
+            'PLAYBOOK_SUPPORT' => (string) ($relevance['playbook_basis'] ?? ''),
+            'RELEVANCE_RESULT' => $status,
+            'CUSTOMER_ACTION_AFTER_GATE' => is_array($after)
+                ? (string) ($after['title'] ?? '')
+                : 'Nothing to change right now',
+            'TARGET_TYPE' => $after['target_type'] ?? ($relevance['target_type'] ?? null),
+            'TARGET_ID' => $after['target_id'] ?? ($relevance['target_id'] ?? null),
+            'VERIFICATION_PLAN' => (array) ($decision['verification_plan'] ?? []),
+            'EVIDENCE_REFS' => (array) ($relevance['action_evidence_refs'] ?? []),
+        ];
+    }
+
     private function searchAudit(array $run): array
     {
         return [

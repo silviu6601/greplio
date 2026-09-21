@@ -69,6 +69,7 @@ class LocalVisibilityPortfolioService
         private readonly LocalVisibilityMetricsService $metrics,
         private readonly LocationAccessService $locationAccess,
         private readonly LocalVisibilitySearchQuality $searchQuality,
+        private readonly LocalVisibilityActionRelevanceGate $relevanceGate,
     ) {}
 
     /**
@@ -220,6 +221,7 @@ class LocalVisibilityPortfolioService
             'data_warning' => $payload['data_warning'] ?? null,
             'business_decision' => $arbitration['business_decision'],
             'business_action' => $arbitration['business_action'],
+            'action_relevance' => $arbitration['action_relevance'],
             'system_work' => $arbitration['system_work'],
             'customer_status' => $arbitration['customer_status'],
             'primary_customer_message' => $arbitration['primary_customer_message'],
@@ -459,13 +461,37 @@ class LocalVisibilityPortfolioService
         $quality = $this->searchQuality->auditLocation($location);
 
         $systemWork = $this->systemWork($metrics, $enoughData, $needsRefresh, $intelligenceState, $quality);
-        $business = $this->businessAction($location, $tenant, $metrics, $payload, $truth, $enoughData);
+        $candidate = $this->businessAction($location, $tenant, $metrics, $payload, $truth, $enoughData);
+        $relevance = $candidate === null
+            ? null
+            : $this->relevanceGate->evaluate(
+                $location,
+                $candidate,
+                app(LocalVisibilityActionManagerEvidence::class)->packet($location),
+            );
+
+        /*
+         * Step 31C.2 — the deterministic gate authorizes the action. Prepared
+         * work existing elsewhere is never sufficient, and an unsupported
+         * action degrades to monitoring instead of reaching the customer.
+         */
+        $business = $candidate === null || $relevance === null || $relevance['action'] === null
+            ? null
+            : $relevance['action'] + [
+                'action_relevance_status' => (string) $relevance['action_relevance_status'],
+                'action_relevance_reason' => (string) $relevance['action_relevance_reason'],
+                'action_evidence_refs' => (array) $relevance['action_evidence_refs'],
+                'playbook_basis' => (string) $relevance['playbook_basis'],
+                'target_type' => (string) $relevance['target_type'],
+                'target_id' => $relevance['target_id'],
+            ];
         $secondary = $this->secondaryStatus($systemWork);
 
         if ($business !== null) {
             return [
                 'business_decision' => (string) $business['decision'],
                 'business_action' => $business,
+                'action_relevance' => $relevance,
                 'system_work' => $systemWork,
                 'customer_status' => GreplioLocalVisibilityCustomerStatus::ACTION_READY,
                 'primary_customer_message' => (string) $business['title'],
@@ -490,6 +516,7 @@ class LocalVisibilityPortfolioService
         return [
             'business_decision' => GreplioLocalVisibilityDecision::NO_ACTION_MONITOR,
             'business_action' => null,
+            'action_relevance' => $relevance,
             'system_work' => $systemWork,
             'customer_status' => $status,
             'primary_customer_message' => $title,

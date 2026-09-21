@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Constants\GoogleProfileHealthIssueStatus;
 use App\Constants\GreplioLocalVisibilityActionKind;
 use App\Constants\GreplioLocalVisibilityCapability;
 use App\Constants\GreplioLocalVisibilityCustomerStatus;
@@ -10,6 +11,7 @@ use App\Constants\GreplioLocalVisibilitySystemAction;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\LocalVisibility;
 use App\Models\BusinessProfileSnapshot;
+use App\Models\GoogleProfileHealthIssue;
 use App\Models\LocalVisibilityActionDecision;
 use App\Models\LocalVisibilityIntelligence;
 use App\Models\Location;
@@ -166,13 +168,46 @@ class LocalVisibilityStep31C1Test extends FeatureTest
     public function test_a_business_action_outranks_system_maintenance(): void
     {
         [$tenant] = $this->actor();
-        [$location] = $this->dentalFixture($tenant);
+        $location = $this->location($tenant, 'Rooftop Bars NYC', 'New York', 40.7128, -74.0060);
+        $this->profile($location, 'bar', '1 Main St, New York');
 
-        /* A current supported business action plus concurrent maintenance work. */
+        /* A real measured problem: one strong search, one weak search. */
+        $strong = $this->term($location, 'rooftop bar new york', LocationVisibilityTerm::SOURCE_GREPLIO_PRIMARY_CATEGORY);
+        $weak = $this->term($location, 'bar new york', LocationVisibilityTerm::SOURCE_GREPLIO_ADDITIONAL_CATEGORY);
+
+        foreach ([1, 2, 1] as $position) {
+            $this->snapshot($location, $strong, $position);
+        }
+
+        foreach ([18, 22, 20] as $position) {
+            $this->snapshot($location, $weak, $position);
+        }
+
+        /* A verified, still-present discoverability issue. */
+        $issue = GoogleProfileHealthIssue::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'issue_key' => 'missing_phone',
+            'issue_role' => GoogleProfileHealthIssue::ROLE_NEXT,
+            'priority' => 'improve',
+            'title' => 'Add a phone number',
+            'why_it_matters' => 'Customers cannot call the business.',
+            'how_to_fix_summary' => 'Add the number.',
+            'action_capability' => 'OPEN_GOOGLE',
+            'action_type' => 'fix_in_google',
+            'status' => GoogleProfileHealthIssueStatus::NEEDS_ACTION,
+            'fact_basis' => 'verified_profile.phone',
+            'verification' => ['trust' => 'high', 'exists' => true, 'result' => 'still_present', 'source' => 'verified_profile.phone'],
+            'first_detected_at' => now()->subDays(2),
+            'last_detected_at' => now(),
+            'last_verified_at' => now(),
+        ]);
+
         $this->storeActionManagerDecision($location, [
             'decision' => GreplioLocalVisibilityDecision::FIX_PROFILE,
             'headline' => 'Add the missing phone number',
             'plain_language_problem' => 'The verified profile has no phone number.',
+            'evidence' => ['One measured search is weaker than the strongest one.'],
             'recommended_experiment' => [
                 'action_type' => 'PROFILE_HEALTH',
                 'title' => 'Add the missing phone number',
@@ -180,15 +215,20 @@ class LocalVisibilityStep31C1Test extends FeatureTest
                 'capability' => GreplioLocalVisibilityCapability::NEEDS_CUSTOMER,
                 'destination' => 'PROFILE_HEALTH_ISSUE_ID',
                 'preparation_allowed' => false,
-                'existing_workflow_id' => 7,
+                'existing_workflow_id' => (string) $issue->id,
             ],
+            'greplio_doing_now' => [],
+            'needs_customer' => true,
+            'verification_plan' => ['recheck_after_cycles' => 2, 'what_will_be_compared' => 'the eligible searches', 'baseline_summary' => 'today'],
+            'confidence_state' => 'EARLY_SIGNAL',
         ]);
 
         $row = app(LocalVisibilityPortfolioService::class)->row($location, $tenant);
 
         $this->assertSame(GreplioLocalVisibilityDecision::FIX_PROFILE, $row['business_decision']);
-        $this->assertSame('Add the missing phone number', $row['primary_customer_message']);
-        $this->assertSame('Add the missing phone number', $row['next_step']['title']);
+        /* The customer reads the verified issue's own concept. */
+        $this->assertSame('Add a phone number', $row['primary_customer_message']);
+        $this->assertSame('Add a phone number', $row['next_step']['title']);
         $this->assertSame(GreplioLocalVisibilityCustomerStatus::ACTION_READY, $row['customer_status']);
         $this->assertSame(GreplioLocalVisibilityActionKind::CUSTOMER_BUSINESS_ACTION, $row['next_step']['kind']);
         $this->assertNull($row['next_step']['system_action']);
@@ -197,12 +237,12 @@ class LocalVisibilityStep31C1Test extends FeatureTest
         /* The maintenance work is still reported — as secondary context only. */
         $actions = array_column($row['system_work'], 'action');
         $this->assertContains(GreplioLocalVisibilitySystemAction::REFRESH_ANALYSIS, $actions);
-        $this->assertContains(GreplioLocalVisibilitySystemAction::REPLACE_BAD_TRACKED_SEARCH, $actions);
+        $this->assertContains(GreplioLocalVisibilitySystemAction::ADD_MISSING_AREA_MEASUREMENT, $actions);
         $this->assertNotSame('', (string) $row['secondary_greplio_status']);
-        $this->assertStringNotContainsString('Greplio is updating', (string) $row['primary_customer_message']);
+        $this->assertStringNotContainsString('Greplio is', (string) $row['primary_customer_message']);
     }
 
-    public function test_prepare_content_outranks_a_missing_area_measurement(): void
+    public function test_a_content_action_never_outranks_system_maintenance_or_becomes_the_customer_step(): void
     {
         [$tenant] = $this->actor();
         $location = $this->location($tenant, 'Rooftop Bars NYC', 'New York', 40.7128, -74.0060);
@@ -230,14 +270,19 @@ class LocalVisibilityStep31C1Test extends FeatureTest
 
         $row = app(LocalVisibilityPortfolioService::class)->row($location, $tenant);
 
-        $this->assertSame(GreplioLocalVisibilityDecision::PREPARE_CONTENT, $row['business_decision']);
-        $this->assertSame('Prepare a post about rooftop drinks', $row['primary_customer_message']);
-        $this->assertSame(GreplioLocalVisibilityCustomerStatus::ACTION_READY, $row['customer_status']);
+        /*
+         * Step 31C.2 — content / Google Post work needs a playbook-defensible
+         * connection to the measured weakness. The gate has none, so the
+         * proposal is suppressed and the maintenance stays secondary.
+         */
+        $this->assertNull($row['business_action']);
+        $this->assertSame(GreplioLocalVisibilityCustomerStatus::MONITORING, $row['customer_status']);
+        $this->assertSame('Nothing to change yet', $row['primary_customer_message']);
         $this->assertContains(
             GreplioLocalVisibilitySystemAction::ADD_MISSING_AREA_MEASUREMENT,
             array_column($row['system_work'], 'action'),
         );
-        $this->assertStringNotContainsString('adding the missing', (string) $row['primary_customer_message']);
+        $this->assertStringNotContainsString('Prepare a post', (string) $row['primary_customer_message']);
     }
 
     public function test_no_supported_action_gives_the_customer_a_nothing_to_do_state(): void

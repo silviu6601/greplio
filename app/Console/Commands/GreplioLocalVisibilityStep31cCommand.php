@@ -114,6 +114,20 @@ class GreplioLocalVisibilityStep31cCommand extends Command
                     'why' => (string) ($row['next_step']['why'] ?? ''),
                     'url' => $row['next_step']['url'] ?? null,
                 ],
+                /*
+                 * Step 31C.2 — what the Action Manager proposed, what the
+                 * deterministic relevance gate authorized, and the target the
+                 * customer would see.
+                 */
+                'action_before' => [
+                    'decision' => $decision['payload']['decision'] ?? null,
+                    'action_type' => $decision['payload']['recommended_experiment']['action_type'] ?? null,
+                    'title' => $decision['payload']['recommended_experiment']['title'] ?? null,
+                    'target' => $decision['would_prepare'] ?? null,
+                ],
+                'action_after' => $row['business_action'] ?? null,
+                'action_relevance' => $row['action_relevance'] ?? null,
+                'measured_problem' => $this->measuredProblemSummary($row),
                 /* Raw audit only: the AI evidence packet never carries a retired phrase. */
                 'search_quality_audit' => [
                     'limit' => (int) $audit['limit'],
@@ -232,6 +246,33 @@ class GreplioLocalVisibilityStep31cCommand extends Command
             'errors' => [],
             'raw_output' => null,
         ];
+    }
+
+    /**
+     * Plain-language summary of the measured problem for the audit artifact.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function measuredProblemSummary(array $row): string
+    {
+        $parts = array_filter([
+            $row['weakest_search'] !== null
+                ? __('Weakest measured search: ":term".', ['term' => (string) $row['weakest_search']])
+                : null,
+            $row['strongest_search'] !== null
+                ? __('Strongest measured search: ":term".', ['term' => (string) $row['strongest_search']])
+                : null,
+            __('Near your business: :state · across your area: :area · trend: :trend.', [
+                'state' => (string) $row['near_label'],
+                'area' => (string) $row['area_label'],
+                'trend' => (string) $row['trend_label'],
+            ]),
+            (bool) ($row['comparison_available'] ?? false)
+                ? null
+                : __('No broader search comparison is available yet.'),
+        ]);
+
+        return implode(' ', $parts);
     }
 
     /**

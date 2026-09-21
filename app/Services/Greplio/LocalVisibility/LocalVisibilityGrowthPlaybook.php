@@ -51,6 +51,50 @@ class LocalVisibilityGrowthPlaybook
                 'prefer no action over an unsupported action',
                 'one customer-facing action per location, maximum',
             ],
+            /*
+             * Step 31C.2 — the deterministic relevance gate. An action becomes
+             * customer-primary only when the playbook can defend the connection
+             * between the measured problem, the verified condition and the
+             * intervention.
+             */
+            'relevance_gate' => [
+                'discoverability_issue_keys' => [
+                    'missing_primary_category',
+                    'missing_additional_category',
+                    'missing_categories',
+                    'missing_phone',
+                    'missing_website',
+                    'missing_hours',
+                    'missing_special_hours',
+                    'missing_description',
+                    'missing_logo',
+                    'missing_photos',
+                    'missing_attributes',
+                    'unclaimed_profile',
+                    'incorrect_primary_category',
+                    'incorrect_phone',
+                    'incorrect_website',
+                    'incorrect_hours',
+                ],
+                /*
+                 * A Google Post (or a prepared post draft) is content work, not
+                 * a remedy for a measured search weakness: presenting it as the
+                 * Local Visibility action would imply an SEO effect Greplio
+                 * cannot support.
+                 */
+                'non_visibility_remedy_issue_keys' => [
+                    'publish_google_post',
+                ],
+                'content_family_requires_supported_reason' => true,
+                'review_growth' => [
+                    'min_competitor_occurrences' => 4,
+                    'min_rating_gap' => 0.3,
+                    'max_review_ratio_vs_competitor_median' => 0.75,
+                    'basis' => 'Recurring competitors measured in the same sampled searches with a materially stronger rating or review base, compared with the verified profile rating and review count.',
+                ],
+                'profile_basis' => 'A verified, still-present Profile Health issue that affects how customers find or understand the business.',
+                'verification' => 'Every supported action carries a recheck plan over the same eligible searches; Greplio never claims the action caused a ranking change.',
+            ],
         ];
     }
 
