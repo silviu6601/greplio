@@ -31808,6 +31808,108 @@ FINAL_STATUS: PASS — Local Visibility now knows which business, in which marke
 
 NEXT: If PASS, freeze Local Visibility.
 
+
+STEP 31B.3 — LOCAL VISIBILITY FINAL CUSTOMER-COPY CLEANUP
+================================================================
+
+TASK
+----
+Presentation only: the Local Visibility right-side drawer must read as customer
+copy. Every internal schema label ("Lv found", "Lv searches", …) has to go.
+No measurement, intelligence, cadence, action or data change.
+
+HEAD BEFORE
+-----------
+f1d553ea (docs(local-visibility): record the Step 31B.2 right-side detail handoff)
+
+HEAD AFTER
+----------
+7a781977 (last code commit; this docs/handoff update follows)
+
+ROOT CAUSE
+----------
+Filament falls back to the schema key whenever a label is empty
+(`Entry::getLabel()` → "lv_found" → "Lv found"), so the Step 31B.2
+`->label('')` on the drawer placeholders rendered internal field names as
+customer-visible labels. Fixed with `->hiddenLabel()` on every content block the
+section heading already explains, and every schema key was renamed to customer
+words so no internal token can ever be derived into a label again.
+
+INTERNAL_LABELS_BEFORE (measured in the rendered drawer, enough-data row)
+------------------------------------------------------------------------
+Lv found · Lv meaning · Lv opportunity · Lv step title · Lv step note ·
+Lv searches · Lv competitors · Lv details
+("Lv step why" and "Lv truth" appeared in the branches where the step
+explanation / location-review notice render.)
+
+INTERNAL_LABELS_AFTER: 0 — no label, text node or DOM token matching
+  /Lv | lv_ | near_premises | market_reference | target_position |
+  tracked_term_id | search_origin | dataforseo | deepseek/ anywhere in the
+  drawer on desktop, tablet or mobile.
+
+DRAWER_SECTIONS (order verified live, customer copy starts directly under each
+heading, no repeated heading, no blank field)
+----------------------------------------------
+1. Visibility summary — Near your business / Across your area / Trend (kept:
+  useful customer context)
+2. Location needs review — only for a location whose market is not confirmed
+3. What Greplio found — measured facts only (max 3) + optional short explanation
+4. Biggest opportunity — the opportunity sentence directly
+5. What to do next — action title, then "Recent samples show …", then
+  "Greplio is already monitoring this location." when nothing else is needed
+6. Searches to watch — search cards directly
+7. Competitors to watch — intro sentence + competitor cards, or
+  "No recurring competitor in the recent sample."
+8. Measurement details — collapsed by default
+
+FOOTER (Step 31B.2 behaviour unchanged)
+---------------------------------------
+Real action → primary CTA + Close (Dental Clinic Demo Postify, La Umbreluțe,
+Berăria Veche). Greplio already monitoring / no customer action → Close only
+(Rooftop Bars NYC, RoofTop at Exchange Place). The body states, the footer acts;
+no second CTA in the body.
+
+ROOFTOP_NYC_QA: 1440×1000 drawer 896px (4xl), right side, Close only, facts +
+  gap + "Re-measure before acting…" + 2 search cards + competitors, no internal
+  labels, no clipping, no overflow.
+EXCHANGE_PLACE_QA: 1440×1000 right side, Close only (monitoring case), facts,
+  "Monitor 'bars jersey city' and the declining trend weekly" + explanation,
+  search cards, 3 competitors, no internal labels.
+DENTAL_QA: 1440×1000 actionable footer (Track more realistic local search terms
+  + Close), facts + opportunity + explanation, search cards, competitors.
+LA_UMBRELUTE_QA: 1440×1000 actionable footer ("Track additional searches around
+  'bar iași'" + Close), facts + opportunity, search cards, competitor card.
+BERARIA_QA: 1440×1000 actionable footer (Refresh measurements to capture the
+  missing brand search + Close), facts + opportunity, search cards, competitor.
+MOBILE_QA: 390×844 Dental drawer full width, right side, all sections, footer
+  CTA + Close, no clipping, no overflow.
+VARIANTS_NOT_IN_LIVE_DATA: insufficient-data, no-competitor and
+  location-needs-review do not exist for this tenant — covered instead by the
+  new automated test (facts, insufficient data, location review).
+
+TEXT_CLIPPING: 0 (elements with scrollWidth > clientWidth inside the panel: 0)
+HORIZONTAL_OVERFLOW: 0 (panel + page on desktop, tablet and mobile)
+NO_PROVIDER_CALLS_ON_DRAWER_OPEN · NO_AI_CALLS_ON_DRAWER_OPEN: verified — 0
+  provider requests, 0 intelligence/livewire AI requests, 0 console errors.
+MEASUREMENT_LOGIC_CHANGED: NO · INTELLIGENCE_LOGIC_CHANGED: NO (drawer schema
+  labels/keys only; services, trust, cadence, competitor window, cost and the
+  DeepSeek prompt untouched).
+REAL_GOOGLE_WRITES: 0 · REAL_FACEBOOK_WRITES: 0.
+
+TESTS: 29 focused tests / 377 assertions green (31A + 31B + 31B.1 +
+  navigation smoke). The Step 31B suite gained
+  `test_the_drawer_never_renders_an_internal_field_label`, which fails on the
+  pre-change page ("Not to contain: Lv ") and asserts the customer copy for the
+  facts, insufficient-data and location-review drawers.
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+QA artifacts: .browser-qa/step31b3-drawer-qa.mjs +
+  .browser-qa/screenshots/step31b3/ (qa.json holds the raw evidence).
+
+FINAL_STATUS: PASS — the drawer is customer copy only; measurements,
+  intelligence, cadence and actions are unchanged.
+
+NEXT: If PASS, freeze Local Visibility.
+
 ================================================================
 STEP 31B.2 — LOCAL VISIBILITY RIGHT-SIDE DETAIL UX
 ================================================================
