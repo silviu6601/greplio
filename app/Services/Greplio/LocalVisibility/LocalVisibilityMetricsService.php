@@ -55,6 +55,7 @@ class LocalVisibilityMetricsService
 
     public function __construct(
         private readonly LocationAccessService $locationAccess,
+        private readonly LocalVisibilitySearchQuality $searchQuality,
     ) {}
 
     /**
@@ -86,13 +87,24 @@ class LocalVisibilityMetricsService
         /*
          * Step 31B.1 — invalidated (wrong-market) measurements stay in the
          * database as audit history but never enter the canonical dataset.
+         *
+         * Step 31C.1 — the same is true for observations of searches that are
+         * no longer eligible (malformed, retired, superseded, wrong market).
+         * ONE canonical contract decides eligibility; no metric may compare a
+         * valid search against a retired one.
          */
-        $snapshots = LocationVisibilitySnapshot::query()
+        $storedSnapshots = LocationVisibilitySnapshot::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
             ->whereNull('invalidated_at')
             ->orderBy('searched_at')
             ->get();
+
+        $eligibleTermIds = $this->searchQuality->eligibleTermIds($location);
+        $snapshots = $storedSnapshots
+            ->whereIn('tracked_term_id', $eligibleTermIds)
+            ->values();
+        $eligibleTerms = $terms->whereIn('id', $eligibleTermIds)->values();
 
         $observations = $snapshots->where('status', 'success');
         $lastMeasuredAt = $snapshots->max('searched_at');
@@ -117,14 +129,21 @@ class LocalVisibilityMetricsService
             'broader_area' => $this->originSlice($observations, 'market_reference'),
         ];
 
-        $perSearch = $this->perSearch($terms, $observations);
+        $perSearch = $this->perSearch($eligibleTerms, $observations);
         $ranked = collect($perSearch)
             ->filter(fn (array $row): bool => $row['average_position'] !== null)
             ->sortBy('average_position')
             ->values();
 
-        $strongest = $ranked->first();
-        $weakest = $ranked->last();
+        /*
+         * Step 31C.1 — comparing a valid search against a retired one is
+         * never allowed. With fewer than two comparable searches there is no
+         * strongest/weakest comparison to make, and the customer is told that
+         * plainly instead of being shown a manufactured gap.
+         */
+        $comparable = $ranked->count() >= 2;
+        $strongest = $comparable ? $ranked->first() : null;
+        $weakest = $comparable ? $ranked->last() : null;
 
         $truth = app(LocalVisibilityLocationTruthService::class)->forLocation($location);
 
@@ -141,6 +160,9 @@ class LocalVisibilityMetricsService
             'data_age_days' => $dataAgeDays,
             'refresh_cadence_days' => $cadenceDays,
             'tracked_searches' => $terms->where('is_active', true)->count(),
+            'eligible_searches' => $eligibleTerms->count(),
+            'retired_observations' => $storedSnapshots->count() - $snapshots->count(),
+            'comparison_available' => $comparable,
             'observations_count' => $observations->count(),
             'found_observations' => $observations->where('target_found', true)->count(),
             'top_3_observations' => $this->positionCount($observations, 3),
@@ -151,21 +173,21 @@ class LocalVisibilityMetricsService
             'strongest_search' => $strongest,
             'weakest_search' => $weakest,
             'biggest_measured_gap' => $this->biggestGap($strongest, $weakest),
-            'trend' => $this->trend($terms, $observations),
-            'competitors' => $this->competitors($location, $terms, $observations),
+            'trend' => $this->trend($eligibleTerms, $observations),
+            'competitors' => $this->competitors($location, $eligibleTerms, $observations),
             /*
              * Step 31C — canonical context signature inputs. A change to the
              * tracked-search set, to the invalidated measurements or to the
              * current dataset must invalidate any stored intelligence.
              */
-            'search_set' => $terms
-                ->where('is_active', true)
+            'search_set' => $eligibleTerms
                 ->map(fn (LocationVisibilityTerm $term): array => [
                     'id' => (int) $term->id,
                     'term' => (string) $term->term,
                 ])
                 ->values()
                 ->all(),
+            'eligibility_signature' => $this->searchQuality->eligibilitySignature($location),
             'invalidated_observations' => LocationVisibilitySnapshot::query()
                 ->where('tenant_id', $location->tenant_id)
                 ->where('location_id', $location->id)

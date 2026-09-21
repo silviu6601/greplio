@@ -6,7 +6,6 @@ use App\Constants\GoogleProfileHealthIssueStatus;
 use App\Constants\GreplioLocalVisibilityActionKind;
 use App\Constants\GreplioLocalVisibilityCapability;
 use App\Constants\GreplioLocalVisibilityDecision;
-use App\Constants\GreplioLocalVisibilitySystemAction;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\GoogleProfileHealthIssue;
 use App\Models\Location;
@@ -41,7 +40,12 @@ class LocalVisibilityActionManagerEvidence
      */
     public function packet(Location $location): array
     {
-        $row = $this->portfolio->row($location);
+        /*
+         * Step 31C.1 — the visibility slice comes from the SAME eligible
+         * dataset the customer page uses (never from the portfolio row, which
+         * would recurse and could accept ineligible searches).
+         */
+        $row = $this->portfolio->visibilityFor($location);
         $quality = $this->searchQuality->auditLocation($location);
         $profile = $this->profileEvidence($location);
         $reputation = $this->reputationEvidence($location, $row);
@@ -67,6 +71,10 @@ class LocalVisibilityActionManagerEvidence
                 'location_truth_state' => (string) $row['location_truth_state'],
                 'strongest_search' => $row['strongest_search'],
                 'weakest_search' => $row['weakest_search'],
+                /* Step 31C.1 — never compare a valid search to a retired one. */
+                'comparison_available' => (bool) ($row['comparison_available'] ?? false),
+                'eligible_searches' => (int) ($row['eligible_searches'] ?? 0),
+                'single_valid_search_only' => (int) ($row['eligible_searches'] ?? 0) === 1,
                 'searches' => array_map(fn (array $search): array => [
                     'term' => (string) $search['term'],
                     'observations' => (int) $search['observations'],
@@ -86,21 +94,41 @@ class LocalVisibilityActionManagerEvidence
                 'tracked' => count($quality['valid']) + count($quality['rejected']),
                 'limit' => $quality['limit'],
                 'valid' => array_column($quality['valid'], 'term'),
-                'rejected' => array_map(
-                    fn (array $row): array => ['term' => $row['term'], 'reasons' => $row['reasons']],
-                    $quality['rejected'],
-                ),
+                /*
+                 * A retired phrase must never enter the AI context or the
+                 * customer UI, so only its existence and reason are exposed.
+                 */
+                'rejected_count' => count($quality['rejected']),
+                'rejected_reasons' => $this->rejectedReasonCounts($quality['rejected']),
+                'replacement_pending' => $quality['rejected'] !== [],
                 'proposed_replacements' => array_column($quality['proposed'], 'term'),
             ],
             'profile' => $profile,
             'reputation' => $reputation,
             'content' => $content,
             'workflow' => $this->workflowEvidence($location, $row, $profile, $reputation, $content),
-            'system_work' => $this->systemWork($row, $quality),
+            'system_work' => $this->systemWork($location),
             'allowed_decisions' => GreplioLocalVisibilityDecision::supported(),
             'allowed_capabilities' => GreplioLocalVisibilityCapability::supported(),
             'allowed_action_types' => LocalVisibilityActionManagerValidator::allowedActionTypes(),
         ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rejected
+     * @return array<string, int>
+     */
+    private function rejectedReasonCounts(array $rejected): array
+    {
+        $counts = [];
+
+        foreach ($rejected as $row) {
+            foreach ((array) ($row['reasons'] ?? []) as $reason) {
+                $counts[(string) $reason] = ($counts[(string) $reason] ?? 0) + 1;
+            }
+        }
+
+        return $counts;
     }
 
     /**
@@ -139,6 +167,8 @@ class LocalVisibilityActionManagerEvidence
                 'title' => (string) $issue->title,
                 'priority' => (string) $issue->priority,
                 'action_type' => (string) $issue->action_type,
+                /* Whether Greplio can do it, or the owner must act in Google. */
+                'action_capability' => (string) $issue->action_capability,
             ])->values()->all(),
             'open_issue_count' => $issues->count(),
         ];
@@ -290,33 +320,14 @@ class LocalVisibilityActionManagerEvidence
     /**
      * The measurement maintenance Greplio performs itself, never the customer.
      *
-     * @param  array<string, mixed>  $row
-     * @param  array<string, mixed>  $quality
      * @return array<int, array<string, mixed>>
      */
-    private function systemWork(array $row, array $quality): array
+    private function systemWork(Location $location): array
     {
-        $work = [];
-        $step = (array) ($row['next_step'] ?? []);
-
-        if (($step['kind'] ?? null) === GreplioLocalVisibilityActionKind::SYSTEM_ACTION) {
-            $work[] = [
-                'action' => (string) ($step['system_action'] ?? ''),
-                'why' => (string) ($step['why'] ?? ''),
-                'customer_message' => (string) ($step['title'] ?? ''),
-            ];
-        }
-
-        if (($quality['rejected'] ?? []) !== []) {
-            $work[] = [
-                'action' => GreplioLocalVisibilitySystemAction::REPLACE_BAD_TRACKED_SEARCH,
-                'why' => __('Tracked searches that are not natural customer queries are replaced.'),
-                'customer_message' => GreplioLocalVisibilitySystemAction::customerMessage(
-                    GreplioLocalVisibilitySystemAction::REPLACE_BAD_TRACKED_SEARCH,
-                ),
-            ];
-        }
-
-        return $work;
+        /*
+         * Step 31C.1 — one shared maintenance list, so the Action Manager and
+         * the customer surface can never disagree about what Greplio is doing.
+         */
+        return $this->portfolio->maintenanceFor($location);
     }
 }

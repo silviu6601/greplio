@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\GreplioLocalVisibilityActionKind;
+use App\Constants\GreplioLocalVisibilityCustomerStatus;
 use App\Constants\GreplioLocalVisibilitySystemAction;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\LocalVisibility;
@@ -145,9 +146,21 @@ class LocalVisibilityStep31CTest extends FeatureTest
         $row = app(LocalVisibilityPortfolioService::class)->row($location, $tenant);
 
         $this->assertSame(['dental clinic iasi'], array_column($row['searches'], 'term'));
-        $this->assertSame(GreplioLocalVisibilityActionKind::SYSTEM_ACTION, $row['next_step']['kind']);
-        $this->assertSame(GreplioLocalVisibilitySystemAction::REPLACE_BAD_TRACKED_SEARCH, $row['next_step']['system_action']);
-        $this->assertSame('Greplio replaced an invalid search and will measure the new one next week.', $row['next_step']['title']);
+        /* Step 31C.1 — the customer sees monitoring; the repair is secondary. */
+        $this->assertSame(GreplioLocalVisibilityActionKind::MONITORING, $row['next_step']['kind']);
+        $this->assertSame(GreplioLocalVisibilityCustomerStatus::GATHERING_DATA, $row['customer_status']);
+        $this->assertSame('Nothing to do right now', $row['primary_customer_message']);
+        $this->assertNull($row['next_step']['system_action']);
+        $this->assertSame(
+            [GreplioLocalVisibilitySystemAction::REPLACE_BAD_TRACKED_SEARCH],
+            array_slice(array_column($row['system_work'], 'action'), 0, 1),
+        );
+        $this->assertSame(
+            'Greplio replaced an invalid search and will measure the new one next week.',
+            $row['secondary_greplio_status'],
+        );
+        /* The retired phrase is gone from the whole customer-side contract. */
+        $this->assertStringNotContainsString('dental dental', (string) json_encode($row));
         $this->assertNull($row['next_step']['url']);
     }
 
@@ -161,11 +174,16 @@ class LocalVisibilityStep31CTest extends FeatureTest
 
         $row = app(LocalVisibilityPortfolioService::class)->row($location, $tenant);
 
-        $this->assertSame(GreplioLocalVisibilityActionKind::SYSTEM_ACTION, $row['next_step']['kind']);
+        $this->assertSame(GreplioLocalVisibilityActionKind::MONITORING, $row['next_step']['kind']);
         $this->assertNull($row['next_step']['customer_action']);
         $this->assertNull($row['next_step']['url']);
-        $this->assertStringStartsWith('Greplio ', (string) $row['next_step']['title']);
-        $this->assertSame('No action needed from you.', $row['next_step']['note']);
+        $this->assertSame('Nothing to do right now', $row['next_step']['title']);
+        $this->assertSame(GreplioLocalVisibilityCustomerStatus::GATHERING_DATA, $row['customer_status']);
+        $this->assertSame('Greplio is gathering more data.', $row['secondary_greplio_status']);
+        $this->assertContains(
+            GreplioLocalVisibilitySystemAction::WAIT_FOR_MORE_DATA,
+            array_column($row['system_work'], 'action'),
+        );
 
         /* The footer therefore offers Close only for Greplio-owned work. */
         $this->actingAs($user);
@@ -174,7 +192,8 @@ class LocalVisibilityStep31CTest extends FeatureTest
 
         $footer = Livewire::test(LocalVisibility::class)
             ->mountAction('reviewLocation', ['locationId' => $location->id])
-            ->assertMountedActionModalSee('Greplio ')
+            ->assertMountedActionModalSee('Nothing to do right now')
+            ->assertMountedActionModalSee('Greplio is gathering more data.')
             ->assertMountedActionModalDontSee('Refresh measurements');
 
         $html = $footer->getMountedActionModalHtml();
@@ -246,6 +265,13 @@ class LocalVisibilityStep31CTest extends FeatureTest
                 'errors' => [],
                 'next_step_kind' => 'SYSTEM_ACTION',
                 'system_action' => 'WAIT_FOR_MORE_DATA',
+                'search_quality_audit' => ['limit' => 5, 'valid' => ['bar new york'], 'rejected' => [], 'proposed_replacements' => []],
+                'customer_status' => 'GATHERING_DATA',
+                'business_decision' => 'NO_ACTION_MONITOR',
+                'business_action' => null,
+                'primary_customer_message' => 'Nothing to do right now',
+                'secondary_greplio_status' => 'Greplio is gathering more data.',
+                'customer_next_step' => ['title' => 'Nothing to do right now', 'why' => 'Gathering data.', 'url' => null],
                 'evidence' => [
                     'location' => ['id' => (int) $location->id, 'name' => 'Rooftop Bars NYC', 'city' => 'New York'],
                     'visibility' => ['near_state' => 'Strong', 'area_state' => 'Mixed', 'trend' => 'Stable', 'observations' => 6, 'searches' => [], 'competitors' => [], 'next_step_title' => 'Greplio is gathering more data.'],

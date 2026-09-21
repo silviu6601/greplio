@@ -94,7 +94,8 @@ class GreplioLocalVisibilityStep31cCommand extends Command
                 'ai_calls' => (int) ($decision['ai_calls'] ?? 0),
                 'context_fingerprint' => (string) $decision['context_fingerprint'],
                 'payload' => (array) $decision['payload'],
-                'system_work' => (array) $decision['system_work'],
+                /* Customer-facing maintenance list (shared with the drawer). */
+                'system_work' => (array) $row['system_work'],
                 'would_prepare' => (array) $decision['would_prepare'],
                 'lifecycle_state' => (string) $decision['lifecycle_state'],
                 'usage' => $usage,
@@ -102,6 +103,27 @@ class GreplioLocalVisibilityStep31cCommand extends Command
                 'raw_output' => $decision['raw_output'] ?? null,
                 'next_step_kind' => (string) ($row['next_step']['kind'] ?? ''),
                 'system_action' => $row['next_step']['system_action'] ?? null,
+                /* Step 31C.1 — the four separated customer concepts. */
+                'customer_status' => (string) ($row['customer_status'] ?? ''),
+                'business_decision' => $row['business_decision'] ?? null,
+                'business_action' => $row['business_action'] ?? null,
+                'primary_customer_message' => (string) ($row['primary_customer_message'] ?? ''),
+                'secondary_greplio_status' => $row['secondary_greplio_status'] ?? null,
+                'customer_next_step' => [
+                    'title' => (string) ($row['next_step']['title'] ?? ''),
+                    'why' => (string) ($row['next_step']['why'] ?? ''),
+                    'url' => $row['next_step']['url'] ?? null,
+                ],
+                /* Raw audit only: the AI evidence packet never carries a retired phrase. */
+                'search_quality_audit' => [
+                    'limit' => (int) $audit['limit'],
+                    'valid' => array_column($audit['valid'], 'term'),
+                    'rejected' => array_map(
+                        fn (array $term): array => ['term' => $term['term'], 'reasons' => $term['reasons']],
+                        $audit['rejected'],
+                    ),
+                    'proposed_replacements' => array_column($audit['proposed'], 'term'),
+                ],
                 'evidence' => $packet + ['visibility' => $packet['visibility'] + [
                     'next_step_title' => (string) ($row['next_step']['title'] ?? ''),
                 ]],

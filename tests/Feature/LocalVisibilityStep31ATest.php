@@ -362,6 +362,10 @@ class LocalVisibilityStep31ATest extends FeatureTest
         return Location::factory()->create([
             'tenant_id' => $tenant->id,
             'name' => $name,
+            /* The pinned coordinates and default term are Jersey City. */
+            'city' => 'Jersey City',
+            'state' => 'NJ',
+            'country' => 'US',
             'latitude' => 40.7157003,
             'longitude' => -74.0337627,
         ]);

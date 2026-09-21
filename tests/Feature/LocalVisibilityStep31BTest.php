@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\GreplioLocalVisibilityActionKind;
+use App\Constants\GreplioLocalVisibilityCustomerStatus;
 use App\Constants\GreplioLocalVisibilitySystemAction;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\LocalVisibility;
@@ -103,10 +104,18 @@ class LocalVisibilityStep31BTest extends FeatureTest
         $this->assertNull($row['biggest_opportunity']);
         $this->assertSame([], $row['what_i_found']);
         $this->assertSame('Not enough history', $row['trend_label']);
-        /* Step 31C — gathering more data is Greplio's job, not a customer task. */
-        $this->assertSame(GreplioLocalVisibilityActionKind::SYSTEM_ACTION, $row['next_step']['kind']);
-        $this->assertSame(GreplioLocalVisibilitySystemAction::WAIT_FOR_MORE_DATA, $row['next_step']['system_action']);
-        $this->assertSame('Greplio is gathering more data.', $row['next_step']['title']);
+        /*
+         * Step 31C.1 — gathering more data is Greplio's job, so the customer's
+         * next step is plain monitoring copy and the maintenance is secondary.
+         */
+        $this->assertSame(GreplioLocalVisibilityActionKind::MONITORING, $row['next_step']['kind']);
+        $this->assertSame(GreplioLocalVisibilityCustomerStatus::GATHERING_DATA, $row['customer_status']);
+        $this->assertSame('Nothing to do right now', $row['next_step']['title']);
+        $this->assertNull($row['next_step']['system_action']);
+        $this->assertContains(
+            GreplioLocalVisibilitySystemAction::WAIT_FOR_MORE_DATA,
+            array_column($row['system_work'], 'action'),
+        );
         $this->assertNull($row['next_step']['url']);
         $this->assertNull($row['next_step']['customer_action']);
     }

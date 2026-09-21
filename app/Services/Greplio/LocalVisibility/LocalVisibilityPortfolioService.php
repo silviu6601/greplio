@@ -3,6 +3,9 @@
 namespace App\Services\Greplio\LocalVisibility;
 
 use App\Constants\GreplioLocalVisibilityActionKind;
+use App\Constants\GreplioLocalVisibilityCapability;
+use App\Constants\GreplioLocalVisibilityCustomerStatus;
+use App\Constants\GreplioLocalVisibilityDecision;
 use App\Constants\GreplioLocalVisibilitySystemAction;
 use App\Constants\LocationStatus;
 use App\Filament\Dashboard\Pages\ContentIdeas;
@@ -46,6 +49,21 @@ class LocalVisibilityPortfolioService
 
     /** Recurrence is judged on this recent window, not lifetime history. */
     public const COMPETITOR_RECURRENCE_WINDOW_DAYS = 35;
+
+    /** Step 31C.1 — the decisions that may become a customer business action. */
+    public const BUSINESS_DECISIONS = [
+        GreplioLocalVisibilityDecision::FIX_PROFILE,
+        GreplioLocalVisibilityDecision::PREPARE_CONTENT,
+        GreplioLocalVisibilityDecision::START_REVIEW_GROWTH,
+        GreplioLocalVisibilityDecision::CUSTOMER_INFO_REQUIRED,
+    ];
+
+    /** Analyst recommendations that are a real business action, not maintenance. */
+    public const ANALYST_BUSINESS_ACTIONS = [
+        LocalVisibilityIntelligenceEngine::ACTION_PROFILE_HEALTH,
+        LocalVisibilityIntelligenceEngine::ACTION_CONTENT_IDEA,
+        LocalVisibilityIntelligenceEngine::ACTION_REVIEW_GROWTH,
+    ];
 
     public function __construct(
         private readonly LocalVisibilityMetricsService $metrics,
@@ -135,19 +153,34 @@ class LocalVisibilityPortfolioService
             $trendState = LocalVisibilityMetricsService::TREND_UNKNOWN;
         }
 
-        $nextStep = $this->nextStep($location, $tenant, $metrics, $payload, $enoughData, $needsRefresh, $truth, $intelligenceState);
+        /*
+         * Step 31C.1 — four separate concepts, never overloaded onto one field:
+         * business decision, business action, system work and customer status.
+         * Arbitration is deterministic and business-first.
+         */
+        $arbitration = $this->arbitrate(
+            $location,
+            $tenant,
+            $metrics,
+            $payload,
+            $enoughData,
+            $needsRefresh,
+            $truth,
+            $intelligenceState,
+        );
+        $visibility = $this->visibilityFor($location, $metrics);
 
         return [
             'location_id' => (int) $location->id,
             'location' => (string) $location->name,
             /* Never repeat a city the verified profile does not support. */
             'city' => $truth['state'] === LocalVisibilityLocationTruthService::STATE_TRUSTED ? (string) ($location->city ?? '') : '',
-            'near_state' => $nearState,
-            'near_label' => $this->stateLabel($nearState),
-            'area_state' => $areaState,
-            'area_label' => $this->stateLabel($areaState),
+            'near_state' => $visibility['near_state'],
+            'near_label' => $visibility['near_label'],
+            'area_state' => $visibility['area_state'],
+            'area_label' => $visibility['area_label'],
             'trend' => $trendState,
-            'trend_label' => $this->trendLabel($trendState),
+            'trend_label' => $visibility['trend_label'],
             'enough_data' => $enoughData,
             'needs_refresh' => $needsRefresh,
             'data_state' => $metrics['data_state'],
@@ -165,7 +198,14 @@ class LocalVisibilityPortfolioService
             'biggest_opportunity' => $enoughData
                 ? ($payload['biggest_opportunity'] ?? $metrics['biggest_measured_gap']['plain_language'] ?? null)
                 : null,
-            'opportunity_unavailable' => __('We need a few more measurements before identifying a reliable visibility opportunity.'),
+            /*
+             * Step 31C.1 — with fewer than two eligible searches there is no
+             * strongest/weakest comparison to make, and the customer is told
+             * that plainly instead of seeing a manufactured gap.
+             */
+            'opportunity_unavailable' => $enoughData && (int) ($visibility['eligible_searches'] ?? 0) <= 1
+                ? __('A broader search comparison is not available yet — Greplio keeps measuring this location.')
+                : __('We need a few more measurements before identifying a reliable visibility opportunity.'),
             'headline' => $payload['headline'] ?? null,
             /*
              * Step 31C — a location with enough measurements is never told
@@ -178,17 +218,78 @@ class LocalVisibilityPortfolioService
                 : [],
             'what_it_means' => $enoughData ? ($payload['what_it_means'] ?? null) : null,
             'data_warning' => $payload['data_warning'] ?? null,
-            'next_step' => $nextStep,
-            'searches' => $this->searchRows($location, $metrics),
-            'competitors' => $this->competitors($location, $metrics),
-            'competitor_window_days' => self::COMPETITOR_RECURRENCE_WINDOW_DAYS,
-            'strongest_search' => $metrics['strongest_search']['term'] ?? null,
-            'weakest_search' => $metrics['weakest_search']['term'] ?? null,
+            'business_decision' => $arbitration['business_decision'],
+            'business_action' => $arbitration['business_action'],
+            'system_work' => $arbitration['system_work'],
+            'customer_status' => $arbitration['customer_status'],
+            'primary_customer_message' => $arbitration['primary_customer_message'],
+            'secondary_greplio_status' => $arbitration['secondary_greplio_status'],
+            'next_step' => $arbitration['next_step'],
+            'searches' => $visibility['searches'],
+            'competitors' => $visibility['competitors'],
+            'competitor_window_days' => $visibility['competitor_window_days'],
+            'strongest_search' => $visibility['strongest_search'],
+            'weakest_search' => $visibility['weakest_search'],
+            'comparison_available' => $visibility['comparison_available'],
+            'eligible_searches' => $visibility['eligible_searches'],
             'observations' => (int) $metrics['observations_count'],
             'intelligence_state' => $intelligenceState,
             'last_intelligence_at' => ($storedAt = $engine->storedFor($location)?->generated_at) !== null
                 ? Carbon::parse((string) $storedAt)->toIso8601String()
                 : null,
+        ];
+    }
+
+    /**
+     * Step 31C.1 — the visibility slice of the portfolio evidence, computed
+     * from the eligible dataset only. It is public because the Action Manager
+     * evidence packet builds on exactly the same facts (no duplicated
+     * filtering, no recursion back into the portfolio row).
+     *
+     * @param  array<string, mixed>|null  $metrics
+     * @return array<string, mixed>
+     */
+    public function visibilityFor(Location $location, ?array $metrics = null): array
+    {
+        $metrics ??= $this->metrics->forLocation($location);
+        $engine = app(LocalVisibilityIntelligenceEngine::class);
+        $truth = app(LocalVisibilityLocationTruthService::class)->forLocation($location);
+        $intelligenceState = $engine->storedState($location, $metrics);
+        $enoughData = $metrics['observations_count'] >= LocalVisibilityMetricsService::MIN_OBSERVATIONS_FOR_JUDGEMENT;
+        $nearState = $this->viewState($metrics['near_business']);
+        $areaState = $this->viewState($metrics['broader_area']);
+        $trendState = (string) ($metrics['trend']['state'] ?? '');
+
+        if ($truth['state'] !== LocalVisibilityLocationTruthService::STATE_TRUSTED) {
+            $enoughData = false;
+            $nearState = self::STATE_NOT_MEASURED;
+            $areaState = self::STATE_NOT_MEASURED;
+            $trendState = LocalVisibilityMetricsService::TREND_UNKNOWN;
+        }
+
+        return [
+            'near_state' => $nearState,
+            'near_label' => $this->stateLabel($nearState),
+            'area_state' => $areaState,
+            'area_label' => $this->stateLabel($areaState),
+            'trend' => $trendState,
+            'trend_label' => $this->trendLabel($trendState),
+            'observations' => (int) $metrics['observations_count'],
+            'enough_data' => $enoughData,
+            'data_state' => (string) $metrics['data_state'],
+            'last_checked' => $metrics['last_measured_at'],
+            'last_checked_label' => $this->lastCheckedLabel($metrics['last_measured_at'], $metrics['data_age_days']),
+            'measurement_failures' => (int) ($metrics['measurement_failures'] ?? 0),
+            'intelligence_state' => $intelligenceState,
+            'location_truth_state' => (string) $truth['state'],
+            'strongest_search' => $metrics['strongest_search']['term'] ?? null,
+            'weakest_search' => $metrics['weakest_search']['term'] ?? null,
+            'comparison_available' => (bool) ($metrics['comparison_available'] ?? false),
+            'eligible_searches' => (int) ($metrics['eligible_searches'] ?? 0),
+            'eligibility_signature' => (string) ($metrics['eligibility_signature'] ?? ''),
+            'searches' => $this->searchRows($location, $metrics),
+            'competitors' => $this->competitors($location, $metrics),
+            'competitor_window_days' => self::COMPETITOR_RECURRENCE_WINDOW_DAYS,
         ];
     }
 
@@ -330,14 +431,21 @@ class LocalVisibilityPortfolioService
     }
 
     /**
-     * One action, tied to an existing Greplio workflow. When Greplio is already
-     * handling the follow-up, the row says so instead of creating a new task.
+     * Step 31C.1 — deterministic customer-display arbitration.
+     *
+     * CUSTOMER BUSINESS ACTION > NO_ACTION_MONITOR > SYSTEM MAINTENANCE STATUS.
+     *
+     * The four concepts stay separate: `business_decision` and
+     * `business_action` carry the customer value, `system_work` carries what
+     * Greplio does itself, and `customer_status` summarises the customer view.
+     * System maintenance may never become the customer's next step.
      *
      * @param  array<string, mixed>  $metrics
      * @param  array<string, mixed>|null  $payload
+     * @param  array<string, mixed>  $truth
      * @return array<string, mixed>
      */
-    private function nextStep(
+    private function arbitrate(
         Location $location,
         ?Tenant $tenant,
         array $metrics,
@@ -345,146 +453,304 @@ class LocalVisibilityPortfolioService
         bool $enoughData,
         bool $needsRefresh,
         array $truth,
-        string $intelligenceState = LocalVisibilityIntelligenceEngine::STATE_CURRENT,
+        string $intelligenceState,
     ): array {
         $tenant ??= Tenant::query()->find($location->tenant_id);
-
-        /*
-         * Step 31B.1 — a location whose geography is not trusted is never
-         * measured automatically; the customer reviews the location instead.
-         */
-        if ($truth['state'] !== LocalVisibilityLocationTruthService::STATE_TRUSTED) {
-            return $this->customerStep([
-                'title' => __('Review location information'),
-                'why' => (string) ($truth['customer_message'] ?? __('Greplio needs a trustworthy market before measuring this location.')),
-                'action_type' => 'LOCATION_REVIEW',
-                'url' => $tenant !== null
-                    ? LocationResource::getUrl('edit', ['record' => $location], true, 'dashboard', $tenant)
-                    : null,
-                'note' => __('Greplio pauses measurements for this location until its market is confirmed.'),
-            ]);
-        }
-
-        /*
-         * Step 31C — measurement maintenance is Greplio's job. A malformed
-         * tracked search is replaced by Greplio, never assigned to the owner.
-         */
         $quality = $this->searchQuality->auditLocation($location);
 
-        if ($quality['rejected'] !== []) {
-            return $this->systemStep(
-                GreplioLocalVisibilitySystemAction::REPLACE_BAD_TRACKED_SEARCH,
-                __('One tracked search is not a natural customer query, so Greplio is replacing it.'),
-                $quality['rejected'],
-            );
+        $systemWork = $this->systemWork($metrics, $enoughData, $needsRefresh, $intelligenceState, $quality);
+        $business = $this->businessAction($location, $tenant, $metrics, $payload, $truth, $enoughData);
+        $secondary = $this->secondaryStatus($systemWork);
+
+        if ($business !== null) {
+            return [
+                'business_decision' => (string) $business['decision'],
+                'business_action' => $business,
+                'system_work' => $systemWork,
+                'customer_status' => GreplioLocalVisibilityCustomerStatus::ACTION_READY,
+                'primary_customer_message' => (string) $business['title'],
+                'secondary_greplio_status' => $secondary,
+                'next_step' => [
+                    'title' => (string) $business['title'],
+                    'why' => (string) $business['why'],
+                    'action_type' => (string) $business['action_type'],
+                    'url' => $business['url'],
+                    'note' => $secondary,
+                    'kind' => GreplioLocalVisibilityActionKind::CUSTOMER_BUSINESS_ACTION,
+                    'system_action' => null,
+                    'customer_action' => (string) $business['action_type'],
+                    'system_evidence' => [],
+                ],
+            ];
+        }
+
+        $status = $this->customerStatus($metrics, $enoughData, $quality);
+        [$title, $why] = $this->monitoringCopy($status, $systemWork, $payload, $metrics);
+
+        return [
+            'business_decision' => GreplioLocalVisibilityDecision::NO_ACTION_MONITOR,
+            'business_action' => null,
+            'system_work' => $systemWork,
+            'customer_status' => $status,
+            'primary_customer_message' => $title,
+            'secondary_greplio_status' => $secondary,
+            'next_step' => [
+                'title' => $title,
+                'why' => $why,
+                'action_type' => 'MONITORING',
+                'url' => null,
+                'note' => $secondary,
+                'kind' => GreplioLocalVisibilityActionKind::MONITORING,
+                'system_action' => null,
+                'customer_action' => null,
+                'system_evidence' => array_map(
+                    fn (array $work): array => ['action' => $work['action'], 'why' => $work['why']],
+                    $systemWork,
+                ),
+            ],
+        ];
+    }
+
+    /**
+     * Public maintenance view for one location: the work Greplio owns, in
+     * priority order. Shared with the Action Manager evidence packet so both
+     * report exactly the same list.
+     *
+     * @param  array<string, mixed>|null  $metrics
+     * @return array<int, array<string, mixed>>
+     */
+    public function maintenanceFor(Location $location, ?array $metrics = null): array
+    {
+        $metrics ??= $this->metrics->forLocation($location);
+        $truth = app(LocalVisibilityLocationTruthService::class)->forLocation($location);
+        $enoughData = $metrics['observations_count'] >= LocalVisibilityMetricsService::MIN_OBSERVATIONS_FOR_JUDGEMENT
+            && $truth['state'] === LocalVisibilityLocationTruthService::STATE_TRUSTED;
+
+        return $this->systemWork(
+            $metrics,
+            $enoughData,
+            $metrics['data_state'] === LocalVisibilityMetricsService::DATA_STALE,
+            app(LocalVisibilityIntelligenceEngine::class)->storedState($location, $metrics),
+            $this->searchQuality->auditLocation($location),
+        );
+    }
+
+    /**
+     * Every maintenance item Greplio owns for this location, in priority order.
+     * These are context, never the customer's next step.
+     *
+     * @param  array<string, mixed>  $metrics
+     * @param  array<string, mixed>  $quality
+     * @return array<int, array<string, mixed>>
+     */
+    private function systemWork(array $metrics, bool $enoughData, bool $needsRefresh, string $intelligenceState, array $quality): array
+    {
+        $items = [];
+
+        if (($quality['rejected'] ?? []) !== []) {
+            $items[] = [
+                'action' => GreplioLocalVisibilitySystemAction::REPLACE_BAD_TRACKED_SEARCH,
+                'why' => __('One tracked search is not a natural customer query, so Greplio is replacing it.'),
+            ];
         }
 
         if (! $enoughData) {
-            return $this->systemStep(
-                GreplioLocalVisibilitySystemAction::WAIT_FOR_MORE_DATA,
-                __('Greplio needs a few more sampled searches before it can judge this location.'),
-            );
+            $items[] = [
+                'action' => GreplioLocalVisibilitySystemAction::WAIT_FOR_MORE_DATA,
+                'why' => __('Greplio needs a few more sampled searches before it can judge this location.'),
+            ];
         }
 
         if ($needsRefresh) {
-            return $this->systemStep(
-                GreplioLocalVisibilitySystemAction::REFRESH_MEASUREMENTS,
-                __('The last measurements are older than the weekly cadence.'),
-            );
+            $items[] = [
+                'action' => GreplioLocalVisibilitySystemAction::REFRESH_MEASUREMENTS,
+                'why' => __('The last measurements are older than the weekly cadence.'),
+            ];
         }
 
-        /*
-         * A measured location that has never been sampled from the wider area
-         * view: Greplio adds that measurement itself.
-         */
         if ((int) ($metrics['broader_area']['total'] ?? 0) === 0
             && (int) ($metrics['near_business']['total'] ?? 0) > 0) {
-            return $this->systemStep(
-                GreplioLocalVisibilitySystemAction::ADD_MISSING_AREA_MEASUREMENT,
-                __('Greplio is adding the missing wider-area measurement for this location.'),
-            );
+            $items[] = [
+                'action' => GreplioLocalVisibilitySystemAction::ADD_MISSING_AREA_MEASUREMENT,
+                'why' => __('Greplio is adding the missing wider-area measurement for this location.'),
+            ];
+        }
+
+        if ($intelligenceState !== LocalVisibilityIntelligenceEngine::STATE_CURRENT) {
+            $items[] = [
+                'action' => GreplioLocalVisibilitySystemAction::REFRESH_ANALYSIS,
+                'why' => $intelligenceState === LocalVisibilityIntelligenceEngine::STATE_STALE
+                    ? __('The measured context for this location changed, so Greplio is updating its analysis.')
+                    : __('Greplio has not analysed this measurement set yet, so it is updating the analysis.'),
+            ];
+        }
+
+        if ($items === []) {
+            $items[] = [
+                'action' => GreplioLocalVisibilitySystemAction::MONITOR_NEXT_CYCLE,
+                'why' => __('Greplio keeps measuring this location automatically each week.'),
+            ];
+        }
+
+        return array_map(fn (array $item): array => $item + [
+            'customer_message' => GreplioLocalVisibilitySystemAction::customerMessage((string) $item['action']),
+        ], $items);
+    }
+
+    /**
+     * The one customer-value action, or null when monitoring is the honest
+     * answer. Precedence: verified location truth, then the shadow Action
+     * Manager decision, then the analyst's supported workflow recommendation.
+     *
+     * @param  array<string, mixed>  $metrics
+     * @param  array<string, mixed>|null  $payload
+     * @param  array<string, mixed>  $truth
+     * @return array<string, mixed>|null
+     */
+    private function businessAction(
+        Location $location,
+        ?Tenant $tenant,
+        array $metrics,
+        ?array $payload,
+        array $truth,
+        bool $enoughData,
+    ): ?array {
+        if ($truth['state'] !== LocalVisibilityLocationTruthService::STATE_TRUSTED) {
+            return [
+                'decision' => 'LOCATION_REVIEW',
+                'action_type' => 'LOCATION_REVIEW',
+                'title' => __('Review location information'),
+                'why' => (string) ($truth['customer_message'] ?? __('Greplio needs a trustworthy market before measuring this location.')),
+                'capability' => GreplioLocalVisibilityCapability::NEEDS_CUSTOMER,
+                'destination' => 'LOCATION_SETTINGS',
+                'existing_workflow_id' => null,
+                'url' => $tenant !== null
+                    ? LocationResource::getUrl('edit', ['record' => $location], true, 'dashboard', $tenant)
+                    : null,
+            ];
+        }
+
+        /* A current shadow Action Manager decision is a cached read: no AI call. */
+        $decision = app(LocalVisibilityActionManager::class)->currentDecision($location);
+
+        if ($decision !== null) {
+            $experiment = (array) ($decision['recommended_experiment'] ?? []);
+            $decisionCode = (string) ($decision['decision'] ?? '');
+            $capability = (string) ($experiment['capability'] ?? '');
+            $actionType = (string) ($experiment['action_type'] ?? '');
+
+            if (in_array($decisionCode, self::BUSINESS_DECISIONS, true)
+                && $capability !== GreplioLocalVisibilityCapability::NO_ACTION) {
+                return [
+                    'decision' => $decisionCode,
+                    'action_type' => $actionType,
+                    'title' => (string) ($experiment['title'] ?? $decision['headline'] ?? __('Recommended next step')),
+                    'why' => (string) ($experiment['why_now'] ?? $decision['plain_language_problem'] ?? ''),
+                    'capability' => $capability,
+                    'destination' => (string) ($experiment['destination'] ?? ''),
+                    'existing_workflow_id' => $experiment['existing_workflow_id'] ?? null,
+                    'url' => $this->actionUrl($actionType, $tenant),
+                ];
+            }
+        }
+
+        /* Analyst recommendation from the current (non-stale) explanation. */
+        $step = is_array($payload['recommended_next_step'] ?? null) ? $payload['recommended_next_step'] : null;
+        $payloadType = (string) ($step['action_type'] ?? '');
+
+        if ($enoughData && in_array($payloadType, self::ANALYST_BUSINESS_ACTIONS, true)) {
+            return [
+                'decision' => $payloadType,
+                'action_type' => $payloadType,
+                'title' => (string) ($step['title'] ?? __('Recommended next step')),
+                'why' => (string) ($step['why'] ?? ''),
+                'capability' => GreplioLocalVisibilityCapability::GREPLIO_CAN_PREPARE,
+                'destination' => $payloadType,
+                'existing_workflow_id' => null,
+                'url' => $this->actionUrl($payloadType, $tenant),
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $metrics
+     * @param  array<string, mixed>  $quality
+     */
+    private function customerStatus(array $metrics, bool $enoughData, array $quality): string
+    {
+        if (! $enoughData || ($quality['rejected'] ?? []) !== []) {
+            return GreplioLocalVisibilityCustomerStatus::GATHERING_DATA;
+        }
+
+        return GreplioLocalVisibilityCustomerStatus::MONITORING;
+    }
+
+    /**
+     * Customer copy for the two "nothing to do" states. Plain language only:
+     * no internal action codes ever appear here.
+     *
+     * @param  array<int, array<string, mixed>>  $systemWork
+     * @param  array<string, mixed>|null  $payload
+     * @param  array<string, mixed>  $metrics
+     * @return array{0: string, 1: string}
+     */
+    private function monitoringCopy(string $status, array $systemWork, ?array $payload, array $metrics): array
+    {
+        if ($status === GreplioLocalVisibilityCustomerStatus::GATHERING_DATA) {
+            $reason = (string) ($systemWork[0]['why'] ?? __('Greplio needs more measurements before it can judge this location.'));
+
+            return [__('Nothing to do right now'), $reason];
         }
 
         /*
-         * Step 31C — a stored analysis whose canonical context moved is never
-         * shown as if it were current; Greplio refreshes it automatically.
+         * Step 31C.1 — when a measured weak spot exists, the customer is told
+         * what Greplio keeps watching instead of a vague "stable" statement.
          */
-        if ($intelligenceState === LocalVisibilityIntelligenceEngine::STATE_STALE) {
-            return $this->systemStep(
-                GreplioLocalVisibilitySystemAction::REFRESH_ANALYSIS,
-                __('The measured context for this location changed, so Greplio is updating its analysis.'),
-            );
+        $gap = is_array($metrics['biggest_measured_gap'] ?? null) ? $metrics['biggest_measured_gap'] : null;
+
+        if ($gap !== null) {
+            return [
+                __('Nothing to change yet'),
+                __('Greplio keeps watching ":weak", which is weaker than ":strong", and will re-check after the next measurements.', [
+                    'weak' => (string) $gap['weak_search'],
+                    'strong' => (string) $gap['strong_search'],
+                ]),
+            ];
         }
 
         $step = is_array($payload['recommended_next_step'] ?? null) ? $payload['recommended_next_step'] : null;
-        $actionType = (string) ($step['action_type'] ?? LocalVisibilityIntelligenceEngine::ACTION_MONITOR);
+        $why = (string) ($step['why'] ?? '');
 
-        /* Maintenance recommendations from the analyst stay internal too. */
-        $systemAction = match ($actionType) {
-            LocalVisibilityIntelligenceEngine::ACTION_REFRESH_MEASUREMENTS => GreplioLocalVisibilitySystemAction::REFRESH_MEASUREMENTS,
-            LocalVisibilityIntelligenceEngine::ACTION_TRACK_SEARCH => GreplioLocalVisibilitySystemAction::REPLACE_BAD_TRACKED_SEARCH,
-            LocalVisibilityIntelligenceEngine::ACTION_MONITOR => GreplioLocalVisibilitySystemAction::MONITOR_NEXT_CYCLE,
-            default => null,
-        };
-
-        if ($systemAction !== null) {
-            return $this->systemStep(
-                $systemAction,
-                (string) ($step['why'] ?? ''),
-            );
-        }
-
-        return $this->customerStep([
-            'title' => (string) ($step['title'] ?? __('Monitor this location')),
-            'why' => (string) ($step['why'] ?? ''),
-            'action_type' => $actionType,
-            'url' => $this->actionUrl($actionType, $tenant),
-            'note' => $actionType === LocalVisibilityIntelligenceEngine::ACTION_NO_ACTION
-                ? __('No action needed from you.')
-                : null,
-        ]);
-    }
-
-    /**
-     * Work Greplio performs itself: never a customer task, never a footer CTA.
-     *
-     * @param  array<int, array<string, mixed>>  $evidence
-     * @return array<string, mixed>
-     */
-    private function systemStep(string $systemAction, string $why, array $evidence = []): array
-    {
         return [
-            'title' => GreplioLocalVisibilitySystemAction::customerMessage($systemAction),
-            'why' => $why,
-            'action_type' => $systemAction,
-            'url' => null,
-            'note' => __('No action needed from you.'),
-            'kind' => GreplioLocalVisibilityActionKind::SYSTEM_ACTION,
-            'system_action' => $systemAction,
-            'customer_action' => null,
-            'system_evidence' => $evidence,
+            __('Nothing to change yet'),
+            $why !== '' ? $why : __('The measured visibility is stable and no supported action is available right now.'),
         ];
     }
 
     /**
-     * A real business action the owner may need to review.
-     *
-     * @param  array<string, mixed>  $step
-     * @return array<string, mixed>
+     * @param  array<int, array<string, mixed>>  $systemWork
      */
-    private function customerStep(array $step): array
+    private function secondaryStatus(array $systemWork): ?string
     {
-        return [
-            'title' => (string) $step['title'],
-            'why' => (string) ($step['why'] ?? ''),
-            'action_type' => (string) $step['action_type'],
-            'url' => $step['url'] ?? null,
-            'note' => $step['note'] ?? null,
-            'kind' => GreplioLocalVisibilityActionKind::CUSTOMER_BUSINESS_ACTION,
-            'system_action' => null,
-            'customer_action' => (string) $step['action_type'],
-            'system_evidence' => [],
-        ];
+        /*
+         * Step 31C.1 — refreshing Greplio's own analysis is never customer
+         * status: it stays internal and is reported as plain monitoring.
+         */
+        $customerVisible = array_values(array_filter(
+            $systemWork,
+            fn (array $work): bool => (string) ($work['action'] ?? '') !== GreplioLocalVisibilitySystemAction::REFRESH_ANALYSIS,
+        ));
+
+        $messages = array_values(array_filter(array_map(
+            fn (array $work): string => (string) ($work['customer_message'] ?? ''),
+            $customerVisible,
+        )));
+
+        return $messages === []
+            ? __('Greplio is continuing to monitor local visibility.')
+            : $messages[0];
     }
 
     private function actionUrl(string $actionType, ?Tenant $tenant): ?string
@@ -497,6 +763,10 @@ class LocalVisibilityPortfolioService
             LocalVisibilityIntelligenceEngine::ACTION_PROFILE_HEALTH => GoogleProfileHealth::getUrl([], true, 'dashboard', $tenant),
             LocalVisibilityIntelligenceEngine::ACTION_CONTENT_IDEA => ContentIdeas::getUrl([], true, 'dashboard', $tenant),
             LocalVisibilityIntelligenceEngine::ACTION_REVIEW_GROWTH => ReviewRequestCampaignResource::getUrl('index', [], true, 'dashboard', $tenant),
+            /* Step 31C.1 — the Action Manager's workflow action types. */
+            LocalVisibilityActionManagerValidator::ACTION_PROFILE_HEALTH => GoogleProfileHealth::getUrl([], true, 'dashboard', $tenant),
+            LocalVisibilityActionManagerValidator::ACTION_CONTENT_IDEA => ContentIdeas::getUrl([], true, 'dashboard', $tenant),
+            LocalVisibilityActionManagerValidator::ACTION_REVIEW_REQUEST => ReviewRequestCampaignResource::getUrl('index', [], true, 'dashboard', $tenant),
             LocalVisibilityIntelligenceEngine::ACTION_REFRESH_MEASUREMENTS,
             LocalVisibilityIntelligenceEngine::ACTION_TRACK_SEARCH => LocalVisibility::getUrl([], true, 'dashboard', $tenant),
             default => null,

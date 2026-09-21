@@ -39,6 +39,7 @@ class LocalVisibilityStep31cArtifact
         $this->write($base, 'README.md', $this->readme($run));
         $this->writeJson($base, 'current/current-customer-actions.json', $this->currentCustomerActions($run));
         $this->write($base, 'current/screenshots-summary.md', $this->screenshotsSummary());
+        $this->writeJson($base, 'current/proposed-customer-copy.json', $this->proposedCustomerCopy($run));
 
         foreach ((array) $run['locations'] as $location) {
             $slug = $this->slug((string) $location['location_name']).'-'.$location['location_id'];
@@ -74,6 +75,7 @@ class LocalVisibilityStep31cArtifact
         $this->write($base, 'analysis/causation-audit.md', $this->analysisCausation($run));
         $this->write($base, 'analysis/stale-context-invalidation.md', $this->analysisStaleContext());
         $this->write($base, 'analysis/proposed-Step31D-UX.md', $this->analysisProposedUx($run));
+        $this->write($base, 'analysis/31C.1-UI-simulation.md', $this->uiSimulation($run));
 
         $secretScan = $this->secretScan($base);
         $this->writeJson($base, 'secret-scan.json', $secretScan);
@@ -149,11 +151,72 @@ class LocalVisibilityStep31cArtifact
             'note' => 'What the live Local Visibility drawer shows today (measurement maintenance is Greplio work after Step 31C).',
             'locations' => array_map(fn (array $location): array => [
                 'location' => $location['location_name'],
-                'customer_next_step_today' => $location['evidence']['visibility']['next_step_title'] ?? null,
-                'next_step_kind' => $location['next_step_kind'] ?? null,
-                'system_action' => $location['system_action'] ?? null,
+                'customer_status' => $location['customer_status'] ?? null,
+                'business_decision' => $location['business_decision'] ?? null,
+                'primary_customer_message' => $location['primary_customer_message'] ?? null,
+                'secondary_greplio_status' => $location['secondary_greplio_status'] ?? null,
+                'system_work' => array_column((array) $location['system_work'], 'action'),
+                'customer_next_step' => $location['customer_next_step'] ?? null,
             ], (array) $run['locations']),
         ];
+    }
+
+    /**
+     * Step 31C.1 — proposed customer copy (UI simulation, not productionised).
+     *
+     * @param  array<string, mixed>  $run
+     * @return array<string, mixed>
+     */
+    private function proposedCustomerCopy(array $run): array
+    {
+        return [
+            'generated_at' => $run['generated_at'],
+            'note' => 'Simulation only: the live drawer keeps its current layout. NEXT STEP is always the customer value; system maintenance is secondary context.',
+            'locations' => array_map(fn (array $location): array => [
+                'location' => $location['location_name'],
+                'CUSTOMER_STATUS' => $location['customer_status'] ?? null,
+                'NEXT_STEP' => (string) ($location['customer_next_step']['title'] ?? ''),
+                'WHY' => (string) ($location['customer_next_step']['why'] ?? ''),
+                'GREPLIO_IS_HANDLING' => (string) ($location['secondary_greplio_status'] ?? ''),
+                'CTA' => ($location['customer_next_step']['url'] ?? null) !== null
+                    ? (string) $location['customer_next_step']['url']
+                    : 'none',
+                'SYSTEM_WORK' => array_column((array) $location['system_work'], 'action'),
+            ], (array) $run['locations']),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $run
+     */
+    private function uiSimulation(array $run): string
+    {
+        $lines = [
+            '# Step 31C.1 UI simulation — proposed customer copy',
+            '',
+            'Simulation only; the live drawer/table keep their approved layout. Rule: without a',
+            'supported business action the NEXT STEP is plain "nothing to do" language and Greplio',
+            'maintenance is shown underneath as secondary status.',
+            '',
+        ];
+
+        foreach ((array) $run['locations'] as $location) {
+            $lines[] = '## '.$location['location_name'].' ('.$location['customer_status'].')';
+            $lines[] = '';
+            $lines[] = 'NEXT STEP: '.$location['customer_next_step']['title'];
+            $lines[] = '';
+            $lines[] = 'WHY: '.$location['customer_next_step']['why'];
+            $lines[] = '';
+            $lines[] = 'GREPLIO IS HANDLING: '.($location['secondary_greplio_status'] ?? '—');
+            $lines[] = '';
+            $lines[] = 'CTA: '.(($location['customer_next_step']['url'] ?? null) !== null ? $location['customer_next_step']['url'] : 'none');
+            $lines[] = '';
+            $lines[] = 'INTERNAL (never shown): decision '.($location['payload']['decision'] ?? '—')
+                .' · system work '.implode(', ', array_column((array) $location['system_work'], 'action'));
+            $lines[] = '';
+        }
+
+        return implode("\n", $lines);
     }
 
     private function screenshotsSummary(): string
@@ -180,10 +243,10 @@ class LocalVisibilityStep31cArtifact
             'rule' => 'Deterministic quality gate: empty/near-empty phrase, duplicated words, too many words, stale geography, mangled geography, ungrounded category, internal/system wording, unsupported script, duplicate term, maximum count.',
             'locations' => array_map(fn (array $location): array => [
                 'location' => $location['location_name'],
-                'limit' => $location['evidence']['search_quality']['limit'],
-                'tracked' => $location['evidence']['search_quality']['tracked'],
-                'valid' => $location['evidence']['search_quality']['valid'],
-                'rejected' => $location['evidence']['search_quality']['rejected'],
+                'limit' => $location['search_quality_audit']['limit'],
+                'tracked' => count($location['search_quality_audit']['valid']) + count($location['search_quality_audit']['rejected']),
+                'valid' => $location['search_quality_audit']['valid'],
+                'rejected' => $location['search_quality_audit']['rejected'],
             ], (array) $run['locations']),
         ];
     }
@@ -198,7 +261,7 @@ class LocalVisibilityStep31cArtifact
             'generated_at' => $run['generated_at'],
             'rejected' => array_values(array_filter(array_map(fn (array $location): array => [
                 'location' => $location['location_name'],
-                'terms' => $location['evidence']['search_quality']['rejected'],
+                'terms' => $location['search_quality_audit']['rejected'],
             ], (array) $run['locations']), fn (array $row): bool => $row['terms'] !== [])),
         ];
     }
@@ -214,8 +277,8 @@ class LocalVisibilityStep31cArtifact
             'note' => 'Deterministic repaired sets derived from verified context; Step 31D applies them.',
             'locations' => array_map(fn (array $location): array => [
                 'location' => $location['location_name'],
-                'current_valid' => $location['evidence']['search_quality']['valid'],
-                'proposed_replacements' => $location['evidence']['search_quality']['proposed_replacements'],
+                'current_valid' => $location['search_quality_audit']['valid'],
+                'proposed_replacements' => $location['search_quality_audit']['proposed_replacements'],
             ], (array) $run['locations']),
         ];
     }
@@ -403,8 +466,8 @@ class LocalVisibilityStep31cArtifact
 
         foreach ((array) $run['locations'] as $location) {
             $lines[] = '## '.$location['location_name'];
-            $lines[] = '- Searches in evidence: '.implode(', ', (array) $location['evidence']['search_quality']['valid']);
-            $lines[] = '- Rejected searches: '.(json_encode($location['evidence']['search_quality']['rejected'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '[]');
+            $lines[] = '- Eligible searches (customer intelligence): '.implode(', ', (array) $location['search_quality_audit']['valid']);
+            $lines[] = '- Retired searches (audit only, never in AI context or UI): '.(json_encode($location['search_quality_audit']['rejected'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '[]');
             $lines[] = '- Open verified profile issues: '.count((array) $location['evidence']['profile']['open_issues']);
             $lines[] = '- Would prepare: '.json_encode($location['would_prepare'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             $lines[] = '- Validation errors: '.(json_encode($location['errors'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '[]');

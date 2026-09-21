@@ -17,6 +17,12 @@ class GreplioLocalVisibilityActionKind
     public const CUSTOMER_BUSINESS_ACTION = 'CUSTOMER_BUSINESS_ACTION';
 
     /**
+     * Step 31C.1 — there is nothing for anyone to do right now. This is the
+     * customer-facing state; system maintenance never takes its place.
+     */
+    public const MONITORING = 'MONITORING';
+
+    /**
      * @return array<string, string>
      */
     public static function options(): array
@@ -24,6 +30,7 @@ class GreplioLocalVisibilityActionKind
         return [
             self::SYSTEM_ACTION => __('Work Greplio does itself'),
             self::CUSTOMER_BUSINESS_ACTION => __('Work the business owner reviews'),
+            self::MONITORING => __('Nothing to do right now'),
         ];
     }
 
@@ -35,6 +42,7 @@ class GreplioLocalVisibilityActionKind
         return [
             self::SYSTEM_ACTION,
             self::CUSTOMER_BUSINESS_ACTION,
+            self::MONITORING,
         ];
     }
 }

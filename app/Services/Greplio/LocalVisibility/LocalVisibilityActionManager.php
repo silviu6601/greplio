@@ -62,12 +62,20 @@ class LocalVisibilityActionManager
             && $stored->prompt_version === self::PROMPT_VERSION
             && $stored->context_fingerprint === $fingerprint
             && ! (bool) ($options['refresh'] ?? false)) {
+            /*
+             * Step 31C.1 — capability is Greplio's deterministic labelling, so
+             * a reused decision is normalised (and re-persisted) instead of
+             * keeping a stale label from an earlier contract.
+             */
+            $payload = $this->normaliseCapability($packet, (array) $stored->payload);
+            $this->persist($location, $fingerprint, $payload, self::STATUS_OK, null, null);
+
             return $this->result(
                 $location,
                 self::STATUS_REUSED,
                 $packet,
                 $fingerprint,
-                (array) $stored->payload,
+                $payload,
                 0,
                 [],
                 null,
@@ -123,6 +131,7 @@ class LocalVisibilityActionManager
 
         $structured = is_array($result->structured) ? $result->structured : $this->decode($result->content);
         $structured = $this->normaliseGreplioWork($packet, $structured);
+        $structured = $this->normaliseCapability($packet, $structured);
         $validation = $this->validator->validate($packet, $structured);
 
         if (! $validation['ok']) {
@@ -172,6 +181,39 @@ class LocalVisibilityActionManager
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
             ->first();
+    }
+
+    /**
+     * Step 31C.1 — the stored decision, but only while its context still
+     * matches. This is a cached database read: it is safe on a page render and
+     * costs no AI call.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function currentDecision(Location $location): ?array
+    {
+        $stored = $this->storedFor($location);
+
+        if ($stored === null
+            || $stored->status !== self::STATUS_OK
+            || $stored->prompt_version !== self::PROMPT_VERSION
+            || ! is_array($stored->payload)) {
+            return null;
+        }
+
+        $fingerprint = $this->fingerprint($this->evidence->packet($location));
+
+        if ($stored->context_fingerprint !== $fingerprint) {
+            return null;
+        }
+
+        /*
+         * Capability is Greplio's deterministic labelling, so it is applied on
+         * read as well: a decision stored before this rule can never tell the
+         * customer "Greplio is already handling this" while also asking them to
+         * approve or publish something.
+         */
+        return $this->normaliseCapability($this->evidence->packet($location), $stored->payload);
     }
 
     /**
@@ -375,6 +417,37 @@ class LocalVisibilityActionManager
     }
 
     /**
+     * Step 31C.1 — capability is derived from the deterministic state, not from
+     * the model's labelling: "Greplio is already handling this" can never mean
+     * "the customer must approve or publish something".
+     *
+     * @param  array<string, mixed>  $packet
+     * @param  array<string, mixed>  $output
+     * @return array<string, mixed>
+     */
+    private function normaliseCapability(array $packet, array $output): array
+    {
+        $decision = (string) ($output['decision'] ?? '');
+        $needsCustomer = (bool) ($output['needs_customer'] ?? false);
+        $preparedWaiting = (int) ($packet['content']['prepared_waiting'] ?? 0);
+        $underway = (bool) ($packet['workflow']['action_underway'] ?? false);
+
+        $capability = match (true) {
+            $decision === GreplioLocalVisibilityDecision::NO_ACTION_MONITOR => GreplioLocalVisibilityCapability::NO_ACTION,
+            $decision === GreplioLocalVisibilityDecision::CUSTOMER_INFO_REQUIRED => GreplioLocalVisibilityCapability::NEEDS_CUSTOMER,
+            $needsCustomer => GreplioLocalVisibilityCapability::NEEDS_CUSTOMER,
+            $preparedWaiting > 0 && $underway => GreplioLocalVisibilityCapability::GREPLIO_ALREADY_HANDLING,
+            default => GreplioLocalVisibilityCapability::GREPLIO_CAN_PREPARE,
+        };
+
+        if (is_array($output['recommended_experiment'] ?? null)) {
+            $output['recommended_experiment']['capability'] = $capability;
+        }
+
+        return $output;
+    }
+
+    /**
      * @param  array<string, mixed>  $packet
      * @return array<string, mixed>
      */
@@ -477,7 +550,13 @@ class LocalVisibilityActionManager
             '  action types.',
             '- FIX_PROFILE is allowed only when an existing verified issue in profile.open_issues',
             '  plausibly overlaps the visibility opportunity. Set existing_workflow_id to that issue id.',
-            '  Never invent a profile issue from visibility data alone.',
+            '  Never invent a profile issue from visibility data alone, and never recommend one merely',
+            '  because a position declined: the verified issue (and any prepared work) is the reason.',
+            '- capability semantics: GREPLIO_CAN_PREPARE means Greplio will prepare it;',
+            '  GREPLIO_ALREADY_HANDLING means Greplio is doing it and the customer has nothing to approve',
+            '  (needs_customer must then be false); NEEDS_CUSTOMER means the owner must act or approve',
+            '  (needs_customer must then be true). Anything the owner must publish or approve is',
+            '  NEEDS_CUSTOMER, never GREPLIO_ALREADY_HANDLING.',
             '- PREPARE_CONTENT is allowed only when the topic is grounded in the supplied evidence',
             '  (verified category, business name, city, or a tracked search) and no similar content is',
             '  already prepared. Set existing_workflow_id to the grounded topic. Greplio only prepares',
@@ -495,6 +574,9 @@ class LocalVisibilityActionManager
             '  numeric confidence score.',
             '- Keep headline and plain_language_problem short and business-friendly; evidence holds at',
             '  most three short measured facts.',
+            '- When visibility.comparison_available is false (for example only one eligible tracked',
+            '  search), never compare searches: say the broader comparison is not available yet and',
+            '  never invent a second search to compare against.',
             '- Write plain sentences only: never expose an internal field name or key (no',
             '  "supported_prominence_gap", no snake_case tokens) in customer-facing text.',
             '- Write in '.$language.'.',

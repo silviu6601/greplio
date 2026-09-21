@@ -192,15 +192,55 @@ class LocalVisibilitySearchQuality
     }
 
     /**
-     * Active, well-formed tracked searches in their stored order.
+     * Step 31C.1 — the ONE canonical eligible-search contract.
+     *
+     * Which tracked searches may currently feed customer intelligence? Only
+     * active, well-formed, correctly-geographed, non-retired searches.
+     * Every customer-facing surface and every AI evidence packet must use this
+     * method instead of filtering on its own.
+     *
+     * @return Collection<int, LocationVisibilityTerm>
+     */
+    public function eligibleTerms(Location $location): Collection
+    {
+        return $this->terms->activeTerms($location)
+            ->filter(fn (LocationVisibilityTerm $term): bool => $this->auditTerm($location, (string) $term->term, $term->source_type)['ok'])
+            ->values();
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function eligibleTermIds(Location $location): array
+    {
+        return $this->eligibleTerms($location)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
+
+    /**
+     * Stable signature of the eligible set: a change (a search repaired,
+     * retired or rejected) must invalidate stored intelligence.
+     */
+    public function eligibilitySignature(Location $location): string
+    {
+        $rows = $this->eligibleTerms($location)
+            ->map(fn (LocationVisibilityTerm $term): array => [
+                'id' => (int) $term->id,
+                'term' => (string) $term->term,
+                'source_type' => (string) $term->source_type,
+            ])
+            ->all();
+
+        return hash('sha256', (string) json_encode($rows, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Retained name for the earlier callers; the contract is identical.
      *
      * @return Collection<int, LocationVisibilityTerm>
      */
     public function validActiveTerms(Location $location): Collection
     {
-        return $this->terms->activeTerms($location)
-            ->filter(fn (LocationVisibilityTerm $term): bool => $this->auditTerm($location, (string) $term->term, $term->source_type)['ok'])
-            ->values();
+        return $this->eligibleTerms($location);
     }
 
     /**

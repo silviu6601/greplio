@@ -90,6 +90,25 @@ class LocalVisibilityActionManagerValidator
             $errors[] = 'too_many_evidence_items';
         }
 
+        /*
+         * Step 31C.1 — capability and needs_customer must agree. "Greplio is
+         * already handling this" cannot demand a customer approval, and
+         * needing the customer cannot be reported as no-action.
+         */
+        $needsCustomer = (bool) ($output['needs_customer'] ?? false);
+
+        if ($capability === GreplioLocalVisibilityCapability::GREPLIO_ALREADY_HANDLING && $needsCustomer) {
+            $errors[] = 'capability_customer_mismatch';
+        }
+
+        if ($capability === GreplioLocalVisibilityCapability::NEEDS_CUSTOMER && ! $needsCustomer) {
+            $errors[] = 'capability_customer_mismatch';
+        }
+
+        if ($capability === GreplioLocalVisibilityCapability::NO_ACTION && $needsCustomer) {
+            $errors[] = 'capability_customer_mismatch';
+        }
+
         /* Exactly one action: a second proposal means the model ignored the contract. */
         if (isset($output['additional_experiments'])) {
             $errors[] = 'more_than_one_action';
