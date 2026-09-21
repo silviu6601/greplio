@@ -32022,3 +32022,193 @@ REAL_GOOGLE_WRITES: 0 · REAL_FACEBOOK_WRITES: 0.
 FINAL_STATUS: PASS — unchanged (customer-copy cleanup only).
 
 NEXT: If PASS, freeze Local Visibility.
+
+
+STEP 31C — LOCAL VISIBILITY ACTION MANAGER (SHADOW)
+================================================================
+
+GOAL
+----
+Turn Local Visibility from an informative rank report into an AI growth
+workflow: does a real problem exist, does anything need to be done, what is the
+single best supported action, can Greplio prepare or do it, and when will
+Greplio check whether it helped. Step 31C proves the action intelligence in
+SHADOW across the real five-location tenant.
+
+HEAD BEFORE
+-----------
+ec22eac0 (test(local-visibility): Step 31B.3 cover the empty searches /
+  no-competitor drawer)
+
+HEAD AFTER
+----------
+fbbce0f2 (last code commit; this docs/handoff update follows)
+
+PART 1 — STALE INTELLIGENCE
+---------------------------
+ROOT CAUSE: the portfolio row read `LocalVisibilityIntelligence::payload`
+through `storedFor()` and rendered it without ever comparing the stored
+context fingerprint, so the pre-repair Miami analysis survived the Iași
+geography/search-set repair and stayed on screen.
+FIX: `LocalVisibilityIntelligenceEngine::currentPayload()` only returns a
+payload while `storedIsCurrent()` matches, and the fingerprint now also covers
+the canonical tracked-search set (id + term), the invalidated-observation
+count, measurement failures, the location-trust state, the dataset, the
+playbook version and the prompt version. `storedState()` reports
+current/stale/failed/missing, and a stale analysis queues the internal
+REFRESH_ANALYSIS step instead of being displayed.
+LIVE RESULT: 0 customer-visible Miami references for Berăria Veche (verified in
+the authenticated drawer for all five locations); all five stored analyses are
+correctly detected as stale after the context-signature change.
+TRUTH FOLLOW-UP: a measured location whose analysis is stale is no longer told
+"Not enough data yet" — deterministic measured facts (found x of y, average
+observed position, weakest measured search) carry the drawer until Greplio
+refreshes the analysis.
+
+SEARCH QUALITY
+--------------
+`LocalVisibilitySearchQuality` (deterministic, provider-free) rejects: empty or
+near-empty phrase, duplicated words, too many words, stale geography (a
+configured market or a stored city the verified profile does not support),
+mangled geography ("restaurant ia i"), ungrounded derived category, internal or
+system wording (dataforseo / deepseek / test / demo / placeholder …),
+unsupported script, duplicate term and oversized portfolios.
+Derivation now also collapses repeated tokens, so "dental dental clinic iași"
+cannot be produced again.
+LIVE FINDINGS: 9/10/11/12 tracked sets are clean; location 30 (Dental Clinic
+Demo Postify) had one malformed active search, "dental dental clinic iași"
+(location_name provenance, duplicated word), which is rejected and no longer
+shown or acted on. Its valid search set is ["dental clinic iași"]; the proposed
+repair keeps that single valid search (no replacement is needed once the
+duplicate is removed).
+MALFORMED (rejected) TERMS: dental dental clinic iași (duplicated_words).
+REPAIRED SETS: derived terms are de-duplicated at the source and audited before
+use; Step 31D applies REPLACE_BAD_TRACKED_SEARCH (deactivate + re-derive).
+
+PART 2 — GREPLIO OWNS MEASUREMENT MAINTENANCE
+---------------------------------------------
+New taxonomy: `GreplioLocalVisibilityActionKind` (SYSTEM_ACTION vs
+CUSTOMER_BUSINESS_ACTION) and `GreplioLocalVisibilitySystemAction`
+(REFRESH_MEASUREMENTS, REFRESH_ANALYSIS, REPLACE_BAD_TRACKED_SEARCH,
+ADD_MISSING_AREA_MEASUREMENT, WAIT_FOR_MORE_DATA, MONITOR_NEXT_CYCLE).
+Every portfolio row now carries kind + system_action + customer_action, and the
+customer copy is Greplio-owned wording ("Greplio replaced an invalid search and
+will measure the new one next week.", "Greplio is gathering more data.",
+"Greplio is adding the missing wider-area measurement.", "No action needed from
+you."). The drawer footer only offers a call to action for a real
+CUSTOMER_BUSINESS_ACTION, so the five live locations show Close only.
+Live drawer states: NYC → REFRESH_ANALYSIS, Berăria → ADD_MISSING_AREA_
+MEASUREMENT, La Umbreluțe → ADD_MISSING_AREA_MEASUREMENT, Exchange Place →
+REFRESH_ANALYSIS, Dental → REPLACE_BAD_TRACKED_SEARCH (all SYSTEM_ACTION).
+
+PART 3/4 — ACTION MANAGER (SHADOW)
+----------------------------------
+`LocalVisibilityActionManager` + `LocalVisibilityActionManagerEvidence` +
+`LocalVisibilityActionManagerValidator` + `LocalVisibilityGrowthPlaybook`
+(local-growth-playbook:v1, Google relevance/distance/prominence as the authority
+and the unknown weighting made explicit).
+PROMPT_VERSION: local-visibility-action-manager:v1
+AI_PROVIDER_MODEL: deepseek / deepseek-v4-pro (from configuration, never
+hardcoded) via GreplioAiRouter task `local_visibility_action_manager`.
+The model receives deterministic evidence only (visibility, search quality,
+verified profile facts and open issues, reputation with competitor comparison,
+content state, workflow state and the Greplio system work) and returns exactly
+one decision with headline, problem, max-3 evidence, one recommended
+experiment, greplio_doing_now, needs_customer, verification plan and a
+categorical confidence state.
+Deterministic guards: allowed decisions/capabilities/action types, exactly one
+action, FIX_PROFILE must link to an existing verified Profile Health issue,
+PREPARE_CONTENT needs a grounded topic with no prepared twin, START_REVIEW_GROWTH
+needs a supported prominence gap, CUSTOMER_INFO_REQUIRED must need the customer,
+ranking-causation phrases are rejected, every number must exist in the evidence,
+internal field names never appear in customer copy, and confidence_state is
+derived deterministically from the sample.
+Shadow: nothing is created, sent or published; the decision is stored in
+`local_visibility_action_decisions` with its context fingerprint, and the
+artifact reports WOULD_PREPARE with the exact target.
+
+FIVE-LOCATION BENCHMARK (real tenant 2)
+---------------------------------------
+LOCATIONS_ANALYZED: 5
+DECISION_BY_LOCATION: Rooftop Bars NYC → FIX_PROFILE (NEEDS_CUSTOMER);
+  Berăria Veche, La Umbreluțe, RoofTop at Exchange Place, Dental Clinic Demo
+  Postify → NO_ACTION_MONITOR (NO_ACTION).
+GREPLIO_CAN_PREPARE_COUNT: 0 · GREPLIO_ALREADY_HANDLING_COUNT: 0 ·
+NEEDS_CUSTOMER_COUNT: 1 · NO_ACTION_COUNT: 4
+WOULD_PREPARE_BY_LOCATION: NYC → PROFILE_HEALTH_ISSUE_ID 1 (the verified
+  "no phone number published" issue); all others → NO_ACTION.
+SYSTEM_WORK_BY_LOCATION: as listed above (analysis refresh, missing area
+  measurement, invalid search replacement).
+VERIFICATION_PLAN_BY_LOCATION: every decision carries recheck_after_cycles
+  (1–4 weekly cycles), what_will_be_compared and the baseline summary; NYC 2
+  cycles against the area position 10 declining baseline, Exchange Place 2
+  cycles against the "bars jersey city" area baseline, Dental 1 cycle against
+  the replacement search, Berăria/La Umbreluțe after the missing area
+  measurement lands.
+QUALITY REVIEW: Exchange Place reports the honest "rooftop strong, one weak
+  broad area term, prepared content already waiting, refresh in progress →
+  monitor" instead of inventing an action; Berăria/La Umbreluțe report no
+  customer task while Greplio adds the missing area measurement; Dental reports
+  the invalid search replacement; NYC links to the only verified profile gap
+  that plausibly overlaps the weak area search. No location received a
+  "refresh measurements" or "track more searches" customer task.
+UNSUPPORTED_CAUSATION_CLAIMS: 0 (validator rejects them; no output contained
+  ranking-causation language).
+UNSUPPORTED_ACTIONS: 0 (all targets exist; the single FIX_PROFILE references a
+  real open issue id).
+INVENTED_FACTS: 0 (every number in every decision exists in the evidence
+  packet; validation ran on every call).
+
+AI COST / LATENCY
+-----------------
+AI_CALLS: 5 productive calls (plus 2 retry calls for two locations whose first
+  attempt hit the provider's max_output_tokens ceiling — the task budget is now
+  12000 because DeepSeek reasoning tokens count inside output_tokens).
+TOKENS: 11,893 input / 27,972 output (incl. reasoning) behind the five stored
+  decisions; per-location latency 102–301 s, total 872 s.
+COST: the router does not meter a price for this task, so no cost figure is
+  claimed; the shadow report states the token counts only (optional
+  *_PRICE_PER_1M env keys exist for an indicative estimate).
+FINGERPRINT_BEHAVIOUR: an unchanged context fingerprint reuses the stored
+  decision with 0 AI calls (verified in tests and in the final artifact run);
+  a changed search set, geography, profile/reputation/content/workflow state or
+  prompt/playbook version produces a new fingerprint.
+NO AI ON RENDER: the page, row click and drawer open make 0 AI calls (browser
+  QA: 0 provider requests, 0 intelligence requests, 0 console errors).
+
+PART 7 — FORENSICS ARTIFACT
+---------------------------
+ARTIFACT: greplio-local-visibility-step31c.zip (31 files)
+  current/, context/ (one sanitized packet per location), search-quality/,
+  prompt/ (role, exact prompt, schema, playbook), vnext/ (raw outputs, parsed
+  decisions, five-location report), analysis/ (current-vs-action-manager,
+  maintenance-vs-business-action, grounding-audit, causation-audit,
+  stale-context-invalidation, proposed-Step31D-UX) + README, MANIFEST,
+  SHA256SUMS, secret-scan.json.
+DOWNLOAD_URL: /dashboard/{tenant:uuid}/local-visibility-action-archive
+  (route dashboard.local-visibility-action-archive.download)
+SHA256: bffcc94056accf086db3d60c9f64b1a523a6d24bccdbf002c350d2df790fa4f8
+SECRET_SCAN: clean (pattern scan over every artifact file); the artifact route
+  is tenant-admin only, 403 for a foreign tenant and a redirect for guests.
+PRODUCTION_BUSINESS_ACTIONS_CHANGED: NO (shadow) ·
+REAL_GOOGLE_WRITES: 0 · REAL_FACEBOOK_WRITES: 0.
+
+TESTS: 39 focused tests / 363 assertions green (31A, 31B, 31B.1, 31C
+  deterministic and the Action Manager suite): stale geography/search
+  intelligence invalidation, malformed query validation, malformed searches
+  never become customer opportunities, internal maintenance separation, no
+  customer task for system maintenance, the footer CTA rule, one-action
+  maximum, no unsupported profile/content/review action, no ranking-causation
+  language, unsupported numbers, fingerprint reuse, last-good behaviour,
+  no AI without measurement evidence, shadow creates no workflow, and artifact
+  packaging/security/SHA.
+PINT: passed on the touched files. PHPSTAN: no errors on the touched files.
+No queue/job code changed, so no Horizon restart was required.
+
+FINAL_STATUS: PASS (shadow) — the action intelligence is proven on the real
+  tenant without touching a single customer workflow.
+
+NEXT: STOP for human review. If PASS, Step31D productionizes the Action Manager
+  so Local Visibility becomes: Greplio is monitoring → Greplio prepared
+  something useful → you review only when needed → Greplio rechecks and reports
+  the result.
