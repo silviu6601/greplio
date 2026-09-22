@@ -1,300 +1,205 @@
 ================================================================
-STEP35A — GOOGLE PROFILE HEALTH PRODUCT-VALUE FORENSIC + CONTRACT
+STEP35B — PROFILE HEALTH TRUTH FIXES + KISS PROFILE MANAGER
 ================================================================
-
-TASK
-----
-Audit the current Google Profile Health system and decide how to turn it from a
-checklist of profile warnings into a trustworthy Google Business Profile
-manager. Analysis + product design only: no redesign, no productionising.
 
 HEAD_BEFORE
 -----------
-f01c62ea1e19a1ec19826c1e6ec98e9d570c0056
+31744ee15e0cea109266353be39d39904ed5c206
 
 HEAD_AFTER
 ----------
-ab863e4f30bef680e690c4e8ed444843a7aa5093 (Step 35A forensic detail)
+ed1e910bd45e5a07f857ec8270a92db075a59a85
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. d6457f3d feat(profile-health): Step 35A product-value forensic and value contract
-2. ab863e4f feat(profile-health): Step 35A forensic overlap detail
-3. docs(profile-health): record the Step 35A handoff (review.txt)
+1. feat(profile-health): Step 35B truth fixes and KISS profile manager
+2. docs(profile-health): record the Step 35B handoff
 
-CURRENT_ARCHITECTURE
---------------------
-provider/profile data
-  DataForSeoBusinessProfileProvider + DataForSeoBusinessUpdatesProvider
-  -> BusinessProfileSyncService (daily, per location) -> BusinessProfileSnapshot
-normalization
-  GoogleProfileFactsBuilder (verified_profile.*, greplio_observed.*, warnings, sha256 fingerprint)
-issue detection
-  AnalyzeGoogleProfileManagerJob -> GoogleProfileManagerIntelligenceEngine
-  (prompt google-profile-manager:v2, GreplioAiRouter, frozen playbook hash,
-  capability audit + ranking-claim scan)
-  -> GoogleProfileManagerAnalysis (top_action, other_actions, what_is_good)
-issue persistence
-  GoogleProfileHealthIssueMaterializer -> GoogleProfileHealthIssue
-  (stable identity tenant + location + issue_key)
-predicate verification
-  GoogleProfileIssuePredicate (deterministic, verified facts only, trust levels)
-status lifecycle
-  GoogleProfileHealthIssueWorkflowService (human resolve / dismiss / reopen)
-customer page
-  Filament\\Dashboard\\Pages\\GoogleProfileHealth (tabs: Needs action / Resolved /
-  Dismissed / All + flat table + issue drawer)
-action destinations
-  GoogleProfileFixPathCatalog -> Open Google deep link / Create Google Post /
-  Needs your details
-prepared/automatic workflows
-  Google Posts only (BundleGooglePostPublisher); no Google Business Profile field write
-verification / recheck
-  materializer verifyAgainstFacts on each completed analysis; predicate decides
-  verified_fixed / reopened
-
-Confirmed: providers = DataForSEO profile + updates; freshness = daily sync then
-fingerprint-gated analysis; idempotent by issue_key; scheduler = profile sync in
-greplio:monitor-daily (02:00) + a 5-minute DataForSEO task poll, while
-greplio:google-profile-health:queue-stale and :materialize are NOT scheduled
-(manual backfills); queue = redis-intelligence / profile-intelligence on Horizon;
-AI = one DeepSeek plan per stale location, never on render; verification and the
-lifecycle are 0 AI; the page makes no provider call; issues resolve on predicate
-truth and reopen when a still-detected condition contradicts a resolve/dismiss.
-Other consumers: Local Visibility (LocalVisibilityActionRelevanceGate), Reports
-(ReportTruthPacketBuilder), Content Ideas (ContentOpportunityFactsBuilder).
-
-CURRENT_ISSUE_COUNT
+TRUTH_DEFECTS_FIXED
 -------------------
-19 rows: 17 open, 2 resolved (verified fixed), 0 dismissed.
+1. Verified-fixed wording: GoogleProfileIssuePredicate now returns the CURRENT
+   truth in `detail` (for example "A phone number is now published on the
+   profile.") and keeps the old problem sentence only as `problem_detail` for
+   audit history. No resolved row reads like the problem is still there.
+2. Real condition signatures: the signature now hashes the material state built
+   from verified facts (presence/value hash for phone, website, hours; the
+   40-character and address-only buckets for the description; the photo-count
+   threshold; the attribute/service counts; the provider claim state; the post
+   cadence window) instead of the AI's empty fact_basis. A dismissal therefore
+   reopens only when the real condition changed.
+3. Verification independent of AI-plan freshness: `materializeLocation()`
+   verifies against the freshest verified facts BEFORE reading the plan, so a
+   stale, missing or failed plan can no longer freeze fixedness; any row created
+   or updated from the plan is verified again in the same run, so nothing is
+   left without a verification result.
+4. (found while fixing) Attribute false positive: the provider returns
+   attributes as a nested `available_attributes` map, but the facts builder read
+   it as a flat list, so every real profile reported zero attributes and RoofTop
+   at Exchange Place was told to add features it already has. The count is now
+   read from the map; only the demo clinic with no attributes still reports zero.
 
-CURRENT_ISSUES_BY_LOCATION
---------------------------
-- Rooftop Bars NYC: 3 rows (2 open) — missing_phone, publish_google_post+
-  , missing_primary_category (resolved/verified fixed)
-- Berăria Veche: 4 rows (4 open) — missing_description, missing_logo,
-  publish_google_post, unclaimed_profile
-- La Umbreluțe: 5 rows (5 open) — missing_description, missing_hours,
-  missing_logo, missing_phone (titled "phone number and website"),
-  unclaimed_profile
-- RoofTop at Exchange Place: 3 rows (3 open) — missing_attributes,
-  missing_special_hours, publish_google_post
-- Dental Clinic Demo Postify: 4 rows (3 open) — missing_description,
-  missing_services, weak_photos, publish_google_post (resolved/verified fixed)
+CONDITION_SIGNATURE_BEFORE_AFTER
+--------------------------------
+Before: `hash(sha256, [issue_key, empty fact_basis])` — one constant value per
+issue key on the real tenant (19/19 rows), so a dismissed issue could never
+reopen on a material change and the signature carried no information.
+After: `hash(sha256, [issue_key, material_state])` where material_state is
+derived from verified facts only. Cosmetic timestamps, AI wording and plan
+refreshes never change it; a phone appearing, a description becoming meaningful,
+the photo count crossing the minimum, the claim state changing or the attribute
+set changing does. Recorded per row in `step35b/condition-signature-before-after.json`.
 
-STALE_OR_FALSE_ISSUES
+VERIFICATION_INDEPENDENCE
+-------------------------
+Real run: `greplio:google-profile-health:queue-stale --tenant-id=2` verified the
+open issues against fresh facts while all five plans were stale (1 verified
+fixed at that moment, 5 stale plans then queued for refresh), and the later pass
+closed the remaining verified-fixed row. Issues without a verification result:
+0. Verified fixed now: 3. Command is scheduled daily at 04:25 for all tenants
+(`greplio:google-profile-health:queue-stale --all-tenants`); the same existing
+mechanism is reused, no second scheduler, no provider call on render.
+
+VERIFIED_FIXED_WORDING
+----------------------
+FIXED_ISSUES_BEFORE: 2 rows, both with problem-worded verification detail
+("No primary category is set.", "The last visible post is older than the
+approved cadence").
+FIXED_ISSUES_AFTER: 3 rows, 0 with problem-worded detail; the customer-facing
+label is "Verified fixed on Google" and the detail now states what is true. The
+old problem sentence is retained only as the internal audit field.
+
+SCHEDULER_MAINTENANCE
 ---------------------
-- 0 stored-vs-live predicate mismatches: every stored result still matches a live
-  predicate evaluation against the current verified facts.
-- 2 resolved (verified-fixed) rows keep problem-worded verification detail:
-  "No primary category is set." and "The last visible post is older than the
-  approved cadence." Both contradict the "Verified fixed" status.
-- 19/19 condition signatures are key-constant: the plan returns an empty
-  fact_basis, so `conditionSignature` hashes the same empty value set for every
-  issue of a key. A dismissed issue can therefore never reopen on a material
-  condition change, which is what the signature was designed for.
-- Verification is gated on plan freshness: when the stored plan fingerprint no
-  longer matches the facts, `materializeLocation()` returns early, so issue
-  status stops being re-verified until a new analysis completes. A failed AI
-  refresh leaves issue status stale indefinitely.
-- `unclaimed_profile` (2 rows) is medium-trust provider evidence and can
-  contradict Greplio's own visibility of the profile; it must stay conditional.
-- `missing_phone` for La Umbreluțe is titled "Add a phone number and website"
-  while the predicate only verifies the phone: the website half is unverified.
-- QA hygiene: the existing browser audit reopened every resolved and dismissed
-  issue in the table (unscoped, across tenants). Two verified-fixed rows were
-  damaged by it during this audit and were restored from the deterministic
-  predicate; the audit now restores only the ids it changed, inside the tenant.
+`25 4 * * * php artisan greplio:google-profile-health:queue-stale --all-tenants`
+(verified with schedule:list; greplio-scheduler.timer active). Each pass:
+facts → deterministic predicate verification → issue materialization/update →
+async, fingerprint-gated plan refresh for stale locations. The command also
+gained `--all-tenants`.
 
-GENERIC_OR_LOW_VALUE_ISSUES
----------------------------
-- publish_google_post x4 rows (3 open, 1 resolved): duplicates the Google Posts
-  product and asks the same work twice.
-- missing_logo x2: cosmetic, currently as loud as a missing phone number.
-- missing_special_hours x1: no verified upcoming closure or holiday in Greplio,
-  so there is nothing useful to change today.
-- missing_primary_category (resolved) x1: already fixed, still occupies a row.
-- Wording is unstable: missing_description is titled three different ways
-  ("customer-friendly", "useful", "proper"); publish_google_post four ways;
-  "Check owner access to this profile" is duplicated verbatim across two
-  locations.
+ISSUES_BEFORE
+-------------
+19 stored rows (17 open, 2 verified fixed, 0 dismissed), 5 of them not worth
+surfacing. After the truth fixes and the fresh plan pass: 20 rows (17 open, 3
+verified fixed) — one new grounded issue (missing booking link at Rooftop Bars
+NYC) and one previously false-positive attribute issue now verified fixed.
 
-GREPLIO_CAN_HANDLE_COUNT
-------------------------
-0 profile-field items. Greplio can publish Google Posts and reply to reviews; it
-cannot write GBP fields (phone, website, hours, category, description, services,
-attributes, photos, logo). Bundle.social exposes teams, channels, review reply
-and post publishing only — no profile update endpoint exists in this codebase.
-Post cadence work is handed to the Google Posts workflow and is not counted here.
-
-NEEDS_YOU_COUNT
----------------
-13 (missing_phone x2, missing_hours x1, missing_description x3, missing_services
-x1, missing_attributes x1, weak_photos x1, missing_logo x2, unclaimed_profile x2)
-
-MONITORING_COUNT
-----------------
-1 (missing_special_hours, RoofTop at Exchange Place: nothing actionable now)
+CUSTOMER_TASK_GROUPS_AFTER
+--------------------------
+Deterministic key → group map: phone/website → Contact details; hours/special
+hours → Business hours; category → Business category; description/services/
+attributes/booking link → Business information; logo/cover/photos → Photos and
+branding; owner access → Profile access; publish_google_post → hidden (handed to
+Google Posts); internal conflicts → hidden.
 
 DO_NOT_SURFACE_COUNT
 --------------------
-5 (publish_google_post x4 incl. the resolved one, missing_primary_category
-verified fixed x1)
+5 rows suppressed from the customer surface: 4 publish_google_post rows (3 open
++ 1 verified fixed) and 1 verified-fixed category row. The non-actionable
+special-hours condition stays visible only as MONITORING.
 
-CAPABILITY_MATRIX
+STATE_BY_LOCATION
 -----------------
-- Google Posts: GREPLIO_CAN_DO — real, and already gated by a verified Bundle
-  destination. Only the Dental Clinic location has a verified connection today;
-  the other four have none, which is why their post issues were corrected from
-  GREPLIO_CAN_DO to OPEN_GOOGLE by the plan's own capability audit.
-- Review replies: GREPLIO_CAN_DO (separate workflow, unchanged).
-- Every other profile field: OPEN_GOOGLE deep link plus guidance. Proposed for
-  Step 35B: Greplio may PREPARE (never publish) description wording and the
-  services/attributes checklist, because only text preparation is safe without a
-  Google write.
-- Never claimed today: any Google Business Profile field update, photo upload,
-  logo upload, hours/category/service/attribute write.
+Rooftop Bars NYC — NEEDS YOU (contact details), secondary Business information,
+Google Post handoff: "Greplio already has a post ready".
+Berăria Veche — READY FOR YOU (business information), secondary Photos and
+branding + Profile access.
+La Umbreluțe — NEEDS YOU (contact details), secondary Business hours, Business
+information, Photos and branding, Profile access.
+RoofTop at Exchange Place — MONITORING (nothing to fix right now), secondary
+Business hours (monitoring only).
+Dental Clinic Demo Postify — NEEDS YOU (business information), secondary Photos
+and branding.
 
-GOOGLE_POST_OVERLAP
--------------------
-- Rooftop Bars NYC: 1 publish_google_post issue; a ready draft already exists
-  (#3117) and is linked to the active Content Idea. Profile Health must show this
-  as Greplio handling the profile activity, never as a manual posting task.
-- Berăria Veche: 1 issue; a ready draft (#3491) and 2 active Content Ideas exist.
-- RoofTop at Exchange Place: 1 issue; no ready draft, 3 active Content Ideas own
-  the cadence.
-- Dental Clinic Demo Postify: issue is already resolved/verified-fixed (last post
-  18 days old against a 45-day cadence) and the linked Content Idea draft has no
-  copy.
-Decision: publish_google_post is DO_NOT_SURFACE inside Profile Health. Profile
-Health hands off to Google Posts/Content Ideas, hides the row when prepared work
-exists, and never creates a second posting task. It also never implies a post
-improves ranking (the plan engine already scans and drops such claims).
-
-PRIORITIZATION_CONTRACT
------------------------
-No scores, one primary action per location:
-1. Factual correctness — phone, website, hours, a genuinely wrong category.
-2. Structure — category and the factual feature/amenity set.
-3. Completeness — description, services, attributes (owner confirms; Greplio may
-   prepare the wording).
-4. Content freshness — real photos; posts belong to Google Posts.
-5. Owner access — medium-trust today, so conditional wording and never primary.
-6. Cosmetic — logo, cover photo; never primary.
-Rules: group one customer action per underlying task (phone+website = "contact
-details"); tie-break by oldest detection then a stable key order; a
-contradictory factual value outranks every completeness item; no condition
-without verified context may become a task; no ranking promises; a healthy
-location shows MONITORING.
-
-AI_VALUE_DECISION
------------------
-Keep facts, predicates, classification, grouping and prioritisation fully
-deterministic. AI stays where it already is: one off-render, fingerprint-gated
-plan per location that proposes the priority order, the customer-facing
-explanation and the capability request, with a deterministic capability audit
-and ranking-claim scan on top. No new AI is proposed for Profile Health, and
-nothing AI runs on render or per location view.
-
-OFFICIAL_GOOGLE_GUIDANCE_USED
------------------------------
-Frozen, periodically refreshed playbook google-profile-playbook:20260918-917e65ddf315
-built from six official Google Business Profile Help pages (raw pages are never
-stored):
-- support.google.com/business/answer/7091 — local ranking guidance (completeness,
-  hours, categories, contact, services/attributes, photos)
-- support.google.com/business/answer/3038177 — representation guidelines
-- support.google.com/business/answer/13763036 — eligibility and ownership
-- support.google.com/business/answer/7342169 — create & manage posts
-- support.google.com/business/answer/6103862 — photos & videos
-- support.google.com/business/answer/6303076 — special hours
-Used for factual requirements only. Not used: any ranking/visibility causation
-claim, keyword-density advice, review gating or incentive guidance.
-
-PROPOSED_STATE_BY_LOCATION
---------------------------
-- Rooftop Bars NYC: NEEDS_YOU — Contact details (phone and website). Hidden:
-  post cadence (Google Posts owns it; draft #3117 ready), verified-fixed category.
-- Berăria Veche: NEEDS_YOU — Description, services and features; Greplio can
-  prepare the wording. Secondary: owner access (conditional), photos and branding.
-  Hidden: post cadence.
-- La Umbreluțe: NEEDS_YOU — Contact details (phone and website). Secondary:
-  opening hours, description/services/features, owner access, photos and branding.
-- RoofTop at Exchange Place: NEEDS_YOU — Description, services and features
-  (confirm which amenities apply). Monitoring: special hours. Hidden: post
-  cadence.
-- Dental Clinic Demo Postify: NEEDS_YOU — Description, services and features
-  (Greplio can prepare the wording). Secondary: services, photos. Hidden:
-  verified-fixed post cadence.
-
-PRIMARY_ACTION_BY_LOCATION
---------------------------
-Rooftop Bars NYC: confirm/add the phone number in Google. Berăria Veche: confirm
-the prepared description wording and paste it. La Umbreluțe: confirm/add the phone
-number and website. RoofTop at Exchange Place: confirm which features/amenities
-apply. Dental Clinic Demo Postify: confirm the prepared description and paste it.
-
-SECONDARY_ISSUES_BY_LOCATION
-----------------------------
-Rooftop Bars NYC: none. Berăria Veche: owner access, photos and branding. La
-Umbreluțe: opening hours, description/services/features, owner access, photos and
-branding. RoofTop at Exchange Place: none. Dental Clinic Demo Postify: services,
-photos.
-
-NOISE_REMOVED
--------------
-6 rows: publish_google_post x4 (3 open + 1 resolved — moved to the Google Posts
-handoff), missing_primary_category verified-fixed x1, missing_special_hours x1
-(kept as MONITORING, not a task). Plus removal of the duplicated "Check owner
-access" paragraph and the four different post titles.
-
-AI_CALLS_ON_RENDER
-------------------
-0 (the detail is driven by one already-frozen plan per location; no render path
-reaches the engine).
-
-PROVIDER_CALLS_ON_RENDER
+PRIMARY_TASK_BY_LOCATION
 ------------------------
-0 (the live audit recorded zero requests to any provider host).
+Rooftop Bars NYC: add your phone number and website → Fix in Google.
+Berăria Veche: improve your business information → Review suggestion (prepared
+wording).
+La Umbreluțe: add your phone number and website → Fix in Google.
+RoofTop at Exchange Place: nothing to fix right now → no action (monitoring).
+Dental Clinic Demo Postify: improve your business information → Review and update
+(Greplio refused to prepare wording: the verified context is too thin).
 
-REAL_GOOGLE_WRITES
-------------------
+SECONDARY_TASKS_BY_LOCATION
+---------------------------
+Rooftop Bars NYC: Business information. Berăria Veche: Photos and branding,
+Profile access. La Umbreluțe: Business hours, Business information, Photos and
+branding, Profile access. RoofTop at Exchange Place: Business hours (monitoring).
+Dental Clinic Demo Postify: Photos and branding.
+
+READY_FOR_YOU_COUNT
+-------------------
+1 (Berăria Veche, 414-character grounded description prepared)
+
+NEEDS_YOU_COUNT
+---------------
+3 (Rooftop Bars NYC, La Umbreluțe, Dental Clinic Demo Postify)
+
+MONITORING_COUNT
+----------------
+1 (RoofTop at Exchange Place)
+
+PREPARED_DESCRIPTION_COUNT
+--------------------------
+2 (Berăria Veche 414 characters, La Umbreluțe 227 characters)
+
+PREPARED_CHECKLIST_COUNT
+------------------------
+4 locations carry a verified services/attributes checklist read straight from
+the provider payload (Rooftop Bars NYC 20 attributes, Berăria Veche 20, La
+Umbreluțe 12, RoofTop at Exchange Place 12 services + 20 attributes).
+
+UNSUPPORTED_PREPARATIONS
+------------------------
+0. The preparer refused to write anything for the thin demo clinic, and every
+prepared sentence is limited to verified facts: services and attributes are
+echoed back from the provider payload, never invented, and the description is
+rejected if it contains a ranking/guarantee claim.
+
+GOOGLE_POST_TASKS_VISIBLE:
 0
 
-REAL_FACEBOOK_WRITES
---------------------
-0 (Facebook is out of scope for Greplio).
+AI_CALLS_ON_RENDER:
+0
+PROVIDER_CALLS_ON_RENDER:
+0
 
-REAL_REVIEW_REQUEST_SENDS
-------------------------
+REAL_GOOGLE_WRITES:
+0
+REAL_FACEBOOK_WRITES:
+0
+REAL_REVIEW_REQUEST_SENDS:
 0
 
 DESKTOP_QA
 ----------
-Live DEV page, 1440x1000: 30/30 checks. One row per issue, default Needs action
-tab, tabs match the database, drawer sections (Issue, Why it matters, How to fix,
-Action, Verification), truthful verification line, no internal metadata, no
-ranking claims, resolve/dismiss/reopen works and is restored non-destructively,
-tenant isolation 403. Screenshot 01-desktop-table.png.
+1440×1000: 28/28 checks — page title and subtitle, compact summary line (5
+locations checked · 3 need attention · 1 ready for review · 0 waiting for
+verification), one row per location, the correct state badge visible for each,
+no Google Post task, primary actions present, all five drawers (profile summary
+/ most important / verification), tablet and mobile layouts, no internal labels,
+0 provider requests, 0 console errors, foreign tenant 403.
+Screenshots 01-manager-desktop.png and 02–06 drawers.
 
 TABLET_QA
 ---------
-834x1112: no horizontal overflow, issue and status remain legible
-(05-tablet.png).
+834×1112: no horizontal overflow (07-tablet.png).
 
 MOBILE_QA
 ---------
-390x844: no horizontal overflow, issue and status remain visible (06-mobile.png).
+390×844: no horizontal overflow and the state remains visible (08-mobile.png).
 
 TESTS
 -----
-61 passed (315 assertions) across the Profile Health suite, including 6 new
-Step 35A forensic proofs: classification of every issue key, verified-fixed rows
-not surfaced + contradictory detail reported, predicate truth resolving and
-reopening independently of plan wording, capability truth (no profile-field
-writes), page render with zero provider/AI calls and tenant isolation, and the
-Step 35A forensic section packaged with a passing secret scan.
+97 passed (730 assertions) across the focused set: Profile Health (71) plus the
+Profile Health consumers — Content Ideas Step 34B/29A, Local Visibility Step
+31B/31C and Google Content Step 2. New Step 35B coverage: verification without a
+fresh plan, material condition signatures, dismissed-until-changed, verified-fixed
+wording, no post task, contact-details and business-information grouping, one
+primary task per location, owner access never outranking a factual issue, READY
+FOR YOU only with a current grounded artifact, stale wording never rendering,
+no fake capability, and render-time tenant isolation with zero provider/AI calls.
 
 PINT
 ----
@@ -302,41 +207,54 @@ vendor/bin/pint --dirty --format agent passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse on the touched Profile Health paths reported 0 errors
-(one real latent bug was caught and fixed: an unimported Str::limit call in the
-new UX forensic).
+vendor/bin/phpstan analyse on the touched Profile Health paths reported 0 errors.
+
+HORIZON_STATUS
+--------------
+Running. The five dispatched plan analyses and their preparations were processed
+by the existing redis-intelligence / profile-intelligence supervisor; no job
+class or queue name changed, so no restart was required (Horizon reports running
+and completed the run).
+
+SCHEDULER_STATUS
+----------------
+greplio-scheduler.timer active; the new daily 04:25 profile-health maintenance
+entry is registered and was executed manually for this run.
 
 ARTIFACT_URL
 ------------
 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-profile-manager-archive
 Local: storage/app/greplio/google-profile-manager/greplio-google-profile-manager-step28a.zip
-1,401,988 bytes / 36 scanned files, with a new step35a/ section: architecture
-map, issues truth table JSON+CSV, predicate/state verification, value
-classification, capability matrix (JSON+MD), duplicate/overlap audit,
-prioritization contract, current-vs-proposed customer simulation, official
-Google source notes, current UX forensic and desktop/tablet/mobile screenshots.
+2,569,335 bytes / 53 scanned files, now including step35b/: truth-fixes.json,
+condition-signature-before-after.json, verification-independence.json,
+grouped-tasks.json, priorities.json, capabilities.json, prepared-artifacts.json,
+real-tenant-five-location-state.json, current-vs-new-ux.md and 8 screenshots.
 
 SHA256
 ------
-ee16f93c25bbb3625de5160d7badc15f4d86695e2a433a2f57f8c053953fb93b
+cd2a6ed21b0812f483630bd277ce6d0876c268caf1f2dd864c9c3fdd408d30b3
 
 SECRET_SCAN
 -----------
-PASS (36 files scanned inside the archive). Live download check: authenticated
-download PASS with a matching SHA-256, wrong-tenant request 403, anonymous
-denied. No secrets printed.
+PASS (53 files). Live download check: authenticated download PASS with a
+matching SHA-256, foreign tenant 403, anonymous denied. No secrets printed.
 
 FINAL_STATUS
 ------------
-COMPLETE for the Step 35A scope. Profile Health is a mature, deterministic
-issue/predicate system with a correct capability audit, but it currently reads
-as a diagnostics queue: 19 rows, no priority, cosmetic items as loud as missing
-contact facts, 5 rows that should never surface, and a post cadence that
-duplicates the Google Posts product. Three truth defects are recorded for Step
-35B (problem-worded verification detail on fixed issues, key-constant condition
-signatures that disable dismissal reopening, and verification stalling while a
-plan is stale). No redesign or productionising was performed.
+COMPLETE for the Step 35B scope. The three Step 35A truth defects are fixed (plus
+one attribute false positive found during the fix), the Profile Health page is a
+location manager with three honest states and one primary task per location,
+prepared business-information wording is grounded and never published, and the
+whole surface is deterministic with no provider or AI call on render. Truth was
+not forced: one location is MONITORING and the thin demo clinic was refused a
+prepared suggestion.
+
+Known limitation: the QA harness cannot display images to the agent, so the nine
+screenshots were verified through DOM/layout assertions rather than by eye. Also
+noted (pre-existing, not introduced here) ContentSuggestionsProfileHealthStep5Test
+is order-dependent when run inside a large suite.
 
 NEXT
 ----
-STOP for human review before Step35B productionization.
+STOP for human visual/product review. Do not freeze Google Profile Health until
+the screenshots are reviewed.
