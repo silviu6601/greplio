@@ -65,8 +65,10 @@ class ContentIdeasStep29BTest extends FeatureTest
         $this->dashboardTenant($tenant);
 
         Livewire::test(ContentIdeas::class)
-            ->assertSee('Why this idea')
-            ->assertSee('Idea ready')
+            ->assertSee('Useful things worth publishing')
+            ->assertSee('Worth preparing')
+            ->assertSee('Why now')
+            ->assertSee('Prepare post')
             ->assertSee('Why gums can bleed even when a tooth does not hurt');
     }
 
@@ -134,7 +136,7 @@ class ContentIdeasStep29BTest extends FeatureTest
         $this->dashboardTenant($tenant);
 
         Livewire::test(ContentIdeas::class)
-            ->callAction(TestAction::make('dismiss')->table($postNext), ['reason' => 'not_relevant'])
+            ->callAction(TestAction::make('dismissIdea')->arguments(['idea' => $postNext->id]), ['reason' => 'not_relevant'])
             ->assertHasNoActionErrors();
 
         $postNext->refresh();

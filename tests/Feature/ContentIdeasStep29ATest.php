@@ -294,10 +294,11 @@ class ContentIdeasStep29ATest extends FeatureTest
             ->assertSee('Show what a first visit looks like')
             ->assertSee('Prepare post')
             ->assertSee('Rooftop Bars NYC')
+            ->assertSee('Worth preparing')
             ->assertDontSee('A foreign tenant idea');
 
         $this->assertSame('Content Ideas', ContentIdeas::getNavigationLabel());
-        $this->assertSame('What to post next', app(ContentIdeas::class)->getTitle());
+        $this->assertSame('Content Ideas', app(ContentIdeas::class)->getTitle());
 
         $this->get(ContentIdeas::getUrl([], true, 'dashboard', tenant: $tenant))->assertOk();
     }
@@ -413,26 +414,56 @@ class ContentIdeasStep29ATest extends FeatureTest
         $this->assertFalse(app(ContentOpportunityPoolService::class)->enabled());
     }
 
-    public function test_tab_counts_follow_the_statuses_the_customer_sees(): void
+    public function test_the_board_groups_locations_into_the_three_customer_states(): void
     {
         [$tenant, $user] = $this->actor();
-        $location = $this->location($tenant, 'Tabs Location');
 
-        ContentIdea::factory()->forLocation($location, 'post-next-idea')->create(['status' => ContentIdea::STATUS_POST_NEXT]);
-        ContentIdea::factory()->forLocation($location, 'good-idea')->create(['status' => ContentIdea::STATUS_GOOD_IDEA]);
-        ContentIdea::factory()->forLocation($location, 'used-idea')->create(['status' => ContentIdea::STATUS_USED]);
-        ContentIdea::factory()->forLocation($location, 'dismissed-idea')->create(['status' => ContentIdea::STATUS_DISMISSED]);
-        ContentIdea::factory()->forLocation($location, 'retired-idea')->create(['status' => ContentIdea::STATUS_RETIRED]);
+        $free = $this->location($tenant, 'Free Bar');
+        $freeIdea = ContentIdea::factory()->forLocation($free, 'worth-preparing-idea')->create([
+            'status' => ContentIdea::STATUS_POST_NEXT,
+            'title' => 'A grounded opportunity',
+        ]);
+        ContentIdea::factory()->forLocation($free, 'more-idea')->create(['status' => ContentIdea::STATUS_GOOD_IDEA, 'title' => 'A second idea']);
+
+        $ready = $this->location($tenant, 'Ready Bar');
+        $readyIdea = ContentIdea::factory()->forLocation($ready, 'ready-idea')->create([
+            'status' => ContentIdea::STATUS_POST_NEXT,
+            'title' => 'An already prepared opportunity',
+        ]);
+        $draft = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $ready->id,
+            'suggestion_type' => 'google_post',
+            'status' => 'suggested',
+            'title' => 'An already prepared opportunity',
+            'suggested_post_text' => 'A publishable draft that is waiting for a human review.',
+            'publish_status' => BundleGooglePostPublisher::STATUS_READY,
+            'post_source' => 'content_idea',
+            'post_source_record_id' => $readyIdea->id,
+        ]);
+
+        $this->location($tenant, 'Quiet Bar');
+
+        ContentIdea::factory()->forLocation($free, 'used-idea')->create(['status' => ContentIdea::STATUS_USED, 'title' => 'An earlier idea']);
+        ContentIdea::factory()->forLocation($free, 'retired-idea')->create(['status' => ContentIdea::STATUS_RETIRED, 'title' => 'A retired idea']);
 
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
-        $this->assertSame([
-            ContentIdea::STATUS_POST_NEXT => 1,
-            'more_ideas' => 1,
-            ContentIdea::STATUS_USED => 1,
-            ContentIdea::STATUS_DISMISSED => 1,
-        ], ContentIdeas::tabCounts());
+        $board = app(ContentIdeas::class)->board();
+
+        $this->assertSame(['Ready Bar'], array_column($board['ready'], 'location'));
+        $this->assertSame(['Free Bar'], array_column($board['worth'], 'location'));
+        $this->assertSame(['Quiet Bar'], array_column($board['monitoring'], 'location'));
+        $this->assertSame('Review draft', $board['ready'][0]['action_label']);
+        $this->assertStringContainsString('/google-posts/'.$draft->id.'/edit', (string) $board['ready'][0]['action_url']);
+        $this->assertNotEmpty($board['worth'][0]['evidence']);
+        $this->assertSame('Prepare post', $board['worth'][0]['action_label']);
+        $this->assertSame('A second idea', $board['worth'][0]['more'][0]['title']);
+
+        $earlier = app(ContentIdeas::class)->earlierIdeas();
+        $this->assertSame(['An earlier idea'], array_column($earlier, 'title'));
+        $this->assertNotContains('A retired idea', array_column($earlier, 'title'), 'retired rows are history only');
     }
 
     public function test_content_ideas_archive_contains_the_required_review_sections(): void

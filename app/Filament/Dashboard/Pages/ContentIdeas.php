@@ -18,7 +18,8 @@ use App\Services\Greplio\ContentIdeas\CustomerContentIdeaService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -27,40 +28,31 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Resources\Concerns\HasTabs;
-use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\View;
-use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 use Livewire\Component;
 use UnitEnum;
 
 /**
- * Step 29A — Content Ideas: what to post next.
+ * Step 34C — Content Ideas answers one question per location: what, if
+ * anything, is worth publishing next and why.
  *
- * One small, useful set of content opportunities per location, already decided
- * by Greplio's Content Strategist and grounded in real business signals. The
- * page only reads stored ideas and never calls a provider; Google Posts stays
- * the draft/review/publish workflow.
+ * The page is a small decision board with three states — Ready for you,
+ * Worth preparing and Monitoring — driven entirely by the Step 34B truth
+ * contract. It never calls a provider: Google Posts stays the draft, review and
+ * publish workflow.
  */
-class ContentIdeas extends Page implements HasTable
+class ContentIdeas extends Page implements HasActions
 {
     use HasPageHelp;
-    use HasTabs;
-    use InteractsWithTable;
+    use InteractsWithActions;
 
     protected string $pageHelpKey = 'content_ideas';
+
+    protected string $view = 'filament.dashboard.content-ideas.board';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLightBulb;
 
@@ -75,29 +67,15 @@ class ContentIdeas extends Page implements HasTable
 
     public function getTitle(): string
     {
-        return __('What to post next');
+        return __('Content Ideas');
     }
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Greplio finds useful topics from your business, customers, and local context and prepares the next post for you.'));
-    }
-
-    public function getDefaultActiveTab(): string|int|null
-    {
-        return ContentIdea::STATUS_POST_NEXT;
-    }
-
-    public function mount(): void
-    {
-        $this->loadDefaultActiveTab();
+        return $this->subheadingWithHelp(__('Useful things worth publishing, based on what Greplio is seeing.'));
     }
 
     /**
-     * Step 29E — the complementary flow: "I already know what I want to post
-     * about". A customer idea is created here, in seconds, and is immediately
-     * usable through the same Prepare post handoff as Greplio's own ideas.
-     *
      * @return array<int, Action>
      */
     protected function getHeaderActions(): array
@@ -107,6 +85,151 @@ class ContentIdeas extends Page implements HasTable
         ];
     }
 
+    /**
+     * The decision board: Ready for you, Worth preparing, Monitoring.
+     *
+     * @return array{ready: array<int, array<string, mixed>>, worth: array<int, array<string, mixed>>, monitoring: array<int, array<string, mixed>>}
+     */
+    public function board(): array
+    {
+        $board = ['ready' => [], 'worth' => [], 'monitoring' => []];
+
+        $tenant = Filament::getTenant();
+
+        if (! $tenant instanceof Tenant) {
+            return $board;
+        }
+
+        $ideas = LocationScopedDashboardResource::scope(ContentIdea::query())
+            ->with('location')
+            ->orderByRaw("case status when 'post_next' then 0 else 1 end")
+            ->orderByDesc('updated_at')
+            ->whereIn('status', ContentIdea::ACTIVE_STATUSES)
+            ->get()
+            ->groupBy('location_id');
+
+        foreach (LocationScopedDashboardResource::locationOptions() as $locationId => $locationName) {
+            $locationIdeas = $ideas->get((int) $locationId, collect());
+            $primary = $locationIdeas->firstWhere('status', ContentIdea::STATUS_POST_NEXT) ?? $locationIdeas->first();
+
+            if ($primary === null) {
+                $board['monitoring'][] = [
+                    'location_id' => (int) $locationId,
+                    'location' => (string) $locationName,
+                ];
+
+                continue;
+            }
+
+            $card = $this->card($primary);
+            $card['more'] = $locationIdeas
+                ->reject(fn (ContentIdea $idea): bool => (int) $idea->getKey() === (int) $primary->getKey())
+                ->map(fn (ContentIdea $idea): array => $this->card($idea, compact: true))
+                ->values()
+                ->all();
+            $card['location_id'] = (int) $locationId;
+            $card['location'] = (string) $locationName;
+
+            if ($card['prepared_state'] === ContentOpportunityPreparedState::STATE_READY_FOR_YOU) {
+                $board['ready'][] = $card;
+
+                continue;
+            }
+
+            $board['worth'][] = $card;
+        }
+
+        return $board;
+    }
+
+    /**
+     * Used and dismissed ideas stay reachable, without competing with the board.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function earlierIdeas(): array
+    {
+        $tenant = Filament::getTenant();
+
+        if (! $tenant instanceof Tenant) {
+            return [];
+        }
+
+        return LocationScopedDashboardResource::scope(ContentIdea::query())
+            ->with('location')
+            ->whereIn('status', [ContentIdea::STATUS_USED, ContentIdea::STATUS_DISMISSED])
+            ->orderByDesc('updated_at')
+            ->limit(20)
+            ->get()
+            ->map(fn (ContentIdea $idea): array => $this->card($idea, compact: true) + [
+                'status_label' => $idea->statusLabel(),
+                'is_dismissed' => $idea->status === ContentIdea::STATUS_DISMISSED,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function card(ContentIdea $idea, bool $compact = false): array
+    {
+        $prepared = self::preparedState($idea);
+
+        return [
+            'id' => (int) $idea->getKey(),
+            'title' => (string) $idea->title,
+            'why_now' => (string) $idea->why_now,
+            'evidence' => $this->evidenceBullets($idea),
+            'freshness_label' => $idea->freshnessLabel(),
+            'prepared_state' => $prepared->state,
+            'prepared_badge' => $prepared->customerLabel()['badge'],
+            'action_label' => $prepared->customerLabel()['action'],
+            'action_url' => self::draftUrl($idea),
+            'is_customer_idea' => $idea->isCustomerIdea(),
+            'compact' => $compact,
+            'idea_key' => (string) $idea->idea_key,
+        ];
+    }
+
+    /**
+     * Plain-language evidence for the customer: what Greplio noticed.
+     *
+     * @return array<int, string>
+     */
+    private function evidenceBullets(ContentIdea $idea): array
+    {
+        $bullets = [];
+
+        foreach ((array) ($idea->evidence_basis ?? []) as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $detail = trim((string) ($entry['detail'] ?? ''));
+            $label = trim((string) ($entry['label'] ?? ''));
+            $bullet = $detail !== '' ? $detail : $label;
+
+            if ($bullet === '') {
+                continue;
+            }
+
+            $bullets[] = $bullet;
+        }
+
+        return array_slice(array_values(array_unique($bullets)), 0, 3);
+    }
+
+    public function getDefaultActiveTab(): string|int|null
+    {
+        return ContentIdea::STATUS_POST_NEXT;
+    }
+
+    /**
+     * Step 29E — the complementary flow: "I already know what I want to post
+     * about". A customer idea is created here and becomes usable through the
+     * same Prepare post handoff as Greplio's own ideas.
+     */
     public static function addIdeaAction(string $name = 'addIdea'): Action
     {
         return Action::make($name)
@@ -171,7 +294,7 @@ class ContentIdeas extends Page implements HasTable
                     return;
                 }
 
-                $idea = $service->create($location, $topic, isset($data['notes']) ? (string) $data['notes'] : null);
+                $service->create($location, $topic, isset($data['notes']) ? (string) $data['notes'] : null);
 
                 Notification::make()
                     ->title(__('Idea added.'))
@@ -179,12 +302,8 @@ class ContentIdeas extends Page implements HasTable
                     ->success()
                     ->send();
 
-                /* Show the customer their own idea straight away. */
                 if ($livewire instanceof self) {
-                    $livewire->activeTab = $idea->status === ContentIdea::STATUS_GOOD_IDEA
-                        ? 'more_ideas'
-                        : $idea->status;
-                    $livewire->resetTable();
+                    $livewire->unmountAction();
                 }
             });
     }
@@ -224,248 +343,86 @@ class ContentIdeas extends Page implements HasTable
             ->first();
     }
 
-    public function content(Schema $schema): Schema
-    {
-        return $schema->components([
-            View::make('filament.dashboard.content-ideas.preparing-notice')
-                ->viewData(fn (): array => ['locations' => $this->locationsWithoutIdeas()])
-                ->visible(fn (): bool => $this->locationsWithoutIdeas() !== []),
-            $this->getTabsContentComponent(),
-            EmbeddedTable::make(),
-        ]);
-    }
-
     /**
-     * Locations where Greplio has not produced an idea yet. Read-only.
-     *
-     * @return array<int, string>
+     * The detail slide-over: what to post, why it is worth posting, what the
+     * post should cover, the visual and the plain-language evidence.
      */
-    public function locationsWithoutIdeas(): array
-    {
-        $tenant = Filament::getTenant();
-
-        if (! $tenant instanceof Tenant) {
-            return [];
-        }
-
-        $scoped = LocationScopedDashboardResource::locationOptions();
-
-        $withIdeas = ContentIdea::query()
-            ->where('tenant_id', $tenant->id)
-            ->active()
-            ->pluck('location_id')
-            ->unique()
-            ->all();
-
-        return array_values(array_diff_key($scoped, array_flip(array_map('intval', $withIdeas))));
-    }
-
-    public function table(Table $table): Table
-    {
-        return $table
-            ->query(function (): Builder {
-                if (Filament::getTenant() === null) {
-                    return ContentIdea::query()->whereRaw('1 = 0');
-                }
-
-                return LocationScopedDashboardResource::scope(ContentIdea::query());
-            })
-            ->modifyQueryUsing(fn (Builder $query): Builder => $this->modifyQueryWithActiveTab($query))
-            ->columns([
-                TextColumn::make('location_name')
-                    ->label(__('Location'))
-                    ->weight('semibold')
-                    ->state(fn (ContentIdea $record): string => (string) ($record->location?->name ?? ''))
-                    ->searchable(query: fn (Builder $query, string $search): Builder => $query
-                        ->whereHas('location', fn (Builder $locationQuery): Builder => $locationQuery->where('name', 'like', '%'.$search.'%')))
-                    ->extraCellAttributes(['class' => 'min-w-[9rem] align-top']),
-                TextColumn::make('title')
-                    ->label(__('What to post'))
-                    ->wrap()
-                    ->weight(fn (ContentIdea $record): string => $record->isPostNext() ? 'semibold' : 'normal')
-                    ->searchable()
-                    ->description(fn (ContentIdea $record): ?string => $record->originLabel()
-                        ?? ($record->isPostNext() ? __('Post next') : null))
-                    ->extraCellAttributes(['class' => 'min-w-0 align-top md:min-w-[13rem]']),
-                TextColumn::make('why_now')
-                    ->label(__('Why this idea'))
-                    ->wrap()
-                    ->lineClamp(3)
-                    ->searchable()
-                    ->visibleFrom('md')
-                    ->extraCellAttributes(['class' => 'min-w-0 align-top lg:min-w-[16rem]']),
-                TextColumn::make('ready')
-                    ->label(__('Ready'))
-                    ->badge()
-                    ->state(fn (ContentIdea $record): string => self::preparedState($record)->customerLabel()['badge'])
-                    ->color(fn (ContentIdea $record): string => self::preparedState($record)->isReadyForYou() ? 'success' : 'gray')
-                    ->visibleFrom('sm')
-                    ->extraCellAttributes(['class' => 'whitespace-nowrap align-top']),
-                TextColumn::make('action')
-                    ->label(__('Action'))
-                    ->badge()
-                    ->color(fn (ContentIdea $record): string => self::preparedState($record)->isReadyForYou() ? 'info' : 'success')
-                    ->state(fn (ContentIdea $record): string => self::preparedState($record)->customerLabel()['action'])
-                    ->extraCellAttributes(['class' => 'whitespace-nowrap align-top']),
-            ])
-            ->stackedOnMobile()
-            ->paginationPageOptions([10, 25, 50])
-            ->defaultPaginationPageOption(25)
-            ->filters([
-                SelectFilter::make('location_id')
-                    ->label(__('Location'))
-                    ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
-            ])
-            ->recordAction('reviewIdea')
-            ->recordActions([
-                self::reviewIdeaAction(),
-                self::draftAction(),
-                ActionGroup::make([
-                    self::editIdeaAction(),
-                    self::useLaterAction(),
-                    self::dismissAction(),
-                    self::reopenAction(),
-                ])
-                    ->label(__('More'))
-                    ->icon('heroicon-o-ellipsis-vertical')
-                    ->iconButton(),
-            ])
-            ->recordActionsAlignment('end')
-            ->defaultSort(fn (Builder $query): Builder => $query
-                ->orderByRaw("case status when 'post_next' then 0 when 'good_idea' then 1 when 'used' then 2 else 3 end")
-                ->orderByDesc('updated_at'))
-            ->emptyStateHeading(fn (): string => $this->activeTab === ContentIdea::STATUS_POST_NEXT
-                ? __('No strong new idea right now')
-                : __('Nothing to post yet'))
-            ->emptyStateDescription(fn (): string => $this->activeTab === ContentIdea::STATUS_POST_NEXT
-                ? __('Greplio will keep looking. It only suggests something when it is genuinely worth posting for this location.')
-                : __('Greplio lists a topic here when it finds something genuinely worth posting for this location.'));
-    }
-
-    /**
-     * The four simple tabs. Counts come from the same scoped query the table
-     * uses, so a tab can never disagree with the rows it shows.
-     *
-     * @return array<string, Tab>
-     */
-    public function getTabs(): array
-    {
-        $counts = self::tabCounts();
-
-        return [
-            ContentIdea::STATUS_POST_NEXT => Tab::make(__('Post next'))
-                ->badge($counts[ContentIdea::STATUS_POST_NEXT])
-                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatus($query, ContentIdea::STATUS_POST_NEXT)),
-            'more_ideas' => Tab::make(__('More ideas'))
-                ->badge($counts['more_ideas'])
-                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatus($query, 'more_ideas')),
-            ContentIdea::STATUS_USED => Tab::make(__('Used'))
-                ->badge($counts[ContentIdea::STATUS_USED])
-                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatus($query, ContentIdea::STATUS_USED)),
-            ContentIdea::STATUS_DISMISSED => Tab::make(__('Dismissed'))
-                ->badge($counts[ContentIdea::STATUS_DISMISSED])
-                ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeStatus($query, ContentIdea::STATUS_DISMISSED)),
-        ];
-    }
-
-    /**
-     * @return array<string, int>
-     */
-    public static function tabCounts(): array
-    {
-        $base = fn (): Builder => LocationScopedDashboardResource::scope(ContentIdea::query());
-
-        return [
-            ContentIdea::STATUS_POST_NEXT => self::scopeStatus($base(), ContentIdea::STATUS_POST_NEXT)->count(),
-            'more_ideas' => self::scopeStatus($base(), 'more_ideas')->count(),
-            ContentIdea::STATUS_USED => self::scopeStatus($base(), ContentIdea::STATUS_USED)->count(),
-            ContentIdea::STATUS_DISMISSED => self::scopeStatus($base(), ContentIdea::STATUS_DISMISSED)->count(),
-        ];
-    }
-
-    /**
-     * @param  Builder<ContentIdea>  $query
-     * @return Builder<ContentIdea>
-     */
-    public static function scopeStatus(Builder $query, string $status): Builder
-    {
-        return match ($status) {
-            'more_ideas' => $query->where('status', ContentIdea::STATUS_GOOD_IDEA),
-            ContentIdea::STATUS_USED => $query->where('status', ContentIdea::STATUS_USED),
-            ContentIdea::STATUS_DISMISSED => $query->where('status', ContentIdea::STATUS_DISMISSED),
-            default => $query->where('status', ContentIdea::STATUS_POST_NEXT),
-        };
-    }
-
-    /**
-     * The right slide-over: what to post, why it is worth posting, what the post
-     * should cover, the visual and the plain-language evidence. No technical AI
-     * metadata.
-     */
-    public static function reviewIdeaAction(string $name = 'reviewIdea'): Action
+    public static function ideaDetailsAction(string $name = 'ideaDetails'): Action
     {
         return Action::make($name)
-            ->label(__('Review idea'))
+            ->label(__('Details'))
             ->icon('heroicon-o-light-bulb')
             ->slideOver()
             ->modalWidth('4xl')
-            ->modalHeading(fn (ContentIdea $record): string => (string) $record->title)
-            ->modalDescription(fn (ContentIdea $record): string => (string) $record->why_now)
+            ->modalHeading(function (array $arguments): string {
+                $idea = self::ideaFromArguments($arguments);
+
+                return $idea === null ? __('Idea details') : (string) $idea->title;
+            })
+            ->modalDescription(function (array $arguments): string {
+                $idea = self::ideaFromArguments($arguments);
+
+                return $idea === null ? '' : (string) $idea->why_now;
+            })
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
-            ->schema(fn (ContentIdea $record): array => self::drawerSections($record))
-            ->extraModalFooterActions(fn (ContentIdea $record): array => array_values(array_filter([
-                self::draftAction('drawerDraft'),
-                $record->isCustomerIdea() && ! $record->hasPreparedPost() ? self::editIdeaAction('drawerEditIdea') : null,
-                $record->status === ContentIdea::STATUS_POST_NEXT ? self::useLaterAction() : null,
-                in_array($record->status, ContentIdea::ACTIVE_STATUSES, true) ? self::dismissAction() : null,
-                $record->status === ContentIdea::STATUS_DISMISSED ? self::reopenAction() : null,
-            ])));
+            ->schema(fn (array $arguments): array => ($idea = self::ideaFromArguments($arguments)) === null
+                ? []
+                : self::drawerSections($idea))
+            ->extraModalFooterActions(function (array $arguments): array {
+                $idea = self::ideaFromArguments($arguments);
+
+                if ($idea === null) {
+                    return [];
+                }
+
+                return array_values(array_filter([
+                    $idea->status === ContentIdea::STATUS_DISMISSED ? self::reopenIdeaAction() : null,
+                    in_array($idea->status, ContentIdea::ACTIVE_STATUSES, true) ? self::dismissIdeaAction() : null,
+                ]));
+            });
     }
 
-    /**
-     * The primary handoff: the existing, safe Google post creation workflow.
-     */
-    public static function draftAction(string $name = 'draft'): Action
-    {
-        return Action::make($name)
-            ->label(fn (ContentIdea $record): string => self::preparedState($record)->customerLabel()['action'])
-            ->icon(fn (ContentIdea $record): string => self::preparedState($record)->isReadyForYou() ? 'heroicon-o-document-check' : 'heroicon-o-paper-airplane')
-            ->color(fn (ContentIdea $record): string => self::preparedState($record)->isReadyForYou() ? 'info' : 'success')
-            ->link()
-            ->url(fn (ContentIdea $record): ?string => self::draftUrl($record));
-    }
-
-    public static function useLaterAction(string $name = 'useLater'): Action
+    public static function useLaterIdeaAction(string $name = 'useLaterIdea'): Action
     {
         return Action::make($name)
             ->label(__('Use later'))
             ->icon('heroicon-o-clock')
             ->color('gray')
-            ->visible(fn (ContentIdea $record): bool => $record->status === ContentIdea::STATUS_POST_NEXT)
-            ->action(function (ContentIdea $record): void {
-                self::useLater($record);
+            ->requiresConfirmation()
+            ->modalHeading(__('Keep this idea for later?'))
+            ->modalDescription(__('Another idea becomes your next post.'))
+            ->visible(fn (array $arguments): bool => (self::ideaFromArguments($arguments)?->status) === ContentIdea::STATUS_POST_NEXT)
+            ->action(function (array $arguments): void {
+                $idea = self::ideaFromArguments($arguments);
+
+                if ($idea === null) {
+                    return;
+                }
+
+                self::useLater($idea);
+                Notification::make()->title(__('Moved to more ideas.'))->success()->send();
             });
     }
 
-    /**
-     * Step 29E — a customer's own idea stays editable until it has produced a
-     * draft; after that the brief must not change silently under the draft.
-     */
     public static function editIdeaAction(string $name = 'editIdea'): Action
     {
         return Action::make($name)
             ->label(__('Edit idea'))
             ->icon('heroicon-o-pencil-square')
             ->color('gray')
-            ->visible(fn (ContentIdea $record): bool => $record->isCustomerIdea() && ! $record->hasPreparedPost())
             ->modalHeading(__('Edit your idea'))
             ->modalSubmitActionLabel(__('Save idea'))
-            ->fillForm(fn (ContentIdea $record): array => [
-                'location_id' => $record->location_id,
-                'topic' => (string) $record->title,
-                'notes' => (string) ($record->customer_notes ?? ''),
-            ])
+            ->visible(fn (array $arguments): bool => self::ideaFromArguments($arguments)?->isCustomerIdea() === true)
+            ->fillForm(function (array $arguments): array {
+                $idea = self::ideaFromArguments($arguments);
+
+                return [
+                    'location_id' => $idea?->location_id,
+                    'topic' => (string) ($idea?->title ?? ''),
+                    'notes' => (string) ($idea?->customer_notes ?? ''),
+                ];
+            })
             ->schema([
                 Select::make('location_id')
                     ->label(__('Location'))
@@ -482,14 +439,18 @@ class ContentIdeas extends Page implements HasTable
                     ->rows(3)
                     ->maxLength(1000),
             ])
-            ->action(function (ContentIdea $record, array $data): void {
-                $location = self::locationFromState($data['location_id'] ?? null);
+            ->action(function (array $arguments, array $data): void {
+                $idea = self::ideaFromArguments($arguments);
+
+                if ($idea === null) {
+                    return;
+                }
 
                 app(CustomerContentIdeaService::class)->update(
-                    $record,
-                    (string) ($data['topic'] ?? $record->title),
+                    $idea,
+                    (string) ($data['topic'] ?? $idea->title),
                     isset($data['notes']) ? (string) $data['notes'] : null,
-                    $location,
+                    self::locationFromState($data['location_id'] ?? null),
                 );
 
                 Notification::make()
@@ -499,15 +460,14 @@ class ContentIdeas extends Page implements HasTable
             });
     }
 
-    public static function dismissAction(string $name = 'dismiss'): Action
+    public static function dismissIdeaAction(string $name = 'dismissIdea'): Action
     {
         return Action::make($name)
-            ->label(__('Dismiss'))
+            ->label(__('Not relevant'))
             ->icon('heroicon-o-x-mark')
             ->color('gray')
-            ->visible(fn (ContentIdea $record): bool => in_array($record->status, ContentIdea::ACTIVE_STATUSES, true))
             ->modalHeading(__('Dismiss this idea?'))
-            ->modalDescription(__('Greplio stops proposing this topic. You can bring it back from the Dismissed tab.'))
+            ->modalDescription(__('Greplio stops proposing this topic. You can bring it back later.'))
             ->modalSubmitActionLabel(__('Dismiss idea'))
             ->schema([
                 Select::make('reason')
@@ -521,21 +481,54 @@ class ContentIdeas extends Page implements HasTable
                     ->placeholder(__('No reason needed'))
                     ->native(false),
             ])
-            ->action(function (ContentIdea $record, array $data): void {
-                self::dismiss($record, is_string($data['reason'] ?? null) ? $data['reason'] : null);
+            ->action(function (array $arguments, array $data): void {
+                $idea = self::ideaFromArguments($arguments);
+
+                if ($idea === null) {
+                    return;
+                }
+
+                self::dismiss($idea, is_string($data['reason'] ?? null) ? $data['reason'] : null);
             });
     }
 
-    public static function reopenAction(string $name = 'reopen'): Action
+    public static function reopenIdeaAction(string $name = 'reopenIdea'): Action
     {
         return Action::make($name)
             ->label(__('Bring back'))
             ->icon('heroicon-o-arrow-uturn-left')
             ->color('gray')
-            ->visible(fn (ContentIdea $record): bool => $record->status === ContentIdea::STATUS_DISMISSED)
-            ->action(function (ContentIdea $record): void {
-                self::reopen($record);
+            ->action(function (array $arguments): void {
+                $idea = self::ideaFromArguments($arguments);
+
+                if ($idea === null) {
+                    return;
+                }
+
+                self::reopen($idea);
+                Notification::make()->title(__('Idea brought back.'))->success()->send();
             });
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     */
+    public static function ideaFromArguments(array $arguments): ?ContentIdea
+    {
+        $ideaId = (int) ($arguments['idea'] ?? 0);
+        $tenant = Filament::getTenant();
+
+        if ($ideaId <= 0 || ! $tenant instanceof Tenant) {
+            return null;
+        }
+
+        /** @var ContentIdea|null $idea */
+        $idea = LocationScopedDashboardResource::scope(ContentIdea::query())
+            ->with('location')
+            ->whereKey($ideaId)
+            ->first();
+
+        return $idea;
     }
 
     public static function draftUrl(ContentIdea $idea): ?string
@@ -550,8 +543,8 @@ class ContentIdeas extends Page implements HasTable
     }
 
     /**
-     * Step 34B — one canonical prepared-work state per idea. A stored link is
-     * never enough: the draft must be real, usable and still awaiting a human.
+     * One canonical prepared-work state per idea. A stored link is never enough:
+     * the draft must be real, usable and still awaiting a human.
      */
     public static function preparedState(ContentIdea $idea): ContentOpportunityPreparedState
     {
@@ -575,11 +568,6 @@ class ContentIdeas extends Page implements HasTable
         }
 
         $idea->forceFill(['status' => ContentIdea::STATUS_GOOD_IDEA])->save();
-
-        /*
-         * Keep exactly one "post next" when another good idea exists, so the
-         * page always answers "what should I post next?".
-         */
         app(ContentOpportunityMaterializer::class)->promoteNextIdea($idea);
     }
 
@@ -594,10 +582,12 @@ class ContentIdeas extends Page implements HasTable
             'dismissed_reason' => $reason,
         ])->save();
 
-        /*
-         * A dismissed "Post next" must not leave the location without a
-         * suggestion: promote the next good idea that is already there.
-         */
+        Notification::make()
+            ->title(__('Idea dismissed.'))
+            ->body(__('Greplio stops proposing this topic.'))
+            ->success()
+            ->send();
+
         app(ContentOpportunityMaterializer::class)->promoteNextIdea($idea);
     }
 
@@ -618,7 +608,7 @@ class ContentIdeas extends Page implements HasTable
     /**
      * @return array<int, Section>
      */
-    private static function drawerSections(ContentIdea $idea): array
+    public static function drawerSections(ContentIdea $idea): array
     {
         $points = array_values(array_filter((array) ($idea->key_points ?? []), 'is_string'));
         $evidence = array_values(array_filter((array) ($idea->evidence_basis ?? []), 'is_array'));
@@ -632,7 +622,6 @@ class ContentIdeas extends Page implements HasTable
                     Placeholder::make('idea_location')->label(__('Location'))->content((string) ($idea->location?->name ?? '')),
                     Placeholder::make('idea_freshness')->label(__('Good to post'))->content($idea->freshnessLabel()),
                     Placeholder::make('idea_title')->label('')->content((string) $idea->title)->columnSpanFull(),
-                    /* The customer's own words, exactly as they typed them. */
                     Placeholder::make('idea_customer_notes')
                         ->label(__('Your notes'))
                         ->visible($idea->isCustomerIdea() && $notes !== '')
@@ -640,10 +629,6 @@ class ContentIdeas extends Page implements HasTable
                         ->columnSpanFull(),
                 ])
                 ->columns(2),
-            /*
-             * Step 29E — never show an empty AI section: a customer idea is
-             * complete without Greplio's enrichment.
-             */
             Section::make(__('Why this idea'))
                 ->schema([
                     Placeholder::make('idea_why')->label('')->content($why)->columnSpanFull(),
@@ -683,10 +668,10 @@ class ContentIdeas extends Page implements HasTable
                     Placeholder::make('idea_ready')
                         ->label('')
                         ->content(self::preparedState($idea)->isReadyForYou()
-                            ? __('Draft ready — the post is waiting in Google Posts for your review.')
+                            ? __('Greplio prepared the post — review it in Google Posts.')
                             : (self::preparedState($idea)->isHandled()
                                 ? __('This topic is already finished in Google Posts.')
-                                : __('Idea ready — Greplio can prepare the post for you.')))
+                                : __('Greplio can prepare the post for you.')))
                         ->columnSpanFull(),
                 ]),
         ];
@@ -701,21 +686,22 @@ class ContentIdeas extends Page implements HasTable
 
         foreach ($evidence as $entry) {
             $label = trim((string) ($entry['label'] ?? ''));
+            $detail = trim((string) ($entry['detail'] ?? ''));
 
-            if ($label === '') {
+            if ($label === '' && $detail === '') {
                 continue;
             }
 
-            $detail = trim((string) ($entry['detail'] ?? ''));
-
-            $items[] = '<li>'.e($label).($detail !== '' ? ' — '.e($detail) : '').'</li>';
+            $items[] = e($detail !== '' ? $detail : $label);
         }
 
         if ($items === []) {
             return '<p class="text-sm text-gray-500">'.e(__('Greplio is refreshing the basis for this idea.')).'</p>';
         }
 
-        return '<ul class="list-disc space-y-1 pl-5 text-sm text-gray-950 dark:text-white">'.implode('', $items).'</ul>';
+        return '<ul class="list-disc space-y-1 pl-5 text-sm text-gray-950 dark:text-white">'
+            .implode('', array_map(fn (string $item): string => '<li>'.$item.'</li>', $items))
+            .'</ul>';
     }
 
     public static function canAccess(): bool

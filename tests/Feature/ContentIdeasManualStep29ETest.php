@@ -197,7 +197,7 @@ class ContentIdeasManualStep29ETest extends FeatureTest
         $idea = app(CustomerContentIdeaService::class)->create($location, 'First version of the topic', 'Initial note');
 
         Livewire::test(ContentIdeas::class)
-            ->callAction(TestAction::make('editIdea')->table($idea), [
+            ->callAction(TestAction::make('editIdea')->arguments(['idea' => $idea->id]), [
                 'location_id' => $location->id,
                 'topic' => 'Second version of the topic',
                 'notes' => 'Updated note',
@@ -223,9 +223,9 @@ class ContentIdeasManualStep29ETest extends FeatureTest
 
         $idea = app(CustomerContentIdeaService::class)->create($location, 'What guests ask before visiting');
 
-        /* Dismiss through the table action, then confirm the lifecycle. */
+        /* Dismiss through the page action, then confirm the lifecycle. */
         Livewire::test(ContentIdeas::class)
-            ->callAction(TestAction::make('dismiss')->table($idea), ['reason' => 'not_right_now'])
+            ->callAction(TestAction::make('dismissIdea')->arguments(['idea' => $idea->id]), ['reason' => 'not_right_now'])
             ->assertHasNoActionErrors();
 
         $idea->refresh();

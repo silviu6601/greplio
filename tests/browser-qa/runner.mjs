@@ -329,21 +329,9 @@ function contentIdeasFlow(runDir, report) {
   report.screenshots.push(
     ...(summary?.runDir
       ? [
-          { file: path.join(summary.runDir, '01-content-ideas-desktop.png'), page: 'Content Ideas', viewport: 'desktop', flow: 'content-ideas' },
-          { file: path.join(summary.runDir, '02-content-idea-slide-over.png'), page: 'Content idea slide-over', viewport: 'desktop', flow: 'content-ideas' },
-          { file: path.join(summary.runDir, '03-content-ideas-location-filter.png'), page: 'Content Ideas filter', viewport: 'desktop', flow: 'content-ideas' },
-          { file: path.join(summary.runDir, '06-content-ideas-used-tab.png'), page: 'Content Ideas Used tab', viewport: 'desktop', flow: 'content-ideas' },
-          { file: path.join(summary.runDir, '07-content-ideas-dismissed-tab.png'), page: 'Content Ideas Dismissed tab', viewport: 'desktop', flow: 'content-ideas' },
-          {
-            file: path.join(
-              summary.runDir,
-              summary?.dentalMonitoring ? '08-content-ideas-monitoring.png' : '08-content-ideas-dental-drawer.png',
-            ),
-            page: summary?.dentalMonitoring ? 'Dental Clinic monitoring state' : 'Dental Clinic idea drawer',
-            viewport: 'desktop',
-            flow: 'content-ideas',
-          },
-          { file: path.join(summary.runDir, '09-content-ideas-bar-drawer.png'), page: 'Bar idea drawer', viewport: 'desktop', flow: 'content-ideas' },
+          { file: path.join(summary.runDir, '01-content-ideas-board.png'), page: 'Content Ideas board', viewport: 'desktop', flow: 'content-ideas' },
+          { file: path.join(summary.runDir, '02-content-ideas-monitoring.png'), page: 'Content Ideas monitoring state', viewport: 'desktop', flow: 'content-ideas' },
+          { file: path.join(summary.runDir, '03-content-idea-detail.png'), page: 'Content idea detail', viewport: 'desktop', flow: 'content-ideas' },
           { file: path.join(summary.runDir, '04-content-ideas-tablet.png'), page: 'Content Ideas', viewport: 'tablet', flow: 'content-ideas' },
           { file: path.join(summary.runDir, '05-content-ideas-mobile.png'), page: 'Content Ideas', viewport: '390px', flow: 'content-ideas' },
         ]
