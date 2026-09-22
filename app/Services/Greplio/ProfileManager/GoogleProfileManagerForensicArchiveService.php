@@ -124,6 +124,20 @@ class GoogleProfileManagerForensicArchiveService
         File::put($root.'/address-conflict-evidence.json', (string) json_encode($this->conflictEvidence($entries), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         File::put($root.'/plan-comparison.md', $this->planComparisonMarkdown($tenant, $entries));
         $this->writeProduction($root, $tenant, $entries);
+
+        /*
+         * Step 35A — the Profile Health product-value forensic. Deterministic,
+         * read-only, and additive to the existing Step 28A archive.
+         */
+        File::ensureDirectoryExists($root.'/step35a');
+        $step35a = app(ProfileHealthStep35aForensics::class);
+
+        foreach ($step35a->build($tenant) as $name => $contents) {
+            File::put($root.'/step35a/'.$name, (string) $contents);
+        }
+
+        $step35a->copyScreenshots($root);
+
         File::put($root.'/README.md', $this->readme($tenant, $metrics, $playbook));
 
         $secretScan = $this->secretScan($root);
