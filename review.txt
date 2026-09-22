@@ -16,12 +16,15 @@ HEAD_BEFORE
 HEAD_AFTER
 ----------
 9e46773a0ad035bc83abd7798b3c2819aeb5a7c6 (Step 33B KISS executive Reports UI)
-(docs/review.txt handoff commit follows)
+b4bb8b042e06c857deac055f073501c4b8146949 (Step 33B application wiring)
+e1fd021b5eaa27061957308c51952ca5f3187c7e (docs/review.txt handoff)
+(docs commit recording this update follows)
 
 COMMITS
 -------
 1. feat(reports): Step 33B KISS executive value review
-2. docs(reports): record the Step 33B handoff (review.txt)
+2. feat(reports): Step 33B application wiring for the KISS executive review
+3. docs(reports): record the Step 33B handoff (review.txt)
 
 GOAL
 ----
