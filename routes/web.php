@@ -10,6 +10,7 @@ use App\Http\Controllers\Greplio\LocalVisibilityActionManagerArchiveDownloadCont
 use App\Http\Controllers\Greplio\LocalVisibilityArchiveDownloadController;
 use App\Http\Controllers\Greplio\NtfyMobileAppController;
 use App\Http\Controllers\Greplio\ReportabilityArchiveDownloadController;
+use App\Http\Controllers\Greplio\ReviewGrowthArchiveDownloadController;
 use App\Http\Controllers\Greplio\ReviewReplyApprovalMagicLinkController;
 use App\Http\Controllers\Greplio\ReviewReplyForensicArchiveDownloadController;
 use App\Http\Controllers\Greplio\ReviewReplyLiveArchiveDownloadController;
@@ -1407,6 +1408,14 @@ Route::get('/dashboard/{tenant:uuid}/local-visibility-archive', LocalVisibilityA
 Route::get('/dashboard/{tenant:uuid}/local-visibility-action-archive', LocalVisibilityActionManagerArchiveDownloadController::class)
     ->middleware('auth')
     ->name('dashboard.local-visibility-action-archive.download');
+
+/*
+ * Step 32C — single allow-listed Review Growth Manager forensic archive
+ * download. Same contract: code-owned path, tenant admin/owner only.
+ */
+Route::get('/dashboard/{tenant:uuid}/review-growth-archive', ReviewGrowthArchiveDownloadController::class)
+    ->middleware('auth')
+    ->name('dashboard.review-growth-archive.download');
 
 Auth::routes();
 

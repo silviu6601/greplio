@@ -463,6 +463,24 @@ return [
             'issue_min_current_reviews' => max(2, (int) env('GREPLIO_REVIEW_GROWTH_ISSUE_MIN_CURRENT', 2)),
             'refresh_time' => env('GREPLIO_REVIEW_GROWTH_REFRESH_TIME', '04:30'),
             'min_eligible_recipients' => max(1, (int) env('GREPLIO_REVIEW_GROWTH_MIN_ELIGIBLE_RECIPIENTS', 3)),
+            /*
+             * Step 32C — Review Growth Manager (shadow) evidence + safety gates.
+             * Thresholds only decide whether an action may be *considered*; the
+             * manager still reasons inside that evidence and may return MONITOR.
+             */
+            'manager' => [
+                'min_competitor_occurrences' => max(2, (int) env('GREPLIO_REVIEW_GROWTH_MIN_COMPETITOR_OCCURRENCES', 3)),
+                'min_rating_gap' => (float) env('GREPLIO_REVIEW_GROWTH_MIN_RATING_GAP', 0.3),
+                'max_review_ratio_vs_competitor_median' => (float) env('GREPLIO_REVIEW_GROWTH_MAX_REVIEW_RATIO_VS_COMPETITOR_MEDIAN', 0.6),
+                'max_velocity_ratio_vs_previous' => (float) env('GREPLIO_REVIEW_GROWTH_MAX_VELOCITY_RATIO_VS_PREVIOUS', 0.5),
+                'review_drought_days' => max(30, (int) env('GREPLIO_REVIEW_GROWTH_REVIEW_DROUGHT_DAYS', 45)),
+                'stale_profile_days' => max(14, (int) env('GREPLIO_REVIEW_GROWTH_STALE_PROFILE_DAYS', 45)),
+                'min_review_history_rows' => max(1, (int) env('GREPLIO_REVIEW_GROWTH_MIN_REVIEW_HISTORY_ROWS', 2)),
+                'min_review_history_days' => max(7, (int) env('GREPLIO_REVIEW_GROWTH_MIN_REVIEW_HISTORY_DAYS', 21)),
+                'healthy_reviews_last_30d' => max(1, (int) env('GREPLIO_REVIEW_GROWTH_HEALTHY_REVIEWS_LAST_30D', 5)),
+                'review_windows_days' => [30, 90],
+                'verification_windows_days' => [30, 60, 90],
+            ],
         ],
 
         /*
@@ -767,6 +785,16 @@ return [
                      */
                     'input_price_per_1m' => env('GREPLIO_AI_MANAGER_LOCAL_VISIBILITY_ACTION_INPUT_PRICE_PER_1M'),
                     'output_price_per_1m' => env('GREPLIO_AI_MANAGER_LOCAL_VISIBILITY_ACTION_OUTPUT_PRICE_PER_1M'),
+                ],
+                /*
+                 * Step 32C — Review Growth Manager (shadow). DEV runs DeepSeek;
+                 * production changes providers in configuration only.
+                 */
+                'review_growth_manager' => [
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_REVIEW_GROWTH_MAX_OUTPUT_TOKENS', 10000),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_REVIEW_GROWTH_REASONING_EFFORT', 'low'),
+                    'input_price_per_1m' => env('GREPLIO_AI_MANAGER_REVIEW_GROWTH_INPUT_PRICE_PER_1M'),
+                    'output_price_per_1m' => env('GREPLIO_AI_MANAGER_REVIEW_GROWTH_OUTPUT_PRICE_PER_1M'),
                 ],
             ],
             'providers' => [
