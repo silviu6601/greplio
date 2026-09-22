@@ -457,6 +457,93 @@ class ContentIdeasStep29ATest extends FeatureTest
         File::delete($base.'.zip');
     }
 
+    public function test_step34a_forensic_section_reports_the_product_truth_per_visible_idea(): void
+    {
+        [$tenant] = $this->actor();
+        $location = $this->location($tenant, 'Forensic Location');
+
+        ContentIdea::factory()->forLocation($location, 'forensic-post-next')->create([
+            'title' => 'Forensic supported idea',
+            'why_now' => 'Recent reviews mention the same dish this week.',
+            'status' => ContentIdea::STATUS_POST_NEXT,
+            'evidence_basis' => [
+                ['label' => 'Recent customer reviews', 'detail' => 'A 5-star review mentions the dish.'],
+            ],
+        ]);
+        ContentIdea::factory()->forLocation($location, 'forensic-generic-idea')->create([
+            'title' => 'Generic education idea',
+            'why_now' => 'No posts are published yet, so this evergreen guide helps.',
+            'status' => ContentIdea::STATUS_GOOD_IDEA,
+            'evidence_basis' => [
+                ['label' => 'Evergreen education', 'detail' => 'General advice.'],
+            ],
+        ]);
+        ContentIdea::factory()->forLocation($location, 'forensic-retired-idea')->create([
+            'title' => 'Retired idea that must not appear',
+            'status' => ContentIdea::STATUS_RETIRED,
+        ]);
+
+        $label = 'greplio-content-ideas-step34a-test';
+        $base = storage_path('app/greplio/content-ideas/'.$label);
+        File::deleteDirectory($base);
+
+        $this->artisan('greplio:content-ideas:archive', [
+            '--tenant-id' => $tenant->id,
+            '--label' => $label,
+        ])->assertSuccessful();
+
+        foreach ([
+            'step34a/truth-table.json',
+            'step34a/truth-table.csv',
+            'step34a/stale-analysis.json',
+            'step34a/google-post-duplication.json',
+            'step34a/proposed-content-opportunity-contract.md',
+            'step34a/before-after-customer-examples.md',
+        ] as $file) {
+            $this->assertFileExists($base.'/'.$file, $file.' is missing from the artifact');
+        }
+
+        $rows = json_decode((string) File::get($base.'/step34a/truth-table.json'), true);
+        $byTitle = collect($rows)->keyBy('IDEA');
+
+        $this->assertCount(2, $rows, 'only currently visible (non-retired) ideas are listed');
+        $this->assertArrayNotHasKey('Retired idea that must not appear', $byTitle->all());
+
+        $supported = $byTitle['Forensic supported idea'];
+        $this->assertSame('supported', $supported['SUPPORTED_OR_GENERIC']);
+        $this->assertSame('review intelligence', $supported['SOURCE_SIGNAL']);
+        $this->assertStringContainsString('reviews:', (string) $supported['SOURCE_OBJECT_ID']);
+        $this->assertSame('no', $supported['ALREADY_PREPARED']);
+        $this->assertSame('Prepare the post, then review and publish it in Google Posts.', $supported['CUSTOMER_ACTION_REQUIRED']);
+
+        $generic = $byTitle['Generic education idea'];
+        $this->assertSame('generic', $generic['SUPPORTED_OR_GENERIC']);
+        $this->assertStringContainsString('absence of content', (string) $generic['NOTES']);
+
+        $csv = (string) File::get($base.'/step34a/truth-table.csv');
+        $this->assertStringStartsWith('"LOCATION","IDEA","WHY_NOW","SOURCE_SIGNAL","SOURCE_OBJECT_ID","EVIDENCE","ALREADY_PREPARED","PREPARED_OBJECT_TYPE","PREPARED_OBJECT_ID","CUSTOMER_ACTION_REQUIRED","DUPLICATES_EXISTING_GOOGLE_POST_WORK","STALE_OR_CURRENT","SUPPORTED_OR_GENERIC"', $csv);
+
+        $stale = json_decode((string) File::get($base.'/step34a/stale-analysis.json'), true);
+        $this->assertArrayHasKey('refresh_automation', $stale);
+        $this->assertArrayHasKey('locations', $stale);
+
+        $contract = (string) File::get($base.'/step34a/proposed-content-opportunity-contract.md');
+        $this->assertStringContainsString('READY FOR YOU', $contract);
+        $this->assertStringContainsString('WORTH PREPARING', $contract);
+        $this->assertStringContainsString('MONITORING', $contract);
+
+        $after = (string) File::get($base.'/step34a/before-after-customer-examples.md');
+        $this->assertStringContainsString('Forensic supported idea', $after);
+        $this->assertStringContainsString('WORTH PREPARING', $after);
+        $this->assertStringContainsString('MONITORING', $after);
+
+        $scan = json_decode((string) File::get($base.'/secret-scan.json'), true);
+        $this->assertTrue($scan['passed']);
+
+        File::deleteDirectory($base);
+        File::delete($base.'.zip');
+    }
+
     public function test_content_ideas_archive_download_is_restricted_to_the_tenant_admin(): void
     {
         $this->withExceptionHandling();

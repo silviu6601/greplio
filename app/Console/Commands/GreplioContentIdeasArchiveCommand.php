@@ -9,6 +9,7 @@ use App\Services\Greplio\ContentIdeas\ContentIdeaRepetitionGuard;
 use App\Services\Greplio\ContentIdeas\ContentIdeaVisualGuidance;
 use App\Services\Greplio\ContentIdeas\ContentIdeaVisualGuidanceService;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityFactsBuilder;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityForensics;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityGroundingGuard;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityIntelligenceEngine;
 use Illuminate\Console\Attributes\Description;
@@ -145,6 +146,15 @@ class GreplioContentIdeasArchiveCommand extends Command
         ]));
 
         $this->writeCurrentSection($base, $evaluations, $metrics);
+
+        $forensics = app(ContentOpportunityForensics::class)->build($tenant, $evaluations, $base);
+        File::ensureDirectoryExists($base.'/step34a');
+        File::put($base.'/step34a/truth-table.json', $this->pretty($forensics['truth_table']));
+        File::put($base.'/step34a/truth-table.csv', (string) $forensics['truth_table_csv']);
+        File::put($base.'/step34a/stale-analysis.json', $this->pretty($forensics['stale_analysis']));
+        File::put($base.'/step34a/google-post-duplication.json', $this->pretty($forensics['google_post_duplication']));
+        File::put($base.'/step34a/proposed-content-opportunity-contract.md', (string) $forensics['contract_markdown']);
+        File::put($base.'/step34a/before-after-customer-examples.md', (string) $forensics['before_after_markdown']);
 
         $secretScan = $this->secretScan($this->artifactFiles($base));
         File::put($base.'/secret-scan.json', $this->pretty($secretScan));
@@ -395,6 +405,12 @@ class GreplioContentIdeasArchiveCommand extends Command
                 'analysis/current-vs-vnext.md',
                 'analysis/lifecycle-post-linkage-audit.md',
                 'analysis/proposed-kiss-ux-contract.md',
+                'step34a/truth-table.json',
+                'step34a/truth-table.csv',
+                'step34a/stale-analysis.json',
+                'step34a/google-post-duplication.json',
+                'step34a/proposed-content-opportunity-contract.md',
+                'step34a/before-after-customer-examples.md',
             ],
             'files' => $files,
         ];
@@ -470,6 +486,15 @@ class GreplioContentIdeasArchiveCommand extends Command
             '- production/metrics.json — the deterministic counts above.',
             '- source-manifest.json — git HEAD and the source files that implement the step.',
             '- secret-scan.json — no credentials, keys or tokens are stored in this artifact.',
+            '- step34a/truth-table.json + .csv — one forensic row per currently visible idea:',
+            '  signal, source object, evidence, preparation state, duplicate/stale verdict and',
+            '  supported-vs-generic classification.',
+            '- step34a/stale-analysis.json — current vs stored context fingerprint per location',
+            '  and whether the pool refresh is scheduled at all.',
+            '- step34a/google-post-duplication.json — active ideas that already overlap Google Posts work.',
+            '- step34a/proposed-content-opportunity-contract.md — the proposed KISS contract.',
+            '- step34a/before-after-customer-examples.md — real rows shown today vs the contract.',
+            '- step34a/screenshots/ — the current Content Ideas browser QA screenshots.',
             '',
             'Step 29A forensic layout:',
             '- current/ — where we are today: customer surfaces, the idea pool the customer sees, system map.',
@@ -965,6 +990,7 @@ class GreplioContentIdeasArchiveCommand extends Command
             'app/Services/Greplio/ContentIdeas/ContentOpportunityResult.php',
             'app/Services/Greplio/ContentIdeas/ContentIdeaRepetitionGuard.php',
             'app/Services/Greplio/ContentIdeas/ContentOpportunityPoolService.php',
+            'app/Services/Greplio/ContentIdeas/ContentOpportunityForensics.php',
             'app/Services/Greplio/ContentIdeas/ContentIdeaVisualGuidance.php',
             'app/Services/Greplio/ContentIdeas/ContentIdeaVisualGuidanceService.php',
             'app/Services/Greplio/GooglePostCopyContextBuilder.php',
