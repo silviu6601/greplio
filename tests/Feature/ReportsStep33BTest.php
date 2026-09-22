@@ -106,13 +106,21 @@ class ReportsStep33BTest extends FeatureTest
             ->assertSee('Previous reports')
             ->assertSee('Report delivery')
             ->assertSee('Manage')
-            ->assertSee('View all reports')
+            ->assertSee('View report history')
             /* Legacy heavy sections are gone from the main reading flow. */
             ->assertDontSee('Automatic reports')
             ->assertDontSee('Delivery defaults')
             ->assertDontSee('Multi-location');
 
         $this->assertNotEmpty(app(ReportViewService::class)->historyRows($tenant, 5, true));
+
+        /* Step 33B.1 — the Locations section renders the canonical rows. */
+        $report = app(ReportViewService::class)->forPeriod($tenant, 'weekly');
+        $this->assertNotEmpty($report['locations']);
+        $this->assertSame(
+            count(app(ReportViewService::class)->attentionLocationRows($report['packet'])),
+            (int) collect($report['metrics'])->firstWhere('label', 'Locations need attention')['value'],
+        );
     }
 
     public function test_attention_items_are_grouped_by_customer_job(): void

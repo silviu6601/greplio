@@ -105,7 +105,6 @@ class ReportViewService
     public function metrics(array $report, array $packet): array
     {
         $reviews = $packet['reviews'];
-        $needsAttention = count($packet['needs_you']);
 
         $metrics = [
             [
@@ -131,10 +130,11 @@ class ReportViewService
                 'tone' => 'neutral',
             ],
             [
-                'label' => $needsAttention === 1 ? __('Location needs attention') : __('Locations need attention'),
-                'value' => (string) count($this->attentionLocations($packet)),
+                /* Step 33B.1 — same canonical rows as the Locations section. */
+                'label' => __('Locations need attention'),
+                'value' => (string) count($this->attentionLocationRows($packet)),
                 'comparison' => null,
-                'tone' => count($this->attentionLocations($packet)) > 0 ? 'warning' : 'positive',
+                'tone' => count($this->attentionLocationRows($packet)) > 0 ? 'warning' : 'positive',
             ],
         ];
 
@@ -212,6 +212,29 @@ class ReportViewService
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * Canonical "needs attention" locations: the packet's own per-location rows.
+     *
+     * @param  array<string, mixed>  $packet
+     * @return array<int, array<string, mixed>>
+     */
+    public function attentionLocationRows(array $packet): array
+    {
+        $rows = collect((array) ($packet['locations'] ?? []))
+            ->filter(fn (array $row): bool => ($row['status'] ?? null) === 'NEEDS_YOU')
+            ->values();
+
+        if ($rows->isNotEmpty()) {
+            return $rows->all();
+        }
+
+        /* Fallback for packets without per-location rows: attention item names. */
+        return array_map(
+            fn (string $name): array => ['location_name' => $name, 'status' => 'NEEDS_YOU'],
+            $this->attentionLocations($packet),
+        );
     }
 
     /**

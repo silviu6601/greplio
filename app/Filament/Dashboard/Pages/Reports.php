@@ -133,9 +133,12 @@ class Reports extends Page implements HasActions
         };
     }
 
+    /**
+     * Step 33B.1 — the sidebar shows Reports > Overview; the group is the parent.
+     */
     public static function getNavigationLabel(): string
     {
-        return __('Reports');
+        return __('Overview');
     }
 
     public function getTitle(): string
@@ -152,7 +155,7 @@ class Reports extends Page implements HasActions
     {
         return [
             Action::make('viewAllReports')
-                ->label(__('View all reports'))
+                ->label(__('Report history'))
                 ->icon(Heroicon::OutlinedRectangleStack)
                 ->color('gray')
                 ->visible(fn (): bool => self::canViewReports())

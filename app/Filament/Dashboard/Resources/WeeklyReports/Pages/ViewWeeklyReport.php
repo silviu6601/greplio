@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\WeeklyReports\Pages;
 
+use App\Filament\Dashboard\Pages\Reports;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Mail\Greplio\HqReportMail;
 use App\Models\WeeklyReport;
@@ -19,6 +20,28 @@ use Illuminate\Support\Str;
 class ViewWeeklyReport extends ViewRecord
 {
     protected static string $resource = WeeklyReportResource::class;
+
+    public function getTitle(): string
+    {
+        return __('Weekly Report');
+    }
+
+    public function getHeading(): string
+    {
+        return __('Weekly Report');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getBreadcrumbs(): array
+    {
+        return [
+            Reports::getUrl() => __('Reports'),
+            WeeklyReportResource::getUrl(tenant: Filament::getTenant()) => __('Report History'),
+            __('Weekly Report'),
+        ];
+    }
 
     /**
      * Step 33B — the report detail data contract (deterministic, no AI call).

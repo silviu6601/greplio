@@ -228,7 +228,8 @@ class GreplioNavigationSmokeTest extends FeatureTest
                 [ReviewRequestAssetResource::class, 'QR Review Assets'],
             ],
             'Reports' => [
-                [Reports::class, 'Reports'],
+                [Reports::class, 'Overview'],
+                [WeeklyReportResource::class, 'Report History'],
             ],
             'Team' => [
                 [Members::class, 'Members'],
@@ -267,7 +268,6 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $hidden = [
             CustomerSummary::class,
             MonthlyValueReviewResource::class,
-            WeeklyReportResource::class,
             HqIntelligence::class,
             LocationGroups::class,
             GrowthAndIssues::class,

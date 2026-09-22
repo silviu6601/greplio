@@ -41,6 +41,12 @@ class ReportExecutiveReportService
             'contract' => 'greplio-report-executive:v1',
             'period' => $packet['period'],
             'scope' => $packet['scope'],
+            /*
+             * Step 33B.1 — the per-location rows are part of the contract: the
+             * Locations section and the "Locations need attention" metric must
+             * read the same canonical dataset.
+             */
+            'locations' => $packet['locations'] ?? [],
             'A_executive_summary' => $this->executiveSummary($packet, $executive),
             'B_needs_your_attention' => $this->attention($packet, $executive),
             'C_what_changed' => $this->whatChanged($packet),

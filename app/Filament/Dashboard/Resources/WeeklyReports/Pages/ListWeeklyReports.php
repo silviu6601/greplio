@@ -28,16 +28,26 @@ class ListWeeklyReports extends ListRecords
 
     protected static string $resource = WeeklyReportResource::class;
 
+    public function getTitle(): string|Htmlable
+    {
+        return __('Report History');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return __('Report History');
+    }
+
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Every report Greplio generated for this workspace. Canonical weekly and monthly reviews first.'));
+        return $this->subheadingWithHelp(__('Weekly, monthly and manually generated reports for this workspace.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
             Action::make('generateReport')
-                ->label(__('Generate HQ report'))
+                ->label(__('Generate report'))
                 ->visible(fn (): bool => $this->canManageReports())
                 ->schema([
                     Select::make('period_type')

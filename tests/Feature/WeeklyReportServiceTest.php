@@ -216,9 +216,11 @@ class WeeklyReportServiceTest extends FeatureTest
     {
         $this->assertTrue(Route::has('filament.dashboard.resources.weekly-reports.index'));
         $this->assertTrue(Route::has('filament.dashboard.resources.weekly-reports.view'));
-        $this->assertSame('HQ Reports', WeeklyReportResource::getNavigationLabel());
-        $this->assertSame('HQ Reports', WeeklyReportResource::getPluralModelLabel());
-        $this->assertSame('HQ Report', WeeklyReportResource::getModelLabel());
+        /* Step 33B.1 — customer copy no longer says "HQ". */
+        $this->assertSame('Report History', WeeklyReportResource::getNavigationLabel());
+        $this->assertSame('Report History', WeeklyReportResource::getPluralModelLabel());
+        $this->assertSame('Report', WeeklyReportResource::getModelLabel());
+        $this->assertSame('Reports', WeeklyReportResource::getNavigationGroup());
     }
 
     /**

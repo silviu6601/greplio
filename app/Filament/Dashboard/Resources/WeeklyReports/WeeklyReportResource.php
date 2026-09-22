@@ -27,9 +27,9 @@ class WeeklyReportResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentChartBar;
 
     /** Step 24H.3 — HQ Reports now lives inside the Reports destination. */
-    protected static bool $shouldRegisterNavigation = false;
+    protected static bool $shouldRegisterNavigation = true;
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 11;
 
     public static function form(Schema $schema): Schema
     {
@@ -125,16 +125,16 @@ class WeeklyReportResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('HQ Reports');
+        return __('Report History');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('HQ Reports');
+        return __('Report History');
     }
 
     public static function getModelLabel(): string
     {
-        return __('HQ Report');
+        return __('Report');
     }
 }

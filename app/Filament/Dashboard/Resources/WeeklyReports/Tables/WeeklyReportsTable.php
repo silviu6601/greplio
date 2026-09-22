@@ -34,27 +34,27 @@ class WeeklyReportsTable
                     ->label(__('Scope'))
                     ->state(fn (WeeklyReport $record): string => app(ReportViewService::class)->scopeLabel($record)),
                 TextColumn::make('type')
-                    ->label(__('Type'))
+                    ->label(__('Report'))
                     ->badge()
                     ->state(fn (WeeklyReport $record): string => app(ReportViewService::class)->typeLabel($record)),
+                TextColumn::make('format')
+                    ->label(__('Report format'))
+                    ->badge()
+                    ->color('gray')
+                    ->state(fn (WeeklyReport $record): string => app(ReportViewService::class)->originLabel($record) === __('Earlier format') ? __('Earlier format') : '')
+                    ->visible(fn (): bool => true)
+                    ->toggleable(),
                 TextColumn::make('origin')
-                    ->label(__('Status'))
+                    ->label(__('Created by'))
                     ->badge()
                     ->state(fn (WeeklyReport $record): string => app(ReportViewService::class)->originLabel($record))
                     ->color(fn (WeeklyReport $record): string => app(ReportViewService::class)->originLabel($record) === __('Manual') ? 'gray' : 'success'),
-                TextColumn::make('canonical')
-                    ->label(__('Canonical'))
-                    ->badge()
-                    ->state(fn (WeeklyReport $record): string => app(ReportPeriodCanonicalizer::class)->isCanonicalPeriod($record)
-                        ? __('Canonical')
-                        : __('Other'))
-                    ->color(fn (WeeklyReport $record): string => app(ReportPeriodCanonicalizer::class)->isCanonicalPeriod($record) ? 'success' : 'gray'),
                 TextColumn::make('generated_at')
                     ->label(__('Generated'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
                 TextColumn::make('delivery')
-                    ->label(__('Delivered'))
+                    ->label(__('Delivery'))
                     ->badge()
                     ->state(function (WeeklyReport $record): string {
                         $deliveries = WeeklyReportDelivery::query()
@@ -69,7 +69,7 @@ class WeeklyReportsTable
                 SelectFilter::make('family')
                     ->label(__('Report type'))
                     ->options([
-                        'canonical' => __('Canonical reports'),
+                        'canonical' => __('All reports'),
                         'weekly' => __('Weekly'),
                         'monthly' => __('Monthly'),
                         'legacy' => __('Earlier formats'),
@@ -105,7 +105,7 @@ class WeeklyReportsTable
             ])
             ->defaultSort('period_start', 'desc')
             ->heading(__('All reports'))
-            ->description(__('Canonical weekly and monthly reviews first; earlier formats stay available.'))
+            ->description(__('Weekly, monthly and manually generated reports for this workspace.'))
             ->emptyStateHeading(__('No reports yet'))
             ->emptyStateDescription(__('Greplio generates reports automatically, or you can generate one from Reports.'));
     }

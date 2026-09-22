@@ -244,7 +244,7 @@
 
                 <div class="mt-3">
                     <x-filament::link :href="WeeklyReportResource::getUrl(tenant: $tenant)">
-                        {{ __('View all reports') }}
+                        {{ __('View report history →') }}
                     </x-filament::link>
                 </div>
             @endif
