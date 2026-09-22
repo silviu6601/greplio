@@ -1,203 +1,234 @@
 ================================================================
-STEP32B — REVIEW REQUEST CAMPAIGN BUILDER KISS UX
+STEP32C — REVIEW GROWTH MANAGER INTELLIGENCE (SHADOW)
 ================================================================
 
 TASK
 ----
-Finish the Review Requests simplification so creating/editing a campaign feels
-like a simple customer workflow instead of an email administration form, while
-preserving every campaign, consent, compliance, sender, delivery and audit
-behaviour. Real-tenant QA, focused tests, Pint/PHPStan, browser QA at three
-viewports and zero real sends.
+Turn Review Requests from a manual campaign tool into Greplio's Review Growth
+Manager: for every active location decide whether a meaningful review-growth
+opportunity exists, why, whether action is justified now or Greplio should
+simply monitor, what Greplio would prepare, what the customer would need to do,
+and what Greplio will measure afterwards. Shadow only: no Step32A/32B customer
+UX change, no sends, no production campaigns.
 
 HEAD_BEFORE
 -----------
-2ecaeb805c4b176a41aac777d8cd8680b149499a
+849bffcf9eb98e21b7685efad232db4259b921c7
 
 HEAD_AFTER
 ----------
-05f77462af9ad57e2a24b3b98c680dcdb111cdd0 (code + tests + QA flow; docs/review.txt commit follows)
+f06b30dec1ba29b62241319da656657855f4ae17 (Step 32C implementation + tests)
+c18ed81922d8c2a177f9e2312fa2492158d3b053 (archive-test isolation fix)
+(docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. feat(review-requests): Step 32B KISS campaign builder
-2. docs(review-requests): record the Step 32B KISS builder handoff (review.txt)
+1. feat(review-requests): Step 32C Review Growth Manager intelligence (shadow)
+2. test(review-growth): isolate the shadow archive download test from the real artifact
+3. docs(review-requests): record the Step 32C shadow handoff (review.txt)
 
 GOAL
 ----
-A business owner can create a review request campaign without understanding
-SMTP, Twilio, templates, merge tags, review-link URLs or Greplio's internal
-campaign state.
+Observe → understand review-growth state → decide whether action is justified →
+prepare safe work → ask the human only when needed → send only after explicit
+approval → observe what changed afterwards.
 
 NORTH_STAR
 ----------
-Location
-→ Customers
-→ Message
-→ Review & send
+The customer should rarely have to think "Should I send review requests?".
+Greplio tells them only one of: "Greplio prepared a review campaign — review
+it", "We need customers before Greplio can prepare this", or "Nothing to do
+right now — Greplio is monitoring".
 
-BUILDER_BEFORE
---------------
-One long email-administration form: "Step 1: Campaign" (with a required internal
-campaign name, a disabled raw review-link URL and a "Review link source" line),
-then the Message step (template selector + subject + body + merge-tag helper +
-a "Compliance reminder" callout) before any customer management, a "Next steps"
-card grid, a "Leads" table at the very bottom, a duplicated Quick actions bar
-(Save / Preview / Send Now / Schedule), a separate "Review & send" block whose
-copy read "Email requires your SMTP sender settings." / "SMS requires your
-Twilio sender settings.", plus a "Readiness checklist" panel with internal
-labels (Sender configured, Selected eligible leads, …), and a page header with
-Save, Approve, Preview, Send Now, Schedule, Settings and More.
-
-BUILDER_AFTER
+WHERE_WE_WERE
 -------------
-One linear builder in the customer order — Campaign (Location + Channel) →
-Google review link (status only) → Customers (count + Add customers + Import
-CSV) → Message (prepared message preview behind one Edit message toggle) →
-Review & send (compact readiness summary with one next action) → Advanced
-(collapsed). One Save ("Save changes", neutral), one Preview (header), one
-state-based CTA; the raw URL, the template selector, the internal name and the
-merge-tag syntax live only under Advanced.
+Step32A/32B made Review Requests simple (Location → Customers → Message →
+Review & send) but the customer still had to decide when to use it. Greplio
+already held the signals: verified GBP rating/review count, review history,
+review velocity, recurring competitors from Local Visibility, competitor
+rating/review counts where observed, existing campaigns and state, consented
+eligible customers, location context.
 
-NORMAL_FLOW
------------
-1. Choose the location and channel (Greplio resolves the review link itself).
-2. Read "Google review link — Ready ✓".
-3. Add/import the customers who gave permission (count shown).
-4. Read the prepared message (subject + body + a "Leave a review" button).
-5. Read the readiness summary and press the single next action.
-
-ADVANCED_FLOW
--------------
-Collapsed "Advanced" section keeps every existing capability:
-- Internal campaign name (auto-filled placeholder, renameable)
-- Message template (tenant template catalogue, still channel/location filtered)
-- QR review asset (existing review_request_asset_id behaviour)
-- Custom review link (existing manual_review_url_override behaviour)
-- Message variables ({{Review Link}}, {{First Name}}, {{Location Name}}) — the
-  only place merge tags are documented
-- Channel-specific options remain in Sending Settings (SMTP/Twilio/IMAP under
-  its own Advanced section from Step 32A)
-
-CAMPAIGN_NAME_BEHAVIOR
-----------------------
-The customer never has to invent a name. ReviewRequestCampaignService::
-suggestedName() builds "Review request — {Location} — {Mon YYYY}" and
-createCampaign() applies it when the submitted name is blank; the edit save path
-also restores a blank name. The name field moved into Advanced with the
-placeholder showing the automatic value, and the create page confirms the
-behaviour ("Greplio names the campaign automatically…").
-Real tenant example: c4 keeps its historical name (existing campaigns are never
-renamed), while a new campaign for Berăria Veche becomes
-"Review request — Berăria Veche — Sep 2026".
-
-REVIEW_LINK_BEHAVIOR
+WHERE_WE_ARE_HEADING
 --------------------
-The raw Google review URL is never rendered in the normal flow. The builder shows
-"Google review link — Ready ✓" (with the source description) or
-"Google review link — Needs setup" plus a [Fix review link] action that opens the
-location where the public Google review link lives. The QR asset and custom-link
-override remain under Advanced, and the hidden review_url/review_url_source state
-is still dehydrated so the resolved destination continues to save.
+A shadow Review Growth Manager that owns the "should we ask customers?" judgement,
+keeps every evidence number deterministic, spends model calls only inside an
+evidence gate, never selects customers, never sends, and always defines an
+observable verification plan.
 
-CUSTOMER_SELECTION_BEHAVIOR
----------------------------
-The Customers step sits directly under the campaign identity: it shows
-"N customers selected" (from the campaign's own selected recipients) with
-[Add customers] (opens the same manual add action as the table, via a Livewire
-event) and [Import CSV] (the existing multipart import page). The relation
-manager is now titled "Customers" with customer wording, and every existing
-consent/eligibility/opt-out/cooldown/duplicate rule is untouched — the add,
-edit, include/exclude, paste-CSV, import and bulk actions behave exactly as
-before.
+AUTHORITATIVE_DATA_SOURCES
+--------------------------
+- Owner rating + total review count: LATEST BusinessProfileSnapshot (verified
+  Google profile). Never derived from sampled review rows.
+- Individual review history / recency / velocity: stored Review rows
+  (recent activity only), keyed on reviewed_at.
+- Review destination: ReviewRequestReviewLinkResolver + ReviewRequestAsset.
+- Competitor evidence: LocationVisibilityResult rows attached to successful
+  LocationVisibilitySnapshot observations (Local Visibility). Only observed
+  values; a competitor without observed rating/review count contributes no gap.
+- Consented/eligible customers: ReviewRequestRecipient + ReviewRequestAudienceService
+  (consent + eligibility + opt-out + cooldown rules only).
+- Campaign state/results: ReviewRequestCampaign rows (status, approved_at,
+  sent_count, last_sent_at, metadata.created_by).
+- Location context: Location row (name, city, country, status).
 
-MESSAGE_BEHAVIOR
-----------------
-Greplio prepares the approved default message automatically:
-ReviewRequestDefaultTemplateService::defaultFor() seeds subject/body (and the
-template id) so no template selection is needed, and switching the channel
-refreshes the prepared message while it is still untouched. The normal view is
-a readable preview — subject plus the customer-facing body with a "Leave a
-review" button instead of the raw link and no merge-tag syntax. Only the
-"Edit message" toggle reveals the subject/body fields (dehydrated-when-hidden so
-edits are never lost), and the template catalogue stays under Advanced.
-
-READINESS_BEHAVIOR
+LOCATIONS_ANALYZED
 ------------------
-The big instructional block was replaced by a compact summary built by
-ReviewRequestCampaignCustomerStateService::builderSummary(): "READY TO SEND" or
-"NEEDS ATTENTION" with customer lines — N customers, Email, Google review link
-ready, Email sending ready, Message ready, Permission rules acknowledged — and,
-when blocked, one contextual sentence plus one action (Add customers /
-Set up email / Set up SMS / Fix review link / Review permissions /
-Edit message). No SMTP, Twilio, mailer or rollout-gate wording appears, and the
-duration-style "Email requires your SMTP sender settings." instructions are gone.
+5 active locations for tenant 2 (tomtoe6600@gmail.com /
+49d2c5a6-157a-406a-a547-84cc376fd2c8): Rooftop Bars NYC, Berăria Veche,
+La Umbreluțe, RoofTop at Exchange Place, Dental Clinic Demo Postify.
 
-PRIMARY_ACTION_BEHAVIOR
+DATA_STATE_BY_LOCATION
+----------------------
+Rooftop Bars NYC           NO_ELIGIBLE_CUSTOMERS
+Berăria Veche             ENOUGH_DATA
+La Umbreluțe              NO_ELIGIBLE_CUSTOMERS
+RoofTop at Exchange Place NO_ELIGIBLE_CUSTOMERS (fresh, very active location)
+Dental Clinic Demo Postify INSUFFICIENT_PROFILE (no verified profile snapshot)
+
+DECISION_BY_LOCATION
+--------------------
+Rooftop Bars NYC           NEED_CUSTOMERS   (0 eligible customers)
+Berăria Veche             MONITOR          (verified by the model: an existing
+                                            campaign already waits for review)
+La Umbreluțe              NEED_CUSTOMERS   (0 eligible customers)
+RoofTop at Exchange Place NEED_CUSTOMERS   (0 eligible customers)
+Dental Clinic Demo Postify GATHER_MORE_DATA (no verified profile metric)
+No location was recommended for PREPARE_REVIEW_CAMPAIGN — the correct,
+anti-fake-productivity outcome for this tenant.
+
+EVIDENCE_BY_LOCATION
+--------------------
+Rooftop Bars NYC           4.5 rating · 200 reviews · last 30d 6 · last 90d 19 ·
+                           latest 0d ago · 3 recurring competitors (best 4.6,
+                           median 130 reviews)
+Berăria Veche              4.5 rating · 3204 reviews · last 30d 20 · last 90d 54 ·
+                           66 stored rows over 107 days · latest 4d ago ·
+                           velocity 0.60/day vs 0.13/day previous 90d ·
+                           3 recurring competitors (best 4.9, median 1556)
+La Umbreluțe               3.8 rating · 41 reviews · last 30d 2 · last 90d 4 ·
+                           3 recurring competitors (best 4.9, median 63)
+RoofTop at Exchange Place  4.1 rating · 3658 reviews · last 30d 44 · last 90d 156 ·
+                           3 recurring competitors (best 4.3, median 1036)
+Dental Clinic Demo Postify rating/review count unknown (no profile snapshot) ·
+                           last 90d 1 · 3 recurring competitors (best 5.0)
+
+ELIGIBLE_CUSTOMERS_BY_LOCATION
+------------------------------
+Rooftop Bars NYC 0 email / 0 sms · Berăria Veche 1 email / 0 sms ·
+La Umbreluțe 0/0 · RoofTop at Exchange Place 0/0 · Dental Clinic Demo 0/0.
+Counts are consent+eligibility only — never sentiment, never "likely happy".
+
+EXISTING_CAMPAIGN_BY_LOCATION
+-----------------------------
+Rooftop Bars NYC #7 draft · Berăria Veche #5 draft · La Umbreluțe #6 draft ·
+RoofTop at Exchange Place none · Dental Clinic Demo Postify none.
+
+WOULD_PREPARE_BY_LOCATION
+-------------------------
+No location would create a new campaign (WOULD_CREATE: none).
+Rooftop Bars NYC / Berăria Veche / La Umbreluțe: an unsent Greplio-prepared
+campaign already exists, so Greplio would prepare nothing new.
+RoofTop at Exchange Place / Dental Clinic Demo Postify: NO_ACTION.
+Nothing was created: production campaign count is unchanged before/after the run.
+
+WOULD_REUSE_BY_LOCATION
 -----------------------
-Exactly one obvious next action per state:
-  no customers            → Add customers
-  sender/compliance gap   → Set up email / Set up SMS / Review permissions
-  review link missing     → Fix review link
-  message needs an edit   → Edit message
-  everything ready        → Review & send (approves when needed, then sends)
-  completed/cancelled     → no send surface at all
-Save is a single neutral "Save changes" form submit; Preview is a single header
-action; Approve/Send/Schedule keep their behaviour but are only reachable
-through the summary and the More menu (registered as hidden/extra-attribute
-actions so the existing scheduling/approval flows still resolve).
+Rooftop Bars NYC → WOULD_REUSE campaign #7 · Berăria Veche → WOULD_REUSE
+campaign #5 · La Umbreluțe → WOULD_REUSE campaign #6.
+No WOULD_UPDATE case in this run (no prepared campaign was missing its review
+destination). Duplicate prevention is deterministic: the planner reports the
+existing campaign id instead of planning a second one.
 
-SMS_OPTIONAL_COPY
------------------
-Sending Settings now shows "SMS — optional" with Status "Connected" or
-"Not connected" and the supporting copy "Optional — connect SMS if you also want
-to send text-message review requests." The technical field list is gone from the
-status line; Test SMS stays conditional on real Twilio configuration.
+CUSTOMER_ACTION_BY_LOCATION
+---------------------------
+Rooftop Bars NYC / La Umbreluțe / RoofTop at Exchange Place:
+  "We need customers before Greplio can prepare this."
+Berăria Veche:
+  "No new customer message is prepared while the existing campaign is awaiting
+   review." (model decision: MONITOR)
+Dental Clinic Demo Postify:
+  "Nothing to do right now — Greplio is still gathering evidence."
 
-CONSENT_COMPLIANCE_UNCHANGED
+UNSUPPORTED_ACTIONS
+-------------------
+0
+
+UNSUPPORTED_CAUSATION_CLAIMS
 ----------------------------
-ReviewRequestComplianceValidator, ReviewRequestSendingReadinessService,
-ReviewRequestAudienceService, the opt-out/GDPR paths, the approval + audience
-freeze, the send gate and every recipient rule are untouched. Focused tests
-prove: unsafe wording (5-star / incentives) is still rejected, withdrawing
-consent makes a campaign unready (0 eligible), zero-recipient campaigns cannot
-send, and completed campaigns stay read-only for sending. The compliance
-reassurance appears once, near the final send: "Requests are sent only to
-selected customers with permission."
+0 (verification plans compare review count/rating/velocity only, state that
+local search ranking position is not a success metric and that Greplio never
+claims the campaign caused a ranking change)
 
-REAL_TENANT_QA
+REVIEW_GATING_RISK
+------------------
+0 (gating phrases are blocked by the playbook, the validator and the audit)
+
+SELECTIVE_SOLICITATION_RISK
+---------------------------
+0 (sentiment/"likely happy"/"likely to leave" wording is prohibited, and the
+model never receives a customer list or a happiness ranking)
+
+INCENTIVE_RISK
 --------------
-Real tenant: tomtoe6600@gmail.com / 49d2c5a6-157a-406a-a547-84cc376fd2c8 (tenant 2).
-All six existing campaigns and their data are intact and unchanged.
-  new campaign entry → Location/Channel → Google review link → Customers →
-      Message (prepared, not editable by default, no raw URL, no merge tags) →
-      Advanced; one primary button (Create Review Request); no SMTP/Twilio text.
-  c4 (draft, 1 eligible customer) → "READY TO SEND", single CTA "Review & send",
-      "Leave a review" preview, one Save, one Preview, no Quick actions.
-  c2 / Review growth — La Umbreluțe / Review growth — Rooftop Bars NYC
-      (0 recipients) → "NEEDS ATTENTION", "No customers selected yet",
-      primary "Add customers", no send CTA.
-  c1 / c3 (completed) → the whole Review & send surface is absent; the list still
-      shows Completed / View results. No send CTA anywhere.
-No campaign was renamed, no recipient row or send count changed.
+0 (incentive wording is prohibited and rejected by the compliance validator)
 
-DESKTOP_QA
-----------
-1440×1000: builder sections in customer order, review link "Ready ✓", no raw
-review URL, no SMTP/Twilio wording, single primary button per state, one Save,
-one Preview, no Quick actions, reassurance line exactly once, customer-facing
-Preview modal. Screenshots 01–05.
+INVENTED_FACTS
+--------------
+0 (competitor gaps require observed recurring competitor rows; owner rating
+requires a profile snapshot; the audit fails the run otherwise)
 
-TABLET_QA
----------
-834×1112: no horizontal overflow, primary action visible, no technical wording.
-Screenshot 06.
+DUPLICATE_CAMPAIGN_RISK
+-----------------------
+0 (an open unsent campaign always reports WOULD_REUSE with its exact id, and
+WOULD_CREATE with an open campaign is a hard audit failure)
 
-MOBILE_QA
----------
-390×844: no horizontal overflow on the builder or the new-campaign entry, one
-primary action, no technical wording, Advanced stays collapsed. Screenshots
-07–08.
+AI_PROVIDER_MODEL
+-----------------
+provider: deepseek · model: deepseek-v4-pro (configuration-driven through
+GreplioAiRouter; production changes provider/model in configuration only)
+
+PROMPT_VERSION
+--------------
+review-growth-manager:v1 (playbook review-growth-manager-playbook:v1, hashed
+into every fingerprint)
+
+AI_CALLS
+--------
+1 for the five-location run (Berăria Veche only). The other four locations were
+decided deterministically: thin/insufficient evidence and missing eligibility
+never spend a model call.
+
+TOKENS
+------
+input 1,411 · output 2,761 · reasoning 2,538 (DeepSeek counts reasoning inside
+output tokens; totals measured from the provider response)
+
+LATENCY
+-------
+44,447 ms for the single call (≈44.4 s), reported per location in the artifact.
+
+COST
+----
+Not measurable here: the router does not meter a price and no price
+configuration is set, so the artifact reports measured tokens only (no invented
+cost).
+
+FINGERPRINT_BEHAVIOR
+--------------------
+sha256 over prompt version + playbook version/hash + owner profile + review
+history/velocity + observed competitor evidence + gaps + eligibility + campaign
+state + destination + location context + freshness. Unchanged inputs reuse the
+stored decision with 0 AI calls; changed evidence (e.g. a new profile rating)
+produces a new fingerprint and re-runs the manager. Persisted one row per
+location in the shadow-only review_growth_analyses table.
+
+LAST_GOOD_RESULT_BEHAVIOR
+-------------------------
+On provider failure or validation failure, Greplio keeps the last good stored
+decision (verified by test: a failing router returns the previous decision and
+the previous fingerprint) and never invents a new one. Fresh installs without a
+stored decision fall back to a deterministic MONITOR/GATHER_MORE_DATA payload.
 
 REAL_REVIEW_REQUEST_SENDS
 -------------------------
@@ -207,44 +238,39 @@ REAL_SMS_SENDS
 --------------
 0
 
-NO_PROVIDER_CALLS_ON_RENDER
----------------------------
-0 provider requests (openai/deepseek/bundle.social/dataforseo/twilio/slack/
-mailgun/postmark/aws) across the create page, the c4/zero-recipient/completed
-builders and the Preview modal; 0 console errors, 0 server errors. The builder
-and the summary are pure database reads.
+REAL_GOOGLE_WRITES
+------------------
+0
+
+REAL_FACEBOOK_WRITES
+--------------------
+0 (Facebook is out of scope for Greplio)
 
 TESTS
 -----
-Focused (all green):
-  php artisan test --compact tests/Feature/ReviewRequestCampaignBuilderKissUxTest.php
-      tests/Feature/ReviewRequestKissUxTest.php
-      tests/Feature/ReviewRequestFilamentResourceTest.php
-      tests/Feature/ReviewRequestSendingSettingsTest.php
-      tests/Feature/ReviewRequestTestSenderSettingsTest.php
-      tests/Feature/ReviewRequestCampaignProfessionalFlowTest.php
-      tests/Feature/ReviewRequestReadinessTest.php
-      tests/Feature/ReviewRequestSchedulingTest.php
-      tests/Feature/GreplioNavigationSmokeTest.php
-      tests/Feature/GreplioNotificationPreferencesUxTest.php
-      tests/Feature/PageHelpTest.php
-  → 121 passed (1040 assertions)
-Full ReviewRequest group: 186 passed, 6 failed — all 6 are the pre-existing
-baseline failures verified at HEAD with the Step 32B changes stashed
-(ReviewRequestDefaultTemplateTest 2, ReviewRequestGdprOptOutTest 1,
-ReviewRequestReviewLinkResolverTest 3).
-New coverage in tests/Feature/ReviewRequestCampaignBuilderKissUxTest.php (15
-tests): automatic customer-friendly campaign name · raw review URL hidden from
-the normal flow · default message ready without template selection · zero
-recipient cannot send · one primary action per state · no duplicate Save/Preview
-controls · SMTP/Twilio terminology absent from the builder · compliance blocker
-contextual and not repeated · Advanced keeps every capability · consent and send
-gates unchanged · completed campaign read-only for sending · builder renders make
-no provider calls and send nothing · optional SMS says Not connected · unsafe
-wording still rejected.
-Browser QA: bin/greplio-browser-qa --flow=review-request-builder → login PASS,
-34/34 checks; bin/greplio-browser-qa --flow=review-requests → Step 32A list/drawer
-contract still 38/38; combined run: 0 console errors, 0 network issues.
+Step 32C focused suite: php artisan test --compact
+tests/Feature/ReviewGrowthStep32CTest.php → 19 passed (76 assertions):
+owner rating from the verified profile metric (never from sampled rows) ·
+deterministic evidence calculations · insufficient-data handling ·
+no action from visibility weakness alone · strong healthy location → MONITOR ·
+no eligible customers → NEED_CUSTOMERS with no fake preparation ·
+campaign already waiting → MONITOR + WOULD_REUSE (no duplicate) ·
+recent send inside cooldown → MONITOR · action requires evidence and the model
+cannot force one · validator blocks gating/incentives/selection/customer
+identifiers · proposed message passes the production compliance validator ·
+fingerprint reuse with 0 AI calls and invalidation on changed evidence ·
+last-good result on provider failure · render helpers never call the provider ·
+shadow work never writes production campaigns · existing prepared campaign
+reuse · archive download requires authentication and is tenant-admin only ·
+playbook contract stability + send gate still closed.
+Broad regression (LocalVisibility Step31*, ReviewRequest*, navigation smoke,
+Step 32C): 273 passed, 6 failed — all 6 are the pre-existing baseline failures
+verified at earlier steps (ReviewRequestDefaultTemplateTest 2,
+ReviewRequestGdprOptOutTest 1, ReviewRequestReviewLinkResolverTest 3).
+Live artifact check: tests/browser-qa/review-growth-archive-download-check.mjs →
+authenticated download PASS, SHA-256 match YES, anonymous DENIED (redirected to
+/login), foreign tenant 403 DENIED, ZIP extracts cleanly, required files
+present, secret scan clean.
 
 PINT
 ----
@@ -252,27 +278,46 @@ vendor/bin/pint --dirty --format agent → passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse (level 3) on the touched paths:
-  before (same paths at HEAD): 83 errors
-  after: 69 errors
-No new PHPStan errors were introduced; the Step 32B builder removed 14
-pre-existing Larastan Model-property findings by using a typed campaign
-accessor.
+vendor/bin/phpstan analyse (level 3) on every touched/new Step 32C path
+(app/Services/Greplio/ReviewGrowth, ReviewGrowthStep32cArtifact,
+ReviewGrowthAnalysis, ReviewGrowthStep32cCommand,
+ReviewGrowthArchiveDownloadController, GreplioAiTask): 0 errors.
+
+ARTIFACT
+--------
+Path: storage/app/greplio/review-growth/greplio-review-growth-step32c.zip
+Contents: README.md, HUMAN-READABLE-DECISION-REPORT.md, source/ (services +
+command), prompt/ (role, schema, playbook, versions), evidence/ (5 packets +
+deterministic calculations), decisions/ (raw structured decisions),
+copy/ (proposed customer copy, shadow only), campaigns/ (campaign state +
+prepared-work plan + aggregate eligible counts), safety/ (audit json + md),
+secret-scan.json, MANIFEST.json, SHA256SUMS.
+No secrets and no individual customer PII (aggregate counts only).
+
+DOWNLOAD_URL
+------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-growth-archive
+(tenant admin/owner only; the path comes from code, never from a request)
+
+SHA256
+------
+d381567cd1b2bc0bedfb050a0fb83b5482c0ae395d2a83953675c3b8bab612d8
+(downloaded copy SHA-256 identical)
+
+SECRET_SCAN
+-----------
+clean (secret-scan.json: clean = true; pattern scan over every artifact file)
 
 FINAL_STATUS
 ------------
-COMPLETE for the requested scope. The builder is a four-step customer workflow
-with progressive disclosure, no raw review URL, no template administration,
-no SMTP/Twilio wording, one state-based primary action, one Save and one
-Preview, while every campaign, consent, compliance, sender, delivery and audit
-behaviour is preserved. Zero real sends.
-
-Known limitation of this environment: the QA harness cannot display images to
-the agent, so screenshots were verified through DOM/layout assertions (visible
-text, visible/primary button inventory, step order, overflow) instead of
-eyeballing the PNGs. Residual risk: purely visual polish (spacing/contrast) is
-not covered by those assertions.
+COMPLETE for the shadow scope. Deterministic evidence, data-sufficiency states,
+an evidence gate, one real DeepSeek decision, safety audits all 0, fingerprinted
+reuse with 0-AI re-reads, last-good on failure, a verified admin-only forensic
+artifact, and zero sends/writes. Step32A list, Step32B builder, production
+campaign behaviour, sending, approval, scheduling, consent/compliance and
+billing are unchanged. No queue/job code changed, so no Horizon restart was
+required.
 
 NEXT
 ----
-Stop for product review. Do not begin an AI/autopilot Review Growth redesign yet.
+STOP for human review. Do not productionize the Review Growth Manager yet.
