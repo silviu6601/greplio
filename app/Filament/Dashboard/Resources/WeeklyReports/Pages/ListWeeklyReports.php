@@ -30,7 +30,7 @@ class ListWeeklyReports extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Create and review leadership reports for location performance and reputation health.'));
+        return $this->subheadingWithHelp(__('Every report Greplio generated for this workspace. Canonical weekly and monthly reviews first.'));
     }
 
     protected function getHeaderActions(): array

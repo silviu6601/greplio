@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Mail\Greplio\HqReportMail;
 use App\Models\WeeklyReport;
 use App\Services\Greplio\HqReportLocationScopeService;
+use App\Services\Greplio\Reports\ReportViewService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -18,6 +19,19 @@ use Illuminate\Support\Str;
 class ViewWeeklyReport extends ViewRecord
 {
     protected static string $resource = WeeklyReportResource::class;
+
+    /**
+     * Step 33B — the report detail data contract (deterministic, no AI call).
+     *
+     * @return array<string, mixed>
+     */
+    public function executiveReport(): array
+    {
+        /** @var WeeklyReport $record */
+        $record = $this->getRecord()->loadMissing('tenant');
+
+        return app(ReportViewService::class)->forStoredReport($record);
+    }
 
     protected function getHeaderActions(): array
     {
@@ -79,7 +93,7 @@ class ViewWeeklyReport extends ViewRecord
 
     private function pdfFilename(WeeklyReport $report): string
     {
-        return Str::slug('greplio-hq-report-'.$report->period_start?->toDateString().'-'.$report->period_end?->toDateString()).'.pdf';
+        return Str::slug('greplio-hq-report-'.app(ReportViewService::class)->formatDate($report->getAttribute('period_start')).'-'.app(ReportViewService::class)->formatDate($report->getAttribute('period_end'))).'.pdf';
     }
 
     private function safeReport(): WeeklyReport

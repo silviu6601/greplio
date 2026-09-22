@@ -6,6 +6,10 @@ use App\Constants\ReportPeriodType;
 use App\Constants\ReportScheduleCadence;
 use App\Constants\ReportScopeType;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
+use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Location;
@@ -18,6 +22,7 @@ use App\Services\Greplio\CustomerSuccess\GreplioCustomerSuccessLoopService;
 use App\Services\Greplio\GreplioHqIntelligenceService;
 use App\Services\Greplio\GrowthAndIssuesSummaryService;
 use App\Services\Greplio\Reports\ReportScheduleService;
+use App\Services\Greplio\Reports\ReportViewService;
 use App\Services\Greplio\ReputationReportService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -63,6 +68,71 @@ class Reports extends Page implements HasActions
 
     public ?int $editingScheduleId = null;
 
+    /**
+     * Step 33B — compact period controls live on the page, not in a giant card.
+     */
+    public string $periodType = 'weekly';
+
+    /** 'all' or a location id as string, so the compact select binds safely. */
+    public string $locationScope = 'all';
+
+    public static function periodTypeOptions(): array
+    {
+        return [
+            'weekly' => __('Weekly'),
+            'monthly' => __('Monthly'),
+        ];
+    }
+
+    public function updatedPeriodType(): void
+    {
+        $this->dispatch('$refresh');
+    }
+
+    public function updatedLocationScope(): void
+    {
+        $this->dispatch('$refresh');
+    }
+
+    /**
+     * Step 33B — the one current reporting period, from the Step 33A contract.
+     *
+     * @return array<string, mixed>
+     */
+    public function currentPeriodReport(): array
+    {
+        $tenant = Filament::getTenant();
+
+        if ($tenant === null || ! self::canViewReports()) {
+            return [];
+        }
+
+        return app(ReportViewService::class)->forPeriod(
+            $tenant,
+            in_array($this->periodType, ['weekly', 'monthly'], true) ? $this->periodType : 'weekly',
+            $this->locationScope === 'all' || $this->locationScope === '' ? [] : [(int) $this->locationScope],
+        );
+    }
+
+    /**
+     * Step 33B — permission-safe CTA targets for attention items.
+     */
+    public static function attentionUrl(string $target): string
+    {
+        return match ($target) {
+            'reviews' => ReviewResource::canAccess()
+                ? ReviewResource::getUrl(tenant: Filament::getTenant())
+                : static::getUrl(tenant: Filament::getTenant()),
+            'customer_issues' => CustomerIssueResource::canAccess()
+                ? CustomerIssueResource::getUrl(tenant: Filament::getTenant())
+                : static::getUrl(tenant: Filament::getTenant()),
+            'review_requests' => ReviewRequestCampaignResource::canAccess()
+                ? ReviewRequestCampaignResource::getUrl(tenant: Filament::getTenant())
+                : static::getUrl(tenant: Filament::getTenant()),
+            default => static::getUrl(tenant: Filament::getTenant()),
+        };
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('Reports');
@@ -81,6 +151,12 @@ class Reports extends Page implements HasActions
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('viewAllReports')
+                ->label(__('View all reports'))
+                ->icon(Heroicon::OutlinedRectangleStack)
+                ->color('gray')
+                ->visible(fn (): bool => self::canViewReports())
+                ->url(fn (): string => WeeklyReportResource::getUrl(tenant: Filament::getTenant())),
             Action::make('automaticReport')
                 ->label(fn (): string => $this->editingScheduleId === null ? __('Add automatic report') : __('Edit automatic report'))
                 ->icon(Heroicon::OutlinedClock)
@@ -307,6 +383,38 @@ class Reports extends Page implements HasActions
     public function history(): Collection
     {
         return $this->historyQuery()->limit(20)->get();
+    }
+
+    /**
+     * Step 33B — canonical-first "Previous reports" rows for the main page.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function previousReports(): array
+    {
+        $tenant = Filament::getTenant();
+
+        if ($tenant === null || ! self::canViewReports()) {
+            return [];
+        }
+
+        return app(ReportViewService::class)->historyRows($tenant, limit: 5, canonicalOnly: true);
+    }
+
+    /**
+     * Step 33B — compact delivery settings summary.
+     *
+     * @return array<string, mixed>
+     */
+    public function deliverySummary(): array
+    {
+        $tenant = Filament::getTenant();
+
+        if ($tenant === null || ! self::canViewReports()) {
+            return ['weekly' => '', 'monthly' => '', 'recipients' => '', 'schedules' => 0];
+        }
+
+        return app(ReportViewService::class)->deliverySummary($tenant);
     }
 
     /**
