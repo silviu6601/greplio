@@ -1,219 +1,296 @@
 ================================================================
-STEP32C.1 — REVIEW GROWTH: SEPARATE OPPORTUNITY FROM EXECUTION
+STEP33A — REPORTS: EXECUTIVE VALUE + TRUTH AUDIT
 ================================================================
 
 TASK
 ----
-Correct the Step32C Review Growth Manager contract before productionization:
-Greplio must answer (1) does this location actually have a review-growth
-opportunity? and (2) if yes, what can Greplio/customer do about it right now?
-Missing customers, an existing draft campaign, sender configuration or other
-workflow state must never decide whether the reputation opportunity exists.
-Shadow only.
+Audit the real reporting system (data sources, period semantics, generation and
+delivery paths, the real five-location tenant), fix the confirmed Reports runtime
+error, and build + prove a vNext executive report contract in shadow. Do not
+redesign the production Reports UI. Do not send report emails.
 
 HEAD_BEFORE
 -----------
-83cd3964cba3e67e3538fa124aef1e0693d1c71e
+c1b1be66e79cce6448743bb4616bb98257b84467
 
 HEAD_AFTER
 ----------
-ee70906702c1cedb5cc3702c27d8ba78d4299b62 (Step 32C.1 two-layer contract + tests)
-761b55aa1917b56f2c7dc978a18b634072e4fb53 (docs/review.txt handoff)
-70505fa2b7caeaf752d0d646aee3ba268838c563 (handoff HEAD pointer fix; docs commit recording this file follows)
+7a8f2c7f6fffaca6af51817f5004780b4238cf79 (Step 33A: runtime fix + shadow executive contract)
+(docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. feat(review-requests): Step 32C.1 separate Review Growth opportunity from execution
-2. docs(review-requests): record the Step 32C.1 handoff (review.txt)
-3. docs(review-requests): point the Step 32C.1 handoff at its final HEAD
+1. feat(reports): Step 33A executive value + truth audit (shadow) + Reports runtime fix
+2. docs(reports): record the Step 33A handoff (review.txt)
 
 GOAL
 ----
-Evidence decides whether review growth is needed. Workflow state decides how
-Greplio acts on that decision. The customer sees one of: nothing to do right
-now / Greplio is still gathering enough evidence / review growth would be
-useful but we need customers / Greplio already prepared the campaign — review
-it / Greplio can prepare a campaign now.
+Turn Reports from an activity/archive screen into Greplio's proof-of-value layer,
+while first proving what the existing system actually does.
 
 NORTH_STAR
 ----------
-REPUTATION EVIDENCE → OPPORTUNITY DECISION → EXECUTION READINESS → CUSTOMER NEXT
-STEP. Never tell a customer "we need customers" unless Greplio has first
-established that asking genuine customers for feedback is actually justified.
+An owner, manager or HQ leader understands a report in under 30 seconds:
+what changed · what Greplio did · what needs me · what is getting better or
+worse · which location should I care about most · what happens next. The report
+must separate FACT · GREPLIO WORK · CUSTOMER ACTION · OBSERVED OUTCOME · NEXT
+MONITORING STEP and never turn temporal sequence into causation.
 
 WHERE_WE_WERE
 -------------
-Step32C had strong safety/evidence architecture but mixed three concepts into one
-decision: opportunity, recipient availability and campaign state. Concretely:
-Rooftop Bars NYC / La Umbreluțe / RoofTop at Exchange Place reported
-NEED_CUSTOMERS solely because eligible customers were 0, and Berăria Veche
-reported MONITOR partly because an existing campaign was waiting. Greplio
-therefore sometimes never answered the fundamental question.
+The production Reports page composes real capabilities, but the DEV experience
+was dense: one prose summary sentence, activity counts presented as value,
+repeated issue labels, buried multi-location intelligence, a long visually
+dominant history, indistinguishable overlapping periods, unclear origin and
+delivery status — plus a real runtime exception on a normal Reports action.
 
 WHERE_WE_ARE_HEADING
 --------------------
-A two-layer contract persisted as separate columns and reported separately:
-opportunity_decision (reputation evidence only, model decision) and
-execution_state (deterministic, existing Review Request services, no AI).
+MONITOR → UNDERSTAND → PREPARE/ACT → CUSTOMER DECISION → VERIFY → REPORT WHAT
+CHANGED, with a deterministic truth packet underneath and, in future Step 33B, a
+KISS executive report surface with canonical weekly/monthly history.
 
-LOCATION_COUNT
+CURRENT_REPORT_ARCHITECTURE
+---------------------------
+- Surface: `App\Filament\Dashboard\Pages\Reports` (view
+  `filament.dashboard.pages.reports`) — Latest, What changed, Outcomes,
+  Multi-location, History, Automatic reports, Delivery defaults.
+- Generators: `ReputationReportService` (daily/weekly/monthly/custom →
+  upsert into `weekly_reports`); manual flow = Reports page "Generate report";
+  scheduled flow = `greplio:send-weekly-reports` (Mon 08:00) and
+  `greplio:report-schedules:dispatch` over customer `report_schedules`.
+- Adjacent persisted families in the same table: `customer_weekly` /
+  `first_month` (customer-success loop, daily 07:30) and
+  `monthly_value_review` (daily 07:45).
+- Storage: `weekly_reports` (period_type/start/end, location_scope(_key),
+  summary_text, metrics, recommended_actions, material_fingerprint, facts,
+  lifecycle_window, status) + `weekly_report_deliveries` + `report_schedules`.
+- Delivery: `WeeklyReportDeliveryService` → `HqReportMail`; channels resolve
+  through notification preferences.
+- Rendering: composes stored rows + `GrowthAndIssuesSummaryService` (Outcomes) +
+  `GreplioHqIntelligenceService` (Multi-location) +
+  `GreplioCustomerSuccessLoopService` (Latest brief). No AI/provider calls on
+  render.
+
+CURRENT_AI_USAGE
+----------------
+Reports today are deterministic: `weekly_reports.ai_used` is false and the
+summary/metric copy is template text. Step 33A adds the first (shadow) report AI
+through `GreplioAiRouter` without changing the production surface.
+
+REPORT_COUNT
+------------
+22 stored reports for the QA tenant; 14 delivery rows (all failed).
+
+PERIOD_AUDIT
+------------
+Full per-report audit (REPORT_ID, TYPE, PERIOD_START/END, SCOPE, LOCATION,
+CREATED_AT, ORIGIN, DELIVERY_STATUS, CANONICAL_PERIOD, DUPLICATE_OF) is in the
+artifact at period-audit/period-audit.json.
+
+Why the overlapping periods exist (root causes, from period_type + generation
+time + window shape — no report was deleted):
+- `weekly` (Mon–Sun, generated Mondays 08:00) = the scheduled automatic weekly
+  family: 14 reports, all canonical.
+- `customer_weekly` (rolling ~7 days, generated daily 07:30) = the
+  customer-success loop; its windows overlap the scheduled weekly windows
+  (e.g. 2026-09-15 → 2026-09-22 vs 2026-09-14 → 2026-09-20).
+- `customer_weekly` id 144 (2026-09-08 → 2026-09-10) is a short-window
+  re-generation, marked `superseded` in storage.
+- `week` / `month` rows (generated 20:22 / 21:19 and 06:05) are legacy windows
+  (e.g. 2026-08-03 → 2026-09-02 vs 2026-08-02 → 2026-09-01 one day apart) that
+  predate the canonical rules.
+- `monthly_value_review` (2026-08-01 → 2026-08-31) is the calendar-month
+  executive review, which overlaps the legacy rolling `month` rows.
+
+CANONICAL_REPORTS
+-----------------
+15 of 22 match a canonical period under the new rules
+(Monday-start week / calendar month).
+
+MANUAL_REPORTS
 --------------
-5 active locations (tenant 2): Rooftop Bars NYC, Berăria Veche, La Umbreluțe,
-RoofTop at Exchange Place, Dental Clinic Demo Postify.
+No ad-hoc manual report exists in this tenant's stored history today; the manual
+flow is the Reports page "Generate report" modal (type · scope · location ·
+period start · custom end). vNext keeps manual reports but labels them Manual so
+history never looks like duplicated automatic reports.
 
-OPPORTUNITY_DECISION_BY_LOCATION
+DUPLICATE_OR_OVERLAPPING_REPORTS
 --------------------------------
-Rooftop Bars NYC           MONITOR
-Berăria Veche             MONITOR
-La Umbreluțe              ACTION_WARRANTED
-RoofTop at Exchange Place MONITOR
-Dental Clinic Demo Postify GATHER_MORE_DATA
+9 of 22 reports overlap another report in the same family and scope
+(DUPLICATE_OF recorded per row). None were deleted in Step 33A.
 
-OPPORTUNITY_REASON_BY_LOCATION
-------------------------------
-Rooftop Bars NYC: strong 4.5 rating, 200 reviews (above the observed competitor
-median), healthy and improving recent flow — no supported need to ask customers
-for reviews now. (Model decision; not NEED_CUSTOMERS despite 0 recipients.)
-Berăria Veche: strong 4.5 on 3,204 reviews, ~2.1x competitor median, healthy and
-improving velocity (19 in 30d / 54 in 90d, latest 5 days ago); a higher
-competitor rating alone is not enough. (Model decision; the existing campaign did
-NOT decide this.)
-La Umbreluțe: materially lower verified rating than recurring competitors
-(3.8 vs 4.8 median) and a smaller review base (41 vs 63 median) with low recent
-flow — asking genuine recent customers for honest feedback is useful.
-RoofTop at Exchange Place: large base (3,658) and very high recent activity
-(44 in 30d / 156 in 90d, ~1.73/day, latest today); a 0.2 rating gap alone is not
-a reason to act.
-Dental Clinic Demo Postify: no verified profile metrics → reputation evidence
-itself is insufficient.
+RUNTIME_ERROR_ROOT_CAUSE
+------------------------
+Exact path: Reports page → "Add automatic report" (the `automaticReport` header
+action). Rendering its modal threw
+"Call to a member function makeGetUtility() on null".
 
-EXECUTION_STATE_BY_LOCATION
----------------------------
-Rooftop Bars NYC           NOT_APPLICABLE  (opportunity is MONITOR)
-Berăria Veche             NOT_APPLICABLE  (opportunity is MONITOR)
-La Umbreluțe              CAMPAIGN_ALREADY_PREPARED (unsent Greplio-prepared draft #6)
-RoofTop at Exchange Place NOT_APPLICABLE
-Dental Clinic Demo Postify NOT_APPLICABLE
+Root cause: `Filament\Actions\Action` resolves a closure parameter typed
+`Get $get` through `$this->getSchemaComponent()->makeGetUtility()`. A PAGE-level
+header action has no schema component, so `modalDescription(fn (Get $get) …)`
+crashed. `TrackCouponCode` was simply the web middleware present in the request
+stack — not the cause.
 
-ELIGIBLE_CUSTOMERS_BY_LOCATION
-------------------------------
-Rooftop Bars NYC 0 email / 0 sms · Berăria Veche 1 email / 0 sms ·
-La Umbreluțe 0/0 · RoofTop at Exchange Place 0/0 · Dental 0/0.
-Aggregate counts only; consent + eligibility rules only (one existing recipient
-is currently inside the campaign cooldown window). Never sentiment, never
-"likely happy", no customer records in any AI context.
+RUNTIME_ERROR_FIXED
+-------------------
+Yes. The action now reads its own form data (`fn (array $data)`) instead of the
+schema Get utility. Regression coverage:
+tests/Feature/ReportsStep33ATest.php::test_reports_add_automatic_report_action_mounts_without_runtime_error
+(mounts both header actions and asserts no exception), plus live DEV browser
+verification of both modals with zero console errors and no debug screen.
 
-EXISTING_CAMPAIGN_BY_LOCATION
------------------------------
-Rooftop Bars NYC #7 draft · Berăria Veche #5 draft · La Umbreluțe #6 draft ·
-RoofTop at Exchange Place none · Dental none.
+VNEXT_REPORT_CONTRACT
+---------------------
+A. Executive summary (≤3 statements) · B. Needs your attention (only persisted
+actionable work, with an explicit "Nothing needs your attention right now." when
+empty) · C. What changed (facts with provenance and baseline) · D. What Greplio
+did (completed / prepared-waiting-for-approval / automatic monitoring) ·
+E. Outcomes (observed change · verified outcome · too early to judge; causation
+always false) · F. Location priorities (NEEDS_YOU / WATCHING / HEALTHY, no
+invented scores) · G. What happens next. Every statement resolves to a persisted
+row; the deterministic contract is complete without AI.
 
-CUSTOMER_MESSAGE_BY_LOCATION
-----------------------------
-Rooftop Bars NYC / Berăria Veche / RoofTop at Exchange Place:
-  "Nothing to do right now — your recent review activity looks healthy. Greplio
-   will keep monitoring."
-La Umbreluțe:
-  "Review growth could help this location — review the prepared campaign before
-   sending. Nothing is sent without your approval."
-Dental Clinic Demo Postify:
-  "Greplio is still gathering enough evidence — we’ll reassess when the missing
-   profile or review data is available."
-Customer copy is Greplio-owned; no internal enum name is ever exposed.
+WEEKLY_CURRENT_VS_VNEXT
+-----------------------
+Shadow period: 2026-09-14 → 2026-09-20, all 5 locations.
+CURRENT (stored production report #208): "Weekly HQ report for 2026-09-14 to
+2026-09-20 across all: 14 new reviews, 4.14 average rating, 7098 public
+reviews…" (one dense prose line plus counts).
+VNEXT executive summary:
+- "New reviews were 15 this period, down from 19."
+- "Average new review rating improved from 3.74 to 4.13."
+- "10 suggested replies and 4 review campaigns need approval; 3 open issues
+  remain at RoofTop at Exchange Place."
 
-CUSTOMER_ACTION_BY_LOCATION
----------------------------
-Rooftop Bars NYC / Berăria Veche / RoofTop at Exchange Place: no action.
-La Umbreluțe: [Review the prepared campaign].
-Dental Clinic Demo Postify: no action (gathering evidence).
+MONTHLY_CURRENT_VS_VNEXT
+------------------------
+Shadow period: 2026-08-01 → 2026-08-31, all 5 locations.
+CURRENT (stored production report #148): "Monthly Greplio value review — August
+2026 … Monitoring coverage: confirmed monitoring on 31 of 31 day(s) …".
+VNEXT executive summary:
+- "5 locations monitored; no location ratings changed."
+- "New reviews fell from 94 to 75, but average new review rating rose from 3.59
+  to 3.77."
+- "Owner action needed: open complaints, reply approvals, and campaign reviews."
 
-WOULD_CREATE / WOULD_REUSE / WOULD_UPDATE
------------------------------------------
-WOULD_CREATE: none. WOULD_UPDATE: none. WOULD_REUSE: La Umbreluțe → campaign #6
-(the only location whose opportunity warrants action already has an unsent
-Greplio-prepared campaign). Production campaign count unchanged before/after.
+LOCATION_REPORT_CURRENT_VS_VNEXT
+--------------------------------
+Shadow: 2026-09-14 → 2026-09-20, La Umbreluțe only. No stored production report
+matches this period/scope (so CURRENT is empty — itself a finding).
+VNEXT executive summary:
+- "La Umbreluțe received 1 new review this period, up from 0."
+- "Profile rating stayed at 3.8 and total review count stayed at 41."
+- "A suggested reply and a prepared review campaign are waiting for approval."
 
-AI_CALLS_BY_LOCATION
+NEEDS_ATTENTION
+---------------
+Weekly/monthly shadow scope: 17 persisted items (10 suggested replies awaiting a
+human decision, 4 prepared review campaigns awaiting review, 3 open customer
+issues) — each with LOCATION · WHAT_NEEDS_YOU · WHY · CTA_TARGET.
+La Umbreluțe scope: 11 items.
+
+WHAT_CHANGED
+------------
+29 deterministic facts per all-location packet, including:
+- verified review-count movement for 3 locations (from profile snapshots),
+- 15 new reviews this week vs 19 in the previous week,
+- "Wait time complaints — 3 locations / 14 mentions" (aggregated).
+
+WHAT_GREPLIO_DID
+----------------
+Separated into completed · prepared_waiting_for_approval ·
+automatic_monitoring_or_maintenance, e.g. "4 review request campaigns were
+prepared", "1 approved reply was published to Google" (only when persisted), and
+"5 locations were monitored through the period". No meaningless internal counts.
+
+OUTCOMES
+--------
+Conservative only: observed comparisons (new reviews 19 → 15, average new review
+rating 3.74 → 4.13, review-count deltas), "too early to judge" for campaign
+effects, verified_outcome empty, causation_claimed = false.
+Statement: "Greplio reports what changed between periods. It never claims the
+campaign, post or reply caused the change."
+
+LOCATION_PRIORITIES
+-------------------
+Only non-healthy locations are listed, with WHY_IT_MATTERS, NEXT_STEP and
+WHO_IS_HANDLING_IT (Greplio / Customer). No numeric score is invented; the
+current product has no canonical score to reuse.
+
+WHAT_HAPPENS_NEXT
+-----------------
+Greplio's next planned work per scope: keep monitoring every period and recheck
+the recurring issue across locations (model-summarized when stored, otherwise the
+deterministic next-step list).
+
+REPEATED_ISSUE_ROOT_CAUSE
+-------------------------
+Not duplicate analysis and not stale rows: three separate `business_issues` rows
+share the title "Wait time complaints" because the issue is tracked PER LOCATION
+(locations 10, 12, 9) with the same issue_type `wait_time` and status
+`action_prepared`. The Outcomes surface rendered them flat, so the label repeated
+three times without the location distinction being obvious.
+vNext aggregates instead: "Wait time complaints — 3 locations / 14 mentions", and
+keeps a location-specific entry when only one location is affected. Material
+problems are never hidden by label matching.
+
+AI_PROVIDER_MODEL
+-----------------
+provider deepseek · model deepseek-v4-pro (configuration-driven through
+GreplioAiRouter; production changes provider in configuration only).
+
+AI_CALLS
+--------
+3 real calls this run (weekly all-locations, monthly all-locations, weekly
+single-location). No AI call is spent on thin data or duplicate fingerprints, and
+none happens on report render.
+
+TOKENS
+------
+input 11,210 · output 11,041 · reasoning 9,956 (DeepSeek counts reasoning inside
+output tokens; measured from the provider response).
+
+LATENCY
+-------
+132,916 ms total across the three calls (~44.3 s each).
+
+FINGERPRINT_BEHAVIOR
 --------------------
-Rooftop Bars NYC 1 · Berăria Veche 1 · La Umbreluțe 1 · RoofTop at Exchange
-Place 1 · Dental Clinic Demo Postify 0 (reputation evidence itself insufficient).
-Total 4 calls, provider deepseek, model deepseek-v4-pro.
-Note: real DeepSeek decisions were taken for every location with sufficient
-reputation evidence even though eligible customer counts were zero.
+The truth fingerprint covers prompt/playbook version + period + scope + facts +
+Greplio work + outcomes + needs-you + repeated issues + per-location rows.
+Identical facts reuse the stored summary with 0 AI calls; changed facts re-run
+the summary. Verified by
+test_identical_truth_reuses_the_summary_with_zero_ai_calls.
 
-OPPORTUNITY_FINGERPRINT_BEHAVIOR
---------------------------------
-The fingerprint covers prompt version + playbook version/hash + verified profile
-metrics + review history/velocity + observed competitor evidence + defensible
-gaps + evidence freshness + reputation-relevant location context. It contains no
-audience, campaign, destination, sender or approval data, so adding a customer,
-approving a campaign or changing sender configuration cannot invalidate or
-re-run the opportunity decision.
+UNSUPPORTED_FACTS 0
+UNSUPPORTED_CAUSATION_CLAIMS 0
+INVENTED_NUMBERS 0
+STALE_FACTS 0
+DUPLICATED_ISSUES_BEFORE 9 rows / DUPLICATED_ISSUES_AFTER 1 aggregated group
 
-EXECUTION_RECOMPUTE_BEHAVIOR
-----------------------------
-Execution readiness is always recomputed deterministically (campaign rows,
-audience eligibility, sending readiness, review destination) — 0 AI calls. Test
-`test_execution_state_change_does_not_require_a_new_ai_call` proves: after adding
-a customer and a draft campaign, the decision is reused (status reused, 0 calls,
-same fingerprint) while execution moves NEED_CUSTOMERS → CAMPAIGN_ALREADY_PREPARED.
-Changed reputation evidence (e.g. a new verified rating) still produces a new
-fingerprint and re-runs the manager.
-
-OPPORTUNITY_DECISIONS_MASKED_BY_ZERO_CUSTOMERS
-----------------------------------------------
-0 (the previous NEED_CUSTOMERS-only-because-0-recipients outcome is gone; the
-audit now fails the run if a deterministic decision ever ignores supported
-evidence while customers are 0)
-
-OPPORTUNITY_DECISIONS_MASKED_BY_EXISTING_CAMPAIGN
--------------------------------------------------
-0 (La Umbreluțe's ACTION_WARRANTED stands next to an existing draft; the campaign
-only shaped execution_state, never the opportunity)
-
-UNSUPPORTED_ACTIONS                0
-UNSUPPORTED_CAUSATION_CLAIMS       0
-REVIEW_GATING_RISK                 0
-SELECTIVE_SOLICITATION_RISK        0
-INCENTIVE_RISK                     0
-INVENTED_FACTS                     0
-DUPLICATE_CAMPAIGN_RISK            0
-
-REAL_REVIEW_REQUEST_SENDS 0
+REAL_REPORT_EMAILS_SENT 0
 REAL_SMS_SENDS 0
 REAL_GOOGLE_WRITES 0
 REAL_FACEBOOK_WRITES 0
 
 TESTS
 -----
-Step 32C focused suite (updated to the corrected contract): 17 passed
-(72 assertions) — owner rating from the verified profile metric, deterministic
-evidence calculations, insufficient-evidence handling, no action from visibility
-weakness alone, strong healthy location → MONITOR, action requires supported
-evidence (model cannot force it), validator blocks gating/incentives/selection/
-customer identifiers, compliance validator applied to proposed messages,
-fingerprint reuse + invalidation, last-good on provider failure, no provider call
-on render helpers, both layers persisted separately, shadow work never writes a
-campaign, existing campaign reuse (no duplicate), archive download auth/admin.
-Step 32C.1 suite: 16 passed (104 assertions) — zero customers cannot change the
-opportunity; existing campaign cannot change the opportunity; sender
-configuration cannot change the opportunity; campaign approval cannot change the
-opportunity; opportunity evidence change DOES invalidate the AI decision;
-execution-state change does NOT require a new AI call; ACTION_WARRANTED + zero
-eligible → NEED_CUSTOMERS; MONITOR + zero eligible → no customer-add CTA;
-ACTION_WARRANTED + existing draft → CAMPAIGN_ALREADY_PREPARED; MONITOR + existing
-draft → no Review Growth recommendation; recent campaign → cooldown state (not an
-opportunity MONITOR); insufficient reputation evidence → GATHER_MORE_DATA with 0
-AI calls; no recipient/customer identifiers and no execution facts in the AI
-context; gate inputs are reputation-only; no gating/incentive/selective
-solicitation wording; the shadow run sends nothing and writes no campaign.
-Broad regression (LocalVisibility Step31*, ReviewRequest*, ReviewGrowth*,
-navigation smoke): 287 passed, 6 failed — all 6 are the pre-existing baseline
-failures (ReviewRequestDefaultTemplateTest 2, ReviewRequestGdprOptOutTest 1,
-ReviewRequestReviewLinkResolverTest 3).
-Live artifact check: authenticated download PASS, SHA-256 match YES, anonymous
-DENIED (redirected to /login), foreign tenant 403 DENIED, ZIP extracts cleanly
-(63 files), required files present, secret scan clean.
+tests/Feature/ReportsStep33ATest.php → 13 passed (73 assertions): runtime
+regression (both Reports header actions mount), truth-packet determinism with
+provenance on every fact, conservative outcomes (causation_claimed false, "never
+claims"), repeated-issue aggregation (3 locations → one fact), executive summary
+guardrails (invented numbers, causation, gating rejected; correct negative
+wording allowed), fingerprint reuse with 0 AI calls, last-good on provider
+failure, no AI on report render, deterministic report useful without AI, period
+canonicalization/origin/overlap rules, archive auth + admin-only download and the
+artifact contract files.
+Reports regression set (WeeklyReport*, HqReport*, GreplioReportAutomation*,
+ReportsStep33A, navigation smoke, page help): 96 passed (654 assertions).
+Live DEV check (tests/browser-qa/reports-step33a-check.mjs): Reports page loads,
+both modals open with no runtime error, 0 console errors, archive download
+SHA-identical, guest denied, foreign tenant 403, extracts cleanly, all required
+folders present, secret scan clean.
 
 PINT
 ----
@@ -221,54 +298,47 @@ vendor/bin/pint --dirty --format agent → passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse (level 3) on every touched Step 32C.1 path
-(app/Services/Greplio/ReviewGrowth, ReviewGrowthStep32cArtifact,
-ReviewGrowthStep32cCommand, ReviewGrowthAnalysis): 0 errors.
+vendor/bin/phpstan analyse (level 3) on every touched path (Reports services,
+artifact, command, download controller, model, Reports page): 0 errors.
 
 ARTIFACT
 --------
-storage/app/greplio/review-growth/greplio-review-growth-step32c.zip — README,
-HUMAN-READABLE-DECISION-REPORT.md (now OPPORTUNITY_* and EXECUTION_STATE lines),
-analysis/32C.1-before-after.json, analysis/opportunity-vs-execution.md,
-decisions/opportunity/ (raw reputation-only decisions), execution/readiness/
-(state + facts behind it), copy/customer-copy.json, evidence/ (5 packets +
-calculations), source/, prompt/ (role, schema, playbook, versions), safety/,
-MANIFEST.json, SHA256SUMS, secret-scan.json. Aggregate recipient counts only; no
-unnecessary PII; no secrets.
+storage/app/greplio/reports/greplio-reports-step33a.zip — README.md,
+HUMAN-READABLE-REPORT.md, current/ (stored reports, current vs vnext, delivery
+status), architecture/, period-audit/, truth-packets/, vnext/, prompt/,
+playbook/, comparisons/, evidence/ (safety + runtime fix), screenshots/, tests/,
+MANIFEST.json, SHA256SUMS, secret-scan.json. Aggregate counts only; no customer
+PII; no credentials.
 
 DOWNLOAD_URL
 ------------
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-growth-archive
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reports-archive
 (tenant admin/owner only, code-owned path)
 
 SHA256
 ------
-8f5eaa30dd55b89a29bacc86a312226877d8f9032d66e5bd0340d498bc786ba3
+af1e45995514e87a19828daafc499380332696559e29c945b3e469a8559ad52b
 (authenticated download returned the identical hash)
 
 SECRET_SCAN
 -----------
 clean (secret-scan.json clean = true; verified again after extraction)
 
-NOTES_ON_BEFORE_AFTER
----------------------
-analysis/32C.1-before-after.json records the measured stored state every location
-had when this run started (re-runs overwrite it). The Step 32C contract outcome
-for this tenant is documented in the Step 32C handoff commit 83cd3964 / the
-previous review.txt: NEED_CUSTOMERS for Rooftop Bars NYC, La Umbreluțe and
-RoofTop at Exchange Place (0 recipients) and MONITOR for Berăria Veche.
-
 FINAL_STATUS
 ------------
-COMPLETE for the shadow scope. The opportunity and execution layers are
-independent, persisted and reported separately; both new masking audits and all
-existing safety audits are 0; real DeepSeek decisions ran for every location with
-sufficient reputation evidence; execution changes cost no AI calls; the artifact
-is admin-only and verified. Step32A list, Step32B builder, production campaign
-behaviour, sending, approval, scheduling, consent/compliance and billing are
-unchanged. No production campaigns were created. No queue/job code changed, so no
-Horizon restart was required.
+COMPLETE for the audit + shadow scope, with the confirmed runtime regression
+fixed. The production Reports UI is unchanged, no report email was sent, and no
+production report row was created by this step. The vNext executive contract is
+deterministic underneath, conservative about causation, evidence-referenced, and
+auditable in the forensic archive.
+
+Known limitation of this environment: the QA harness cannot display images to the
+agent, so the DEV Reports page and both modals were verified through DOM/text
+assertions plus screenshots captured to disk (no exception screen, expected modal
+fields present) rather than by eyeballing the PNGs. Residual risk: purely visual
+polish is not covered.
 
 NEXT
 ----
-STOP for human review. Do not start Step32D productionization.
+STOP for human review. If PASS, Step33B productionizes the executive report and
+the KISS Reports UX.
