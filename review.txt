@@ -1,291 +1,100 @@
 ================================================================
-STEP34B — CONTENT OPPORTUNITY TRUTH, FRESHNESS & REPETITION
+STEP34C — CONTENT IDEAS DECISION BOARD
 ================================================================
 
 TASK
 ----
-Fix the Step 34A truth defects before any UX change: automatic off-render
-freshness, one canonical eligibility contract, signal strength, permanent
-repetition prevention, prepared-state reconciliation, generic-idea suppression
-and the two grounding false positives. Re-run the real tenant. No UX redesign.
+Turn the Content Ideas page into the agreed customer UX: three states on one
+board - Ready for you, Worth preparing, Monitoring - driven entirely by the
+Step 34B truth contract. No new generator, no provider call on render, Google
+Posts stays the publish workflow.
 
 HEAD_BEFORE
 -----------
-cc2e13e04ff7d4d2bc636b11636ce8d37267b1e5
+51d19e4eba3f938337d1f494a48e39f79d12fc75
 
 HEAD_AFTER
 ----------
-d314ef1b0c58d8babda5f376425f1620eb629438 (Step 34B truth foundation)
+d002cc8ffb25e0c6265f0ee846bfb5f50bde8c23 (Step 34C three-state board)
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. feat(content-ideas): Step 34B freshness, eligibility, repetition and prepared-state truth
-2. docs(content-ideas): record the Step 34B handoff (review.txt)
+1. feat(content-ideas): Step 34C three-state opportunity board
+2. docs(content-ideas): record the Step 34C handoff (review.txt)
 
-FRESHNESS_BEFORE_AFTER
-----------------------
-Before: greplio:content-ideas:queue-stale existed but was never scheduled. All
-five locations were stale by context fingerprint and the page kept showing the
-2026-09-20 ideas as current. Nothing retired an opportunity that had gone stale.
+WHAT_CHANGED
+------------
+- The page is now a decision board instead of a table with four status tabs.
+  Tabs, the location filter and the record table were removed; nothing else in
+  the Google Posts workflow changed.
+- Section READY FOR YOU: a supported opportunity whose draft already exists.
+  Card: location, opportunity title, "Greplio prepared the post" badge,
+  Why now, Evidence, and a [Review draft] button that opens the existing Google
+  Post. No second draft is created.
+- Section WORTH PREPARING: a supported opportunity with no usable draft. Card:
+  location, opportunity title, Why now, Evidence, [Prepare post] (existing
+  Google Posts create handoff), plus Details / Use later / Not relevant.
+- Section MONITORING: locations with nothing worth publishing. Card: location,
+  "Nothing worth publishing right now." and "Greplio is watching reviews,
+  customer issues and business changes for a useful opportunity."
+- Additional active ideas for the same location appear as "More ideas for this
+  location" with their own action; Used and Dismissed history moved into a
+  compact collapsed "Earlier ideas" list (bring back stays available).
+- The old "Greplio is preparing ideas" notice view was deleted; monitoring is
+  now an honest, first-class state.
+- Every field comes from the Step 34B contract: the prepared state is resolved
+  (real, usable, still-awaiting-human draft), never inferred from an ID.
 
-After: the existing refresh mechanism is scheduled, not duplicated:
-greplio:content-ideas:queue-stale --all-tenants runs daily at 04:15 (after the
-review sync, the business-profile sync and the location SEO refresh).
-- unchanged fingerprint reuses the stored ideas (the job's poolIsCurrent gate);
-- a changed context queues exactly one refresh per location;
-- a failed AI refresh keeps the last good ideas and is recorded internally;
-- active ideas whose grounded context changed and that were not refreshed inside
-  a 14-day grace window are retired as stale_context, so a stale opportunity
-  cannot present itself as current indefinitely;
-- an intentional "nothing worth publishing" result is remembered (status
-  monitoring) so an unchanged context is not re-generated every day.
-Result on the real tenant: 0 stale actionable opportunities, 0 stale locations.
+REAL_TENANT_RENDER (tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8)
+----------------------------------------------------------------
+READY FOR YOU
+  Rooftop Bars NYC - "What to expect from Sunday brunch on the rooftop terrace"
+  Why now: Your confirmed business information lists Sunday brunch every Sunday
+  from 10:00 to 15:00, so this is a current service people can plan around each
+  week.
+  Evidence: Sunday brunch starts September 6, available every Sunday 10:00-15:00
+  (customer-approved); recent reviews mention group celebrations and the terrace.
+  Badge: Greplio prepared the post. Action: Review draft -> Google Post #3117.
 
-SCHEDULER_STATE
----------------
-- php artisan schedule:list shows "15 4 * * * php artisan greplio:content-ideas:queue-stale --all-tenants".
-- greplio-scheduler.timer is active; the oneshot greplio-scheduler.service runs
-  schedule:run every minute and its last run exited 0.
-- Horizon was terminated and restarted to load the new code. Horizon is running
-  and supervisor-intelligence supervises redis-intelligence:
-  review-intelligence, profile-intelligence, content-intelligence,
-  google-post-image (3 workers).
-- Internal refresh record: table content_idea_refresh_states
-  (status, prompt_version, context_fingerprint, decided_at), one row per
-  location. Customer pages never read it.
+WORTH PREPARING
+  Berăria Veche - "Coming to Berăria Veche for the first time? What recent
+  guests say before you order" - Why now: several recent September 2026 reviews
+  describe first-time visits, shared hot platters, generous portions and busy
+  weekday evenings. Evidence: September 2026 reviews; the business profile
+  (restaurant in Iași, Strada Sărărie). Action: Prepare post.
+  La Umbreluțe - "A first-timer's honest preview of La Umbreluțe" - Why now: a
+  five-star July 2026 review highlights the pleasant atmosphere and friendly
+  bartender, and Iași users are actively searching for bars in the area.
+  Evidence: 16 July 2026 review; 2022 review; local search terms.
+  RoofTop at Exchange Place - "What to Know Before Your First Date Night at
+  RoofTop at Exchange Place" - Why now: recent September 2026 reviews mention
+  date night, skyline views and taking photos. Evidence: those reviews, the
+  verified menu, and recurring wait-time/reservation themes.
 
-ELIGIBILITY_CONTRACT
---------------------
-One deterministic service: ContentOpportunityEligibility. An opportunity is
-actionable only when ALL of these hold:
-1. current context (current prompt version and fingerprint, or freshly refreshed);
-2. a supported, business-specific source signal (strong - see below);
-3. real evidence references (business-specific label plus concrete detail);
-4. business and location grounding;
-5. a defensible why-now (a real current reason);
-6. no unsupported service, event, offer, price or local fact;
-7. no forbidden repeat;
-8. a truthful prepared-work state (READY FOR YOU only with a real usable draft).
-Anything else resolves to MONITORING. No numeric scores are customer-visible.
-Absence of content is explicitly rejected as a why-now.
+MONITORING
+  Dental Clinic Demo Postify - Nothing worth publishing right now. Greplio is
+  watching reviews, customer issues and business changes for a useful
+  opportunity.
 
-SIGNAL_STRENGTH_RULES
----------------------
-STRONG: recurring review theme with at least two supporting review rows;
-recurring customer-issue theme with at least two occurrences; a customer-approved
-content source; a dated local event; verified services/attributes or a meaningful
-verified description; measured local search language (audience and topic wording
-only, never a ranking claim).
-WEAK (never enough on its own): one thin review; the business category alone;
-evergreen education; a profile content gap; a seasonal reference with no verified
-business relevance.
-NONE: nothing grounded.
-Weak or absent evidence resolves to MONITORING.
-
-REPETITION_BEFORE_AFTER
------------------------
-Before: the materialiser's repetition history was Used plus Dismissed plus the
-six most recent published posts. Retired topics were excluded, so the previous
-pool was retired on 2026-09-20 12:52 and the same concepts returned the same day
-under new idea keys (locations 9, 10, 11, 12, 30). A stored prepared draft was
-also invisible to the history.
-
-After: one canonical history per location (ContentOpportunityHistory) covers
-active ideas (unless it is the same idea key being refreshed in place), Used,
-Dismissed, Retired, Google Post drafts, scheduled posts and published posts.
-Deterministic rule:
-- SAME IDEA (suppressed) when the normalized subject matches at 0.6 overlap or
-  more, or when the candidate cites the very same evidence rows and the subjects
-  relate at 0.4 or more - so re-titling and re-keying cannot recycle a topic;
-- NEW EVIDENCE or MATERIAL NEW ANGLE (allowed) when the candidate introduces a
-  new kind of ground the history never used for that subject (a customer-approved
-  source, a dated event, verified business detail, a customer-issue theme,
-  measured search language), so broad subjects are not permanently suppressed;
-- a usable draft awaiting a human is not a repeat to suppress: it becomes
-  READY FOR YOU and links to that draft.
-Result on the real tenant: recycled or repeated active topics = 0 (was 7 of 16).
-
-PREPARED_STATE_BEFORE_AFTER
----------------------------
-Before: "Draft ready" was derived from prepared_as_post_id existing. The Rooftop
-Bars NYC brunch opportunity had no link even though a finished Google Post draft
-#3117 existed; Dental "Back-to-school" linked draft #5407, which has no post
-text, yet was presented with a review-draft action.
-
-After: one resolver (ContentOpportunityPreparedStateResolver). READY FOR YOU
-requires a real Google Post row for the same tenant and location that belongs to
-this opportunity (created from the idea, or a distinctive-topic match), contains
-usable publishable copy (at least 20 characters), and is still waiting for a
-human (draft, ready, scheduled, submitted, waiting for Google, needs attention or
-retryable). Published or archived drafts are treated as handled and are never
-proposed again. A linked ID whose draft is empty or unrelated is not prepared:
-the materialiser clears the stale link on active rows.
-Required real cases:
-- Rooftop Bars NYC brunch resolves to READY FOR YOU, linked to existing draft
-  #3117, and no second draft was created;
-- Dental "Back-to-school" keeps its audit link #5407 on the Used row but does NOT
-  resolve to READY FOR YOU (draft_has_no_usable_copy).
-Result: 0 active opportunities that claim prepared work without a usable draft.
-
-FALSE_POSITIVE_FIXES
---------------------
-- invented_event no longer matches a bare "fair" (for example "a fair picture of
-  the experience"); it fires on real event phrases only: festival, concert,
-  street fair, trade fair, craft fair, market, parade, funfair, fanfare, party.
-- invented_staff no longer matches a generic role noun (for example "why your
-  dentist may recommend them"); it fires when a role is claimed as the
-  business's own ("our new chef") or tied to a person ("Dr. Ioana", matched
-  case-sensitively), and on "medical director".
-- Protection against genuinely invented staff, events, services, offers, prices,
-  awards and history is unchanged and regression-tested: "Meet our new chef
-  Marco" and "Join us at the autumn street fair" are still flagged.
-- The real tenant's artifact unsupported-fact count is now 0 (it was 2 false
-  positives).
-
-REAL_TENANT_RESULTS_BY_LOCATION
--------------------------------
-Rooftop Bars NYC (loc 9)
-  CURRENT_SIGNAL_SET: customer-approved Sunday brunch source plus recurring review themes.
-  SUPPORTED_OPPORTUNITIES: 1.
-  SUPPRESSED_GENERIC: 0.
-  SUPPRESSED_REPEAT: 2 (group celebration; rooftop expectations - same source or same subject as history).
-  SUPPRESSED_STALE: 0.
-  STATE: READY FOR YOU.
-  WHY_NOW: Sunday brunch is now running every Sunday from 10:00 to 15:00, so this is a current service people can plan around each week.
-  EVIDENCE: approved customer source (brunch Sundays 10:00-15:00) plus two recent review themes.
-  EXISTING_DRAFT_ID: 3117.
-  PREPARED_STATE: ready_for_you.
-  CUSTOMER_ACTION: review and publish the existing draft.
-
-Berăria Veche (loc 10)
-  CURRENT_SIGNAL_SET: recurring review themes plus a customer-issue theme (wait time) plus verified business ground.
-  SUPPORTED_OPPORTUNITIES: 2.
-  SUPPRESSED_GENERIC: 0.
-  SUPPRESSED_REPEAT: earlier retired duplicates of the first-visit, hot-platter and crowded-evening concepts.
-  SUPPRESSED_STALE: 0.
-  STATE: WORTH PREPARING.
-  WHY_NOW: several recent reviews from early September 2026 describe first-time visits, shared hot platters, generous portions and busy weekday evenings.
-  EVIDENCE: September 2026 reviews plus a wait-time issue theme.
-  EXISTING_DRAFT_ID: none.
-  PREPARED_STATE: worth_preparing.
-  CUSTOMER_ACTION: prepare the post.
-
-La Umbreluțe (loc 11)
-  CURRENT_SIGNAL_SET: one detailed July 2026 review, one 2022 review, measured local search language ("bar Iași").
-  SUPPORTED_OPPORTUNITIES: 1 (thin but real).
-  SUPPRESSED_GENERIC: the two absence-based ideas ("no posts yet", "bar etiquette") were retired.
-  SUPPRESSED_REPEAT: earlier first-look and autumn repeats.
-  SUPPRESSED_STALE: 0.
-  STATE: WORTH PREPARING.
-  WHY_NOW: a recent five-star review from July 2026 highlights the pleasant atmosphere and friendly bartender, and Iași users are actively searching for bars in the area.
-  EVIDENCE: 16 July 2026 review, 2022 review, local search terms.
-  EXISTING_DRAFT_ID: none.
-  PREPARED_STATE: worth_preparing.
-  CUSTOMER_ACTION: prepare the post.
-
-RoofTop at Exchange Place (loc 12)
-  CURRENT_SIGNAL_SET: recurring review themes (date night, views, photos), verified menu, customer-issue themes (wait time 6, reservations 5), verified description.
-  SUPPORTED_OPPORTUNITIES: 3 (1 Post next plus 2 More ideas).
-  SUPPRESSED_GENERIC: 0.
-  SUPPRESSED_REPEAT: the earlier date-night and dish-roundup titles were replaced by new evidence-backed angles.
-  SUPPRESSED_STALE: 0.
-  STATE: WORTH PREPARING.
-  WHY_NOW: recent September 2026 reviews repeatedly mention date night, skyline views and taking photos.
-  EVIDENCE: September 2026 reviews, verified menu, issue themes.
-  EXISTING_DRAFT_ID: none (the previously mis-linked atmosphere-photo draft #1710 is no longer claimed).
-  PREPARED_STATE: worth_preparing.
-  CUSTOMER_ACTION: prepare the post.
-
-Dental Clinic Demo Postify (loc 30)
-  CURRENT_SIGNAL_SET: none that supports a post (1 review, no services, address-only description, QA demo posts as recent content).
-  SUPPORTED_OPPORTUNITIES: 0.
-  SUPPRESSED_GENERIC: 3 (dental X-rays, routine cleaning, back-to-school - evergreen education only).
-  SUPPRESSED_REPEAT: the dismissed customer Halloween idea stays dismissed.
-  SUPPRESSED_STALE: 0.
-  STATE: MONITORING.
-  WHY_NOW: not applicable.
-  EVIDENCE: not applicable.
-  EXISTING_DRAFT_ID: 5407 remains attached to the Used audit row only.
-  PREPARED_STATE: monitoring.
-  CUSTOMER_ACTION: nothing - Greplio keeps watching.
-
-READY_FOR_YOU_COUNT
--------------------
-1 (Rooftop Bars NYC brunch, linked to existing draft #3117)
-
-WORTH_PREPARING_COUNT
----------------------
-3 (Berăria Veche, La Umbreluțe, RoofTop at Exchange Place), plus 3 More ideas
-rows in the same state.
-
-MONITORING_COUNT
-----------------
-1 (Dental Clinic Demo Postify) - a location with nothing worth publishing today.
-
-GENERIC_ACTIVE_COUNT
---------------------
-0 (was 5 at Step 34A)
-
-STALE_ACTIONABLE_COUNT
-----------------------
-0 (was 14)
-
-DUPLICATE_ACTIVE_COUNT
-----------------------
-0 (was 7 of 16 recycled or overlapping existing Google Posts work)
-
-INVALID_PREPARED_COUNT
-----------------------
-0 active opportunities claim prepared work without a usable draft. The Used audit
-row keeps its historical link #5407 and is reported as worth_preparing.
-
-UNSUPPORTED_FACT_COUNT
-----------------------
-0 (was 2 false positives, and genuine invention protection is intact)
-
-AI_CALLS
---------
-18 controlled DeepSeek calls across the iterative Step 34B runs (5 per full
-tenant pass plus targeted location retries). The final audited tenant pass made
-5 calls, including 1 provider failure (empty structured output for loc 9) where
-the last good ideas were kept and the location was retried successfully.
-
-MODEL
------
-deepseek / deepseek-v4-pro, task content_opportunity, prompt_version
-content-opportunity:v3, reasoning effort low. Provider and model come from
-configuration, never hardcoded.
-
-TOKENS
-------
-Final audited pass: 8,324 input and 8,451 output tokens. Final loc 9 retry:
-1,875 input and 5,151 output tokens.
-
-LATENCY
--------
-Final audited pass: 159.1 s total across 5 locations (31.8 s average).
-
-COST
-----
-Not measurable here: the repository holds no DeepSeek pricing table and no
-invoice feed, so no cost figure is claimed.
+VERIFICATION
+------------
+- Live browser QA (read-only, private QA session): 16/16 checks.
+  page title and subtitle, Ready/Worth/Monitoring sections, monitoring copy,
+  evidence bullets, Review draft on the ready card, Prepare post on the worth
+  cards, every expected location visible, detail slide-over sections, tablet
+  and mobile without overflow, 0 provider requests, 0 console errors.
+- Truth parity: the Ready/Worth/Monitoring grouping in the UI is compared
+  against the same resolver the application uses, so the board can never
+  disagree with persisted truth.
+- No Google publication, no review reply, no SMS/email, no provider call.
 
 TESTS
 -----
-ContentIdeasStep34B (new): 15 passed - scheduler registration through
-Illuminate\Console\Scheduling\Schedule, generic and absence and weak-signal
-rejection, recurring-review acceptance, repeat suppression, material new angle
-allowed, published Google Post in history, overdue stale suppression, recent
-stale kept, all-tenants command, ungrounded idea never materialised, empty-pool
-monitoring memory, guard false positives fixed, invented claims still caught,
-existing usable draft resolves to READY FOR YOU.
-ContentIdeasStep29A: 18 passed (grounded eligibility, real draft handoff,
-empty-draft truth).
-Content Ideas and Google Posts regression set: 172 passed (871 assertions).
-Live browser QA: content-ideas flow 30 of 30 checks, 0 provider requests,
-0 console errors. The Dental Clinic location now verifies the MONITORING empty
-state instead of a drawer.
+Content Ideas and Google Posts regression set: 94 passed (683 assertions),
+including the new board grouping test (Ready for you / Worth preparing /
+Monitoring, Review draft vs Prepare post, More ideas, earlier ideas, retired
+rows never shown).
 
 PINT
 ----
@@ -295,41 +104,44 @@ PHPSTAN
 -------
 vendor/bin/phpstan analyse on the touched Content Ideas paths reported 0 errors.
 
-HORIZON_STATUS
+EXACT_DEV_URLS
 --------------
-Running after a deliberate terminate and restart. supervisor-intelligence
-watches redis-intelligence: review-intelligence, profile-intelligence,
-content-intelligence, google-post-image (3 workers).
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/content-ideas
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/content-ideas-archive
+https://dev.greplio.com/review/latest.txt
+
+SCREENSHOTS
+-----------
+.browser-qa/screenshots/content-ideas-20260922T194834Z/ - 01 board, 02 monitoring,
+03 detail slide-over, 04 tablet, 05 mobile. Copied into the artifact under
+step34a/screenshots/. The QA harness cannot display images to the agent, so they
+were verified through DOM/text/layout assertions rather than by eye.
 
 ARTIFACT_URL
 ------------
 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/content-ideas-archive
 Local: storage/app/greplio/content-ideas/greplio-content-ideas-step29a.zip
-1,432,023 bytes, 62 files. It includes step34a/ and step34b/ (contract,
-scheduler evidence, repetition before/after, prepared-state before/after,
-suppressed and accepted opportunities, Google Post linkage, stale before/after,
-guard audit, customer-state simulation, screenshots, prompt, context packets).
+1,885,061 bytes, includes the Step 34A truth table, the Step 34B contract and
+evidence, and the current board screenshots.
 
 SHA256
 ------
-6c655627f06ff921f7b33350d797ebf98fafbc0a9c89b9468dd115eddcb5868e
+afa8c337e3f91177f715fef03b3f5d7013cb3f8847b6397487ff6072390e0f8f
 
 SECRET_SCAN
 -----------
 PASS (artifact secret-scan.json: no keys, tokens or credentials). Live download
-check: authenticated download PASS with a matching SHA-256, wrong-tenant request
+check: authenticated download PASS with a matching SHA-256; wrong-tenant request
 403. No secrets printed.
 
 FINAL_STATUS
 ------------
-COMPLETE for the Step 34B scope. The content opportunity pool is now fresh,
-grounded, non-repetitive and truthful about prepared work: 1 READY FOR YOU,
-3 WORTH PREPARING plus 3 more ideas, 1 MONITORING, and 0 generic, 0 stale,
-0 duplicate, 0 invalid-prepared and 0 unsupported-fact findings. Both the DEV
-page and the forensic ZIP reflect this. No Content Ideas UX redesign was
-performed.
+COMPLETE for the Step 34C scope. The customer sees a few strong opportunities,
+each with a grounded why-now, real evidence and a truthful next action, and a
+location with nothing worth publishing honestly says so. No provider call on
+render; no external writes.
 
 NEXT
 ----
-STOP for human review. Do not productionize a new customer UX until the
-corrected real-tenant opportunity set has been inspected.
+STOP for human review of the rendered board before any further Content Ideas
+work.
