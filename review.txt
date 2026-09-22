@@ -1,171 +1,298 @@
 ================================================================
-STEP33B.2 — REPORTS LOCATION STATUS TRUTH
+STEP34A — CONTENT IDEAS PRODUCT-VALUE AUDIT
 ================================================================
 
 TASK
 ----
-Fix the remaining customer-truth contradiction: a location that Reports asks
-the customer to act on must never be labelled Healthy elsewhere on the same
-page. One canonical contract must drive the metric, the Needs your attention
-membership, the Locations section and the report detail By location.
+Decide whether Content Ideas helps a busy owner decide what is worth
+publishing next, or whether it is mostly a list of AI-generated ideas. Audit
+the real tenant, produce a forensic truth table, and propose a KISS Content
+Opportunity contract. Analysis + product design only.
 
 HEAD_BEFORE
 -----------
-78e77e18de5105c23260c70c334ac38de09397f9
+afe526d65b676ae6ecc35de73cb7f11ca1860c6b
 
 HEAD_AFTER
 ----------
-a918e2aa4a046d18d3f8d7a4cf93cbf93622fff6 (Step 33B.2 canonical location-status contract)
+630b0a9d786679abba4a1aa868a58693f9cb7558 (Step 34A forensic truth section)
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. fix(reports): Step 33B.2 one canonical location-status contract
-2. docs(reports): record the Step 33B.2 handoff (review.txt)
+1. feat(content-ideas): Step 34A product-value forensic truth table
+2. docs(content-ideas): record the Step 34A handoff (review.txt)
 
-ROOT_CAUSE_STATUS_CONTRADICTION
--------------------------------
-Two independent status sources. `ReportTruthPacketBuilder::locationFacts()`
-derived a location's status from open *customer issues only* (via
-locationStatus(newReviews, previousReviews, openIssues)), while the
-"Needs your attention" list is built from all customer-facing workflows —
-customer issues, suggested replies awaiting approval, and review campaigns
-awaiting approval. Locations whose only pending work was a reply or campaign
-approval therefore rendered as Healthy/Watching even though the page listed an
-approval for them, and the "Locations need attention" metric counted attention
-*item* names rather than those rows.
+CURRENT_CONTENT_IDEA_ARCHITECTURE
+---------------------------------
+- Page: app/Filament/Dashboard/Pages/ContentIdeas.php ("What to post next",
+  Growth group, sort 30). Four tabs: Post next / More ideas / Used / Dismissed.
+- Model/table: App\Models\ContentIdea -> content_ideas. Stable identity is
+  tenant + location + idea_key; statuses post_next, good_idea, used, dismissed,
+  retired. At most one Post next + two Good ideas per location.
+- Generation: App\Services\Greplio\ContentIdeas\ContentOpportunityIntelligenceEngine
+  (prompt content-opportunity:v3) driven by ContentOpportunityFactsBuilder, then
+  ContentOpportunityMaterializer persists the bounded set.
+- Async contract: App\Jobs\Greplio\AnalyzeContentOpportunitiesJob on the
+  content-intelligence queue, fingerprint- and prompt-version-gated. A failed
+  provider run never replaces the last good pool.
+- Customer handoff: "Prepare post" -> GooglePostResource create with
+  ?content_idea_id=; create then marks the idea Used and stores
+  prepared_as_post_id. Google Posts (LocationSeoSuggestion) stays the
+  draft/review/publish workflow.
+- Reuse state: ContentOpportunityFactsBuilder reads the verified Google profile
+  snapshot, brand voice, LocationGrowthPlan, customer-approved
+  LocationContentIdea sources, recent published LocationBusinessPost rows,
+  used/dismissed idea titles, 4-5 star reviews, dated local events and timing.
 
-ATTENTION_ITEMS_BY_LOCATION
----------------------------
-Derived from persisted truth for the reported weekly period (tenant 2):
-Rooftop Bars NYC — suggested replies + review campaign awaiting approval;
-Berăria Veche — suggested replies + review campaign awaiting approval;
-La Umbreluțe — suggested replies + review campaign awaiting approval;
-RoofTop at Exchange Place — 7 customer issues + suggested replies awaiting
-approval; Dental Clinic Demo Postify — none.
+CURRENT_VISIBLE_IDEAS_BY_LOCATION
+---------------------------------
+Live page 2026-09-22 (16 visible rows; 14 active + 1 Used + 1 Dismissed).
 
-CANONICAL_LOCATION_STATUS_BY_LOCATION
--------------------------------------
-Rooftop Bars NYC NEEDS_YOU · Berăria Veche NEEDS_YOU · La Umbreluțe NEEDS_YOU ·
-RoofTop at Exchange Place NEEDS_YOU · Dental Clinic Demo Postify NO_ACTION.
-Reasons are customer-facing, e.g. "Suggested replies and a review campaign are
-waiting for approval." and "7 customer issues need review and suggested replies
-are waiting for approval." No numeric score, no internal workflow terminology.
+Rooftop Bars NYC (loc 9) — Post next "Sunday Rooftop Brunch in NYC: What to
+Know Before You Plan a Group"; More ideas "Planning a Group Celebration on a
+NYC Rooftop" and "The Real Reason to Book a NYC Rooftop Bar in the Evening".
 
-LOCATIONS_NEED_ATTENTION_BEFORE
--------------------------------
-1 on the page (metric counted the RoofTop at Exchange Place issue location)
-while the Locations section showed RoofTop at Exchange Place = Needs attention,
-Berăria Veche = Watching and Rooftop Bars NYC / La Umbreluțe / Dental = Healthy
-— a direct contradiction with the four locations referenced by Needs your
-attention.
+Berăria Veche (loc 10) — Post next "Berăria Veche in early autumn: what this
+month's diners keep mentioning"; More ideas "How to enjoy Berăria Veche when
+it's busiest" and "Why Berăria Veche feels like a local evening reset".
 
-LOCATIONS_NEED_ATTENTION_AFTER
-------------------------------
-4 — exactly the four NEEDS_YOU rows, matching the four locations referenced by
-Needs your attention.
+La Umbreluțe (loc 11) — Post next "What makes a bar in Iași worth returning
+to? Three signs to look for"; More ideas "Bar etiquette in Iași" and "Autumn
+nights in Iași: why a quiet bar might suit you better than a loud club".
 
-COUNT_MATCHES_ROWS
-------------------
-Yes. Live DEV DOM check: metric 4 == locations rendered with the "Needs
-attention" badge (4); the only "No action needed" row is Dental Clinic Demo
-Postify, which has no attention item. Regression test
-test_locations_need_attention_count_equals_needs_attention_rows asserts the
-invariant.
+RoofTop at Exchange Place (loc 12) — Post next "What to Know About a Fall
+Evening on the RoofTop at Exchange Place"; More ideas "A First-Timer's Guide
+to the RoofTop at Exchange Place Menu" and "Why RoofTop at Exchange Place
+Works for a Jersey City Date Night".
 
-STATUS_LABEL_BEFORE
--------------------
-Healthy (used for "no customer action", which overclaims holistic business
-health), Watching, Needs attention.
+Dental Clinic Demo Postify (loc 30) — Post next "Dental X-rays: why your
+dentist may recommend them and what they reveal"; More ideas "What happens
+during a routine dental cleaning?"; Used "Back-to-school dental check-ups";
+Dismissed (customer idea) "Simple tips for protecting children's teeth around
+Halloween". 14 Retired rows are hidden.
 
-STATUS_LABEL_AFTER
-------------------
-Needs attention · Watching · No action needed (Reports only). Watching now means
-"no customer action, but Greplio is monitoring a grounded condition" with a
-reason such as "Greplio is monitoring — new reviews were lower than the previous
-period."
-
-REPORT_HISTORY_CREATED_BY_FIX
------------------------------
-"Created by" no longer shows "Earlier format". Created by is now Automatic
-(scheduled weekly, customer-success loop, monthly value review), Manual
-(manual/ad-hoc) or Legacy (creator cannot be established); the legacy
-differentiation stays in the Report format column only. Regression test
-test_created_by_never_shows_earlier_format.
-
-OVERVIEW_QA
------------
-Period controls, This period metrics (metric 4), Needs your attention grouped by
-job, Locations with one row per location sorted Needs attention → Watching →
-No action needed and a concise reason, Previous reports, Report delivery.
-No "Healthy" label anywhere; no overflow; no clipped text.
-
-REPORT_DETAIL_QA
-----------------
-Weekly report detail "By location" uses the same canonical rows and the same
-labels/reasons as Overview; a location with an approval above is NEEDS_YOU in
-detail too (test_overview_and_report_detail_share_the_same_location_statuses).
-
-REPORT_HISTORY_QA
+GENERATION_SOURCE
 -----------------
-Report History lists Period · Scope · Report · Report format · Created by ·
-Generated · Delivery · Open; Created by shows Automatic/Manual/Legacy only, and
-legacy rows keep the Earlier format marker under Report format.
+One stored AI decision per location, produced off-render and persisted:
+provider deepseek / model deepseek-v4-pro, prompt_version content-opportunity:v3,
+one shared context_fingerprint per location (varies per location).
+Ideas are persisted rows, not generated on render.
 
-NO_AI_CALLS_ON_RENDER
----------------------
-Yes — the change is deterministic (packet + view model); no AI call in any
-render path.
+AI_ON_RENDER
+------------
+No. Live Playwright run of the page, rows, slide-over, tabs, filter and
+responsive layouts recorded 0 provider requests and 0 console errors, and the
+archived page/table code only reads content_ideas. Scanning the codebase, the
+only triggers for the analysis job are the manual greplio:content-ideas:queue-stale
+and shadow commands - there is no page-open trigger.
 
-NO_PROVIDER_CALLS_ON_RENDER
----------------------------
-Live browser run recorded 0 provider requests and 0 console errors.
+GENERIC_IDEAS
+-------------
+5 of 16 visible rows carry no business-specific evidence:
+- Dental Clinic Demo Postify (loc 30): "Dental X-rays...", "What happens
+  during a routine dental cleaning?", "Back-to-school dental check-ups"
+  (used). All three cite only "Evergreen education" / "Seasonal opportunity";
+  the location has 1 review, no services and an address-only description.
+- La Umbreluțe (loc 11): "Bar etiquette in Iași" and "What makes a bar in Iași
+  worth returning to?" rest their why-now on "no posts are published yet" /
+  "no recent posts yet" - the absence of content, not a business signal.
+The customer's own Halloween idea (loc 30, dismissed) is marked
+customer-provided, not generic.
 
-TESTS
------
-ReportsStep33B: 15 passed (64 assertions) including the nine Step 33B.2 cases —
-multiple attention types deduplicate to one row, attention beats Watching,
-count equals NEEDS_YOU rows, reply approval is never No action needed, campaign
-approval is never No action needed, watch-only is Watching, neither is
-No action, Overview/detail parity, and "Earlier format" never appears as
-Created by.
-Reports/navigation regression: ReportsStep33B, ReportsStep33A,
-GreplioNavigationSmokeTest, WeeklyReportService → 45 passed (337 assertions).
+UNSUPPORTED_IDEAS
+-----------------
+The rule-based grounding guard fires twice:
+- Berăria Veche "Berăria Veche in early autumn..." — invented_event rule on the
+  word "fair" (false positive: "a fair picture of the experience").
+- Dental Clinic "Dental X-rays..." — invented_staff rule on "dentist" (false
+  positive: it is general education about the profession, not a named staff
+  claim).
+No idea claims an offer, price, award or event Greplio cannot ground. Two
+why-nows are repurposed from missing content into a "reason to publish" (loc 11
+above); that is unsupported relevance, not an invented fact.
 
-PINT
-----
-vendor/bin/pint --dirty --format agent → passed.
+STALE_IDEAS
+-----------
+All 5 locations are stale right now. The facts builder's current fingerprint no
+longer matches any stored idea fingerprint (reviews synced since 2026-09-20
+change positive_review_themes; the weekly timing bucket rolled). Because
+greplio:content-ideas:queue-stale is NOT registered in routes/console.php, the
+page keeps showing 2026-09-20 ideas as if current. Idea "Sunday Rooftop Brunch"
+also still frames brunch as starting September 6 (today is 2026-09-22).
 
-PHPSTAN
--------
-vendor/bin/phpstan analyse (level 3) on the touched Reports paths: 0 new errors
-(only the pre-existing Laravel Model-property pattern in ListWeeklyReports).
+DUPLICATES_GOOGLE_POSTS
+-----------------------
+Yes - and the page cannot see it.
+- Rooftop Bars NYC "Sunday Rooftop Brunch" duplicates Google Posts draft
+  LocationSeoSuggestion #3117 (status suggested, publish_status ready, full
+  post copy, post_source idea_source #1, created 2026-08-25). The Content Idea
+  has prepared_as_post_id = null, so "Prepare post" would create a second draft
+  for the same topic.
+- Berăria Veche "How to enjoy Berăria Veche when it's busiest" overlaps
+  LocationSeoSuggestion #4217 ("Review-led service and atmosphere post", has
+  copy); RoofTop at Exchange Place "Jersey City Date Night" overlaps #561
+  ("Highlight the atmosphere guests mention", has copy).
+- Root cause of repetition inside Content Ideas: the materialiser retires the
+  previous pool with reason replaced_by_newer_opportunity, but its repetition
+  history (recentTopics) contains only Used + Dismissed ideas and the six most
+  recent published posts. Retired topics are excluded, so the next refresh
+  immediately re-proposes the same concepts under new idea_keys. Observed: the
+  2026-09-19 17:44-17:47 pool was retired on 2026-09-20 12:52-12:53, and the new
+  pool repeats the same concepts for loc 9 (group celebration, rooftop
+  expectations), loc 10 (hot platter/crowding/tucked-away), loc 11 (first
+  look/welcoming/autumn), loc 12 (early fall/first-visit ordering/stay-local)
+  and loc 30 (autumn check-up). A token check (retired title contained in the
+  active idea text, >= 0.7) confirms 4 of these; the rest are human-reviewed
+  concept matches. The in-artifact semantic counter reports 0 because it uses
+  the same retired-excluding history.
+
+SUPPORTED_OPPORTUNITIES
+-----------------------
+Genuinely grounded today:
+- RoofTop at Exchange Place (loc 12): fall-evening rooftop, first-timer menu and
+  date night are backed by verified services (12 menu items), the retractable
+  roof description, hours, booking link and 96 positive reviews.
+- Berăria Veche (loc 10) and La Umbreluțe (loc 11): review-theme grounded
+  (crowding/pace, hot platter, secluded atmosphere; pleasant atmosphere, nice
+  bartender) - the topics are real, the why-now framing needs the fix above.
+- Rooftop Bars NYC (loc 9) brunch: grounded in a customer-approved source, but
+  already prepared in Google Posts.
+
+NOTHING_TO_DO_CASES
+-------------------
+Dental Clinic Demo Postify (loc 30) is the honest "nothing worth publishing
+right now" case: one review, no verified services, address-only description and
+QA demo posts as recent content. The correct state is MONITORING until a real
+signal exists, not three generic education topics. La Umbreluțe's two
+absence-based ideas should also drop out of Post next / More ideas.
+
+OPPORTUNITIES_GREPLIO_COULD_PREPARE_AUTOMATICALLY
+-------------------------------------------------
+- Turn a supported Post next into a finished draft (copy + image) instead of an
+  empty Google Posts record. The audited Used idea #27 links draft #5407 whose
+  suggested_post_text is empty ("Draft ready" is not true today).
+- Reuse the already-finished draft #3117 for the brunch opportunity rather than
+  opening a new one.
+- Let Profile Health GREPLIO_CAN_DO items (e.g. "publish_google_post") and
+  customer-issue clusters (77 rows open for this tenant) become opportunity
+  inputs; neither is read by the facts builder today.
+
+PROPOSED_CONTENT_OPPORTUNITY_CONTRACT
+-------------------------------------
+Content Ideas is the reasoning/prioritisation layer; Google Posts stays the
+publishing workflow. Three customer-visible states, no numeric scores:
+
+READY FOR YOU       - a supported opportunity exists and Greplio already
+                      prepared the post copy. Action: review, then publish.
+WORTH PREPARING     - a supported opportunity exists; Greplio can safely
+                      prepare the draft from stored evidence. Action: prepare.
+MONITORING          - no strong supported opportunity right now. Action: none.
+
+Every actionable opportunity carries: what Greplio noticed, why it matters now
+(a real dated reason, never "no posts yet"), the business-specific evidence
+rows (kind/label/detail/observed_at), what Greplio has already prepared and the
+linked Google Post, and the customer action only when it is needed. Hard rules:
+never invent events/offers/services/local facts; never claim a Google Post
+improves rankings; one opportunity per underlying signal; a retired or
+published topic may not return under a new key; MONITORING is a valid answer.
+Full text: step34a/proposed-content-opportunity-contract.md in the artifact.
+
+REUSE_PLAN
+----------
+Keep and orchestrate, do not build a parallel generator:
+- ContentOpportunityFactsBuilder as the one context packet; add review/customer
+  issue intelligence, Profile Health GREPLIO_CAN_DO gaps and local visibility
+  context as evidence sources.
+- ContentIdeaRepetitionGuard as the duplicate gate; extend its history to
+  include Retired rows and Google Posts drafts, and compare evidence/source
+  objects as well as titles.
+- AnalyzeContentOpportunitiesJob + fingerprint gate; register the queue-stale
+  command on a schedule so the pool cannot silently go stale.
+- ContentOpportunityMaterializer for the bounded set; ContentIdea states map to
+  the new contract (post_next -> WORTH PREPARING/READY FOR YOU, good_idea ->
+  More ideas, empty supported set -> MONITORING).
+- Google Posts + GooglePostTextGenerator/GooglePostImageGenerationService as the
+  prepare/review/publish workflow; ContentIdeas page only renders contract state.
+- GreplioAiRouter task configuration stays the single AI entry point.
+
+REAL_TENANT_EXAMPLES
+--------------------
+Before (today): loc 30 Post next = "Dental X-rays: why your dentist may
+recommend them..." with Ready badge "Idea ready", why-now "Patients often have
+questions about the purpose and safety of dental X-rays", evidence "Evergreen
+education - General...", action "Prepare post".
+After (contract): MONITORING - nothing business-specific to publish yet.
+
+Before (today): loc 9 Post next = "Sunday Rooftop Brunch in NYC..." with Ready
+badge "Idea ready" and action "Prepare post", although Google Posts draft #3117
+already holds the finished brunch copy.
+After (contract): READY FOR YOU - Greplio noticed the customer-approved Sunday
+brunch source; evidence = approved content source #1; prepared = Google Posts
+draft #3117; action = review and publish.
+
+Before (today): loc 30 Used row "Back-to-school dental check-ups" shows
+"Review draft", but draft #5407 has no post text.
+After (contract): WORTH PREPARING - Greplio can write the copy before asking the
+customer to review.
 
 EXACT_DEV_URLS
 --------------
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reports
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-reports
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-reports/{id}
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/content-ideas
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/content-ideas-archive
+https://dev.greplio.com/review/latest.txt
 
 SCREENSHOTS
 -----------
-.browser-qa/screenshots/reports-step33b2-<stamp>/ — 01 overview first viewport,
-02 locations, 03 report history, 04 report detail by location, 05 tablet,
-05 mobile.
+.browser-qa/screenshots/content-ideas-20260922T181957Z/ (01 desktop first
+viewport, 02 slide-over, 03 location filter, 04 tablet, 05 mobile, 06 Used tab,
+07 Dismissed tab, 08 dental drawer, 09 bar drawer). Copied into the artifact at
+step34a/screenshots/. The QA harness cannot display images to the agent, so
+they were verified through DOM/text/layout assertions rather than by eye.
+
+ARTIFACT_URL
+------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/content-ideas-archive
+(tenant admin/owner session required; code-owned path, never a request param)
+Local: storage/app/greplio/content-ideas/greplio-content-ideas-step29a.zip
+1,295,431 bytes, 51 files.
+
+SHA256
+------
+f6d20252bf9e49f4245e09a0fa4a82427d6e61b003b27e9ae225c0e755e30735
+
+SECRET_SCAN
+-----------
+PASS (artifact secret-scan.json: no keys, tokens or credentials).
+Live download check: authenticated download PASS, downloaded SHA-256 matches the
+local ZIP, wrong-tenant request 403. No secrets printed.
+
+TESTS
+-----
+ContentIdeasStep29A: 17 passed (149 assertions), including the new
+Step 34A forensic test (26 assertions: non-retired rows only, supported vs
+generic classification, absence-based why-now note, CSV header, stale analysis,
+contract and before/after files, secret scan pass).
+Live read-only browser run: content-ideas flow 30/30 checks, 0 provider
+requests, 0 console errors.
+
+PINT / PHPSTAN
+--------------
+vendor/bin/pint --dirty --format agent -> passed.
+vendor/bin/phpstan analyse on the two touched PHP files -> 0 errors.
 
 FINAL_STATUS
 ------------
-COMPLETE for the Step 33B.2 scope: one canonical location-status contract now
-drives the metric, the attention membership, the Locations section and the
-report detail; the metric and the rows agree (4 == 4); "Healthy" is replaced by
-"No action needed"; and Created by no longer describes the report format.
-Verified live with zero provider calls, zero console errors, no overflow and no
-text clipping. No real sends or writes.
-
-Known limitation: the QA harness cannot display images to the agent, so the
-screenshots were verified through DOM/text/layout assertions rather than by
-eyeballing the PNGs.
+COMPLETE for the Step 34A audit scope. Content Ideas is a real persisted,
+off-render, evidence-grounded decision surface - not an endless feed - but it
+currently overstates readiness: 5 of 16 visible rows are generic, all 5
+locations are stale with no scheduled refresh, one Post next duplicates a
+finished Google Posts draft, and a Used row's "Review draft" is empty. A
+retired-topic leak lets the same concepts return under new keys. The proposed
+Content Opportunity contract and reuse plan are documented in the artifact.
+No production redesign was performed.
 
 NEXT
 ----
-If PASS, STOP for human review and freeze Reports.
+STOP for human review before productionizing the new Content Ideas model.
