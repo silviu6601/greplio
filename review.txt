@@ -18,7 +18,7 @@ HEAD_BEFORE
 HEAD_AFTER
 ----------
 ee70906702c1cedb5cc3702c27d8ba78d4299b62 (Step 32C.1 two-layer contract + tests)
-(docs/review.txt handoff commit follows)
+761b55aa1917b56f2c7dc978a18b634072e4fb53 (docs/review.txt handoff — final HEAD)
 
 COMMITS
 -------
