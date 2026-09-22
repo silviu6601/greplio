@@ -5,12 +5,16 @@ namespace Tests\Feature;
 use App\Constants\CustomerIssueStatus;
 use App\Constants\LocationStatus;
 use App\Constants\ReportPeriodType;
+use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\ReviewRequestCampaignStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Reports;
 use App\Models\BusinessIssue;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\Review;
+use App\Models\ReviewReplyDraft;
+use App\Models\ReviewRequestCampaign;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WeeklyReport;
@@ -18,6 +22,7 @@ use App\Services\Greplio\Ai\GreplioAiRouter;
 use App\Services\Greplio\Reports\ReportViewService;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
+use Illuminate\Support\Collection;
 use Livewire\Livewire;
 use Mockery;
 
@@ -232,5 +237,210 @@ class ReportsStep33BTest extends FeatureTest
         foreach (['reviews', 'customer_issues', 'review_requests', 'unknown'] as $target) {
             $this->assertNotSame('', Reports::attentionUrl($target));
         }
+    }
+
+    /**
+     * Step 33B.2 — ONE canonical location-status contract.
+     *
+     * @return array{0: Tenant, 1: User, 2: Collection<int, Location>}
+     */
+    private function multiLocationTenant(): array
+    {
+        [$tenant, $user, $first] = $this->actor();
+
+        $locations = collect([$first]);
+        foreach (['Second Bar', 'Third Bar', 'Fourth Bar'] as $name) {
+            $locations->push(Location::factory()->create([
+                'tenant_id' => $tenant->id,
+                'name' => $name,
+                'status' => LocationStatus::ACTIVE,
+            ]));
+        }
+
+        return [$tenant, $user, $locations];
+    }
+
+    private function replyDraft(Tenant $tenant, Location $location): ReviewReplyDraft
+    {
+        /* A draft's location follows its review, so pin the review's location. */
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 4,
+            'reviewed_at' => CarbonImmutable::now()->subWeek()->startOfWeek()->addHours(12),
+        ]);
+
+        return ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'status' => ReviewReplyDraftStatus::PENDING_REVIEW,
+        ]);
+    }
+
+    private function campaignAwaitingApproval(Tenant $tenant, Location $location): ReviewRequestCampaign
+    {
+        return ReviewRequestCampaign::factory()->create([
+            'location_id' => $location->id,
+            'status' => ReviewRequestCampaignStatus::DRAFT,
+            'approved_at' => null,
+        ]);
+    }
+
+    private function issue(Tenant $tenant, Location $location): BusinessIssue
+    {
+        return BusinessIssue::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'issue_type' => 'wait_time',
+            'issue_key' => 'wait_time_'.$location->id.'_'.uniqid(),
+            'title' => 'Wait time complaints',
+            'summary' => 'Guests reported waiting longer than usual.',
+            'severity' => 'medium',
+            'status' => CustomerIssueStatus::NEEDS_ATTENTION,
+            'current_period_count' => 2,
+            'previous_period_count' => 1,
+        ]);
+    }
+
+    private function quieterReviews(Tenant $tenant, Location $location): void
+    {
+        /* Previous week has activity; the reported period has none. */
+        Review::factory()->count(3)->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 4,
+            'reviewed_at' => CarbonImmutable::now()->subWeeks(2)->startOfWeek()->addHours(12),
+        ]);
+    }
+
+    private function statuses(Tenant $tenant): Collection
+    {
+        $report = app(ReportViewService::class)->forPeriod($tenant, 'weekly');
+
+        return collect($report['locations'])->keyBy('location_name')->map(fn (array $row): string => $row['status']);
+    }
+
+    public function test_multiple_attention_types_deduplicate_into_one_location_row(): void
+    {
+        [$tenant, , $locations] = $this->multiLocationTenant();
+        $bar = $locations->first();
+        $this->issue($tenant, $bar);
+        $this->replyDraft($tenant, $bar);
+        $this->campaignAwaitingApproval($tenant, $bar);
+
+        $rows = collect(app(ReportViewService::class)->forPeriod($tenant, 'weekly')['locations'])
+            ->where('location_id', $bar->id);
+
+        $this->assertCount(1, $rows);
+        $this->assertSame('NEEDS_YOU', $rows->first()['status']);
+        /* The base fixture already tracks one issue at this location. */
+        $this->assertSame(4, $rows->first()['attention_count']);
+    }
+
+    public function test_attention_status_takes_precedence_over_watching(): void
+    {
+        [$tenant, , $locations] = $this->multiLocationTenant();
+        $bar = $locations->first();
+        $this->quieterReviews($tenant, $bar);
+        $this->replyDraft($tenant, $bar);
+
+        $this->assertSame('NEEDS_YOU', $this->statuses($tenant)[$bar->name]);
+    }
+
+    public function test_locations_need_attention_count_equals_needs_attention_rows(): void
+    {
+        [$tenant, , $locations] = $this->multiLocationTenant();
+        $this->replyDraft($tenant, $locations[1]);
+        $this->campaignAwaitingApproval($tenant, $locations[2]);
+
+        $report = app(ReportViewService::class)->forPeriod($tenant, 'weekly');
+        $metric = (int) collect($report['metrics'])->firstWhere('label', 'Locations need attention')['value'];
+        $needsAttentionRows = collect($report['locations'])->where('status', 'NEEDS_YOU')->count();
+
+        $this->assertSame($needsAttentionRows, $metric);
+        $this->assertGreaterThanOrEqual(2, $metric);
+    }
+
+    public function test_reply_approval_location_is_never_no_action_needed(): void
+    {
+        [$tenant, , $locations] = $this->multiLocationTenant();
+        $this->replyDraft($tenant, $locations[1]);
+
+        $this->assertSame('NEEDS_YOU', $this->statuses($tenant)[$locations[1]->name]);
+    }
+
+    public function test_campaign_approval_location_is_never_no_action_needed(): void
+    {
+        [$tenant, , $locations] = $this->multiLocationTenant();
+        $this->campaignAwaitingApproval($tenant, $locations[2]);
+
+        $this->assertSame('NEEDS_YOU', $this->statuses($tenant)[$locations[2]->name]);
+    }
+
+    public function test_watch_only_location_is_watching(): void
+    {
+        [$tenant, , $locations] = $this->multiLocationTenant();
+        $this->quieterReviews($tenant, $locations[3]);
+
+        $statuses = $this->statuses($tenant);
+        $this->assertSame('WATCHING', $statuses[$locations[3]->name]);
+        $this->assertStringContainsString('monitoring', (string) collect(app(ReportViewService::class)->forPeriod($tenant, 'weekly')['locations'])->firstWhere('location_id', $locations[3]->id)['reason']);
+    }
+
+    public function test_location_with_no_action_and_no_watch_condition_is_no_action_needed(): void
+    {
+        [$tenant, , $locations] = $this->multiLocationTenant();
+
+        $this->assertSame('NO_ACTION', $this->statuses($tenant)[$locations->last()->name]);
+    }
+
+    public function test_overview_and_report_detail_share_the_same_location_statuses(): void
+    {
+        [$tenant, , $locations] = $this->multiLocationTenant();
+        $this->replyDraft($tenant, $locations[1]);
+
+        $report = WeeklyReport::query()->create([
+            'tenant_id' => $tenant->id,
+            'period_type' => ReportPeriodType::WEEKLY,
+            'period_start' => CarbonImmutable::now()->subWeek()->startOfWeek()->toDateString(),
+            'period_end' => CarbonImmutable::now()->subWeek()->endOfWeek()->toDateString(),
+            'location_scope' => 'all',
+            'location_scope_key' => 'all',
+            'summary_text' => 'Weekly.',
+            'metrics' => [],
+            'recommended_actions' => [],
+            'generated_at' => now(),
+        ]);
+
+        $overview = collect(app(ReportViewService::class)->forPeriod($tenant, 'weekly')['locations'])->keyBy('location_id')->map->status;
+        $detail = collect(app(ReportViewService::class)->forStoredReport($report)['locations'])->keyBy('location_id')->map->status;
+
+        $this->assertSame($overview->toArray(), $detail->toArray());
+        $this->assertSame('NEEDS_YOU', $detail[$locations[1]->id]);
+    }
+
+    public function test_created_by_never_shows_earlier_format(): void
+    {
+        [$tenant] = $this->actor();
+
+        $legacy = WeeklyReport::query()->create([
+            'tenant_id' => $tenant->id,
+            'period_type' => 'week',
+            'period_start' => '2026-09-15',
+            'period_end' => '2026-09-22',
+            'location_scope' => 'all',
+            'location_scope_key' => 'all',
+            'summary_text' => 'Legacy.',
+            'metrics' => [],
+            'recommended_actions' => [],
+            'generated_at' => now(),
+        ]);
+
+        $service = app(ReportViewService::class);
+
+        $this->assertSame('Legacy', $service->createdByLabel($legacy));
+        $this->assertSame('Earlier format', $service->originLabel($legacy));
+        $this->assertNotSame($service->originLabel($legacy), $service->createdByLabel($legacy));
     }
 }

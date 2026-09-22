@@ -47,7 +47,7 @@ class WeeklyReportsTable
                 TextColumn::make('origin')
                     ->label(__('Created by'))
                     ->badge()
-                    ->state(fn (WeeklyReport $record): string => app(ReportViewService::class)->originLabel($record))
+                    ->state(fn (WeeklyReport $record): string => app(ReportViewService::class)->createdByLabel($record))
                     ->color(fn (WeeklyReport $record): string => app(ReportViewService::class)->originLabel($record) === __('Manual') ? 'gray' : 'success'),
                 TextColumn::make('generated_at')
                     ->label(__('Generated'))

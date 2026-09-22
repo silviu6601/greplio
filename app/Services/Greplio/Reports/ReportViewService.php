@@ -295,6 +295,29 @@ class ReportViewService
         ];
     }
 
+    /**
+     * Step 33B.2 — customer status vocabulary. "Healthy" is replaced by
+     * "No action needed": Reports describes whether the customer must act, not
+     * the business's overall health.
+     */
+    public function locationStatusLabel(string $status): string
+    {
+        return match ($status) {
+            'NEEDS_YOU' => __('Needs attention'),
+            'WATCHING' => __('Watching'),
+            default => __('No action needed'),
+        };
+    }
+
+    public function locationStatusColor(string $status): string
+    {
+        return match ($status) {
+            'NEEDS_YOU' => 'warning',
+            'WATCHING' => 'info',
+            default => 'success',
+        };
+    }
+
     public function typeLabel(WeeklyReport $report): string
     {
         return $this->canonicalizer->family($report) === 'monthly' ? __('Monthly') : __('Weekly');
@@ -309,6 +332,20 @@ class ReportViewService
             ReportPeriodCanonicalizer::ORIGIN_MANUAL => __('Manual'),
             ReportPeriodCanonicalizer::ORIGIN_LEGACY => __('Earlier format'),
             default => __('Report'),
+        };
+    }
+
+    /**
+     * Step 33B.2 — "Created by" must not describe the report format.
+     */
+    public function createdByLabel(WeeklyReport $report): string
+    {
+        return match ($this->canonicalizer->origin($report)) {
+            ReportPeriodCanonicalizer::ORIGIN_SCHEDULED_AUTOMATIC,
+            ReportPeriodCanonicalizer::ORIGIN_CUSTOMER_SUCCESS_LOOP,
+            ReportPeriodCanonicalizer::ORIGIN_MONTHLY_VALUE_REVIEW => __('Automatic'),
+            ReportPeriodCanonicalizer::ORIGIN_MANUAL => __('Manual'),
+            default => __('Legacy'),
         };
     }
 

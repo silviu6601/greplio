@@ -173,6 +173,7 @@
         @if (($report['scope']['location_count'] ?? 0) > 1)
             <x-filament::section :heading="__('Locations')" compact>
                 @php
+                    $statusLabels = collect($report['locations'] ?? [])->mapWithKeys(fn (array $row): array => []);
                     $rows = collect($report['locations'] ?? [])->sortBy(fn (array $row): int => match ($row['status']) {
                         'NEEDS_YOU' => 0,
                         'WATCHING' => 1,
@@ -185,24 +186,12 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 py-2">
                             <div class="min-w-0">
                                 <p class="text-sm font-medium text-gray-950 dark:text-white">{{ $row['location_name'] }}</p>
-                                @if ($row['status'] !== 'HEALTHY')
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">
-                                        {{ $row['open_issues'] > 0
-                                            ? trans_choice('{1} recurring customer issue|[2,*] :count recurring customer issues', $row['open_issues'], ['count' => $row['open_issues']])
-                                            : __('Review activity is quieter than the previous period') }}
-                                    </p>
+                                @if (($row['reason'] ?? null) !== null)
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $row['reason'] }}</p>
                                 @endif
                             </div>
-                            <x-filament::badge :color="match ($row['status']) {
-                                'NEEDS_YOU' => 'warning',
-                                'WATCHING' => 'info',
-                                default => 'success',
-                            }">
-                                {{ match ($row['status']) {
-                                    'NEEDS_YOU' => __('Needs attention'),
-                                    'WATCHING' => __('Watching'),
-                                    default => __('Healthy'),
-                                } }}
+                            <x-filament::badge :color="app(\App\Services\Greplio\Reports\ReportViewService::class)->locationStatusColor((string) $row['status'])">
+                                {{ app(\App\Services\Greplio\Reports\ReportViewService::class)->locationStatusLabel((string) $row['status']) }}
                             </x-filament::badge>
                         </div>
                     @endforeach

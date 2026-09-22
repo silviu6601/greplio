@@ -60,6 +60,17 @@ class ReportTruthPacketBuilder
 
         $issues = $this->repeatedIssues($tenant, $locations, $start, $end);
 
+        /*
+         * Step 33B.2 — ONE canonical location-status contract.
+         *
+         * A location needs the customer only when a current customer-facing
+         * action in THIS report applies to it (issue review, reply approval,
+         * campaign approval). Greplio's own maintenance never counts.
+         * Watching means no customer action but a grounded monitored condition.
+         */
+        $needsYou = $this->needsYou($tenant, $locations);
+        $canonicalLocations = $this->canonicalLocations($locations, $locationReports, $needsYou);
+
         $packet = [
             'contract' => 'greplio-report-truth-packet:v1',
             'tenant_id' => (int) $tenant->getKey(),
@@ -81,8 +92,8 @@ class ReportTruthPacketBuilder
             'profile' => $this->profileFacts($locations),
             'greplio_work' => $this->greplioWork($tenant, $locations, $start, $end),
             'outcomes' => $this->outcomes($tenant, $locations, $start, $end, $previous),
-            'needs_you' => $this->needsYou($tenant, $locations),
-            'locations' => $locationReports->all(),
+            'needs_you' => $needsYou,
+            'locations' => $canonicalLocations,
             'repeated_issues' => $issues,
             'next_steps' => $this->nextSteps($locations, $issues),
             'generated_at' => now()->toIso8601String(),
@@ -588,21 +599,83 @@ class ReportTruthPacketBuilder
             'new_reviews_period' => $newReviews,
             'new_reviews_previous_period' => $previousReviews,
             'open_issues' => $openIssues,
-            'status' => $this->locationStatus($newReviews, $previousReviews, $openIssues),
+            /* Final status is derived once, canonically, in canonicalLocations(). */
+            'status' => 'NO_ACTION',
+            'attention_count' => 0,
+            'attention_kinds' => [],
+            'reason' => null,
         ];
     }
 
-    private function locationStatus(int $newReviews, int $previousReviews, int $openIssues): string
+    /**
+     * @param  Collection<int, Location>  $locations
+     * @param  Collection<int, array<string, mixed>>  $locationReports
+     * @param  array<int, array<string, mixed>>  $needsYou
+     * @return array<int, array<string, mixed>>
+     */
+    private function canonicalLocations(Collection $locations, Collection $locationReports, array $needsYou): array
     {
-        if ($openIssues > 0) {
-            return 'NEEDS_YOU';
+        return $locationReports->map(function (array $row) use ($needsYou): array {
+            $items = array_values(array_filter(
+                $needsYou,
+                fn (array $item): bool => (int) ($item['location_id'] ?? 0) === (int) $row['location_id'],
+            ));
+
+            $kinds = array_values(array_unique(array_map(fn (array $item): string => (string) ($item['kind'] ?? ''), $items)));
+
+            if ($items !== []) {
+                return array_merge($row, [
+                    'status' => 'NEEDS_YOU',
+                    'attention_count' => count($items),
+                    'attention_kinds' => $kinds,
+                    'reason' => $this->attentionReason($kinds, count($items)),
+                ]);
+            }
+
+            $watchCondition = $row['new_reviews_period'] < $row['new_reviews_previous_period'];
+
+            return array_merge($row, [
+                'status' => $watchCondition ? 'WATCHING' : 'NO_ACTION',
+                'attention_count' => 0,
+                'attention_kinds' => [],
+                'reason' => $watchCondition ? $this->watchReason($row) : null,
+            ]);
+        })->all();
+    }
+
+    /**
+     * @param  array<int, string>  $kinds
+     */
+    private function attentionReason(array $kinds, int $count): string
+    {
+        $phrases = [];
+        $hasIssue = in_array('customer_issue_open', $kinds, true);
+        $hasReply = in_array('reply_awaiting_approval', $kinds, true);
+        $hasCampaign = in_array('review_campaign_awaiting_review', $kinds, true);
+
+        if ($hasIssue) {
+            $phrases[] = trans_choice('{1} customer issue needs review|[2,*] :count customer issues need review', $count, ['count' => $count]);
         }
 
-        if ($newReviews < $previousReviews) {
-            return 'WATCHING';
+        if ($hasReply && $hasCampaign) {
+            $phrases[] = __('suggested replies and a review campaign are waiting for approval');
+        } elseif ($hasReply) {
+            $phrases[] = __('suggested replies are waiting for approval');
+        } elseif ($hasCampaign) {
+            $phrases[] = __('a review campaign is waiting for approval');
         }
 
-        return 'HEALTHY';
+        $text = implode(' and ', $phrases);
+
+        return $text === '' ? __('something needs your review') : ucfirst($text).'.';
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function watchReason(array $row): string
+    {
+        return __('Greplio is monitoring — new reviews were lower than the previous period.');
     }
 
     private function changeLabel(int $previous, int $current, string $label): string
