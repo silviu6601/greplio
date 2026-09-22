@@ -18,12 +18,14 @@ HEAD_BEFORE
 HEAD_AFTER
 ----------
 ee70906702c1cedb5cc3702c27d8ba78d4299b62 (Step 32C.1 two-layer contract + tests)
-761b55aa1917b56f2c7dc978a18b634072e4fb53 (docs/review.txt handoff — final HEAD)
+761b55aa1917b56f2c7dc978a18b634072e4fb53 (docs/review.txt handoff)
+70505fa2b7caeaf752d0d646aee3ba268838c563 (handoff HEAD pointer fix; docs commit recording this file follows)
 
 COMMITS
 -------
 1. feat(review-requests): Step 32C.1 separate Review Growth opportunity from execution
 2. docs(review-requests): record the Step 32C.1 handoff (review.txt)
+3. docs(review-requests): point the Step 32C.1 handoff at its final HEAD
 
 GOAL
 ----
