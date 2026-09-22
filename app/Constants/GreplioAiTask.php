@@ -46,6 +46,9 @@ class GreplioAiTask
     /** Step 32C — Review Growth Manager (shadow review-growth decisions). */
     public const REVIEW_GROWTH_MANAGER = 'review_growth_manager';
 
+    /** Step 33A — Report Executive Intelligence (shadow executive summaries). */
+    public const REPORT_EXECUTIVE_INTELLIGENCE = 'report_executive_intelligence';
+
     public const SAFE_VISUAL_FOCUS = 'safe_visual_focus';
 
     public const SAFE_PHOTO_BRIEF = 'safe_photo_brief';
@@ -75,6 +78,7 @@ class GreplioAiTask
             self::LOCAL_VISIBILITY_INTELLIGENCE,
             self::LOCAL_VISIBILITY_ACTION_MANAGER,
             self::REVIEW_GROWTH_MANAGER,
+            self::REPORT_EXECUTIVE_INTELLIGENCE,
             self::SAFE_VISUAL_FOCUS,
             self::SAFE_PHOTO_BRIEF,
             self::SANITIZED_VISUAL_MEANING,

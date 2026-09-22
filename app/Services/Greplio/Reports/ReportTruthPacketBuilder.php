@@ -1,0 +1,633 @@
+<?php
+
+namespace App\Services\Greplio\Reports;
+
+use App\Constants\CustomerIssueStatus;
+use App\Constants\ReviewReplyDraftStatus;
+use App\Models\BusinessIssue;
+use App\Models\BusinessProfileSnapshot;
+use App\Models\GoogleProfileHealthIssue;
+use App\Models\Location;
+use App\Models\Review;
+use App\Models\ReviewReplyDraft;
+use App\Models\ReviewRequestCampaign;
+use App\Models\Tenant;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
+
+/**
+ * Step 33A — one deterministic report truth packet.
+ *
+ * Every value is a persisted fact with provenance. The packet is the only
+ * thing the executive summarizer may see: no invented metrics, no raw
+ * customer PII, no causal claims.
+ *
+ * Sections map to the customer contract:
+ *   facts          → A executive summary / C what changed
+ *   greplio_work   → D what Greplio did
+ *   outcomes       → E observed movement (conservative)
+ *   needs_you      → B needs your attention
+ *   locations      → F location priorities
+ *   next_steps     → G what happens next
+ */
+class ReportTruthPacketBuilder
+{
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    public function build(
+        Tenant $tenant,
+        CarbonInterface $periodStart,
+        CarbonInterface $periodEnd,
+        array $locationIds,
+        string $periodType = 'weekly',
+    ): array {
+        $start = CarbonImmutable::instance($periodStart)->startOfDay();
+        $end = CarbonImmutable::instance($periodEnd)->endOfDay();
+        $previous = $this->previousWindow($start, $end);
+
+        $locations = Location::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->when($locationIds !== [], fn ($query) => $query->whereIn('id', $locationIds))
+            ->orderBy('id')
+            ->get();
+
+        $locationReports = $locations
+            ->map(fn (Location $location): array => $this->locationFacts($location, $start, $end, $previous))
+            ->values();
+
+        $issues = $this->repeatedIssues($tenant, $locations, $start, $end);
+
+        $packet = [
+            'contract' => 'greplio-report-truth-packet:v1',
+            'tenant_id' => (int) $tenant->getKey(),
+            'tenant_name' => (string) $tenant->name,
+            'period' => [
+                'type' => $periodType,
+                'start' => $start->toDateString(),
+                'end' => $end->toDateString(),
+                'previous_start' => $previous['start']->toDateString(),
+                'previous_end' => $previous['end']->toDateString(),
+                'timezone' => (string) config('app.timezone'),
+            ],
+            'scope' => [
+                'location_count' => $locations->count(),
+                'location_ids' => $locations->pluck('id')->map(fn ($id): int => (int) $id)->all(),
+                'location_names' => $locations->pluck('name')->map(fn ($name): string => (string) $name)->all(),
+            ],
+            'reviews' => $this->reviewFacts($tenant, $locations, $start, $end, $previous),
+            'profile' => $this->profileFacts($locations),
+            'greplio_work' => $this->greplioWork($tenant, $locations, $start, $end),
+            'outcomes' => $this->outcomes($tenant, $locations, $start, $end, $previous),
+            'needs_you' => $this->needsYou($tenant, $locations),
+            'locations' => $locationReports->all(),
+            'repeated_issues' => $issues,
+            'next_steps' => $this->nextSteps($locations, $issues),
+            'generated_at' => now()->toIso8601String(),
+        ];
+
+        $packet['facts'] = $this->flatFacts($packet);
+        $packet['provenance'] = $this->provenance();
+
+        return $packet;
+    }
+
+    /**
+     * @param  Collection<int, Location>  $locations
+     * @return array<string, mixed>
+     */
+    private function reviewFacts(Tenant $tenant, Collection $locations, CarbonImmutable $start, CarbonImmutable $end, array $previous): array
+    {
+        $ids = $locations->pluck('id')->all();
+
+        $count = fn (CarbonImmutable $from, CarbonImmutable $to): int => Review::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereNotNull('reviewed_at')
+            ->whereBetween('reviewed_at', [$from, $to])
+            ->count();
+
+        $ratingQuery = fn (CarbonImmutable $from, CarbonImmutable $to) => Review::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereNotNull('reviewed_at')
+            ->whereNotNull('rating')
+            ->whereBetween('reviewed_at', [$from, $to]);
+
+        return [
+            'new_reviews_period' => $count($start, $end),
+            'new_reviews_previous_period' => $count($previous['start'], $previous['end']),
+            'average_new_review_rating_period' => $this->round($ratingQuery($start, $end)->avg('rating')),
+            'average_new_review_rating_previous_period' => $this->round($ratingQuery($previous['start'], $previous['end'])->avg('rating')),
+            'low_rating_reviews_period' => $ratingQuery($start, $end)->where('rating', '<=', 3)->count(),
+            'answered_reviews_period' => $ratingQuery($start, $end)->where('is_answered', true)->count(),
+            'provenance' => 'reviews table (recent activity only; owner rating/review count is never derived here)',
+        ];
+    }
+
+    /**
+     * Verified profile facts are snapshots, never sampled review rows.
+     *
+     * @param  Collection<int, Location>  $locations
+     * @return array<string, mixed>
+     */
+    private function profileFacts(Collection $locations): array
+    {
+        $rows = $locations->map(function (Location $location): array {
+            $snapshots = BusinessProfileSnapshot::query()
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->orderByDesc('synced_at')
+                ->limit(2)
+                ->get();
+
+            $latest = $snapshots->first();
+            $previous = $snapshots->skip(1)->first();
+
+            return [
+                'location_id' => (int) $location->id,
+                'location_name' => (string) $location->name,
+                'rating' => $latest?->rating !== null ? round((float) $latest->rating, 2) : null,
+                'rating_previous' => $previous?->rating !== null ? round((float) $previous->rating, 2) : null,
+                'total_reviews' => $latest?->review_count !== null ? (int) $latest->review_count : null,
+                'total_reviews_previous' => $previous?->review_count !== null ? (int) $previous->review_count : null,
+                'snapshot_synced_at' => $this->isoOrNull($latest?->getAttribute('synced_at')),
+            ];
+        })->values();
+
+        return [
+            'locations' => $rows->all(),
+            'rating_changed_locations' => $rows
+                ->filter(fn (array $row): bool => $row['rating'] !== null && $row['rating_previous'] !== null && $row['rating'] !== $row['rating_previous'])
+                ->map(fn (array $row): array => [
+                    'location_id' => $row['location_id'],
+                    'location_name' => $row['location_name'],
+                    'from' => $row['rating_previous'],
+                    'to' => $row['rating'],
+                ])
+                ->values()
+                ->all(),
+            'review_count_changed_locations' => $rows
+                ->filter(fn (array $row): bool => $row['total_reviews'] !== null && $row['total_reviews_previous'] !== null && $row['total_reviews'] !== $row['total_reviews_previous'])
+                ->map(fn (array $row): array => [
+                    'location_id' => $row['location_id'],
+                    'location_name' => $row['location_name'],
+                    'from' => $row['total_reviews_previous'],
+                    'to' => $row['total_reviews'],
+                    'delta' => (int) $row['total_reviews'] - (int) $row['total_reviews_previous'],
+                ])
+                ->values()
+                ->all(),
+            'provenance' => 'business_profile_snapshots (latest verified Google profile)',
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Location>  $locations
+     * @return array<string, mixed>
+     */
+    private function greplioWork(Tenant $tenant, Collection $locations, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $ids = $locations->pluck('id')->all();
+
+        $draftsGenerated = ReviewReplyDraft::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereBetween('created_at', [$start, $end])
+            ->count();
+
+        $draftsPublished = ReviewReplyDraft::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereNotNull('published_at')
+            ->whereBetween('published_at', [$start, $end])
+            ->count();
+
+        $draftsApproved = ReviewReplyDraft::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->where('status', ReviewReplyDraftStatus::APPROVED)
+            ->whereBetween('approved_at', [$start, $end])
+            ->count();
+
+        $profileIssues = GoogleProfileHealthIssue::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereBetween('created_at', [$start, $end])
+            ->count();
+
+        $campaignsPrepared = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereBetween('created_at', [$start, $end])
+            ->count();
+
+        $campaignsSent = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereBetween('last_sent_at', [$start, $end])
+            ->count();
+
+        return [
+            'reply_drafts_generated' => $draftsGenerated,
+            'replies_approved' => $draftsApproved,
+            'approved_replies_published' => $draftsPublished,
+            'profile_issues_diagnosed' => $profileIssues,
+            'review_campaigns_prepared' => $campaignsPrepared,
+            'review_campaigns_sent' => $campaignsSent,
+            'locations_monitored' => $locations->count(),
+            'provenance' => 'review_reply_drafts, google_profile_health_issues, review_request_campaigns (persisted workflow rows)',
+        ];
+    }
+
+    /**
+     * Conservative observed movement: comparisons only, never causation.
+     *
+     * @param  Collection<int, Location>  $locations
+     * @return array<string, mixed>
+     */
+    private function outcomes(Tenant $tenant, Collection $locations, CarbonImmutable $start, CarbonImmutable $end, array $previous): array
+    {
+        $ids = $locations->pluck('id')->all();
+
+        $issuesResolved = BusinessIssue::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->where('status', CustomerIssueStatus::RESOLVED)
+            ->whereBetween('updated_at', [$start, $end])
+            ->count();
+
+        $profileIssuesResolved = GoogleProfileHealthIssue::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->where('status', 'resolved')
+            ->whereBetween('updated_at', [$start, $end])
+            ->count();
+
+        return [
+            'observed' => [
+                'new_reviews_changed' => $this->changeLabel(
+                    (int) Review::query()
+                        ->where('tenant_id', $tenant->getKey())
+                        ->whereIn('location_id', $ids)
+                        ->whereNotNull('reviewed_at')
+                        ->whereBetween('reviewed_at', [$previous['start'], $previous['end']])
+                        ->count(),
+                    (int) Review::query()
+                        ->where('tenant_id', $tenant->getKey())
+                        ->whereIn('location_id', $ids)
+                        ->whereNotNull('reviewed_at')
+                        ->whereBetween('reviewed_at', [$start, $end])
+                        ->count(),
+                    'new reviews',
+                ),
+                'customer_issues_resolved' => $issuesResolved,
+                'profile_issues_resolved' => $profileIssuesResolved,
+            ],
+            'verified_outcome' => [],
+            'too_early_to_judge' => [
+                'review_growth_campaign_effect' => __('A prepared or recently sent campaign needs more than one period before any change can be compared honestly.'),
+            ],
+            'causation_claimed' => false,
+            'statement' => __('Greplio reports what changed between periods. It never claims the campaign, post or reply caused the change.'),
+            'provenance' => 'reviews, business_issues, google_profile_health_issues period comparisons',
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Location>  $locations
+     * @return array<int, array<string, mixed>>
+     */
+    private function needsYou(Tenant $tenant, Collection $locations): array
+    {
+        $ids = $locations->pluck('id')->all();
+        $items = [];
+
+        $drafts = ReviewReplyDraft::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereIn('status', [
+                ReviewReplyDraftStatus::DRAFT,
+                ReviewReplyDraftStatus::PENDING_REVIEW,
+                ReviewReplyDraftStatus::NEEDS_APPROVAL,
+            ])
+            ->with('review')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+
+        foreach ($drafts as $draft) {
+            $items[] = [
+                'kind' => 'reply_awaiting_approval',
+                'location_id' => (int) $draft->location_id,
+                'location_name' => (string) ($locations->firstWhere('id', $draft->location_id)?->name ?? ''),
+                'what_needs_you' => __('A suggested review reply is waiting for your approval.'),
+                'why' => __('Greplio never publishes a reply without a human decision.'),
+                'cta_target' => 'reviews',
+            ];
+        }
+
+        $openIssues = BusinessIssue::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereIn('status', [CustomerIssueStatus::NEEDS_ATTENTION, 'open'])
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+
+        foreach ($openIssues as $issue) {
+            $items[] = [
+                'kind' => 'customer_issue_open',
+                'location_id' => (int) $issue->location_id,
+                'location_name' => (string) ($locations->firstWhere('id', $issue->location_id)?->name ?? ''),
+                'what_needs_you' => (string) ($issue->title ?? __('An open customer issue')),
+                'why' => (string) ($issue->summary ?? __('A recurring customer issue is being tracked.')),
+                'cta_target' => 'customer_issues',
+            ];
+        }
+
+        $warrantedCampaigns = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereIn('status', ['draft', 'ready'])
+            ->whereNull('approved_at')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+
+        foreach ($warrantedCampaigns as $campaign) {
+            $items[] = [
+                'kind' => 'review_campaign_awaiting_review',
+                'location_id' => (int) $campaign->location_id,
+                'location_name' => (string) ($locations->firstWhere('id', $campaign->location_id)?->name ?? ''),
+                'what_needs_you' => __('A prepared review campaign is waiting for your review.'),
+                'why' => __('Nothing is sent to customers without your approval.'),
+                'cta_target' => 'review_requests',
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Repeated issue truth: aggregate by issue type across locations instead of
+     * printing the same label once per row.
+     *
+     * @param  Collection<int, Location>  $locations
+     * @return array<int, array<string, mixed>>
+     */
+    private function repeatedIssues(Tenant $tenant, Collection $locations, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $ids = $locations->pluck('id')->all();
+
+        $issues = BusinessIssue::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereIn('location_id', $ids)
+            ->whereIn('status', [CustomerIssueStatus::NEEDS_ATTENTION, 'open', 'action_prepared'])
+            ->get();
+
+        return $issues
+            ->groupBy(fn (BusinessIssue $issue): string => (string) ($issue->issue_type ?: $issue->title))
+            ->map(function (Collection $group): array {
+                /** @var BusinessIssue $sample */
+                $sample = $group->first();
+                $locationsInGroup = $group->pluck('location_id')->unique()->values();
+                $reviewMentions = (int) $group->sum(fn (BusinessIssue $issue): int => (int) ($issue->current_period_count ?? 0));
+
+                return [
+                    'issue_type' => (string) ($sample->issue_type ?: $sample->title),
+                    'label' => (string) ($sample->title ?: __('Customer issue')),
+                    'location_count' => $locationsInGroup->count(),
+                    'location_ids' => $locationsInGroup->map(fn ($id): int => (int) $id)->all(),
+                    'rows' => $group->count(),
+                    'current_period_mentions' => $reviewMentions,
+                    'statuses' => $group->pluck('status')->unique()->values()->all(),
+                ];
+            })
+            ->sortByDesc('location_count')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  Collection<int, Location>  $locations
+     * @param  array<int, array<string, mixed>>  $issues
+     * @return array<int, array<string, mixed>>
+     */
+    private function nextSteps(Collection $locations, array $issues): array
+    {
+        $steps = [
+            [
+                'kind' => 'monitor_next_cycle',
+                'description' => __('Keep monitoring all :count locations each period.', ['count' => $locations->count()]),
+                'owner' => 'greplio',
+            ],
+        ];
+
+        foreach ($issues as $issue) {
+            if ($issue['location_count'] >= (int) config('services.greplio.reports.executive.repeated_issue_min_locations', 2)) {
+                $steps[] = [
+                    'kind' => 'recheck_recurring_issue',
+                    'description' => __('Recheck :label across :count locations next period.', [
+                        'label' => $issue['label'],
+                        'count' => $issue['location_count'],
+                    ]),
+                    'owner' => 'greplio',
+                ];
+            }
+        }
+
+        return $steps;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function flatFacts(array $packet): array
+    {
+        $facts = [];
+
+        $facts[] = [
+            'kind' => 'monitoring_scope',
+            'value' => (int) $packet['scope']['location_count'],
+            'statement' => __('Greplio monitored :count locations for the period :start to :end.', [
+                'count' => $packet['scope']['location_count'],
+                'start' => $packet['period']['start'],
+                'end' => $packet['period']['end'],
+            ]),
+            'source' => 'locations',
+        ];
+
+        foreach ($packet['profile']['rating_changed_locations'] as $change) {
+            $facts[] = [
+                'kind' => 'rating_change',
+                'location_id' => $change['location_id'],
+                'value' => $change['to'],
+                'statement' => __('The verified Google rating at :location moved from :from to :to.', [
+                    'location' => $change['location_name'],
+                    'from' => $change['from'],
+                    'to' => $change['to'],
+                ]),
+                'source' => 'business_profile_snapshots',
+            ];
+        }
+
+        foreach ($packet['profile']['review_count_changed_locations'] as $change) {
+            $facts[] = [
+                'kind' => 'review_count_change',
+                'location_id' => $change['location_id'],
+                'value' => $change['delta'],
+                'statement' => __('The verified Google review count at :location moved :from → :to (:delta).', [
+                    'location' => $change['location_name'],
+                    'from' => $change['from'],
+                    'to' => $change['to'],
+                    'delta' => ($change['delta'] >= 0 ? '+' : '').$change['delta'],
+                ]),
+                'source' => 'business_profile_snapshots',
+            ];
+        }
+
+        $facts[] = [
+            'kind' => 'new_reviews',
+            'value' => (int) $packet['reviews']['new_reviews_period'],
+            'statement' => __(':count new reviews were stored for this period (:previous in the previous period).', [
+                'count' => $packet['reviews']['new_reviews_period'],
+                'previous' => $packet['reviews']['new_reviews_previous_period'],
+            ]),
+            'source' => 'reviews',
+        ];
+
+        foreach ($packet['repeated_issues'] as $issue) {
+            $facts[] = [
+                'kind' => 'recurring_issue',
+                'value' => $issue['location_count'],
+                'statement' => $issue['location_count'] > 1
+                    ? __(':label — :locations locations / :mentions mentions.', [
+                        'label' => $issue['label'],
+                        'locations' => $issue['location_count'],
+                        'mentions' => $issue['current_period_mentions'],
+                    ])
+                    : __(':label at one location (:mentions mentions).', [
+                        'label' => $issue['label'],
+                        'mentions' => $issue['current_period_mentions'],
+                    ]),
+                'source' => 'business_issues',
+            ];
+        }
+
+        foreach ($packet['needs_you'] as $item) {
+            $facts[] = [
+                'kind' => 'needs_attention',
+                'value' => $item['kind'],
+                'statement' => $item['what_needs_you'],
+                'location_id' => $item['location_id'],
+                'source' => 'workflow_state',
+            ];
+        }
+
+        return $facts;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function provenance(): array
+    {
+        return [
+            'owner_rating_and_review_count' => 'business_profile_snapshots.latest',
+            'review_activity' => 'reviews (recent activity only)',
+            'greplio_work' => 'review_reply_drafts, google_profile_health_issues, review_request_campaigns',
+            'customer_issues' => 'business_issues (per location rows, aggregated by issue type)',
+            'notes' => 'No AI-generated numbers. Every statement resolves to a persisted row.',
+        ];
+    }
+
+    /**
+     * @return array{start: CarbonImmutable, end: CarbonImmutable}
+     */
+    private function previousWindow(CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $days = (int) $start->diffInDays($end) + 1;
+
+        return [
+            'start' => $start->subDays($days)->startOfDay(),
+            'end' => $start->subDay()->endOfDay(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function locationFacts(Location $location, CarbonImmutable $start, CarbonImmutable $end, array $previous): array
+    {
+        $newReviews = Review::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereNotNull('reviewed_at')
+            ->whereBetween('reviewed_at', [$start, $end])
+            ->count();
+
+        $previousReviews = Review::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereNotNull('reviewed_at')
+            ->whereBetween('reviewed_at', [$previous['start'], $previous['end']])
+            ->count();
+
+        $openIssues = BusinessIssue::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereIn('status', [CustomerIssueStatus::NEEDS_ATTENTION, 'open'])
+            ->count();
+
+        return [
+            'location_id' => (int) $location->id,
+            'location_name' => (string) $location->name,
+            'new_reviews_period' => $newReviews,
+            'new_reviews_previous_period' => $previousReviews,
+            'open_issues' => $openIssues,
+            'status' => $this->locationStatus($newReviews, $previousReviews, $openIssues),
+        ];
+    }
+
+    private function locationStatus(int $newReviews, int $previousReviews, int $openIssues): string
+    {
+        if ($openIssues > 0) {
+            return 'NEEDS_YOU';
+        }
+
+        if ($newReviews < $previousReviews) {
+            return 'WATCHING';
+        }
+
+        return 'HEALTHY';
+    }
+
+    private function changeLabel(int $previous, int $current, string $label): string
+    {
+        $delta = $current - $previous;
+
+        return __(':label :from → :to (:delta)', [
+            'label' => $label,
+            'from' => $previous,
+            'to' => $current,
+            'delta' => ($delta >= 0 ? '+' : '').$delta,
+        ]);
+    }
+
+    private function round(mixed $value): ?float
+    {
+        return $value === null ? null : round((float) $value, 2);
+    }
+
+    private function isoOrNull(mixed $value): ?string
+    {
+        return match (true) {
+            $value instanceof CarbonInterface => $value->toIso8601String(),
+            is_string($value) && $value !== '' => CarbonImmutable::parse($value)->toIso8601String(),
+            default => null,
+        };
+    }
+}

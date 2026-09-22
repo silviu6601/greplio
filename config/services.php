@@ -484,6 +484,28 @@ return [
         ],
 
         /*
+         * Step 33A — Reports executive contract (shadow).
+         *
+         * report_periods: canonical period rules for future production
+         * (Monday-start weeks, calendar months, tenant-local timezone).
+         * executive: evidence boundaries for the deterministic truth packet
+         * and the optional executive summary.
+         */
+        'reports' => [
+            'canonical_weekly_starts_on' => env('GREPLIO_REPORT_WEEK_START', 'monday'),
+            'canonical_monthly_is_calendar' => (bool) env('GREPLIO_REPORT_MONTHLY_CALENDAR', true),
+            'history_default_limit' => max(5, (int) env('GREPLIO_REPORT_HISTORY_DEFAULT_LIMIT', 10)),
+            'legacy_period_types' => ['week', 'month'],
+            'executive' => [
+                'max_summary_statements' => max(1, (int) env('GREPLIO_REPORT_EXECUTIVE_MAX_STATEMENTS', 3)),
+                'min_visibility_observations' => max(2, (int) env('GREPLIO_REPORT_EXECUTIVE_MIN_VISIBILITY_OBSERVATIONS', 2)),
+                'min_rating_change' => (float) env('GREPLIO_REPORT_EXECUTIVE_MIN_RATING_CHANGE', 0.1),
+                'repeated_issue_min_locations' => max(2, (int) env('GREPLIO_REPORT_EXECUTIVE_REPEATED_ISSUE_MIN_LOCATIONS', 2)),
+                'verification_windows_days' => [30, 60, 90],
+            ],
+        ],
+
+        /*
          * Step 9A — customer/visit data hub.
          *
          * Connector-neutral ingestion API settings. The API is the scalable
@@ -795,6 +817,16 @@ return [
                     'reasoning_effort' => env('GREPLIO_AI_MANAGER_REVIEW_GROWTH_REASONING_EFFORT', 'low'),
                     'input_price_per_1m' => env('GREPLIO_AI_MANAGER_REVIEW_GROWTH_INPUT_PRICE_PER_1M'),
                     'output_price_per_1m' => env('GREPLIO_AI_MANAGER_REVIEW_GROWTH_OUTPUT_PRICE_PER_1M'),
+                ],
+                /*
+                 * Step 33A — Report Executive Intelligence (shadow). The model
+                 * only summarizes/prioritizes the deterministic truth packet.
+                 */
+                'report_executive_intelligence' => [
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_REPORT_EXECUTIVE_MAX_OUTPUT_TOKENS', 6000),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_REPORT_EXECUTIVE_REASONING_EFFORT', 'low'),
+                    'input_price_per_1m' => env('GREPLIO_AI_MANAGER_REPORT_EXECUTIVE_INPUT_PRICE_PER_1M'),
+                    'output_price_per_1m' => env('GREPLIO_AI_MANAGER_REPORT_EXECUTIVE_OUTPUT_PRICE_PER_1M'),
                 ],
             ],
             'providers' => [

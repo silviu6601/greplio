@@ -87,7 +87,21 @@ class Reports extends Page implements HasActions
                 ->color('gray')
                 ->visible(fn (): bool => self::canManageReports())
                 ->modalHeading(fn (): string => $this->editingScheduleId === null ? __('Add automatic report') : __('Edit automatic report'))
-                ->modalDescription(fn (Get $get): string => $this->automaticReportSummary($get('cadence'), $get('scope_type'), $get('send_time'), $get('day_of_week'), $get('day_of_month'), $get('weekdays')))
+                /*
+                 * Step 33A — this is a PAGE-level header action, so it has no
+                 * schema component to resolve the `Get` utility from; asking for
+                 * `Get` here threw "Call to a member function makeGetUtility()
+                 * on null" whenever the modal was opened. The action's own form
+                 * data is the correct, component-independent source.
+                 */
+                ->modalDescription(fn (array $data): string => $this->automaticReportSummary(
+                    $data['cadence'] ?? null,
+                    $data['scope_type'] ?? null,
+                    $data['send_time'] ?? null,
+                    isset($data['day_of_week']) ? (int) $data['day_of_week'] : null,
+                    isset($data['day_of_month']) ? (int) $data['day_of_month'] : null,
+                    (array) ($data['weekdays'] ?? []),
+                ))
                 ->modalSubmitActionLabel(__('Save'))
                 ->fillForm(fn (): array => $this->automaticReportFormData())
                 ->schema([
