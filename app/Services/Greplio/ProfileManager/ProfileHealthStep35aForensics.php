@@ -534,12 +534,21 @@ class ProfileHealthStep35aForensics
             }
 
             $prepared = $this->preparedPostFor($location, app(ContentOpportunityPreparedStateResolver::class));
+            $linkedDraftIds = ContentIdea::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('location_id', $location->id)
+                ->whereNotNull('prepared_as_post_id')
+                ->pluck('prepared_as_post_id')
+                ->map(fn ($id): int => (int) $id)
+                ->values()
+                ->all();
 
             $postOverlap[] = [
                 'location_id' => (int) $location->id,
                 'location' => (string) $location->name,
                 'profile_health_post_issues' => $postIssues->count(),
-                'google_post_drafts_with_copy' => $prepared['draft_ids'],
+                'ready_or_scheduled_draft_ids' => array_slice($prepared['ready_draft_ids'], 0, 5),
+                'content_idea_linked_draft_ids' => $linkedDraftIds,
                 'content_ideas_active' => ContentIdea::query()
                     ->where('tenant_id', $tenant->id)
                     ->where('location_id', $location->id)
@@ -824,7 +833,7 @@ class ProfileHealthStep35aForensics
     }
 
     /**
-     * @return array{draft_ids: array<int, int>}
+     * @return array{draft_ids: array<int, int>, ready_draft_ids: array<int, int>}
      */
     private function preparedPostFor(Location $location, ContentOpportunityPreparedStateResolver $resolver): array
     {
@@ -840,7 +849,20 @@ class ProfileHealthStep35aForensics
             ->values()
             ->all();
 
-        return ['draft_ids' => $draftIds];
+        $readyIds = LocationSeoSuggestion::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereIn('publish_status', ['ready', 'scheduled'])
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get()
+            ->filter(fn (LocationSeoSuggestion $post): bool => $resolver->hasUsableCopy($post))
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        return ['draft_ids' => $draftIds, 'ready_draft_ids' => $readyIds];
     }
 
     /**
