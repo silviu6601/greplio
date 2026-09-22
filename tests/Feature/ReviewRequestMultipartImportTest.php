@@ -198,8 +198,8 @@ class ReviewRequestMultipartImportTest extends FeatureTest
         ])->assertRedirect();
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertDontSee('Sending is not ready yet')
-            ->assertSee('Ready to send to 1 selected leads.')
+            ->assertDontSee('Needs attention')
+            ->assertSee('1 customer')
             ->callAction('schedule', [
                 'scheduled_at' => now()->addDay(),
                 'scheduled_timezone' => config('app.timezone'),

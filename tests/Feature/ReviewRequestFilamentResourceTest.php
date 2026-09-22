@@ -120,20 +120,31 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
 
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'google_maps_url' => 'https://maps.google.com/?cid=998877',
+        ]);
+
         Livewire::test(CreateReviewRequestCampaign::class)
+            ->fillForm(['location_id' => $location->id])
             ->assertSee('Campaign')
             ->assertSee('Location')
             ->assertSee('Channel')
+            ->assertSee('Google review link')
+            ->assertSee('Ready ✓')
+            ->assertSee('Customers')
             ->assertSee('Message')
-            ->assertSee('Next steps')
-            ->assertSee('Advanced review link override')
-            ->assertSee('Review link preview')
-            ->assertSee('Review Sending Settings')
+            ->assertSee('Advanced')
+            ->assertSee('Internal campaign name')
+            ->assertSee('Message template')
+            ->assertSee('Custom review link')
+            ->assertSee('Message variables')
+            ->assertSee('Sending setup')
             ->assertSee('Download Sample CSV')
-            ->assertSee('1. Create campaign')
-            ->assertSee('2. Add leads')
-            ->assertSee('3. Review and send')
             ->assertSee('Create Review Request')
+            /* Step 32B — the raw review URL and the template form are not normal flow. */
+            ->assertDontSee('Review link preview')
+            ->assertDontSee('search.google.com/local/writereview')
             ->assertDontSee('Step 1: Campaign')
             ->assertDontSee('Step 2: Message')
             ->assertDontSee('Step 3:')
@@ -199,18 +210,20 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             ->assertSee('Download Sample CSV')
             ->assertSee('Export Campaign Leads')
             ->assertSee('Preview')
-            ->assertSee('Send Now')
-            ->assertSee('Schedule')
-            ->assertSee('Settings');
+            ->assertSee('Settings')
+            /* Step 32B — the state-based next action replaces the duplicated Save/Preview/Send/Schedule buttons. */
+            ->assertSee('Review & send')
+            ->assertSee('Requests are sent only to selected customers with permission.')
+            ->assertDontSee('Quick actions');
 
         Livewire::test(CampaignRecipientsRelationManager::class, [
             'ownerRecord' => $campaign,
             'pageClass' => EditReviewRequestCampaign::class,
         ])
-            ->assertSee('Leads')
-            ->assertSee('Upload a CSV or add leads manually. Only selected eligible leads receive this campaign.')
-            ->assertSee('Import Leads')
-            ->assertSee('Add Lead')
+            ->assertSee('Customers')
+            ->assertSee('Add customers manually or import a CSV. Only selected customers with recorded permission receive this campaign.')
+            ->assertSee('Import CSV')
+            ->assertSee('Add customer')
             ->assertSee('Actions');
     }
 
@@ -224,7 +237,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $this->assertStringContainsString('Create Review Request', $createSource);
         $this->assertStringContainsString('GreplioActionStyle::secondary', $createSource);
         $this->assertStringContainsString('Download Sample CSV', $createSource);
-        $this->assertStringContainsString('Review Sending Settings', $createSource);
+        $this->assertStringContainsString('Sending setup', $createSource);
         $this->assertStringContainsString('GreplioActionStyle::secondary', $editSource);
         $this->assertStringContainsString('GreplioActionStyle::danger', $resourceSource);
     }
@@ -377,9 +390,9 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             'ownerRecord' => $campaign,
             'pageClass' => EditReviewRequestCampaign::class,
         ])
-            ->assertSee('Leads')
-            ->assertSee('Import Leads')
-            ->assertSee('Add Lead')
+            ->assertSee('Customers')
+            ->assertSee('Import CSV')
+            ->assertSee('Add customer')
             ->callTableAction('exclude', $campaignRecipient)
             ->assertHasNoTableActionErrors();
 
@@ -608,8 +621,10 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             ->fillForm([
                 'location_id' => $location->id,
             ])
-            ->assertSee('This location does not have a review link yet.')
-            ->assertSee('Create a QR review asset or add a Google review link before sending.');
+            ->assertSee('Google review link')
+            ->assertSee('Needs setup')
+            ->assertSee('Fix review link')
+            ->assertSee('Greplio could not find a Google review link for this location yet.');
     }
 
     public function test_tenant_admin_role_can_see_review_request_navigation_resources(): void

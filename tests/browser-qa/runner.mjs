@@ -27,6 +27,7 @@ const FLAGS = {
   customerIssues: ARGS.some((a) => a.startsWith('--flow=customer-issues')) || ARGS.includes('--full'),
   contentIdeas: ARGS.some((a) => a.startsWith('--flow=content-ideas')) || ARGS.includes('--full'),
   reviewRequests: ARGS.some((a) => a.startsWith('--flow=review-requests')),
+  reviewRequestBuilder: ARGS.some((a) => a.startsWith('--flow=review-request-builder')),
   mobile: ARGS.includes('--mobile') || ARGS.includes('--full'),
   headed: ARGS.includes('--headed'),
   publish: ARGS.includes('--publish'),
@@ -102,6 +103,9 @@ async function main() {
     }
     if (FLAGS.reviewRequests) {
       reviewRequestsFlow(runDir, report);
+    }
+    if (FLAGS.reviewRequestBuilder) {
+      reviewRequestBuilderFlow(runDir, report);
     }
 
     await page.goto(`${DASH}`, { waitUntil: 'domcontentloaded' });
@@ -393,6 +397,66 @@ function reviewRequestsFlow(runDir, report) {
           { file: path.join(summary.runDir, '05-review-requests-tablet.png'), page: 'Review Requests', viewport: 'tablet', flow: 'review-requests' },
           { file: path.join(summary.runDir, '06-review-requests-mobile.png'), page: 'Review Requests', viewport: '390px', flow: 'review-requests' },
           { file: path.join(summary.runDir, '07-sending-settings-mobile.png'), page: 'Sending Settings', viewport: '390px', flow: 'review-requests' },
+        ]
+      : []),
+  );
+}
+
+/**
+ * Step 32B — read-only verification of the KISS campaign builder: the
+ * auto-named campaign, the hidden raw review URL, the prepared message, the
+ * Customers step, one state-based next action, the compact readiness summary,
+ * responsive layouts, zero provider calls and zero sends.
+ */
+function reviewRequestBuilderFlow(runDir, report) {
+  const script = path.join(PROJECT_ROOT, 'tests/browser-qa/review-request-builder-audit.mjs');
+  const res = spawnSync('node', [script], {
+    cwd: PROJECT_ROOT,
+    encoding: 'utf8',
+    timeout: 900000,
+  });
+
+  const output = res.stdout || '';
+  const start = output.indexOf('{');
+  let summary = null;
+
+  if (start !== -1) {
+    try {
+      summary = JSON.parse(output.slice(start));
+    } catch {
+      summary = null;
+    }
+  }
+
+  const flow = {
+    name: 'review-request-builder',
+    exitCode: res.status,
+    summary,
+  };
+
+  if (!summary) {
+    flow.output = `${output}${res.stderr || ''}`.slice(-1200);
+  }
+
+  if (res.status !== 0) {
+    report.networkIssues.push(
+      `review-request-builder: failed checks ${JSON.stringify(summary?.failedChecks ?? 'unknown')}`,
+    );
+  }
+
+  report.flows.push(flow);
+  report.reviewRequestBuilder = summary;
+  report.screenshots.push(
+    ...(summary?.runDir
+      ? [
+          { file: path.join(summary.runDir, '01-new-campaign-desktop.png'), page: 'New campaign', viewport: 'desktop', flow: 'review-request-builder' },
+          { file: path.join(summary.runDir, '02-c4-builder-desktop.png'), page: 'Campaign builder', viewport: 'desktop', flow: 'review-request-builder' },
+          { file: path.join(summary.runDir, '03-zero-recipient-builder.png'), page: 'Builder (no customers)', viewport: 'desktop', flow: 'review-request-builder' },
+          { file: path.join(summary.runDir, '04-completed-builder.png'), page: 'Builder (completed)', viewport: 'desktop', flow: 'review-request-builder' },
+          { file: path.join(summary.runDir, '05-builder-preview.png'), page: 'Builder preview', viewport: 'desktop', flow: 'review-request-builder' },
+          { file: path.join(summary.runDir, '06-builder-tablet.png'), page: 'Campaign builder', viewport: 'tablet', flow: 'review-request-builder' },
+          { file: path.join(summary.runDir, '07-builder-mobile.png'), page: 'Campaign builder', viewport: '390px', flow: 'review-request-builder' },
+          { file: path.join(summary.runDir, '08-new-campaign-mobile.png'), page: 'New campaign', viewport: '390px', flow: 'review-request-builder' },
         ]
       : []),
   );

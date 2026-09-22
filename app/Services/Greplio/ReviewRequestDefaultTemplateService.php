@@ -6,9 +6,74 @@ use App\Constants\ReviewRequestChannel;
 use App\Constants\ReviewRequestTemplateStatus;
 use App\Models\ReviewRequestTemplate;
 use App\Models\Tenant;
+use Illuminate\Database\Eloquent\Builder;
 
 class ReviewRequestDefaultTemplateService
 {
+    /**
+     * Step 32B — the approved message Greplio prepares automatically, so a
+     * customer never has to choose a template to get a sendable campaign.
+     *
+     * @return array{template_id: ?int, name: string, subject: ?string, body: string}
+     */
+    public function defaultFor(Tenant $tenant, string $channel, ?int $locationId = null): array
+    {
+        $this->ensureForTenant($tenant);
+
+        $template = $this->templatesQuery($tenant, $channel, $locationId)->first();
+
+        if ($template === null) {
+            $fallback = collect($this->templates())
+                ->firstWhere('channel', $channel)
+                ?? collect($this->templates())->first();
+
+            return [
+                'template_id' => null,
+                'name' => (string) ($fallback['name'] ?? __('Default review request message')),
+                'subject' => $fallback['subject'] ?? null,
+                'body' => (string) ($fallback['body'] ?? ReviewRequestTemplate::SAFE_DEFAULT_BODY),
+            ];
+        }
+
+        return [
+            'template_id' => (int) $template->id,
+            'name' => (string) $template->name,
+            'subject' => $template->subject,
+            'body' => (string) $template->body,
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function optionsFor(Tenant $tenant, string $channel, ?int $locationId = null): array
+    {
+        $this->ensureForTenant($tenant);
+
+        return $this->templatesQuery($tenant, $channel, $locationId)
+            ->pluck('name', 'id')
+            ->toArray();
+    }
+
+    /**
+     * @return Builder<ReviewRequestTemplate>
+     */
+    private function templatesQuery(Tenant $tenant, string $channel, ?int $locationId = null): Builder
+    {
+        return ReviewRequestTemplate::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('channel', $channel)
+            ->where(function ($query) use ($locationId): void {
+                $query->whereNull('location_id');
+
+                if ($locationId !== null) {
+                    $query->orWhere('location_id', $locationId);
+                }
+            })
+            ->orderByDesc('is_default')
+            ->orderBy('name');
+    }
+
     public function ensureForTenant(Tenant $tenant): void
     {
         $existingTemplates = $tenant->reviewRequestTemplates()->get();

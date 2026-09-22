@@ -19,6 +19,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Demo\GreplioDemoGuardService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -37,6 +38,20 @@ class ReviewRequestCampaignService
         private ReviewRequestAudienceService $audienceService,
         private ReviewRequestTrackedLinkService $trackedLinkService,
     ) {}
+
+    /**
+     * Step 32B — a customer never has to invent an internal campaign name.
+     * Example: "Review request — Berăria Veche — Sep 2026".
+     */
+    public function suggestedName(Location $location, ?Carbon $at = null): string
+    {
+        $at ??= now();
+
+        return __('Review request — :location — :month', [
+            'location' => (string) $location->name,
+            'month' => $at->format('M Y'),
+        ]);
+    }
 
     /**
      * @param  array<string, mixed>  $data
@@ -61,7 +76,7 @@ class ReviewRequestCampaignService
             'location_id' => $location->id,
             'review_request_template_id' => $data['review_request_template_id'] ?? null,
             'review_request_asset_id' => $asset?->id,
-            'name' => (string) $data['name'],
+            'name' => filled($data['name'] ?? null) ? (string) $data['name'] : $this->suggestedName($location),
             'channel' => $channel,
             'status' => $data['status'] ?? ReviewRequestCampaignStatus::DRAFT,
             'subject' => $subject,

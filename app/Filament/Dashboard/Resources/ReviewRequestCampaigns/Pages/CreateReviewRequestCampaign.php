@@ -20,6 +20,11 @@ class CreateReviewRequestCampaign extends CreateRecord
 
     protected static bool $canCreateAnother = false;
 
+    public function getSubheading(): ?string
+    {
+        return __('Greplio prepares the campaign and an approved message. You add the customers who gave permission next.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -35,7 +40,7 @@ class CreateReviewRequestCampaign extends CreateRecord
             ),
             GreplioActionStyle::secondary(
                 Action::make('reviewSendingSettings')
-                    ->label(__('Review Sending Settings'))
+                    ->label(__('Sending setup'))
                     ->icon('heroicon-o-cog-6-tooth')
                     ->url(fn (): string => $this->settingsUrl())
             ),

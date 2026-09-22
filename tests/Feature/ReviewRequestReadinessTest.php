@@ -167,15 +167,15 @@ class ReviewRequestReadinessTest extends FeatureTest
         Filament::setTenant($campaign->tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertDontSee('Sending is not ready yet')
+            ->assertDontSee('Needs attention')
             ->assertSee('Ready to send')
-            ->assertSee('Ready to send to 1 selected leads.');
+            ->assertSee('1 customer');
 
         ReviewRequestCampaignRecipient::query()->where('campaign_id', $campaign->id)->update(['is_selected' => false]);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertSee('Sending is not ready yet')
-            ->assertSee('No selected eligible leads');
+            ->assertSee('Needs attention')
+            ->assertSee('No customers selected yet');
     }
 
     public function test_readiness_updates_after_manual_lead_add(): void
@@ -193,7 +193,7 @@ class ReviewRequestReadinessTest extends FeatureTest
         Filament::setTenant($campaign->tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertSee('No selected eligible leads');
+            ->assertSee('No customers selected yet');
 
         Livewire::test(CampaignRecipientsRelationManager::class, [
             'ownerRecord' => $campaign,
@@ -213,7 +213,7 @@ class ReviewRequestReadinessTest extends FeatureTest
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
             ->assertSee('Ready to send')
-            ->assertSee('Ready to send to 1 selected leads.');
+            ->assertSee('1 customer');
     }
 
     public function test_readiness_updates_after_csv_import(): void
@@ -244,7 +244,7 @@ class ReviewRequestReadinessTest extends FeatureTest
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
             ->assertSee('Ready to send')
-            ->assertSee('Ready to send to 1 selected leads.');
+            ->assertSee('1 customer');
     }
 
     /**

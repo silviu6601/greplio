@@ -175,6 +175,113 @@ class ReviewRequestCampaignCustomerStateService
         ];
     }
 
+    /**
+     * Customers currently included in this campaign's audience.
+     */
+    public static function selectedCustomersCount(ReviewRequestCampaign $campaign): int
+    {
+        return (int) $campaign->campaignRecipients()->where('is_selected', true)->count();
+    }
+
+    /**
+     * Step 32B — the customer-language "Review & send" summary for the campaign
+     * builder. It reuses the readiness checklist (message, review link, sender,
+     * compliance, customers) but never shows SMTP/Twilio/implementation wording
+     * and never mentions the internal rollout gate.
+     *
+     * @return array{is_ready: bool, headline: string, lines: array<int, array{label: string, ready: bool}>, blocker: array{message: string, action: string, action_label: string}|null, primary: array{action: string, label: string}}
+     */
+    public function builderSummary(ReviewRequestCampaign $campaign, Tenant $tenant): array
+    {
+        $state = $this->state($campaign, $tenant);
+        $checklist = app(ReviewRequestSendingReadinessService::class)->check($tenant, $campaign)['checklist'];
+        $isSms = $campaign->channel === ReviewRequestChannel::SMS;
+
+        $customersReady = ($checklist['selected_eligible_leads']['status'] ?? null) === 'ready';
+        $reviewLinkReady = (bool) $state['review_link_ready'];
+        $senderReady = (bool) $state['sender_ready'];
+        $complianceReady = (bool) $state['compliance_ready'];
+        $messageReady = ($checklist['message_compliant']['status'] ?? null) === 'ready';
+
+        /*
+         * The customers line follows the checklist truth (eligibility and
+         * selection), never a stale denormalised counter.
+         */
+        $customerCount = $customersReady ? self::selectedCustomersCount($campaign) : 0;
+
+        $lines = [
+            [
+                'label' => $customerCount > 0
+                    ? trans_choice('{1} :count customer|[2,*] :count customers', $customerCount, ['count' => $customerCount])
+                    : __('No customers selected yet'),
+                'ready' => $customersReady,
+            ],
+            [
+                'label' => $isSms ? __('Text message (SMS)') : __('Email'),
+                'ready' => true,
+            ],
+            [
+                'label' => $reviewLinkReady ? __('Google review link ready') : __('Google review link needs setup'),
+                'ready' => $reviewLinkReady,
+            ],
+            [
+                'label' => $isSms
+                    ? ($senderReady ? __('SMS sending ready') : __('SMS sending needs setup'))
+                    : ($senderReady ? __('Email sending ready') : __('Email sending needs setup')),
+                'ready' => $senderReady,
+            ],
+            [
+                'label' => $messageReady ? __('Message ready') : __('Message needs a small edit'),
+                'ready' => $messageReady,
+            ],
+            [
+                'label' => $complianceReady ? __('Permission rules acknowledged') : __('Permission rules need acknowledgement'),
+                'ready' => $complianceReady,
+            ],
+        ];
+
+        $blocker = match (true) {
+            ! $customersReady => [
+                'message' => __('Select the customers who gave permission to receive this request.'),
+                'action' => 'add_customers',
+                'action_label' => __('Add customers'),
+            ],
+            ! $senderReady => [
+                'message' => $isSms ? __('SMS sending needs setup.') : __('Email sending needs setup.'),
+                'action' => 'sending_setup',
+                'action_label' => $isSms ? __('Set up SMS') : __('Set up email'),
+            ],
+            ! $reviewLinkReady => [
+                'message' => __('This location needs a Google review link before Greplio can ask for reviews.'),
+                'action' => 'review_link',
+                'action_label' => __('Fix review link'),
+            ],
+            ! $complianceReady => [
+                'message' => __('Acknowledge Greplio’s honest-feedback rules before sending.'),
+                'action' => 'sending_setup',
+                'action_label' => __('Review permissions'),
+            ],
+            ! $messageReady => [
+                'message' => __('The message needs a small edit before it can be sent.'),
+                'action' => 'edit_message',
+                'action_label' => __('Edit message'),
+            ],
+            default => null,
+        };
+
+        $isReady = $blocker === null;
+
+        return [
+            'is_ready' => $isReady,
+            'headline' => $isReady ? __('Ready to send') : __('Needs attention'),
+            'lines' => $lines,
+            'blocker' => $blocker,
+            'primary' => $isReady
+                ? ['action' => 'review_and_send', 'label' => __('Review & send')]
+                : ['action' => $blocker['action'], 'label' => $blocker['action_label']],
+        ];
+    }
+
     private function resolveKey(
         ReviewRequestCampaign $campaign,
         bool $senderReady,

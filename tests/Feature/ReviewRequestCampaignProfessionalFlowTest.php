@@ -74,15 +74,15 @@ class ReviewRequestCampaignProfessionalFlowTest extends FeatureTest
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
             ->assertSee('Build Campaign: q1')
             ->assertSee('Email campaign for Bar New York 777')
-            ->assertSee('Leads')
-            ->assertSee('Readiness checklist')
-            ->assertSee('Sender configured')
-            ->assertSee('Selected eligible leads')
-            ->assertSee('Save')
+            ->assertSee('Customers')
+            ->assertSee('Review & send')
+            ->assertSee('Email sending needs setup')
+            ->assertSee('Requests are sent only to selected customers with permission.')
             ->assertSee('Preview')
-            ->assertSee('Send Now')
-            ->assertSee('Schedule')
-            ->assertSee('Settings');
+            ->assertSee('Settings')
+            ->assertDontSee('Readiness checklist')
+            ->assertDontSee('SMTP')
+            ->assertDontSee('Twilio');
     }
 
     public function test_create_flow_validates_typed_name_location_and_derives_review_link(): void

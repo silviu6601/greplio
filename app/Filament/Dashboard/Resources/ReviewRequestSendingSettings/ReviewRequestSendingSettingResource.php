@@ -87,7 +87,7 @@ class ReviewRequestSendingSettingResource extends Resource
                 ])
                 ->columnSpanFull(),
             Section::make(__('SMS — optional'))
-                ->description(__('Optional. Configure SMS only if customers gave permission to receive text messages.'))
+                ->description(__('Optional — connect SMS if you also want to send text-message review requests.'))
                 ->headerActions([
                     self::sendTestSmsAction(),
                 ])
@@ -99,6 +99,10 @@ class ReviewRequestSendingSettingResource extends Resource
                         Placeholder::make('sms_status')
                             ->label(__('Status'))
                             ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::smsStatus($get, $record)),
+                        Placeholder::make('sms_optional_hint')
+                            ->hiddenLabel()
+                            ->content(__('Optional — connect SMS if you also want to send text-message review requests. Only customers who gave permission to receive text messages are ever contacted.'))
+                            ->columnSpanFull(),
                         TextInput::make('twilio_from_number')
                             ->label(__('Twilio From Number'))
                             ->placeholder('+12058469990')
@@ -409,9 +413,7 @@ class ReviewRequestSendingSettingResource extends Resource
     {
         $result = app(ReviewRequestSendingReadinessService::class)->checkEmailSetting(self::settingFromFormState($get, $record));
 
-        return $result['is_ready'] ? __('Ready') : __('Missing required fields: :fields', [
-            'fields' => str_replace('Missing required email fields: ', '', rtrim($result['errors'][0] ?? __('Email is not ready'), '.')),
-        ]);
+        return $result['is_ready'] ? __('Ready') : __('Needs setup');
     }
 
     private static function smsReady(Get $get, ?ReviewRequestSendingSetting $record): bool
@@ -425,9 +427,8 @@ class ReviewRequestSendingSettingResource extends Resource
     {
         $result = app(ReviewRequestSendingReadinessService::class)->checkSmsSetting(self::settingFromFormState($get, $record));
 
-        return $result['is_ready'] ? __('Ready') : __('Missing required fields: :fields', [
-            'fields' => str_replace('Missing required SMS fields: ', '', rtrim($result['errors'][0] ?? __('SMS is not ready'), '.')),
-        ]);
+        /* Step 32B — optional SMS is never an error state for the customer. */
+        return $result['is_ready'] ? __('Connected') : __('Not connected');
     }
 
     private static function hasSavedTwilioCredentials(?ReviewRequestSendingSetting $record): bool

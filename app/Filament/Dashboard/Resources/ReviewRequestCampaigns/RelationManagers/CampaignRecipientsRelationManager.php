@@ -29,12 +29,24 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\On;
 
 class CampaignRecipientsRelationManager extends RelationManager
 {
     protected static string $relationship = 'campaignRecipients';
 
-    protected static ?string $title = 'Leads';
+    protected static ?string $title = 'Customers';
+
+    /**
+     * Step 32B — the Customers step of the builder opens the same manual
+     * "Add customer" action that lives in this table, so managing customers
+     * never requires hunting for the table.
+     */
+    #[On('review-request-add-customer')]
+    public function mountAddCustomerAction(): void
+    {
+        $this->mountAction('addLead', context: ['table' => true]);
+    }
 
     public function form(Schema $schema): Schema
     {
@@ -44,8 +56,8 @@ class CampaignRecipientsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->heading(__('Leads'))
-            ->description(__('Upload a CSV or add leads manually. Only selected eligible leads receive this campaign.'))
+            ->heading(__('Customers'))
+            ->description(__('Add customers manually or import a CSV. Only selected customers with recorded permission receive this campaign.'))
             ->recordTitle(fn (ReviewRequestCampaignRecipient $record): string => trim(($record->recipient->first_name ?? '').' '.($record->recipient->last_name ?? '')) ?: ($record->recipient->email ?? $record->recipient->phone ?? __('Lead')))
             ->columns([
                 IconColumn::make('is_selected')
@@ -94,11 +106,11 @@ class CampaignRecipientsRelationManager extends RelationManager
             ])
             ->headerActions([
                 Action::make('uploadCsv')
-                    ->label(__('Import Leads'))
+                    ->label(__('Import CSV'))
                     ->icon('heroicon-o-arrow-up-tray')
                     ->url(fn (): string => ReviewRequestCampaignResource::getUrl('import-leads', ['record' => $this->ownerRecord])),
                 Action::make('addLead')
-                    ->label(__('Add Lead'))
+                    ->label(__('Add customer'))
                     ->icon('heroicon-o-user-plus')
                     ->schema(ReviewRequestCampaignResource::recipientActionSchema())
                     ->action(function (array $data): void {
@@ -127,7 +139,7 @@ class CampaignRecipientsRelationManager extends RelationManager
                         ])
                         ->action(fn (array $data) => $this->importLeads($data)),
                     Action::make('exportLeads')
-                        ->label(__('Export Campaign Leads'))
+                        ->label(__('Export customers'))
                         ->icon('heroicon-o-document-arrow-down')
                         ->tooltip(__('Download this campaign’s leads, eligibility, consent, and send status.'))
                         ->action(fn () => response()->streamDownload(
@@ -223,15 +235,15 @@ class CampaignRecipientsRelationManager extends RelationManager
                         ->after(fn (): mixed => $this->refreshCampaignState()),
                 ]),
             ])
-            ->emptyStateHeading(__('Add leads'))
-            ->emptyStateDescription(__('Import a CSV or add leads manually. Download the sample CSV from the Actions menu above. Only include people who gave permission to receive review requests.'))
+            ->emptyStateHeading(__('Add customers'))
+            ->emptyStateDescription(__('Import a CSV or add customers manually. Download the sample CSV from the Actions menu above. Only include people who gave permission to receive review requests.'))
             ->emptyStateActions([
                 Action::make('uploadCsvEmpty')
                     ->label(__('Import CSV'))
                     ->icon('heroicon-o-arrow-up-tray')
                     ->url(fn (): string => ReviewRequestCampaignResource::getUrl('import-leads', ['record' => $this->ownerRecord])),
                 Action::make('addLeadEmpty')
-                    ->label(__('Add Lead'))
+                    ->label(__('Add customer'))
                     ->icon('heroicon-o-user-plus')
                     ->schema(ReviewRequestCampaignResource::recipientActionSchema())
                     ->action(function (array $data): void {
@@ -317,7 +329,7 @@ class CampaignRecipientsRelationManager extends RelationManager
         $records->each(fn (ReviewRequestCampaignRecipient $record) => $this->updateSelectedState($record, $selected));
         $this->refreshCampaignState();
 
-        Notification::make()->title($selected ? __('Leads included') : __('Leads excluded'))->success()->send();
+        Notification::make()->title($selected ? __('Customer included') : __('Customer excluded'))->success()->send();
     }
 
     private function selectEligibleLeads(): void
