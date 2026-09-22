@@ -28,6 +28,35 @@ class GoogleProfileIssuePredicate
 
     public const RESULT_UNKNOWN = 'unknown';
 
+    public const TRUTH_PRESENT = 'still_detected';
+
+    public const TRUTH_FIXED = 'no_longer_detected';
+
+    public const TRUTH_UNKNOWN = 'not_checked';
+
+    /**
+     * Step 35B — the customer-facing truth for a verified-fixed condition. A
+     * fixed issue must never keep problem-worded text.
+     *
+     * @var array<string, string>
+     */
+    private const FIXED_DETAILS = [
+        'missing_phone' => 'A phone number is now published on the profile.',
+        'missing_website' => 'A website is now published on the profile.',
+        'missing_hours' => 'Regular opening hours are now published on the profile.',
+        'missing_special_hours' => 'Special hours are now published on the profile.',
+        'missing_description' => 'The profile now has a customer-facing description.',
+        'missing_logo' => 'A logo is now published on the profile.',
+        'missing_cover_photo' => 'A cover photo is now published on the profile.',
+        'weak_photos' => 'The profile now has enough photos.',
+        'missing_primary_category' => 'A primary category is now set on the profile.',
+        'missing_services' => 'Services are now listed on the profile.',
+        'missing_attributes' => 'Attributes are now listed on the profile.',
+        'missing_booking_link' => 'A booking link is now published on the profile.',
+        'unclaimed_profile' => 'The provider snapshot now shows the profile as verified by an owner.',
+        'publish_google_post' => 'A recent post is visible on the profile.',
+    ];
+
     public function __construct(
         private readonly GoogleProfileFactsBuilder $facts,
     ) {}
@@ -75,10 +104,165 @@ class GoogleProfileIssuePredicate
         $results = [];
 
         foreach ($issueKeys as $issueKey) {
-            $results[$issueKey] = $this->evaluate($issueKey, $facts);
+            $results[$issueKey] = $this->evaluate($issueKey, $facts) + [
+                'signature' => $this->signature($issueKey, $facts),
+                'material_state' => $this->materialState($issueKey, $facts),
+            ];
         }
 
         return $results;
+    }
+
+    /**
+     * Step 35B — the material underlying condition behind an issue.
+     *
+     * It is built from verified facts only, so it changes when the real
+     * condition changes (a phone appears, the description becomes meaningful,
+     * the photo count crosses the threshold) and never because the AI plan
+     * changed its wording or because a timestamp moved.
+     *
+     * @param  array<string, mixed>  $facts
+     * @return array<string, mixed>
+     */
+    public function materialState(string $issueKey, array $facts): array
+    {
+        $verified = (array) ($facts['verified_profile'] ?? []);
+        $observed = (array) ($facts['greplio_observed'] ?? []);
+        $available = ($verified['available'] ?? false) === true;
+
+        return match ($issueKey) {
+            'missing_phone' => [
+                'snapshot_available' => $available,
+                'phone_present' => $available ? $verified['phone'] !== null : null,
+                'phone_hash' => $this->valueHash($verified['phone'] ?? null),
+            ],
+            'missing_website' => [
+                'snapshot_available' => $available,
+                'website_present' => $available ? $verified['website'] !== null : null,
+                'website_hash' => $this->valueHash($verified['website'] ?? null),
+            ],
+            'missing_hours' => [
+                'snapshot_available' => $available,
+                'hours_present' => $available ? ($verified['hours_present'] ?? null) : null,
+                'hours_hash' => $this->valueHash($verified['work_hours'] ?? null),
+            ],
+            'missing_special_hours' => [
+                'snapshot_available' => $available,
+                'special_hours_present' => $available ? ($verified['special_hours_present'] ?? null) : null,
+            ],
+            'missing_description' => [
+                'snapshot_available' => $available,
+                'description_present' => $available ? ($verified['description'] ?? null) !== null : null,
+                'meets_length_threshold' => $available ? ((int) ($verified['description_length'] ?? 0)) >= 40 : null,
+                'address_only' => $this->descriptionIsAddressOnly($verified),
+            ],
+            'missing_logo' => [
+                'snapshot_available' => $available,
+                'logo_present' => $available ? ($verified['logo_present'] ?? null) : null,
+            ],
+            'missing_cover_photo' => [
+                'snapshot_available' => $available,
+                'main_image_present' => $available ? ($verified['main_image_present'] ?? null) : null,
+            ],
+            'weak_photos' => [
+                'snapshot_available' => $available,
+                'total_photos' => $available ? ($verified['total_photos'] ?? null) : null,
+                'meets_minimum' => $available && ($verified['total_photos'] ?? null) !== null
+                    ? ((int) $verified['total_photos']) >= GoogleProfileHealthService::PHOTO_MINIMUM
+                    : null,
+            ],
+            'missing_primary_category' => [
+                'snapshot_available' => $available,
+                'primary_category' => $available ? ($verified['primary_category'] ?? null) : null,
+            ],
+            'missing_services' => [
+                'snapshot_available' => $available,
+                'services_count' => $available ? (int) ($verified['services_count'] ?? 0) : null,
+                'meets_minimum' => $available ? ((int) ($verified['services_count'] ?? 0)) > 0 : null,
+            ],
+            'missing_attributes' => [
+                'snapshot_available' => $available,
+                'attributes_count' => $available ? (int) ($verified['attributes_count'] ?? 0) : null,
+                'meets_minimum' => $available ? ((int) ($verified['attributes_count'] ?? 0)) > 0 : null,
+            ],
+            'missing_booking_link' => [
+                'snapshot_available' => $available,
+                'booking_link_present' => $available ? ($verified['book_online_url'] ?? null) !== null : null,
+            ],
+            'unclaimed_profile' => [
+                'snapshot_available' => $available,
+                'claimed_state' => $verified['claimed_state'] ?? 'unknown',
+                'claim_source' => 'business_profile_snapshots.is_claimed',
+            ],
+            'publish_google_post' => [
+                'latest_post_at' => $observed['latest_observed_post_at'] ?? null,
+                'cadence_met' => ($observed['days_since_latest_post'] ?? null) !== null
+                    ? ((int) $observed['days_since_latest_post']) < GoogleProfileHealthService::CADENCE_DAYS_THRESHOLD
+                    : false,
+            ],
+            default => ['unsupported' => true],
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $facts
+     */
+    public function signature(string $issueKey, array $facts): string
+    {
+        return hash('sha256', (string) json_encode(
+            [$issueKey, $this->materialState($issueKey, $facts)],
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+        ));
+    }
+
+    /**
+     * @param  array<int, string>  $issueKeys
+     * @return array<string, string>
+     */
+    public function signatures(Location $location, array $issueKeys): array
+    {
+        $context = $this->facts->build(
+            $location,
+            null,
+            GoogleProfileManagerIntelligenceEngine::PROMPT_VERSION,
+        );
+
+        $facts = (array) ($context['facts'] ?? []);
+        $signatures = [];
+
+        foreach ($issueKeys as $issueKey) {
+            $signatures[$issueKey] = $this->signature($issueKey, $facts);
+        }
+
+        return $signatures;
+    }
+
+    private function valueHash(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return substr(hash('sha256', (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)), 0, 16);
+    }
+
+    /**
+     * @param  array<string, mixed>  $verified
+     */
+    private function descriptionIsAddressOnly(array $verified): ?bool
+    {
+        if (($verified['available'] ?? false) !== true) {
+            return null;
+        }
+
+        $description = is_string($verified['description'] ?? null) ? trim((string) $verified['description']) : null;
+        $address = mb_strtolower(trim((string) ($verified['address'] ?? '')));
+
+        if ($description === null || $address === '') {
+            return false;
+        }
+
+        return Str::contains(mb_strtolower($description), $address);
     }
 
     /**
@@ -112,7 +296,29 @@ class GoogleProfileIssuePredicate
             default => null,
         };
 
-        return $condition ?? $this->unknown('no_deterministic_condition');
+        if ($condition === null) {
+            return $this->unknown('no_deterministic_condition');
+        }
+
+        return $this->withTruthDetail($issueKey, $condition);
+    }
+
+    /**
+     * Force the stored detail to describe the current truth for this issue key.
+     *
+     * @param  array{result: string, exists: bool|null, source: string|null, trust: string, detail: string, problem_detail?: string, truth_label?: string}  $condition
+     * @return array<string, mixed>
+     */
+    private function withTruthDetail(string $issueKey, array $condition): array
+    {
+        $exists = $condition['exists'] === true;
+        $problemDetail = (string) ($condition['problem_detail'] ?? $condition['detail']);
+
+        return array_merge($condition, [
+            'problem_detail' => $problemDetail,
+            'detail' => $exists ? $problemDetail : (self::FIXED_DETAILS[$issueKey] ?? 'No longer detected on Google.'),
+            'truth_label' => $exists ? self::TRUTH_PRESENT : self::TRUTH_FIXED,
+        ]);
     }
 
     /**
@@ -228,6 +434,8 @@ class GoogleProfileIssuePredicate
             'source' => $source,
             'trust' => $trust,
             'detail' => $detail,
+            'problem_detail' => $detail,
+            'truth_label' => $exists ? self::TRUTH_PRESENT : self::TRUTH_FIXED,
         ];
     }
 
@@ -242,6 +450,8 @@ class GoogleProfileIssuePredicate
             'source' => null,
             'trust' => 'unknown',
             'detail' => $detail,
+            'problem_detail' => $detail,
+            'truth_label' => self::TRUTH_UNKNOWN,
         ];
     }
 }

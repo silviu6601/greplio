@@ -162,6 +162,18 @@ Schedule::command('greplio:content-ideas:queue-stale --all-tenants')
     ->dailyAt('04:15')
     ->withoutOverlapping(60);
 
+/*
+ * Step 35B — automatic Profile Health maintenance.
+ *
+ * Deterministic predicate verification runs on every pass (verified-fixed and
+ * reopen detection never wait for AI), then the existing fingerprinted Profile
+ * Manager analysis is queued only for locations whose plan is stale. No second
+ * scheduler, no provider call on render.
+ */
+Schedule::command('greplio:google-profile-health:queue-stale --all-tenants')
+    ->dailyAt('04:25')
+    ->withoutOverlapping(60);
+
 Schedule::command('greplio:send-overdue-task-reminders --cooldown-hours=24')
     ->hourly()
     ->withoutOverlapping(15);

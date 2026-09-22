@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Ai\GreplioAiRouter;
 use App\Services\Greplio\ProfileManager\GoogleProfileManagerProductionService;
+use App\Services\Greplio\ProfileManager\ProfileHealthCustomerContract;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -66,16 +67,28 @@ class GoogleProfileHealthProductionStep28BTest extends FeatureTest
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
+        /*
+         * Step 35B — the manager states the capability truthfully: a profile
+         * field the customer must edit says so, and the Google Post cadence is
+         * never a Profile Health task.
+         */
+        $contract = app(ProfileHealthCustomerContract::class);
+        $detail = $contract->detail($location);
+
+        $this->assertSame('Contact details', $detail['primary']['label']);
+        $this->assertSame('Fix in Google', $detail['primary']['action_label']);
+        $this->assertSame(ProfileHealthCustomerContract::GOOGLE_EDITOR_URL, $detail['primary']['destination']);
+        $this->assertSame('CUSTOMER_ACTION_REQUIRED', $detail['primary']['capability']);
+        $this->assertSame([], $detail['secondary'], 'a post cadence issue never becomes a Profile Health task');
+
         Livewire::test(GoogleProfileHealth::class)
             ->assertOk()
-            ->assertSee('Add a phone number')
-            ->assertSee('Open Google')
-            ->set('activeTab', 'all')
-            ->assertSee('Publish a current update')
-            ->assertSee('Create Google Post');
+            ->assertSee('Add your phone number and website')
+            ->assertDontSee('Publish a current update')
+            ->assertDontSee('Create Google Post');
 
-        $this->assertSame('https://maps.google.com/?cid=123', GoogleProfileHealth::issueActionUrl($phone));
-        $this->assertStringContainsString('/google-posts/create', (string) GoogleProfileHealth::issueActionUrl($post));
+        $this->assertSame(GoogleProfileManager::CAPABILITY_OPEN_GOOGLE, $phone->action_capability);
+        $this->assertSame(GoogleProfileManager::CAPABILITY_GREPLIO_CAN_DO, $post->action_capability);
     }
 
     public function test_rollback_switch_renders_the_legacy_checklist(): void
@@ -125,8 +138,8 @@ class GoogleProfileHealthProductionStep28BTest extends FeatureTest
             ->assertOk()
             ->assertSee('Visible Location')
             ->assertDontSee('Hidden Location')
-            ->mountTableAction('reviewIssue', $issue)
-            ->assertOk();
+            ->mountAction('locationDetails', ['location' => $location->id])
+            ->assertMountedActionModalSee(['Profile summary', 'Most important']);
 
         $this->assertSame(0, Http::recorded()->count());
     }

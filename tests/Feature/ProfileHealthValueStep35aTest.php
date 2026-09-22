@@ -83,7 +83,7 @@ class ProfileHealthValueStep35aTest extends FeatureTest
         $this->assertSame(ProfileHealthStep35aForensics::TIER_COSMETIC, $byKey['missing_logo']['proposed_tier']);
     }
 
-    public function test_a_verified_fixed_issue_is_not_surfaced_and_the_contradictory_detail_is_reported(): void
+    public function test_a_verified_fixed_issue_is_not_surfaced_and_states_the_fixed_truth(): void
     {
         [$tenant] = $this->actor();
         $location = $this->location($tenant, 'Fixed Category Location');
@@ -114,8 +114,13 @@ class ProfileHealthValueStep35aTest extends FeatureTest
 
         $verification = $this->predicateSection($tenant);
 
-        $this->assertSame(1, $verification['summary']['fixed_issues_with_problem_worded_detail']);
+        /*
+         * Step 35B fixed the Step 35A contradiction: a fixed condition no
+         * longer keeps problem-worded detail.
+         */
+        $this->assertSame(0, $verification['summary']['fixed_issues_with_problem_worded_detail']);
         $this->assertSame(0, $verification['summary']['stored_vs_live_mismatches']);
+        $this->assertSame('A primary category is now set on the profile.', $verification['rows'][0]['live_detail']);
     }
 
     public function test_predicate_truth_resolves_and_reopens_issues_independently_of_the_plan_wording(): void
@@ -228,7 +233,7 @@ class ProfileHealthValueStep35aTest extends FeatureTest
 
         Livewire::test(GoogleProfileHealth::class)
             ->assertOk()
-            ->assertSee('Add your opening hours')
+            ->assertSee('Render Location')
             ->assertDontSee('A foreign tenant issue');
 
         Http::assertNothingSent();

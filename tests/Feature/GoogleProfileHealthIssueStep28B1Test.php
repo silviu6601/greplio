@@ -18,6 +18,7 @@ use App\Services\Greplio\ProfileManager\GoogleProfileHealthIssueMaterializer;
 use App\Services\Greplio\ProfileManager\GoogleProfileHealthIssueWorkflowService;
 use App\Services\Greplio\ProfileManager\GoogleProfileManagerIntelligenceEngine;
 use App\Services\Greplio\ProfileManager\GoogleProfilePlaybookService;
+use App\Services\Greplio\ProfileManager\ProfileHealthCustomerContract;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -264,40 +265,34 @@ class GoogleProfileHealthIssueStep28B1Test extends FeatureTest
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
-        $counts = GoogleProfileHealth::tabCounts();
+        /*
+         * Step 35B — the page is a location manager now: one row per location,
+         * one primary customer task, with the grouped secondary work and the
+         * history inside the drawer.
+         */
+        $board = app(GoogleProfileHealth::class)->board();
+        $contract = app(ProfileHealthCustomerContract::class);
+        $detail = $contract->detail($location);
 
-        $this->assertSame(1, $counts[GoogleProfileHealthIssueStatus::NEEDS_ACTION]);
-        $this->assertSame(1, $counts[GoogleProfileHealthIssueStatus::RESOLVED]);
-        $this->assertSame(1, $counts[GoogleProfileHealthIssueStatus::DISMISSED]);
-        $this->assertSame(3, $counts['all']);
+        $this->assertSame(1, $board['summary']['locations']);
+        $this->assertSame(1, $board['summary']['need_attention']);
+        $this->assertSame('Rooftop Bars NYC', $board['locations'][0]['location']);
+        $this->assertSame('Contact details', $detail['primary']['label']);
+        $this->assertSame('needs_you', $detail['primary']['state']);
+        $this->assertSame('CUSTOMER_ACTION_REQUIRED', $detail['primary']['capability']);
+        $this->assertSame(2, $detail['history']->count(), 'resolved and dismissed rows stay as history');
 
         Livewire::test(GoogleProfileHealth::class)
             ->assertOk()
-            ->assertSee('Add a phone number')
-            ->assertDontSee('Add your logo')
-            ->assertDontSee('Hidden Location')
-            ->assertSee('Needs action')
-            ->assertSee('Detected')
-            ->assertSee('How to fix')
-            ->set('activeTab', 'resolved')
-            ->assertSee('Add your logo')
-            ->assertDontSee('Add a phone number')
-            ->set('activeTab', 'dismissed')
-            ->assertSee('Add more current photos')
-            ->set('activeTab', 'all')
-            ->assertSee('Add a phone number')
-            ->assertSee('Add your logo')
-            ->set('tableFilters.status.value', 'needs_action')
-            ->assertSee('Add a phone number')
-            ->assertDontSee('Add your logo')
-            ->set('tableFilters.status.value', null)
-            ->set('tableFilters.location_id.value', (string) $location->id)
-            ->assertSee('Add a phone number')
-            ->set('tableSearch', 'logo')
-            ->assertSee('Add your logo');
+            ->assertSee('Rooftop Bars NYC')
+            ->assertSee('Needs you')
+            ->assertSee('Add your phone number and website')
+            ->assertSee('Fix in Google')
+            ->assertSee('Details')
+            ->assertDontSee('Hidden Location');
     }
 
-    public function test_a_location_data_conflict_is_shown_as_a_warning_and_never_as_a_task(): void
+    public function test_a_location_data_conflict_is_never_a_customer_task_or_warning_block(): void
     {
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant, 'RoofTop at Exchange Place', [
@@ -330,14 +325,25 @@ class GoogleProfileHealthIssueStep28B1Test extends FeatureTest
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
+        /*
+         * Step 35B — an internal conflict is never a task and never a customer
+         * warning block on the manager.
+         */
+        $contract = app(ProfileHealthCustomerContract::class);
+        $detail = $contract->detail($location);
+
+        $this->assertNull($detail['primary'], 'an internal conflict never becomes a customer task');
+        $this->assertSame(
+            ['Business hours'],
+            array_column($detail['secondary'], 'label'),
+            'only the real special-hours condition is watched, never the internal conflict',
+        );
+        $this->assertSame(0, GoogleProfileHealthIssue::query()->where('issue_key', 'like', '%conflict%')->count());
+
         Livewire::test(GoogleProfileHealth::class)
-            ->mountTableAction('reviewIssue', $issue)
-            ->assertMountedActionModalSee([
-                'Data warning',
-                'We found conflicting address information in Greplio',
-                'Confirm the correct address before changing either system.',
-            ])
-            ->assertMountedActionModalDontSee(['Fix your Google address']);
+            ->assertOk()
+            ->assertDontSee('Data warning')
+            ->assertDontSee('Fix your Google address');
     }
 
     public function test_drawer_shows_steps_action_and_verification_and_never_leaks_internals(): void
@@ -362,18 +368,16 @@ class GoogleProfileHealthIssueStep28B1Test extends FeatureTest
         $this->setDashboardTenant($tenant);
 
         Livewire::test(GoogleProfileHealth::class)
-            ->mountTableAction('reviewIssue', $issue)
+            ->mountAction('locationDetails', ['location' => $location->id])
             ->assertMountedActionModalSee([
-                'Issue',
-                'Check owner access to this profile',
-                'Why it matters',
+                'Profile summary',
+                'Most important',
+                'Check that you have owner access',
+                'If you already manage this profile, no action is needed.',
                 'How to fix',
                 'Open the business on Google Maps and check whether you already manage this profile.',
-                'Action',
                 'Verification',
-                'Still detected on Google',
-                'Mark resolved',
-                'Dismiss',
+                'Review and update',
             ])
             ->assertMountedActionModalDontSee([
                 'deepseek',

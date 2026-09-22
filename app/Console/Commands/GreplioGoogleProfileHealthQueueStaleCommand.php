@@ -4,10 +4,12 @@ namespace App\Console\Commands;
 
 use App\Jobs\Greplio\AnalyzeGoogleProfileManagerJob;
 use App\Models\Tenant;
+use App\Services\Greplio\ProfileManager\GoogleProfileHealthIssueMaterializer;
 use App\Services\Greplio\ProfileManager\GoogleProfileManagerProductionService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 
 /**
  * Step 28B — queue the async plan analysis for locations whose stored plan is
@@ -16,41 +18,80 @@ use Illuminate\Console\Command;
  * No provider call happens here: the command only dispatches the fingerprinted
  * job onto the existing intelligence queue.
  */
-#[Signature('greplio:google-profile-health:queue-stale {--tenant-id= : Tenant to backfill} {--dry-run : List the stale locations without dispatching}')]
+#[Signature('greplio:google-profile-health:queue-stale {--tenant-id= : Tenant to backfill} {--all-tenants : Maintain every tenant} {--dry-run : List the stale locations without verifying or dispatching}')]
 #[Description('Dispatch the async Profile Manager analysis for locations with a stale or missing plan.')]
 class GreplioGoogleProfileHealthQueueStaleCommand extends Command
 {
-    public function handle(GoogleProfileManagerProductionService $plans): int
-    {
-        $tenantId = (int) $this->option('tenant-id');
-        $tenant = $tenantId > 0 ? Tenant::query()->find($tenantId) : null;
+    public function handle(
+        GoogleProfileManagerProductionService $plans,
+        GoogleProfileHealthIssueMaterializer $materializer,
+    ): int {
+        $tenants = $this->tenants();
 
-        if ($tenant === null) {
-            $this->error('--tenant-id is required and must exist.');
+        if ($tenants->isEmpty()) {
+            $this->error('--tenant-id must exist, or pass --all-tenants.');
 
             return self::FAILURE;
         }
 
-        $stale = $plans->staleLocationIds($tenant);
+        $dryRun = (bool) $this->option('dry-run');
+        $staleTotal = 0;
+        $verifiedTotal = 0;
+        $reopenedTotal = 0;
+        $dispatched = 0;
 
-        $this->line('stale_locations: '.count($stale));
+        foreach ($tenants as $tenant) {
+            /*
+             * Step 35B — verification never waits for the AI. Predicate truth is
+             * refreshed for every location on every run, so verified-fixed and
+             * reopened detection stay current even when the plan is stale or its
+             * refresh failed.
+             */
+            if (! $dryRun) {
+                $verified = $materializer->materializeTenant((int) $tenant->getKey());
+                $verifiedTotal += (int) $verified['verified'];
+                $reopenedTotal += (int) $verified['reopened'];
+            }
 
-        if ($stale === []) {
-            return self::SUCCESS;
+            $stale = $plans->staleLocationIds($tenant);
+            $staleTotal += count($stale);
+
+            $this->line('tenant_id: '.$tenant->id.' stale_locations: '.count($stale));
+
+            if ($dryRun || $stale === []) {
+                continue;
+            }
+
+            foreach ($stale as $locationId) {
+                AnalyzeGoogleProfileManagerJob::dispatch($locationId);
+                $dispatched++;
+            }
         }
 
-        if ((bool) $this->option('dry-run')) {
-            $this->line('dry_run: yes (no jobs dispatched)');
-
-            return self::SUCCESS;
-        }
-
-        foreach ($stale as $locationId) {
-            AnalyzeGoogleProfileManagerJob::dispatch($locationId);
-        }
-
-        $this->line('dispatched: '.count($stale));
+        $this->line('stale_locations: '.$staleTotal);
+        $this->line('verified_fixed: '.$verifiedTotal);
+        $this->line('reopened: '.$reopenedTotal);
+        $this->line('dry_run: '.($dryRun ? 'yes (no issues verified, no jobs dispatched)' : 'no'));
+        $this->line('dispatched: '.$dispatched);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @return Collection<int, Tenant>
+     */
+    private function tenants(): Collection
+    {
+        if ((bool) $this->option('all-tenants')) {
+            return Tenant::query()->orderBy('id')->get();
+        }
+
+        $tenantId = (int) $this->option('tenant-id');
+
+        if ($tenantId <= 0) {
+            return collect();
+        }
+
+        return Tenant::query()->whereKey($tenantId)->get();
     }
 }

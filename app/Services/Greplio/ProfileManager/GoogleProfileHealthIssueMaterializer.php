@@ -8,7 +8,6 @@ use App\Models\GoogleProfileHealthIssue;
 use App\Models\Location;
 use App\Models\Tenant;
 use App\Support\Greplio\ProfileManager\GoogleProfileFixPathCatalog;
-use Illuminate\Support\Arr;
 
 /**
  * Step 28B.1 — turn an approved Profile Manager plan into persistent issues.
@@ -54,14 +53,16 @@ class GoogleProfileHealthIssueMaterializer
         foreach ($locations as $location) {
             $result = $this->materializeLocation($location);
 
-            if (! ($result['materialized'] ?? false)) {
-                continue;
+            if ($result['materialized'] ?? false) {
+                $totals['locations']++;
             }
 
-            $totals['locations']++;
-
+            /*
+             * Step 35B — verification and reopen counts are always reported,
+             * even when the plan itself was stale or missing.
+             */
             foreach (['created', 'updated', 'reopened', 'verified', 'skipped_conflicts'] as $key) {
-                $totals[$key] += (int) $result[$key];
+                $totals[$key] += (int) ($result[$key] ?? 0);
             }
         }
 
@@ -73,6 +74,14 @@ class GoogleProfileHealthIssueMaterializer
      */
     public function materializeLocation(Location $location): array
     {
+        /*
+         * Step 35B — factual verification is independent of the AI plan.
+         * Whether a phone number exists is not an AI question: the predicates
+         * always run from the freshest verified profile facts, even when the
+         * plan is stale, missing, or its refresh failed.
+         */
+        $verification = $this->verifyAgainstFacts($location, now());
+
         $plan = $this->plans->planForLocation($location);
 
         /*
@@ -80,7 +89,12 @@ class GoogleProfileHealthIssueMaterializer
          * never auto-resolve issues from a missing analysis.
          */
         if (! ($plan['has_plan'] ?? false)) {
-            return ['materialized' => false, 'reason' => 'no_plan'];
+            return [
+                'materialized' => false,
+                'reason' => 'no_plan',
+                'verified' => $verification['verified'],
+                'reopened' => $verification['reopened'],
+            ];
         }
 
         /*
@@ -88,7 +102,12 @@ class GoogleProfileHealthIssueMaterializer
          * resolve or reopen anything: the refresh job will replace it first.
          */
         if (($plan['refresh_pending'] ?? false) === true) {
-            return ['materialized' => false, 'reason' => 'stale_plan'];
+            return [
+                'materialized' => false,
+                'reason' => 'stale_plan',
+                'verified' => $verification['verified'],
+                'reopened' => $verification['reopened'],
+            ];
         }
 
         $playbookVersion = $this->playbook->summary()['version'];
@@ -128,7 +147,13 @@ class GoogleProfileHealthIssueMaterializer
             $capability = (string) ($action['action_capability']
                 ?? $action['capability']
                 ?? GoogleProfileManager::CAPABILITY_OPEN_GOOGLE);
-            $signature = $this->conditionSignature($canonicalKey, (array) ($action['fact_basis'] ?? []), $facts);
+            /*
+             * Step 35B — the signature describes the material underlying
+             * condition from verified facts, never the AI's (often empty)
+             * fact_basis list, so a dismissal only reopens when the real
+             * condition changed.
+             */
+            $signature = $this->predicate->signature($canonicalKey, $facts);
             $attributes = [
                 'issue_role' => $role,
                 'priority' => (string) ($action['priority'] ?? GoogleProfileManager::PRIORITY_IMPROVE),
@@ -171,23 +196,32 @@ class GoogleProfileHealthIssueMaterializer
             }
 
             $attributes = $this->applyLifecycle($issue, $attributes, $signature, $now, $reopened);
+            /*
+             * Step 35B — verification now runs before the plan update, so a
+             * reopened marker written by the predicate must survive the plan
+             * refresh instead of being overwritten.
+             */
+            $attributes['plan_provenance'] = array_merge(
+                (array) ($issue->plan_provenance ?? []),
+                (array) ($attributes['plan_provenance'] ?? []),
+            );
             $issue->update($attributes);
             $updated++;
         }
 
         /*
-         * Verification is factual, never plan-based: every issue of this
-         * location is checked against the deterministic condition, including
-         * issues the AI plan no longer surfaces (they stay open).
+         * Step 35B — a freshly created or updated row must be verified in the
+         * same run, so an issue is never left with an unverified state while the
+         * predicate already knows the truth.
          */
-        $verification = $this->verifyAgainstFacts($location, $now);
+        $after = $this->verifyAgainstFacts($location, $now);
 
         return [
             'materialized' => true,
             'created' => $created,
             'updated' => $updated,
-            'reopened' => $reopened + $verification['reopened'],
-            'verified' => $verification['verified'],
+            'reopened' => $reopened + $verification['reopened'] + $after['reopened'],
+            'verified' => $verification['verified'] + $after['verified'],
             'skipped_conflicts' => $skippedConflicts,
         ];
     }
@@ -333,28 +367,5 @@ class GoogleProfileHealthIssueMaterializer
         }
 
         return ['verified' => $verified, 'reopened' => $reopened];
-    }
-
-    /**
-     * A stable signature of the underlying condition, built only from the
-     * verified fact values the action cited. AI wording changes never reopen a
-     * dismissed issue on their own.
-     *
-     * @param  array<int, string>  $factBasis
-     * @param  array<string, mixed>  $facts
-     */
-    private function conditionSignature(string $canonicalKey, array $factBasis, array $facts): string
-    {
-        $values = [];
-
-        foreach ($factBasis as $path) {
-            $value = data_get($facts, $path);
-
-            if ($value !== null) {
-                $values[$path] = is_scalar($value) ? $value : Arr::sortRecursive((array) $value);
-            }
-        }
-
-        return hash('sha256', json_encode([$canonicalKey, $values], JSON_THROW_ON_ERROR));
     }
 }

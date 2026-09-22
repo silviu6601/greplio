@@ -2,12 +2,14 @@
 
 namespace App\Jobs\Greplio;
 
+use App\Models\GoogleProfileHealthPreparation;
 use App\Models\GoogleProfileManagerAnalysis;
 use App\Models\Location;
 use App\Services\Greplio\ProfileManager\GoogleProfileFactsBuilder;
 use App\Services\Greplio\ProfileManager\GoogleProfileHealthIssueMaterializer;
 use App\Services\Greplio\ProfileManager\GoogleProfileManagerIntelligenceEngine;
 use App\Services\Greplio\ProfileManager\GoogleProfilePlaybookService;
+use App\Services\Greplio\ProfileManager\ProfileBusinessInformationPreparer;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -54,6 +56,7 @@ class AnalyzeGoogleProfileManagerJob implements ShouldBeUnique, ShouldQueue
         GoogleProfileFactsBuilder $facts,
         GoogleProfilePlaybookService $playbook,
         ?GoogleProfileHealthIssueMaterializer $materializer = null,
+        ?ProfileBusinessInformationPreparer $preparer = null,
     ): void {
         $materializer ??= app(GoogleProfileHealthIssueMaterializer::class);
 
@@ -87,6 +90,7 @@ class AnalyzeGoogleProfileManagerJob implements ShouldBeUnique, ShouldQueue
              * workflow: keep them in sync with the facts on every run.
              */
             $materializer->materializeLocation($location);
+            $this->prepareBusinessInformation($location, $context, $preparer);
 
             return;
         }
@@ -94,6 +98,7 @@ class AnalyzeGoogleProfileManagerJob implements ShouldBeUnique, ShouldQueue
         $result = $engine->analyze($location, true);
 
         $materializer->materializeLocation($location);
+        $this->prepareBusinessInformation($location, $context, $preparer);
 
         if ($result->contractValid) {
             return;
@@ -109,5 +114,34 @@ class AnalyzeGoogleProfileManagerJob implements ShouldBeUnique, ShouldQueue
         }
 
         throw new RuntimeException('google_profile_manager_retryable: '.($result->failureReason ?? 'unknown'));
+    }
+
+    /**
+     * Step 35B — prepare (never publish) grounded business-information wording
+     * only when the profile facts changed. An unchanged fingerprint reuses the
+     * stored preparation, so no extra paid call happens.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private function prepareBusinessInformation(
+        Location $location,
+        array $context,
+        ?ProfileBusinessInformationPreparer $preparer,
+    ): void {
+        $preparer ??= app(ProfileBusinessInformationPreparer::class);
+
+        $existing = GoogleProfileHealthPreparation::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('artifact_type', GoogleProfileHealthPreparation::TYPE_BUSINESS_INFORMATION)
+            ->first();
+
+        if ($existing !== null
+            && (string) $existing->context_fingerprint === $preparer->groundingFingerprint((array) ($context['facts'] ?? []))
+            && (string) $existing->prompt_version === ProfileBusinessInformationPreparer::PROMPT_VERSION) {
+            return;
+        }
+
+        $preparer->prepare($location, $context);
     }
 }

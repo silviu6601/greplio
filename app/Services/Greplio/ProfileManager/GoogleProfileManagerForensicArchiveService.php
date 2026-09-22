@@ -138,6 +138,18 @@ class GoogleProfileManagerForensicArchiveService
 
         $step35a->copyScreenshots($root);
 
+        /*
+         * Step 35B — truth fixes and the KISS Profile Manager contract.
+         */
+        File::ensureDirectoryExists($root.'/step35b');
+        $step35b = app(ProfileHealthStep35bForensics::class);
+
+        foreach ($step35b->build($tenant) as $name => $contents) {
+            File::put($root.'/step35b/'.$name, (string) $contents);
+        }
+
+        $step35b->copyScreenshots($root);
+
         File::put($root.'/README.md', $this->readme($tenant, $metrics, $playbook));
 
         $secretScan = $this->secretScan($root);

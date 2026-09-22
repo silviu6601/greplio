@@ -104,7 +104,13 @@ class GoogleProfileFactsBuilder
         $raw = (array) ($profile->raw_payload ?? []);
         $timetable = (array) data_get($profile->work_hours ?? [], 'timetable', []);
         $services = $this->names($raw['services'] ?? []);
-        $attributes = $this->names($raw['attributes'] ?? ($raw['attributes_available'] ?? []));
+        /*
+         * Step 35B — the provider returns attributes as a nested map of
+         * groups (available_attributes / unavailable_attributes). Reading it as
+         * a flat list reported every real profile as having zero attributes,
+         * which turned a provider fact into a false "add features" task.
+         */
+        $attributes = $this->attributeNames($raw);
 
         return [
             'available' => true,
@@ -549,5 +555,42 @@ class GoogleProfileFactsBuilder
         }
 
         return array_values(array_unique($names));
+    }
+
+    /**
+     * Attribute names from the provider payload.
+     *
+     * The real shape is a map of groups:
+     *   attributes.available_attributes.{group} => [keys]
+     *   attributes.unavailable_attributes.{group} => [keys]
+     * Older snapshots may still carry a flat list, which keeps working.
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array<int, string>
+     */
+    private function attributeNames(array $raw): array
+    {
+        $attributes = $raw['attributes'] ?? null;
+
+        if (is_array($attributes)) {
+            $available = (array) ($attributes['available_attributes'] ?? []);
+            $flat = [];
+
+            foreach ($available as $group => $values) {
+                foreach ((array) $values as $value) {
+                    $label = is_string($value) ? trim($value) : '';
+
+                    if ($label !== '') {
+                        $flat[] = (string) $group.': '.Str::headline(str_replace('_', ' ', $label));
+                    }
+                }
+            }
+
+            if ($flat !== []) {
+                return array_values(array_unique($flat));
+            }
+        }
+
+        return $this->names($attributes ?? ($raw['attributes_available'] ?? []));
     }
 }
