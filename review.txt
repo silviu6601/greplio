@@ -1,204 +1,203 @@
 ================================================================
-STEP32A — REVIEW REQUESTS KISS CUSTOMER UX
+STEP32B — REVIEW REQUEST CAMPAIGN BUILDER KISS UX
 ================================================================
 
 TASK
 ----
-Simplify Review Requests so a busy business owner immediately understands
-whether review requests are ready to send, which campaign needs attention, and
-what happened with campaigns already sent — without removing any capability.
-Preserve the existing campaign, consent, compliance, sender and delivery
-architecture. Also run the real-tenant QA, keep REAL_REVIEW_REQUEST_SENDS and
-REAL_SMS_SENDS at 0, and follow the standard Greplio completion/review workflow.
+Finish the Review Requests simplification so creating/editing a campaign feels
+like a simple customer workflow instead of an email administration form, while
+preserving every campaign, consent, compliance, sender, delivery and audit
+behaviour. Real-tenant QA, focused tests, Pint/PHPStan, browser QA at three
+viewports and zero real sends.
 
 HEAD_BEFORE
 -----------
-1cc503c57a199809b028ce6694a2bcde35ace5a5
+2ecaeb805c4b176a41aac777d8cd8680b149499a
 
 HEAD_AFTER
 ----------
-15ac52182cf0f392cf8b355cc429e1ef9435fbd2 (code + tests + QA flow; docs/review.txt commit follows)
+05f77462af9ad57e2a24b3b98c680dcdb111cdd0 (code + tests + QA flow; docs/review.txt commit follows)
 
 COMMITS
 -------
-1. feat(review-requests): Step 32A KISS campaign manager + one customer state per campaign
-2. docs(review-requests): record the Step 32A KISS customer UX handoff (review.txt)
+1. feat(review-requests): Step 32B KISS campaign builder
+2. docs(review-requests): record the Step 32B KISS builder handoff (review.txt)
 
 GOAL
 ----
-Make Review Requests instantly understandable for a busy business owner — are
-requests ready to send, which campaign needs attention, and what happened with
-campaigns already sent — without removing any capability. Campaign, consent,
-compliance, sender and delivery architecture are preserved; this is a customer
-UX simplification, not a sending-engine rewrite.
+A business owner can create a review request campaign without understanding
+SMTP, Twilio, templates, merge tags, review-link URLs or Greplio's internal
+campaign state.
 
 NORTH_STAR
 ----------
-Choose customers → Greplio prepares the request → review → send → see what
-happened. Technical configuration stays available but no longer dominates.
+Location
+→ Customers
+→ Message
+→ Review & send
 
-MAIN_PAGE_BEFORE
+BUILDER_BEFORE
+--------------
+One long email-administration form: "Step 1: Campaign" (with a required internal
+campaign name, a disabled raw review-link URL and a "Review link source" line),
+then the Message step (template selector + subject + body + merge-tag helper +
+a "Compliance reminder" callout) before any customer management, a "Next steps"
+card grid, a "Leads" table at the very bottom, a duplicated Quick actions bar
+(Save / Preview / Send Now / Schedule), a separate "Review & send" block whose
+copy read "Email requires your SMTP sender settings." / "SMS requires your
+Twilio sender settings.", plus a "Readiness checklist" panel with internal
+labels (Sender configured, Selected eligible leads, …), and a page header with
+Save, Approve, Preview, Send Now, Schedule, Settings and More.
+
+BUILDER_AFTER
+-------------
+One linear builder in the customer order — Campaign (Location + Channel) →
+Google review link (status only) → Customers (count + Add customers + Import
+CSV) → Message (prepared message preview behind one Edit message toggle) →
+Review & send (compact readiness summary with one next action) → Advanced
+(collapsed). One Save ("Save changes", neutral), one Preview (header), one
+state-based CTA; the raw URL, the template selector, the internal name and the
+merge-tag syntax live only under Advanced.
+
+NORMAL_FLOW
+-----------
+1. Choose the location and channel (Greplio resolves the review link itself).
+2. Read "Google review link — Ready ✓".
+3. Add/import the customers who gave permission (count shown).
+4. Read the prepared message (subject + body + a "Leave a review" button).
+5. Read the readiness summary and press the single next action.
+
+ADVANCED_FLOW
+-------------
+Collapsed "Advanced" section keeps every existing capability:
+- Internal campaign name (auto-filled placeholder, renameable)
+- Message template (tenant template catalogue, still channel/location filtered)
+- QR review asset (existing review_request_asset_id behaviour)
+- Custom review link (existing manual_review_url_override behaviour)
+- Message variables ({{Review Link}}, {{First Name}}, {{Location Name}}) — the
+  only place merge tags are documented
+- Channel-specific options remain in Sending Settings (SMTP/Twilio/IMAP under
+  its own Advanced section from Step 32A)
+
+CAMPAIGN_NAME_BEHAVIOR
+----------------------
+The customer never has to invent a name. ReviewRequestCampaignService::
+suggestedName() builds "Review request — {Location} — {Mon YYYY}" and
+createCampaign() applies it when the submitted name is blank; the edit save path
+also restores a blank name. The name field moved into Advanced with the
+placeholder showing the automatic value, and the create page confirms the
+behaviour ("Greplio names the campaign automatically…").
+Real tenant example: c4 keeps its historical name (existing campaigns are never
+renamed), while a new campaign for Berăria Veche becomes
+"Review request — Berăria Veche — Sep 2026".
+
+REVIEW_LINK_BEHAVIOR
+--------------------
+The raw Google review URL is never rendered in the normal flow. The builder shows
+"Google review link — Ready ✓" (with the source description) or
+"Google review link — Needs setup" plus a [Fix review link] action that opens the
+location where the public Google review link lives. The QR asset and custom-link
+override remain under Advanced, and the hidden review_url/review_url_source state
+is still dehydrated so the resolved destination continues to save.
+
+CUSTOMER_SELECTION_BEHAVIOR
+---------------------------
+The Customers step sits directly under the campaign identity: it shows
+"N customers selected" (from the campaign's own selected recipients) with
+[Add customers] (opens the same manual add action as the table, via a Livewire
+event) and [Import CSV] (the existing multipart import page). The relation
+manager is now titled "Customers" with customer wording, and every existing
+consent/eligibility/opt-out/cooldown/duplicate rule is untouched — the add,
+edit, include/exclude, paste-CSV, import and bulk actions behave exactly as
+before.
+
+MESSAGE_BEHAVIOR
 ----------------
-Permanent four-step "How it works" panel, four large dashboard cards
-(Email sender / SMS sender / Compliance / Last campaign) with amber warnings,
-a permanent "Last sent campaign" subtitle suffix, and global header actions for
-campaign creation, sample CSV, lead export, sending settings and test sends.
+Greplio prepares the approved default message automatically:
+ReviewRequestDefaultTemplateService::defaultFor() seeds subject/body (and the
+template id) so no template selection is needed, and switching the channel
+refreshes the prepared message while it is still untouched. The normal view is
+a readable preview — subject plus the customer-facing body with a "Leave a
+review" button instead of the raw link and no merge-tag syntax. Only the
+"Edit message" toggle reveals the subject/body fields (dehydrated-when-hidden so
+edits are never lost), and the template catalogue stays under Advanced.
 
-MAIN_PAGE_AFTER
----------------
-"Review Requests" + subtitle "Send review requests to real customers who gave
-permission." + inline small "How it works?" help. Primary header action
-"New campaign", secondary "Sending setup", utilities (sample CSV, export all
-leads) folded into a header kebab. The four-step panel and all four dashboard
-cards are gone. One row list, one status per campaign. Test-send actions are no
-longer global header actions.
-
-SETUP_STATE_BEFORE
+READINESS_BEHAVIOR
 ------------------
-Four permanent cards, two of which were amber warnings when SMS/Twilio was
-absent even though email was ready; compliance shown as a permanent card.
+The big instructional block was replaced by a compact summary built by
+ReviewRequestCampaignCustomerStateService::builderSummary(): "READY TO SEND" or
+"NEEDS ATTENTION" with customer lines — N customers, Email, Google review link
+ready, Email sending ready, Message ready, Permission rules acknowledged — and,
+when blocked, one contextual sentence plus one action (Add customers /
+Set up email / Set up SMS / Fix review link / Review permissions /
+Edit message). No SMTP, Twilio, mailer or rollout-gate wording appears, and the
+duration-style "Email requires your SMTP sender settings." instructions are gone.
 
-SETUP_STATE_AFTER
+PRIMARY_ACTION_BEHAVIOR
+-----------------------
+Exactly one obvious next action per state:
+  no customers            → Add customers
+  sender/compliance gap   → Set up email / Set up SMS / Review permissions
+  review link missing     → Fix review link
+  message needs an edit   → Edit message
+  everything ready        → Review & send (approves when needed, then sends)
+  completed/cancelled     → no send surface at all
+Save is a single neutral "Save changes" form submit; Preview is a single header
+action; Approve/Send/Schedule keep their behaviour but are only reachable
+through the summary and the More menu (registered as hidden/extra-attribute
+actions so the existing scheduling/approval flows still resolve).
+
+SMS_OPTIONAL_COPY
 -----------------
-One compact contextual banner, rendered only while sending genuinely cannot
-work:
-  no usable sender   → "Connect email to start sending review requests." [Set up email]
-  compliance missing → "Finish sender setup before this campaign can be sent." [Finish setup]
-Email ready + SMS absent → no banner at all. Compliance acknowledged is no longer
-a dashboard concept on the main page.
+Sending Settings now shows "SMS — optional" with Status "Connected" or
+"Not connected" and the supporting copy "Optional — connect SMS if you also want
+to send text-message review requests." The technical field list is gone from the
+status line; Test SMS stays conditional on real Twilio configuration.
 
-CAMPAIGN_COLUMNS_BEFORE
------------------------
-Name | Location | Channel | Status | Approval | Selected leads | Sent |
-Scheduled for | Last sent at (+ kebab-only actions)
-
-CAMPAIGN_COLUMNS_AFTER
-----------------------
-Campaign | Location | Recipients | Channel | Status | Last activity | Action
-- Recipients is customer-readable: "0 recipients", "18 recipients",
-  "24 selected · 18 sent".
-- Status is ONE customer workflow state (internal status + approval normalise
-  into it); there is no separate Approval column.
-- No useless "Scheduled for" column; schedule/sent/completed timestamps are
-  folded into "Last activity" ("Updated …", "Scheduled for …", "Sent …",
-  "Completed …").
-
-CUSTOMER_STATUS_MAPPING
------------------------
-completed                 → Completed
-sending                   → Sending
-failed                    → Failed
-scheduled                 → Scheduled
-cancelled                 → Cancelled
-draft/ready + setup gap   → Needs setup   (sender / compliance / review link)
-draft/ready + 0 customers → Needs customers
-draft + customers         → Needs review  (approval pending)
-ready/draft + approved    → Ready to send
-
-PRIMARY_ACTION_MAPPING
-----------------------
-Needs customers        → Add customers
-Needs review           → Review campaign
-Ready to send          → Review & send  (primary colour)
-Scheduled              → View schedule
-Sending                → View progress
-Completed              → View results
-Failed                 → Review problem
-Cancelled              → View campaign
-Missing sender         → Fix sender
-Missing compliance     → Acknowledge compliance
-Missing review link    → Add review link
-Otherwise              → Finish setup
-Secondary/destructive actions (Build, Preview, Send Now, Cancel, export,
-Delete) stay in the row kebab; the whole row opens campaign details.
-
-DRAWER_STRUCTURE
-----------------
-Right slide-over (4xl), the approved Filament pattern used by Reviews, Google
-Profile Health and Local Visibility, opened by the row or the icon action:
-Campaign (location, status, channel) · Summary (channel, recipients, sender
-readiness) · Recipients (selected / sent / pending) · Message (subject + the
-customer-facing message) · Review destination (Google review link or "no review
-link yet") · Sending (sender identity + scheduled time only when scheduled) ·
-Results (sent / failed / skipped / completed at — only data Greplio actually
-knows) · one contextual footer CTA. No internal ids, no provider calls, no
-secrets.
-
-SENDING_SETTINGS_BEFORE
------------------------
-One page mixing Email SMTP, optional IMAP, SMS Twilio, webhook notifications
-(Slack/Teams) and Compliance, with test-send actions in the global page header.
-
-SENDING_SETTINGS_AFTER
-----------------------
-Email (status + from name/from email/reply-to + Send Test Email in the section) ·
-SMS — optional (status, from number, footer + Send Test SMS only when Twilio is
-configured) · Advanced, collapsed by default: Email SMTP, SMS Twilio, IMAP ·
-Compliance (acknowledged / action required). Customer-facing fields come first;
-host/port/SID/token only appear inside Advanced → Configure.
-
-SMS_OPTIONAL_BEHAVIOR
----------------------
-Email is the minimum viable sender. A ready email with no Twilio produces no
-warning, no error state and no banner; SMS is presented as optional and Send Test
-SMS is only offered once Twilio can actually be tested.
-
-COMPLIANCE_BEHAVIOR
--------------------
-All consent/opt-out/review-gating/reward protections are untouched (compliance
-validator, readiness service, send gate). Compliance no longer owns a permanent
-dashboard card: when acknowledged it is only "Acknowledged" inside Sending
-Settings, and it is surfaced contextually on the main page only while it blocks
-sending.
-
-SLACK_TEAMS_DESTINATION
------------------------
-Slack and Microsoft Teams webhook fields were removed from Review Request
-Sending Settings and are now configured from Notification Preferences
-("Slack & Teams" header action on Alert Notification Preferences). They are
-stored on the same tenant ReviewRequestSendingSetting columns, so every existing
-webhook configuration stays persisted, and the encrypted values are never
-rendered. While moving them the form state for those two columns is explicitly
-nulled, so removing the fields did not leak their decrypted values into the
-Livewire payload (found and fixed during this step).
+CONSENT_COMPLIANCE_UNCHANGED
+----------------------------
+ReviewRequestComplianceValidator, ReviewRequestSendingReadinessService,
+ReviewRequestAudienceService, the opt-out/GDPR paths, the approval + audience
+freeze, the send gate and every recipient rule are untouched. Focused tests
+prove: unsafe wording (5-star / incentives) is still rejected, withdrawing
+consent makes a campaign unready (0 eligible), zero-recipient campaigns cannot
+send, and completed campaigns stay read-only for sending. The compliance
+reassurance appears once, near the final send: "Requests are sent only to
+selected customers with permission."
 
 REAL_TENANT_QA
 --------------
 Real tenant: tomtoe6600@gmail.com / 49d2c5a6-157a-406a-a547-84cc376fd2c8 (tenant 2).
-All six existing campaigns are intact and untouched (C1, c2, c3, c4,
-"Review growth — La Umbreluțe", "Review growth — Rooftop Bars NYC"); sent counts
-and recipient statuses are byte-identical before and after QA.
-Observed customer states (ui == service == persisted truth):
-  C1  completed 1 selected · 1 sent   → Completed / View results
-  c3  completed 1 selected · 1 sent   → Completed / View results
-  c4  draft 1 recipient               → Needs review / Review campaign
-  c2  0 recipients                    → Needs customers / Add customers
-  Review growth — La Umbreluțe  0 recipients → Needs customers / Add customers
-  Review growth — Rooftop Bars NYC 0 recipients → Needs customers / Add customers
-Drawer opened for c4 (Needs review) with all seven sections + "Review campaign".
-No campaign row for another tenant is visible. c4 "Needs review" could not send:
-the global review-request sending gate is closed on dev
-(GREPLIO_REVIEW_REQUEST_SENDING_ENABLED unset/false) and no send action was ever
-triggered.
+All six existing campaigns and their data are intact and unchanged.
+  new campaign entry → Location/Channel → Google review link → Customers →
+      Message (prepared, not editable by default, no raw URL, no merge tags) →
+      Advanced; one primary button (Create Review Request); no SMTP/Twilio text.
+  c4 (draft, 1 eligible customer) → "READY TO SEND", single CTA "Review & send",
+      "Leave a review" preview, one Save, one Preview, no Quick actions.
+  c2 / Review growth — La Umbreluțe / Review growth — Rooftop Bars NYC
+      (0 recipients) → "NEEDS ATTENTION", "No customers selected yet",
+      primary "Add customers", no send CTA.
+  c1 / c3 (completed) → the whole Review & send surface is absent; the list still
+      shows Completed / View results. No send CTA anywhere.
+No campaign was renamed, no recipient row or send count changed.
 
 DESKTOP_QA
 ----------
-1440×1000: title/subtitle/How it works?, header order ["New campaign",
-"Sending setup"], no test-send header actions, 7 columns (last = Action), no
-Approval column, no Selected leads/Sent/Scheduled columns, per-row state +
-primary CTA match the service truth, completed and zero-recipient rows contain
-no send CTA, drawer fully readable. Screenshots 01/02.
+1440×1000: builder sections in customer order, review link "Ready ✓", no raw
+review URL, no SMTP/Twilio wording, single primary button per state, one Save,
+one Preview, no Quick actions, reassurance line exactly once, customer-facing
+Preview modal. Screenshots 01–05.
 
 TABLET_QA
 ---------
-834×1112: no horizontal overflow, primary action still obvious, no duplicate
-statuses. Screenshot 05.
+834×1112: no horizontal overflow, primary action visible, no technical wording.
+Screenshot 06.
 
 MOBILE_QA
 ---------
-390×844: no horizontal overflow on the list, in the drawer or in Sending
-Settings; drawer stays readable (all sections + CTA); technical SMTP/Twilio/SID
-fields stay behind Advanced; SMS is never shown as an error. Screenshots 06/07/08.
+390×844: no horizontal overflow on the builder or the new-campaign entry, one
+primary action, no technical wording, Advanced stays collapsed. Screenshots
+07–08.
 
 REAL_REVIEW_REQUEST_SENDS
 -------------------------
@@ -211,70 +210,69 @@ REAL_SMS_SENDS
 NO_PROVIDER_CALLS_ON_RENDER
 ---------------------------
 0 provider requests (openai/deepseek/bundle.social/dataforseo/twilio/slack/
-mailgun/postmark/aws) while rendering the list, opening the drawer, loading
-Sending Settings and loading Notification Preferences. 0 console errors,
-0 server errors. Drawer content is 100% database reads.
+mailgun/postmark/aws) across the create page, the c4/zero-recipient/completed
+builders and the Preview modal; 0 console errors, 0 server errors. The builder
+and the summary are pure database reads.
 
 TESTS
 -----
 Focused (all green):
-  php artisan test --compact tests/Feature/ReviewRequestKissUxTest.php
+  php artisan test --compact tests/Feature/ReviewRequestCampaignBuilderKissUxTest.php
+      tests/Feature/ReviewRequestKissUxTest.php
       tests/Feature/ReviewRequestFilamentResourceTest.php
       tests/Feature/ReviewRequestSendingSettingsTest.php
+      tests/Feature/ReviewRequestTestSenderSettingsTest.php
       tests/Feature/ReviewRequestCampaignProfessionalFlowTest.php
-  → 46 passed (431 assertions)
-  Additional: ReviewRequestTestSenderSettingsTest + GreplioNavigationSmokeTest +
-  GreplioNotificationPreferencesUxTest + GreplioNtfyUiStep20BTest + PageHelpTest
-  → 46 passed (410 assertions)
-New coverage added in tests/Feature/ReviewRequestKissUxTest.php:
-  ready email + no SMS has no warning/error state · compliance acknowledged does
-  not dominate the main page · compliance shows contextually only when it blocks
-  · no sender shows one compact banner · internal status + approval normalise
-  into one customer status · campaign state chooses the correct primary CTA ·
-  completed campaign has no send CTA · zero-recipient campaign cannot send ·
-  drawer is tenant scoped and reads no provider · no secret credentials rendered
-  (drawer, settings edit, settings list) · Slack/Teams no longer render in Review
-  Request Sending Settings · existing Slack/Teams configuration stays persisted
-  and moved to Notification Preferences · list/drawer/settings render makes no
-  provider call and sends nothing.
-Updated existing tests that asserted the removed dashboard UI (Filament resource
-test, sending settings test, campaign professional flow test).
-Browser QA: bin/greplio-browser-qa --flow=review-requests → login PASS, flow
-"review-requests", 38/38 checks passed, 0 console errors, 0 network issues.
-Pre-existing baseline (verified failing at HEAD with the Step 32A changes
-stashed, unrelated to this step): ReviewRequestDefaultTemplateTest (2),
-ReviewRequestGdprOptOutTest (1), ReviewRequestReviewLinkResolverTest (3).
+      tests/Feature/ReviewRequestReadinessTest.php
+      tests/Feature/ReviewRequestSchedulingTest.php
+      tests/Feature/GreplioNavigationSmokeTest.php
+      tests/Feature/GreplioNotificationPreferencesUxTest.php
+      tests/Feature/PageHelpTest.php
+  → 121 passed (1040 assertions)
+Full ReviewRequest group: 186 passed, 6 failed — all 6 are the pre-existing
+baseline failures verified at HEAD with the Step 32B changes stashed
+(ReviewRequestDefaultTemplateTest 2, ReviewRequestGdprOptOutTest 1,
+ReviewRequestReviewLinkResolverTest 3).
+New coverage in tests/Feature/ReviewRequestCampaignBuilderKissUxTest.php (15
+tests): automatic customer-friendly campaign name · raw review URL hidden from
+the normal flow · default message ready without template selection · zero
+recipient cannot send · one primary action per state · no duplicate Save/Preview
+controls · SMTP/Twilio terminology absent from the builder · compliance blocker
+contextual and not repeated · Advanced keeps every capability · consent and send
+gates unchanged · completed campaign read-only for sending · builder renders make
+no provider calls and send nothing · optional SMS says Not connected · unsafe
+wording still rejected.
+Browser QA: bin/greplio-browser-qa --flow=review-request-builder → login PASS,
+34/34 checks; bin/greplio-browser-qa --flow=review-requests → Step 32A list/drawer
+contract still 38/38; combined run: 0 console errors, 0 network issues.
 
 PINT
 ----
-vendor/bin/pint --dirty --format agent → passed (no remaining style diffs).
+vendor/bin/pint --dirty --format agent → passed.
 
 PHPSTAN
 -------
 vendor/bin/phpstan analyse (level 3) on the touched paths:
-  before (those paths at HEAD): 74 errors
-  after (same paths + the new customer-state service): 68 errors
-No new PHPStan errors were introduced by Step 32A; the remaining findings are the
-pre-existing Larastan Filament/Model property-inference patterns in the same
-files.
+  before (same paths at HEAD): 83 errors
+  after: 69 errors
+No new PHPStan errors were introduced; the Step 32B builder removed 14
+pre-existing Larastan Model-property findings by using a typed campaign
+accessor.
 
 FINAL_STATUS
 ------------
-COMPLETE for the requested scope. One customer status per campaign, one obvious
-primary action per state, a right-side campaign drawer with a single contextual
-CTA, optional SMS, non-dominant compliance, simplified Sending Settings with
-Advanced collapsed, Slack/Teams moved to Notification Preferences with their
-configuration preserved, kept consent/compliance/sender/delivery architecture,
-tenant-scoped drawer, no rendered secrets, no provider calls on render and zero
-real sends.
+COMPLETE for the requested scope. The builder is a four-step customer workflow
+with progressive disclosure, no raw review URL, no template administration,
+no SMTP/Twilio wording, one state-based primary action, one Save and one
+Preview, while every campaign, consent, compliance, sender, delivery and audit
+behaviour is preserved. Zero real sends.
 
-Known limitation of this environment: the QA harness cannot display images to the
-agent, so the captured screenshots were verified through DOM/layout assertions
-(column set, header action order, drawer sections and CTA, no horizontal
-overflow, technical fields behind Advanced) instead of eyeballing the PNGs.
-Residual risk: a purely visual judgement (spacing/contrast polish) is not
-covered by those assertions.
+Known limitation of this environment: the QA harness cannot display images to
+the agent, so screenshots were verified through DOM/layout assertions (visible
+text, visible/primary button inventory, step order, overflow) instead of
+eyeballing the PNGs. Residual risk: purely visual polish (spacing/contrast) is
+not covered by those assertions.
 
 NEXT
 ----
-Stop for visual/product review before further Review Requests work.
+Stop for product review. Do not begin an AI/autopilot Review Growth redesign yet.
