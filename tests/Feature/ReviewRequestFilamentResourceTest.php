@@ -91,15 +91,19 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
 
         Livewire::test(ListReviewRequestCampaigns::class)
             ->assertSee('Review Requests')
-            ->assertSee('How it works')
-            ->assertSee('Set up sending')
-            ->assertSee('Create a campaign')
-            ->assertSee('Preview and send')
-            ->assertSee('Create Campaign')
+            ->assertSee('Send review requests to real customers who gave permission.')
+            ->assertSee('How it works?')
+            ->assertSee('New campaign')
+            ->assertSee('Sending setup')
             ->assertSee('Download Sample CSV')
             ->assertSee('Export All Leads')
-            ->assertSee('Sending Settings')
-            ->assertSee('No review request campaigns yet');
+            ->assertSee('Ask recent customers for honest feedback.')
+            ->assertSee('Create first campaign')
+            ->assertSee('Set up sending')
+            /* The permanent four-step onboarding panel is gone from the ready state. */
+            ->assertDontSee('Set up sending, add consented leads, then preview before sending.')
+            ->assertDontSee('Preview and send')
+            ->assertDontSee('Add consented leads');
     }
 
     public function test_new_campaign_page_shows_wizard_steps(): void
@@ -117,17 +121,22 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(CreateReviewRequestCampaign::class)
-            ->assertSee('Step 1: Campaign')
-            ->assertSee('Step 2: Message')
-            ->assertSee('Step 3: Next steps')
-            ->assertSee('Review link preview')
+            ->assertSee('Campaign')
+            ->assertSee('Location')
+            ->assertSee('Channel')
+            ->assertSee('Message')
+            ->assertSee('Next steps')
             ->assertSee('Advanced review link override')
+            ->assertSee('Review link preview')
             ->assertSee('Review Sending Settings')
             ->assertSee('Download Sample CSV')
             ->assertSee('1. Create campaign')
             ->assertSee('2. Add leads')
             ->assertSee('3. Review and send')
             ->assertSee('Create Review Request')
+            ->assertDontSee('Step 1: Campaign')
+            ->assertDontSee('Step 2: Message')
+            ->assertDontSee('Step 3:')
             ->assertDontSee('Upload a CSV or add contacts manually after saving this campaign')
             ->assertDontSee('Create & create another');
     }

@@ -26,6 +26,7 @@ const FLAGS = {
   reviewsUx: ARGS.some((a) => a.startsWith('--flow=reviews-ux')) || ARGS.includes('--full'),
   customerIssues: ARGS.some((a) => a.startsWith('--flow=customer-issues')) || ARGS.includes('--full'),
   contentIdeas: ARGS.some((a) => a.startsWith('--flow=content-ideas')) || ARGS.includes('--full'),
+  reviewRequests: ARGS.some((a) => a.startsWith('--flow=review-requests')),
   mobile: ARGS.includes('--mobile') || ARGS.includes('--full'),
   headed: ARGS.includes('--headed'),
   publish: ARGS.includes('--publish'),
@@ -98,6 +99,9 @@ async function main() {
     }
     if (FLAGS.contentIdeas) {
       contentIdeasFlow(runDir, report);
+    }
+    if (FLAGS.reviewRequests) {
+      reviewRequestsFlow(runDir, report);
     }
 
     await page.goto(`${DASH}`, { waitUntil: 'domcontentloaded' });
@@ -330,6 +334,65 @@ function contentIdeasFlow(runDir, report) {
           { file: path.join(summary.runDir, '09-content-ideas-bar-drawer.png'), page: 'Bar idea drawer', viewport: 'desktop', flow: 'content-ideas' },
           { file: path.join(summary.runDir, '04-content-ideas-tablet.png'), page: 'Content Ideas', viewport: 'tablet', flow: 'content-ideas' },
           { file: path.join(summary.runDir, '05-content-ideas-mobile.png'), page: 'Content Ideas', viewport: '390px', flow: 'content-ideas' },
+        ]
+      : []),
+  );
+}
+
+/**
+ * Step 32A — read-only verification of the KISS Review Requests customer UX:
+ * the simplified main page, one customer status per campaign, one obvious
+ * primary action, the campaign slide-over, the simplified Sending Settings, no
+ * rendered secrets, zero provider calls and no real sends.
+ */
+function reviewRequestsFlow(runDir, report) {
+  const script = path.join(PROJECT_ROOT, 'tests/browser-qa/review-requests-audit.mjs');
+  const res = spawnSync('node', [script], {
+    cwd: PROJECT_ROOT,
+    encoding: 'utf8',
+    timeout: 900000,
+  });
+
+  const output = res.stdout || '';
+  const start = output.indexOf('{');
+  let summary = null;
+
+  if (start !== -1) {
+    try {
+      summary = JSON.parse(output.slice(start));
+    } catch {
+      summary = null;
+    }
+  }
+
+  const flow = {
+    name: 'review-requests',
+    exitCode: res.status,
+    summary,
+  };
+
+  if (!summary) {
+    flow.output = `${output}${res.stderr || ''}`.slice(-1200);
+  }
+
+  if (res.status !== 0) {
+    report.networkIssues.push(
+      `review-requests: failed checks ${JSON.stringify(summary?.failedChecks ?? 'unknown')}`,
+    );
+  }
+
+  report.flows.push(flow);
+  report.reviewRequests = summary;
+  report.screenshots.push(
+    ...(summary?.runDir
+      ? [
+          { file: path.join(summary.runDir, '01-review-requests-desktop.png'), page: 'Review Requests', viewport: 'desktop', flow: 'review-requests' },
+          { file: path.join(summary.runDir, '02-campaign-drawer.png'), page: 'Campaign drawer', viewport: 'desktop', flow: 'review-requests' },
+          { file: path.join(summary.runDir, '03-sending-settings.png'), page: 'Sending Settings', viewport: 'desktop', flow: 'review-requests' },
+          { file: path.join(summary.runDir, '04-notification-preferences.png'), page: 'Notification Preferences', viewport: 'desktop', flow: 'review-requests' },
+          { file: path.join(summary.runDir, '05-review-requests-tablet.png'), page: 'Review Requests', viewport: 'tablet', flow: 'review-requests' },
+          { file: path.join(summary.runDir, '06-review-requests-mobile.png'), page: 'Review Requests', viewport: '390px', flow: 'review-requests' },
+          { file: path.join(summary.runDir, '07-sending-settings-mobile.png'), page: 'Sending Settings', viewport: '390px', flow: 'review-requests' },
         ]
       : []),
   );

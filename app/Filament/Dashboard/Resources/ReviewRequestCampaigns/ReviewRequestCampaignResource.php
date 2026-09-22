@@ -11,11 +11,14 @@ use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\EditReviewRequ
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ImportReviewRequestCampaignLeads;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ListReviewRequestCampaigns;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\RelationManagers\CampaignRecipientsRelationManager;
+use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
 use App\Filament\Dashboard\Support\GreplioActionStyle;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestSendingSetting;
 use App\Models\ReviewRequestTemplate;
+use App\Services\Greplio\ReviewRequestCampaignCustomerStateService;
 use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestDefaultTemplateService;
 use App\Services\Greplio\ReviewRequestLeadExportService;
@@ -45,11 +48,14 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 
 class ReviewRequestCampaignResource extends Resource
 {
@@ -62,21 +68,10 @@ class ReviewRequestCampaignResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make(__('Step 1: Campaign'))
+            Section::make(__('Campaign'))
                 ->description(__('Choose where and how this request will be sent.'))
                 ->schema([
                     Grid::make(2)->schema([
-                        TextInput::make('name')
-                            ->label(__('Campaign name'))
-                            ->helperText(__('Use a clear internal name.'))
-                            ->required()
-                            ->maxLength(255),
-                        Select::make('channel')
-                            ->label(__('Channel'))
-                            ->options(ReviewRequestChannel::options())
-                            ->required()
-                            ->default(ReviewRequestChannel::EMAIL)
-                            ->live(),
                         Select::make('location_id')
                             ->label(__('Location'))
                             ->helperText(__('Greplio uses this location’s review link.'))
@@ -85,19 +80,17 @@ class ReviewRequestCampaignResource extends Resource
                             ->searchable()
                             ->live()
                             ->afterStateUpdated(fn (Set $set, ?int $state, Get $get): mixed => self::resolveReviewUrlState($set, $state, $get)),
-                        Select::make('review_request_asset_id')
-                            ->label(__('Review Request Asset'))
-                            ->helperText(__('Optional. Use a matching QR review asset.'))
-                            ->options(fn (Get $get) => ReviewRequestAsset::query()
-                                ->where('tenant_id', Filament::getTenant()->id)
-                                ->when($get('location_id'), fn ($query, $locationId) => $query->where('location_id', $locationId))
-                                ->orderByDesc('is_default')
-                                ->pluck('review_link', 'id')
-                                ->toArray())
-                            ->searchable()
-                            ->nullable()
-                            ->live()
-                            ->afterStateUpdated(fn (Set $set, mixed $state, Get $get): mixed => self::resolveReviewUrlState($set, $get('location_id'), $get)),
+                        Select::make('channel')
+                            ->label(__('Channel'))
+                            ->options(ReviewRequestChannel::options())
+                            ->required()
+                            ->default(ReviewRequestChannel::EMAIL)
+                            ->live(),
+                        TextInput::make('name')
+                            ->label(__('Campaign name'))
+                            ->helperText(__('Use a clear internal name.'))
+                            ->required()
+                            ->maxLength(255),
                         TextInput::make('review_url')
                             ->label(__('Review link preview'))
                             ->helperText(__('Required before sending.'))
@@ -118,13 +111,28 @@ class ReviewRequestCampaignResource extends Resource
                         ->description(__('Create a QR review asset or add a Google review link before sending.'))
                         ->warning()
                         ->visible(fn (Get $get): bool => filled($get('location_id')) && blank($get('review_url'))),
-                    Section::make(__('Advanced review link override'))
-                        ->description(__('Use only for a different public review link.'))
+                    Section::make(__('Advanced'))
+                        ->description(__('Optional: use a QR review asset or a different public review link.'))
                         ->collapsible()
                         ->collapsed()
                         ->schema([
+                            Select::make('review_request_asset_id')
+                                ->label(__('Review Request Asset'))
+                                ->helperText(__('Optional. Use a matching QR review asset.'))
+                                ->options(fn (Get $get) => ReviewRequestAsset::query()
+                                    ->where('tenant_id', Filament::getTenant()->id)
+                                    ->when($get('location_id'), fn ($query, $locationId) => $query->where('location_id', $locationId))
+                                    ->orderByDesc('is_default')
+                                    ->pluck('review_link', 'id')
+                                    ->toArray())
+                                ->searchable()
+                                ->nullable()
+                                ->live()
+                                ->afterStateUpdated(fn (Set $set, mixed $state, Get $get): mixed => self::resolveReviewUrlState($set, $get('location_id'), $get))
+                                ->columnSpanFull(),
                             TextInput::make('manual_review_url_override')
-                                ->label(__('Advanced: override review link for this campaign.'))
+                                ->label(__('Advanced review link override'))
+                                ->helperText(__('Use only for a different public review link.'))
                                 ->url()
                                 ->live(onBlur: true)
                                 ->afterStateUpdated(fn (Set $set, mixed $state, Get $get): mixed => self::resolveReviewUrlState($set, $get('location_id'), $get))
@@ -133,7 +141,7 @@ class ReviewRequestCampaignResource extends Resource
                         ->columnSpanFull(),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('Step 2: Message'))
+            Section::make(__('Message'))
                 ->description(__('Start from a template, then review before sending.'))
                 ->schema([
                     Select::make('review_request_template_id')
@@ -182,7 +190,7 @@ class ReviewRequestCampaignResource extends Resource
                         ->info(),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('Step 2: Leads'))
+            Section::make(__('Customers'))
                 ->description(__('Import or add consented leads for this campaign.'))
                 ->visible(fn (?ReviewRequestCampaign $record): bool => $record !== null)
                 ->schema([
@@ -195,7 +203,7 @@ class ReviewRequestCampaignResource extends Resource
                         ->content(__('Use the Leads table below to import, add, select, and manage leads for this campaign.')),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('Step 3: Next steps'))
+            Section::make(__('Next steps'))
                 ->description(__('Leads and sending are available after the campaign is created.'))
                 ->visible(fn (?ReviewRequestCampaign $record): bool => $record === null)
                 ->schema([
@@ -205,7 +213,7 @@ class ReviewRequestCampaignResource extends Resource
                         ]),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('Step 3: Review and send'))
+            Section::make(__('Review & send'))
                 ->visible(fn (?ReviewRequestCampaign $record): bool => $record !== null)
                 ->description(__('Send or schedule when every item is ready.'))
                 ->schema([
@@ -225,6 +233,8 @@ class ReviewRequestCampaignResource extends Resource
             Section::make(__('Readiness checklist'))
                 ->visible(fn (?ReviewRequestCampaign $record): bool => $record !== null)
                 ->description(__('Confirm each item before sending or scheduling.'))
+                ->collapsible()
+                ->collapsed()
                 ->schema([
                     Grid::make(2)->schema([
                         Placeholder::make('sender_configured')
@@ -255,39 +265,38 @@ class ReviewRequestCampaignResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('location.name')->label(__('Location'))->tooltip(__('The monitored location this item belongs to.'))->sortable(),
-                TextColumn::make('channel')->badge()->formatStateUsing(fn (string $state): string => ReviewRequestChannel::options()[$state] ?? $state),
-                TextColumn::make('status')
-                    ->tooltip(__('Shows whether this campaign is ready, waiting, complete, or needs attention.'))
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => ReviewRequestCampaignStatus::options()[$state] ?? $state)
-                    ->color(fn (string $state): string => match ($state) {
-                        ReviewRequestCampaignStatus::DRAFT => 'gray',
-                        ReviewRequestCampaignStatus::SCHEDULED => 'info',
-                        ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SENDING => 'warning',
-                        ReviewRequestCampaignStatus::COMPLETED => 'success',
-                        ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED => 'danger',
-                        default => 'gray',
-                    }),
-                TextColumn::make('approval_state')
-                    ->label(__('Approval'))
-                    ->state(fn (ReviewRequestCampaign $record): string => $record->approved_at !== null
-                        ? __('Approved :at', ['at' => $record->approved_at->format(config('app.date_format', 'Y-m-d'))])
-                        : __('Awaiting approval'))
-                    ->badge()
-                    ->color(fn (ReviewRequestCampaign $record): string => $record->approved_at !== null ? 'success' : 'warning')
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('approved_at', $direction)),
-                TextColumn::make('eligible_recipients_count')->label(__('Selected leads'))->tooltip(__('Customers selected for this request.'))->sortable(),
-                TextColumn::make('sent_count')->label(__('Sent'))->tooltip(__('How many requests have been sent.'))->sortable(),
-                TextColumn::make('scheduled_at')
-                    ->label(__('Scheduled for'))
-                    ->tooltip(__('When this campaign is planned to send.'))
-                    ->state(fn (ReviewRequestCampaign $record): ?string => $record->scheduledAtInTimezone()?->format(config('app.datetime_format')))
+                TextColumn::make('name')
+                    ->label(__('Campaign'))
+                    ->searchable()
+                    ->sortable()
+                    ->weight('medium'),
+                TextColumn::make('location.name')
+                    ->label(__('Location'))
+                    ->tooltip(__('The monitored location this campaign belongs to.'))
                     ->sortable(),
-                TextColumn::make('last_sent_at')->dateTime(config('app.datetime_format'))->sortable(),
+                TextColumn::make('customer_recipients')
+                    ->label(__('Recipients'))
+                    ->state(fn (ReviewRequestCampaign $record): string => self::customerState($record)['recipients_label'])
+                    ->tooltip(__('Customers prepared for this campaign and how many already received it.')),
+                TextColumn::make('channel')
+                    ->label(__('Channel'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => ReviewRequestChannel::options()[$state] ?? $state),
+                TextColumn::make('customer_status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->state(fn (ReviewRequestCampaign $record): string => self::customerState($record)['label'])
+                    ->color(fn (ReviewRequestCampaign $record): string => self::customerState($record)['color'])
+                    ->tooltip(__('One customer-facing state for this campaign.')),
+                TextColumn::make('last_activity')
+                    ->label(__('Last activity'))
+                    ->state(fn (ReviewRequestCampaign $record): string => self::customerState($record)['last_activity_label'])
+                    ->sortable(['last_sent_at', 'scheduled_at', 'updated_at']),
             ])
+            ->recordAction('view')
             ->recordActions([
+                self::primaryAction(),
+                self::viewAction(),
                 ActionGroup::make([
                     EditAction::make()
                         ->label(__('Build'))
@@ -327,8 +336,12 @@ class ReviewRequestCampaignResource extends Resource
                     DeleteAction::make()
                         ->label(__('Delete'))
                         ->visible(fn (ReviewRequestCampaign $record): bool => (auth()->user()?->can('delete', $record) ?? false) && in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED], true)),
-                ]),
+                ])
+                    ->label(__('More actions'))
+                    ->icon('heroicon-o-ellipsis-vertical')
+                    ->iconButton(),
             ])
+            ->recordActionsAlignment(Alignment::End->value)
             ->bulkActions([
                 BulkActionGroup::make([
                     GreplioActionStyle::danger(
@@ -350,25 +363,254 @@ class ReviewRequestCampaignResource extends Resource
             ->emptyStateActions([
                 GreplioActionStyle::primary(
                     Action::make('newCampaign')
-                        ->label(__('New Campaign'))
+                        ->label(__('Create first campaign'))
                         ->url(fn (): string => static::getUrl('create'))
                         ->visible(fn (): bool => static::canCreate())
                         ->button()
                 ),
                 GreplioActionStyle::secondary(
-                    Action::make('downloadSampleCsv')
-                        ->label(__('Download Sample CSV'))
-                        ->tooltip(__('Download the lead import format with the required columns.'))
-                        ->action(fn () => response()->streamDownload(
-                            fn () => print app(ReviewRequestSampleCsvService::class)->content(),
-                            'review-request-recipients-sample.csv',
-                            ['Content-Type' => 'text/csv'],
-                        ))
+                    Action::make('sendingSetup')
+                        ->label(__('Set up sending'))
+                        ->url(fn (): string => static::sendingSettingsUrl())
                 ),
             ])
-            ->emptyStateHeading(__('No review request campaigns yet'))
-            ->emptyStateDescription(__('Review requests help you ask eligible customers for honest feedback by email or SMS. Configure sender settings and compliance first, then create a campaign, add consented leads, preview the message, and send when ready.'))
+            ->emptyStateHeading(__('Ask recent customers for honest feedback.'))
+            ->emptyStateDescription(__('Greplio prepares a review request, you review it, then it goes to customers who gave permission.'))
             ->defaultSort('updated_at', 'desc');
+    }
+
+    /**
+     * Step 32A — the single customer workflow state for one campaign.
+     *
+     * @return array{key: string, label: string, color: string, action: string, action_label: string, recipients_label: string, prepared_recipients: int, sent_count: int, failed_count: int, last_activity_at: \DateTimeInterface|null, last_activity_label: string, sender_ready: bool, sender_label: string, compliance_ready: bool, review_link_ready: bool}
+     */
+    public static function customerState(ReviewRequestCampaign $record): array
+    {
+        $tenant = Filament::getTenant() ?? $record->tenant;
+
+        return app(ReviewRequestCampaignCustomerStateService::class)->state($record, $tenant);
+    }
+
+    /**
+     * Exactly one obvious next action per campaign state.
+     */
+    public static function primaryAction(): Action
+    {
+        return Action::make('primaryAction')
+            ->label(fn (ReviewRequestCampaign $record): string => self::customerState($record)['action_label'])
+            ->icon(fn (ReviewRequestCampaign $record): string => self::primaryActionIcon(self::customerState($record)['action']))
+            ->color(fn (ReviewRequestCampaign $record): string => self::customerState($record)['action'] === ReviewRequestCampaignCustomerStateService::ACTION_REVIEW_AND_SEND
+                ? 'primary'
+                : 'gray')
+            ->button()
+            ->visible(fn (ReviewRequestCampaign $record): bool => auth()->user()?->can('update', $record) ?? false)
+            ->url(fn (ReviewRequestCampaign $record): string => self::primaryActionUrl($record));
+    }
+
+    /**
+     * The right slide-over: the same KISS structure as Reviews, Google Profile
+     * Health and Local Visibility. Pure database reads, zero provider calls.
+     */
+    public static function viewAction(): Action
+    {
+        return Action::make('view')
+            ->label(__('Campaign details'))
+            ->icon('heroicon-o-eye')
+            ->iconButton()
+            ->tooltip(__('Open the campaign details drawer.'))
+            ->slideOver()
+            ->modalWidth('4xl')
+            ->modalHeading(fn (ReviewRequestCampaign $record): string => self::drawerHeading($record))
+            ->modalDescription(fn (ReviewRequestCampaign $record): string => self::drawerSubheading($record))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->schema(fn (ReviewRequestCampaign $record): array => self::drawerSections($record))
+            ->extraModalFooterActions(fn (ReviewRequestCampaign $record): array => self::drawerFooterActions($record));
+    }
+
+    private static function drawerHeading(ReviewRequestCampaign $record): string
+    {
+        return (string) $record->name;
+    }
+
+    private static function drawerSubheading(ReviewRequestCampaign $record): string
+    {
+        return __(':location · :status', [
+            'location' => self::drawerLocationLabel($record),
+            'status' => self::customerState($record)['label'],
+        ]);
+    }
+
+    private static function drawerLocationLabel(ReviewRequestCampaign $record): string
+    {
+        $location = $record->location?->getAttribute('name');
+
+        return is_string($location) && $location !== '' ? $location : __('No location');
+    }
+
+    /**
+     * @return array<int, Section>
+     */
+    private static function drawerSections(ReviewRequestCampaign $record): array
+    {
+        $state = self::customerState($record);
+        $setting = $record->tenant?->reviewRequestSendingSetting;
+
+        return [
+            Section::make(__('Campaign'))
+                ->schema([
+                    Placeholder::make('drawer_location')->label(__('Location'))->content(self::drawerLocationLabel($record)),
+                    Placeholder::make('drawer_status')->label(__('Status'))->content($state['label']),
+                    Placeholder::make('drawer_channel')->label(__('Channel'))->content(ReviewRequestChannel::options()[$record->channel] ?? $record->channel),
+                ])
+                ->columns(3),
+            Section::make(__('Summary'))
+                ->schema([
+                    Placeholder::make('drawer_summary_channel')->label(__('Channel'))->content(ReviewRequestChannel::options()[$record->channel] ?? $record->channel),
+                    Placeholder::make('drawer_summary_recipients')->label(__('Recipients'))->content($state['recipients_label']),
+                    Placeholder::make('drawer_summary_sender')->label(__('Sender readiness'))->content($state['sender_label']),
+                ])
+                ->columns(3),
+            Section::make(__('Recipients'))
+                ->schema([
+                    Placeholder::make('drawer_recipients_selected')->label(__('Selected'))->content((string) $state['prepared_recipients']),
+                    Placeholder::make('drawer_recipients_sent')->label(__('Sent'))->content((string) $state['sent_count']),
+                    Placeholder::make('drawer_recipients_pending')->label(__('Pending'))->content((string) (int) $record->eligible_recipients_count),
+                ])
+                ->columns(3),
+            Section::make(__('Message'))
+                ->schema([
+                    Placeholder::make('drawer_message_subject')
+                        ->label(__('Subject'))
+                        ->visible(filled($record->subject))
+                        ->content((string) $record->subject),
+                    Placeholder::make('drawer_message_body')
+                        ->label(__('What customers will read'))
+                        ->columnSpanFull()
+                        ->content(new HtmlString(
+                            '<div class="whitespace-pre-wrap text-sm text-gray-950 dark:text-white">'.e((string) $record->message_body).'</div>'
+                        )),
+                ]),
+            Section::make(__('Review destination'))
+                ->schema([
+                    Placeholder::make('drawer_review_destination')
+                        ->label(__('Google review link'))
+                        ->columnSpanFull()
+                        ->content(fn (): HtmlString => filled($record->review_url)
+                            ? new HtmlString('<a class="fi-link" href="'.e((string) $record->review_url).'" target="_blank" rel="noopener noreferrer">'.e($record->review_url).'</a>')
+                            : new HtmlString(e(__('No review link yet. Add one before sending.')))),
+                ]),
+            Section::make(__('Sending'))
+                ->schema([
+                    Placeholder::make('drawer_sender_identity')
+                        ->label(__('Sender identity'))
+                        ->content(self::senderIdentityLabel($record, $setting)),
+                    Placeholder::make('drawer_scheduled_at')
+                        ->label(__('Scheduled for'))
+                        ->visible($record->scheduled_at !== null)
+                        ->content(self::formatTimestamp($record->scheduledAtInTimezone())),
+                ])
+                ->columns(2),
+            Section::make(__('Results'))
+                ->schema([
+                    Placeholder::make('drawer_results_sent')->label(__('Sent'))->content((string) $state['sent_count']),
+                    Placeholder::make('drawer_results_failed')->label(__('Failed'))->content((string) $state['failed_count']),
+                    Placeholder::make('drawer_results_skipped')->label(__('Skipped'))->content((string) (int) $record->skipped_count),
+                    Placeholder::make('drawer_results_completed')
+                        ->label(__('Completed'))
+                        ->visible($record->campaign_completed_at !== null)
+                        ->content(self::formatTimestamp($record->getAttribute('campaign_completed_at'))),
+                ])
+                ->columns(4),
+        ];
+    }
+
+    /**
+     * @return array<int, Action>
+     */
+    private static function drawerFooterActions(ReviewRequestCampaign $record): array
+    {
+        if (! (auth()->user()?->can('update', $record) ?? false)) {
+            return [];
+        }
+
+        return [
+            self::primaryAction()
+                ->name('drawerPrimaryAction')
+                ->color('primary'),
+        ];
+    }
+
+    private static function primaryActionUrl(ReviewRequestCampaign $record): string
+    {
+        return match (self::customerState($record)['action']) {
+            ReviewRequestCampaignCustomerStateService::ACTION_FINISH_SETUP,
+            ReviewRequestCampaignCustomerStateService::ACTION_FIX_SENDER,
+            ReviewRequestCampaignCustomerStateService::ACTION_ACKNOWLEDGE_COMPLIANCE => self::sendingSettingsUrl(),
+            default => static::getUrl('edit', ['record' => $record]),
+        };
+    }
+
+    private static function primaryActionIcon(string $action): string
+    {
+        return match ($action) {
+            ReviewRequestCampaignCustomerStateService::ACTION_REVIEW_AND_SEND => 'heroicon-o-paper-airplane',
+            ReviewRequestCampaignCustomerStateService::ACTION_ADD_CUSTOMERS => 'heroicon-o-user-plus',
+            ReviewRequestCampaignCustomerStateService::ACTION_ADD_REVIEW_LINK => 'heroicon-o-link',
+            ReviewRequestCampaignCustomerStateService::ACTION_REVIEW_CAMPAIGN,
+            ReviewRequestCampaignCustomerStateService::ACTION_VIEW_CAMPAIGN => 'heroicon-o-eye',
+            ReviewRequestCampaignCustomerStateService::ACTION_VIEW_RESULTS => 'heroicon-o-chart-bar',
+            ReviewRequestCampaignCustomerStateService::ACTION_VIEW_SCHEDULE => 'heroicon-o-calendar-days',
+            ReviewRequestCampaignCustomerStateService::ACTION_REVIEW_PROBLEM => 'heroicon-o-exclamation-triangle',
+            default => 'heroicon-o-wrench-screwdriver',
+        };
+    }
+
+    /**
+     * Sender identity is customer-facing (name, address, number) and never a
+     * stored secret.
+     */
+    private static function senderIdentityLabel(ReviewRequestCampaign $record, ?ReviewRequestSendingSetting $setting): string
+    {
+        if ($setting === null) {
+            return __('Sender not configured yet');
+        }
+
+        if ($record->channel === ReviewRequestChannel::SMS) {
+            return (string) ($setting->twilio_from_number ?? $setting->sms_from_number ?? __('Not set'));
+        }
+
+        $identity = trim(((string) ($setting->from_name ?? '')).' '.((string) ($setting->from_email ?? '')));
+
+        return $identity === '' ? __('Not set') : $identity;
+    }
+
+    private static function formatTimestamp(mixed $value): string
+    {
+        $format = (string) config('app.datetime_format', 'M j, Y H:i');
+
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format($format);
+        }
+
+        if (is_string($value) && $value !== '') {
+            return Carbon::parse($value)->format($format);
+        }
+
+        return '';
+    }
+
+    public static function sendingSettingsUrl(): string
+    {
+        $setting = ReviewRequestSendingSetting::query()
+            ->where('tenant_id', Filament::getTenant()?->getKey())
+            ->first();
+
+        if ($setting === null) {
+            return ReviewRequestSendingSettingResource::getUrl('create');
+        }
+
+        return ReviewRequestSendingSettingResource::getUrl('edit', ['record' => $setting]);
     }
 
     /**

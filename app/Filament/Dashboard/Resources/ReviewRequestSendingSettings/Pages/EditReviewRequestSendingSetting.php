@@ -9,8 +9,6 @@ use App\Services\Greplio\ReviewRequestEmailSender;
 use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use App\Services\Greplio\ReviewRequestSmsSender;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -47,37 +45,21 @@ class EditReviewRequestSendingSetting extends EditRecord
             Action::make('backToReviewRequests')
                 ->label(__('Back to Review Requests'))
                 ->url(fn (): string => ReviewRequestCampaignResource::getUrl()),
-            Action::make('sendTestEmail')
-                ->label(__('Send Test Email'))
-                ->schema([
-                    TextInput::make('recipient_email')
-                        ->label(__('Recipient email'))
-                        ->email()
-                        ->required(),
-                    TextInput::make('subject')
-                        ->label(__('Subject'))
-                        ->default(__('Greplio test email')),
-                    Textarea::make('message')
-                        ->label(__('Message'))
-                        ->default(__('This is a test email from your Greplio review request settings.'))
-                        ->rows(4),
-                ])
-                ->action(fn (array $data) => $this->sendTestEmail($data)),
-            Action::make('sendTestSms')
-                ->label(__('Send Test SMS'))
-                ->schema([
-                    TextInput::make('recipient_phone')
-                        ->label(__('Recipient phone number'))
-                        ->tel()
-                        ->required()
-                        ->rule('regex:/^\+?[0-9\s().-]{7,20}$/'),
-                    Textarea::make('message')
-                        ->label(__('Message'))
-                        ->default(__('This is a test SMS from your Greplio review request settings.'))
-                        ->rows(3),
-                ])
-                ->action(fn (array $data) => $this->sendTestSms($data)),
         ];
+    }
+
+    /**
+     * Step 32A — the test senders live inside the Email / SMS sections of the
+     * form. These resolvers keep the same action names mountable from the page.
+     */
+    public function sendTestEmailAction(): Action
+    {
+        return ReviewRequestSendingSettingResource::sendTestEmailAction();
+    }
+
+    public function sendTestSmsAction(): Action
+    {
+        return ReviewRequestSendingSettingResource::sendTestSmsAction();
     }
 
     protected function getSaveFormAction(): Action
@@ -104,7 +86,7 @@ class EditReviewRequestSendingSetting extends EditRecord
     /**
      * @param  array<string, mixed>  $data
      */
-    private function sendTestEmail(array $data): void
+    public function sendTestEmail(array $data): void
     {
         /** @var ReviewRequestSendingSetting $setting */
         $setting = $this->record->refresh();
@@ -146,7 +128,7 @@ class EditReviewRequestSendingSetting extends EditRecord
     /**
      * @param  array<string, mixed>  $data
      */
-    private function sendTestSms(array $data): void
+    public function sendTestSms(array $data): void
     {
         /** @var ReviewRequestSendingSetting $setting */
         $setting = $this->record->refresh();

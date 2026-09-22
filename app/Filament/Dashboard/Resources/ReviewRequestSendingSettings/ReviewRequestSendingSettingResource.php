@@ -12,6 +12,7 @@ use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -28,6 +29,13 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Step 32A — Sending Settings keeps every capability but stops leading with
+ * technical detail: a customer sees Email, an optional SMS, one collapsed
+ * Advanced block for SMTP/Twilio/IMAP, and Compliance. Slack and Teams webhook
+ * configuration moved to Notification Preferences; their persisted values are
+ * untouched (see ReviewRequestSendingSetting).
+ */
 class ReviewRequestSendingSettingResource extends Resource
 {
     protected static ?string $model = ReviewRequestSendingSetting::class;
@@ -41,9 +49,11 @@ class ReviewRequestSendingSettingResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make(__('Email sending'))
-                ->heading(__('Email SMTP'))
+            Section::make(__('Email'))
                 ->description(__('Configure email when you want Greplio to send review requests from your business address.'))
+                ->headerActions([
+                    self::sendTestEmailAction(),
+                ])
                 ->schema([
                     Grid::make(2)->schema([
                         Toggle::make('email_enabled')
@@ -52,43 +62,6 @@ class ReviewRequestSendingSettingResource extends Resource
                         Placeholder::make('email_status')
                             ->label(__('Status'))
                             ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::emailStatus($get, $record)),
-                        Placeholder::make('smtp_help')
-                            ->label(__('How to find these settings'))
-                            ->content(__('Use the SMTP credentials from your email provider. For Gmail/Google Workspace, use an app password.'))
-                            ->columnSpanFull(),
-                        TextInput::make('smtp_host')
-                            ->label(__('SMTP host'))
-                            ->placeholder('smtp.gmail.com')
-                            ->helperText(__('SMTP is used to send review request emails. For Gmail/Google Workspace, use an app password.'))
-                            ->maxLength(255),
-                        TextInput::make('smtp_port')
-                            ->label(__('SMTP port'))
-                            ->placeholder('587')
-                            ->numeric()
-                            ->minValue(1)
-                            ->maxValue(65535),
-                        Select::make('smtp_encryption')
-                            ->label(__('SMTP encryption'))
-                            ->options([
-                                'none' => __('None'),
-                                'tls' => __('TLS'),
-                                'ssl' => __('SSL'),
-                            ])
-                            ->default('tls'),
-                        TextInput::make('smtp_username')
-                            ->label(__('SMTP username'))
-                            ->placeholder('you@company.com')
-                            ->maxLength(255),
-                        TextInput::make('smtp_password_encrypted')
-                            ->label(__('SMTP password'))
-                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->smtp_password_encrypted) ? '•••••••• saved' : '')
-                            ->password()
-                            ->formatStateUsing(fn (): ?string => null)
-                            ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->smtp_password_encrypted)
-                                ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
-                                : __('Enter the SMTP password from your email provider.'))
-                            ->maxLength(255),
                         TextInput::make('from_name')
                             ->label(__('From name'))
                             ->placeholder('Your Business')
@@ -103,49 +76,21 @@ class ReviewRequestSendingSettingResource extends Resource
                             ->label(__('Reply-to email'))
                             ->placeholder('support@company.com')
                             ->email()
-                            ->maxLength(255),
-                    ]),
-                ])->columnSpanFull(),
-            Section::make(__('Optional: IMAP for future reply/bounce tracking'))
-                ->description(__('IMAP is not required for sending.'))
-                ->collapsible()
-                ->collapsed()
-                ->schema([
-                    Grid::make(2)->schema([
-                        TextInput::make('imap_host')
-                            ->label(__('IMAP host'))
-                            ->maxLength(255),
-                        TextInput::make('imap_port')
-                            ->label(__('IMAP port'))
-                            ->numeric()
-                            ->minValue(1)
-                            ->maxValue(65535),
-                        Select::make('imap_encryption')
-                            ->label(__('IMAP encryption'))
-                            ->options([
-                                'none' => __('None'),
-                                'tls' => __('TLS'),
-                                'ssl' => __('SSL'),
-                            ]),
-                        TextInput::make('imap_username')
-                            ->label(__('IMAP username'))
-                            ->maxLength(255),
-                        TextInput::make('imap_password_encrypted')
-                            ->label(__('IMAP password'))
-                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->imap_password_encrypted) ? '•••••••• saved' : '')
-                            ->password()
-                            ->formatStateUsing(fn (): ?string => null)
-                            ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->imap_password_encrypted)
-                                ? __('A credential is saved. Leave this blank unless you want to replace it.')
-                                : __('Optional. Enter the IMAP password only if you want future reply or bounce tracking.'))
-                            ->maxLength(255),
+                            ->helperText(__('Replies from customers come back to this address.'))
+                            ->maxLength(255)
+                            ->columnSpanFull(),
+                        Placeholder::make('smtp_help')
+                            ->label(__('How to find these settings'))
+                            ->content(__('Use the SMTP credentials from your email provider. For Gmail/Google Workspace, use an app password.'))
+                            ->columnSpanFull(),
                     ]),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('SMS sending'))
-                ->heading(__('SMS Twilio'))
-                ->description(__('Configure SMS only if customers gave permission to receive text messages.'))
+            Section::make(__('SMS — optional'))
+                ->description(__('Optional. Configure SMS only if customers gave permission to receive text messages.'))
+                ->headerActions([
+                    self::sendTestSmsAction(),
+                ])
                 ->schema([
                     Grid::make(2)->schema([
                         Toggle::make('sms_enabled')
@@ -154,55 +99,12 @@ class ReviewRequestSendingSettingResource extends Resource
                         Placeholder::make('sms_status')
                             ->label(__('Status'))
                             ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::smsStatus($get, $record)),
-                        Placeholder::make('twilio_saved_status')
-                            ->label(__('Credentials'))
-                            ->content(fn (?ReviewRequestSendingSetting $record): string => self::hasSavedTwilioCredentials($record) ? __('Twilio credentials saved') : __('Twilio credentials missing')),
-                        Placeholder::make('twilio_account_sid_status')
-                            ->label(__('Account SID'))
-                            ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_account_sid_encrypted) ? __('Configured') : __('Missing')),
-                        Placeholder::make('twilio_auth_token_status')
-                            ->label(__('Auth token'))
-                            ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted) ? __('Configured') : __('Missing')),
-                        Placeholder::make('twilio_messaging_service_sid_status')
-                            ->label(__('Messaging Service SID'))
-                            ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_messaging_service_sid_encrypted) ? __('Configured') : __('Optional')),
-                        Placeholder::make('twilio_help')
-                            ->label(__('How to find these settings'))
-                            ->content(__('Find these values in your Twilio Console.'))
-                            ->columnSpanFull(),
-                        TextInput::make('twilio_account_sid_encrypted')
-                            ->label(__('Twilio Account SID'))
-                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_account_sid_encrypted) ? '•••••••• saved' : 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
-                            ->password()
-                            ->formatStateUsing(fn (): ?string => null)
-                            ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_account_sid_encrypted)
-                                ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
-                                : __('Enter the Account SID from your Twilio Console.')),
-                        TextInput::make('twilio_auth_token_encrypted')
-                            ->label(__('Twilio Auth Token'))
-                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted) ? '•••••••• saved' : '•••••••• saved')
-                            ->password()
-                            ->formatStateUsing(fn (): ?string => null)
-                            ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted)
-                                ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
-                                : __('Enter the Auth Token from your Twilio Console.')),
                         TextInput::make('twilio_from_number')
                             ->label(__('Twilio From Number'))
                             ->placeholder('+12058469990')
                             ->helperText(__('Twilio phone numbers must be E.164, for example +40712345678.'))
                             ->tel()
                             ->maxLength(40),
-                        TextInput::make('twilio_messaging_service_sid_encrypted')
-                            ->label(__('Optional Messaging Service SID'))
-                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_messaging_service_sid_encrypted) ? '•••••••• saved' : 'MGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
-                            ->password()
-                            ->formatStateUsing(fn (): ?string => null)
-                            ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_messaging_service_sid_encrypted)
-                                ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
-                                : __('Optional. From number is enough when you are not using a Twilio Messaging Service.')),
                         Textarea::make('default_sms_footer')
                             ->label(__('Default SMS footer'))
                             ->helperText(__('Include opt-out wording such as Reply STOP to opt out.'))
@@ -211,43 +113,154 @@ class ReviewRequestSendingSettingResource extends Resource
                     ]),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('Webhook notifications'))
-                ->description(__('Slack and Microsoft Teams webhooks are used for safe Greplio notification summaries. Webhook URLs are never displayed after saving.'))
+            Section::make(__('Advanced'))
+                ->description(__('Technical sending settings. Most businesses never need to change these.'))
+                ->collapsible()
+                ->collapsed()
                 ->schema([
-                    Grid::make(2)->schema([
-                        Toggle::make('slack_enabled')->label(__('Slack Enabled')),
-                        Placeholder::make('slack_status')
-                            ->label(__('Slack Status'))
-                            ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::webhookStatus($get, $record, 'slack_enabled', 'slack_webhook_url_encrypted', __('Slack'))),
-                        Placeholder::make('slack_webhook_status')
-                            ->label(__('Slack webhook'))
-                            ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->slack_webhook_url_encrypted) ? __('Configured') : __('Missing')),
-                        TextInput::make('slack_webhook_url_encrypted')
-                            ->label(__('Slack webhook URL'))
-                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->slack_webhook_url_encrypted) ? '•••••••• saved' : 'https://hooks.slack.com/services/...')
-                            ->password()
-                            ->formatStateUsing(fn (): ?string => null)
-                            ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->slack_webhook_url_encrypted)
-                                ? __('A webhook is saved. Leave this blank unless you want to replace it.')
-                                : __('Paste the incoming webhook URL from Slack.')),
-                        Toggle::make('teams_enabled')->label(__('Teams Enabled')),
-                        Placeholder::make('teams_status')
-                            ->label(__('Teams Status'))
-                            ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::webhookStatus($get, $record, 'teams_enabled', 'teams_webhook_url_encrypted', __('Teams'))),
-                        Placeholder::make('teams_webhook_status')
-                            ->label(__('Teams webhook'))
-                            ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->teams_webhook_url_encrypted) ? __('Configured') : __('Missing')),
-                        TextInput::make('teams_webhook_url_encrypted')
-                            ->label(__('Teams webhook URL'))
-                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->teams_webhook_url_encrypted) ? '•••••••• saved' : 'https://...')
-                            ->password()
-                            ->formatStateUsing(fn (): ?string => null)
-                            ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->teams_webhook_url_encrypted)
-                                ? __('A webhook is saved. Leave this blank unless you want to replace it.')
-                                : __('Paste the incoming webhook URL from Microsoft Teams.')),
-                    ]),
+                    Section::make(__('Email SMTP'))
+                        ->collapsible()
+                        ->collapsed()
+                        ->schema([
+                            Grid::make(2)->schema([
+                                TextInput::make('smtp_host')
+                                    ->label(__('SMTP host'))
+                                    ->placeholder('smtp.gmail.com')
+                                    ->helperText(__('SMTP is used to send review request emails. For Gmail/Google Workspace, use an app password.'))
+                                    ->maxLength(255),
+                                TextInput::make('smtp_port')
+                                    ->label(__('SMTP port'))
+                                    ->placeholder('587')
+                                    ->numeric()
+                                    ->minValue(1)
+                                    ->maxValue(65535),
+                                Select::make('smtp_encryption')
+                                    ->label(__('SMTP encryption'))
+                                    ->options([
+                                        'none' => __('None'),
+                                        'tls' => __('TLS'),
+                                        'ssl' => __('SSL'),
+                                    ])
+                                    ->default('tls'),
+                                TextInput::make('smtp_username')
+                                    ->label(__('SMTP username'))
+                                    ->placeholder('you@company.com')
+                                    ->maxLength(255),
+                                TextInput::make('smtp_password_encrypted')
+                                    ->label(__('SMTP password'))
+                                    ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->smtp_password_encrypted) ? '•••••••• saved' : '')
+                                    ->password()
+                                    ->formatStateUsing(fn (): ?string => null)
+                                    ->dehydrated(fn (?string $state): bool => filled($state))
+                                    ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->smtp_password_encrypted)
+                                        ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
+                                        : __('Enter the SMTP password from your email provider.'))
+                                    ->maxLength(255),
+                            ]),
+                        ])
+                        ->columnSpanFull(),
+                    Section::make(__('SMS Twilio'))
+                        ->collapsible()
+                        ->collapsed()
+                        ->schema([
+                            Grid::make(2)->schema([
+                                Placeholder::make('twilio_saved_status')
+                                    ->label(__('Credentials'))
+                                    ->content(fn (?ReviewRequestSendingSetting $record): string => self::hasSavedTwilioCredentials($record) ? __('Twilio credentials saved') : __('Twilio credentials missing')),
+                                Placeholder::make('twilio_account_sid_status')
+                                    ->label(__('Account SID'))
+                                    ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_account_sid_encrypted) ? __('Configured') : __('Missing')),
+                                Placeholder::make('twilio_auth_token_status')
+                                    ->label(__('Auth token'))
+                                    ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted) ? __('Configured') : __('Missing')),
+                                Placeholder::make('twilio_messaging_service_sid_status')
+                                    ->label(__('Messaging Service SID'))
+                                    ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_messaging_service_sid_encrypted) ? __('Configured') : __('Optional')),
+                                Placeholder::make('twilio_help')
+                                    ->label(__('How to find these settings'))
+                                    ->content(__('Find these values in your Twilio Console.'))
+                                    ->columnSpanFull(),
+                                TextInput::make('twilio_account_sid_encrypted')
+                                    ->label(__('Twilio Account SID'))
+                                    ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_account_sid_encrypted) ? '•••••••• saved' : 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+                                    ->password()
+                                    ->formatStateUsing(fn (): ?string => null)
+                                    ->dehydrated(fn (?string $state): bool => filled($state))
+                                    ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_account_sid_encrypted)
+                                        ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
+                                        : __('Enter the Account SID from your Twilio Console.'))
+                                    ->maxLength(255),
+                                TextInput::make('twilio_auth_token_encrypted')
+                                    ->label(__('Twilio Auth Token'))
+                                    ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted) ? '•••••••• saved' : '•••••••• saved')
+                                    ->password()
+                                    ->formatStateUsing(fn (): ?string => null)
+                                    ->dehydrated(fn (?string $state): bool => filled($state))
+                                    ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted)
+                                        ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
+                                        : __('Enter the Auth Token from your Twilio Console.'))
+                                    ->maxLength(255),
+                                TextInput::make('twilio_messaging_service_sid_encrypted')
+                                    ->label(__('Optional Messaging Service SID'))
+                                    ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_messaging_service_sid_encrypted) ? '•••••••• saved' : 'MGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+                                    ->password()
+                                    ->formatStateUsing(fn (): ?string => null)
+                                    ->dehydrated(fn (?string $state): bool => filled($state))
+                                    ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_messaging_service_sid_encrypted)
+                                        ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
+                                        : __('Optional. From number is enough when you are not using a Twilio Messaging Service.'))
+                                    ->maxLength(255),
+                            ]),
+                        ])
+                        ->columnSpanFull(),
+                    Section::make(__('IMAP (optional)'))
+                        ->description(__('IMAP is not required for sending.'))
+                        ->collapsible()
+                        ->collapsed()
+                        ->schema([
+                            Grid::make(2)->schema([
+                                TextInput::make('imap_host')
+                                    ->label(__('IMAP host'))
+                                    ->maxLength(255),
+                                TextInput::make('imap_port')
+                                    ->label(__('IMAP port'))
+                                    ->numeric()
+                                    ->minValue(1)
+                                    ->maxValue(65535),
+                                Select::make('imap_encryption')
+                                    ->label(__('IMAP encryption'))
+                                    ->options([
+                                        'none' => __('None'),
+                                        'tls' => __('TLS'),
+                                        'ssl' => __('SSL'),
+                                    ]),
+                                TextInput::make('imap_username')
+                                    ->label(__('IMAP username'))
+                                    ->maxLength(255),
+                                TextInput::make('imap_password_encrypted')
+                                    ->label(__('IMAP password'))
+                                    ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->imap_password_encrypted) ? '•••••••• saved' : '')
+                                    ->password()
+                                    ->formatStateUsing(fn (): ?string => null)
+                                    ->dehydrated(fn (?string $state): bool => filled($state))
+                                    ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->imap_password_encrypted)
+                                        ? __('A credential is saved. Leave this blank unless you want to replace it.')
+                                        : __('Optional. Enter the IMAP password only if you want future reply or bounce tracking.'))
+                                    ->maxLength(255),
+                            ]),
+                        ])
+                        ->columnSpanFull(),
+                    /*
+                     * Slack and Teams webhooks moved to Notification Preferences.
+                     * Their state is nulled here so the encrypted values can never
+                     * end up in the Livewire payload for this page.
+                     */
+                    Hidden::make('slack_webhook_url_encrypted')
+                        ->formatStateUsing(fn (): ?string => null)
+                        ->dehydrated(false),
+                    Hidden::make('teams_webhook_url_encrypted')
+                        ->formatStateUsing(fn (): ?string => null)
+                        ->dehydrated(false),
                 ])
                 ->columnSpanFull(),
             Section::make(__('Compliance'))
@@ -267,6 +280,61 @@ class ReviewRequestSendingSettingResource extends Resource
                 ])
                 ->columnSpanFull(),
         ]);
+    }
+
+    /**
+     * Test email lives inside the Email section, never in the page header.
+     */
+    public static function sendTestEmailAction(): Action
+    {
+        return Action::make('sendTestEmail')
+            ->label(__('Send Test Email'))
+            ->icon('heroicon-o-paper-airplane')
+            ->color('gray')
+            ->visible(fn (?ReviewRequestSendingSetting $record): bool => $record !== null)
+            ->schema([
+                TextInput::make('recipient_email')
+                    ->label(__('Recipient email'))
+                    ->email()
+                    ->required(),
+                TextInput::make('subject')
+                    ->label(__('Subject'))
+                    ->default(__('Greplio test email')),
+                Textarea::make('message')
+                    ->label(__('Message'))
+                    ->default(__('This is a test email from your Greplio review request settings.'))
+                    ->rows(4),
+            ])
+            ->action(function (array $data, EditReviewRequestSendingSetting $livewire): void {
+                $livewire->sendTestEmail($data);
+            });
+    }
+
+    /**
+     * Test SMS is only offered once SMS has enough configuration to test.
+     */
+    public static function sendTestSmsAction(): Action
+    {
+        return Action::make('sendTestSms')
+            ->label(__('Send Test SMS'))
+            ->icon('heroicon-o-device-phone-mobile')
+            ->color('gray')
+            ->visible(fn (?ReviewRequestSendingSetting $record): bool => $record !== null
+                && app(ReviewRequestSendingReadinessService::class)->checkSmsSetting($record)['is_ready'])
+            ->schema([
+                TextInput::make('recipient_phone')
+                    ->label(__('Recipient phone number'))
+                    ->tel()
+                    ->required()
+                    ->rule('regex:/^\+?[0-9\s().-]{7,20}$/'),
+                Textarea::make('message')
+                    ->label(__('Message'))
+                    ->default(__('This is a test SMS from your Greplio review request settings.'))
+                    ->rows(3),
+            ])
+            ->action(function (array $data, EditReviewRequestSendingSetting $livewire): void {
+                $livewire->sendTestSms($data);
+            });
     }
 
     public static function table(Table $table): Table
@@ -378,8 +446,6 @@ class ReviewRequestSendingSettingResource extends Resource
         foreach ([
             'email_enabled',
             'sms_enabled',
-            'slack_enabled',
-            'teams_enabled',
             'smtp_host',
             'smtp_port',
             'smtp_encryption',
@@ -398,8 +464,6 @@ class ReviewRequestSendingSettingResource extends Resource
             'twilio_account_sid_encrypted',
             'twilio_auth_token_encrypted',
             'twilio_messaging_service_sid_encrypted',
-            'slack_webhook_url_encrypted',
-            'teams_webhook_url_encrypted',
         ] as $field) {
             if (filled($get($field))) {
                 $setting->{$field} = $get($field);
@@ -407,18 +471,5 @@ class ReviewRequestSendingSettingResource extends Resource
         }
 
         return $setting;
-    }
-
-    private static function webhookStatus(Get $get, ?ReviewRequestSendingSetting $record, string $enabledField, string $webhookField, string $label): string
-    {
-        $setting = self::settingFromFormState($get, $record);
-
-        if (! $setting->{$enabledField}) {
-            return __(':channel disabled', ['channel' => $label]);
-        }
-
-        return filled($setting->{$webhookField})
-            ? __(':channel configured', ['channel' => $label])
-            : __(':channel missing webhook', ['channel' => $label]);
     }
 }

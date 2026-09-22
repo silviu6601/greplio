@@ -38,11 +38,13 @@ class ReviewRequestCampaignProfessionalFlowTest extends FeatureTest
 
         Livewire::test(ListReviewRequestCampaigns::class)
             ->assertSee('Review Requests')
-            ->assertSee('Create Campaign')
-            ->assertSee('Sending Settings')
+            ->assertSee('New campaign')
+            ->assertSee('Sending setup')
             ->assertSee('Export All Leads')
-            ->assertSee('Email is not ready')
-            ->assertSee('SMS is not ready');
+            /* SMS is optional: no warning cards, one compact setup banner only. */
+            ->assertDontSee('Email is not ready')
+            ->assertDontSee('SMS is not ready')
+            ->assertSee('Connect email to start sending review requests.');
     }
 
     public function test_builder_title_subtitle_and_readiness_checklist_are_clear(): void

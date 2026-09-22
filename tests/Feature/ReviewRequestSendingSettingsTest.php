@@ -169,7 +169,7 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
         $this->assertTrue(app(ReviewRequestSendingReadinessService::class)->checkSms($tenant->fresh())['is_ready']);
     }
 
-    public function test_readiness_cards_and_warnings_use_the_same_source_of_truth(): void
+    public function test_ready_sender_state_uses_the_same_source_of_truth_without_dashboard_cards(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
@@ -187,23 +187,33 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
 
+        $readiness = app(ReviewRequestSendingReadinessService::class);
+
+        $this->assertTrue($readiness->checkEmail($tenant->fresh())['is_ready']);
+        $this->assertTrue($readiness->checkSms($tenant->fresh())['is_ready']);
+
         Livewire::test(ListReviewRequestCampaigns::class)
-            ->assertSee('Email sender')
-            ->assertSee('SMS sender')
-            ->assertSee('Ready')
+            /* The permanent status dashboards are gone once sending is ready. */
+            ->assertDontSee('Email sender')
+            ->assertDontSee('SMS sender')
+            ->assertDontSee('Last campaign')
             ->assertDontSee('Email is not ready')
-            ->assertDontSee('SMS is not ready');
+            ->assertDontSee('SMS is not ready')
+            ->assertDontSee('Connect email to start sending review requests.')
+            ->assertDontSee('Finish sender setup before this campaign can be sent.');
     }
 
-    public function test_sms_warning_is_shown_when_twilio_token_is_missing(): void
+    public function test_missing_twilio_token_is_optional_and_never_a_main_page_warning(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
         ]);
-        ReviewRequestSendingSetting::factory()->create([
+        ReviewRequestSendingSetting::factory()->readyForEmail()->create([
             'tenant_id' => $tenant->id,
+            'from_name' => 'Client Reviews',
+            'from_email' => 'reviews@example.com',
             'sms_enabled' => true,
             'twilio_account_sid_encrypted' => 'ACTENANT123',
             'twilio_auth_token_encrypted' => null,
@@ -215,7 +225,10 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(ListReviewRequestCampaigns::class)
-            ->assertSee('SMS is not ready');
+            ->assertDontSee('SMS is not ready')
+            ->assertDontSee('SMS sender')
+            ->assertDontSee('Add SMS sending')
+            ->assertDontSee('Not configured');
     }
 
     public function test_send_test_email_requires_valid_recipient_and_uses_tenant_smtp_settings(): void
@@ -335,7 +348,7 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
         $this->assertSame($campaignRecipientCount, ReviewRequestCampaignRecipient::query()->count());
     }
 
-    public function test_send_test_sms_fails_cleanly_when_twilio_readiness_is_missing(): void
+    public function test_test_sms_is_hidden_and_sends_nothing_when_twilio_readiness_is_missing(): void
     {
         Http::fake();
         $tenant = $this->createTenant();
@@ -356,10 +369,8 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
-            ->callAction('sendTestSms', [
-                'recipient_phone' => '+15555550123',
-            ])
-            ->assertHasNoActionErrors()
+            /* Test SMS is only offered when SMS has enough configuration to test. */
+            ->assertActionHidden('sendTestSms')
             ->assertDontSee('ACTESTTENANT');
 
         Http::assertNothingSent();
