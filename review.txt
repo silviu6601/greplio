@@ -1,234 +1,175 @@
 ================================================================
-STEP33B — REPORTS: KISS EXECUTIVE VALUE REVIEW
+STEP33B.1 — REPORTS NAVIGATION + CUSTOMER TRUTH CLEANUP
 ================================================================
 
 TASK
 ----
-Productionize the approved Step33A truth contract but radically simplify
-Reports: replace the activity/archive-heavy screen with an executive value
-review a busy owner/HQ manager understands in seconds. No billing change, no
-report emails during QA, no Google/Facebook/SMS writes.
+Make Reports permanently discoverable and remove remaining customer-internal
+pieces: sidebar Overview + Report History, rename HQ Reports copy, clean the
+archive terminology, and fix the empty Locations section. No reporting-engine
+redesign; no real report emails.
 
 HEAD_BEFORE
 -----------
-39b1324740e580032be94e9e94be67f43b42c86d
+e8d4b01251edcb01d6eddd2489be652cce99d661
 
 HEAD_AFTER
 ----------
-9e46773a0ad035bc83abd7798b3c2819aeb5a7c6 (Step 33B KISS executive Reports UI)
-b4bb8b042e06c857deac055f073501c4b8146949 (Step 33B application wiring)
-e1fd021b5eaa27061957308c51952ca5f3187c7e (docs/review.txt handoff)
-(docs commit recording this update follows)
+2a7c1ffbc19d88ce75f92e45b6d078d0496d93f7 (Step 33B.1 navigation, copy cleanup, Locations fix)
+(docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. feat(reports): Step 33B KISS executive value review
-2. feat(reports): Step 33B application wiring for the KISS executive review
-3. docs(reports): record the Step 33B handoff (review.txt)
+1. feat(reports): Step 33B.1 navigation, customer truth cleanup and Locations fix
+2. docs(reports): record the Step 33B.1 handoff (review.txt)
 
 GOAL
 ----
-Reports becomes Greplio's proof-of-value screen: business change → needs your
-attention → Greplio work → location priorities → what happens next → history /
-delivery as secondary.
+A customer always knows: Reports Overview = what is happening now; Report
+History = previous generated reports. No hidden archive, no internal
+terminology, no contradictory empty sections.
 
 NORTH_STAR
 ----------
-The first screen answers in under 15 seconds: how is my business doing · what
-materially changed · what did Greplio handle · do I need to do anything. The
-full report additionally answers which location needs attention and what
-Greplio will do next.
+Reports > Overview (current executive value review) and Reports > Report
+History (generated report archive), with correct active navigation for
+Overview, Report History and an opened report.
 
 WHERE_WE_WERE
 -------------
-Step33A proved the truth contract, but the production UI was not approved: a
-huge Latest card with dense prose, large low-information cards, Outcomes reading
-like raw internal data, a full-width Multi-location card even when empty, a
-history section dominating the page, over-exposed automatic report
-configuration, and an analyst-style report detail (raw metrics, old
-terminology, arbitrary ranking).
+Step 33B shipped the KISS executive surface, but the archive was hidden behind
+"View all reports", the archive still said HQ Reports / Generate HQ report, the
+archive exposed a Canonical/Other column, and Overview could show "4 locations
+need attention" while the Locations section rendered empty.
 
 WHERE_WE_ARE_HEADING
 --------------------
-One current reporting period, compact controls, business outcomes first,
-persisted customer actions second, Greplio work third, and history/delivery
-demoted to compact secondary cards with a full archive one click away.
+Permanent sidebar children for Overview and Report History, customer-language
+archive naming, and one canonical Locations contract shared by the metric and
+the section.
 
-MAIN_PAGE_BEFORE
-----------------
-Sections in order: Latest (giant prose card) · What changed · Outcomes ·
-Multi-location · History (20 rows inline) · Automatic reports (full config) ·
-Delivery defaults. No period controls; the page led with metadata and activity.
-
-MAIN_PAGE_AFTER
----------------
-Compact controls row (Period: Weekly/Monthly · Locations: All/location · period
-label) then: This period (≤4 metric cards) · Needs your attention (grouped by
-customer job, positive when empty) · What changed (≤5 facts) · Greplio handled
-(✓ completed / 🕘 prepared) + Observed outcomes · Locations (Needs attention /
-Watching / Healthy, no score) · What happens next (one line) · Previous reports
-(≤5 canonical rows + View all reports) · Report delivery (one compact card with
-Manage).
-
-FIRST_VIEWPORT_CONTENT
-----------------------
-Measured on DEV at 1440×1000 with scrollY=0: This period metrics at y≈327,
-Needs your attention at y≈447, What changed at y≈709, Greplio handled begins at
-y≈934 — i.e. "how did we do", "what changed" and "does anything need me" are all
-answerable without scrolling.
-
-NEEDS_YOUR_ATTENTION
---------------------
-Only persisted actionable work, grouped by customer job with CTA buttons:
-"1 customer issue needs review [Review issues]" · "10 suggested replies waiting
-for approval [Review replies]" · "4 review campaigns waiting for approval
-[Review campaigns]", with location context preserved. When nothing is pending
-the section reads "Nothing needs your attention right now." in a positive
-(emerald) treatment. CTAs resolve permission-safely to Reviews, Customer Issues
-or Review Requests, falling back to Reports.
-
-WHAT_CHANGED
-------------
-Up to five plain-language facts with provenance from the Step33A packet, e.g.
-"The verified Google review count at X moved 312 → 327 (+15)". No causal
-wording; percentages/trends only when a real baseline exists.
-
-WHAT_GREPLIO_DID
-----------------
-Customer-useful work only, split into completed (✓) and prepared (🕘), e.g.
-"5 locations were monitored through the period", "10 review reply drafts were
-prepared for your review". No "actions created"/"jobs processed" counters.
-Observed outcomes follow underneath with the explicit no-causation statement.
-
-LOCATION_PRIORITIES
--------------------
-Compact list sorted Needs attention → Watching → Healthy, each with one short
-reason for non-healthy rows and a status badge. No arbitrary numeric score, no
-paragraph for healthy locations. Hidden entirely for single-location scope.
-
-WHAT_HAPPENS_NEXT
------------------
-One compact line built from deterministic next steps plus the stored executive
-summary (e.g. keep monitoring all locations and recheck the recurring
-wait-time issue next period). No internal maintenance noise.
-
-HISTORY_BEFORE
+SIDEBAR_BEFORE
 --------------
-A full "History" card rendered up to 20 reports inline in the reading flow,
-mixing canonical weeks, customer-success weeks, monthly value reviews and
-legacy `week`/`month` windows with no way to tell them apart.
+Reports (single item, the executive page). The archive was reachable only
+through the "View all reports" link inside the Previous reports card.
 
-HISTORY_AFTER
+SIDEBAR_AFTER
 -------------
-"Previous reports" shows at most 5 canonical reports (type · period · scope ·
-Automatic/Manual · delivery state · Open) with a [View all reports] link to the
-archive surface (`/weekly-reports`), which now lists Period · Scope · Type ·
-Status (Automatic/Manual/Earlier format) · Canonical · Generated · Delivered and
-offers a canonical/weekly/monthly/legacy filter.
+Reports
+  Overview        → the executive Reports page (existing route)
+  Report History  → the existing weekly-reports archive (route unchanged)
+Active state verified live for Overview, Report History and an opened weekly
+report. Report history remains available as a header shortcut on Overview and
+as "View report history →" under Previous reports.
 
-CANONICAL_HISTORY_VISIBLE
--------------------------
-Yes — only canonical periods appear on the main page; the archive defaults to
-period-start descending with a canonical filter available.
-
-LEGACY_HISTORY_ACCESSIBLE
--------------------------
-Yes — every stored report (including legacy `week`/`month` windows and
-superseded rows) remains stored and reachable in the archive, labelled "Earlier
-format" instead of competing visually with canonical reviews.
-
-REPORT_DETAIL_BEFORE
---------------------
-Analyst/debug style: Summary (period type/scope/generated), a large Metrics grid
-(new reviews, average rating, unanswered, Risky Reviews, Open Risk Alerts,
-drafts, completed/overdue tasks), a "Readable Report Tables" HQ view with
-arbitrary location ranking, and raw recommended-action strings.
-
-REPORT_DETAIL_AFTER
+ARCHIVE_NAME_BEFORE
 -------------------
-HEADER (Weekly/Monthly · Automatic/Manual · Canonical · period · scope) →
-EXECUTIVE SUMMARY (≤3 statements, rendered separately) → NEEDS YOUR ATTENTION
-(grouped with CTAs, or the positive empty line) → WHAT CHANGED → WHAT GREPLIO
-DID → OBSERVED OUTCOMES (observed change / too early to judge, no causation) →
-BY LOCATION (Needs attention / Watching / Healthy, one short reason) → WHAT
-HAPPENS NEXT → collapsed "Measurement details" (provenance + fact count).
-Existing Download PDF and Email Report actions are unchanged and still first.
+Navigation/resource labels: HQ Reports · HQ Report · "Generate HQ report" ·
+page subheading referencing leadership reports.
 
-LEGACY_TERMS_REMOVED
---------------------
-Risky Reviews, Open Risk Alerts, Readable Report Tables, Location Ranking and
-raw metric grids are gone from the customer report detail; the archive table no
-longer shows alerts/drafts counters. Verified by test and live DOM checks
-(internal-term scan: 0 matches).
-
-ARBITRARY_SCORE_REMOVED
------------------------
-Yes — no location score or ranking is rendered anywhere in Reports; statuses are
-Needs attention / Watching / Healthy only.
-
-DUPLICATE_LOCATION_ROWS
------------------------
-None — location intelligence is one row per location, sorted by status, and
-repeated issue labels are aggregated by the Step33A packet ("Wait time
-complaints — 3 locations / 14 mentions").
-
-WEEKLY_QA
----------
-Latest canonical weekly (Sep 14–20, all locations) renders this-period metrics,
-grouped attention, what changed, Greplio handled, locations and next steps;
-detail shows the executive contract with Measurement details collapsed.
-
-MONTHLY_QA
-----------
-Switching the Period control to Monthly renders the latest canonical calendar
-month with the same structure; no overflow, no internal terms.
-
-SINGLE_LOCATION_QA
+ARCHIVE_NAME_AFTER
 ------------------
-Selecting one location narrows scope to that location's facts; the Locations
-section hides (single-location scope) while attention, change, work and next
-steps stay complete.
+Report History · Report · "Generate report" · subheading "Weekly, monthly and
+manually generated reports for this workspace." Breadcrumbs read
+Reports > Report History, and the report detail reads
+Reports > Report History > Weekly Report.
+
+CUSTOMER_INTERNAL_TERMS_REMOVED
+-------------------------------
+"HQ Reports", "HQ Report", "Generate HQ report", the Canonical/Other archive
+column and the internal "Canonical reports" filter label are gone from customer
+UI (filter now "All reports"). Live DOM scan for Canonical/HQ Reports/Generate
+HQ report/HQ Report returned 0 matches on Overview, Report History and the
+report detail. Canonical classification stays internal (legacy rows keep a
+subtle "Earlier format" badge).
+
+LOCATIONS_NEED_ATTENTION_METRIC
+-------------------------------
+The Overview metric counts the canonical per-location rows whose status is
+NEEDS_YOU (falling back to distinct attention-item location names when a packet
+has no location rows).
+
+LOCATION_PRIORITY_ROWS
+----------------------
+The Locations section renders the packet's per-location rows sorted Needs
+attention → Watching → Healthy, one concise grounded reason for non-healthy
+rows (recurring customer issues, or "review activity is quieter than the
+previous period"), no numeric score. Live DEV shows RoofTop at Exchange Place —
+Needs attention — "3 recurring customer issues" and the remaining locations as
+Watching/Healthy.
+
+ROOT_CAUSE_EMPTY_LOCATIONS
+--------------------------
+A real contract bug, not cosmetic: `ReportExecutiveReportService::compose()`
+returned sections A–G plus evidence but never exposed the packet's
+`locations` array, so the blade iterated an undefined/empty key. The metric did
+not use that array — it counted attention item names — so the page could show
+"4 locations need attention" next to an empty Locations section.
+
+CONTRACT_AFTER_FIX
+------------------
+`compose()` now includes `locations` (the Step33A packet's own rows), and
+`ReportViewService::metrics()` derives the attention count from the same rows
+via `attentionLocationRows()`. Metric and section now read one canonical
+dataset; a regression test asserts their counts are equal.
+
+OVERVIEW_QA
+-----------
+Sidebar shows Overview + Report History (active state correct); first viewport
+shows period controls, This period metrics, Needs your attention, What changed
+and the start of Greplio handled; Locations is populated; Previous reports ends
+with "View report history →"; Report delivery card shows Manage. No overflow,
+no clipped text, no internal terms.
+
+REPORT_HISTORY_QA
+-----------------
+/…/weekly-reports renders as "Report History" with the customer subtitle,
+columns Period · Scope · Report · Report format (legacy only) · Created by ·
+Generated · Delivery and an Open action; no Canonical/Other column; legacy rows
+remain accessible and labelled.
+
+REPORT_DETAIL_QA
+----------------
+Opened weekly report shows the executive contract with breadcrumbs
+Reports > Report History > Weekly Report and the title "Weekly Report"; the
+Measurement details section stays collapsed; Download PDF and Email report are
+unchanged (email was never submitted).
 
 TABLET_QA
 ---------
-834×1112: no horizontal overflow, no clipped text, sections stack cleanly.
+834×1112: sidebar shows Overview + Report History, no horizontal overflow.
 
 MOBILE_QA
 ---------
-390×844: no horizontal overflow, no clipped text, controls wrap and remain
-tappable.
+390×844: sidebar children present, no horizontal overflow.
 
 NO_AI_CALLS_ON_RENDER
 ---------------------
-Confirmed twice: a unit test binds a router mock with shouldNotReceive('run')
-while rendering Reports, and the live browser run recorded 0 provider requests
-across the page, archive, weekly/monthly/single-location views and the detail.
+Render paths stay deterministic (Step 33A/33B guarantees unchanged): no AI call
+on Overview, Report History or the report detail.
 
-UNSUPPORTED_FACTS 0
-UNSUPPORTED_CAUSATION_CLAIMS 0
-INVENTED_NUMBERS 0
-(every figure renders from the Step33A truth packet; comparisons appear only
-when a real previous-period baseline exists)
+NO_PROVIDER_CALLS_ON_RENDER
+---------------------------
+Live browser runs recorded 0 provider requests and 0 console errors.
 
 REAL_REPORT_EMAILS_SENT 0
 REAL_SMS_SENDS 0
 REAL_GOOGLE_WRITES 0
 REAL_FACEBOOK_WRITES 0
 REAL_REVIEW_REQUEST_SENDS 0
-(the Email Report action was exercised only as UI, never submitted)
 
 TESTS
 -----
-New: tests/Feature/ReportsStep33BTest.php → 6 passed (44 assertions) — page
-hierarchy renders without AI, attention grouping by customer job, no invented
-comparison, canonical-first history with legacy access, report-detail contract,
-permission-safe attention URLs.
-Reports regression: ReportsStep33A (13), ReportsStep33B (6), HqReportExport (3,
-detail test updated to the executive contract), HqReportLocationScope,
-WeeklyReportService, GreplioReportAutomationStep24H41 (delivery card + Manage
-action), navigation smoke → 61 passed (422 assertions).
-Live DEV check: tests/browser-qa/reports-step33b-check.mjs → 23/23 checks,
-12 screenshots, 0 console errors, 0 provider calls.
+Focus: ReportsStep33B (page hierarchy without AI, attention grouping, no
+invented comparison, canonical-first history with legacy access, detail
+contract, permission-safe CTAs, Locations/metric reconciliation),
+ReportsStep33A, WeeklyReportService (resource labels now Report History),
+GreplioNavigationSmokeTest (Reports group = Overview + Report History),
+HqReportExport (executive detail), GreplioReportAutomationStep24H41,
+HqReportLocationScope, PageHelp → 88+ passed.
+Live: tests/browser-qa/reports-step33b1-check.mjs → passed (sidebar children,
+Locations populated, history naming, breadcrumbs, 0 internal terms, 0 overflow,
+0 clipping, 0 console errors) with 6 screenshots.
 
 PINT
 ----
@@ -236,9 +177,9 @@ vendor/bin/pint --dirty --format agent → passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse (level 3) on the touched Reports paths
-(ReportViewService, Reports page, WeeklyReports resource/table/infolist/pages):
-0 errors.
+vendor/bin/phpstan analyse (level 3) on the touched Reports paths: no new
+errors (only the pre-existing Larastan Model-property pattern in
+ListWeeklyReports).
 
 EXACT_DEV_URLS
 --------------
@@ -248,24 +189,22 @@ https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-re
 
 SCREENSHOTS
 -----------
-.browser-qa/screenshots/reports-step33b-<stamp>/01-reports-initial-viewport.png …
-12-mobile.png — initial viewport, needs your attention, what changed + Greplio
-handled, locations + next, previous reports, archive, weekly detail top/lower,
-monthly, one location, tablet, mobile.
+.browser-qa/screenshots/reports-step33b1-<stamp>/ — 01 overview first viewport,
+02 locations + previous reports, 03 report history desktop, 04 weekly report
+detail, 05 tablet overview, 05 mobile overview.
 
 FINAL_STATUS
 ------------
-COMPLETE for the Step 33B scope: the Reports main page and report detail are
-rebuilt around the Step33A truth contract with the proven hierarchy, history and
-delivery are secondary, legacy analyst content is out of the customer view, and
-the live DEV verification passes with zero internal terms, zero overflow, zero
-clipping, zero AI calls on render and zero real sends.
+COMPLETE for the Step 33B.1 scope: Reports is permanently discoverable in the
+sidebar, the archive speaks customer language, internal classification is out
+of the UI, and the Locations section renders the same canonical rows the metric
+counts. Live DEV verification passes with zero overflow, clipping, internal
+terms, provider calls and real sends.
 
 Known limitation: the QA harness cannot display images to the agent, so the
-screenshots were verified through DOM/text/layout assertions (section presence,
-first-viewport element positions, overflow and clipping counters) rather than by
+screenshots were verified through DOM/text/layout assertions rather than by
 eyeballing the PNGs. Residual risk: purely aesthetic polish.
 
 NEXT
 ----
-STOP for human review. Do not call Reports frozen yet.
+STOP for human review. Do not freeze Reports yet.
