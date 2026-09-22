@@ -149,6 +149,19 @@ Schedule::command('greplio:operations:refresh --all-tenants')
     ->dailyAt('03:30')
     ->withoutOverlapping(30);
 
+/*
+ * Step 34B — automatic Content Ideas freshness.
+ *
+ * Reuses the existing fingerprinted refresh: an unchanged context reuses the
+ * stored ideas (no paid call), a changed context queues one refresh per
+ * location, and an opportunity whose grounded context changed without a
+ * refresh inside the grace window stops presenting itself as current.
+ * Runs after the daily review and profile sync so it sees fresh signals.
+ */
+Schedule::command('greplio:content-ideas:queue-stale --all-tenants')
+    ->dailyAt('04:15')
+    ->withoutOverlapping(60);
+
 Schedule::command('greplio:send-overdue-task-reminders --cooldown-hours=24')
     ->hourly()
     ->withoutOverlapping(15);

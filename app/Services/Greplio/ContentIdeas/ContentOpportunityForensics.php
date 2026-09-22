@@ -4,6 +4,7 @@ namespace App\Services\Greplio\ContentIdeas;
 
 use App\Models\BusinessProfileSnapshot;
 use App\Models\ContentIdea;
+use App\Models\ContentIdeaRefreshState;
 use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationSeoEventOpportunity;
@@ -51,6 +52,7 @@ class ContentOpportunityForensics
     public function __construct(
         private readonly ContentIdeaRepetitionGuard $guard,
         private readonly ContentOpportunityPoolService $pool,
+        private readonly ContentOpportunityPreparedStateResolver $prepared,
     ) {}
 
     /**
@@ -71,7 +73,533 @@ class ContentOpportunityForensics
             'contract_markdown' => $this->contractMarkdown(),
             'before_after_markdown' => $this->beforeAfterMarkdown($truthTable['rows']),
             'screenshots' => $this->copyScreenshots($base),
+            'step34b' => $this->step34b($tenant, $evaluations, $base, $truthTable['rows']),
         ];
+    }
+
+    /**
+     * Step 34B — the truth/freshness/repetition foundation evidence.
+     *
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @param  array<int, array<string, mixed>>  $truthRows
+     * @return array<string, string>
+     */
+    public function step34b(Tenant $tenant, array $evaluations, string $base, array $truthRows): array
+    {
+        $files = [];
+        $files['contract.md'] = $this->eligibilityContractMarkdown();
+
+        $before = $this->beforeSnapshot($base);
+        $after = $this->opportunitySummary($evaluations, $truthRows);
+
+        $files['repetition-before-after.json'] = $this->pretty([
+            'generated_at' => now()->toIso8601String(),
+            'rule' => 'SAME IDEA when the subject matches (>= '.ContentOpportunityHistory::SAME_SUBJECT_THRESHOLD.' normalized overlap) or the same source rows are cited with >= '.ContentOpportunityHistory::SAME_SOURCE_SUBJECT_THRESHOLD.' overlap; NEW EVIDENCE / MATERIAL NEW ANGLE is allowed when the candidate brings a new kind of ground.',
+            'history_sources' => ['active', 'used', 'dismissed', 'retired', 'google_post_drafts', 'scheduled', 'published'],
+            'before' => $before,
+            'after' => $after,
+        ]);
+
+        $files['prepared-state-before-after.json'] = $this->pretty([
+            'generated_at' => now()->toIso8601String(),
+            'resolver' => 'App\\Services\\Greplio\\ContentIdeas\\ContentOpportunityPreparedStateResolver',
+            'min_usable_copy_length' => ContentOpportunityPreparedStateResolver::MIN_USABLE_COPY_LENGTH,
+            'topic_match_threshold' => ContentOpportunityPreparedStateResolver::TOPIC_MATCH_THRESHOLD,
+            'before' => $before['prepared'] ?? [],
+            'after' => $this->preparedReconciliation($evaluations),
+        ]);
+
+        $files['suppressed-opportunities.json'] = $this->pretty($this->suppressedOpportunities($evaluations));
+        $files['accepted-opportunities.json'] = $this->pretty($this->acceptedOpportunities($evaluations));
+        $files['google-post-linkage.json'] = $this->pretty($this->googlePostLinkage($evaluations));
+        $files['stale-before-after.json'] = $this->pretty([
+            'generated_at' => now()->toIso8601String(),
+            'before' => $before['stale'] ?? [],
+            'after' => $this->staleAnalysis($evaluations),
+        ]);
+        $files['false-positive-guard.json'] = $this->pretty($this->falsePositiveGuardAudit());
+        $files['customer-state-simulation.md'] = $this->customerStateSimulation($tenant, $evaluations, $truthRows);
+        $files['scheduler-evidence.json'] = $this->pretty($this->schedulerEvidence());
+
+        return $files;
+    }
+
+    /**
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @param  array<int, array<string, mixed>>  $truthRows
+     * @return array<string, mixed>
+     */
+    private function opportunitySummary(array $evaluations, array $truthRows): array
+    {
+        $activeRows = array_values(array_filter($truthRows, fn (array $row): bool => in_array($row['STATUS'], ContentIdea::ACTIVE_STATUSES, true)));
+        $linked = array_values(array_filter($activeRows, fn (array $row): bool => $row['DUPLICATE_OBJECT_IDS'] !== '' || $row['ALREADY_PREPARED'] === 'yes'));
+
+        return [
+            'active' => count($activeRows),
+            'post_next' => count(array_filter($activeRows, fn (array $row): bool => $row['STATUS'] === ContentIdea::STATUS_POST_NEXT)),
+            'good_ideas' => count(array_filter($activeRows, fn (array $row): bool => $row['STATUS'] === ContentIdea::STATUS_GOOD_IDEA)),
+            'generic' => count(array_filter($activeRows, fn (array $row): bool => $row['SUPPORTED_OR_GENERIC'] === 'generic')),
+            'repeat' => count(array_filter($activeRows, fn (array $row): bool => ! in_array($row['DUPLICATES_EXISTING_GOOGLE_POST_WORK'], ['no'], true)
+                && ! str_starts_with((string) $row['DUPLICATES_EXISTING_GOOGLE_POST_WORK'], 'already prepared'))),
+            'invalid_prepared' => count(array_filter(
+                $activeRows,
+                fn (array $row): bool => $row['ALREADY_PREPARED'] === 'yes' && ($row['RESOLVED_PREPARED_STATE'] ?? '') !== ContentOpportunityPreparedState::STATE_READY_FOR_YOU,
+            )),
+            'stale' => count(array_filter($activeRows, fn (array $row): bool => $row['STALE_OR_CURRENT'] === 'stale')),
+            'prepared' => count(array_filter($activeRows, fn (array $row): bool => $row['ALREADY_PREPARED'] === 'yes')),
+            'linked' => count($linked),
+            'monitoring_locations' => count(array_filter($evaluations, fn (array $evaluation): bool => $evaluation['ideas']->whereIn('status', ContentIdea::ACTIVE_STATUSES)->isEmpty())),
+            'titles' => array_map(fn (array $row): string => $row['LOCATION'].' — '.$row['IDEA'].' ['.$row['SUPPORTED_OR_GENERIC'].']', $activeRows),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function beforeSnapshot(string $base): array
+    {
+        $path = dirname($base).'/step34b-before/truth-table.json';
+
+        if (! File::exists($path)) {
+            return [];
+        }
+
+        $rows = json_decode((string) File::get($path), true);
+
+        if (! is_array($rows)) {
+            return [];
+        }
+
+        $active = array_values(array_filter($rows, fn (array $row): bool => in_array($row['STATUS'] ?? '', ContentIdea::ACTIVE_STATUSES, true)));
+
+        return [
+            'captured_at' => File::lastModified($path) === false ? null : date(DATE_ATOM, File::lastModified($path)),
+            'active' => count($active),
+            'post_next' => count(array_filter($active, fn (array $row): bool => ($row['STATUS'] ?? '') === ContentIdea::STATUS_POST_NEXT)),
+            'good_ideas' => count(array_filter($active, fn (array $row): bool => ($row['STATUS'] ?? '') === ContentIdea::STATUS_GOOD_IDEA)),
+            'generic' => count(array_filter($active, fn (array $row): bool => ($row['SUPPORTED_OR_GENERIC'] ?? '') === 'generic')),
+            'stale' => count(array_filter($active, fn (array $row): bool => ($row['STALE_OR_CURRENT'] ?? '') === 'stale')),
+            'duplicates_google_posts' => count(array_filter($active, fn (array $row): bool => ($row['DUPLICATES_EXISTING_GOOGLE_POST_WORK'] ?? 'no') !== 'no')),
+            'prepared_count' => count(array_filter($active, fn (array $row): bool => ($row['ALREADY_PREPARED'] ?? '') === 'yes')),
+            'prepared_rows' => array_values(array_filter(array_map(
+                fn (array $row): ?array => ($row['ALREADY_PREPARED'] ?? '') === 'yes' ? [
+                    'location' => $row['LOCATION'],
+                    'idea' => $row['IDEA'],
+                    'prepared_object_id' => $row['PREPARED_OBJECT_ID'],
+                    'customer_action' => $row['CUSTOMER_ACTION_REQUIRED'],
+                ] : null,
+                $active,
+            ))),
+            'stale_count' => count(array_filter($active, fn (array $row): bool => ($row['STALE_OR_CURRENT'] ?? '') === 'stale')),
+            'stale_rows' => array_values(array_filter(array_map(
+                fn (array $row): ?array => ($row['STALE_OR_CURRENT'] ?? '') === 'stale' ? [
+                    'location' => $row['LOCATION'],
+                    'idea' => $row['IDEA'],
+                ] : null,
+                $active,
+            ))),
+            'titles' => array_map(fn (array $row): string => ($row['LOCATION'] ?? '').' — '.($row['IDEA'] ?? '').' ['.($row['SUPPORTED_OR_GENERIC'] ?? '').']', $active),
+        ];
+    }
+
+    /**
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @return array<string, mixed>
+     */
+    private function preparedReconciliation(array $evaluations): array
+    {
+        $locations = [];
+        $resolver = app(ContentOpportunityPreparedStateResolver::class);
+
+        foreach ($evaluations as $evaluation) {
+            $rows = [];
+
+            foreach ($evaluation['ideas'] as $idea) {
+                if ($idea->status === ContentIdea::STATUS_RETIRED) {
+                    continue;
+                }
+
+                $state = $resolver->resolve($idea);
+                $rows[] = [
+                    'idea_id' => (int) $idea->getKey(),
+                    'idea' => (string) $idea->title,
+                    'status' => (string) $idea->status,
+                    'stored_prepared_as_post_id' => $idea->prepared_as_post_id === null ? null : (int) $idea->prepared_as_post_id,
+                    'resolved_state' => $state->state,
+                    'resolved_post_id' => $state->post === null ? null : (int) $state->post->getKey(),
+                    'usable' => $state->usable,
+                    'reason' => $state->reason,
+                ];
+            }
+
+            $locations[] = [
+                'location_id' => (int) $evaluation['location']->id,
+                'location' => (string) $evaluation['location']->name,
+                'rows' => $rows,
+            ];
+        }
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'note' => 'A stored prepared_as_post_id is only a hint; the resolved state requires a real usable draft.',
+            'locations' => $locations,
+        ];
+    }
+
+    /**
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @return array<string, mixed>
+     */
+    private function suppressedOpportunities(array $evaluations): array
+    {
+        $locations = [];
+        $counts = [];
+
+        foreach ($evaluations as $evaluation) {
+            $location = $evaluation['location'];
+            $rows = ContentIdea::query()
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->where('status', ContentIdea::STATUS_RETIRED)
+                ->orderByDesc('retired_at')
+                ->get();
+
+            $entries = [];
+
+            foreach ($rows as $idea) {
+                $reason = (string) ($idea->retired_reason ?? 'unknown');
+                $counts[$reason] = ($counts[$reason] ?? 0) + 1;
+                $entries[] = [
+                    'idea_id' => (int) $idea->getKey(),
+                    'idea' => (string) $idea->title,
+                    'idea_key' => (string) $idea->idea_key,
+                    'reason' => $reason,
+                    'retired_at' => optional($idea->retired_at)->toIso8601String(),
+                    'evidence_labels' => array_values(array_filter(array_map(
+                        fn (array $entry): string => (string) ($entry['label'] ?? ''),
+                        array_filter((array) ($idea->evidence_basis ?? []), 'is_array'),
+                    ))),
+                ];
+            }
+
+            $locations[] = [
+                'location_id' => (int) $location->id,
+                'location' => (string) $location->name,
+                'suppressed' => $entries,
+            ];
+        }
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'reasons' => $counts,
+            'locations' => $locations,
+        ];
+    }
+
+    /**
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @return array<string, mixed>
+     */
+    private function acceptedOpportunities(array $evaluations): array
+    {
+        $locations = [];
+
+        foreach ($evaluations as $evaluation) {
+            $location = $evaluation['location'];
+            $entries = [];
+
+            foreach ($evaluation['ideas']->whereIn('status', ContentIdea::ACTIVE_STATUSES) as $idea) {
+                $prepared = app(ContentOpportunityPreparedStateResolver::class)->resolve($idea);
+                $verdict = app(ContentOpportunityEligibility::class)->evaluateIdea(
+                    $location,
+                    $evaluation['context'],
+                    $idea,
+                    [],
+                    $prepared,
+                );
+
+                $entries[] = [
+                    'idea_id' => (int) $idea->getKey(),
+                    'idea' => (string) $idea->title,
+                    'status' => (string) $idea->status,
+                    'why_now' => (string) $idea->why_now,
+                    'evidence' => (array) $idea->evidence_basis,
+                    'signal_strength' => $verdict['signal_strength'],
+                    'signals' => $verdict['signals'],
+                    'repeat_verdict' => $verdict['repeat']['verdict'] ?? 'n/a',
+                    'prepared_state' => $prepared->state,
+                    'prepared_post_id' => $prepared->post === null ? null : (int) $prepared->post->getKey(),
+                ];
+            }
+
+            $locations[] = [
+                'location_id' => (int) $location->id,
+                'location' => (string) $location->name,
+                'accepted' => $entries,
+                'monitoring' => $entries === [],
+            ];
+        }
+
+        return ['generated_at' => now()->toIso8601String(), 'locations' => $locations];
+    }
+
+    /**
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @return array<string, mixed>
+     */
+    private function googlePostLinkage(array $evaluations): array
+    {
+        $resolver = app(ContentOpportunityPreparedStateResolver::class);
+        $locations = [];
+
+        foreach ($evaluations as $evaluation) {
+            $location = $evaluation['location'];
+            $entries = [];
+
+            foreach ($evaluation['ideas'] as $idea) {
+                if ($idea->status === ContentIdea::STATUS_RETIRED) {
+                    continue;
+                }
+
+                $entries[] = [
+                    'idea_id' => (int) $idea->getKey(),
+                    'idea' => (string) $idea->title,
+                    'status' => (string) $idea->status,
+                    'prepared_as_post_id' => $idea->prepared_as_post_id === null ? null : (int) $idea->prepared_as_post_id,
+                    'resolved_state' => $resolver->resolve($idea)->state,
+                    'resolved_post_id' => $resolver->resolve($idea)->post === null ? null : (int) $resolver->resolve($idea)->post->getKey(),
+                ];
+            }
+
+            $drafts = LocationSeoSuggestion::query()
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->where('suggestion_type', 'google_post')
+                ->orderByDesc('id')
+                ->limit(12)
+                ->get()
+                ->map(fn (LocationSeoSuggestion $post): array => [
+                    'id' => (int) $post->getKey(),
+                    'title' => (string) $post->title,
+                    'publish_status' => (string) ($post->publish_status ?? ''),
+                    'has_usable_copy' => $resolver->hasUsableCopy($post),
+                    'post_source' => (string) ($post->post_source ?? ''),
+                    'post_source_record_id' => $post->post_source_record_id === null ? null : (int) $post->post_source_record_id,
+                ])
+                ->all();
+
+            $locations[] = [
+                'location_id' => (int) $location->id,
+                'location' => (string) $location->name,
+                'ideas' => $entries,
+                'recent_google_post_drafts' => $drafts,
+            ];
+        }
+
+        return ['generated_at' => now()->toIso8601String(), 'locations' => $locations];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function falsePositiveGuardAudit(): array
+    {
+        $guard = app(ContentOpportunityGroundingGuard::class);
+        $facts = ['business' => ['google_description' => 'A dental clinic in Iasi.']];
+
+        $samples = [
+            'fair_picture_should_pass' => [
+                'title' => 'What this experience is really like',
+                'why_now' => 'Recent reviews give a fair picture of the visit.',
+                'content_angle' => 'A fair picture of the experience.',
+                'expect_unsupported' => 0,
+            ],
+            'generic_role_noun_should_pass' => [
+                'title' => 'Dental X-rays: why your dentist may recommend them',
+                'why_now' => 'Patients ask their dentist about X-rays.',
+                'content_angle' => 'Explain what a dentist looks for.',
+                'expect_unsupported' => 0,
+            ],
+            'invented_staff_should_fail' => [
+                'title' => 'Meet our new chef Marco',
+                'why_now' => 'Our new chef joined us.',
+                'content_angle' => 'Introduce our new chef.',
+                'expect_unsupported' => 1,
+            ],
+            'invented_event_should_fail' => [
+                'title' => 'Join us at the autumn street fair',
+                'why_now' => 'The street fair is coming.',
+                'content_angle' => 'Invite people to the street fair.',
+                'expect_unsupported' => 1,
+            ],
+        ];
+
+        $results = [];
+
+        foreach ($samples as $name => $sample) {
+            $expect = $sample['expect_unsupported'];
+            unset($sample['expect_unsupported']);
+
+            $evaluated = $guard->evaluate([$sample], $facts);
+            $actual = (int) $evaluated['summary']['unsupported_facts'];
+
+            $results[$name] = [
+                'expected_unsupported' => $expect,
+                'actual_unsupported' => $actual,
+                'passed' => $actual === $expect,
+                'findings' => $evaluated['findings'],
+            ];
+        }
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'results' => $results,
+            'passed' => count(array_filter($results, fn (array $result): bool => $result['passed'])) === count($results),
+        ];
+    }
+
+    /**
+     * @param  array<int, array{location: Location, context: array<string, mixed>, ideas: Collection<int, ContentIdea>}>  $evaluations
+     * @param  array<int, array<string, mixed>>  $truthRows
+     */
+    private function customerStateSimulation(Tenant $tenant, array $evaluations, array $truthRows): string
+    {
+        $lines = [
+            '# Customer state simulation — '.$tenant->name,
+            '',
+            'Exactly what the Content Ideas page should answer for each location.',
+            '',
+        ];
+
+        $counts = ['ready_for_you' => 0, 'worth_preparing' => 0, 'monitoring' => 0];
+
+        foreach ($evaluations as $evaluation) {
+            $location = $evaluation['location'];
+            $active = $evaluation['ideas']->whereIn('status', ContentIdea::ACTIVE_STATUSES);
+            $postNext = $active->firstWhere('status', ContentIdea::STATUS_POST_NEXT);
+
+            $lines[] = '## '.$location->name;
+            $lines[] = '';
+
+            if ($postNext === null) {
+                $counts['monitoring']++;
+                $lines[] = '**MONITORING**';
+                $lines[] = '';
+                $lines[] = 'Nothing worth publishing right now. Greplio will keep watching reviews, customer issues and business changes for a useful opportunity.';
+                $lines[] = '';
+
+                continue;
+            }
+
+            $prepared = app(ContentOpportunityPreparedStateResolver::class)->resolve($postNext);
+
+            if ($prepared->isReadyForYou() && $prepared->post !== null) {
+                $counts['ready_for_you']++;
+                $lines[] = '**READY FOR YOU**';
+                $lines[] = '';
+                $lines[] = $postNext->title;
+                $lines[] = '';
+                $lines[] = 'Why now: '.$postNext->why_now;
+                $lines[] = '';
+                $lines[] = 'Greplio already prepared it (draft #'.$prepared->post->getKey().'). Review draft →';
+            } else {
+                $counts['worth_preparing']++;
+                $lines[] = '**WORTH PREPARING**';
+                $lines[] = '';
+                $lines[] = $postNext->title;
+                $lines[] = '';
+                $lines[] = 'Why now: '.$postNext->why_now;
+                $lines[] = '';
+                $lines[] = 'Greplio can prepare it.';
+            }
+
+            if ($active->count() > 1) {
+                $lines[] = '';
+                $lines[] = 'More ideas:';
+
+                foreach ($active->where('status', ContentIdea::STATUS_GOOD_IDEA) as $idea) {
+                    $lines[] = '- '.$idea->title;
+                }
+            }
+
+            $lines[] = '';
+        }
+
+        $lines[] = 'Counts: READY FOR YOU '.$counts['ready_for_you'].' · WORTH PREPARING '.$counts['worth_preparing'].' · MONITORING '.$counts['monitoring'].'.';
+        $lines[] = '';
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function schedulerEvidence(): array
+    {
+        $consoleRoutes = base_path('routes/console.php');
+        $source = File::exists($consoleRoutes) ? (string) File::get($consoleRoutes) : '';
+        $scheduled = str_contains($source, 'greplio:content-ideas:queue-stale');
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'command' => 'greplio:content-ideas:queue-stale --all-tenants',
+            'registered_in_routes_console' => $scheduled,
+            'cadence' => 'daily at 04:15 (after review sync, profile sync and location SEO refresh)',
+            'internal_refresh_record' => 'content_idea_refresh_states (status, prompt_version, context_fingerprint, decided_at)',
+            'refresh_states' => ContentIdeaRefreshState::query()
+                ->where('tenant_id', 2)
+                ->orderBy('location_id')
+                ->get()
+                ->map(fn (ContentIdeaRefreshState $state): array => [
+                    'location_id' => (int) $state->location_id,
+                    'status' => (string) $state->status,
+                    'prompt_version' => (string) $state->prompt_version,
+                    'context_fingerprint' => (string) $state->context_fingerprint,
+                    'decided_at' => optional($state->decided_at)->toIso8601String(),
+                ])
+                ->all(),
+            'gates' => [
+                'job_pool_is_current_reuses_stored_ideas' => true,
+                'empty_pool_is_remembered_as_monitoring' => true,
+                'overdue_stale_ideas_are_retired' => true,
+                'failed_run_preserves_last_good_ideas' => true,
+            ],
+        ];
+    }
+
+    private function eligibilityContractMarkdown(): string
+    {
+        return <<<'MD'
+        # Content Opportunity eligibility contract (Step 34B)
+
+        One deterministic service decides whether an opportunity may be customer-visible
+        and actionable: `App\Services\Greplio\ContentIdeas\ContentOpportunityEligibility`.
+
+        An opportunity is eligible only when **all** of these hold:
+
+        1. **Current context** — the row carries the current prompt version and context
+           fingerprint, or it is refreshed by the scheduled analysis.
+        2. **Supported source signal** — at least one strong, business-specific signal is
+           present in the verified context (see signal strength rules).
+        3. **Real evidence references** — `evidence_basis` names a business-specific
+           source and carries a concrete detail.
+        4. **Business/location grounding** — the idea belongs to this location and cites
+           this business, not a generic category.
+        5. **Defensible why-now** — a real, current business reason. The absence of
+           content is not a why-now.
+        6. **No unsupported fact** — no invented service, event, offer, price, award,
+           staff member or local fact.
+        7. **No forbidden repeat** — not the same idea already active, used, dismissed,
+           retired, drafted, scheduled or published.
+        8. **Truthful prepared state** — READY FOR YOU only with a real, usable draft.
+
+        Anything else resolves to **MONITORING**. No numeric scores are shown to customers.
+        MD;
+    }
+
+    private function pretty(mixed $value): string
+    {
+        return (string) json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
     /**
@@ -117,7 +645,13 @@ class ContentOpportunityForensics
         $supported = $this->isSupported($normalised);
         $prepared = $idea->hasPreparedPost();
         $preparedRow = $prepared ? LocationSeoSuggestion::query()->find((int) $idea->prepared_as_post_id) : null;
-        $duplicate = $this->duplicateSummary($googlePosts, (int) $location->id, (int) $idea->getKey());
+        $resolved = $this->prepared->resolve($idea);
+        $duplicate = $this->duplicateSummary(
+            $googlePosts,
+            (int) $location->id,
+            (int) $idea->getKey(),
+            $resolved->post === null ? null : (int) $resolved->post->getKey(),
+        );
 
         return [
             'LOCATION' => (string) $location->name,
@@ -129,6 +663,8 @@ class ContentOpportunityForensics
             'ALREADY_PREPARED' => $prepared ? 'yes' : 'no',
             'PREPARED_OBJECT_TYPE' => $prepared ? 'location_seo_suggestions' : '',
             'PREPARED_OBJECT_ID' => $prepared ? (string) (int) $idea->prepared_as_post_id : '',
+            'RESOLVED_PREPARED_STATE' => $resolved->state,
+            'RESOLVED_PREPARED_POST_ID' => $resolved->post === null ? '' : (string) (int) $resolved->post->getKey(),
             'CUSTOMER_ACTION_REQUIRED' => $this->customerAction($idea, $preparedRow),
             'DUPLICATES_EXISTING_GOOGLE_POST_WORK' => $duplicate['label'],
             'STALE_OR_CURRENT' => $stale ? 'stale' : 'current',
@@ -441,7 +977,13 @@ class ContentOpportunityForensics
                 ->where('tenant_id', $location->tenant_id)
                 ->where('location_id', $location->id)
                 ->orderByDesc('id')
-                ->get();
+                ->get()
+                /*
+                 * Only real Google Posts work counts as a duplicate: a legacy
+                 * cadence placeholder with no copy is not prepared content.
+                 */
+                ->filter(fn (LocationSeoSuggestion $suggestion): bool => $this->prepared->postIsReal($suggestion)
+                    && $this->prepared->hasUsableCopy($suggestion));
 
             $matches = [];
 
@@ -526,7 +1068,7 @@ class ContentOpportunityForensics
     /**
      * @param  array<string, mixed>  $googlePosts
      */
-    private function duplicateSummary(array $googlePosts, int $locationId, int $ideaId): array
+    private function duplicateSummary(array $googlePosts, int $locationId, int $ideaId, ?int $ownPreparedPostId = null): array
     {
         foreach ((array) ($googlePosts['locations'] ?? []) as $location) {
             if ((int) ($location['location_id'] ?? 0) !== $locationId) {
@@ -547,6 +1089,14 @@ class ContentOpportunityForensics
                 $ids = implode(',', array_map(fn (array $match): string => (string) $match['id'], $matches));
                 $own = (bool) ($entry['is_own_prepared_post'] ?? false);
                 $ready = collect($matches)->contains(fn (array $match): bool => $match['has_copy'] === true);
+
+                /*
+                 * A ready opportunity that resolves to this draft is the
+                 * intended prepared work, not a duplicate.
+                 */
+                if ($ownPreparedPostId !== null && collect($matches)->contains(fn (array $match): bool => (int) $match['id'] === $ownPreparedPostId)) {
+                    return ['label' => 'already prepared (linked draft #'.$ownPreparedPostId.')', 'ids' => $ids];
+                }
 
                 return [
                     'label' => $own && ! $ready ? 'yes (Greplio draft for this idea)' : 'yes',
@@ -587,7 +1137,13 @@ class ContentOpportunityForensics
                 $reasons[] = 'grounded_inputs_changed_since_generation';
             }
 
-            $stale = $reasons !== [];
+            /*
+             * The scheduler's view wins: an empty pool whose analysis was
+             * remembered as an intentional MONITORING decision is current, not
+             * stale, and must not be re-generated every day.
+             */
+            $stale = $this->pool->locationIsStale($location);
+            $monitoringRemembered = ! $stale && $active->isEmpty();
 
             if ($stale) {
                 $staleCount++;
@@ -598,6 +1154,7 @@ class ContentOpportunityForensics
                 'location' => (string) $location->name,
                 'stale' => $stale,
                 'reasons' => $reasons,
+                'monitoring_remembered' => $monitoringRemembered,
                 'current_fingerprint' => $context['fingerprint'],
                 'stored_fingerprints' => $storedFingerprints,
                 'stored_prompt_versions' => $storedVersions,

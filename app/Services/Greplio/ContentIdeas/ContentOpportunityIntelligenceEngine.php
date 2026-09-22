@@ -121,7 +121,14 @@ class ContentOpportunityIntelligenceEngine
             'provider' => $result->meta['provider'] ?? null,
             'model' => $result->meta['model'] ?? null,
             'context_fingerprint' => $context['fingerprint'],
+            'facts_context' => $context,
         ]);
+
+        /*
+         * Step 34B — remember an intentional MONITORING outcome so an unchanged
+         * context is not re-generated on every scheduled run.
+         */
+        app(ContentOpportunityPoolService::class)->markAnalyzed($location, $context['fingerprint']);
 
         return $result;
     }
@@ -169,6 +176,10 @@ class ContentOpportunityIntelligenceEngine
             '- suggested_visual must describe a real, photographable subject for this business, not a stock concept.',
             '- key_points must be 2-4 short points the post should cover; they are a brief, not finished copy.',
             '- evidence_basis must name the plain-language source of each idea (for example "Recent customer reviews", "Your website", "Local event", "Business profile", "Seasonal opportunity", "Evergreen education", "Your own business information").',
+            '- A why_now must be a real, current business reason: a recurring review theme with several supporting reviews, a recurring customer issue, a verified service or attribute, a customer-approved source, a dated local event, or the audience language already measured for this location.',
+            '- The absence of content is never a why_now. Never write "we have not posted recently", "no posts yet", "no recent posts cover this", or "keep the page active" as the reason to publish.',
+            '- Evergreen education alone, the business category alone, or a guessed seasonal connection is not enough: when the verified signals are weak, return an empty ideas array. An honest "nothing worth publishing right now" is a valid answer and is preferred over filler.',
+            '- Never claim or imply that publishing a post will improve rankings, visibility or position in search.',
             '- freshness is TIME_SENSITIVE only when the idea genuinely depends on a date, season or upcoming local event; otherwise EVERGREEN.',
             '- Write in plain customer language. Never mention AI, providers, prompts or internal wording.',
             '',

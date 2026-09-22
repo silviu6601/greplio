@@ -34,13 +34,24 @@ class ContentOpportunityGroundingGuard
             ],
             [
                 'code' => 'invented_event',
-                'pattern' => '/(festival|concert|\bmarket\b|parade|\bfair\b|fanfare|\bparty\b)/i',
-                'support' => ['festival', 'concert', 'market', 'parade', 'fair', 'fanfare', 'party'],
+                /*
+                 * Step 34B — "a fair picture of the experience" is not an
+                 * event. A bare "fair" no longer fires; only a real event
+                 * phrase does.
+                 */
+                'pattern' => '/(festival|concert|\bmarket\b|\bparade\b|\bfunfair\b|street fair|trade fair|craft fair|\bfanfare\b|\bparty\b)/i',
+                'support' => ['festival', 'concert', 'market', 'parade', 'funfair', 'street fair', 'trade fair', 'craft fair', 'fanfare', 'party'],
             ],
             [
                 'code' => 'invented_staff',
-                'pattern' => '/(\bdr\.|\bdoctor\b|\bdentist\b|\bchef\b|\bbarista\b|\bsommelier\b|\bmedical director\b)/i',
-                'support' => ['dr.', 'doctor', 'dentist', 'chef', 'barista', 'sommelier', 'medical director'],
+                /*
+                 * Step 34B — a role noun alone ("your dentist may recommend")
+                 * is general education, not a named staff member. This fires
+                 * only when a role is claimed as this business's own or is
+                 * tied to a person.
+                 */
+                'pattern' => '/(\bour\s+(new\s+)?(dr\.?|doctor|dentist|chef|barista|sommelier|medical director|hygienist)\b)|(\b(dr|doctor|dentist|chef|barista|sommelier)\b\.?\s+(?-i:[A-Z][a-z]{2,}))|(\bmedical director\b)/i',
+                'support' => ['dr.', 'doctor', 'dentist', 'chef', 'barista', 'sommelier', 'medical director', 'hygienist'],
             ],
             [
                 'code' => 'unsupported_history',

@@ -566,6 +566,8 @@ async function main() {
   step('location drawers');
   await page.goto(IDEAS_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await waitFilament(page);
+  const dentalLocation = (db.per_location || []).find((entry) => /dental/i.test(entry.location || ''));
+  const dentalActive = dentalLocation ? dentalLocation.active : null;
   const dentalText = await openRowFor(page, 'Dental Clinic');
 
   if (dentalText) {
@@ -575,6 +577,41 @@ async function main() {
       drawerExcerpt(dentalText),
     );
     const dentalShot = await screenshot(page, RUN_DIR, '08-content-ideas-dental-drawer.png');
+    result.screenshots.push(dentalShot);
+  } else if (dentalActive === 0) {
+    /*
+     * Step 34B — a location with no supported opportunity must honestly show
+     * MONITORING. Verify the customer-visible empty state instead of a drawer.
+     */
+    const search = page.locator('.fi-ta-ctn input[type="search"]').first();
+    let monitoringText = '';
+
+    if (await search.isVisible().catch(() => false)) {
+      for (let poll = 0; poll < 12; poll++) {
+        if ((await search.inputValue().catch(() => '')) !== 'Dental Clinic') {
+          await search.fill('Dental Clinic').catch(() => {});
+        }
+
+        await page.waitForTimeout(500);
+        monitoringText = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+
+        if (/No strong new idea right now|Nothing to post yet|keep looking/.test(monitoringText)) {
+          break;
+        }
+      }
+
+      await search.fill('').catch(() => {});
+      await waitFilament(page);
+    }
+
+    result.dentalMonitoring = monitoringText.slice(0, 400);
+    record(
+      'dental_drawer',
+      dentalActive === 0 && /No strong new idea right now|Nothing to post yet|keep looking/.test(monitoringText),
+      result.dentalMonitoring,
+    );
+
+    const dentalShot = await screenshot(page, RUN_DIR, '08-content-ideas-monitoring.png');
     result.screenshots.push(dentalShot);
   } else {
     record('dental_drawer', false, 'Dental Clinic row not found');

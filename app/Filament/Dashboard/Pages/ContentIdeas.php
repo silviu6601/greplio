@@ -12,6 +12,8 @@ use App\Models\Tenant;
 use App\Services\Greplio\ContentIdeas\ContentIdeaVisualGuidanceService;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityMaterializer;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityPoolService;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityPreparedState;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityPreparedStateResolver;
 use App\Services\Greplio\ContentIdeas\CustomerContentIdeaService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -295,15 +297,15 @@ class ContentIdeas extends Page implements HasTable
                 TextColumn::make('ready')
                     ->label(__('Ready'))
                     ->badge()
-                    ->state(fn (ContentIdea $record): string => $record->hasPreparedPost() ? __('Draft ready') : __('Idea ready'))
-                    ->color(fn (ContentIdea $record): string => $record->hasPreparedPost() ? 'success' : 'gray')
+                    ->state(fn (ContentIdea $record): string => self::preparedState($record)->customerLabel()['badge'])
+                    ->color(fn (ContentIdea $record): string => self::preparedState($record)->isReadyForYou() ? 'success' : 'gray')
                     ->visibleFrom('sm')
                     ->extraCellAttributes(['class' => 'whitespace-nowrap align-top']),
                 TextColumn::make('action')
                     ->label(__('Action'))
                     ->badge()
-                    ->color(fn (ContentIdea $record): string => $record->hasPreparedPost() ? 'info' : 'success')
-                    ->state(fn (ContentIdea $record): string => $record->hasPreparedPost() ? __('Review draft') : __('Prepare post'))
+                    ->color(fn (ContentIdea $record): string => self::preparedState($record)->isReadyForYou() ? 'info' : 'success')
+                    ->state(fn (ContentIdea $record): string => self::preparedState($record)->customerLabel()['action'])
                     ->extraCellAttributes(['class' => 'whitespace-nowrap align-top']),
             ])
             ->stackedOnMobile()
@@ -427,9 +429,9 @@ class ContentIdeas extends Page implements HasTable
     public static function draftAction(string $name = 'draft'): Action
     {
         return Action::make($name)
-            ->label(fn (ContentIdea $record): string => $record->hasPreparedPost() ? __('Review draft') : __('Prepare post'))
-            ->icon(fn (ContentIdea $record): string => $record->hasPreparedPost() ? 'heroicon-o-document-check' : 'heroicon-o-paper-airplane')
-            ->color(fn (ContentIdea $record): string => $record->hasPreparedPost() ? 'info' : 'success')
+            ->label(fn (ContentIdea $record): string => self::preparedState($record)->customerLabel()['action'])
+            ->icon(fn (ContentIdea $record): string => self::preparedState($record)->isReadyForYou() ? 'heroicon-o-document-check' : 'heroicon-o-paper-airplane')
+            ->color(fn (ContentIdea $record): string => self::preparedState($record)->isReadyForYou() ? 'info' : 'success')
             ->link()
             ->url(fn (ContentIdea $record): ?string => self::draftUrl($record));
     }
@@ -538,11 +540,32 @@ class ContentIdeas extends Page implements HasTable
 
     public static function draftUrl(ContentIdea $idea): ?string
     {
-        if ($idea->hasPreparedPost()) {
-            return GooglePostResource::getUrl('edit', ['record' => (int) $idea->prepared_as_post_id]);
+        $prepared = self::preparedState($idea);
+
+        if ($prepared->isReadyForYou() && $prepared->post !== null) {
+            return GooglePostResource::getUrl('edit', ['record' => (int) $prepared->post->getKey()]);
         }
 
         return GooglePostResource::getUrl('create').'?content_idea_id='.(int) $idea->getKey();
+    }
+
+    /**
+     * Step 34B — one canonical prepared-work state per idea. A stored link is
+     * never enough: the draft must be real, usable and still awaiting a human.
+     */
+    public static function preparedState(ContentIdea $idea): ContentOpportunityPreparedState
+    {
+        /** @var array<string, ContentOpportunityPreparedState> $cache */
+        static $cache = [];
+
+        $key = implode(':', [
+            (string) $idea->getKey(),
+            (string) $idea->status,
+            (string) ($idea->prepared_as_post_id ?? ''),
+            (string) ($idea->updated_at?->getTimestamp() ?? 0),
+        ]);
+
+        return $cache[$key] ??= app(ContentOpportunityPreparedStateResolver::class)->resolve($idea);
     }
 
     private static function useLater(ContentIdea $idea): void
@@ -659,9 +682,11 @@ class ContentIdeas extends Page implements HasTable
                 ->schema([
                     Placeholder::make('idea_ready')
                         ->label('')
-                        ->content($idea->hasPreparedPost()
+                        ->content(self::preparedState($idea)->isReadyForYou()
                             ? __('Draft ready — the post is waiting in Google Posts for your review.')
-                            : __('Idea ready — Greplio can prepare the post for you.'))
+                            : (self::preparedState($idea)->isHandled()
+                                ? __('This topic is already finished in Google Posts.')
+                                : __('Idea ready — Greplio can prepare the post for you.')))
                         ->columnSpanFull(),
                 ]),
         ];

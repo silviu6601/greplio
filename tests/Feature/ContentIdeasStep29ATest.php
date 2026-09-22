@@ -13,11 +13,13 @@ use App\Jobs\Greplio\AnalyzeContentOpportunitiesJob;
 use App\Models\ContentIdea;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
+use App\Models\Review;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Ai\GreplioAiException;
 use App\Services\Greplio\Ai\GreplioAiResult;
 use App\Services\Greplio\Ai\GreplioAiRouter;
+use App\Services\Greplio\BundleGooglePostPublisher;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityFactsBuilder;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityIntelligenceEngine;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityMaterializer;
@@ -121,7 +123,9 @@ class ContentIdeasStep29ATest extends FeatureTest
         $materializer->materialize($location, ContentOpportunityResult::fromStructured(['ideas' => $this->threeIdeas()], []), $this->context($location));
 
         $summary = $materializer->materialize($location, ContentOpportunityResult::fromStructured([
-            'ideas' => [$this->idea('A brand new seasonal idea', 'POST_NEXT', 'brand-new-seasonal-idea')],
+            'ideas' => [array_merge($this->idea('A brand new seasonal idea', 'POST_NEXT', 'brand-new-seasonal-idea'), [
+                'evidence_basis' => [['label' => 'Recent customer reviews', 'detail' => 'A reviewer this week described a seasonal evening out.']],
+            ])],
         ], []), $this->context($location));
 
         $this->assertSame(3, $summary['retired']);
@@ -309,12 +313,55 @@ class ContentIdeasStep29ATest extends FeatureTest
 
         $this->assertStringContainsString('/google-posts/create?content_idea_id='.$idea->id, (string) ContentIdeas::draftUrl($idea));
 
-        app(ContentOpportunityMaterializer::class)->markPrepared($idea, 777);
+        $draft = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'status' => 'suggested',
+            'title' => 'Show what a first visit looks like',
+            'suggested_post_text' => 'A short publishable draft prepared for this opportunity.',
+            'publish_status' => BundleGooglePostPublisher::STATUS_DRAFT,
+            'post_source' => 'content_idea',
+            'post_source_record_id' => $idea->id,
+        ]);
+
+        app(ContentOpportunityMaterializer::class)->markPrepared($idea, (int) $draft->id);
         $idea->refresh();
 
         $this->assertSame(ContentIdea::STATUS_USED, $idea->status);
-        $this->assertSame(777, (int) $idea->prepared_as_post_id);
-        $this->assertStringContainsString('/google-posts/777/edit', (string) ContentIdeas::draftUrl($idea));
+        $this->assertSame((int) $draft->id, (int) $idea->prepared_as_post_id);
+        $this->assertStringContainsString('/google-posts/'.$draft->id.'/edit', (string) ContentIdeas::draftUrl($idea));
+    }
+
+    public function test_a_linked_draft_without_usable_copy_is_never_reported_as_prepared(): void
+    {
+        [$tenant, $user] = $this->actor();
+        $location = $this->location($tenant, 'Empty Draft Location');
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $empty = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'status' => 'suggested',
+            'title' => 'Back-to-school dental check-ups',
+            'suggested_post_text' => null,
+            'publish_status' => BundleGooglePostPublisher::STATUS_DRAFT,
+        ]);
+
+        $idea = ContentIdea::factory()->forLocation($location, 'empty-draft-idea')->create([
+            'status' => ContentIdea::STATUS_POST_NEXT,
+            'title' => 'Back-to-school dental check-ups',
+            'prepared_as_post_id' => $empty->id,
+        ]);
+
+        $state = ContentIdeas::preparedState($idea);
+
+        $this->assertFalse($state->isReadyForYou());
+        $this->assertSame('Prepare post', $state->customerLabel()['action']);
+        $this->assertStringContainsString('/google-posts/create', (string) ContentIdeas::draftUrl($idea));
     }
 
     public function test_preparing_a_post_from_a_content_idea_marks_it_used(): void
@@ -602,10 +649,26 @@ class ContentIdeasStep29ATest extends FeatureTest
      */
     private function location(Tenant $tenant, string $name, array $attributes = []): Location
     {
-        return Location::factory()->create($attributes + [
+        $location = Location::factory()->create($attributes + [
             'tenant_id' => $tenant->id,
             'name' => $name,
         ]);
+
+        /*
+         * Step 34B — grounded opportunities only. Every test location gets two
+         * recent review themes so an evidence-backed idea can pass eligibility.
+         */
+        foreach ([0, 3] as $daysAgo) {
+            Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 5,
+                'review_text' => 'Friendly staff and a relaxed atmosphere; the same thing guests keep mentioning.',
+                'reviewed_at' => now()->subDays($daysAgo),
+            ]);
+        }
+
+        return $location;
     }
 
     /**
@@ -632,7 +695,7 @@ class ContentIdeasStep29ATest extends FeatureTest
             'content_angle' => 'Explain it in plain language with one clear takeaway.',
             'key_points' => ['First point', 'Second point'],
             'suggested_visual' => 'A current photo of the business during normal hours.',
-            'evidence_basis' => [['label' => 'Business profile', 'detail' => 'Verified category and description']],
+            'evidence_basis' => [['label' => 'Recent customer reviews', 'detail' => 'Two recent reviews mention the same thing.']],
             'freshness' => ContentIdea::FRESHNESS_EVERGREEN,
             'priority' => $priority,
         ];
@@ -643,11 +706,14 @@ class ContentIdeasStep29ATest extends FeatureTest
      */
     private function context(Location $location, ?string $provider = null, ?string $model = null): array
     {
+        $facts = app(ContentOpportunityFactsBuilder::class)->build($location);
+
         return [
             'prompt_version' => ContentOpportunityIntelligenceEngine::PROMPT_VERSION,
-            'context_fingerprint' => app(ContentOpportunityFactsBuilder::class)->build($location)['fingerprint'],
+            'context_fingerprint' => $facts['fingerprint'],
             'provider' => $provider,
             'model' => $model,
+            'facts_context' => $facts,
         ];
     }
 

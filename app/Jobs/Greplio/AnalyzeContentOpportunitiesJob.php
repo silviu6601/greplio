@@ -2,10 +2,11 @@
 
 namespace App\Jobs\Greplio;
 
-use App\Models\ContentIdea;
+use App\Models\ContentIdeaRefreshState;
 use App\Models\Location;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityFactsBuilder;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityIntelligenceEngine;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityPoolService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -73,6 +74,14 @@ class AnalyzeContentOpportunitiesJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        /* Step 34B — the failure stays visible in the internal refresh record. */
+        ContentIdeaRefreshState::record(
+            $location,
+            ContentIdeaRefreshState::STATUS_FAILED,
+            ContentOpportunityIntelligenceEngine::PROMPT_VERSION,
+            $context['fingerprint'],
+        );
+
         /*
          * The failure preserved the previous ideas. A queued worker retries
          * with backoff; an inline execution must not break the dispatch that
@@ -87,17 +96,6 @@ class AnalyzeContentOpportunitiesJob implements ShouldBeUnique, ShouldQueue
 
     private function poolIsCurrent(Location $location, string $fingerprint): bool
     {
-        $ideas = ContentIdea::query()
-            ->where('tenant_id', $location->tenant_id)
-            ->where('location_id', $location->id)
-            ->active()
-            ->get();
-
-        if ($ideas->isEmpty()) {
-            return false;
-        }
-
-        return $ideas->every(fn (ContentIdea $idea): bool => $idea->prompt_version === ContentOpportunityIntelligenceEngine::PROMPT_VERSION
-            && $idea->context_fingerprint === $fingerprint);
+        return app(ContentOpportunityPoolService::class)->poolIsCurrent($location, $fingerprint);
     }
 }

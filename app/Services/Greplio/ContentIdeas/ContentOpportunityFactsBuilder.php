@@ -4,11 +4,15 @@ namespace App\Services\Greplio\ContentIdeas;
 
 use App\Models\BusinessProfileSnapshot;
 use App\Models\ContentIdea;
+use App\Models\CustomerIssue;
+use App\Models\CustomerIssueAnalysis;
+use App\Models\GoogleProfileHealthIssue;
 use App\Models\Location;
 use App\Models\LocationBusinessPost;
 use App\Models\LocationContentIdea;
 use App\Models\LocationGrowthPlan;
 use App\Models\LocationSeoEventOpportunity;
+use App\Models\LocationVisibilityTerm;
 use App\Models\Review;
 use App\Services\Greplio\BrandVoiceSettingsService;
 use Illuminate\Support\Carbon;
@@ -53,6 +57,9 @@ class ContentOpportunityFactsBuilder
             'approved_customer_sources' => $this->approvedSourceFacts($location),
             'recent_content_history' => $this->recentContentFacts($location),
             'positive_review_themes' => $this->positiveReviewFacts($location),
+            'customer_issue_themes' => $this->customerIssueFacts($location),
+            'profile_content_gaps' => $this->profileContentGapFacts($location),
+            'local_search_language' => $this->localSearchLanguageFacts($location),
             'local_events' => $this->localEventFacts($location),
             'timing' => $this->timingFacts($location),
         ];
@@ -232,6 +239,116 @@ class ContentOpportunityFactsBuilder
             ]))
             ->values()
             ->all();
+    }
+
+    /**
+     * Recurring customer-issue themes Greplio already understands.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function customerIssueFacts(Location $location): array
+    {
+        $analyses = CustomerIssueAnalysis::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereNotNull('primary_issue_code')
+            ->orderByDesc('review_occurred_at')
+            ->limit(60)
+            ->get(['id', 'primary_issue_code', 'primary_issue', 'issue_codes', 'recurrence', 'review_occurred_at']);
+
+        if ($analyses->isEmpty()) {
+            return [];
+        }
+
+        $openLookup = array_flip(array_map('intval', CustomerIssue::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereNull('resolved_at')
+            ->whereNull('dismissed_at')
+            ->pluck('review_id')
+            ->all()));
+
+        $themes = [];
+
+        foreach ($analyses as $analysis) {
+            $code = (string) $analysis->primary_issue_code;
+
+            if ($code === '') {
+                continue;
+            }
+
+            $themes[$code] ??= [
+                'code' => $code,
+                'label' => $this->humaniseCode($code),
+                'occurrences' => 0,
+                'latest' => null,
+                'open' => 0,
+            ];
+
+            $themes[$code]['occurrences']++;
+            $latest = $this->dateLabel($analysis->review_occurred_at);
+            $themes[$code]['latest'] = $latest ?? $themes[$code]['latest'];
+
+            if (isset($openLookup[(int) $analysis->review_id])) {
+                $themes[$code]['open']++;
+            }
+        }
+
+        $themes = array_values(array_filter($themes, fn (array $theme): bool => $theme['occurrences'] >= 2));
+        usort($themes, fn (array $a, array $b): int => $b['occurrences'] <=> $a['occurrences']);
+
+        return array_slice($themes, 0, 4);
+    }
+
+    /**
+     * Profile gaps Greplio could honestly address with content.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function profileContentGapFacts(Location $location): array
+    {
+        return GoogleProfileHealthIssue::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('status', 'needs_action')
+            ->whereIn('issue_key', ['missing_description', 'missing_hours', 'missing_photos', 'missing_logo', 'publish_google_post'])
+            ->orderBy('issue_role')
+            ->limit(4)
+            ->get(['id', 'issue_key', 'title', 'issue_role'])
+            ->map(fn (GoogleProfileHealthIssue $issue): array => [
+                'gap' => (string) $issue->issue_key,
+                'title' => Str::limit((string) $issue->title, 120, ''),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The audience/topic language Greplio already measures for this location.
+     * Never a ranking claim: only the words customers search with.
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function localSearchLanguageFacts(Location $location): array
+    {
+        return LocationVisibilityTerm::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->limit(6)
+            ->get(['term', 'metadata'])
+            ->map(fn (LocationVisibilityTerm $term): array => array_filter([
+                'term' => (string) $term->term,
+                'intent' => (string) data_get($term->metadata, 'intent_class', ''),
+            ], fn (string $value): bool => $value !== ''))
+            ->values()
+            ->all();
+    }
+
+    private function humaniseCode(string $code): string
+    {
+        return Str::headline(str_replace('_', ' ', mb_strtolower($code)));
     }
 
     /**

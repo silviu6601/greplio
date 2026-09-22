@@ -334,7 +334,15 @@ function contentIdeasFlow(runDir, report) {
           { file: path.join(summary.runDir, '03-content-ideas-location-filter.png'), page: 'Content Ideas filter', viewport: 'desktop', flow: 'content-ideas' },
           { file: path.join(summary.runDir, '06-content-ideas-used-tab.png'), page: 'Content Ideas Used tab', viewport: 'desktop', flow: 'content-ideas' },
           { file: path.join(summary.runDir, '07-content-ideas-dismissed-tab.png'), page: 'Content Ideas Dismissed tab', viewport: 'desktop', flow: 'content-ideas' },
-          { file: path.join(summary.runDir, '08-content-ideas-dental-drawer.png'), page: 'Dental Clinic idea drawer', viewport: 'desktop', flow: 'content-ideas' },
+          {
+            file: path.join(
+              summary.runDir,
+              summary?.dentalMonitoring ? '08-content-ideas-monitoring.png' : '08-content-ideas-dental-drawer.png',
+            ),
+            page: summary?.dentalMonitoring ? 'Dental Clinic monitoring state' : 'Dental Clinic idea drawer',
+            viewport: 'desktop',
+            flow: 'content-ideas',
+          },
           { file: path.join(summary.runDir, '09-content-ideas-bar-drawer.png'), page: 'Bar idea drawer', viewport: 'desktop', flow: 'content-ideas' },
           { file: path.join(summary.runDir, '04-content-ideas-tablet.png'), page: 'Content Ideas', viewport: 'tablet', flow: 'content-ideas' },
           { file: path.join(summary.runDir, '05-content-ideas-mobile.png'), page: 'Content Ideas', viewport: '390px', flow: 'content-ideas' },

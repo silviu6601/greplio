@@ -156,6 +156,12 @@ class GreplioContentIdeasArchiveCommand extends Command
         File::put($base.'/step34a/proposed-content-opportunity-contract.md', (string) $forensics['contract_markdown']);
         File::put($base.'/step34a/before-after-customer-examples.md', (string) $forensics['before_after_markdown']);
 
+        File::ensureDirectoryExists($base.'/step34b');
+
+        foreach ((array) ($forensics['step34b'] ?? []) as $name => $contents) {
+            File::put($base.'/step34b/'.$name, (string) $contents);
+        }
+
         $secretScan = $this->secretScan($this->artifactFiles($base));
         File::put($base.'/secret-scan.json', $this->pretty($secretScan));
 
