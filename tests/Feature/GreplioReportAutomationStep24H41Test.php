@@ -370,14 +370,15 @@ class GreplioReportAutomationStep24H41Test extends FeatureTest
         $this->assertNotContains($locationB->id, app(ReportScheduleService::class)->scopeLocationIds($schedule));
     }
 
-    public function test_reports_page_exposes_automatic_reports_and_the_add_action(): void
+    public function test_reports_page_exposes_compact_report_delivery_and_the_manage_action(): void
     {
         [$tenant, $admin, $location] = $this->tenantWithLocation();
         $this->act($tenant, $admin);
 
+        /* Step 33B — delivery settings are a compact card with a Manage action. */
         Livewire::test(Reports::class)
-            ->assertSee('Automatic reports')
-            ->assertSee('standard weekly and monthly reports')
+            ->assertSee('Report delivery')
+            ->assertSee('Manage')
             ->assertActionVisible('automaticReport');
     }
 

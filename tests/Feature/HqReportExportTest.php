@@ -28,20 +28,37 @@ class HqReportExportTest extends FeatureTest
         $this->assertStringNotContainsString('api_key', strtolower($source));
     }
 
-    public function test_hq_report_infolist_uses_readable_tables(): void
+    /**
+     * Step 33B — the customer report detail is the executive contract, not the
+     * legacy analyst dump. Legacy metric tables/ranking stay out of the
+     * customer-facing view; audit detail lives behind "Measurement details".
+     */
+    public function test_hq_report_infolist_uses_the_executive_contract(): void
     {
         $source = file_get_contents((new ReflectionClass(WeeklyReportInfolist::class))->getFileName());
-        $view = file_get_contents(resource_path('views/greplio/hq-reports/report-tables.blade.php'));
+        $view = file_get_contents(resource_path('views/greplio/reports/executive-report.blade.php'));
 
-        $this->assertStringContainsString('Readable Report Tables', $source);
-        $this->assertStringContainsString('greplio.hq-reports.report-tables', $source);
-        $this->assertStringContainsString('Summary Metrics', $view);
-        $this->assertStringContainsString('Google Profile Data', $view);
-        $this->assertStringContainsString('Location Ranking', $view);
-        $this->assertStringContainsString('latest Google profile data', $view);
-        $this->assertStringContainsString('Waiting for Google profile data', $view);
+        $this->assertStringContainsString('greplio.reports.executive-report', $source);
+
+        foreach ([
+            'Executive summary',
+            'Needs your attention',
+            'What changed',
+            'What Greplio did',
+            'Observed outcomes',
+            'By location',
+            'What happens next',
+            'Measurement details',
+        ] as $heading) {
+            $this->assertStringContainsString($heading, $view);
+        }
+
+        foreach (['Risky Reviews', 'Open Risk Alerts', 'Readable Report Tables', 'Location Ranking'] as $legacyTerm) {
+            $this->assertStringNotContainsString($legacyTerm, $view);
+            $this->assertStringNotContainsString($legacyTerm, $source);
+        }
+
         $this->assertStringNotContainsString('profile_url', $view);
-        $this->assertStringNotContainsString('profile_image_url', $view);
         $this->assertStringNotContainsString('raw_payload', $view);
     }
 
