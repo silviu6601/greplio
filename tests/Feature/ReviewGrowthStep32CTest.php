@@ -20,7 +20,6 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Ai\GreplioAiResult;
 use App\Services\Greplio\Ai\GreplioAiRouter;
-use App\Services\Greplio\Forensics\ReviewGrowthStep32cArtifact;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthDataSufficiency;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthEvidenceBuilder;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthManagerService;
@@ -589,7 +588,13 @@ class ReviewGrowthStep32CTest extends FeatureTest
             TenancyPermissionConstants::ROLE_ADMIN,
         );
 
-        $path = app(ReviewGrowthStep32cArtifact::class)->archivePath();
+        /*
+         * Isolated path: this test must never write to or delete the real
+         * forensic artifact that the live download route serves.
+         */
+        $path = storage_path('app/greplio/review-growth/testing/review-growth-test-archive.zip');
+        config()->set('services.greplio.review_growth_archive_path', $path);
+
         File::ensureDirectoryExists(dirname($path));
         File::put($path, 'zip-placeholder');
 
@@ -615,6 +620,7 @@ class ReviewGrowthStep32CTest extends FeatureTest
                 ->assertForbidden();
         } finally {
             File::delete($path);
+            config()->set('services.greplio.review_growth_archive_path', null);
         }
     }
 
