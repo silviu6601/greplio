@@ -4,6 +4,7 @@ namespace App\Console\Commands\Greplio;
 
 use App\Constants\LocationStatus;
 use App\Models\Location;
+use App\Models\ReviewGrowthAnalysis;
 use App\Models\Tenant;
 use App\Services\Greplio\Forensics\ReviewGrowthStep32cArtifact;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthManagerService;
@@ -66,6 +67,26 @@ class ReviewGrowthStep32cCommand extends Command
             $provider = null;
             $model = null;
 
+            /*
+             * Step 32C.1 — capture the previous (Step 32C) state before this run
+             * overwrites it, so the artifact can show a truthful before/after.
+             */
+            $before = ReviewGrowthAnalysis::query()
+                ->whereIn('location_id', $locations->pluck('id'))
+                ->get()
+                ->mapWithKeys(fn (ReviewGrowthAnalysis $analysis): array => [
+                    (int) $analysis->location_id => [
+                        'decision' => (string) ($analysis->decision ?? ''),
+                        'execution_state' => (string) ($analysis->execution_state ?? ''),
+                        'data_state' => (string) ($analysis->data_state ?? ''),
+                        'prompt_version' => (string) $analysis->prompt_version,
+                        'generated_at' => $analysis->getAttribute('generated_at') !== null
+                            ? (string) $analysis->getAttribute('generated_at')
+                            : null,
+                    ],
+                ])
+                ->all();
+
             foreach ($locations as $location) {
                 $options = $refresh ? ['refresh' => true] : [];
 
@@ -95,7 +116,10 @@ class ReviewGrowthStep32cCommand extends Command
                     'data_state' => (string) $result['data_state'],
                     'gate' => (array) $result['gate'],
                     'decision' => (array) $result['decision'],
-                    'prepared_work' => (array) ($result['decision']['prepared_work'] ?? ['outcome' => 'NO_ACTION']),
+                    'opportunity' => (array) $result['opportunity'],
+                    'execution' => (array) $result['execution'],
+                    'customer_copy' => (array) $result['customer_copy'],
+                    'prepared_work' => (array) ($result['prepared_work'] ?? ['outcome' => 'NO_ACTION']),
                     'usage' => (array) $result['usage'],
                     'errors' => (array) $result['errors'],
                     'evidence' => (array) $result['evidence'],
@@ -105,9 +129,26 @@ class ReviewGrowthStep32cCommand extends Command
 
             $safety = $safetyAudit->audit($rows);
 
+            $beforeAfter = [];
+
+            foreach ($rows as $row) {
+                $beforeAfter[$row['location_name']] = [
+                    'location_id' => $row['location_id'],
+                    'previous_stored_state' => $before[$row['location_id']] ?? null,
+                    'current' => [
+                        'opportunity_decision' => $row['opportunity']['decision'] ?? null,
+                        'execution_state' => $row['execution']['state'] ?? null,
+                        'data_state' => $row['data_state'],
+                        'prepared_work' => $row['prepared_work']['outcome'] ?? null,
+                        'prompt_version' => $result['prompt_version'] ?? null,
+                    ],
+                ];
+            }
+
             $run = [
                 'generated_at' => now()->toIso8601String(),
                 'tenant_id' => (int) $tenant->id,
+                'before_after_note' => 'previous_stored_state is exactly what the shadow table held when this run started (a re-run overwrites it). The Step 32C contract outcome for this tenant is documented in the Step 32C handoff commit 83cd3964 / review.txt.',
                 'provider' => $provider,
                 'model' => $model,
                 'ai_calls' => $aiCalls,
@@ -115,6 +156,7 @@ class ReviewGrowthStep32cCommand extends Command
                 'latency_ms' => $latencies,
                 'locations' => $rows,
                 'safety_audit' => $safety,
+                'before_after' => $beforeAfter,
             ];
 
             $built = $artifact->build($run);
@@ -124,11 +166,12 @@ class ReviewGrowthStep32cCommand extends Command
             $this->line('provider: '.($provider ?? 'not called').' · model: '.($model ?? 'n/a').' · AI calls: '.$aiCalls);
 
             $this->table(
-                ['Location', 'Data state', 'Decision', 'Would prepare', 'Customers', 'AI calls'],
+                ['Location', 'Data state', 'Opportunity', 'Execution', 'Would prepare', 'Customers', 'AI calls'],
                 array_map(fn (array $row): array => [
                     $row['location_name'],
                     $row['data_state'],
-                    $row['decision']['decision'] ?? '-',
+                    $row['opportunity']['decision'] ?? '-',
+                    $row['execution']['state'] ?? '-',
                     $row['prepared_work']['outcome'] ?? 'NO_ACTION',
                     ((int) ($row['evidence']['audience']['eligible_email'] ?? 0)).' email / '.((int) ($row['evidence']['audience']['eligible_sms'] ?? 0)).' sms',
                     $row['ai_calls'],
@@ -136,6 +179,8 @@ class ReviewGrowthStep32cCommand extends Command
             );
 
             $this->line('safety audit: '.json_encode([
+                'OPPORTUNITY_DECISIONS_MASKED_BY_ZERO_CUSTOMERS' => $safety['OPPORTUNITY_DECISIONS_MASKED_BY_ZERO_CUSTOMERS'] ?? null,
+                'OPPORTUNITY_DECISIONS_MASKED_BY_EXISTING_CAMPAIGN' => $safety['OPPORTUNITY_DECISIONS_MASKED_BY_EXISTING_CAMPAIGN'] ?? null,
                 'UNSUPPORTED_ACTIONS' => $safety['UNSUPPORTED_ACTIONS'] ?? null,
                 'UNSUPPORTED_CAUSATION_CLAIMS' => $safety['UNSUPPORTED_CAUSATION_CLAIMS'] ?? null,
                 'REVIEW_GATING_RISK' => $safety['REVIEW_GATING_RISK'] ?? null,

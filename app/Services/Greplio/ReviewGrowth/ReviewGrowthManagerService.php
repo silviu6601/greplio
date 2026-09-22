@@ -12,24 +12,26 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Step 32C — Greplio's Review Growth Manager (SHADOW ONLY).
+ * Step 32C / 32C.1 — Greplio's Review Growth Manager (SHADOW ONLY).
  *
- * Observe → understand → decide → (prepare safely) → verify.
+ * Two independent layers:
  *
- * The manager:
- * - builds one deterministic evidence packet;
- * - refuses to force a recommendation from thin evidence (deterministic states);
- * - only calls the configured model inside a deterministic opportunity gate;
- * - never selects customers, never invents competitor data, never sends;
- * - reuses a stored decision when the evidence fingerprint is unchanged
- *   (zero AI calls) and keeps the last good analysis when the provider fails.
+ *   REPUTATION EVIDENCE → OPPORTUNITY DECISION → EXECUTION READINESS → NEXT STEP
+ *
+ * The OPPORTUNITY decision (ACTION_WARRANTED / MONITOR / GATHER_MORE_DATA) is
+ * decided from verified reputation evidence only and is never influenced by
+ * customer availability, campaign state, sender configuration or approval.
+ *
+ * The EXECUTION state is deterministic, evaluated only after an opportunity
+ * decision, reuses the existing Review Request services, and costs no AI call —
+ * so adding a customer or approving a campaign never re-runs the model.
  *
  * Nothing here changes production campaign, sending, approval, scheduling or
  * consent/compliance behaviour.
  */
 class ReviewGrowthManagerService
 {
-    public const PROMPT_VERSION = 'review-growth-manager:v1';
+    public const PROMPT_VERSION = 'review-growth-manager:v2';
 
     public const STATUS_OK = 'ok';
 
@@ -39,23 +41,23 @@ class ReviewGrowthManagerService
 
     public const STATUS_FAILED = 'failed';
 
-    public const DECISION_PREPARE = 'PREPARE_REVIEW_CAMPAIGN';
+    public const OPPORTUNITY_ACTION_WARRANTED = 'ACTION_WARRANTED';
 
-    public const DECISION_NEED_CUSTOMERS = 'NEED_CUSTOMERS';
+    public const OPPORTUNITY_MONITOR = 'MONITOR';
 
-    public const DECISION_MONITOR = 'MONITOR';
-
-    public const DECISION_GATHER_MORE_DATA = 'GATHER_MORE_DATA';
+    public const OPPORTUNITY_GATHER_MORE_DATA = 'GATHER_MORE_DATA';
 
     public function __construct(
         private readonly GreplioAiRouter $router,
         private readonly ReviewGrowthEvidenceBuilder $evidence,
         private readonly ReviewGrowthDataSufficiency $sufficiency,
         private readonly ReviewGrowthOpportunityGate $gate,
+        private readonly ReviewGrowthExecutionReadiness $execution,
         private readonly ReviewGrowthManagerValidator $validator,
         private readonly ReviewGrowthPreparedWorkPlanner $preparedWork,
         private readonly ReviewGrowthMessageIntelligence $messages,
         private readonly ReviewGrowthVerificationPlan $verification,
+        private readonly ReviewGrowthCustomerCopy $copy,
         private readonly ReviewGrowthPlaybook $playbook,
     ) {}
 
@@ -73,33 +75,50 @@ class ReviewGrowthManagerService
         $stored = $this->storedFor($location);
         $refresh = (bool) ($options['refresh'] ?? false);
 
-        if (! $refresh && $stored !== null && $stored->isCurrentFor($fingerprint) && $stored->status !== ReviewGrowthAnalysis::STATUS_FAILED) {
-            return $this->result(
+        /*
+         * Fingerprint reuse: unchanged reputation evidence means the stored
+         * OPPORTUNITY decision is still valid. Execution readiness is always
+         * recomputed deterministically, with zero AI calls.
+         */
+        if (! $refresh
+            && $stored !== null
+            && $stored->context_fingerprint === $fingerprint
+            && $stored->prompt_version === self::PROMPT_VERSION
+            && $stored->status !== ReviewGrowthAnalysis::STATUS_FAILED
+            && is_array($stored->payload)) {
+            return $this->composeAndReturn(
                 location: $location,
-                status: self::STATUS_REUSED,
                 packet: $packet,
                 sufficiency: $sufficiency,
                 gate: $gate,
                 fingerprint: $fingerprint,
-                decision: (array) $stored->payload,
+                opportunity: (array) $stored->payload,
+                status: self::STATUS_REUSED,
+                aiResult: null,
                 aiCalls: 0,
-                stored: $stored,
             );
         }
 
+        $forceDeterministic = (bool) ($options['force_deterministic'] ?? false);
+
         /*
-         * Deterministic outcomes never spend an AI call: thin evidence, missing
-         * customers, workflow blockers and healthy locations are decided here.
+         * No model call when the reputation evidence itself is insufficient or
+         * stale, or when a caller explicitly asks for deterministic output.
+         * A healthy location still gets a real decision — the evidence gate
+         * constrains ACTION_WARRANTED, but MONITOR is the model's own call.
          */
-        $aiEligible = in_array($gate['outcome'] ?? null, [
-            ReviewGrowthOpportunityGate::OUTCOME_CONSIDER,
-            ReviewGrowthOpportunityGate::OUTCOME_MONITOR_BLOCKED,
-        ], true);
-
-        if (! $aiEligible || (bool) ($options['force_deterministic'] ?? false)) {
-            $decision = $this->deterministicDecision($packet, $sufficiency, $gate);
-
-            return $this->persistAndReturn($location, $packet, $sufficiency, $gate, $fingerprint, $decision, self::STATUS_DETERMINISTIC, null, 0);
+        if ($sufficiency['state'] !== ReviewGrowthDataSufficiency::ENOUGH_DATA || $forceDeterministic) {
+            return $this->composeAndReturn(
+                location: $location,
+                packet: $packet,
+                sufficiency: $sufficiency,
+                gate: $gate,
+                fingerprint: $fingerprint,
+                opportunity: $this->deterministicOpportunity($sufficiency, $gate),
+                status: self::STATUS_DETERMINISTIC,
+                aiResult: null,
+                aiCalls: 0,
+            );
         }
 
         try {
@@ -122,7 +141,7 @@ class ReviewGrowthManagerService
                 ],
                 [
                     'structured' => true,
-                    'schema_name' => 'review_growth_manager_decision',
+                    'schema_name' => 'review_growth_opportunity_decision',
                     'schema' => ReviewGrowthPlaybook::responseSchema(),
                     'max_output_tokens' => (int) config('services.greplio.ai_manager.tasks.review_growth_manager.max_output_tokens', 10000),
                 ],
@@ -145,33 +164,58 @@ class ReviewGrowthManagerService
             return $this->failure($location, $packet, $sufficiency, $gate, $fingerprint, 'validation_'.implode(',', array_slice($validation['errors'], 0, 4)), $result);
         }
 
-        $decision = $this->buildDecision($packet, $sufficiency, $gate, $validation['output'], $validation['proposed_message']);
+        $opportunity = $this->buildOpportunity($packet, $sufficiency, $gate, $validation['output'], $validation['proposed_message']);
 
-        return $this->persistAndReturn($location, $packet, $sufficiency, $gate, $fingerprint, $decision, self::STATUS_OK, $result, 1);
+        return $this->composeAndReturn(
+            location: $location,
+            packet: $packet,
+            sufficiency: $sufficiency,
+            gate: $gate,
+            fingerprint: $fingerprint,
+            opportunity: $opportunity,
+            status: self::STATUS_OK,
+            aiResult: $result,
+            aiCalls: 1,
+        );
     }
 
     /**
+     * Step 32C.1 — the OPPORTUNITY fingerprint contains reputation evidence
+     * only. Adding a customer, approving a campaign or changing sender
+     * configuration never invalidates it.
+     *
      * @param  array<string, mixed>  $packet
      */
     public function fingerprint(array $packet): string
     {
-        return hash('sha256', (string) json_encode([
-            self::PROMPT_VERSION,
-            ReviewGrowthPlaybook::VERSION,
-            $this->playbook->hash(),
-            /* Owner profile truth + review history/velocity. */
-            $packet['profile'],
-            $packet['reviews'],
-            /* Observed competitor evidence only. */
-            $packet['competitors'],
-            $packet['gaps'],
-            /* Customer eligibility + campaign state + destination + context. */
-            $packet['audience'],
-            $packet['campaign'],
-            $packet['destination'],
-            $packet['location'],
-            $packet['freshness'],
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        return hash('sha256', (string) json_encode($this->reputationInputs($packet), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * @param  array<string, mixed>  $packet
+     * @return array<string, mixed>
+     */
+    public function reputationInputs(array $packet): array
+    {
+        return [
+            'prompt_version' => self::PROMPT_VERSION,
+            'playbook_version' => ReviewGrowthPlaybook::VERSION,
+            'playbook_hash' => $this->playbook->hash(),
+            /* Verified profile metrics + review history/velocity. */
+            'profile' => $packet['profile'],
+            'reviews' => $packet['reviews'],
+            /* Observed competitor evidence + defensible gaps only. */
+            'competitors' => $packet['competitors'],
+            'gaps' => $packet['gaps'],
+            'freshness' => $packet['freshness'],
+            /* Location context that changes reputation analysis. */
+            'location' => [
+                'location_id' => $packet['location']['location_id'],
+                'city' => $packet['location']['city'] ?? null,
+                'country' => $packet['location']['country'] ?? null,
+                'language' => $packet['location']['language'] ?? 'English',
+            ],
+        ];
     }
 
     public function storedFor(Location $location): ?ReviewGrowthAnalysis
@@ -183,7 +227,8 @@ class ReviewGrowthManagerService
     }
 
     /**
-     * Cached database read for renders: no AI and no provider call.
+     * Cached database read for renders: no AI and no provider call. Execution
+     * readiness is recomputed from the current deterministic facts.
      *
      * @return array<string, mixed>|null
      */
@@ -197,55 +242,43 @@ class ReviewGrowthManagerService
             return null;
         }
 
-        $fingerprint = $this->fingerprint($this->evidence->packet($location));
+        $packet = $this->evidence->packet($location);
 
-        return $stored->context_fingerprint === $fingerprint && $stored->prompt_version === self::PROMPT_VERSION
-            ? $stored->payload
-            : null;
+        if ($stored->context_fingerprint !== $this->fingerprint($packet) || $stored->prompt_version !== self::PROMPT_VERSION) {
+            return null;
+        }
+
+        $opportunity = (array) $stored->payload;
+        $execution = $this->execution->evaluate($location, (string) ($opportunity['decision'] ?? ''), $packet);
+
+        return $opportunity + ['execution' => $execution];
     }
 
     /**
-     * @param  array<string, mixed>  $packet
-     * @param  array<string, mixed>  $sufficiency
+     * Deterministic opportunity decision used when reputation evidence cannot
+     * support action (or when a caller explicitly disables the model).
+     *
      * @param  array<string, mixed>  $gate
      * @return array<string, mixed>
      */
-    public function deterministicDecision(array $packet, array $sufficiency, array $gate): array
+    public function deterministicOpportunity(array $sufficiency, array $gate): array
     {
-        $decision = match (true) {
-            ($gate['outcome'] ?? null) === ReviewGrowthOpportunityGate::OUTCOME_NEED_CUSTOMERS => self::DECISION_NEED_CUSTOMERS,
-            ($gate['outcome'] ?? null) === ReviewGrowthOpportunityGate::OUTCOME_GATHER_MORE_DATA => self::DECISION_GATHER_MORE_DATA,
-            default => self::DECISION_MONITOR,
+        $decision = match ($gate['outcome'] ?? null) {
+            ReviewGrowthOpportunityGate::OUTCOME_CONSIDER => self::OPPORTUNITY_MONITOR,
+            ReviewGrowthOpportunityGate::OUTCOME_MONITOR => self::OPPORTUNITY_MONITOR,
+            default => self::OPPORTUNITY_GATHER_MORE_DATA,
         };
-
-        $message = match ($decision) {
-            self::DECISION_NEED_CUSTOMERS => __('We need customers before Greplio can prepare this.'),
-            self::DECISION_GATHER_MORE_DATA => __('Nothing to do right now — Greplio is still gathering evidence.'),
-            default => __('Nothing to do right now — Greplio is monitoring.'),
-        };
-
-        $location = Location::query()->find($packet['location']['location_id']);
-        $messageIntelligence = $location === null
-            ? []
-            : $this->messages->assess(
-                location: $location,
-                channel: (string) config('services.greplio.review_growth.default_channel', 'email'),
-                existingDefaultAdequate: true,
-                proposedMessage: null,
-            );
 
         return [
             'decision' => $decision,
-            'reason_summary' => (string) ($gate['reason'] ?? $sufficiency['state'] ?? 'no_action_supported'),
-            'evidence_refs' => $this->deterministicRefs($packet),
-            'customer_message' => $message,
-            'recommended_channel' => 'none',
-            'suggested_campaign_goal' => $decision === self::DECISION_PREPARE
+            'reason_summary' => $decision === self::OPPORTUNITY_GATHER_MORE_DATA
+                ? (string) ($gate['reason'] ?? $sufficiency['state'])
+                : (string) ($gate['reason'] ?? 'no_review_growth_gap_supported_by_evidence'),
+            'evidence_refs' => $this->deterministicRefs(),
+            'suggested_campaign_goal' => $decision === self::OPPORTUNITY_ACTION_WARRANTED
                 ? __('Ask recent customers for honest feedback.')
                 : __('No review request needed right now.'),
-            'verification_plan' => $this->verification->build($packet),
-            'confidence_basis' => __('Deterministic evidence state only; no model opinion was used.'),
-            'message_intelligence' => $messageIntelligence,
+            'confidence_basis' => __('Deterministic reputation evidence state only; no model opinion was used.'),
             'ai_generated' => false,
         ];
     }
@@ -257,37 +290,24 @@ class ReviewGrowthManagerService
      * @param  array<string, mixed>  $output
      * @return array<string, mixed>
      */
-    private function buildDecision(array $packet, array $sufficiency, array $gate, array $output, ?string $proposedMessage): array
+    private function buildOpportunity(array $packet, array $sufficiency, array $gate, array $output, ?string $proposedMessage): array
     {
         $location = Location::query()->find($packet['location']['location_id']);
-        $channel = (string) ($output['recommended_channel'] ?? 'none');
-        $decisionKey = (string) $output['decision'];
-        $customerMessage = trim((string) ($output['customer_message'] ?? ''));
-
-        /*
-         * Greplio owns the customer-facing sentence when no customer action is
-         * needed: monitoring must never sound like a manufactured task.
-         */
-        if ($customerMessage === '') {
-            $customerMessage = (string) ($this->deterministicDecision($packet, $sufficiency, $gate)['customer_message'] ?? '');
-        }
 
         $messageIntelligence = $location === null
             ? []
             : $this->messages->assess(
                 location: $location,
-                channel: $channel === 'none' ? (string) config('services.greplio.review_growth.default_channel', 'email') : $channel,
+                channel: (string) config('services.greplio.review_growth.default_channel', 'email'),
                 existingDefaultAdequate: (bool) ($output['message_assessment']['existing_default_adequate'] ?? true),
                 proposedMessage: $proposedMessage,
                 why: (string) ($output['message_assessment']['why'] ?? ''),
             );
 
         return [
-            'decision' => $decisionKey,
+            'decision' => (string) $output['decision'],
             'reason_summary' => (string) $output['reason_summary'],
             'evidence_refs' => array_values(array_map('strval', (array) $output['evidence_refs'])),
-            'customer_message' => $customerMessage,
-            'recommended_channel' => $channel,
             'suggested_campaign_goal' => (string) $output['suggested_campaign_goal'],
             'verification_plan' => $this->verification->build($packet, (array) $output['verification_plan']),
             'confidence_basis' => (string) $output['confidence_basis'],
@@ -314,32 +334,30 @@ class ReviewGrowthManagerService
                 'language' => $packet['location']['language'] ?? 'English',
                 'city' => $packet['location']['city'] ?? null,
             ],
-            'evidence' => [
+            'reputation_evidence' => [
                 'profile.rating' => $packet['profile']['rating'],
                 'profile.total_reviews' => $packet['profile']['total_reviews'],
                 'reviews.reviews_last_30d' => $packet['reviews']['reviews_last_30d'],
                 'reviews.reviews_last_90d' => $packet['reviews']['reviews_last_90d'],
+                'reviews.previous_30d' => $packet['reviews']['previous_30d'],
                 'reviews.previous_90d' => $packet['reviews']['previous_90d'],
                 'reviews.velocity_per_day_90d' => $packet['reviews']['velocity_per_day_90d'],
                 'reviews.velocity_per_day_previous_90d' => $packet['reviews']['velocity_per_day_previous_90d'],
                 'reviews.days_since_latest_review' => $packet['reviews']['days_since_latest_review'],
+                'reviews.history_rows' => $packet['reviews']['history_rows'],
+                'reviews.history_span_days' => $packet['reviews']['history_span_days'],
                 'competitors.recurring_count' => $packet['competitors']['recurring_count'],
                 'competitors.competitor_rating_best' => $packet['competitors']['competitor_rating_best'],
+                'competitors.competitor_rating_median' => $packet['competitors']['competitor_rating_median'],
                 'competitors.competitor_review_median' => $packet['competitors']['competitor_review_median'],
                 'gaps.rating_gap' => $packet['gaps']['rating_gap'],
                 'gaps.review_count_ratio_vs_competitor_median' => $packet['gaps']['review_count_ratio_vs_competitor_median'],
-                'campaign.open_campaign_id' => $packet['campaign']['open_campaign_id'],
-                'campaign.days_since_last_send' => $packet['campaign']['days_since_last_send'],
-                'audience.eligible_email' => $packet['audience']['eligible_email'],
-                'audience.eligible_sms' => $packet['audience']['eligible_sms'],
-                'destination.review_link_available' => $packet['destination']['review_link_available'],
             ],
             'evidence_limitations' => $packet['freshness']['limitations'],
             'deterministic_data_state' => $sufficiency['state'],
-            'deterministic_gate' => [
+            'deterministic_evidence_gate' => [
                 'outcome' => $gate['outcome'],
                 'signals' => $gate['signals'],
-                'workflow_blockers' => $gate['blockers'],
                 'reason' => $gate['reason'],
             ],
             'allowed_evidence_refs' => ReviewGrowthPlaybook::evidenceKeys(),
@@ -347,21 +365,24 @@ class ReviewGrowthManagerService
                 'owner_rating_and_review_count' => 'latest verified Google profile snapshot',
                 'review_activity' => 'stored review rows (recent activity only)',
                 'competitors' => 'observed local visibility results only',
-                'customers' => 'recorded consent and eligibility only — never yours to choose',
+            ],
+            'not_provided' => [
+                'eligible_customers',
+                'individual_customer_records',
+                'existing_campaign_state',
+                'sender_configuration',
+                'approval_state',
             ],
             'verification_windows_days' => (array) config('services.greplio.review_growth.manager.verification_windows_days', [30, 60, 90]),
         ];
     }
 
     /**
-     * @param  array<string, mixed>  $packet
      * @return array<int, string>
      */
-    private function deterministicRefs(array $packet): array
+    private function deterministicRefs(): array
     {
-        $refs = [];
-
-        foreach ([
+        return [
             'profile.rating',
             'profile.total_reviews',
             'reviews.reviews_last_30d',
@@ -369,53 +390,57 @@ class ReviewGrowthManagerService
             'competitors.recurring_count',
             'gaps.rating_gap',
             'gaps.review_count_ratio_vs_competitor_median',
-            'audience.eligible_email',
-            'campaign.open_campaign_id',
-        ] as $key) {
-            $refs[] = $key;
-        }
-
-        return $refs;
+        ];
     }
 
     /**
+     * Compose the final two-layer result, recomputing execution deterministically.
+     *
      * @param  array<string, mixed>  $packet
      * @param  array<string, mixed>  $sufficiency
      * @param  array<string, mixed>  $gate
-     * @param  array<string, mixed>  $decision
+     * @param  array<string, mixed>  $opportunity
      */
-    private function persistAndReturn(
+    private function composeAndReturn(
         Location $location,
         array $packet,
         array $sufficiency,
         array $gate,
         string $fingerprint,
-        array $decision,
+        array $opportunity,
         string $status,
         ?GreplioAiResult $aiResult,
         int $aiCalls,
+        ?string $failureReason = null,
     ): array {
-        $prepared = $this->preparedWork->plan($location, $decision, $packet);
-        $decision['prepared_work'] = $prepared;
+        $execution = $this->execution->evaluate($location, (string) ($opportunity['decision'] ?? ''), $packet);
+        $copy = $this->copy->for((string) ($opportunity['decision'] ?? ''), $execution['state']);
+        $prepared = $this->preparedWork->plan($location, $opportunity, $execution, $packet);
 
         $analysis = [
             'location_id' => (int) $location->id,
             'location_name' => (string) $location->name,
             'data_state' => $sufficiency['state'],
             'gate' => $gate,
-            'decision' => (string) $decision['decision'],
-            'reason_summary' => (string) $decision['reason_summary'],
-            'customer_message' => (string) $decision['customer_message'],
-            'suggested_campaign_goal' => (string) $decision['suggested_campaign_goal'],
-            'confidence_basis' => (string) $decision['confidence_basis'],
-            'evidence_refs' => (array) $decision['evidence_refs'],
-            'verification_plan' => (array) $decision['verification_plan'],
-            'message_intelligence' => (array) ($decision['message_intelligence'] ?? []),
+            'opportunity' => $opportunity,
+            'decision' => (string) ($opportunity['decision'] ?? ''), // legacy mirror
+            'execution' => $execution,
+            'customer_copy' => $copy,
+            'reason_summary' => (string) ($opportunity['reason_summary'] ?? ''),
+            'customer_message' => $copy['message'],
+            'customer_headline' => $copy['headline'],
+            'customer_action' => $copy['action_label'],
+            'suggested_campaign_goal' => (string) ($opportunity['suggested_campaign_goal'] ?? ''),
+            'confidence_basis' => (string) ($opportunity['confidence_basis'] ?? ''),
+            'evidence_refs' => (array) ($opportunity['evidence_refs'] ?? []),
+            'verification_plan' => (array) ($opportunity['verification_plan'] ?? $this->verification->build($packet)),
+            'message_intelligence' => (array) ($opportunity['message_intelligence'] ?? []),
             'prepared_work' => $prepared,
             'evidence' => $packet,
+            'fingerprint_inputs' => array_keys($this->reputationInputs($packet)),
         ];
 
-        $this->persist($location, $fingerprint, $analysis, $status, $aiResult);
+        $this->persist($location, $fingerprint, $analysis, $status, $aiResult, $failureReason);
 
         return $this->result($location, $status, $packet, $sufficiency, $gate, $fingerprint, $analysis, $aiCalls, [], $aiResult);
     }
@@ -436,26 +461,37 @@ class ReviewGrowthManagerService
 
         /*
          * Last-good behaviour: a provider/validation failure never erases a
-         * usable analysis, and never invents a new one.
+         * usable opportunity decision, and never invents a new one.
          */
-        $decision = is_array($stored?->payload) && $stored->status !== ReviewGrowthAnalysis::STATUS_FAILED
-            ? $stored->payload
-            : array_merge($this->deterministicDecision($packet, $sufficiency, $gate), [
-                'decision' => self::DECISION_MONITOR,
-                'reason_summary' => 'analysis_unavailable',
-                'customer_message' => __('Nothing to do right now — Greplio is monitoring.'),
-            ]);
+        $opportunity = is_array($stored?->payload) && $stored->status !== ReviewGrowthAnalysis::STATUS_FAILED
+            ? (array) ($stored->payload['opportunity'] ?? $stored->payload)
+            : $this->deterministicOpportunity($sufficiency, $gate);
 
-        $this->persistFailure($location, $fingerprint, $reason, $result);
-
-        return $this->result($location, self::STATUS_FAILED, $packet, $sufficiency, $gate, $fingerprint, $decision, 1, [$reason], $result, $stored);
+        return $this->composeAndReturn(
+            location: $location,
+            packet: $packet,
+            sufficiency: $sufficiency,
+            gate: $gate,
+            fingerprint: $fingerprint,
+            opportunity: $opportunity,
+            status: self::STATUS_FAILED,
+            aiResult: $result,
+            aiCalls: 1,
+            failureReason: $reason,
+        );
     }
 
     /**
      * @param  array<string, mixed>  $analysis
      */
-    private function persist(Location $location, string $fingerprint, array $analysis, string $status, ?GreplioAiResult $result): void
-    {
+    private function persist(
+        Location $location,
+        string $fingerprint,
+        array $analysis,
+        string $status,
+        ?GreplioAiResult $result,
+        ?string $failureReason = null,
+    ): void {
         ReviewGrowthAnalysis::query()->updateOrCreate(
             ['location_id' => $location->id],
             [
@@ -466,10 +502,12 @@ class ReviewGrowthManagerService
                 'status' => $status,
                 'data_state' => $analysis['data_state'] ?? null,
                 'decision' => $analysis['decision'] ?? null,
+                'opportunity_decision' => $analysis['opportunity']['decision'] ?? null,
+                'execution_state' => $analysis['execution']['state'] ?? null,
                 'gate_outcome' => $analysis['gate']['outcome'] ?? null,
                 'reason_summary' => $analysis['reason_summary'] ?? null,
                 'customer_message' => $analysis['customer_message'] ?? null,
-                'recommended_channel' => $analysis['message_intelligence']['channel'] ?? null,
+                'recommended_channel' => $analysis['execution']['channel'] ?? null,
                 'suggested_campaign_goal' => $analysis['suggested_campaign_goal'] ?? null,
                 'confidence_basis' => $analysis['confidence_basis'] ?? null,
                 'evidence_refs' => $analysis['evidence_refs'] ?? null,
@@ -485,30 +523,7 @@ class ReviewGrowthManagerService
                 'reasoning_tokens' => $result?->reasoningTokens,
                 'latency_ms' => $result?->latencyMs,
                 'request_id' => $result?->requestId,
-                'failure_reason' => null,
-                'generated_at' => now(),
-            ],
-        );
-    }
-
-    private function persistFailure(Location $location, string $fingerprint, string $reason, ?GreplioAiResult $result): void
-    {
-        ReviewGrowthAnalysis::query()->updateOrCreate(
-            ['location_id' => $location->id],
-            [
-                'tenant_id' => $location->tenant_id,
-                'prompt_version' => self::PROMPT_VERSION,
-                'playbook_version' => ReviewGrowthPlaybook::VERSION,
-                'context_fingerprint' => $fingerprint,
-                'status' => ReviewGrowthAnalysis::STATUS_FAILED,
-                'provider' => $result?->provider,
-                'model' => $result?->model,
-                'input_tokens' => $result?->inputTokens,
-                'output_tokens' => $result?->outputTokens,
-                'reasoning_tokens' => $result?->reasoningTokens,
-                'latency_ms' => $result?->latencyMs,
-                'request_id' => $result?->requestId,
-                'failure_reason' => $reason,
+                'failure_reason' => $failureReason,
                 'generated_at' => now(),
             ],
         );
@@ -518,7 +533,7 @@ class ReviewGrowthManagerService
      * @param  array<string, mixed>  $packet
      * @param  array<string, mixed>  $sufficiency
      * @param  array<string, mixed>  $gate
-     * @param  array<string, mixed>  $decision
+     * @param  array<string, mixed>  $analysis
      * @param  array<int, string>  $errors
      * @return array<string, mixed>
      */
@@ -529,7 +544,7 @@ class ReviewGrowthManagerService
         array $sufficiency,
         array $gate,
         string $fingerprint,
-        array $decision,
+        array $analysis,
         int $aiCalls,
         array $errors = [],
         ?GreplioAiResult $aiResult = null,
@@ -565,7 +580,11 @@ class ReviewGrowthManagerService
             'playbook_version' => ReviewGrowthPlaybook::VERSION,
             'data_state' => $sufficiency['state'],
             'gate' => $gate,
-            'decision' => $decision,
+            'opportunity' => $analysis['opportunity'],
+            'execution' => $analysis['execution'],
+            'customer_copy' => $analysis['customer_copy'],
+            'prepared_work' => $analysis['prepared_work'],
+            'decision' => $analysis, // legacy shape used by the Step 32C artifact/report
             'errors' => $errors,
             'usage' => $usage,
             'evidence' => $packet,

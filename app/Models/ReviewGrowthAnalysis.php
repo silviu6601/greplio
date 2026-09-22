@@ -29,6 +29,8 @@ class ReviewGrowthAnalysis extends Model
         'status',
         'data_state',
         'decision',
+        'opportunity_decision',
+        'execution_state',
         'gate_outcome',
         'reason_summary',
         'customer_message',

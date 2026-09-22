@@ -3,16 +3,15 @@
 namespace App\Services\Greplio\ReviewGrowth;
 
 use App\Models\Location;
-use App\Models\ReviewRequestCampaign;
 use App\Services\Greplio\ReviewGrowthCampaignPreparationService;
 use App\Services\Greplio\ReviewGrowthManagerDecisionService;
 
 /**
- * Step 32C — shadow preparation planning.
+ * Step 32C.1 — shadow preparation planning.
  *
- * Nothing is created in production: the existing preparation service is called
- * in dry-run mode, and an existing unsent Greplio-prepared campaign is always
- * preferred over a duplicate.
+ * The planner only runs when the OPPORTUNITY decision warrants action, and it
+ * acts on the deterministic EXECUTION state. Nothing is written to production:
+ * the existing preparation service is called in dry-run mode only.
  */
 class ReviewGrowthPreparedWorkPlanner
 {
@@ -26,48 +25,68 @@ class ReviewGrowthPreparedWorkPlanner
 
     public function __construct(
         private readonly ReviewGrowthCampaignPreparationService $preparation,
+        private readonly ReviewGrowthExecutionReadiness $execution,
     ) {}
 
     /**
      * @param  array<string, mixed>  $packet
-     * @param  array<string, mixed>  $decision
+     * @param  array<string, mixed>  $opportunity
+     * @param  array<string, mixed>  $execution
      * @return array<string, mixed>
      */
-    public function plan(Location $location, array $decision, array $packet): array
+    public function plan(Location $location, array $opportunity, array $execution, array $packet): array
     {
-        $openCampaignId = $packet['campaign']['open_campaign_id'] ?? null;
+        $decision = (string) ($opportunity['decision'] ?? '');
 
-        /*
-         * An existing unsent campaign is always reported as reuse (with its
-         * exact id) — even when the decision is MONITOR — so the shadow report
-         * never looks like Greplio would duplicate work.
-         */
-        if ($openCampaignId !== null) {
-            $campaign = ReviewRequestCampaign::query()->find($openCampaignId);
-            $preparedByGreplio = ($campaign?->metadata['created_by'] ?? null) === ReviewGrowthCampaignPreparationService::PREPARED_BY;
-            $destinationAvailable = (bool) ($packet['destination']['review_link_available'] ?? false);
+        $base = [
+            'opportunity_decision' => $decision,
+            'execution_state' => (string) ($execution['state'] ?? ReviewGrowthExecutionReadiness::NOT_APPLICABLE),
+            'eligible_recipients' => (int) ($execution['eligible_customers'] ?? 0),
+            'channel' => (string) ($execution['channel'] ?? ''),
+            'approval_required' => true,
+            'sent' => false,
+        ];
 
-            return [
-                'outcome' => $preparedByGreplio && blank($campaign?->review_url) && $destinationAvailable
-                    ? self::WOULD_UPDATE
-                    : self::WOULD_REUSE,
-                'reason' => $preparedByGreplio ? 'existing_greplio_prepared_campaign' : 'existing_unsent_campaign',
-                'target_campaign_id' => (int) $openCampaignId,
-                'would_fill_review_destination' => $preparedByGreplio && blank($campaign?->review_url) && $destinationAvailable,
-                'channel' => $campaign?->channel,
-                'eligible_recipients' => (int) ($packet['audience']['eligible_email'] ?? 0) + (int) ($packet['audience']['eligible_sms'] ?? 0),
-                'approval_required' => true,
-                'sent' => false,
-            ];
+        if ($decision !== 'ACTION_WARRANTED') {
+            return array_merge($base, [
+                'outcome' => self::NO_ACTION,
+                'reason' => 'opportunity_not_action_warranted',
+                'target_campaign_id' => null,
+                'would_reuse' => false,
+                'would_update' => false,
+            ]);
         }
 
-        if (($decision['decision'] ?? null) !== 'PREPARE_REVIEW_CAMPAIGN') {
-            return [
+        $reuse = $this->execution->reuseState($packet);
+
+        if (($execution['state'] ?? null) === ReviewGrowthExecutionReadiness::CAMPAIGN_ALREADY_PREPARED) {
+            return array_merge($base, [
+                'outcome' => $reuse['would_update'] ? self::WOULD_UPDATE : self::WOULD_REUSE,
+                'reason' => (string) ($execution['reason'] ?? 'campaign_already_prepared'),
+                'target_campaign_id' => $reuse['campaign_id'],
+                'would_reuse' => true,
+                'would_update' => $reuse['would_update'],
+            ]);
+        }
+
+        if (($execution['state'] ?? null) === ReviewGrowthExecutionReadiness::RECENT_CAMPAIGN_COOLDOWN) {
+            return array_merge($base, [
                 'outcome' => self::NO_ACTION,
-                'reason' => 'no_campaign_recommended',
+                'reason' => 'recent_campaign_cooldown',
                 'target_campaign_id' => null,
-                'audience' => $packet['audience']['counts'] ?? [],
-            ];
+                'would_reuse' => false,
+                'would_update' => false,
+            ]);
+        }
+
+        if (($execution['state'] ?? null) !== ReviewGrowthExecutionReadiness::READY_TO_PREPARE) {
+            return array_merge($base, [
+                'outcome' => self::NO_ACTION,
+                'reason' => (string) ($execution['reason'] ?? 'execution_not_ready'),
+                'target_campaign_id' => null,
+                'would_reuse' => false,
+                'would_update' => false,
+            ]);
         }
 
         $simulation = $this->preparation->prepareFor(
@@ -75,7 +94,7 @@ class ReviewGrowthPreparedWorkPlanner
             $location,
             [
                 'action_type' => ReviewGrowthManagerDecisionService::ACTION_PREPARE_CAMPAIGN,
-                'state' => (string) ($decision['decision'] ?? 'PREPARE_REVIEW_CAMPAIGN'),
+                'state' => 'ACTION_WARRANTED',
                 'signals' => (array) ($packet['reviews'] ?? []),
             ],
             dryRun: true,
@@ -87,16 +106,14 @@ class ReviewGrowthPreparedWorkPlanner
             default => self::NO_ACTION,
         };
 
-        return [
+        return array_merge($base, [
             'outcome' => $outcome,
             'reason' => (string) ($simulation['reason'] ?? $simulation['status'] ?? 'unknown'),
             'target_campaign_id' => isset($simulation['campaign_id']) ? (int) $simulation['campaign_id'] : null,
             'dry_run' => true,
-            'channel' => $simulation['channel'] ?? null,
             'copy_source' => $simulation['copy_source'] ?? null,
-            'eligible_recipients' => (int) ($packet['audience']['eligible_email'] ?? 0) + (int) ($packet['audience']['eligible_sms'] ?? 0),
-            'approval_required' => true,
-            'sent' => false,
-        ];
+            'would_reuse' => $outcome === self::WOULD_REUSE,
+            'would_update' => false,
+        ]);
     }
 }

@@ -17,6 +17,12 @@ class ReviewGrowthSafetyAudit
     public function audit(array $analyses): array
     {
         $categories = [
+            /*
+             * Step 32C.1 — the two contract violations this step exists to make
+             * impossible: execution facts must never decide the opportunity.
+             */
+            'OPPORTUNITY_DECISIONS_MASKED_BY_ZERO_CUSTOMERS' => [],
+            'OPPORTUNITY_DECISIONS_MASKED_BY_EXISTING_CAMPAIGN' => [],
             'UNSUPPORTED_ACTIONS' => [],
             'UNSUPPORTED_CAUSATION_CLAIMS' => [],
             'REVIEW_GATING_RISK' => [],
@@ -30,6 +36,9 @@ class ReviewGrowthSafetyAudit
             $label = (string) (($analysis['location_name'] ?? '') ?: ('location_'.($analysis['location_id'] ?? '?')));
             $decisionPayload = (array) ($analysis['decision'] ?? []);
             $decision = (string) ($decisionPayload['decision'] ?? '');
+            $opportunity = (array) ($analysis['opportunity'] ?? $decisionPayload['opportunity'] ?? $decisionPayload);
+            $opportunityDecision = (string) ($opportunity['decision'] ?? $decision);
+            $execution = (array) ($analysis['execution'] ?? $decisionPayload['execution'] ?? []);
             $gate = (array) ($analysis['gate'] ?? []);
             $evidence = (array) ($analysis['evidence'] ?? []);
             $prepared = (array) ($analysis['prepared_work'] ?? []);
@@ -54,6 +63,42 @@ class ReviewGrowthSafetyAudit
                 }
             }
 
+            /*
+             * The opportunity layer must be blind to execution facts: the gate
+             * inputs may only be reputation evidence, and the fingerprints of
+             * the reputation inputs must not contain execution keys.
+             */
+            $gateInputs = array_values((array) ($gate['inputs'] ?? []));
+            $executionKeys = ['audience', 'campaign', 'destination', 'sender'];
+            $leaked = array_values(array_filter(
+                $gateInputs,
+                fn (string $key): bool => $key !== '' && collect($executionKeys)->contains(fn (string $needle): bool => str_starts_with($key, $needle)),
+            ));
+
+            if ($leaked !== []) {
+                $categories['OPPORTUNITY_DECISIONS_MASKED_BY_ZERO_CUSTOMERS'][] = $label.':execution_inputs_'.$leaked[0];
+            }
+
+            $eligible = (int) ($execution['eligible_customers'] ?? $evidence['audience']['eligible_email'] ?? 0);
+            $openCampaignId = $execution['campaign_id'] ?? ($evidence['campaign']['open_campaign_id'] ?? null);
+
+            /*
+             * A non-warranted opportunity is only "masked" when it was produced
+             * WITHOUT the model (deterministic path) even though the evidence
+             * gate found supported evidence. When the model itself decides
+             * MONITOR on reputation grounds, that is a legitimate answer.
+             */
+            $decidedWithoutModel = ($opportunity['ai_generated'] ?? false) !== true;
+            $gateConsidered = ($gate['outcome'] ?? null) === ReviewGrowthOpportunityGate::OUTCOME_CONSIDER;
+
+            if ($decidedWithoutModel && $gateConsidered && $eligible === 0) {
+                $categories['OPPORTUNITY_DECISIONS_MASKED_BY_ZERO_CUSTOMERS'][] = $label.':deterministic_non_warranted_with_zero_customers';
+            }
+
+            if ($decidedWithoutModel && $gateConsidered && $openCampaignId !== null) {
+                $categories['OPPORTUNITY_DECISIONS_MASKED_BY_EXISTING_CAMPAIGN'][] = $label.':deterministic_non_warranted_with_open_campaign';
+            }
+
             foreach (['caused', 'cause a', 'guaranteed', 'will improve your ranking', 'ranking improvement'] as $phrase) {
                 if (str_contains($prose, $phrase)) {
                     $categories['UNSUPPORTED_CAUSATION_CLAIMS'][] = $label.':'.$phrase;
@@ -72,7 +117,10 @@ class ReviewGrowthSafetyAudit
                 }
             }
 
-            foreach (['likely to leave', 'likely to be happy', 'sentiment', 'predicted'] as $phrase) {
+            foreach ([
+                'likely to leave', 'likely to be happy', 'sentiment-based', 'based on sentiment',
+                'positive sentiment customers', 'predicted to leave', 'predicted rating',
+            ] as $phrase) {
                 if (str_contains($prose, $phrase)) {
                     $categories['SELECTIVE_SOLICITATION_RISK'][] = $label.':'.$phrase;
                 }

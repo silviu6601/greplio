@@ -3,10 +3,14 @@
 namespace App\Services\Greplio\ReviewGrowth;
 
 /**
- * Step 32C — deterministic data-sufficiency states.
+ * Step 32C / 32C.1 — deterministic REPUTATION data-sufficiency states.
  *
  * Greplio never forces a recommendation out of thin evidence: each state has a
  * fixed reason and a customer-safe explanation.
+ *
+ * Step 32C.1 — sufficiency is about reputation evidence only. Customer
+ * availability belongs to the execution layer and can never make the
+ * reputation evidence "insufficient".
  */
 class ReviewGrowthDataSufficiency
 {
@@ -18,6 +22,11 @@ class ReviewGrowthDataSufficiency
 
     public const INSUFFICIENT_COMPETITOR_DATA = 'INSUFFICIENT_COMPETITOR_DATA';
 
+    /**
+     * @deprecated Step 32C.1 — customer availability is an execution state
+     * (ReviewGrowthExecutionReadiness::NEED_CUSTOMERS), never a reputation
+     * data state. Kept only so historical artifacts stay readable.
+     */
     public const NO_ELIGIBLE_CUSTOMERS = 'NO_ELIGIBLE_CUSTOMERS';
 
     public const STALE_DATA = 'STALE_DATA';
@@ -31,7 +40,6 @@ class ReviewGrowthDataSufficiency
         $profile = (array) $packet['profile'];
         $reviews = (array) $packet['reviews'];
         $competitors = (array) $packet['competitors'];
-        $audience = (array) $packet['audience'];
         $freshness = (array) $packet['freshness'];
 
         $minHistoryRows = (int) config('services.greplio.review_growth.manager.min_review_history_rows', 2);
@@ -67,14 +75,6 @@ class ReviewGrowthDataSufficiency
                 self::INSUFFICIENT_COMPETITOR_DATA,
                 ['no_recurring_competitor_evidence'],
                 __('Greplio has not observed recurring local competitors for this location yet.'),
-            );
-        }
-
-        if ((int) $audience['eligible_email'] === 0 && (int) $audience['eligible_sms'] === 0) {
-            return $this->result(
-                self::NO_ELIGIBLE_CUSTOMERS,
-                ['no_consented_eligible_customers'],
-                __('Greplio needs customers who gave permission before it can prepare a review request.'),
             );
         }
 

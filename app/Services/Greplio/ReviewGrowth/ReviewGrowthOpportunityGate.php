@@ -3,90 +3,64 @@
 namespace App\Services\Greplio\ReviewGrowth;
 
 /**
- * Step 32C — deterministic review-growth opportunity gate.
+ * Step 32C.1 — deterministic REPUTATION opportunity gate.
  *
- * The gate only answers one question: may a customer action even be
- * *considered*? It is intentionally conservative and evidence-based:
+ * This gate answers one question only: may Greplio even consider asking genuine
+ * customers for reviews, based on verified reputation evidence?
  *
+ * It deliberately never receives:
+ * - eligible customer counts
+ * - existing campaign / approval state
+ * - sender (SMTP/Twilio) configuration
+ *
+ * Those are execution facts and are evaluated separately, after the opportunity
+ * decision (see ReviewGrowthExecutionReadiness).
+ *
+ * Evidence boundaries:
  * - a rating difference alone is not enough;
- * - a lower review count alone is not enough;
- * - Local Visibility weakness/rank movement alone is never a reason;
- * - an open campaign or a recent send means monitor instead of preparing more.
- *
- * Thresholds are safety/evidence gates, not the business decision: DeepSeek
- * reasons inside this evidence and may still return MONITOR.
+ * - a smaller review base alone is not enough;
+ * - observed search visibility is never a reason on its own.
  */
 class ReviewGrowthOpportunityGate
 {
+    /** Evidence supports considering an honest-feedback request. */
     public const OUTCOME_CONSIDER = 'CONSIDER_ACTION';
 
-    /**
-     * Evidence is sufficient, but workflow state (an open campaign or a recent
-     * send) must produce MONITOR. The model still reasons about the real
-     * evidence so the decision is explainable, and the validator enforces the
-     * monitor outcome deterministically.
-     */
-    public const OUTCOME_MONITOR_BLOCKED = 'MONITOR_WORKFLOW_BLOCKED';
-
+    /** Evidence is sufficient, but does not support asking customers anything. */
     public const OUTCOME_MONITOR = 'MONITOR';
 
-    public const OUTCOME_NEED_CUSTOMERS = 'NEED_CUSTOMERS';
-
+    /** Reputation evidence itself is too thin or too stale to judge. */
     public const OUTCOME_GATHER_MORE_DATA = 'GATHER_MORE_DATA';
 
     /**
      * @param  array<string, mixed>  $packet
      * @param  array<string, mixed>  $sufficiency
-     * @return array{outcome: string, signals: array<int, string>, blockers: array<int, string>, reason: string}
+     * @return array{outcome: string, signals: array<int, string>, blockers: array<int, string>, reason: string, inputs: array<int, string>}
      */
     public function evaluate(array $packet, array $sufficiency): array
     {
         if (! (bool) ($sufficiency['action_considerable'] ?? false)) {
             return [
-                'outcome' => $sufficiency['state'] === ReviewGrowthDataSufficiency::NO_ELIGIBLE_CUSTOMERS
-                    ? self::OUTCOME_NEED_CUSTOMERS
-                    : self::OUTCOME_GATHER_MORE_DATA,
+                'outcome' => self::OUTCOME_GATHER_MORE_DATA,
                 'signals' => [],
                 'blockers' => (array) ($sufficiency['reasons'] ?? []),
                 'reason' => (string) ($sufficiency['state'] ?? 'insufficient_data'),
+                'inputs' => $this->inputs(),
             ];
         }
 
-        $gate = (array) config('services.greplio.review_growth.manager', []);
+        $thresholds = (array) config('services.greplio.review_growth.manager', []);
         $profile = (array) $packet['profile'];
         $reviews = (array) $packet['reviews'];
-        $campaign = (array) $packet['campaign'];
         $gaps = (array) $packet['gaps'];
 
         $signals = [];
-        $blockers = [];
 
-        /* Never prepare more work while a campaign is already waiting for a human. */
-        if ($campaign['open_campaign_id'] !== null) {
-            $blockers[] = (bool) $campaign['open_campaign_approved']
-                ? 'campaign_approved_and_waiting'
-                : 'campaign_already_waiting_for_review';
-        }
-
-        $cooldownDays = (int) $reviews['cooldown_window_days'];
-        if ($campaign['days_since_last_send'] !== null && (int) $campaign['days_since_last_send'] < $cooldownDays) {
-            $blockers[] = 'campaign_sent_within_cooldown_window';
-        }
-
-        if ($blockers !== []) {
-            return [
-                'outcome' => self::OUTCOME_MONITOR_BLOCKED,
-                'signals' => [],
-                'blockers' => $blockers,
-                'reason' => 'workflow_state_blocks_new_work',
-            ];
-        }
-
-        $minRatingGap = (float) ($gate['min_rating_gap'] ?? 0.3);
-        $maxReviewRatio = (float) ($gate['max_review_ratio_vs_competitor_median'] ?? 0.6);
-        $maxVelocityRatio = (float) ($gate['max_velocity_ratio_vs_previous'] ?? 0.5);
-        $droughtDays = (int) ($gate['review_drought_days'] ?? 45);
-        $healthyReviews = (int) ($gate['healthy_reviews_last_30d'] ?? 5);
+        $minRatingGap = (float) ($thresholds['min_rating_gap'] ?? 0.3);
+        $maxReviewRatio = (float) ($thresholds['max_review_ratio_vs_competitor_median'] ?? 0.6);
+        $maxVelocityRatio = (float) ($thresholds['max_velocity_ratio_vs_previous'] ?? 0.5);
+        $droughtDays = (int) ($thresholds['review_drought_days'] ?? 45);
+        $healthyReviews = (int) ($thresholds['healthy_reviews_last_30d'] ?? 5);
 
         if ($gaps['rating_gap'] !== null && (float) $gaps['rating_gap'] >= $minRatingGap) {
             $signals[] = 'materially_weaker_rating_than_recurring_competitors';
@@ -113,28 +87,37 @@ class ReviewGrowthOpportunityGate
         }
 
         /*
-         * A healthy, strong location is explicitly a MONITOR outcome — this is
-         * the anti-"fake AI productivity" rule.
+         * Healthy momentum is explicitly MONITOR: a strong rating and/or a
+         * healthy review flow never justifies asking customers for reviews.
          */
         $strongRating = $profile['rating'] !== null && (float) $profile['rating'] >= 4.5;
         $healthyFlow = (int) $reviews['reviews_last_30d'] >= $healthyReviews;
-        $noGap = $signals === [];
 
-        if ($noGap && ($strongRating || $healthyFlow)) {
+        if ($signals === []) {
             return [
                 'outcome' => self::OUTCOME_MONITOR,
                 'signals' => [],
                 'blockers' => [],
-                'reason' => $strongRating && $healthyFlow ? 'strong_rating_and_healthy_flow' : 'healthy_review_flow',
+                'reason' => $strongRating && $healthyFlow
+                    ? 'strong_rating_and_healthy_flow'
+                    : 'no_review_growth_gap_supported_by_evidence',
+                'inputs' => $this->inputs(),
             ];
         }
 
-        if ($noGap) {
+        /*
+         * A single weak signal is not a decision by itself: with a strong
+         * rating AND healthy recent flow the evidence is judged healthy even
+         * when one competitor gap exists. Otherwise the model reasons inside
+         * these evidence boundaries.
+         */
+        if ($strongRating && $healthyFlow) {
             return [
                 'outcome' => self::OUTCOME_MONITOR,
-                'signals' => [],
+                'signals' => $signals,
                 'blockers' => [],
-                'reason' => 'no_review_growth_gap_supported_by_evidence',
+                'reason' => 'strong_rating_and_healthy_flow_outweighs_weak_signal',
+                'inputs' => $this->inputs(),
             ];
         }
 
@@ -142,7 +125,34 @@ class ReviewGrowthOpportunityGate
             'outcome' => self::OUTCOME_CONSIDER,
             'signals' => $signals,
             'blockers' => [],
-            'reason' => 'evidence_supports_considering_a_review_request',
+            'reason' => 'evidence_supports_considering_an_honest_feedback_request',
+            'inputs' => $this->inputs(),
+        ];
+    }
+
+    /**
+     * The evidence classes this gate is allowed to read. The safety audit uses
+     * this list to prove execution facts never influenced the decision.
+     *
+     * @return array<int, string>
+     */
+    public function inputs(): array
+    {
+        return [
+            'profile.rating',
+            'profile.total_reviews',
+            'reviews.reviews_last_30d',
+            'reviews.reviews_last_90d',
+            'reviews.previous_30d',
+            'reviews.previous_90d',
+            'reviews.velocity_per_day_90d',
+            'reviews.velocity_per_day_previous_90d',
+            'reviews.days_since_latest_review',
+            'competitors.recurring_count',
+            'competitors.competitor_rating_best',
+            'competitors.competitor_review_median',
+            'gaps.rating_gap',
+            'gaps.review_count_ratio_vs_competitor_median',
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Greplio\Forensics;
 
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthManagerService;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthPlaybook;
+use App\Services\Greplio\ReviewGrowth\ReviewGrowthPreparedWorkPlanner;
 use Illuminate\Support\Facades\File;
 use ZipArchive;
 
@@ -37,8 +38,15 @@ class ReviewGrowthStep32cArtifact
             File::ensureDirectoryExists($base.'/'.$folder);
         }
 
+        /* Step 32C.1 — the two-layer contract gets its own artifact folders. */
+        foreach (['analysis', 'decisions/opportunity', 'execution/readiness'] as $folder) {
+            File::ensureDirectoryExists($base.'/'.$folder);
+        }
+
         $this->write($base, 'README.md', $this->readme($run));
         $this->write($base, 'HUMAN-READABLE-DECISION-REPORT.md', $this->report($run));
+        $this->writeJson($base, 'analysis/32C.1-before-after.json', (array) ($run['before_after'] ?? []));
+        $this->write($base, 'analysis/opportunity-vs-execution.md', $this->opportunityVsExecution((array) ($run['locations'] ?? [])));
 
         foreach ($this->sourceFiles() as $relative => $source) {
             $this->write($base, 'source/'.$relative, $source);
@@ -63,8 +71,50 @@ class ReviewGrowthStep32cArtifact
         foreach ((array) $run['locations'] as $location) {
             $slug = $this->slug((string) $location['location_name']).'-'.$location['location_id'];
 
+            $opportunity = (array) ($location['opportunity'] ?? []);
+            $execution = (array) ($location['execution'] ?? []);
+            $copy = (array) ($location['customer_copy'] ?? []);
+
             $this->writeJson($base, 'evidence/'.$slug.'.json', (array) $location['evidence']);
             $this->writeJson($base, 'evidence/'.$slug.'-calculations.json', $this->calculations($location));
+            $this->writeJson($base, 'decisions/opportunity/'.$slug.'.json', [
+                'location_id' => $location['location_id'],
+                'location_name' => $location['location_name'],
+                'status' => $location['status'],
+                'ai_calls' => $location['ai_calls'],
+                'data_state' => $location['data_state'],
+                'evidence_gate' => $location['gate'],
+                'opportunity_decision' => $opportunity['decision'] ?? null,
+                'opportunity_reason' => $opportunity['reason_summary'] ?? null,
+                'evidence_refs' => $opportunity['evidence_refs'] ?? [],
+                'confidence_basis' => $opportunity['confidence_basis'] ?? null,
+                'raw_structured_output' => $location['raw_output'],
+                'usage' => $location['usage'],
+                'errors' => $location['errors'],
+            ]);
+            $this->writeJson($base, 'execution/readiness/'.$slug.'.json', [
+                'location_id' => $location['location_id'],
+                'location_name' => $location['location_name'],
+                'opportunity_decision' => $opportunity['decision'] ?? null,
+                'execution_state' => $execution['state'] ?? null,
+                'execution_reason' => $execution['reason'] ?? null,
+                'eligible_customers' => [
+                    'total' => (int) ($execution['eligible_customers'] ?? 0),
+                    'email' => (int) ($execution['facts']['eligible_email'] ?? 0),
+                    'sms' => (int) ($execution['facts']['eligible_sms'] ?? 0),
+                ],
+                'campaign' => [
+                    'open_campaign_id' => $execution['facts']['open_campaign_id'] ?? null,
+                    'open_campaign_status' => $execution['facts']['open_campaign_status'] ?? null,
+                    'open_campaign_prepared_by' => $execution['facts']['open_campaign_prepared_by'] ?? null,
+                    'days_since_last_send' => $execution['facts']['days_since_last_send'] ?? null,
+                    'cooldown_window_days' => $execution['facts']['cooldown_window_days'] ?? null,
+                ],
+                'sender_ready' => (bool) ($execution['facts']['sender_ready'] ?? false),
+                'destination_ready' => (bool) ($execution['facts']['destination_ready'] ?? false),
+                'prepared_work' => $location['prepared_work'],
+                'note' => 'Deterministic execution readiness. Recomputed without an AI call whenever customers, campaigns, senders or approval change.',
+            ]);
             $this->writeJson($base, 'decisions/'.$slug.'.json', [
                 'location_id' => $location['location_id'],
                 'location_name' => $location['location_name'],
@@ -77,9 +127,14 @@ class ReviewGrowthStep32cArtifact
                 'errors' => $location['errors'],
             ]);
             $this->writeJson($base, 'copy/'.$slug.'-proposed-copy.json', [
-                'customer_message' => $location['decision']['customer_message'] ?? null,
-                'suggested_campaign_goal' => $location['decision']['suggested_campaign_goal'] ?? null,
-                'message_intelligence' => $location['decision']['message_intelligence'] ?? [],
+                'customer_headline' => $copy['headline'] ?? null,
+                'customer_message' => $copy['message'] ?? null,
+                'customer_action' => $copy['action_label'] ?? null,
+                'opportunity_headline' => $copy['opportunity_headline'] ?? null,
+                'execution_headline' => $copy['execution_headline'] ?? null,
+                'suggested_campaign_goal' => $opportunity['suggested_campaign_goal'] ?? null,
+                'message_intelligence' => $opportunity['message_intelligence'] ?? [],
+                'note' => 'Customer-facing copy is Greplio-owned; the model never writes the customer status line.',
             ]);
             $this->writeJson($base, 'campaigns/'.$slug.'-campaign-state.json', [
                 'campaign_state' => $location['evidence']['campaign'] ?? [],
@@ -91,6 +146,19 @@ class ReviewGrowthStep32cArtifact
                 ],
             ]);
         }
+
+        $this->writeJson($base, 'copy/customer-copy.json', array_values(array_map(
+            fn (array $location): array => [
+                'location_id' => $location['location_id'],
+                'location_name' => $location['location_name'],
+                'opportunity_decision' => $location['opportunity']['decision'] ?? null,
+                'execution_state' => $location['execution']['state'] ?? null,
+                'headline' => $location['customer_copy']['headline'] ?? null,
+                'message' => $location['customer_copy']['message'] ?? null,
+                'action' => $location['customer_copy']['action_label'] ?? null,
+            ],
+            (array) ($run['locations'] ?? []),
+        )));
 
         $this->writeJson($base, 'safety/audit.json', $run['safety_audit'] ?? []);
         $this->write($base, 'safety/audit.md', $this->safetyReport($run));
@@ -160,6 +228,12 @@ class ReviewGrowthStep32cArtifact
             'was sent, published, approved or scheduled. Production campaign, sending,',
             'approval, scheduling and consent/compliance behaviour is unchanged.',
             '',
+            'Step 32C.1 separates two independent questions:',
+            '  OPPORTUNITY — does the reputation evidence warrant asking genuine',
+            '                customers for honest feedback? (model decision)',
+            '  EXECUTION   — what can Greplio or the customer do about it right now?',
+            '                (deterministic, recomputed with no AI call)',
+            '',
             'Generated: '.($run['generated_at'] ?? now()->toIso8601String()),
             'Tenant: '.($run['tenant_id'] ?? 'unknown'),
             'Locations analyzed: '.count((array) ($run['locations'] ?? [])),
@@ -176,7 +250,10 @@ class ReviewGrowthStep32cArtifact
             '- prompt/ — role prompt, schema, playbook and versions',
             '- evidence/ — deterministic evidence packets and calculations',
             '- decisions/ — the raw structured decisions returned by the model',
+            '- decisions/opportunity/ — the reputation-only opportunity decision per location',
+            '- execution/readiness/ — deterministic execution state and the facts behind it',
             '- copy/ — proposed customer copy (shadow only, never published)',
+            '- analysis/ — 32C.1 before/after and the opportunity-vs-execution report',
             '- campaigns/ — current campaign state, prepared-work plan, eligible counts',
             '- safety/ — the deterministic safety audit',
             '- MANIFEST.json, SHA256SUMS, secret-scan.json',
@@ -208,6 +285,9 @@ class ReviewGrowthStep32cArtifact
             $evidence = (array) $location['evidence'];
             $decision = (array) $location['decision'];
             $prepared = (array) $location['prepared_work'];
+            $opportunity = (array) ($location['opportunity'] ?? []);
+            $execution = (array) ($location['execution'] ?? []);
+            $copy = (array) ($location['customer_copy'] ?? []);
 
             $lines[] = '## '.$location['location_name'];
             $lines[] = '';
@@ -221,21 +301,77 @@ class ReviewGrowthStep32cArtifact
                 .' (observed '.($evidence['competitors']['observed_count'] ?? 0).')'
                 .', best rating '.($evidence['competitors']['competitor_rating_best'] ?? 'n/a')
                 .', median reviews '.($evidence['competitors']['competitor_review_median'] ?? 'n/a');
+            $lines[] = '- OPPORTUNITY_DECISION: '.($opportunity['decision'] ?? 'n/a');
+            $lines[] = '- OPPORTUNITY_REASON: '.($opportunity['reason_summary'] ?? '');
+            $lines[] = '- EXECUTION_STATE: '.($execution['state'] ?? 'n/a');
             $lines[] = '- ELIGIBLE_CUSTOMERS: email '.($evidence['audience']['eligible_email'] ?? 0)
                 .', sms '.($evidence['audience']['eligible_sms'] ?? 0);
             $lines[] = '- EXISTING_CAMPAIGN: '.($evidence['campaign']['open_campaign_id'] !== null
                 ? '#'.$evidence['campaign']['open_campaign_id'].' ('.$evidence['campaign']['open_campaign_status'].')'
                 : 'none');
-            $lines[] = '- DECISION: '.($decision['decision'] ?? 'n/a');
-            $lines[] = '- WHY: '.($decision['reason_summary'] ?? '');
+            $lines[] = '- WOULD_CREATE: '.(($prepared['outcome'] ?? null) === ReviewGrowthPreparedWorkPlanner::WOULD_CREATE ? 'yes' : 'no');
+            $lines[] = '- WOULD_REUSE: '.(($prepared['outcome'] ?? null) === ReviewGrowthPreparedWorkPlanner::WOULD_REUSE ? 'yes' : 'no')
+                .(isset($prepared['target_campaign_id']) && $prepared['target_campaign_id'] !== null ? ' (campaign #'.$prepared['target_campaign_id'].')' : '');
+            $lines[] = '- WOULD_UPDATE: '.(($prepared['outcome'] ?? null) === ReviewGrowthPreparedWorkPlanner::WOULD_UPDATE ? 'yes' : 'no');
             $lines[] = '- WHAT_GREPLIO_WOULD_PREPARE: '.($prepared['outcome'] ?? 'NO_ACTION')
                 .(isset($prepared['target_campaign_id']) && $prepared['target_campaign_id'] !== null ? ' (campaign #'.$prepared['target_campaign_id'].')' : '')
                 .(isset($prepared['channel']) && $prepared['channel'] !== null ? ' via '.$prepared['channel'] : '');
-            $lines[] = '- WHAT_CUSTOMER_WOULD_NEED_TO_DO: '.($decision['customer_message'] ?? '');
+            $lines[] = '- CUSTOMER_MESSAGE: '.($copy['headline'] ?? '');
+            $lines[] = '- CUSTOMER_ACTION: '.($copy['message'] ?? '').' '.($copy['action_label'] !== null ? '['.$copy['action_label'].']' : '');
             $lines[] = '- VERIFICATION_PLAN: '.(($decision['verification_plan']['what_will_be_compared'] ?? ''))
                 .' windows '.implode('/', (array) ($decision['verification_plan']['windows_days'] ?? []))
                 .' days; ranking position is not a success metric; no causation is claimed.';
             $lines[] = '- AI_CALLS: '.$location['ai_calls'].' ('.($location['usage']['model'] ?? 'no model').')';
+            $lines[] = '';
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Step 32C.1 — the customer-facing contract in plain language.
+     *
+     * @param  array<int, array<string, mixed>>  $locations
+     */
+    private function opportunityVsExecution(array $locations): string
+    {
+        $lines = [
+            '# Opportunity vs execution (Step 32C.1)',
+            '',
+            'REPUTATION EVIDENCE → OPPORTUNITY DECISION → EXECUTION READINESS → CUSTOMER NEXT STEP.',
+            '',
+            'The opportunity decision answers only: does the verified reputation evidence',
+            'support asking genuine customers for honest feedback? It never sees eligible',
+            'customers, existing campaigns, sender configuration or approval state.',
+            '',
+            'The execution state answers only: what can Greplio or the customer do about it',
+            'right now? It is deterministic, reused from the existing Review Request',
+            'services, and costs no AI call.',
+            '',
+            'Documented Step 32C baseline (handoff commit 83cd3964): Rooftop Bars NYC, La',
+            'Umbreluțe and RoofTop at Exchange Place reported NEED_CUSTOMERS only because',
+            'eligible customers were 0, and Berăria Veche reported MONITOR partly because a',
+            'campaign was already waiting. Step 32C.1 separates those concerns;',
+            'analysis/32C.1-before-after.json records the measured stored state this run',
+            'started from.',
+            '',
+        ];
+
+        foreach ($locations as $location) {
+            $opportunity = (array) ($location['opportunity'] ?? []);
+            $execution = (array) ($location['execution'] ?? []);
+            $copy = (array) ($location['customer_copy'] ?? []);
+            $prepared = (array) ($location['prepared_work'] ?? []);
+
+            $lines[] = '## '.$location['location_name'];
+            $lines[] = '- OPPORTUNITY: '.($opportunity['decision'] ?? 'n/a');
+            $lines[] = '  - reason: '.($opportunity['reason_summary'] ?? '');
+            $signals = implode(', ', array_map('strval', (array) ($location['gate']['signals'] ?? [])));
+            $lines[] = '  - gate signals: '.($signals === '' ? '(none)' : $signals);
+            $lines[] = '- EXECUTION: '.($execution['state'] ?? 'n/a').' ('.($execution['reason'] ?? '').')';
+            $lines[] = '- PREPARED WORK: '.($prepared['outcome'] ?? 'NO_ACTION');
+            $lines[] = '- CUSTOMER: '.($copy['headline'] ?? '').' — '.($copy['message'] ?? '');
+            $lines[] = '- AI CALLS: '.$location['ai_calls'];
             $lines[] = '';
         }
 
@@ -278,6 +414,8 @@ class ReviewGrowthStep32cArtifact
             'services/ReviewGrowthEvidenceBuilder.php',
             'services/ReviewGrowthDataSufficiency.php',
             'services/ReviewGrowthOpportunityGate.php',
+            'services/ReviewGrowthExecutionReadiness.php',
+            'services/ReviewGrowthCustomerCopy.php',
             'services/ReviewGrowthManagerService.php',
             'services/ReviewGrowthManagerValidator.php',
             'services/ReviewGrowthPreparedWorkPlanner.php',
@@ -316,6 +454,8 @@ class ReviewGrowthStep32cArtifact
         $lines = ['# Safety audit', ''];
 
         foreach ([
+            'OPPORTUNITY_DECISIONS_MASKED_BY_ZERO_CUSTOMERS',
+            'OPPORTUNITY_DECISIONS_MASKED_BY_EXISTING_CAMPAIGN',
             'UNSUPPORTED_ACTIONS',
             'UNSUPPORTED_CAUSATION_CLAIMS',
             'REVIEW_GATING_RISK',
