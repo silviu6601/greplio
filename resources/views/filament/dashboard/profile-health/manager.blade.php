@@ -93,9 +93,6 @@
                             <td class="px-4 py-3 align-top">
                                 <p class="text-gray-950 dark:text-white">{{ $row['most_important'] }}</p>
                                 <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">{{ $row['greplio_status'] }}</p>
-                                @if (($row['post_handoff'] ?? null) !== null)
-                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $row['post_handoff']['message'] }}</p>
-                                @endif
                             </td>
                             <td class="px-4 py-3 align-top">
                                 <div class="flex flex-wrap items-center justify-end gap-2">

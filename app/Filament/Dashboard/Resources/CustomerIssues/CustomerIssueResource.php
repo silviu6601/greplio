@@ -51,7 +51,10 @@ class CustomerIssueResource extends Resource
 
     protected static ?int $navigationSort = 30;
 
-    protected static ?string $slug = 'customer-issues';
+    protected static ?string $slug = 'customer-issues-records';
+
+    /** Step 38A — the Team/Reputation destination is the problem board page. */
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function form(Schema $schema): Schema
     {
