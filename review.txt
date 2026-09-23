@@ -1,165 +1,247 @@
 ================================================================
-STEP 37C.1 — TEAM FINAL TRUTH FIX: MOBILE NOTIFICATION STATE
+STEP 36A — DASHBOARD / HOME: GREPLIO MANAGER ORCHESTRATION (AUDIT ONLY)
 ================================================================
 
 HEAD_BEFORE
 -----------
-71f307e5 (docs) / 8f7f33b6 (feat Step 37C)
+44af1aad0647c9f67706de547f5ad0301961029b
 
 HEAD_AFTER
 ----------
-a1d27be961fb7365f02fd06b83f0e5a05c925a99
+1db7df8ae3393cb427c2fbc7c3ec781cf399f141
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. fix(team): one canonical truth for mobile notification state
-2. docs(team): record the Step 37C.1 handoff
+1. feat(dashboard): Step 36A orchestration contract and forensic audit
+2. docs(dashboard): record the Step 36A handoff
 
-MOBILE_STATE_ROOT_CAUSE
------------------------
-Two independent calculations were rendered on the same screen:
+Nothing was productionized. The current dashboard is untouched; this step adds a
+read-only contract, the audit, and the artifact.
 
-  Delivery channels → Mobile card answered "is the ntfy capability configured
-  on the server?" (GreplioNtfyProvisioningService::configured()).
+CURRENT_DASHBOARD_ARCHITECTURE
+------------------------------
+Filament dashboard panel, tenant-scoped, one Dashboard page that composes widgets
+(rollback switch services.greplio.executive_dashboard_enabled restores the older
+CustomerSuccess/Manager/LocationPerformance layout). Established tenants
+(go-live) get the executive cockpit; unfinished tenants get the activation
+experience. No orchestration layer existed: each widget reads a metric or a
+specific module on its own.
 
-  Mobile app notifications → answered "does this person have an active
-  subscription?" (GreplioNtfyProvisioningService::activeForUser()).
+CURRENT_WIDGETS (established tenant, live)
+------------------------------------------
+1 GreplioDemoBannerWidget            6 GreplioDashboardWorkWidget
+2 GreplioActivationStatusWidget      7 GreplioReviewDistributionWidget
+3 GreplioDashboardStatusHeroWidget   8 GreplioAllLocationsWidget
+4 GreplioDashboardKpisWidget         9 GreplioGettingStartedWidget (setup path only)
+5 GreplioReputationTrendChart
+Classified: KEEP (banner, activation, work), SIMPLIFY (status hero, KPIs, all
+locations), MOVE_TO_REPORTS (rating trend, review activity, distribution),
+MOVE_TO_SPECIALIZED_PAGE / REMOVE (rollback-only widgets).
 
-The real tenant has a configured server AND an active subscription for
-tomtoe6600@gmail.com (id 1, status active, connected_at 2026-09-02,
-last_success_at 2026-09-23 07:18), so the card said "Ready to connect" while the
-section said "Mobile app connected." Both were "true" about different questions.
+CURRENT_METRICS
+---------------
+Rating trend (30 days), review activity volume (74 reviews observed in 30 days),
+"at a glance" KPI tiles, review distribution (1–5★ share), per-location
+performance row, "What Greplio did for you" counters (49 replies prepared,
+12 posts…), and the action-required banner (19 reviews need your decision).
 
-The category difference was a second, related defect: the matrix Mobile column
-resolved the *workspace default* subject, while the mobile checkboxes resolved
-the *signed-in person*, and the two fell back differently when no row existed
-(matrix → policy default, mobile API → false). On this tenant the legacy rows
-are stored under the engine category names (reputation_risk,
-human_approval_required, operations, reports, connection_or_setup,
-system_or_account, all enabled for user 4), so Reports read ON in the mobile
-section and OFF in the workspace-default matrix.
+CURRENT_ACTIONS
+---------------
+Action-required banner → Reviews; per-location rows → location page; work widget
+entries → their module. No cross-manager "what needs me" list, no prepared-work
+list, no change list.
 
-SOURCE AUDIT (before)
----------------------
-MOBILE_CARD_SOURCE            GreplioNtfyProvisioningService::configured() — capability only
-MOBILE_CONNECTION_SOURCE      GreplioNtfyProvisioningService::activeForUser(current user)
-MOBILE_MATRIX_SOURCE          AlertNotificationPreference NTFY rows for the selected
-                              subject (workspace default when no member selected)
-MOBILE_CATEGORY_CHECKBOX_SOURCE  GreplioNotificationCoreService::ntfyAllowed(engine category)
-                              with its own fallback chain
-MOBILE_TEST_ACTION_SOURCE     mobile guide JS: state.connected from /ntfy/state
-
-Three of those four used different lookups for the same question, and the test
-action was the only surface that already told the truth.
-
-SOURCE AUDIT (after)
+CURRENT_DATA_SOURCES
 --------------------
-MOBILE_CARD_SOURCE            App\Services\Greplio\Notifications\MobileNotificationReadiness::forUser(current user)
-MOBILE_CONNECTION_SOURCE      same resolver (wraps activeForUser)
-MOBILE_MATRIX_SOURCE          AlertNotificationPreferenceService::categoryChannelEnabled(subject, NTFY, category)
-MOBILE_CATEGORY_CHECKBOX_SOURCE  the same service method, for the signed-in person
-MOBILE_TEST_ACTION_SOURCE     resolver field can_test (true only when CONNECTED)
+Direct widget queries against reviews, BusinessProfileSnapshot, reviews-sync
+counters, GreplioDashboardMetricsService and per-location aggregation. No
+canonical manager contract is consumed.
 
-CANONICAL_MOBILE_CONNECTION_STATE
+CURRENT_LOCATION_MODEL
+----------------------
+Tenant-scoped; the page is portfolio-first with an "All locations" table, but no
+compact location filter at the top.
+
+CURRENT_AI_USAGE / CURRENT_PROVIDER_USAGE / CURRENT_RENDER_CALLS
+----------------------------------------------------------------
+No AI call on render and no provider (DataForSEO/openai/bundle.social) call on
+render measured during the capture; the page reads persisted data only.
+
+CURRENT_FIRST_VIEWPORT (1440×1000, live)
+---------------------------------------
+Measured positions: status hero + "ACTION REQUIRED — 19 reviews need your
+decision" at y≈417 (visible); rating trend chart at y≈820 (visible); "What
+Greplio did for you" at y≈1163 (below fold); review distribution at y≈1625.
+Scroll depth 2.8 screens; 9 widgets.
+
+CURRENT_VANITY_OR_LOW_VALUE_WIDGETS
+-----------------------------------
+Google rating trend chart, review activity chart, review distribution, KPI tiles
+(mostly context), and the All-locations table (duplicates the Locations page).
+None of them answers "what do I have to do now?".
+
+CROSS_MANAGER_ACTION_INVENTORY
+------------------------------
+Read-only service: App\Services\Greplio\Dashboard\DashboardOrchestrationService
+(consumes the frozen manager contracts; never decides whether a condition
+exists).
+  Reviews                → pending reply drafts (ready for you), assignee
+                           enrichment from Staff Tasks, published replies (handled)
+  Customer Issues        → needs_attention (needs you), watching, resolved (handled)
+  Google Profile Health  → primary customer task per location (ready/needs/monitoring)
+  Local Visibility       → stored decision only when it owns the job
+  Review Growth          → execution state (prepared campaign, needs customers, setup)
+  Content Ideas / Posts  → prepared Google Posts with usable copy
+  Reports                → persisted changes/prepared/outcomes + report link
+  Team                   → assignee only, never a new dashboard item
+
+DUPLICATE_ACTIONS_BEFORE   unknown/undefined — no orchestration existed, so
+                           ownership was decided per widget
+DUPLICATE_ACTIONS_AFTER    0 (live tenant brief reports 0 collapsed duplicates;
+                           Local Visibility profile/growth recommendations are
+                           dropped when Profile Health or Review Growth owns them)
+CANONICAL_OWNER_BY_ACTION_TYPE
+  reply_ready / reply_published → Reviews
+  customer_issue                → Customer Issues
+  profile_action / profile_prepared → Google Profile Health
+  google_post_ready             → Google Posts
+  review_growth / review_campaign_ready → Review Growth
+  local_visibility              → Local Visibility
+  report                        → Reports
+
+PRIORITY_CONTRACT
+-----------------
+P1 correctness / contactability, P2 prepared work awaiting human approval,
+P3 supported customer input for growth work, P4 watching. Deterministic, derived
+per item, ordered by class then location; no numeric score, no revenue inference.
+
+HANDLED_VALUE_CONTRACT
+----------------------
+COMPLETED: replies_completed, issues_resolved, tasks_completed,
+google_posts_published (from the persisted report's own prepared/outcomes block).
+PREPARED: reply_drafts, google_post_drafts — never presented as completed.
+VERIFIED: profile issues with verified_fixed_at.
+MONITORING: locations monitored in the period.
+NEVER CLAIMED: internal queue jobs, diagnosis without verification, causality.
+
+REAL_TENANT_NEEDS_YOU (7)
+-------------------------
+1. Berăria Veche — 5 customer issues (Customer Issues) [Open issue]
+2. RoofTop at Exchange Place — 65 customer issues (Customer Issues) [Open issue]
+3. Rooftop Bars NYC — Add your phone number and website (Profile Health) [Fix in Google]
+4. La Umbreluțe — Add your phone number and website (Profile Health) [Fix in Google]
+5. Rooftop Bars NYC — 4 customer issues (Customer Issues) [Open issue]
+6. La Umbreluțe — 3 customer issues (Customer Issues) [Open issue]
+7. Dental Clinic Demo Postify — Improve your business information (Profile Health) [Review and update]
+
+REAL_TENANT_READY_FOR_YOU (8)
+-----------------------------
+1. RoofTop at Exchange Place — 120 replies are ready to review (Reviews)
+2. Berăria Veche — 66 replies are ready to review (Reviews)
+3. Rooftop Bars NYC — 29 replies are ready to review (Reviews)
+4. La Umbreluțe — 14 replies are ready to review (Reviews)
+5. Berăria Veche — Improve your business information (prepared wording, Profile Health)
+6. Berăria Veche — 1 Google Post is ready (Google Posts)
+7. Rooftop Bars NYC — 1 Google Post is ready (Google Posts)
+8. Dental Clinic Demo Postify — 1 reply is ready to review (Reviews)
+
+REAL_TENANT_WATCHING (2)
+------------------------
+Berăria Veche — Local Visibility: nothing to change right now.
+Dental Clinic Demo Postify — Local Visibility: nothing to change yet.
+
+REAL_TENANT_HANDLED (last 7 days)
 ---------------------------------
-CONNECTED          active mobile destination exists for the subject
-READY_TO_CONNECT   mobile capability exists, subject has no destination
-UNAVAILABLE        mobile capability is not configured
-ERROR is not modelled: the product cannot currently prove that an existing
-destination is unreachable, so it must not claim it.
-Labels: Connected / Ready to connect / Not available. No device or provider
-terminology is shown.
+Replies prepared (1) · Google profile problems verified fixed (3) ·
+Locations monitored (5).
 
-Live result for the real tenant: CONNECTED — the card reads
-"Mobile (your device) Connected" and the mobile section reads
-"Connected. Important alerts can be sent to this phone."
+REAL_TENANT_WHAT_CHANGED (persisted report truth)
+-------------------------------------------------
+1 new review · 1 new review is unanswered.
+Latest report: Weekly report, Sep 22–Sep 23.
 
-CATEGORY_EFFECTIVE_STATE_BY_CATEGORY (real tenant, subject = Tom Toe)
---------------------------------------------------------------------
-CATEGORY            WORKSPACE_DEFAULT  MEMBER_OVERRIDE  EFFECTIVE  MATRIX  MOBILE  MATCH
-Needs my approval   on (default)       on (legacy row)  on         on      on      yes
-Customer problems   on (default)       on (legacy row)  on         on      on      yes
-Google profile      on (default)       on (legacy row)  on         on      on      yes
-Operations          on (default)       on (legacy row)  on         on      on      yes
-Reports             off (policy)       on (legacy row)  on         on      on      yes
-Legacy engine rows are still honoured: the workspace default for Reports is the
-policy default (off) and Tom's own effective state is on, which the page now
-shows explicitly per subject instead of mixing the two.
+PROPOSED_FIRST_VIEWPORT (real data, no invented rows)
+-----------------------------------------------------
+HEADER: Greplio is managing 5 locations · 7 need you · 8 ready for review
 
-CATEGORY_STATE_MISMATCHES_BEFORE  1 (Reports: matrix off / mobile on)
-CATEGORY_STATE_MISMATCHES_AFTER   0 (live matrix Mobile column vs mobile
-                                     checkboxes compared in the browser audit)
-MOBILE_CONNECTION_STATE_CONTRADICTIONS_BEFORE  1 ("Ready to connect" vs "connected")
-MOBILE_CONNECTION_STATE_CONTRADICTIONS_AFTER   0
+NEEDS YOUR ATTENTION (first 3–5 shown, "View all actions (7)")
+  RoofTop at Exchange Place — 65 customer issues
+    reason: repeated complaints recorded in recent reviews
+    owner: Customer Issues · CTA: Open issue
+  Rooftop Bars NYC — Add your phone number and website
+    reason: customers cannot see a verified phone or website
+    owner: Google Profile Health · CTA: Fix in Google
+  La Umbreluțe — Add your phone number and website
+    owner: Google Profile Health · CTA: Fix in Google
+  Berăria Veche — 5 customer issues
+    owner: Customer Issues · CTA: Open issue
 
-WORKSPACE_DEFAULT_VS_MEMBER_BEHAVIOR
-------------------------------------
-The preferred option from the brief: the selected subject is explicit and the
-page describes one subject at a time.
-- The matrix selector lists Workspace defaults plus every member and now opens on
-  the signed-in person ("Tom Toe"), with the note "Your own preferences, with
-  workspace defaults where you have not chosen."
-- Resolution is deterministic and shared: member row → workspace row → policy
-  default (NTFY), and the member row → workspace row → channel default for
-  in-app/email.
-- The Mobile app section is labelled as personal: "Your own device (Tom Toe).
-  This is your personal mobile connection, not a workspace default."
-- Workspace defaults remain one selection away and still write workspace-level
-  rows (covered by test).
+READY FOR YOU (first rows, "View all prepared work (8)")
+  RoofTop at Exchange Place — 120 replies are ready to review · Reviews
+  Berăria Veche — 66 replies are ready to review · Reviews
+  Rooftop Bars NYC — 29 replies are ready to review · Reviews
+  Berăria Veche — prepared business information · Google Profile Health
+  Berăria Veche — 1 Google Post is ready · Google Posts
 
-MOBILE_TEST_ACTION_BEFORE_AFTER
-Before: the action existed and was shown by JS when the API said connected, but
-nothing canonical tied it to a usable destination and the surrounding state was
-contradictory.
-After: visibility is driven by MobileNotificationReadiness::can_test, which is
-true only in the CONNECTED state; the Connect/Setup action replaces it otherwise.
-No test notification was sent during QA (GET-only audit).
+BELOW THE FOLD
+  HANDLED: Replies prepared (1) · Google profile problems verified fixed (3)
+           · Locations monitored (5)
+  WATCHING: Berăria Veche · Dental Clinic Demo Postify (Local Visibility)
+  WHAT CHANGED: 1 new review · 1 new review is unanswered
+  LATEST REPORT: Weekly report · Sep 22–Sep 23 · [View report]
 
-WORKING_HOURS_COPY_BEFORE_AFTER
-Before: "Set when each team member normally works. Greplio uses these hours when
-it sends that person location alerts."
-After:  "Set when each team member normally works. Greplio uses these hours for
-supported location alerts."
-ACTUAL_SUPPORTED_PATHS
-- AlertNotificationDispatcherService: per-person schedule applies to location
-  alerts on every channel it sends (in-app, email, SMS, Slack, Teams); admins,
-  all-location users, tenant-wide alerts and critical alerts bypass it.
-- Team review routine command: uses schedules to pick who is on shift.
-- Newer web-push / mobile (ntfy) / core-email paths: global quiet hours
-  (22:00–08:00 with critical bypass), NOT the per-person schedule. Unchanged in
-  this step, and no longer implied by the copy.
+PROPOSED_COMPONENT_CONTRACT
+---------------------------
+Dashboard
+├── Portfolio header            (max 1)  empty: "Greplio is managing this workspace."   CTA: location filter
+├── Needs your attention        (max 5)  empty: "Nothing needs you right now."         CTA: per-row action
+├── Ready for you               (max 5)  empty: "Nothing waiting for your review."     CTA: review action
+├── What Greplio handled        (max 6)  empty: "Nothing completed in this period yet."
+├── What changed                (max 3)  empty: "No material change recorded."         CTA: View report
+├── Watching                    (max 3)  empty: omit the section                       CTA: View monitoring
+└── Latest report               (max 1)  empty: "No report yet."                       CTA: View report
+Deduplication owner: canonical owner map for actions; Reports for change/handled.
+Mobile: single column; actions full width; Watching collapsible.
 
-SAFETY
-------
+FIRST_VIEWPORT_NEEDS_ME_VISIBLE            BEFORE partial (aggregate banner only,
+                                           not cross-manager) → PROPOSED yes
+FIRST_VIEWPORT_PREPARED_WORK_VISIBLE       BEFORE no → PROPOSED yes
+FIRST_VIEWPORT_IMPORTANT_CHANGE_VISIBLE    BEFORE no → PROPOSED below fold (by design)
+CURRENT_SCROLL_DEPTH                       2.8 screens at 1440×1000
+CURRENT_WIDGET_COUNT                       9
+CURRENT_ACTIONABLE_WIDGET_COUNT            2 (action-required banner, work widget)
+CURRENT_VANITY_WIDGET_COUNT                4 (trend, activity, distribution, KPI tiles)
+
 AI_CALLS_ON_RENDER       0
-PROVIDER_CALLS_ON_RENDER 0 external providers (AI, DataForSEO, Bundle.social).
-  The only outbound request on the mobile surface is Greplio's own ntfy health
-  probe, cached for 60s (GreplioNtfyHealthService) — verified by a test that
-  asserts the probe stays cached between renders.
-REAL_EMAIL_NOTIFICATIONS_SENT   0
-REAL_SMS_NOTIFICATIONS_SENT     0
-REAL_MOBILE_NOTIFICATIONS_SENT  0
-REAL_SLACK_NOTIFICATIONS_SENT   0
-REAL_TEAMS_NOTIFICATIONS_SENT   0
+PROVIDER_CALLS_ON_RENDER 0
+
 REAL_GOOGLE_WRITES 0 · REAL_FACEBOOK_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0
+REAL_EMAIL_NOTIFICATIONS_SENT 0 · REAL_REPORT_EMAILS_SENT 0
+The audit is read-only: no reply approval, no campaign creation, no post
+creation, no notification, no billing change. Manager state is only read (a test
+asserts row counts are unchanged after a brief is built).
+
+DESKTOP_QA  1440×1000 — 3 screenshots, 0 console errors, no numeric health score
+TABLET_QA   834×1112 — no horizontal overflow
+MOBILE_QA   390×844  — no horizontal overflow
 
 TESTS
 -----
-New: tests/Feature/TeamKissStep37C1Test.php — 8 tests, 59 assertions: connected
-destination reported as Connected in both surfaces, unconnected as Ready to
-connect with no test action, unavailable when the capability is missing, five
-categories once each in order with identical effective values between matrix and
-mobile controls for the same subject, deterministic workspace/member resolution,
-legacy engine rows still resolving, no AI call and only the cached first-party
-probe on render, and Team smoke (Members, Invitations, Staff Tasks, Working
-Hours, Notifications) plus the Working Hours copy.
-Updated: TeamKissStep37BTest (matrix now defaults to the signed-in person;
-workspace defaults still write workspace rows).
-
-Focused suites: 117 passed (655 assertions) across Team, notifications,
-invitations, staff tasks, working hours and the notification core. PHPStan and
-the pre-existing dirty-tree failures are unchanged.
+tests/Feature/DashboardStep36aTest.php — 9 tests, 42 assertions: source-manager
+mapping to canonical owners, prepared work requires a stored draft, needs-you
+requires a real customer action, duplicate collapse and cross-owner drop,
+deterministic priority order with no score key, watching never becomes a fake
+action, team assignment enriches without duplicating, Reports supply change and
+handled value without adding pending actions, tenant isolation, no source
+mutation, and no AI/provider call on Dashboard render.
+Regression: DashboardSmokeTest, DashboardPanelFullWidthTest,
+GreplioDashboardMetricsTest, Profile Health suites — all green.
+Pre-existing failures unchanged and reproduced with this change stashed:
+GreplioExecutiveDashboardStep24ATest > detailed analytics… (fails alone at HEAD)
+and the known combined-run order-dependence in
+ContentSuggestionsProfileHealthStep5Test / ProfileHealthManagerStep35BTest
+(both pass in isolation).
 
 PINT
 ----
@@ -167,56 +249,48 @@ vendor/bin/pint --dirty --format agent passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse (app/) reports 1449 errors — identical to the Step 37B
-and 37C baselines. MobileNotificationReadiness, the controller and the channels
-widget introduce no new findings.
+vendor/bin/phpstan analyse (app/) reports 1449 errors — identical to the previous
+baseline. The two new services introduce no new findings.
 
 HORIZON_STATUS
 --------------
-Not relevant: no queue, job or delivery-timing code changed. Horizon remains
-running from the previous step.
+Not relevant: no queue, job or delivery code changed.
 
-BROWSER_QA
-----------
-tests/browser-qa/team-step37c1-audit.mjs — 14/14 checks, 8 screenshots, 0 console
-errors, GET-only (no test notification sent).
-Live evidence: card state "Connected" ↔ section state "Connected. Important
-alerts can be sent to this phone."; subject selector "Tom Toe"; mobile categories
-exactly [Needs my approval, Customer problems, Google profile, Operations,
-Reports]; matrix Mobile column and mobile checkboxes identical (0 mismatches);
-test action visible only because the destination is connected; browser state
-resolved.
-Explicit assertions:
-  MOBILE_CONNECTION_STATE_CONTRADICTIONS = 0
-  CATEGORY_STATE_MISMATCHES = 0
-  DUPLICATE_MOBILE_CATEGORIES = 0
-  MISSING_MOBILE_CATEGORIES = 0
-  RAW_EVENT_SLUGS_VISIBLE = 0
-  HORIZONTAL_OVERFLOW = 0 (1440 / 834 / 390)
+ARTIFACT_URL
+------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/dashboard-archive
+Local: storage/app/greplio/dashboard/greplio-dashboard-step36a.zip
+18 files / 297,607 bytes, folders: current-dashboard, architecture,
+cross-manager-inventory, deduplication, priority-contract, handled-taxonomy,
+real-tenant-state, proposed-first-viewport, proposed-component-contract,
+screenshots, tests, plus README.md.
 
-EXACT_DEV_URLS
---------------
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-preferences
-…/staff-working-schedules
-…/members · …/invitations · …/staff-tasks (smoke)
+SHA256
+------
+be4b5ad571afe8cce0ead9d545178e2ffe3c5baf624fc7f1fc2bb46f38e0132c
+
+SECRET_SCAN
+-----------
+PASS (17 scanned). Live download check: authenticated download PASS with a
+matching SHA-256, wrong tenant 403, anonymous 302 (redirected to login).
 
 SCREENSHOTS
 -----------
-.browser-qa/screenshots/team-step37c1-20260923T100811Z/
-01-notifications-top, 02-delivery-channels, 03-mobile-categories,
-04-subject-selector, 05-browser-state, 06-working-hours, 07-tablet, 08-mobile
+.browser-qa/screenshots/dashboard-step36a-20260923T103329Z/ and the artifact's
+screenshots/ folder: 01-current-dashboard-desktop.png (1440×1000),
+02-current-dashboard-tablet.png (834×1112), 03-current-dashboard-mobile.png
+(390×844).
 
 FINAL_STATUS
 ------------
-COMPLETE. One canonical resolver now drives mobile readiness everywhere, the
-mobile checkboxes use the same effective category resolver as the matrix for the
-same subject, workspace defaults and member overrides are explicit and
-deterministic, the test action is tied to a real destination, and Working Hours
-no longer claims more than the product does. No Team layout was redesigned. The
-agent cannot view images, so the screenshots were verified through DOM, layout
-and text assertions rather than by eye.
+COMPLETE for the Step 36A audit scope. Nothing was productionized, no manager
+state was mutated, and the proposed Home contract is grounded in the live
+tenant state above. Two product observations to weigh before Step 36B: the
+tenant's real work is dominated by large reply-draft and customer-issue
+backlogs, so the first viewport needs counts plus a clear "view all" rather than
+per-item rows; and "What changed" should stay below the fold, since today it is
+small (2 items).
 
 NEXT
 ----
-Human visual review. If PASS: freeze Team, then resume Dashboard/Home
-orchestration (Step 36).
+STOP for human review before Step 36B productionization.
