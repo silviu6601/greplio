@@ -261,7 +261,11 @@ class TeamKissStep37BTest extends FeatureTest
             ->assertOk();
 
         $service = app(AlertNotificationPreferenceService::class);
-        $this->assertTrue($service->categoryChannelEnabled($tenant, null, AlertNotificationChannel::EMAIL, CustomerNotificationCategory::CUSTOMER_PROBLEMS));
+        /*
+         * Step 37C.1 — the matrix opens on the signed-in person, so the toggle
+         * writes that person's rules; workspace defaults stay selectable.
+         */
+        $this->assertTrue($service->categoryChannelEnabled($tenant, $admin, AlertNotificationChannel::EMAIL, CustomerNotificationCategory::CUSTOMER_PROBLEMS));
 
         /* Every duplicated review event shares the customer decision. */
         foreach ([
@@ -271,12 +275,20 @@ class TeamKissStep37BTest extends FeatureTest
         ] as $eventType) {
             $this->assertDatabaseHas(AlertNotificationPreference::class, [
                 'tenant_id' => $tenant->id,
-                'user_id' => null,
+                'user_id' => $admin->id,
                 'channel' => AlertNotificationChannel::EMAIL,
                 'alert_type' => $eventType,
                 'enabled' => true,
             ]);
         }
+
+        /* Workspace defaults are still one selection away and write workspace rows. */
+        Livewire::test(NotificationCategoryMatrixWidget::class)
+            ->call('selectMember', '')
+            ->call('toggle', CustomerNotificationCategory::CUSTOMER_PROBLEMS, AlertNotificationChannel::EMAIL)
+            ->assertOk();
+
+        $this->assertTrue($service->categoryChannelEnabled($tenant, null, AlertNotificationChannel::EMAIL, CustomerNotificationCategory::CUSTOMER_PROBLEMS));
     }
 
     public function test_member_override_does_not_change_workspace_defaults(): void

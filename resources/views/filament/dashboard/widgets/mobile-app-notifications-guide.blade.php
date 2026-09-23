@@ -1,7 +1,9 @@
 <x-filament-widgets::widget>
     <div class="rounded-xl border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5" data-mobile-app-guide>
         <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Mobile app notifications') }}</h2>
-        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ __('Receive important Greplio alerts through the ntfy app on your Android phone or iPhone.') }}</p>
+        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+            {{ __('Your own device (:name). This is your personal mobile connection, not a workspace default.', ['name' => auth()->user()?->name ?? __('you')]) }}
+        </p>
 
         <div id="greplio-mobile-status" class="mt-3 text-sm text-gray-700 dark:text-gray-300">{{ __('Checking connection…') }}</div>
 
@@ -151,13 +153,13 @@
             return;
           }
           if (state.connected) {
-            setStatus('Mobile app connected. Important alerts can be sent to your phone.');
+            setStatus((state.readiness && state.readiness.label ? state.readiness.label : 'Connected') + '. ' + (state.readiness && state.readiness.hint ? state.readiness.hint : 'Important alerts can be sent to this phone.'));
             setupBtn.classList.add('hidden');
             testBtn.classList.remove('hidden');
             resetBtn.classList.remove('hidden');
             disconnectBtn.classList.remove('hidden');
           } else {
-            setStatus('Set up mobile notifications to receive important Greplio alerts on your phone.');
+            setStatus((state.readiness && state.readiness.label ? state.readiness.label : 'Ready to connect') + '. ' + (state.readiness && state.readiness.hint ? state.readiness.hint : 'Connect a phone to receive Greplio alerts.'));
             setupBtn.classList.remove('hidden');
             testBtn.classList.add('hidden');
             resetBtn.classList.add('hidden');

@@ -13,8 +13,9 @@ use App\Models\AlertNotificationPreference;
 use App\Models\GreplioNtfySubscription;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Services\Greplio\Notifications\GreplioNotificationCoreService;
+use App\Services\Greplio\AlertNotificationPreferenceService;
 use App\Services\Greplio\Notifications\GreplioNotificationPolicyService;
+use App\Services\Greplio\Notifications\MobileNotificationReadiness;
 use App\Services\Greplio\Ntfy\GreplioNtfyHealthService;
 use App\Services\Greplio\Ntfy\GreplioNtfyProvisioningService;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +29,7 @@ class NtfyMobileAppController extends Controller
     public function __construct(
         private GreplioNtfyProvisioningService $provisioning,
         private GreplioNtfyHealthService $health,
+        private MobileNotificationReadiness $readiness,
     ) {}
 
     public function state(Tenant $tenant): JsonResponse
@@ -35,6 +37,8 @@ class NtfyMobileAppController extends Controller
         $user = $this->userFor($tenant);
         $subscription = $this->provisioning->activeForUser($user);
         $configured = $this->provisioning->configured();
+        /* Step 37C.1 — the same resolver the Delivery channels card uses. */
+        $readiness = $this->readiness->forUser($tenant, $user);
 
         return response()->json([
             'ok' => true,
@@ -42,6 +46,7 @@ class NtfyMobileAppController extends Controller
             'server_reachable' => $configured ? $this->health->reachable() : false,
             'connected' => $subscription !== null,
             'status' => $this->customerStatus($subscription, $configured),
+            'readiness' => $readiness,
             'display_base_url' => (string) config('services.greplio.ntfy.display_base_url', ''),
             'last_success_at' => $subscription?->last_success_at !== null ? Carbon::parse($subscription->last_success_at)->toIso8601String() : null,
             'last_tested_at' => $subscription?->last_tested_at !== null ? Carbon::parse($subscription->last_tested_at)->toIso8601String() : null,
@@ -218,12 +223,17 @@ class NtfyMobileAppController extends Controller
      */
     private function categoryStates(Tenant $tenant, User $user): array
     {
-        $core = app(GreplioNotificationCoreService::class);
+        /*
+         * Step 37C.1 — the mobile checkboxes use the exact effective resolver the
+         * workspace/member matrix uses, for the same subject, so a category can
+         * never be on in one place and off in the other.
+         */
+        $preferences = app(AlertNotificationPreferenceService::class);
 
         return collect(CustomerNotificationCategory::CATEGORIES)->map(fn (string $category): array => [
             'key' => $category,
             'label' => CustomerNotificationCategory::label($category),
-            'enabled' => $this->customerCategoryEnabled($tenant, $user, $category, $core),
+            'enabled' => $preferences->categoryChannelEnabled($tenant, $user, AlertNotificationChannel::NTFY, $category),
         ])->all();
     }
 
@@ -249,26 +259,6 @@ class NtfyMobileAppController extends Controller
                 ]);
             }
         }
-    }
-
-    /**
-     * The mobile toggle is the customer's own choice; fall back to the engine
-     * default when the person has never touched it.
-     */
-    private function customerCategoryEnabled(Tenant $tenant, User $user, string $category, GreplioNotificationCoreService $core): bool
-    {
-        $row = AlertNotificationPreference::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('user_id', $user->id)
-            ->where('channel', AlertNotificationChannel::NTFY)
-            ->where('alert_type', $category)
-            ->first();
-
-        if ($row !== null) {
-            return (bool) $row->enabled;
-        }
-
-        return $core->ntfyAllowed($tenant, $user, $this->engineCategory($category));
     }
 
     /** The engine category this customer category is delivered under. */

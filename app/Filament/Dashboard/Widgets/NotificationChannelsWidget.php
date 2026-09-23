@@ -3,7 +3,7 @@
 namespace App\Filament\Dashboard\Widgets;
 
 use App\Models\ReviewRequestSendingSetting;
-use App\Services\Greplio\Ntfy\GreplioNtfyProvisioningService;
+use App\Services\Greplio\Notifications\MobileNotificationReadiness;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
@@ -43,7 +43,11 @@ class NotificationChannelsWidget extends Widget
             && filled($setting?->smtp_username)
             && filled($setting?->smtp_password_encrypted)
             && filled($setting?->from_email);
-        $mobileReady = app(GreplioNtfyProvisioningService::class)->configured();
+        /*
+         * Step 37C.1 — this card reports this person's real mobile state from the
+         * canonical resolver, never the server capability on its own.
+         */
+        $mobile = app(MobileNotificationReadiness::class)->forUser(Filament::getTenant(), auth()->user());
 
         return array_values(array_filter([
             [
@@ -59,9 +63,9 @@ class NotificationChannelsWidget extends Widget
                 'action' => null,
             ],
             [
-                'label' => __('Mobile'),
-                'state' => $mobileReady ? __('Ready to connect') : __('Not available'),
-                'hint' => __('Connect the Greplio mobile app from the Mobile notifications section.'),
+                'label' => __('Mobile (your device)'),
+                'state' => $mobile['label'],
+                'hint' => $mobile['hint'],
                 'action' => null,
             ],
             [

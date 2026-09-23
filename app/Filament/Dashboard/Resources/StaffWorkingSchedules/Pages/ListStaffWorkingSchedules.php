@@ -35,7 +35,7 @@ class ListStaffWorkingSchedules extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Set when each team member normally works. Greplio uses these hours when it sends that person location alerts.'));
+        return $this->subheadingWithHelp(__('Set when each team member normally works. Greplio uses these hours for supported location alerts.'));
     }
 
     protected function getHeaderActions(): array

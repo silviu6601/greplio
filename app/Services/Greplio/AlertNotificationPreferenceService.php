@@ -103,6 +103,13 @@ class AlertNotificationPreferenceService
                 return (bool) $row->enabled;
             }
 
+            /* A member without an override follows the workspace default. */
+            $workspaceRow = $user === null ? null : $this->storedCategoryRow($tenant, null, $channel, $category);
+
+            if ($workspaceRow !== null) {
+                return (bool) $workspaceRow->enabled;
+            }
+
             $engineCategory = array_search($category, CustomerNotificationCategory::NOTIFICATION_CATEGORY_MAP, true);
 
             return is_string($engineCategory)

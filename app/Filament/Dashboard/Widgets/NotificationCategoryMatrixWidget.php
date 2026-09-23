@@ -32,6 +32,16 @@ class NotificationCategoryMatrixWidget extends Widget
 
     public ?int $userId = null;
 
+    public function mount(): void
+    {
+        /*
+         * Step 37C.1 — the page opens on the signed-in person's effective state so
+         * the matrix and the mobile section describe the same subject. Workspace
+         * defaults stay one selection away.
+         */
+        $this->userId = auth()->id();
+    }
+
     public function toggle(string $category, string $channel): void
     {
         $tenant = Filament::getTenant();

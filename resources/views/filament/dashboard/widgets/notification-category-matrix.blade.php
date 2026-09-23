@@ -17,6 +17,9 @@
                     <option value="{{ $id }}" @selected($userId === (int) $id)>{{ $name }}</option>
                 @endforeach
             </select>
+            @if ($userId !== null)
+                <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('Your own preferences, with workspace defaults where you have not chosen.') }}</span>
+            @endif
         </div>
 
         <div class="overflow-x-auto">
