@@ -14,6 +14,7 @@ use App\Services\Greplio\ContentIdeas\ContentOpportunityPreparedStateResolver;
 use App\Services\Greplio\GoogleProfileHealthService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Step 35B — the canonical customer contract for Google Profile Health.
@@ -549,13 +550,30 @@ class ProfileHealthCustomerContract
     {
         $context = $this->facts->build($location, null, GoogleProfileManagerIntelligenceEngine::PROMPT_VERSION);
         $verified = (array) ($context['facts']['verified_profile'] ?? []);
+        $category = $this->categoryLabel($verified['primary_category'] ?? null);
+        $photos = ($verified['total_photos'] ?? null) !== null ? (int) $verified['total_photos'] : null;
         $parts = array_values(array_filter([
-            filled($verified['primary_category'] ?? null) ? (string) $verified['primary_category'] : null,
-            filled($verified['total_photos'] ?? null) ? ((int) $verified['total_photos']).' '.__('photos') : null,
+            $category,
+            $photos !== null ? $photos.' '.($photos === 1 ? __('photo') : __('photos')) : null,
             filled($verified['rating'] ?? null) ? number_format((float) $verified['rating'], 1).' ★' : null,
         ]));
 
         return implode(' · ', $parts);
+    }
+
+    /**
+     * Google sometimes hands back a machine slug for the primary category
+     * ("dental_clinic"). Customers must never see the raw value.
+     */
+    private function categoryLabel(mixed $category): ?string
+    {
+        if (! filled($category)) {
+            return null;
+        }
+
+        $label = trim((string) preg_replace('/[_-]+/', ' ', trim((string) $category)));
+
+        return $label === '' ? null : Str::ucfirst($label);
     }
 
     private function lastCheckedLabel(Location $location): string

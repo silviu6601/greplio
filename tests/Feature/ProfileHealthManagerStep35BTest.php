@@ -253,6 +253,20 @@ class ProfileHealthManagerStep35BTest extends FeatureTest
         $this->assertSame('needs_you', $detail['primary']['state']);
     }
 
+    public function test_the_profile_summary_never_shows_a_raw_category_slug_or_broken_plural(): void
+    {
+        [$tenant] = $this->actor();
+        $location = $this->location($tenant, 'Summary Location');
+        $this->snapshot($location, ['primary_category' => 'dental_clinic', 'total_photos' => 1]);
+
+        $summary = app(ProfileHealthCustomerContract::class)->detail($location)['profile_summary'];
+
+        $this->assertStringContainsString('Dental clinic', $summary);
+        $this->assertStringContainsString('1 photo', $summary);
+        $this->assertStringNotContainsString('dental_clinic', $summary);
+        $this->assertStringNotContainsString('1 photos', $summary);
+    }
+
     public function test_the_manager_renders_without_provider_or_ai_calls_and_stays_tenant_scoped(): void
     {
         [$tenant, $user] = $this->actor();
