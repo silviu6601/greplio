@@ -67,6 +67,7 @@ class GreplioLocalSeoEnrichCommand extends Command
             'competitor_reuses' => 0,
             'competitor_success' => 0,
             'competitor_failures' => 0,
+            'competitor_results' => [],
             'cost_usd' => 0.0,
             'latency_ms' => 0,
             'locations' => [],
@@ -173,6 +174,10 @@ class GreplioLocalSeoEnrichCommand extends Command
                 $result['competitor_reuses'] += $metrics['reuses'];
                 $result['competitor_success'] += $metrics['success'];
                 $result['competitor_failures'] += $metrics['failures'];
+
+                foreach ((array) ($metrics['results'] ?? []) as $class => $count) {
+                    $result['competitor_results'][$class] = ($result['competitor_results'][$class] ?? 0) + $count;
+                }
                 $result['cost_usd'] += $metrics['cost_usd'];
                 $result['latency_ms'] += $metrics['latency_ms'];
 
