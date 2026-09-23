@@ -1,224 +1,122 @@
 ================================================================
-STEP35B — PROFILE HEALTH TRUTH FIXES + KISS PROFILE MANAGER
+TEAM SIDEBAR RESTORE + FIRST-CLASS INVITATIONS PAGE
 ================================================================
 
 HEAD_BEFORE
 -----------
-22b17edb9fd454c34a04feb8df450758f5d04dbd
+88a11b3d6747cf07e6f26faaab0ebe70dfca4636
 
 HEAD_AFTER
 ----------
-96e00f2e3fd36ce3046a102ac5b2f89adcde1eb3
+232b3ff0340a1ef989452c8805c2cf7df724967d
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. feat(profile-health): Step 35B truth fixes and KISS profile manager
-2. docs(profile-health): record the Step 35B handoff
-3. fix(profile-health): keep the profile summary customer-safe
-4. docs(profile-health): record the Step 35B QA follow-up
+1. feat(team): restore the Team sidebar and a real Invitations page
+2. docs(team): record the sidebar restore handoff
 
-TRUTH_DEFECTS_FIXED
--------------------
-1. Verified-fixed wording: GoogleProfileIssuePredicate now returns the CURRENT
-   truth in `detail` (for example "A phone number is now published on the
-   profile.") and keeps the old problem sentence only as `problem_detail` for
-   audit history. No resolved row reads like the problem is still there.
-2. Real condition signatures: the signature now hashes the material state built
-   from verified facts (presence/value hash for phone, website, hours; the
-   40-character and address-only buckets for the description; the photo-count
-   threshold; the attribute/service counts; the provider claim state; the post
-   cadence window) instead of the AI's empty fact_basis. A dismissal therefore
-   reopens only when the real condition changed.
-3. Verification independent of AI-plan freshness: `materializeLocation()`
-   verifies against the freshest verified facts BEFORE reading the plan, so a
-   stale, missing or failed plan can no longer freeze fixedness; any row created
-   or updated from the plan is verified again in the same run, so nothing is
-   left without a verification result.
-4. (found while fixing) Attribute false positive: the provider returns
-   attributes as a nested `available_attributes` map, but the facts builder read
-   it as a flat list, so every real profile reported zero attributes and RoofTop
-   at Exchange Place was told to add features it already has. The count is now
-   read from the map; only the demo clinic with no attributes still reports zero.
-
-CONDITION_SIGNATURE_BEFORE_AFTER
---------------------------------
-Before: `hash(sha256, [issue_key, empty fact_basis])` — one constant value per
-issue key on the real tenant (19/19 rows), so a dismissed issue could never
-reopen on a material change and the signature carried no information.
-After: `hash(sha256, [issue_key, material_state])` where material_state is
-derived from verified facts only. Cosmetic timestamps, AI wording and plan
-refreshes never change it; a phone appearing, a description becoming meaningful,
-the photo count crossing the minimum, the claim state changing or the attribute
-set changing does. Recorded per row in `step35b/condition-signature-before-after.json`.
-
-VERIFICATION_INDEPENDENCE
--------------------------
-Real run: `greplio:google-profile-health:queue-stale --tenant-id=2` verified the
-open issues against fresh facts while all five plans were stale (1 verified
-fixed at that moment, 5 stale plans then queued for refresh), and the later pass
-closed the remaining verified-fixed row. Issues without a verification result:
-0. Verified fixed now: 3. Command is scheduled daily at 04:25 for all tenants
-(`greplio:google-profile-health:queue-stale --all-tenants`); the same existing
-mechanism is reused, no second scheduler, no provider call on render.
-
-VERIFIED_FIXED_WORDING
-----------------------
-FIXED_ISSUES_BEFORE: 2 rows, both with problem-worded verification detail
-("No primary category is set.", "The last visible post is older than the
-approved cadence").
-FIXED_ISSUES_AFTER: 3 rows, 0 with problem-worded detail; the customer-facing
-label is "Verified fixed on Google" and the detail now states what is true. The
-old problem sentence is retained only as the internal audit field.
-
-SCHEDULER_MAINTENANCE
+TEAM_NAVIGATION_ORDER
 ---------------------
-`25 4 * * * php artisan greplio:google-profile-health:queue-stale --all-tenants`
-(verified with schedule:list; greplio-scheduler.timer active). Each pass:
-facts → deterministic predicate verification → issue materialization/update →
-async, fingerprint-gated plan refresh for stale locations. The command also
-gained `--all-tenants`.
+Team (group, collapsed) — Members (10), Invitations (20), Staff Tasks (30),
+Working Hours (40), Notifications (50). Verified in the live sidebar, which
+renders exactly "Team Members Invitations Staff Tasks Working Hours
+Notifications" before Settings.
 
-ISSUES_BEFORE
--------------
-19 stored rows (17 open, 2 verified fixed, 0 dismissed), 5 of them not worth
-surfacing. After the truth fixes and the fresh plan pass: 20 rows (17 open, 3
-verified fixed) — one new grounded issue (missing booking link at Rooftop Bars
-NYC) and one previously false-positive attribute issue now verified fixed.
+Reused, not duplicated
+- Members: existing dashboard page (Filament\Dashboard\Pages\Members).
+- Invitations: the existing canonical InvitationResource, Invitation model,
+  create/resend/revoke flow and invitation email. No new model, no second
+  invitation system, no new routes.
+- Staff Tasks: existing ReputationTaskResource (unchanged).
+- Working Hours: existing StaffWorkingScheduleResource, previously hidden,
+  now registered (label "Staff Schedules" → "Working Hours").
+- Notifications: existing AlertNotificationPreferenceResource, moved from
+  Settings to Team (label "Notification Preferences" → "Notifications").
 
-CUSTOMER_TASK_GROUPS_AFTER
---------------------------
-Deterministic key → group map: phone/website → Contact details; hours/special
-hours → Business hours; category → Business category; description/services/
-attributes/booking link → Business information; logo/cover/photos → Photos and
-branding; owner access → Profile access; publish_google_post → hidden (handed to
-Google Posts); internal conflicts → hidden.
+MEMBERS_PAGE
+------------
+Title Members, subtitle "People who can access this workspace and what they are
+responsible for.", primary header action "Invite member", and one compact line
+"N invitations pending · [View invitations]" (or "N expired invitations" when
+the live ones have lapsed, "No invitations pending" otherwise). The roster is
+the page itself: the existing users table renders inline for members with team
+management permission, and invitation management is not duplicated here. The
+workspace role / location access gating is unchanged (Users::canAccess).
 
-DO_NOT_SURFACE_COUNT
---------------------
-5 rows suppressed from the customer surface: 4 publish_google_post rows (3 open
-+ 1 verified fixed) and 1 verified-fixed category row. The non-actionable
-special-hours condition stays visible only as MONITORING.
-
-STATE_BY_LOCATION
------------------
-Rooftop Bars NYC — NEEDS YOU (contact details), secondary Business information,
-Google Post handoff: "Greplio already has a post ready".
-Berăria Veche — READY FOR YOU (business information), secondary Photos and
-branding + Profile access.
-La Umbreluțe — NEEDS YOU (contact details), secondary Business hours, Business
-information, Photos and branding, Profile access.
-RoofTop at Exchange Place — MONITORING (nothing to fix right now), secondary
-Business hours (monitoring only).
-Dental Clinic Demo Postify — NEEDS YOU (business information), secondary Photos
-and branding.
-
-PRIMARY_TASK_BY_LOCATION
-------------------------
-Rooftop Bars NYC: add your phone number and website → Fix in Google.
-Berăria Veche: improve your business information → Review suggestion (prepared
-wording).
-La Umbreluțe: add your phone number and website → Fix in Google.
-RoofTop at Exchange Place: nothing to fix right now → no action (monitoring).
-Dental Clinic Demo Postify: improve your business information → Review and update
-(Greplio refused to prepare wording: the verified context is too thin).
-
-SECONDARY_TASKS_BY_LOCATION
----------------------------
-Rooftop Bars NYC: Business information. Berăria Veche: Photos and branding,
-Profile access. La Umbreluțe: Business hours, Business information, Photos and
-branding, Profile access. RoofTop at Exchange Place: Business hours (monitoring).
-Dental Clinic Demo Postify: Photos and branding.
-
-READY_FOR_YOU_COUNT
--------------------
-1 (Berăria Veche, 414-character grounded description prepared)
-
-NEEDS_YOU_COUNT
----------------
-3 (Rooftop Bars NYC, La Umbreluțe, Dental Clinic Demo Postify)
-
-MONITORING_COUNT
+INVITATIONS_PAGE
 ----------------
-1 (RoofTop at Exchange Place)
+Route unchanged (/dashboard/{tenant}/invitations) so every deep link and the
+emailed invitation link keep working. Columns: Person / Email, Workspace role,
+Location access, Sent, Status. Status filter (Pending by default; Expired,
+Accepted, Declined, All) keeps live work first and history one click away.
 
-PREPARED_DESCRIPTION_COUNT
---------------------------
-2 (Berăria Veche 414 characters, La Umbreluțe 227 characters)
+Row actions by lifecycle: Resend invitation and Copy invitation link for live
+invitations, Invite again for expired ones, Revoke invitation (delete, with
+confirmation) for anything still open. Statuses use what the model supports:
+pending / accepted / rejected, plus "Expired" derived from expires_at.
 
-PREPARED_CHECKLIST_COUNT
-------------------------
-4 locations carry a verified services/attributes checklist read straight from
-the provider payload (Rooftop Bars NYC 20 attributes, Berăria Veche 20, La
-Umbreluțe 12, RoofTop at Exchange Place 12 services + 20 attributes).
+What was fixed
+- The old resource query hid everything that was not pending AND unexpired, so
+  the real tenant's four expired invitations were invisible everywhere. Worst
+  case was a Members page saying "4 pending invitations" next to an empty list.
+- "Rejected" was displayed as "Rejected"; it now reads "Declined".
+- No tokens, uuids, expiry internals or ids are rendered. "Copy invitation
+  link" opens a read-only modal with the same URL the invitation email contains.
 
-UNSUPPORTED_PREPARATIONS
-------------------------
-0. The preparer refused to write anything for the thin demo clinic, and every
-prepared sentence is limited to verified facts: services and attributes are
-echoed back from the provider payload, never invented, and the description is
-rejected if it contains a ranking/guarantee claim.
+REAL_TENANT_STATE
+-----------------
+tomtoe6600@gmail.com / tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8:
+2 members, 0 live invitations, 4 expired invitations, 1 accepted.
+Members page therefore reads "4 expired invitations · View invitations", and the
+Invitations page default view explains it: "No pending invitations — 4 expired
+invitations still need a new invite — switch the Status filter to Expired."
+Filtering to Expired lists all four with Invite again / Revoke invitation.
 
-GOOGLE_POST_TASKS_VISIBLE:
-0
+NAVIGATION_CLEANUP
+------------------
+- Notification Preferences no longer appears under Settings; it is Team →
+  Notifications.
+- Working Hours is no longer hidden behind notifications; it is a Team
+  destination.
+- Invitations is no longer reachable only from a button inside Members.
+- Active states verified in the browser: each of the five pages marks its own
+  sidebar item (li.fi-active).
+- Deep links verified for all five destinations (HTTP 200); routes unchanged.
+- Customer-visible copy that still said "Staff Schedules" / "Notification
+  Preferences" was updated (invite form description, page help, the location
+  access modal, the mobile notifications guide).
 
-AI_CALLS_ON_RENDER:
-0
-PROVIDER_CALLS_ON_RENDER:
-0
-
-REAL_GOOGLE_WRITES:
-0
-REAL_FACEBOOK_WRITES:
-0
-REAL_REVIEW_REQUEST_SENDS:
-0
-
-DESKTOP_QA
-----------
-1440×1000: 28/28 checks re-run at HEAD_AFTER — page title and subtitle, compact summary line (5
-locations checked · 3 need attention · 1 ready for review · 0 waiting for
-verification), one row per location, the correct state badge visible for each,
-no Google Post task, primary actions present, all five drawers (profile summary
-/ most important / verification), tablet and mobile layouts, no internal labels,
-0 provider requests, 0 console errors, foreign tenant 403.
-Screenshots 01-manager-desktop.png and 02–06 drawers.
-
-QA follow-up found and fixed one customer-visible blemish in the new manager:
-the drawer profile summary printed Google's raw category slug ("dental_clinic")
-and a broken plural ("1 photos"). It now reads "Dental clinic · 1 photo". The
-fix is a render-only string change in ProfileHealthCustomerContract; no new
-provider/AI call, no data change. Drawer summaries re-verified live:
-Bar · 753 photos · 4.5 ★ / Restaurant · 1218 photos · 4.5 ★ / Bar · 2 photos ·
-3.8 ★ / Lounge bar · 3763 photos · 4.1 ★ / Dental clinic · 1 photo.
-
-TABLET_QA
----------
-834×1112: no horizontal overflow (07-tablet.png).
-
-MOBILE_QA
----------
-390×844: no horizontal overflow and the state remains visible (08-mobile.png).
+NO_NEW_CAPABILITIES / SAFETY
+----------------------------
+No new models, no schema change, no new routes, no provider or AI call, no
+external write. Permission semantics are unchanged: the invitations resource
+still requires PERMISSION_INVITE_MEMBERS, the members roster still requires the
+team-management access the Users page already enforced, and revoke/resend use the
+existing implementation.
+REAL_GOOGLE_WRITES=0 REAL_FACEBOOK_WRITES=0 REAL_REVIEW_REQUEST_SENDS=0
+INVITATION_EMAILS_SENT=0 (Event::fake in tests; no email was triggered)
 
 TESTS
 -----
-Profile Health core re-run at HEAD_AFTER: 71 passed (362 assertions) across
-ProfileHealthManagerStep35B (11), ProfileHealthValueStep35a, the three
-GoogleProfileHealth issue/verification/production suites, ProfileHealthCadence
-and GoogleProfileManagerStep28A. New Step 35B coverage: verification without a
-fresh plan, material condition signatures, dismissed-until-changed,
-verified-fixed wording, no post task, contact-details and business-information
-grouping, one primary task per location, owner access never outranking a factual
-issue, READY FOR YOU only with a current grounded artifact, stale wording never
-rendering, no fake capability, a customer-safe profile summary, and render-time
-tenant isolation with zero provider/AI calls.
+New: tests/Feature/GreplioTeamSidebarRestoreTest.php (7 tests, 64 assertions) —
+Team order and labels, notifications/working hours out of Settings, deep links,
+members page content, invitations default-vs-history filtering, tenant
+isolation, token non-exposure, row-action lifecycle and the shared invitation
+link.
 
-Wide combined run (`--filter=ProfileHealth|LocalVisibility|ContentSuggestion|GoogleContent`):
-16 failed / 547 passed. Every failure is pre-existing and reproduced with the
-Step 35B fix stashed (17 failed / 545 passed on the same filter): the untracked
-Local Visibility Step 4* work in the dirty tree fails on its own (8 failures when
-those five files run alone), and four Profile Health tests are order-dependent in
-a large suite. Nothing in the Step 35B paths fails when run as a focused set.
+Updated to the new contract: GreplioNavigationSmokeTest, GreplioKissConsolidation
+Step24H3Test, GreplioExecutiveDashboardClarityStep24A1Test, StaffWorkingSchedule
+Test, InvitationLocationAssignmentTest, GreplioNotificationPreferencesUxTest,
+GreplioDemoSeederTest.
+
+Focused suite: 170 passed / 6 failed (894 assertions). All six failures are
+pre-existing in this working tree and reproduce with the change stashed
+(GreplioKissConsolidation: Reports visibility ×2; GreplioExecutiveDashboard
+Clarity: sidebar 'Reports' + Reports 'Multi-location' + one 302;
+GreplioDemoSeeder: WeeklyReportResource label). Nothing in the Team paths fails.
+With the customer-visible copy fixes: 57 passed / 0 failed on the invitation,
+staff-schedule, notification, review-request-sending and navigation files.
 
 PINT
 ----
@@ -226,62 +124,30 @@ vendor/bin/pint --dirty --format agent passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse on the touched Profile Health paths
-(ProfileHealthCustomerContract, ProfileBusinessInformationPreparer,
-GoogleProfileIssuePredicate) reported 0 errors (project config analyses app/).
+vendor/bin/phpstan analyse (app/) reports 1448 errors repo-wide both before and
+after this change; the touched resource holds the same 6 pre-existing errors.
+No new PHPStan error was introduced.
 
-HORIZON_STATUS
---------------
-Running. The five dispatched plan analyses and their preparations were processed
-by the existing redis-intelligence / profile-intelligence supervisor; no job
-class or queue name changed, so no restart was required (Horizon reports running
-and completed the run).
-
-SCHEDULER_STATUS
-----------------
-greplio-scheduler.timer active; the new daily 04:25 profile-health maintenance
-entry is registered and was executed manually for this run.
-
-ARTIFACT_URL
-------------
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-profile-manager-archive
-Local: storage/app/greplio/google-profile-manager/greplio-google-profile-manager-step28a.zip
-2,569,335 bytes / 53 scanned files, now including step35b/: truth-fixes.json,
-condition-signature-before-after.json, verification-independence.json,
-grouped-tasks.json, priorities.json, capabilities.json, prepared-artifacts.json,
-real-tenant-five-location-state.json, current-vs-new-ux.md and 8 screenshots.
-(Regenerated at HEAD_AFTER after the summary fix: 2,622,272 bytes / 53 scanned
-files, the eight step35b screenshots byte-identical to the current QA run.)
-
-SHA256
-------
-6733f512c1ae4b7cf48994a5b5f3841ba7252923c0835b888e5934a321f5de4e
-
-SECRET_SCAN
------------
-PASS (53 files). Live download check re-run at HEAD_AFTER: authenticated download
-PASS with a matching SHA-256, foreign tenant 403, anonymous denied. No secrets
-printed.
+BROWSER_QA
+----------
+tests/browser-qa/team-sidebar-restore-audit.mjs (read-only, real tenant, private
+QA session). 28/28 checks passed: Members page content, Team sidebar order,
+invitations columns/default filter/empty state, no token or internal labels,
+Working Hours and Notifications pages load, five active states, no horizontal
+overflow at 834×1112 and 390×844, 0 console errors, 0 provider requests.
+Screenshots: members desktop, invitations desktop, invitations empty state,
+working hours, notifications, tablet, mobile
+(.browser-qa/screenshots/team-sidebar-20260923T081456Z/).
 
 FINAL_STATUS
 ------------
-COMPLETE for the Step 35B scope, verified again at HEAD_AFTER. The three Step 35A truth defects are fixed (plus
-one attribute false positive found during the fix), the Profile Health page is a
-location manager with three honest states and one primary task per location,
-prepared business-information wording is grounded and never published, and the
-whole surface is deterministic with no provider or AI call on render. Truth was
-not forced: one location is MONITORING and the thin demo clinic was refused a
-prepared suggestion.
-
-Known limitation: the agent cannot view images, so the screenshots were verified
-through DOM/layout assertions, image dimensions and the live drawer text rather
-than by eye. A human still needs to look at
-step35b/screenshots/01-manager-desktop.png and the five drawer shots. Also noted
-(pre-existing, not introduced here, reproduced with the fix stashed) the
-Local Visibility Step 4* suites fail in the dirty tree and several Profile Health
-tests are order-dependent in a large combined suite.
+COMPLETE for the requested scope. The five Team destinations exist in the
+required order, Invitations is a real page over the canonical workflow, the
+Members page no longer manages invitations, and no duplicate navigation remains.
+The agent cannot view images, so the screenshots were verified through DOM and
+layout assertions — human QA should open them, especially the invitations empty
+state for the real tenant.
 
 NEXT
 ----
-STOP for human visual/product review. Do not freeze Google Profile Health until
-the screenshots are reviewed.
+Human visual/product review of the Team sidebar and the Invitations page.
