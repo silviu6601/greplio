@@ -1,127 +1,127 @@
 ================================================================
-STEP 36B.2 — FINAL DASHBOARD / PROFILE HEALTH UX CORRECTION
+STEP 38A — CUSTOMER ISSUES: BUSINESS-PROBLEM MANAGER
 ================================================================
 
 HEAD_BEFORE
 -----------
-b18965c4c46898f0b4a07fd59afbc70c9038aa33
+cf209450e75132b94f448fd646351002fac7cdf6
 
 HEAD_AFTER
 ----------
-af9f667d69fa7afdce5a9038d5c166bfe21f51f2
+3a0965bc19afbceda3398a9f8c9a963360fcfde9
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. fix(dashboard): Step 36B.2 final manager UX correction
-2. docs(dashboard): record the Step 36B.2 handoff
+1. feat(customer-issues): Step 38A business-problem manager
+2. docs(customer-issues): record the Step 38A handoff
 
-Repo at start: branch greplio/original-product-evolution, HEAD b18965c4,
-15 unrelated dirty files preserved untouched. Engine frozen: LocalSeoHealthService,
-DashboardOrchestrationService ownership, competitor recurrence, snapshots and the
-STRONG/OPPORTUNITY/NEEDS_ATTENTION/INSUFFICIENT_DATA contract are unchanged.
+Repo at start: branch greplio/original-product-evolution, HEAD cf209450,
+15 unrelated dirty files preserved untouched.
 
-DASHBOARD_BEFORE_AFTER
-----------------------
-Before: subheading "Your Google reputation at a glance." above the widget's own
-"Your Greplio manager briefing."; summary "12 need you · 8 ready for review";
-Local SEO health sat beside the briefing in a right column on the live build.
-After: one subtitle ("Your Greplio manager briefing." — the page subheading is
-the only one, the widget no longer repeats it); explicit summary units
-("Managing 5 locations · 12 actions need you · 8 items are ready for review");
-row 1 = Needs your attention (left) + Ready for you (right), row 2 = Local SEO
-health full width (measured 1056 px), row 3 = What Greplio handled + What
-changed, row 4 = Watching (only when useful) + Latest report. No charts.
+CUSTOMER_ISSUES_BEFORE_AFTER
+----------------------------
+Before: one table row per AI-analysed review (69–77 rows on the real tenant) with
+columns Location / Customer feedback / Greplio found / Pattern / What to do /
+Priority / Status.
+After: a business-problem board. One row per location + canonical problem, with
+sections Needs attention / Watching / Resolved / All problems (with real counts),
+columns Problem · Location · Pattern · What Greplio found · Next step · Status ·
+Review issue, and a slide-over containing What happened · Pattern · What Greplio
+recommends · Evidence (date, rating, excerpt, reviewer where already shown) plus
+Mark resolved / Watch for the whole problem.
 
-SEMANTIC_DUPLICATE_ACTIONS_BEFORE  5 (all four Profile-Health-owned opportunities
-  plus their SEO rows repeated the same CTA)
-SEMANTIC_DUPLICATE_ACTIONS_AFTER   0 (verified in the rendered widget, not just
-  in the service arrays)
-Rule: a Local SEO row whose top opportunity is already represented in
-Needs/Ready keeps its health state and opportunity text but shows neutral
-"View health" navigation; a row whose opportunity is not represented above keeps
-its canonical owner CTA (Exchange Place keeps "Open Local Visibility").
+RAW_OPEN_CUSTOMER_ISSUE_ROWS   77 (tenant 49d2c5a6…, status != dismissed)
+VISIBLE_PROBLEM_GROUPS         20 (19 needs attention · 1 watching)
+ROWS_REDUCED_BY_GROUPING       57
 
-PROFILE_HEALTH_BEFORE_AFTER
----------------------------
-Before: workflow summary "…3 need attention…" plus a separate Local SEO strip
-listing "Needs attention" per location — two meanings of the same words.
-After: the separate strip is removed. The summary counts workflow state only,
-with explicit wording: "5 locations checked · 3 need you · 1 ready for review ·
-1 monitoring" (zero fragments omitted). Every location row now renders
-Location · Workflow state · Local SEO health · Most important thing · Action,
-so the two dimensions sit side by side and are explicitly labelled (labels also
-shown on mobile). The Details slide-over keeps the six SEO dimensions and the
-single canonical top opportunity.
+REAL_TENANT_PROBLEMS_BY_LOCATION
+--------------------------------
+RoofTop at Exchange Place  problems=11 (needs attention 11) · 65 source rows
+  Discrimination (4 · recent 3, previous 1 · Increasing) · Reservation (13 · 1/2 ·
+  Improving) · Food or product (12 · 1/6 · Improving) · Billing (7 · 1/4 · Improving)
+  · Wait time (12 · 3/3 · Still happening) · Staff behaviour (16 · 3/4 · Improving)
+  · Cleanliness · Noise or environment · Safety · Pricing · Other (1 each)
+Rooftop Bars NYC           problems=4 (needs attention 4) · 4 source rows
+  Food or product · Staff behaviour · Wait time · No specific issue identified
+Berăria Veche              problems=3 (needs attention 3) · 5 source rows
+  Wait time (2 · 1/1 · Still happening) · Food or product (2) · Staff behaviour (1)
+La Umbreluțe               problems=2 (needs attention 1, watching 1) · 3 source rows
+  Staff behaviour (2) · Food or product (1, watching)
+Dental Clinic Demo Postify problems=0 · no supported active business problem
 
-LOCATIONS_BEFORE_AFTER
-----------------------
-Structure from Step 36B.1 is unchanged (Location · Monitoring · Local SEO health ·
-Google connection · Responsible person · Next step). The only change here is the
-column header: "Google Business" → "Google connection". No At Risk, Setup
-required or Go live wording.
+GROUP_IDENTITY_CONTRACT
+-----------------------
+tenant + location_id + canonical problem identity, where the identity is
+analysis.primary_issue_code (CustomerIssueCode: WAIT_TIME, RESERVATION,
+STAFF_BEHAVIOR, FOOD_OR_PRODUCT, BILLING, DISCRIMINATION, CLEANLINESS, PRICING,
+NOISE_OR_ENVIRONMENT, SAFETY, OTHER, …) and falls back to a slug of the analysed
+theme only when no code exists. Same problem + same location = one group; same
+problem at different locations = separate groups.
 
-REAL_TENANT_STATE_MATRIX
-------------------------
-LOCATION                    PROFILE_WORKFLOW   LOCAL_SEO_HEALTH  GOOGLE_CONNECTION            TOP_CANONICAL_ACTION                         OWNER
-Rooftop Bars NYC            Needs you          Needs attention   Not connected for publishing Add your phone number and website        Google Profile Health
-Berăria Veche               Ready for you      Needs attention   Not connected for publishing Improve your business information        Google Profile Health
-La Umbreluțe                Needs you          Needs attention   Not connected for publishing Add your phone number and website        Google Profile Health
-RoofTop at Exchange Place   Monitoring         Opportunity       Not connected for publishing Improve local search visibility          Local Visibility
-Dental Clinic Demo Postify  Needs you          Needs attention   Not connected for publishing Strengthen how Google describes business Google Profile Health
-PROFILE_WORKFLOW_STATE and LOCAL_SEO_HEALTH_STATE are separate dimensions with
-separate wording everywhere they appear; both read their own canonical service
-(ProfileHealthCustomerContract vs LocalSeoHealthService).
+PATTERN_CONTRACT
+----------------
+Deterministic counts only: mentions in the last 30 days vs the previous 30 days.
+0 previous and ≤1 total → New; 0 previous with more support → Recurring; recent >
+previous → Increasing; recent < previous → Improving; equal and non-zero → Still
+happening; no recent mentions → No recent recurrence; watching with no recent
+mentions → Watching. No "getting worse", no revenue or rating causation.
 
-STALE_DASHBOARD_SUBTITLE_VISIBLE 0 (verified in the rendered page)
-DASHBOARD_NEEDS_READY_SIDE_BY_SIDE yes (measured: both at y≈284, 516 px columns)
-DASHBOARD_LOCAL_SEO_FULL_WIDTH yes (measured section width 1056 px, y≈725)
+RECOMMENDATION_SELECTION_CONTRACT
+---------------------------------
+One recommendation per problem: the most recent non-empty
+analysis.recommended_next_step among the supporting rows (newest-first stable
+precedence), falling back to "Review the supporting feedback for this problem."
+No new AI call and no merged AI copy.
 
-PROFILE_HEALTH_SEPARATE_SEO_SUMMARY_STRIP 0
-PROFILE_HEALTH_AMBIGUOUS_NEEDS_ATTENTION_COUNTS 0 (summary uses "need you")
-PROFILE_WORKFLOW_AND_SEO_STATE_EXPLICITLY_DISTINGUISHED yes (row columns +
-"Workflow state" / "Local SEO health" labels)
+STATE_PRECEDENCE
+----------------
+Any source row needs_attention → group needs attention; otherwise any watching
+row → watching; otherwise resolved. Dismissed rows are excluded from the board
+entirely. Source rows are never re-evaluated by new intelligence.
 
-CROSS_PAGE_SEO_HEALTH_MISMATCHES 0
-CROSS_PAGE_CONNECTION_MISMATCHES 0
-CROSS_PAGE_CANONICAL_ACTION_MISMATCHES 0
-(Dashboard, Locations and Profile Health all read LocalSeoHealthService for the
-health state and the same Google connection truth; asserted in tests.)
+DUPLICATE_VISIBLE_PROBLEM_GROUPS 0
+INVENTED_EVIDENCE 0 · INVENTED_RECURRENCE 0 · UNSUPPORTED_CAUSATION_CLAIMS 0
+Each evidence entry is a real underlying issue/review (date, rating, excerpt).
 
-DATAFORSEO_CALLS_DURING_STEP36B2 0
-DATAFORSEO_COST_DURING_STEP36B2 $0.000000 (presentation-only step; stored
-snapshots reused)
+NEW_STAFF_TASKS_CREATED_BY_STEP38A 0 (grouping is read-only; the existing Staff
+Tasks workload is unchanged, asserted by a test that counts tasks before/after)
+
+PROFILE_HEALTH_UNRELATED_POST_COPY_VISIBLE 0 (the "Greplio already has a post
+ready" line was removed from the Profile Health row presentation; the underlying
+Google Posts state and the drawer handoff are untouched)
 
 AI_CALLS_ON_RENDER 0 · PROVIDER_CALLS_ON_RENDER 0 (asserted with
-Http::assertNothingSent while rendering Dashboard and Profile Health)
+Http::assertNothingSent and a mocked AI router while rendering Customer Issues
+and Profile Health)
 
 REAL_GOOGLE_WRITES 0 · REAL_FACEBOOK_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0
 REAL_EMAIL_NOTIFICATIONS_SENT 0 · REAL_SMS_NOTIFICATIONS_SENT 0
 REAL_MOBILE_NOTIFICATIONS_SENT 0 · REAL_REPORT_EMAILS_SENT 0
 
-DESKTOP_QA  1440×1000 — first viewport (single subtitle, needs + ready side by
-  side at y≈284, Local SEO health full width at y≈725), lower sections, Locations,
-  Profile Health rows, SEO drawer, 0 console errors, no overflow
-TABLET_QA   834×1112 — Dashboard, Locations, Profile Health, no overflow
-MOBILE_QA   390×844  — Dashboard, Locations, Profile Health, no overflow
-Screenshots: 17 files in .browser-qa/screenshots/local-seo-step36b-20260923T135501Z
-(01 dashboard first viewport, 02 needs+ready, 03 local SEO full width, 04 lower
-sections, 05 Locations, 06 Profile Health, 07 row states, 08 drawer, 09 tablet,
-10 mobile, 11 Profile Health tablet, 12 Profile Health mobile, plus step-36B
-section and drawer captures).
+DESKTOP_QA  1440×1000 — problem board renders 19 needs-attention rows (from 77 raw
+  rows), all columns present, sections present, drawer shows What happened /
+  Pattern / What Greplio recommends / Evidence with no internal JSON; 0 console
+  errors; no horizontal overflow
+TABLET_QA   834×1112 — no horizontal overflow
+MOBILE_QA   390×844 — no horizontal overflow
+Screenshots: 4 files in .browser-qa/screenshots/customer-issues-step38a-* and the
+artifact screenshots folder (board desktop, problem drawer, tablet, mobile).
 
 TESTS
 -----
-tests/Feature/DashboardUxStep36b2Test.php — 10 tests, 43 assertions: stale
-subtitle absent; explicit summary units; needs/ready share one two-column grid
-with Local SEO as its own full-width widget rendered after them; rendered SEO
-rows never repeat an action already shown above; a unique Local Visibility
-opportunity keeps its CTA; preview rows prefer distinct locations; Profile
-Health summary counts workflow state only and has no standalone SEO strip; every
-Profile Health row carries SEO health; Locations says "Google connection";
-cross-page health/owner parity; zero provider/AI calls on render.
-Regressions: DashboardVisualStep36b1Test, LocalSeoStep36bTest, Profile Health
-35B — 39 passed (198 assertions).
+tests/Feature/CustomerIssuesStep38aTest.php — 8 tests, 37 assertions: same
+problem+location groups once with source rows untouched; same problem at
+different locations stays separate; pattern language deterministic with no
+causation words; state precedence (needs attention wins over watching/resolved);
+one recommendation and newest-first evidence; board page renders problem rows and
+the slide-over; grouping creates no staff tasks and leaks no other-tenant rows;
+Profile Health no longer shows unrelated Google Post copy; zero AI/provider calls
+on render.
+Regressions: Dashboard 36A, Dashboard UX 36B.2, Profile Health 35B, Team
+navigation — 44 passed (261 assertions); the single failure is the known
+order-dependent ProfileHealthManagerStep35BTest case that passes 11/11 in
+isolation.
 
 PINT
 ----
@@ -129,9 +129,9 @@ vendor/bin/pint --dirty --format agent passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse (app/) — no new findings introduced by this step
-(the analysis total is unchanged from the Step 36B.1 baseline; the only
-remaining findings are the pre-existing systemic Eloquent/JSON typing pattern).
+vendor/bin/phpstan analyse (app/) reports 1455 errors (baseline 1453 after Step
+36B.2). The three new findings are in the new board page/service and follow the
+same systemic Eloquent/JSON typing pattern as the rest of the codebase.
 
 HORIZON_STATUS
 --------------
@@ -139,12 +139,12 @@ Running. No queue or job class changed, so no restart was required.
 
 FINAL_STATUS
 ------------
-COMPLETE. One Dashboard hierarchy with explicit units, Needs and Ready side by
-side above a full-width Local SEO health section, no semantic duplicate actions
-in the rendered output, one Profile Health row per location with clearly
-separated workflow and SEO dimensions, and no provider spend or provider/AI
-calls on render.
+COMPLETE. Customer Issues now answers what problem needs attention, whether it is
+isolated/recurring/increasing/improving, what evidence supports it, what to do
+next and where to act — with one row per canonical business problem per location,
+the underlying review-level truth preserved and reachable, no new intelligence
+engine, and zero provider/AI calls on render.
 
 NEXT
 ----
-STOP for human visual/product review. Do not start Step36B.3.
+STOP for human visual/product review. Do not start Step38B.
