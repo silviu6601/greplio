@@ -5,6 +5,7 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
 use App\Http\Controllers\Greplio\ContentIdeasArchiveDownloadController;
 use App\Http\Controllers\Greplio\CustomerIssueArchiveDownloadController;
+use App\Http\Controllers\Greplio\DashboardArchiveDownloadController;
 use App\Http\Controllers\Greplio\GoogleProfileManagerArchiveDownloadController;
 use App\Http\Controllers\Greplio\LocalVisibilityActionManagerArchiveDownloadController;
 use App\Http\Controllers\Greplio\LocalVisibilityArchiveDownloadController;
@@ -1409,6 +1410,14 @@ Route::get('/dashboard/{tenant:uuid}/local-visibility-archive', LocalVisibilityA
 Route::get('/dashboard/{tenant:uuid}/local-visibility-action-archive', LocalVisibilityActionManagerArchiveDownloadController::class)
     ->middleware('auth')
     ->name('dashboard.local-visibility-action-archive.download');
+
+/*
+ * Step 36A — single allow-listed Dashboard orchestration forensic archive
+ * download. Same contract: code-owned path, tenant admin/owner only.
+ */
+Route::get('/dashboard/{tenant:uuid}/dashboard-archive', DashboardArchiveDownloadController::class)
+    ->middleware('auth')
+    ->name('dashboard.dashboard-archive.download');
 
 /*
  * Step 32C — single allow-listed Review Growth Manager forensic archive
