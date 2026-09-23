@@ -301,9 +301,9 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Business Type Defaults',
             ],
             AlertNotificationPreferenceResource::class => [
-                'group' => 'Settings',
-                'label' => 'Notification Preferences',
-                'plural' => 'Notification Preferences',
+                'group' => 'Team',
+                'label' => 'Notifications',
+                'plural' => 'Notifications',
             ],
         ];
     }

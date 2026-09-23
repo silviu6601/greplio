@@ -285,8 +285,9 @@ class StaffWorkingScheduleTest extends FeatureTest
     public function test_resource_navigation_configuration_valid(): void
     {
         $resource = StaffWorkingScheduleResource::class;
-        $this->assertSame('Staff Schedules', $resource::getNavigationLabel());
+        $this->assertSame('Working Hours', $resource::getNavigationLabel());
         $this->assertSame('Team', $resource::getNavigationGroup());
+        $this->assertTrue($resource::shouldRegisterNavigation());
     }
 
     public function test_tenant_query_returns_only_tenant_schedules(): void

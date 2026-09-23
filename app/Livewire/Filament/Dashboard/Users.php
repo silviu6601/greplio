@@ -126,7 +126,7 @@ class Users extends Component implements HasActions, HasForms, HasTable
                     ->icon('heroicon-o-map-pin')
                     ->visible(fn (User $user): bool => $this->canManageLocationAssignments($user))
                     ->modalHeading(fn (User $user): string => __('Location Access — :name', ['name' => $user->name]))
-                    ->modalDescription(__('Assigned staff only see tasks and receive notifications for these locations. Working hours are managed in Staff Schedules.'))
+                    ->modalDescription(__('Assigned staff only see tasks and receive notifications for these locations. Working hours are managed in Working Hours.'))
                     ->form(fn (User $user): array => [
                         Select::make('location_ids')
                             ->label(__('Assigned Locations'))

@@ -14,9 +14,6 @@ class StaffWorkingScheduleResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
-    /** Step 24H.3 — now surfaced under Settings → Notifications → Working hours. */
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?int $navigationSort = 40;
 
     public static function getPages(): array
@@ -33,16 +30,16 @@ class StaffWorkingScheduleResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Staff Schedules');
+        return __('Working Hours');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Staff Schedules');
+        return __('Working Hours');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Staff Schedule');
+        return __('Working Hours');
     }
 }

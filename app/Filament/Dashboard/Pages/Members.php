@@ -9,6 +9,7 @@ use App\Models\Invitation;
 use App\Models\User;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -44,7 +45,18 @@ class Members extends Page
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Who has access to Greplio and what they are responsible for.'));
+        return $this->subheadingWithHelp(__('People who can access this workspace and what they are responsible for.'));
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('inviteMember')
+                ->label(__('Invite member'))
+                ->icon(Heroicon::OutlinedEnvelope)
+                ->visible(fn (): bool => self::canInvite())
+                ->url(fn (): string => self::inviteUrl()),
+        ];
     }
 
     public function memberCount(): int
@@ -62,9 +74,39 @@ class Members extends Page
 
     public function pendingInvitationCount(): int
     {
+        return $this->invitationCount('active');
+    }
+
+    public function expiredInvitationCount(): int
+    {
+        return $this->invitationCount('expired');
+    }
+
+    /**
+     * An expired link is no longer an invitation the customer can act on, so the
+     * members screen counts live invitations and expired ones separately.
+     */
+    private function invitationCount(string $state): int
+    {
         $tenantId = Filament::getTenant()?->getKey();
 
-        return $tenantId === null ? 0 : Invitation::query()->where('tenant_id', $tenantId)->where('status', 'pending')->count();
+        if ($tenantId === null) {
+            return 0;
+        }
+
+        $query = Invitation::query()
+            ->where('tenant_id', $tenantId)
+            ->where('status', 'pending');
+
+        return $state === 'expired'
+            ? $query->where('expires_at', '<=', now())->count()
+            : $query->where('expires_at', '>', now())->count();
+    }
+
+    /** Members are managed with the workspace role screen, which stays permission gated. */
+    public static function canManageMembers(): bool
+    {
+        return Users::canAccess();
     }
 
     public static function membersUrl(): string

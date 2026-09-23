@@ -9,7 +9,7 @@
             <li>Use Share.</li>
             <li>Choose Add to Home Screen.</li>
             <li>Open Greplio from the new Home Screen icon.</li>
-            <li>Return to Notification Preferences.</li>
+            <li>Return to Notifications.</li>
             <li>Tap Enable notifications.</li>
         </ol>
     </div>

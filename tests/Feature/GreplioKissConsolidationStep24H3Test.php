@@ -140,15 +140,18 @@ class GreplioKissConsolidationStep24H3Test extends FeatureTest
         Livewire::test(Reports::class)->assertSee('Multi-location');
     }
 
-    public function test_members_hub_exposes_members_and_pending_invitations(): void
+    public function test_members_page_lists_people_and_points_at_invitations(): void
     {
         [$tenant, $admin] = $this->tenantWithAdmin();
         $this->act($tenant, $admin);
 
         Livewire::test(Members::class)
             ->assertSee('Members')
-            ->assertSee('Pending invitations')
-            ->assertSee('Invite member');
+            ->assertSee('Invite member')
+            ->assertSee('View invitations')
+            /* The invitation list is its own Team page, so the members screen must
+               not repeat invitation management next to the roster. */
+            ->assertDontSee('Pending invitations');
     }
 
     public function test_integrations_hub_keeps_both_source_jobs_distinct(): void
@@ -190,14 +193,14 @@ class GreplioKissConsolidationStep24H3Test extends FeatureTest
             ->assertDontSee('Explore the demo');
     }
 
-    public function test_staff_schedules_leaves_navigation_but_stays_routable(): void
+    public function test_working_hours_is_a_team_destination_and_stays_routable(): void
     {
         [$tenant, $admin] = $this->tenantWithAdmin();
         $this->act($tenant, $admin);
 
-        $this->assertFalse(
-            StaffWorkingScheduleResource::shouldRegisterNavigation(),
-        );
+        $this->assertTrue(StaffWorkingScheduleResource::shouldRegisterNavigation());
+        $this->assertSame('Team', StaffWorkingScheduleResource::getNavigationGroup());
+        $this->assertSame('Working Hours', StaffWorkingScheduleResource::getNavigationLabel());
 
         $this->get(StaffWorkingScheduleResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful();

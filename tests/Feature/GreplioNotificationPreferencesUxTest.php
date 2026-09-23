@@ -31,7 +31,7 @@ class GreplioNotificationPreferencesUxTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(ListAlertNotificationPreferences::class)
-            ->assertSee('Notification Preferences');
+            ->assertSee('Notifications');
 
         Livewire::test(CreateAlertNotificationPreference::class)
             ->fillForm([

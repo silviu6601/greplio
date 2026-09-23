@@ -279,7 +279,7 @@ class InvitationLocationAssignmentTest extends FeatureTest
         Livewire::test(CreateInvitation::class)
             ->assertSee('Greplio location access')
             ->assertSee('Assigned staff will only see tasks and notifications for selected locations')
-            ->assertSee('Staff Schedules');
+            ->assertSee('Working Hours');
     }
 
     public function test_invite_form_still_supports_location_multi_select(): void

@@ -33,6 +33,7 @@ use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Filament\Dashboard\Resources\StaffWorkingSchedules\StaffWorkingScheduleResource;
 use App\Filament\Dashboard\Resources\Subscriptions\SubscriptionResource;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Filament\Dashboard\Widgets\GreplioReputationTrendChart;
@@ -236,7 +237,11 @@ class GreplioExecutiveDashboardClarityStep24A1Test extends FeatureTest
         $this->assertSame('Integrations', Integrations::getNavigationLabel());
         $this->assertSame('Brand Voice', BrandVoiceSettingResource::getNavigationLabel());
         $this->assertSame('Autonomy', AutonomySettings::getNavigationLabel());
-        $this->assertSame('Notification Preferences', AlertNotificationPreferenceResource::getNavigationLabel());
+        /* Sidebar restore — notifications and working hours are Team destinations. */
+        $this->assertSame('Notifications', AlertNotificationPreferenceResource::getNavigationLabel());
+        $this->assertSame('Team', AlertNotificationPreferenceResource::getNavigationGroup());
+        $this->assertSame('Working Hours', StaffWorkingScheduleResource::getNavigationLabel());
+        $this->assertSame('Invitations', InvitationResource::getNavigationLabel());
         $this->assertSame('Plan & Billing', PlanAndBilling::getNavigationLabel());
         $this->assertSame('Help & Setup', HelpAndSetup::getNavigationLabel());
 
@@ -277,7 +282,9 @@ class GreplioExecutiveDashboardClarityStep24A1Test extends FeatureTest
         $this->assertFalse(WeeklyReportResource::shouldRegisterNavigation());
         $this->assertFalse(GreplioAlertResource::shouldRegisterNavigation());
         $this->assertFalse(AlertNotificationDeliveryResource::shouldRegisterNavigation());
-        $this->assertFalse(InvitationResource::shouldRegisterNavigation());
+        /* Invitations and working hours are primary Team destinations now. */
+        $this->assertTrue(InvitationResource::shouldRegisterNavigation());
+        $this->assertTrue(StaffWorkingScheduleResource::shouldRegisterNavigation());
         $this->assertFalse(SubscriptionResource::shouldRegisterNavigation());
         $this->assertSame('Growth', GooglePostResource::getNavigationGroup());
 

@@ -18,7 +18,7 @@ class ListInvitations extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Invite teammates and choose their workspace role.'));
+        return $this->subheadingWithHelp(__('Who you have invited, what they will be able to access and which invitations still need an answer.'));
     }
 
     protected function getHeaderActions(): array

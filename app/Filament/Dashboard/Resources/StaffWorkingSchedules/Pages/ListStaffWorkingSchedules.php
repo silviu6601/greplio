@@ -41,7 +41,7 @@ class ListStaffWorkingSchedules extends ListRecords
         return [
             CreateAction::make()
                 ->label(__('Add Schedule'))
-                ->modalHeading(__('Add Staff Schedule'))
+                ->modalHeading(__('Add working hours'))
                 ->form($this->scheduleForm())
                 ->mutateFormDataUsing(fn (array $data): array => $this->withTenant($data)),
         ];

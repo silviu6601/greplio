@@ -2,7 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\Invitations\Actions;
 
-use App\Constants\InvitationStatus;
+use App\Filament\Dashboard\Resources\Invitations\InvitationResource;
 use App\Models\Invitation;
 use App\Services\TenantService;
 use Filament\Actions\Action;
@@ -24,7 +24,8 @@ class ResendInvitationAction extends Action
             ->label(__('Resend invitation'))
             ->icon(Heroicon::ArrowPath)
             ->color('gray')
-            ->visible(fn (Invitation $record): bool => $record->status === InvitationStatus::PENDING->value)
+            /* An expired link cannot be accepted again, so only live invitations can be resent. */
+            ->visible(fn (Invitation $record): bool => InvitationResource::isActive($record))
             ->action(function (Invitation $record): void {
                 /** @var TenantService $tenantService */
                 $tenantService = app(TenantService::class);

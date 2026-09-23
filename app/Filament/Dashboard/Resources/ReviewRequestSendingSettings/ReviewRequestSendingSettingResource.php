@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Builder;
  * Step 32A — Sending Settings keeps every capability but stops leading with
  * technical detail: a customer sees Email, an optional SMS, one collapsed
  * Advanced block for SMTP/Twilio/IMAP, and Compliance. Slack and Teams webhook
- * configuration moved to Notification Preferences; their persisted values are
+ * configuration moved to Notifications; their persisted values are
  * untouched (see ReviewRequestSendingSetting).
  */
 class ReviewRequestSendingSettingResource extends Resource
@@ -255,7 +255,7 @@ class ReviewRequestSendingSettingResource extends Resource
                         ])
                         ->columnSpanFull(),
                     /*
-                     * Slack and Teams webhooks moved to Notification Preferences.
+                     * Slack and Teams webhooks moved to Notifications (Team).
                      * Their state is nulled here so the encrypted values can never
                      * end up in the Livewire payload for this page.
                      */

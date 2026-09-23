@@ -114,19 +114,16 @@ class GreplioNavigationSmokeTest extends FeatureTest
     {
         $this->assertTrue($this->shouldRegisterNavigation(BrandVoiceSettingResource::class));
         $this->assertFalse($this->shouldRegisterNavigation(AiReplySettingResource::class));
-        $this->assertTrue($this->shouldRegisterNavigation(AlertNotificationPreferenceResource::class));
         $this->assertTrue($this->shouldRegisterNavigation(LocationMonitoringSettingResource::class));
         $this->assertFalse($this->shouldRegisterNavigation(IndustryOnboardingSettingResource::class));
 
         $navigationLabels = implode(' ', [
             BrandVoiceSettingResource::getNavigationLabel(),
-            AlertNotificationPreferenceResource::getNavigationLabel(),
             LocationMonitoringSettingResource::getNavigationLabel(),
             IndustryOnboardingSettingResource::getNavigationLabel(),
         ]);
 
         $this->assertStringContainsString('Brand Voice', $navigationLabels);
-        $this->assertStringContainsString('Notification Preferences', $navigationLabels);
         $this->assertStringContainsString('Advanced Monitoring', $navigationLabels);
         $this->assertStringNotContainsString('Reply Style', $navigationLabels);
         $this->assertStringNotContainsString('AI Draft Rules', $navigationLabels);
@@ -134,7 +131,6 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $this->assertStringNotContainsString('Industry Setup', $navigationLabels);
         $this->assertStringNotContainsString('Business Type Defaults', implode(' ', [
             BrandVoiceSettingResource::getNavigationLabel(),
-            AlertNotificationPreferenceResource::getNavigationLabel(),
             LocationMonitoringSettingResource::getNavigationLabel(),
         ]));
     }
@@ -233,13 +229,15 @@ class GreplioNavigationSmokeTest extends FeatureTest
             ],
             'Team' => [
                 [Members::class, 'Members'],
+                [InvitationResource::class, 'Invitations'],
                 [ReputationTaskResource::class, 'Staff Tasks'],
+                [StaffWorkingScheduleResource::class, 'Working Hours'],
+                [AlertNotificationPreferenceResource::class, 'Notifications'],
             ],
             'Settings' => [
                 [Integrations::class, 'Integrations'],
                 [BrandVoiceSettingResource::class, 'Brand Voice'],
                 [AutonomySettings::class, 'Autonomy'],
-                [AlertNotificationPreferenceResource::class, 'Notification Preferences'],
             ],
             'Account' => [
                 [PlanAndBilling::class, 'Plan & Billing'],
@@ -263,8 +261,9 @@ class GreplioNavigationSmokeTest extends FeatureTest
 
         $this->assertNull(LocationResource::getNavigationGroup());
 
-        // Step 24H.3 — consolidated jobs are hidden from primary navigation but
-        // remain reachable through their hubs and canonical routes.
+        // Consolidated jobs are hidden from primary navigation but remain
+        // reachable through their hubs and canonical routes. Invitations and
+        // Working Hours are Team destinations since the sidebar restore.
         $hidden = [
             CustomerSummary::class,
             MonthlyValueReviewResource::class,
@@ -273,8 +272,6 @@ class GreplioNavigationSmokeTest extends FeatureTest
             GrowthAndIssues::class,
             Overview::class,
             Users::class,
-            InvitationResource::class,
-            StaffWorkingScheduleResource::class,
             GreplioAlertResource::class,
             TrustActivity::class,
             AlertNotificationDeliveryResource::class,

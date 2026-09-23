@@ -384,7 +384,7 @@ trait HasPageHelp
                 'content' => '<p>'.__('Use this page to invite a teammate to your Greplio workspace.').'</p>
 <p><strong>'.__('Workspace role:').'</strong> '.__('The workspace role controls their general permissions — what they can do across the whole workspace.').'</p>
 <p><strong>'.__('Location access:').'</strong> '.__('Selected locations control which location tasks and notifications they can see. Assigned staff only receive tasks and notifications for locations they are assigned to.').'</p>
-<p><strong>'.__('Staff Schedules:').'</strong> '.__('After they accept the invitation, working hours can be configured in Staff Schedules.').'</p>
+<p><strong>'.__('Working Hours:').'</strong> '.__('After they accept the invitation, working hours can be configured in Working Hours.').'</p>
 <p><strong>'.__('Greplio does not:').'</strong> '.__('post replies or publish content automatically from this page.').'</p>',
             ],
             'invitations' => [
@@ -420,7 +420,7 @@ trait HasPageHelp
             ],
             'staff_working_schedules' => [
                 'description' => __('Define staff working days and hours.'),
-                'content' => '<p>'.__('Staff Schedules let you define when each staff member normally works — their working days, hours and timezone. Greplio uses these hours to time notifications sensibly for each person.').'</p>
+                'content' => '<p>'.__('Working Hours let you define when each staff member normally works — their working days, hours and timezone. Greplio uses these hours to time notifications sensibly for each person.').'</p>
 <p><strong>'.__('How to use it:').'</strong></p>
 <ul>
 <li>'.__('Add a schedule for each staff member who should receive notifications during their working hours.').'</li>
