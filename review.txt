@@ -1,193 +1,142 @@
 ================================================================
-STEP 37C — FINAL TEAM KISS PASS
-WORKLOAD ROLLUP + WORKING-HOURS TRUTH + NOTIFICATION CLEANUP
+STEP 37C.1 — TEAM FINAL TRUTH FIX: MOBILE NOTIFICATION STATE
 ================================================================
 
 HEAD_BEFORE
 -----------
-0ec022236c7869daf51b4aabad5f8f7e893fb575
+71f307e5 (docs) / 8f7f33b6 (feat Step 37C)
 
 HEAD_AFTER
 ----------
-8f7f33b6db013233f9dab4e8c62ab984c82f55b7
+a1d27be961fb7365f02fd06b83f0e5a05c925a99
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. feat(team): Step 37C workload rollup, working-hours truth, notification cleanup
-2. docs(team): record the Step 37C handoff
+1. fix(team): one canonical truth for mobile notification state
+2. docs(team): record the Step 37C.1 handoff
 
-SIDEBAR
--------
-Unchanged: Team → Members, Invitations, Staff Tasks, Working Hours, Notifications.
-Staff Tasks is now the workload page (App\Filament\Dashboard\Pages\StaffTasks,
-Team, sort 30); the individual record list moved to "All task records"
-(/reputation-tasks) and no longer registers in the sidebar.
-
-ACTIONABLE_TASKS_BEFORE
+MOBILE_STATE_ROOT_CAUSE
 -----------------------
-257 individual actionable rows shown one per source item.
+Two independent calculations were rendered on the same screen:
 
-VISIBLE_WORKLOAD_ROWS_AFTER
----------------------------
-12 rows on the real tenant (was 257 rows / 26 pages).
+  Delivery channels → Mobile card answered "is the ntfy capability configured
+  on the server?" (GreplioNtfyProvisioningService::configured()).
 
-REAL_TENANT_VISIBLE_QUEUE (tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8)
----------------------------------------------------------------------
-WORK                     LOCATION                    ITEMS ASSIGNED   DUE           PRIORITY STATUS CTA
-Review replies           RoofTop at Exchange Place    102  Unassigned No due date   High     Open   …/reviews
-Review replies           Berăria Veche               55   Unassigned No due date   High     Open   …/reviews
-Review replies           Rooftop Bars NYC            24   Unassigned No due date   High     Open   …/reviews
-Review replies           La Umbreluțe                13   Unassigned No due date   High     Open   …/reviews
-Customer issues          RoofTop at Exchange Place    40   Unassigned No due date   Normal   Open   …/customer-issues
-Customer issues          Rooftop Bars NYC             8   Unassigned No due date   Normal   Open   …/customer-issues
-Customer issues          La Umbreluțe                 4   Unassigned No due date   Normal   Open   …/customer-issues
-Customer issues          Berăria Veche                4   Unassigned No due date   Normal   Open   …/customer-issues
-Google Profile           La Umbreluțe                 4   Unassigned No due date   Normal   Open   …/google-profile-health
-Google Profile           Rooftop Bars NYC             1   Unassigned No due date   Normal   Open   …/google-profile-health
-Google Profile           Dental Clinic Demo Postify   1   Unassigned No due date   Normal   Open   …/google-profile-health
-Review replies           Dental Clinic Demo Postify   1   Unassigned No due date   Normal   Open   …/reviews
+  Mobile app notifications → answered "does this person have an active
+  subscription?" (GreplioNtfyProvisioningService::activeForUser()).
 
-Notes on the real queue
-- Item counts are canonical jobs, so the 15 historical duplicate profile rows
-  count once each.
-- Every CTA points at the customer-facing manager that owns the truth (Reviews,
-  Customer Issues, Google Profile Health). No row links to an internal resource.
-- The tenant's 342 open assignments roll into 12 workloads: 257 live items plus
-  support for owner/location splitting (nothing merges across locations or
-  owners; every assignment is currently unassigned).
+The real tenant has a configured server AND an active subscription for
+tomtoe6600@gmail.com (id 1, status active, connected_at 2026-09-02,
+last_success_at 2026-09-23 07:18), so the card said "Ready to connect" while the
+section said "Mobile app connected." Both were "true" about different questions.
 
-STALE_TASKS
------------
-85 open tasks whose canonical source is settled or gone. None appear in the
-workload queue; they stay in the database and in All task records.
+The category difference was a second, related defect: the matrix Mobile column
+resolved the *workspace default* subject, while the mobile checkboxes resolved
+the *signed-in person*, and the two fell back differently when no row existed
+(matrix → policy default, mobile API → false). On this tenant the legacy rows
+are stored under the engine category names (reputation_risk,
+human_approval_required, operations, reports, connection_or_setup,
+system_or_account, all enabled for user 4), so Reports read ON in the mobile
+section and OFF in the workspace-default matrix.
 
-DUPLICATE_TASKS
----------------
-15 historical rows (5 locations × 3 extra Google profile rows for one job).
-Counted once per canonical job; nothing deleted.
+SOURCE AUDIT (before)
+---------------------
+MOBILE_CARD_SOURCE            GreplioNtfyProvisioningService::configured() — capability only
+MOBILE_CONNECTION_SOURCE      GreplioNtfyProvisioningService::activeForUser(current user)
+MOBILE_MATRIX_SOURCE          AlertNotificationPreference NTFY rows for the selected
+                              subject (workspace default when no member selected)
+MOBILE_CATEGORY_CHECKBOX_SOURCE  GreplioNotificationCoreService::ntfyAllowed(engine category)
+                              with its own fallback chain
+MOBILE_TEST_ACTION_SOURCE     mobile guide JS: state.connected from /ntfy/state
 
-ORPHAN_TASKS
-------------
-60 open tasks whose source row no longer exists in this tenant (35 deleted reply
-drafts, 21 deleted customer issues, plus recommendations with a dead snapshot).
-They resolve to CLOSED with no URL.
+Three of those four used different lookups for the same question, and the test
+action was the only surface that already told the truth.
 
-FOREIGN_SOURCE_REFERENCES
--------------------------
-4 reply-draft tasks whose source_key points at another tenant's draft. They
-resolve to CLOSED with no CTA, and the other tenant's draft is never read,
-linked or mutated.
+SOURCE AUDIT (after)
+--------------------
+MOBILE_CARD_SOURCE            App\Services\Greplio\Notifications\MobileNotificationReadiness::forUser(current user)
+MOBILE_CONNECTION_SOURCE      same resolver (wraps activeForUser)
+MOBILE_MATRIX_SOURCE          AlertNotificationPreferenceService::categoryChannelEnabled(subject, NTFY, category)
+MOBILE_CATEGORY_CHECKBOX_SOURCE  the same service method, for the signed-in person
+MOBILE_TEST_ACTION_SOURCE     resolver field can_test (true only when CONNECTED)
 
-FOREIGN_SOURCE_EXPOSURE
------------------------
-FOREIGN_SOURCE_DATA_EXPOSED      = 0 (no foreign label, title, id or URL rendered)
-FOREIGN_SOURCE_CTA_AVAILABLE     = 0 (orphan/foreign tasks resolve with url = null)
-FOREIGN_SOURCE_MUTATION_POSSIBLE = 0 (workload actions only update tasks of the
-                                       current tenant; the resolver is read-only)
-Regression test: a tenant task pointing at another tenant's draft is excluded
-from the workload, exposes no URL, and the foreign draft keeps status
-needs_approval after the test's actions.
-Creation path: the resolver now treats any source it cannot find inside the
-tenant as closed, so a historical cross-tenant key can never become actionable
-again, and the generators already use firstOrCreate on (tenant, location, key).
+CANONICAL_MOBILE_CONNECTION_STATE
+---------------------------------
+CONNECTED          active mobile destination exists for the subject
+READY_TO_CONNECT   mobile capability exists, subject has no destination
+UNAVAILABLE        mobile capability is not configured
+ERROR is not modelled: the product cannot currently prove that an existing
+destination is unreachable, so it must not claim it.
+Labels: Connected / Ready to connect / Not available. No device or provider
+terminology is shown.
 
-STAFF_TASKS_BEFORE_AFTER
-------------------------
-Before: a table of 257 individual assignments with inline actions.
-After: a workload table (Work, Location, Items, Assigned to, Due, Priority,
-Status) with one primary Open action and a compact … menu containing View
-assignments (drawer listing the underlying tasks), Assign to me, Mark assignment
-complete, Skip, and Edit task for manual rows. No completed/reopened/escalation
-columns, no source slugs, no inline action overload, no horizontal scroll at
-1440px. Manual tasks stay individual rows.
+Live result for the real tenant: CONNECTED — the card reads
+"Mobile (your device) Connected" and the mobile section reads
+"Connected. Important alerts can be sent to this phone."
 
-COMPLETION TRUTH
-----------------
-"Mark assignment complete" closes only the StaffTask rows in that workload. It
-never resolves a review, customer issue, profile predicate, post or campaign —
-covered by tests from Step 37B/37C (canonical item keeps its own state, and a
-settled canonical item is what closes a task).
+CATEGORY_EFFECTIVE_STATE_BY_CATEGORY (real tenant, subject = Tom Toe)
+--------------------------------------------------------------------
+CATEGORY            WORKSPACE_DEFAULT  MEMBER_OVERRIDE  EFFECTIVE  MATRIX  MOBILE  MATCH
+Needs my approval   on (default)       on (legacy row)  on         on      on      yes
+Customer problems   on (default)       on (legacy row)  on         on      on      yes
+Google profile      on (default)       on (legacy row)  on         on      on      yes
+Operations          on (default)       on (legacy row)  on         on      on      yes
+Reports             off (policy)       on (legacy row)  on         on      on      yes
+Legacy engine rows are still honoured: the workspace default for Reports is the
+policy default (off) and Tom's own effective state is on, which the page now
+shows explicitly per subject instead of mixing the two.
 
-WORKING_HOURS_STORED_STATE (Tom Toe, tenant 2)
----------------------------------------------
-STORED_TIMEZONE    Africa/Abidjan
-STORED_WORKING_DAYS Monday, Tuesday, Wednesday, Sunday (enabled)
-STORED_WINDOWS     Monday 14:06:23–14:06:25; Tuesday none; Wednesday 14:21:29–none; Sunday none
-VALID_WINDOWS      0
-INVALID_WINDOWS    4 (Monday is a 2-second window, below the 60-second minimum;
-                   the other three days have no complete window)
-Root cause: the row was written before validation existed, by the QA/dev
-schedule editor (the timezone is the UTC+0 entry a picker offers; it is not
-derived from the browser). The data is left exactly as stored — nothing invented.
+CATEGORY_STATE_MISMATCHES_BEFORE  1 (Reports: matrix off / mobile on)
+CATEGORY_STATE_MISMATCHES_AFTER   0 (live matrix Mobile column vs mobile
+                                     checkboxes compared in the browser audit)
+MOBILE_CONNECTION_STATE_CONTRADICTIONS_BEFORE  1 ("Ready to connect" vs "connected")
+MOBILE_CONNECTION_STATE_CONTRADICTIONS_AFTER   0
 
-DISPATCHER_BEHAVIOR_FOR_INVALID_DAYS
-An incomplete schedule is not applied as a notification filter at all
-(fail-open) until the customer fixes it, so a half-saved day can never silently
-swallow someone's alerts, and an invalid day is never read as a valid window.
-Previously the same row produced "almost never inside hours", i.e. silent drops.
+WORKSPACE_DEFAULT_VS_MEMBER_BEHAVIOR
+------------------------------------
+The preferred option from the brief: the selected subject is explicit and the
+page describes one subject at a time.
+- The matrix selector lists Workspace defaults plus every member and now opens on
+  the signed-in person ("Tom Toe"), with the note "Your own preferences, with
+  workspace defaults where you have not chosen."
+- Resolution is deterministic and shared: member row → workspace row → policy
+  default (NTFY), and the member row → workspace row → channel default for
+  in-app/email.
+- The Mobile app section is labelled as personal: "Your own device (Tom Toe).
+  This is your personal mobile connection, not a workspace default."
+- Workspace defaults remain one selection away and still write workspace-level
+  rows (covered by test).
 
-WORKING_HOURS_VALIDATION
-An enabled day now requires both times and an end at least 60 seconds after the
-start; equal or reversed times and missing times are rejected on save (model
-validation + form rules), with tests for missing times, equal times and reversed
-times.
+MOBILE_TEST_ACTION_BEFORE_AFTER
+Before: the action existed and was shown by JS when the API said connected, but
+nothing canonical tied it to a usable destination and the surrounding state was
+contradictory.
+After: visibility is driven by MobileNotificationReadiness::can_test, which is
+true only in the CONNECTED state; the Connect/Setup action replaces it otherwise.
+No test notification was sent during QA (GET-only audit).
 
-WORKING_HOURS_DISPLAY_AFTER
-Incomplete rows show a warning badge "Incomplete" and the line "Incomplete
-schedule — Set hours for Monday, Tuesday, Wednesday, Sunday." with the primary
-action "Fix schedule". Valid rows show compact per-day hours such as
-"Mon 09:00–17:00 · Wed 10:00–18:00". Day names are capitalised; "Not set" is
-never dressed up as working time.
+WORKING_HOURS_COPY_BEFORE_AFTER
+Before: "Set when each team member normally works. Greplio uses these hours when
+it sends that person location alerts."
+After:  "Set when each team member normally works. Greplio uses these hours for
+supported location alerts."
+ACTUAL_SUPPORTED_PATHS
+- AlertNotificationDispatcherService: per-person schedule applies to location
+  alerts on every channel it sends (in-app, email, SMS, Slack, Teams); admins,
+  all-location users, tenant-wide alerts and critical alerts bypass it.
+- Team review routine command: uses schedules to pick who is on shift.
+- Newer web-push / mobile (ntfy) / core-email paths: global quiet hours
+  (22:00–08:00 with critical bypass), NOT the per-person schedule. Unchanged in
+  this step, and no longer implied by the copy.
 
-NOTIFICATION_CATEGORIES
-Five canonical categories, defined once in App\Constants\CustomerNotificationCategory
-and used by the workspace matrix, member overrides, mobile settings and the
-recommended defaults: Needs my approval, Customer problems, Google profile,
-Operations, Reports.
-
-MOBILE_CATEGORIES_BEFORE_AFTER
-Before: six engine categories mapped onto five labels, which produced duplicate
-rows (Operations ×3), a missing Google profile row, and delivery lookups against
-different keys than the UI wrote.
-After: the mobile section renders exactly the five canonical categories once,
-in order, and stores/reads one row per category; delivery maps the engine
-category to the customer category and still honours legacy rows.
-Regression test asserts label identity and order for the API payload, plus
-uniqueness and the presence of Google profile.
-
-ADVANCED_RULES_VISIBILITY
-The 34 granular rules are no longer on the customer page. They live on
-"Advanced notification rules" (/alert-notification-preferences/advanced-rules),
-linked from the Notifications header, not in the sidebar. They keep
-customer-readable names, no slugs, no metadata and no routing internals, and
-legacy stored rules stay editable.
-
-NOTIFICATION_DEDUPLICATION
-INTERNAL_EVENTS              30
-CUSTOMER_CATEGORIES          5
-DEDUPLICATION_GROUPS         7 (new review, risky review, unanswered, Google
-                             profile, no new reviews, score drop, report ready)
-REAL_DUPLICATE_DELIVERY_RISK_AFTER
-One review can still be detected by several internal events (detection is
-untouched by design), but the customer has one preference per category and
-channel, so a single review cannot produce four customer-visible settings. The
-runtime dedupe_key suppression in the core service is unchanged. Residual risk
-documented: the legacy alert dispatcher has no per-review dedupe key, so two
-different alert types for the same review could still be delivered once each if
-a workspace enabled those events explicitly through advanced rules.
-
-INVITATION_ACTIONS_BY_STATE
-Pending  → Resend invitation · Copy invitation link · Revoke invitation
-Expired  → Invite again (no Revoke: the link is already dead)
-Accepted → View member (no Revoke: access removal belongs to Team → Members)
-Declined → history only, no destructive action
-Regression tests assert the action matrix per state, and member access is never
-changed by mutating an accepted invitation.
-
-WORKING HOURS / NOTIFICATIONS SAFETY
+SAFETY
+------
 AI_CALLS_ON_RENDER       0
-PROVIDER_CALLS_ON_RENDER 0
+PROVIDER_CALLS_ON_RENDER 0 external providers (AI, DataForSEO, Bundle.social).
+  The only outbound request on the mobile surface is Greplio's own ntfy health
+  probe, cached for 60s (GreplioNtfyHealthService) — verified by a test that
+  asserts the probe stays cached between renders.
 REAL_EMAIL_NOTIFICATIONS_SENT   0
 REAL_SMS_NOTIFICATIONS_SENT     0
 REAL_MOBILE_NOTIFICATIONS_SENT  0
@@ -197,25 +146,20 @@ REAL_GOOGLE_WRITES 0 · REAL_FACEBOOK_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0
 
 TESTS
 -----
-New: tests/Feature/TeamKissStep37CTest.php — 13 tests, 75 assertions: same-source
-rollup, no cross-location/assignee merging, duplicate-safe item counts, stale and
-foreign-source exclusion with no CTA and no foreign mutation, workload page
-columns and no raw enums, working-hours validation (missing/equal/reversed),
-incomplete legacy display and dispatcher behaviour, compact valid hours, category
-identity across surfaces, mobile single-row storage, advanced rules secondary,
-invitation lifecycle actions.
-Updated: StaffWorkingScheduleTest (enabled day now requires times),
-GreplioTeamSidebarRestoreTest (Staff Tasks is the workload page; expired
-invitations cannot be revoked), TeamKissStep37BTest (compact hours format).
+New: tests/Feature/TeamKissStep37C1Test.php — 8 tests, 59 assertions: connected
+destination reported as Connected in both surfaces, unconnected as Ready to
+connect with no test action, unavailable when the capability is missing, five
+categories once each in order with identical effective values between matrix and
+mobile controls for the same subject, deterministic workspace/member resolution,
+legacy engine rows still resolving, no AI call and only the cached first-party
+probe on render, and Team smoke (Members, Invitations, Staff Tasks, Working
+Hours, Notifications) plus the Working Hours copy.
+Updated: TeamKissStep37BTest (matrix now defaults to the signed-in person;
+workspace defaults still write workspace rows).
 
-Focused suites: 76 passed (480 assertions) on the Team files; 236 passed + 1
-skipped (1062 assertions) across Team, notifications, tasks, invitations, review
-risk, reply drafts, profile health and local visibility. The single failure in
-that combined run (ProfileHealthManagerStep35BTest "a dismissed issue…") is the
-pre-existing order-dependence: the file passes 11/11 on its own.
-Pre-existing dirty-tree failures unchanged: GreplioKissConsolidationStep24H3
-(Reports ×2), GreplioExecutiveDashboardClarityStep24A1 (×3), GreplioDemoSeeder
-(WeeklyReportResource), Local Visibility Step 4*.
+Focused suites: 117 passed (655 assertions) across Team, notifications,
+invitations, staff tasks, working hours and the notification core. PHPStan and
+the pre-existing dirty-tree failures are unchanged.
 
 PINT
 ----
@@ -224,61 +168,55 @@ vendor/bin/pint --dirty --format agent passed.
 PHPSTAN
 -------
 vendor/bin/phpstan analyse (app/) reports 1449 errors — identical to the Step 37B
-baseline. The two remaining findings in the new files (StaffTasks page,
-StaffWorkloadBuilder) are the same systemic "Eloquent Model property" pattern
-that already exists across the codebase.
+and 37C baselines. MobileNotificationReadiness, the controller and the channels
+widget introduce no new findings.
 
 HORIZON_STATUS
 --------------
-Running. No queue, job or delivery-timing behaviour changed in this step, so no
-restart was required. SCHEDULER_STATUS unchanged.
+Not relevant: no queue, job or delivery-timing code changed. Horizon remains
+running from the previous step.
 
 BROWSER_QA
 ----------
-tests/browser-qa/team-step37c-audit.mjs — 20/20 checks, 15 screenshots, 0 console
-errors, 0 provider requests.
-Acceptance: STAFF_TASK_DEFAULT_ROWS_INDIVIDUAL_SOURCE_ITEMS = 0 (12 workload
-rows), INLINE_TASK_ACTION_OVERLOAD = 0, HORIZONTAL_OVERFLOW = 0 (1440 / 834 /
-390), RAW_EVENT_SLUGS_VISIBLE = 0, DUPLICATE_MOBILE_CATEGORIES = 0 (labels:
-Needs my approval, Customer problems, Google profile, Operations, Reports),
-INVALID_WORKING_HOURS_PRESENTED_AS_VALID = 0, ACCEPTED_INVITATION_REVOKE_ACTION
-= 0, ORPHAN_ACTIONABLE_ROWS = 0, FOREIGN_SOURCE_LINKS = 0.
-Browser notification state resolved live to "Browser notifications are blocked
-in your browser settings." (headless permission denied) — never "Checking this
-device…" (terminal states Enabled / Not enabled / Blocked / Unsupported are
-covered by the widget logic and the audit).
-
-SCREENSHOTS
------------
-.browser-qa/screenshots/team-step37c-20260923T094246Z/
-01-staff-tasks-workload, 02-reviews-workload, 03-customer-issues-workload,
-04-profile-workload, 05-workload-drawer, 06-history, 07-working-hours,
-08-working-hours-form, 09-notifications-top, 10-mobile-categories,
-11-browser-notification-state, 12-advanced-rules, 13-invitations-lifecycle,
-14-tablet, 15-mobile
+tests/browser-qa/team-step37c1-audit.mjs — 14/14 checks, 8 screenshots, 0 console
+errors, GET-only (no test notification sent).
+Live evidence: card state "Connected" ↔ section state "Connected. Important
+alerts can be sent to this phone."; subject selector "Tom Toe"; mobile categories
+exactly [Needs my approval, Customer problems, Google profile, Operations,
+Reports]; matrix Mobile column and mobile checkboxes identical (0 mismatches);
+test action visible only because the destination is connected; browser state
+resolved.
+Explicit assertions:
+  MOBILE_CONNECTION_STATE_CONTRADICTIONS = 0
+  CATEGORY_STATE_MISMATCHES = 0
+  DUPLICATE_MOBILE_CATEGORIES = 0
+  MISSING_MOBILE_CATEGORIES = 0
+  RAW_EVENT_SLUGS_VISIBLE = 0
+  HORIZONTAL_OVERFLOW = 0 (1440 / 834 / 390)
 
 EXACT_DEV_URLS
 --------------
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/staff-tasks
-…/reputation-tasks (All task records)
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-preferences
 …/staff-working-schedules
-…/alert-notification-preferences
-…/alert-notification-preferences/advanced-rules
-…/invitations
-…/members
+…/members · …/invitations · …/staff-tasks (smoke)
+
+SCREENSHOTS
+-----------
+.browser-qa/screenshots/team-step37c1-20260923T100811Z/
+01-notifications-top, 02-delivery-channels, 03-mobile-categories,
+04-subject-selector, 05-browser-state, 06-working-hours, 07-tablet, 08-mobile
 
 FINAL_STATUS
 ------------
-COMPLETE for the Step 37C scope. The default Staff Tasks screen is a 12-row
-customer workload instead of 257 rows; stale, duplicate and foreign-source
-assignments are excluded without deleting history; Working Hours never presents
-an invalid schedule as valid and cannot create one; the notification page ends
-after the customer categories, channels, mobile and browser sections with the
-granular rules behind Advanced notification rules; and invitation actions match
-the lifecycle. The agent cannot view images, so the screenshots were verified
-through DOM, layout and text assertions rather than by eye.
+COMPLETE. One canonical resolver now drives mobile readiness everywhere, the
+mobile checkboxes use the same effective category resolver as the matrix for the
+same subject, workspace defaults and member overrides are explicit and
+deterministic, the test action is tied to a real destination, and Working Hours
+no longer claims more than the product does. No Team layout was redesigned. The
+agent cannot view images, so the screenshots were verified through DOM, layout
+and text assertions rather than by eye.
 
 NEXT
 ----
-STOP for human visual review. If PASS: freeze Team and resume Dashboard/Home
-orchestration.
+Human visual review. If PASS: freeze Team, then resume Dashboard/Home
+orchestration (Step 36).
