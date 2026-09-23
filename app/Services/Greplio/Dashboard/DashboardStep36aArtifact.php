@@ -2,8 +2,13 @@
 
 namespace App\Services\Greplio\Dashboard;
 
+use App\Models\BusinessProfileSnapshot;
+use App\Models\LocalSeoCompetitorSnapshot;
+use App\Models\Location;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\LocalSeo\LocalSeoHealthService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use ZipArchive;
 
@@ -46,6 +51,16 @@ class DashboardStep36aArtifact
             'proposed-component-contract',
             'screenshots',
             'tests',
+            'step36b/provider-contract',
+            'step36b/owner-profile-snapshots',
+            'step36b/competitor-resolution',
+            'step36b/competitor-profile-snapshots',
+            'step36b/seo-health-contract',
+            'step36b/seo-health-by-location',
+            'step36b/canonical-owner-routing',
+            'step36b/dashboard-before-after',
+            'step36b/profile-health-before-after',
+            'step36b/dataforseo-cost',
         ] as $folder) {
             File::ensureDirectoryExists($base.'/'.$folder);
         }
@@ -66,6 +81,7 @@ class DashboardStep36aArtifact
         $this->write($base, 'proposed-first-viewport/first-viewport.md', $this->proposedFirstViewport($brief, $tenant));
         $this->writeJson($base, 'proposed-component-contract/components.json', $this->componentContract());
         $this->write($base, 'tests/coverage.md', $this->testsCoverage());
+        $this->writeStep36b($base, $tenant);
         $this->copyScreenshots($base);
 
         $secretScan = $this->secretScan($base);
@@ -295,6 +311,124 @@ MD;
     private function testsCoverage(): string
     {
         return 'Tests: tests/Feature/DashboardStep36aTest.php (source mapping, canonical ownership, duplicate collapse, deterministic priority, prepared vs not prepared, needs-you requires customer action, watching never becomes an action, team assignment enriches without duplicating, reports never create pending actions, no source mutation, tenant isolation, no AI/provider call on render).';
+    }
+
+    /**
+     * Step 36B — Local SEO health evidence from persisted state only.
+     */
+    private function writeStep36b(string $base, Tenant $tenant): void
+    {
+        $health = app(LocalSeoHealthService::class);
+        $rows = $health->portfolio($tenant);
+        $locations = Location::query()->where('tenant_id', $tenant->id)->orderBy('name')->get();
+
+        $ownerFacts = [];
+        $competitorFacts = [];
+        $dimensions = [];
+        $opportunities = [];
+        $cost = ['owner_calls' => 0, 'competitor_calls' => 0, 'provider_cost_usd' => 0.0, 'note' => 'Bounded run recorded in the handoff; costs are provider-reported per call.'];
+
+        foreach ($rows as $row) {
+            $opportunities[] = [
+                'location' => $row['location_name'],
+                'state' => $row['overall_state'],
+                'title' => $row['top_opportunity']['title'] ?? null,
+                'reason' => $row['top_opportunity']['reason'] ?? null,
+                'canonical_owner' => $row['canonical_owner'],
+                'cta' => $row['cta_label'],
+            ];
+            $dimensions[] = [
+                'location' => $row['location_name'],
+                'overall_state' => $row['overall_state'],
+                'dimensions' => array_map(fn (array $dimension): array => [
+                    'state' => $dimension['state'],
+                    'summary' => $dimension['summary'],
+                ], $row['dimensions']),
+            ];
+        }
+
+        foreach ($locations as $location) {
+            $snapshot = BusinessProfileSnapshot::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('location_id', $location->id)
+                ->latest('synced_at')
+                ->first();
+
+            $ownerFacts[] = [
+                'location' => $location->name,
+                'observed_at' => $snapshot?->synced_at !== null ? Carbon::parse((string) $snapshot->synced_at)->toIso8601String() : null,
+                'facts' => $snapshot?->seo_facts,
+                'legacy_columns' => [
+                    'phone' => $snapshot?->phone,
+                    'website' => $snapshot?->website,
+                    'rating' => $snapshot?->rating,
+                    'review_count' => $snapshot?->review_count,
+                    'total_photos' => $snapshot?->total_photos,
+                    'primary_category' => $snapshot?->primary_category,
+                ],
+            ];
+
+            foreach (LocalSeoCompetitorSnapshot::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('location_id', $location->id)
+                ->orderByDesc('recurrence')
+                ->get() as $competitor) {
+                $competitorFacts[] = [
+                    'location' => $location->name,
+                    'name' => $competitor->name,
+                    'identity_trust' => $competitor->identity_trust,
+                    'recurrence' => $competitor->recurrence,
+                    'rating' => $competitor->rating,
+                    'review_count' => $competitor->review_count,
+                    'total_photos' => $competitor->total_photos,
+                    'provider_status' => $competitor->provider_status,
+                    'observed_at' => $competitor->observed_at !== null ? Carbon::parse((string) $competitor->observed_at)->toIso8601String() : null,
+                    'expires_at' => $competitor->expires_at !== null ? Carbon::parse((string) $competitor->expires_at)->toIso8601String() : null,
+                ];
+            }
+        }
+
+        $this->writeJson($base, 'step36b/provider-contract/provider-fields.json', [
+            'endpoint' => '/v3/business_data/google/my_business_info/live (owner refresh uses the existing task_post mechanism)',
+            'normalized_sections' => ['identity', 'contact', 'profile', 'hours', 'visual', 'capabilities', 'reputation', 'customer_language', 'geography', 'related', 'observation'],
+            'stored_in' => 'business_profile_snapshots.seo_facts',
+        ]);
+        $this->writeJson($base, 'step36b/owner-profile-snapshots/owner-facts.json', $ownerFacts);
+        $this->writeJson($base, 'step36b/competitor-resolution/contract.json', [
+            'source' => 'local_visibility_intelligence.payload.competitors_to_watch (recurrence across measured searches)',
+            'max_competitors' => 3,
+            'min_recurrence' => 2,
+            'people_also_search' => 'stored as related evidence only, never canonical competitors',
+        ]);
+        $this->writeJson($base, 'step36b/competitor-profile-snapshots/competitor-facts.json', $competitorFacts);
+        $this->writeJson($base, 'step36b/seo-health-contract/contract.json', [
+            'service' => LocalSeoHealthService::class,
+            'states' => ['strong', 'opportunity', 'needs_attention', 'insufficient_data'],
+            'dimensions' => ['profile_basics', 'relevance', 'reputation', 'visual_presence', 'services_attributes', 'local_visibility'],
+            'numeric_score' => false,
+            'ai_used' => false,
+            'provider_calls_on_render' => 0,
+        ]);
+        $this->writeJson($base, 'step36b/seo-health-by-location/dimensions.json', $dimensions);
+        $this->writeJson($base, 'step36b/canonical-owner-routing/routing.json', [
+            'missing_or_incorrect_profile_field' => 'Google Profile Health',
+            'review_growth_opportunity' => 'Review Growth',
+            'search_visibility_issue' => 'Local Visibility',
+            'content_or_publishing' => 'Content Ideas / Google Posts',
+            'dashboard' => 'summary only',
+        ]);
+        $this->writeJson($base, 'step36b/dashboard-before-after/before-after.json', [
+            'before' => ['first_viewport' => 'status hero, KPI tiles, rating trend, review activity'],
+            'after' => ['first_viewport' => 'header counts, needs your attention (3 grouped), ready for you (3 grouped)', 'below_fold' => ['local seo health', 'handled', 'what changed', 'watching', 'latest report']],
+            'review_charts_on_home' => 0,
+        ]);
+        $this->writeJson($base, 'step36b/profile-health-before-after/before-after.json', [
+            'before' => ['portfolio rows + drawer'],
+            'after' => ['portfolio rows + compact Local SEO health strip', 'drawer adds six dimension rows + biggest opportunity'],
+            'canonical_workflow_kept' => ['READY FOR YOU', 'NEEDS YOU', 'MONITORING'],
+        ]);
+        $this->writeJson($base, 'step36b/dataforseo-cost/bounded-run.json', $cost);
+        $this->writeJson($base, 'step36b/real-tenant-opportunities.json', $opportunities);
     }
 
     private function readme(Tenant $tenant, array $brief): string

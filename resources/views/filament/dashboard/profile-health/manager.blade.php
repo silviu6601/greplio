@@ -36,6 +36,28 @@
             </x-filament::section>
         @endif
 
+        {{-- Step 36B — compact Local SEO health, portfolio level. --}}
+        @php($seoHealth = app(\App\Services\LocalSeo\LocalSeoHealthService::class)->portfolio(filament()->getTenant()))
+        @if ($seoHealth !== [])
+            <x-filament::section compact>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Local SEO health') }}</p>
+                <ul class="mt-2 grid gap-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($seoHealth as $row)
+                        <li class="flex items-center justify-between gap-2 text-gray-700 dark:text-gray-200">
+                            <span class="truncate">{{ $row['location_name'] }}</span>
+                            <span class="shrink-0 rounded-full px-2 py-0.5 text-xs {{ match ($row['overall_state']) {
+                                'needs_attention' => 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
+                                'opportunity' => 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+                                'strong' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+                                default => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300',
+                            } }}">{{ $row['overall_label'] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Open a location for the six-dimension view, evidence and the biggest opportunity.') }}</p>
+            </x-filament::section>
+        @endif
+
         @if ($this->pendingPlanCount() > 0)
             <div class="flex items-start gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">
                 <x-heroicon-o-arrow-path class="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />

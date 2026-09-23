@@ -10,6 +10,12 @@
     $secondary = $secondary ?? [];
     $history = $history ?? collect();
     $postHandoff = $post_handoff ?? null;
+    /* Step 36B — canonical Local SEO health for this location. */
+    $seoHealth = isset($location_id) && $location_id !== null
+        ? app(\App\Services\LocalSeo\LocalSeoHealthService::class)->forLocation(
+            \App\Models\Location::query()->find($location_id),
+        )
+        : null;
 @endphp
 
 <div class="space-y-4 text-sm">
@@ -123,6 +129,42 @@
     @endif
 
     {{-- Verification --}}
+    @if ($seoHealth !== null)
+        <div class="rounded-xl border border-gray-200 px-4 py-3 dark:border-white/10">
+            <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Local SEO health') }}</p>
+
+            <ul class="mt-2 space-y-2">
+                @foreach ($seoHealth['dimensions'] as $key => $dimension)
+                    <li class="flex flex-wrap items-baseline justify-between gap-2">
+                        <span class="text-gray-950 dark:text-white">
+                            {{ match ($key) {
+                                'profile_basics' => __('Profile basics'),
+                                'relevance' => __('Search relevance'),
+                                'reputation' => __('Reviews'),
+                                'visual_presence' => __('Visual presence'),
+                                'services_attributes' => __('Services and attributes'),
+                                default => __('Local visibility'),
+                            } }}
+                        </span>
+                        <span class="text-xs {{ $dimension['state'] === 'needs_attention' ? 'text-rose-600 dark:text-rose-400' : ($dimension['state'] === 'opportunity' ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400') }}">
+                            {{ app(\App\Services\LocalSeo\LocalSeoHealthService::class)->label($dimension['state']) }}
+                        </span>
+                    </li>
+                    <li class="-mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $dimension['summary'] }}</li>
+                @endforeach
+            </ul>
+
+            @if (($seoHealth['top_opportunity'] ?? null) !== null)
+                <div class="mt-3 rounded-lg bg-gray-50 px-3 py-2 dark:bg-white/5">
+                    <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Biggest opportunity') }}</p>
+                    <p class="mt-1 text-gray-950 dark:text-white">{{ $seoHealth['top_opportunity']['title'] }}</p>
+                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">{{ $seoHealth['top_opportunity']['reason'] }}</p>
+                    <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">{{ $seoHealth['top_opportunity']['canonical_owner'] }}</p>
+                </div>
+            @endif
+        </div>
+    @endif
+
     <div class="rounded-xl border border-gray-200 px-4 py-3 dark:border-white/10">
         <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Verification') }}</p>
         <p class="mt-1 text-gray-700 dark:text-gray-200">

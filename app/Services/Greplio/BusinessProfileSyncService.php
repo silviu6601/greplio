@@ -58,6 +58,7 @@ class BusinessProfileSyncService
                     'latitude',
                     'longitude',
                     'raw_payload',
+                    'seo_facts',
                     'synced_at',
                 ]),
                 [

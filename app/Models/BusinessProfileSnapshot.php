@@ -36,6 +36,7 @@ class BusinessProfileSnapshot extends Model
         'latitude',
         'longitude',
         'raw_payload',
+        'seo_facts',
         'synced_at',
     ];
 
@@ -52,6 +53,7 @@ class BusinessProfileSnapshot extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'raw_payload' => 'array',
+            'seo_facts' => 'array',
             'synced_at' => 'datetime',
         ];
     }

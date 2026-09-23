@@ -167,7 +167,9 @@ class GoogleProfileHealth extends Page implements HasActions
                 ? []
                 : [
                     View::make('filament.dashboard.profile-health.drawer')
-                        ->viewData(fn (): array => app(ProfileHealthCustomerContract::class)->detail($location)),
+                        ->viewData(fn (): array => app(ProfileHealthCustomerContract::class)->detail($location) + [
+                            'location_id' => (int) $location->getKey(),
+                        ]),
                 ]);
     }
 

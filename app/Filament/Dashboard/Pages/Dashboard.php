@@ -4,17 +4,13 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Widgets\GreplioActivationStatusWidget;
-use App\Filament\Dashboard\Widgets\GreplioAllLocationsWidget;
 use App\Filament\Dashboard\Widgets\GreplioCustomerSuccessWidget;
-use App\Filament\Dashboard\Widgets\GreplioDashboardKpisWidget;
-use App\Filament\Dashboard\Widgets\GreplioDashboardStatusHeroWidget;
-use App\Filament\Dashboard\Widgets\GreplioDashboardWorkWidget;
 use App\Filament\Dashboard\Widgets\GreplioDemoBannerWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
+use App\Filament\Dashboard\Widgets\GreplioHomeBriefWidget;
+use App\Filament\Dashboard\Widgets\GreplioHomeLocalSeoWidget;
+use App\Filament\Dashboard\Widgets\GreplioHomeValueWidget;
 use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
-use App\Filament\Dashboard\Widgets\GreplioReputationTrendChart;
-use App\Filament\Dashboard\Widgets\GreplioReviewActivityChart;
-use App\Filament\Dashboard\Widgets\GreplioReviewDistributionWidget;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Models\Tenant;
 use App\Services\Greplio\Activation\GreplioActivationJourneyService;
@@ -66,14 +62,16 @@ class Dashboard extends \Filament\Pages\Dashboard
 
         // Step 24H.3 — surface an operational activation/connection issue for
         // established tenants without re-running first-time onboarding.
+        /*
+         * Step 36B — Home is the Greplio manager briefing. Analytics (KPI tiles,
+         * rating trend, review activity, review distribution, the location
+         * performance table) keep living in Reports / Reviews / advanced
+         * monitoring and are no longer registered here.
+         */
         $widgets[] = GreplioActivationStatusWidget::class;
-        $widgets[] = GreplioDashboardStatusHeroWidget::class;
-        $widgets[] = GreplioDashboardKpisWidget::class;
-        $widgets[] = GreplioReputationTrendChart::class;
-        $widgets[] = GreplioReviewActivityChart::class;
-        $widgets[] = GreplioDashboardWorkWidget::class;
-        $widgets[] = GreplioReviewDistributionWidget::class;
-        $widgets[] = GreplioAllLocationsWidget::class;
+        $widgets[] = GreplioHomeBriefWidget::class;
+        $widgets[] = GreplioHomeLocalSeoWidget::class;
+        $widgets[] = GreplioHomeValueWidget::class;
 
         return $widgets;
     }

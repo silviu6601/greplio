@@ -405,8 +405,191 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
             'latitude' => $this->coordinateOrNull($this->firstFilled($item, ['latitude', 'gps_coordinates.latitude', 'coordinates.latitude'])),
             'longitude' => $this->coordinateOrNull($this->firstFilled($item, ['longitude', 'gps_coordinates.longitude', 'coordinates.longitude'])),
             'raw_payload' => $item,
+            'seo_facts' => $this->seoFacts($item, $categories),
             'synced_at' => now(),
         ];
+    }
+
+    /**
+     * Step 36B — normalized customer-useful facts from the same
+     * my_business_info item. Everything here tolerates missing or
+     * category-specific fields; nothing is invented.
+     *
+     * @param  array<int, string>  $categories
+     * @return array<string, mixed>
+     */
+    public function seoFacts(array $item, array $categories = [], ?float $providerCostUsd = null): array
+    {
+        $attributes = (array) $this->firstFilled($item, [
+            'attributes.available_attributes',
+            'attributes',
+            'available_attributes',
+        ]);
+
+        $unavailableAttributes = (array) $this->firstFilled($item, [
+            'attributes.unavailable_attributes',
+        ]);
+
+        $logo = $this->firstFilled($item, ['logo']);
+        $mainImage = $this->firstFilled($item, ['main_image']);
+        $services = $this->firstFilled($item, ['services']);
+
+        return [
+            'identity' => [
+                'cid' => $this->stringOrNull($this->firstFilled($item, ['cid'])),
+                'place_id' => $this->stringOrNull($this->firstFilled($item, ['place_id'])),
+                'feature_id' => $this->stringOrNull($this->firstFilled($item, ['feature_id'])),
+                'title' => $this->stringOrNull($this->firstFilled($item, ['title', 'original_title'])),
+                'original_title' => $this->stringOrNull($this->firstFilled($item, ['original_title'])),
+            ],
+            'contact' => [
+                'phone' => $this->stringOrNull($this->firstFilled($item, ['phone'])),
+                'website' => $this->stringOrNull($this->firstFilled($item, ['url', 'website'])),
+                'contact_url' => $this->stringOrNull($this->firstFilled($item, ['contact_url'])),
+                'booking_url' => $this->stringOrNull($this->firstFilled($item, ['book_online_url', 'booking_url'])),
+                'domain' => $this->stringOrNull($this->firstFilled($item, ['domain'])),
+            ],
+            'profile' => [
+                'description' => $this->stringOrNull($this->firstFilled($item, ['description'])),
+                'primary_category' => $categories[0] ?? $this->stringOrNull($this->firstFilled($item, ['category'])),
+                'additional_categories' => array_values(array_slice($categories, 1)),
+                'category_ids' => array_values(array_filter((array) $this->firstFilled($item, ['category_ids']), 'is_string')),
+                'is_claimed' => $this->boolOrNull($this->firstFilled($item, ['is_claimed'])),
+            ],
+            'hours' => [
+                'work_hours' => $this->arrayOrNull($this->firstFilled($item, ['work_time.work_hours', 'work_hours'])),
+                'current_status' => $this->stringOrNull($this->firstFilled($item, ['work_time.current_status', 'current_status'])),
+                'popular_times' => $this->arrayOrNull($this->firstFilled($item, ['popular_times'])),
+            ],
+            'visual' => [
+                'logo_present' => filled($logo),
+                'main_image_present' => filled($mainImage),
+                'total_photos' => $this->intOrNull($this->firstFilled($item, ['total_photos'])),
+            ],
+            'capabilities' => [
+                'services' => $this->serviceNames($services),
+                'available_attributes' => $this->attributeNames($attributes),
+                'unavailable_attributes' => $this->attributeNames($unavailableAttributes),
+            ],
+            'reputation' => [
+                'rating' => $this->floatOrNull($this->firstFilled($item, ['rating.value'])),
+                'review_count' => $this->intOrNull($this->firstFilled($item, ['rating.votes_count'])),
+                'rating_distribution' => $this->arrayOrNull($this->firstFilled($item, ['rating_distribution'])),
+            ],
+            'customer_language' => [
+                'place_topics' => $this->placeTopics($this->firstFilled($item, ['place_topics'])),
+            ],
+            'geography' => [
+                'address' => $this->stringOrNull($this->firstFilled($item, ['address'])),
+                'address_info' => $this->arrayOrNull($this->firstFilled($item, ['address_info'])),
+                'latitude' => $this->coordinateOrNull($this->firstFilled($item, ['latitude'])),
+                'longitude' => $this->coordinateOrNull($this->firstFilled($item, ['longitude'])),
+            ],
+            'related' => [
+                /* Stored as RELATED_BUSINESSES evidence. Never canonical competitors. */
+                'people_also_search' => $this->relatedBusinesses($this->firstFilled($item, ['people_also_search'])),
+                'local_business_links' => $this->arrayOrNull($this->firstFilled($item, ['local_business_links'])),
+            ],
+            'observation' => [
+                'observed_at' => now()->toIso8601String(),
+                'provider' => $this->providerSlug(),
+                'provider_cost_usd' => $providerCostUsd,
+            ],
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function serviceNames(mixed $services): array
+    {
+        if (! is_array($services)) {
+            return [];
+        }
+
+        return collect($services)
+            ->map(fn (mixed $service): ?string => is_string($service)
+                ? $service
+                : $this->stringOrNull(data_get($service, 'name') ?? data_get($service, 'title')))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function attributeNames(mixed $attributes): array
+    {
+        if (! is_array($attributes)) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($attributes as $key => $value) {
+            if (is_string($key)) {
+                $names[] = $key;
+
+                continue;
+            }
+
+            if (is_string($value)) {
+                $names[] = $value;
+            }
+        }
+
+        return array_values(array_unique(array_filter($names)));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function placeTopics(mixed $topics): array
+    {
+        if (! is_array($topics)) {
+            return [];
+        }
+
+        return collect($topics)
+            ->map(function (mixed $topic): ?string {
+                if (is_string($topic)) {
+                    return $topic;
+                }
+
+                return $this->stringOrNull(data_get($topic, 'title') ?? data_get($topic, 'name') ?? data_get($topic, 'keyword'));
+            })
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function relatedBusinesses(mixed $related): array
+    {
+        if (! is_array($related)) {
+            return [];
+        }
+
+        return collect($related)
+            ->filter(fn (mixed $row): bool => is_array($row))
+            ->map(fn (array $row): array => [
+                'title' => $this->stringOrNull(data_get($row, 'title') ?? data_get($row, 'name')),
+                'cid' => $this->stringOrNull(data_get($row, 'cid')),
+                'place_id' => $this->stringOrNull(data_get($row, 'place_id')),
+                'rating' => $this->floatOrNull(data_get($row, 'rating.value') ?? data_get($row, 'rating')),
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function stringOrNull(mixed $value): ?string
+    {
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
     /**
