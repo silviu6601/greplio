@@ -15,6 +15,7 @@ use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\AlertNotificationDispatcherService;
 use App\Services\Greplio\GreplioAlertService;
 use App\Services\Greplio\ReputationTaskService;
+use App\Services\Greplio\Tasks\ReputationTaskCanonicalSource;
 use App\Services\Greplio\Tasks\ReputationTaskEscalationService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -139,26 +140,23 @@ class ReputationTaskResource extends Resource
     {
         return $table
             ->columns([
+                TextColumn::make('title')
+                    ->label(__('Task'))
+                    ->searchable()
+                    ->wrap()
+                    ->limit(80),
                 TextColumn::make('location.name')
                     ->label(__('Location'))
-                    ->tooltip(__('The monitored location this item belongs to.'))
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('task_type')
-                    ->label(__('Type'))
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => ReputationTaskType::options()[$state] ?? str($state)->headline()->toString())
+                TextColumn::make('assignedToUser.name')
+                    ->label(__('Assigned to'))
+                    ->placeholder(__('Unassigned'))
                     ->sortable(),
-                TextColumn::make('title')
-                    ->label(__('Title'))
-                    ->searchable()
-                    ->limit(60),
-                TextColumn::make('status')
-                    ->label(__('Status'))
-                    ->tooltip(__('Shows whether this task is ready, waiting, complete, or needs attention.'))
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => ReputationTaskStatus::options()[$state] ?? str($state)->headline()->toString())
-                    ->color(fn (string $state): string => self::statusColor($state))
+                TextColumn::make('due_at')
+                    ->label(__('Due'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->placeholder('—')
                     ->sortable(),
                 TextColumn::make('metadata.priority')
                     ->label(__('Priority'))
@@ -167,12 +165,27 @@ class ReputationTaskResource extends Resource
                     ->formatStateUsing(fn (string $state): string => str($state)->headline()->toString())
                     ->color(fn (string $state): string => self::priorityColor($state))
                     ->sortable(false),
-                TextColumn::make('overdue_state')
-                    ->label(__('Overdue'))
+                TextColumn::make('status')
+                    ->label(__('Status'))
                     ->badge()
-                    ->state(fn (ReputationTask $record): ?string => $record->is_overdue ? __('Overdue') : null)
-                    ->color('danger')
-                    ->placeholder('-'),
+                    ->formatStateUsing(fn (string $state): string => ReputationTaskStatus::options()[$state] ?? str($state)->headline()->toString())
+                    ->color(fn (string $state): string => self::statusColor($state))
+                    ->sortable(),
+                /*
+                 * Secondary detail. These columns stay available through the
+                 * column manager but never compete with the action queue.
+                 */
+                TextColumn::make('source')
+                    ->label(__('Source'))
+                    ->badge()
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('task_type')
+                    ->label(__('Type'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => ReputationTaskType::options()[$state] ?? str($state)->headline()->toString())
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->sortable(),
                 TextColumn::make('escalation_level')
                     ->label(__('Escalation'))
                     ->badge()
@@ -184,44 +197,32 @@ class ReputationTaskResource extends Resource
                         return null;
                     })
                     ->color(fn (?string $state): string => $state === null ? 'gray' : 'warning')
-                    ->placeholder('-'),
-                TextColumn::make('assignedToUser.name')
-                    ->label(__('Assigned To'))
                     ->placeholder('-')
-                    ->sortable(),
-                TextColumn::make('due_at')
-                    ->label(__('Due At'))
-                    ->tooltip(__('When the task should be completed.'))
-                    ->dateTime(config('app.datetime_format'))
-                    ->sortable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('last_reminded_at')
                     ->label(__('Last Reminded'))
                     ->state(fn (ReputationTask $record): ?string => $record->metadata['last_reminded_at'] ?? null)
                     ->formatStateUsing(fn (?string $state): string => $state ? Carbon::parse($state)->format(config('app.datetime_format')) : '-')
-                    ->placeholder('-'),
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('completed_at')
                     ->label(__('Completed At'))
                     ->dateTime(config('app.datetime_format'))
                     ->placeholder('-')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('completedBy.name')
                     ->label(__('Completed By'))
                     ->placeholder('-')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reopened_at')
                     ->label(__('Reopened At'))
                     ->dateTime(config('app.datetime_format'))
                     ->placeholder('-')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reopenedBy.name')
                     ->label(__('Reopened By'))
                     ->placeholder('-')
-                    ->toggleable(),
-                TextColumn::make('source')
-                    ->label(__('Source'))
-                    ->badge()
-                    ->placeholder('-')
-                    ->sortable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('location_id')
@@ -235,6 +236,17 @@ class ReputationTaskResource extends Resource
                     ->options(ReputationTaskStatus::options()),
             ])
             ->recordActions([
+                /*
+                 * Step 37B — the canonical manager owns the business truth, so
+                 * the first action always points at it.
+                 */
+                Action::make('openSource')
+                    ->label(__('Open'))
+                    ->icon(Heroicon::ArrowTopRightOnSquare)
+                    ->url(fn (ReputationTask $record): ?string => app(ReputationTaskCanonicalSource::class)->resolve($record)['url'])
+                    ->visible(fn (ReputationTask $record): bool => app(ReputationTaskCanonicalSource::class)->resolve($record)['url'] !== null)
+                    ->openUrlInNewTab(false)
+                    ->tooltip(fn (ReputationTask $record): string => (string) (app(ReputationTaskCanonicalSource::class)->resolve($record)['label'] ?? '')),
                 Action::make('assign_to_me')
                     ->label(__('Assign to me'))
                     ->tooltip(__('Take ownership of this task so reminders and accountability point to you.'))

@@ -33,7 +33,7 @@ class ListStaffWorkingSchedules extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Define when each staff member normally works. Schedules are saved for future notification timing — notifications are not yet delayed by schedules.'));
+        return $this->subheadingWithHelp(__('Set when each team member normally works. Greplio uses these hours when it sends that person location alerts.'));
     }
 
     protected function getHeaderActions(): array
@@ -66,8 +66,12 @@ class ListStaffWorkingSchedules extends ListRecords
                 TextColumn::make('enabledDayNames')
                     ->label(__('Working Days'))
                     ->state(fn (StaffWorkingSchedule $record): string => $record->isConfigured()
-                        ? collect($record->enabledDayNames())->map(fn (string $d) => __($d))->implode(', ')
+                        ? implode(', ', $record->enabledDayNamesLabel())
                         : __('Not configured')),
+                TextColumn::make('working_hours')
+                    ->label(__('Hours'))
+                    ->state(fn (StaffWorkingSchedule $record): string => $record->workingHoursSummary())
+                    ->wrap(),
             ])
             ->actions([
                 EditAction::make()
@@ -94,7 +98,7 @@ class ListStaffWorkingSchedules extends ListRecords
                     ignorable: fn ($record) => $record,
                 ),
             Section::make(__('Schedule'))
-                ->description(__('Use this to describe when this staff member normally works. Greplio can use it later to avoid sending task notifications outside working hours.'))
+                ->description(__('Used for team planning and to time location alerts sent to this person. Workspace admins, tenant-wide alerts and critical alerts are never restricted. Leave Active off to pause the schedule without deleting it.'))
                 ->schema([
                     Select::make('timezone')
                         ->label(__('Timezone'))

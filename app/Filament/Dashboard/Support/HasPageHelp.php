@@ -419,16 +419,17 @@ trait HasPageHelp
 </ul>',
             ],
             'staff_working_schedules' => [
-                'description' => __('Define staff working days and hours.'),
-                'content' => '<p>'.__('Working Hours let you define when each staff member normally works — their working days, hours and timezone. Greplio uses these hours to time notifications sensibly for each person.').'</p>
+                'description' => __('Set when each team member normally works.'),
+                'content' => '<p>'.__('Working Hours record when each team member normally works — their working days, hours and timezone. Greplio uses these hours when it sends that person location alerts, and to plan team routines.').'</p>
 <p><strong>'.__('How to use it:').'</strong></p>
 <ul>
-<li>'.__('Add a schedule for each staff member who should receive notifications during their working hours.').'</li>
+<li>'.__('Add a schedule for each staff member who should receive location alerts during their working hours.').'</li>
 <li>'.__('Choose their timezone — Greplio defaults to the app timezone if you leave it empty.').'</li>
 <li>'.__('Enable the days they work and set start/end times for each enabled day.').'</li>
 <li>'.__('Leave the schedule disabled (Active = No) if you want to pause it without deleting.').'</li>
 </ul>
-<p><strong>'.__('Important:').'</strong> '.__('If a staff member has no active schedule, Greplio sends their notifications at any time.').'</p>',
+<p><strong>'.__('Important:').'</strong> '.__('If a staff member has no active schedule, Greplio sends their notifications at any time. Workspace admins, tenant-wide alerts and critical alerts are never restricted by a schedule.').'</p>
+<p><strong>'.__('Quiet hours:').'</strong> '.__('Non-urgent notifications are also held between 22:00 and 08:00 in your workspace timezone; critical alerts always go through. Channels and categories are managed in Notifications.').'</p>',
             ],
             'advanced_monitoring' => [
                 'description' => __('Configure deeper monitoring options.'),

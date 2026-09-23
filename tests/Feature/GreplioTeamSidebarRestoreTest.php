@@ -93,7 +93,7 @@ class GreplioTeamSidebarRestoreTest extends FeatureTest
             ->assertDontSee($this->expiredToken);
     }
 
-    public function test_invitations_page_shows_live_invitations_by_default_and_history_on_request(): void
+    public function test_invitations_page_shows_all_invitations_with_pending_first(): void
     {
         [$tenant, $admin] = $this->tenantWithAdmin();
         $pending = $this->invitation($tenant, $admin, ['email' => 'pending@example.test']);
@@ -111,20 +111,25 @@ class GreplioTeamSidebarRestoreTest extends FeatureTest
 
         Livewire::test(ListInvitations::class)
             ->assertOk()
-            ->assertCanSeeTableRecords([$pending])
-            ->assertCanNotSeeTableRecords([$expired, $accepted, $foreign])
+            /* Step 37B — the page opens on All so it is never empty, pending first. */
+            ->assertCanSeeTableRecords([$pending, $expired, $accepted], inOrder: false)
+            ->assertCanSeeTableRecords([$pending, $expired, $accepted])
+            ->assertCanNotSeeTableRecords([$foreign])
             ->assertSee('Pending')
+            ->assertSee('Expired')
+            ->assertSee('Accepted')
             ->assertDontSee($pending->token)
             ->assertDontSee('Expires At')
+            ->filterTable('status', InvitationResource::STATUS_FILTER_ACTIVE)
+            ->assertCanSeeTableRecords([$pending])
+            ->assertCanNotSeeTableRecords([$expired, $accepted, $foreign])
             ->filterTable('status', InvitationResource::STATUS_FILTER_EXPIRED)
             ->assertCanSeeTableRecords([$expired])
             ->assertCanNotSeeTableRecords([$pending, $foreign])
             ->assertSee('Expired')
             ->filterTable('status', InvitationResource::STATUS_FILTER_ACCEPTED)
             ->assertCanSeeTableRecords([$accepted])
-            ->filterTable('status', InvitationResource::STATUS_FILTER_ALL)
-            ->assertCanSeeTableRecords([$pending, $expired, $accepted])
-            ->assertCanNotSeeTableRecords([$foreign]);
+            ->assertCanNotSeeTableRecords([$pending, $expired, $foreign]);
     }
 
     public function test_invitation_row_actions_match_the_lifecycle(): void

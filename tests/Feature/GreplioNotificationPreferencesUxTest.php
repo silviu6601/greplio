@@ -113,7 +113,13 @@ class GreplioNotificationPreferencesUxTest extends FeatureTest
                 'channel' => AlertNotificationChannel::IN_APP,
                 'alert_type' => GreplioAlertType::TASK_ASSIGNED,
             ])
-            ->assertSee('Enabled by default');
+            /* Step 37B — the raw default/readiness plumbing is gone from the customer form. */
+            ->assertSee('Notification')
+            ->assertDontSee('Enabled by default')
+            ->assertDontSee('Metadata')
+            ->assertDontSee('Key')
+            ->assertDontSee('Optional destination override')
+            ->assertDontSee('receives_alerts');
 
         Livewire::test(ListAlertNotificationPreferences::class)
             ->callTableAction('reset', $preference);
@@ -121,7 +127,7 @@ class GreplioNotificationPreferencesUxTest extends FeatureTest
         $this->assertModelMissing($preference);
     }
 
-    public function test_readiness_indicators_are_safe_and_do_not_expose_secrets(): void
+    public function test_channel_list_is_plain_language_and_never_exposes_secrets(): void
     {
         [$tenant, $user] = $this->tenantUser('readiness-pref@example.test', '+40712345678');
         ReviewRequestSendingSetting::factory()->create([
@@ -152,14 +158,24 @@ class GreplioNotificationPreferencesUxTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(CreateAlertNotificationPreference::class)
-            ->assertSee('SMS configured')
-            ->assertSee('Slack configured')
-            ->assertSee('Teams configured')
-            ->assertSee('User phone ready')
+            /* No delivery-readiness plumbing and no raw routing flags in the customer form. */
+            ->assertDontSee('SMS configured')
+            ->assertDontSee('User phone')
+            ->assertDontSee('Location routing')
             ->assertDontSee('smtp-password-secret')
             ->assertDontSee('twilio-token-secret')
             ->assertDontSee('hooks.slack.com')
             ->assertDontSee('webhook.office.com');
+
+        Livewire::test(ListAlertNotificationPreferences::class)
+            ->assertSee('Delivery channels')
+            ->assertSee('In-app')
+            ->assertSee('Email')
+            ->assertSee('Slack')
+            ->assertSee('Teams')
+            ->assertSee('Connected')
+            ->assertDontSee('hooks.slack.com')
+            ->assertDontSee('smtp-password-secret');
     }
 
     public function test_normal_user_cannot_select_disabled_webhook_channels(): void
@@ -178,7 +194,7 @@ class GreplioNotificationPreferencesUxTest extends FeatureTest
             ->assertHasFormErrors(['channel']);
     }
 
-    public function test_invalid_phone_readiness_displays_safely(): void
+    public function test_invalid_phone_number_is_never_rendered(): void
     {
         [$tenant, $user] = $this->tenantUser('invalid-phone-pref@example.test', '0712345678');
         AlertNotificationPreference::factory()->create([
@@ -191,8 +207,10 @@ class GreplioNotificationPreferencesUxTest extends FeatureTest
 
         $this->actingAsDashboardUser($user, $tenant);
 
+        /* Step 37B — the numeric plumbing is gone; the number is never rendered either. */
         Livewire::test(ListAlertNotificationPreferences::class)
-            ->assertSee('User phone invalid')
+            ->assertSee('Notifications')
+            ->assertDontSee('User phone invalid')
             ->assertDontSee('0712345678');
     }
 

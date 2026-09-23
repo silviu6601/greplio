@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\Demo\GreplioDemoGuardService;
 use App\Services\Greplio\Operations\GreplioExternalWriteGate;
+use App\Services\Greplio\ReputationTaskService;
 use App\Services\TenantPermissionService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -167,6 +168,18 @@ class BundleReviewReplyPublisher
                 ],
             ]);
         });
+
+        /* Step 37B — the assigned staff task follows the canonical item. */
+        $tenant = $review->tenant ?? Tenant::query()->find($review->tenant_id);
+
+        if ($tenant !== null) {
+            app(ReputationTaskService::class)->closeTasksForSettledSource(
+                $tenant,
+                'review_reply_draft',
+                'review-reply-draft:'.$draft->id,
+                'The reply was published to Google.',
+            );
+        }
 
         return [
             'review_id' => $review->id,

@@ -8,7 +8,9 @@ use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestS
 use App\Filament\Dashboard\Resources\StaffWorkingSchedules\StaffWorkingScheduleResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Widgets\MobileAppNotificationsGuide;
+use App\Filament\Dashboard\Widgets\NotificationCategoryMatrixWidget;
 use App\Filament\Dashboard\Widgets\NotificationCenterGuide;
+use App\Filament\Dashboard\Widgets\NotificationChannelsWidget;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\AlertNotificationPreferenceService;
 use App\Services\TenantPermissionService;
@@ -33,7 +35,7 @@ class ListAlertNotificationPreferences extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Choose where Greplio sends alerts, reminders, and reports.'));
+        return $this->subheadingWithHelp(__('Choose what your team hears about and where Greplio reaches them.'));
     }
 
     protected function getHeaderActions(): array
@@ -47,7 +49,7 @@ class ListAlertNotificationPreferences extends ListRecords
                 ->visible(fn (): bool => self::canManagePreferences())
                 ->requiresConfirmation()
                 ->modalHeading(__('Use recommended notification defaults?'))
-                ->modalDescription(__('Greplio will create in-app notification preferences for this workspace. You can change them at any time.'))
+                ->modalDescription(__('Important approvals and customer problems will reach you without notifying you about every background event. Greplio creates the in-app rules for this workspace and you can change them at any time.'))
                 ->modalSubmitActionLabel(__('Create defaults'))
                 ->action(function (): void {
                     $tenant = Filament::getTenant();
@@ -64,14 +66,17 @@ class ListAlertNotificationPreferences extends ListRecords
                         ->send();
                 }),
             Action::make('workingHours')
-                ->label(__('Working hours'))
+                ->label(__('Working Hours'))
                 ->icon('heroicon-o-clock')
                 ->color('gray')
                 ->tooltip(__('Set the hours Greplio uses to time notifications for each person.'))
                 ->url(fn (): string => StaffWorkingScheduleResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant()))
                 ->visible(fn (): bool => self::canManagePreferences()),
             self::notificationDestinationsAction(),
-            CreateAction::make(),
+            /* Individual event rules stay available, but they are not the customer's entry point. */
+            CreateAction::make()
+                ->label(__('Add custom rule'))
+                ->color('gray'),
         ];
     }
 
@@ -204,10 +209,15 @@ class ListAlertNotificationPreferences extends ListRecords
     }
 
     /**
-     * @return array<int, class-string<NotificationCenterGuide>>
+     * @return array<int, class-string>
      */
     public function getHeaderWidgets(): array
     {
-        return [NotificationCenterGuide::class, MobileAppNotificationsGuide::class];
+        return [
+            NotificationCategoryMatrixWidget::class,
+            NotificationChannelsWidget::class,
+            MobileAppNotificationsGuide::class,
+            NotificationCenterGuide::class,
+        ];
     }
 }

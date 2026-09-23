@@ -228,11 +228,11 @@ class InvitationResource extends Resource
                         self::STATUS_FILTER_ALL => __('All invitations'),
                     ])
                     /*
-                     * Active invitations are the customer's job, so they are the
-                     * default view. Accepted and expired rows are history and stay
-                     * one click away rather than competing with live work.
+                     * Step 37B — the page opens on the full invitation history so it
+                     * is never an empty screen, with pending invitations sorted
+                     * first. Pending stays a one click filter.
                      */
-                    ->default(self::STATUS_FILTER_ACTIVE)
+                    ->default(self::STATUS_FILTER_ALL)
                     ->query(function (Builder $query, array $data): Builder {
                         return match ($data['value'] ?? self::STATUS_FILTER_ACTIVE) {
                             self::STATUS_FILTER_EXPIRED => $query
@@ -283,34 +283,13 @@ class InvitationResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading(fn (): string => __('No pending invitations'))
-            ->emptyStateDescription(fn (): string => self::emptyStateDescription());
-    }
-
-    /**
-     * An empty default view must still tell the customer what is there to do:
-     * expired and accepted invitations stay one filter click away.
-     */
-    private static function emptyStateDescription(): string
-    {
-        $expired = self::pendingQuery()->where('expires_at', '<=', now())->count();
-
-        if ($expired === 0) {
-            return (string) __('Everyone you invited has accepted, or no invitation has been sent yet.');
-        }
-
-        return trans_choice(
-            ':count expired invitation still needs a new invite — switch the Status filter to Expired.|:count expired invitations still need a new invite — switch the Status filter to Expired.',
-            $expired,
-            ['count' => $expired],
-        );
-    }
-
-    private static function pendingQuery(): Builder
-    {
-        return Invitation::query()
-            ->where('tenant_id', Filament::getTenant()?->getKey())
-            ->where('status', InvitationStatus::PENDING->value);
+            ->defaultSort('created_at', 'desc')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->orderByRaw(
+                'CASE WHEN status = ? AND expires_at > ? THEN 0 WHEN status = ? THEN 1 WHEN status = ? THEN 2 ELSE 3 END',
+                [InvitationStatus::PENDING->value, now(), InvitationStatus::PENDING->value, InvitationStatus::ACCEPTED->value],
+            ))
+            ->emptyStateHeading(fn (): string => __('No invitations yet'))
+            ->emptyStateDescription(__('Invite a teammate and the invitation appears here until it is accepted.'));
     }
 
     public static function getRelations(): array

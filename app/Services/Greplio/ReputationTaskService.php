@@ -110,6 +110,36 @@ class ReputationTaskService
     }
 
     /**
+     * Step 37B — when the canonical manager item settles (a reply is published,
+     * a customer issue is resolved), the assignment is done. The canonical
+     * system owns the truth; the task only follows it.
+     */
+    public function closeTasksForSettledSource(Tenant $tenant, string $source, string $sourceKey, string $note, bool $matchKeyPrefix = false): int
+    {
+        $tasks = ReputationTask::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('source', $source)
+            ->when(
+                $matchKeyPrefix,
+                fn ($query) => $query->where('source_key', 'like', $sourceKey.'%'),
+                fn ($query) => $query->where('source_key', $sourceKey),
+            )
+            ->whereNotIn('status', [ReputationTaskStatus::COMPLETED, ReputationTaskStatus::SKIPPED])
+            ->get();
+
+        foreach ($tasks as $task) {
+            $task->update([
+                'status' => ReputationTaskStatus::COMPLETED,
+                'completed_at' => now(),
+                'completion_note' => $note,
+                'completion_evidence_type' => 'canonical_source_settled',
+            ]);
+        }
+
+        return $tasks->count();
+    }
+
+    /**
      * @throws AuthorizationException
      */
     public function reopen(Tenant $tenant, ReputationTask $task, ?User $actor = null, ?string $reopenNote = null): ReputationTask
@@ -304,7 +334,7 @@ class ReputationTaskService
 
         if ($snapshot === null || blank($snapshot->website)) {
             $recommendations[] = [
-                'task_type' => ReputationTaskType::CONFIRM_BUSINESS_HOURS,
+                'task_type' => ReputationTaskType::UPDATE_GOOGLE_PROFILE,
                 'title' => 'Add website to business profile',
                 'description' => 'Add or verify the public website on the business profile.',
                 'source' => 'business_profile_snapshot',
@@ -317,7 +347,7 @@ class ReputationTaskService
 
         if ($snapshot === null || blank($snapshot->phone)) {
             $recommendations[] = [
-                'task_type' => ReputationTaskType::CONFIRM_BUSINESS_HOURS,
+                'task_type' => ReputationTaskType::UPDATE_GOOGLE_PROFILE,
                 'title' => 'Add phone number to business profile',
                 'description' => 'Add or verify the public phone number on the business profile.',
                 'source' => 'business_profile_snapshot',
@@ -357,7 +387,7 @@ class ReputationTaskService
 
         if ($snapshot === null || $snapshot->synced_at === null || $snapshot->synced_at->lt(now()->subDays(14))) {
             $recommendations[] = [
-                'task_type' => ReputationTaskType::CONFIRM_BUSINESS_HOURS,
+                'task_type' => ReputationTaskType::UPDATE_GOOGLE_PROFILE,
                 'title' => 'Refresh business profile snapshot',
                 'description' => 'Run a fresh business profile sync and review public profile data.',
                 'source' => 'business_profile_snapshot',

@@ -104,6 +104,53 @@ class StaffWorkingSchedule extends Model
         return $enabled;
     }
 
+    /**
+     * @return array<int, string>
+     */
+    public function enabledDayNamesLabel(): array
+    {
+        return array_map(
+            fn (string $day): string => __(ucfirst($day)),
+            $this->enabledDayNames(),
+        );
+    }
+
+    /**
+     * The actual hours the customer set, in plain language:
+     * "09:00 – 17:00" when every working day matches, otherwise the per-day list.
+     */
+    public function workingHoursSummary(): string
+    {
+        $days = $this->enabledDayNames();
+
+        if ($days === []) {
+            return (string) __('Not configured');
+        }
+
+        $windows = [];
+
+        foreach ($days as $day) {
+            $start = $this->{"{$day}_start_time"};
+            $end = $this->{"{$day}_end_time"};
+
+            if ($start === null || $end === null) {
+                $windows[__(ucfirst($day))] = (string) __('Not set');
+
+                continue;
+            }
+
+            $windows[__(ucfirst($day))] = substr((string) $start, 0, 5).' – '.substr((string) $end, 0, 5);
+        }
+
+        if (count(array_unique($windows)) === 1) {
+            return (string) reset($windows);
+        }
+
+        return collect($windows)
+            ->map(fn (string $hours, string $day): string => $day.' '.$hours)
+            ->implode(' · ');
+    }
+
     public function isWithinWorkingHours(string|\DateTimeInterface $timestamp): bool
     {
         if (! $this->enabled || ! $this->isConfigured()) {

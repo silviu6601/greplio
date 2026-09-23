@@ -1,7 +1,7 @@
 <div class="rounded-xl border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
     <h2 class="text-sm font-semibold text-gray-950 dark:text-white">Browser notifications</h2>
     <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Get important Greplio alerts even when this tab isn't open.</p>
-    <div id="greplio-browser-state" class="mt-3 text-sm text-gray-700 dark:text-gray-300">Checking this device…</div>
+<div id="greplio-browser-state" class="mt-3 text-sm text-gray-700 dark:text-gray-300">Checking this device…</div>
     <div id="greplio-ios-steps" class="mt-3 hidden rounded-lg bg-gray-50 p-3 text-xs text-gray-600 dark:bg-white/5 dark:text-gray-300">
         To receive Greplio notifications on this iPhone, add Greplio to your Home Screen first:
         <ol class="mt-1 list-decimal space-y-0.5 pl-4">
@@ -32,15 +32,39 @@ document.addEventListener('DOMContentLoaded', function () {
     return { browser: ua.match(/Edg/i) ? 'edge' : (ua.match(/Firefox/i) ? 'firefox' : (ua.match(/Chrome|CriOS/i) ? 'chrome' : (ua.match(/Safari/i) ? 'safari' : ''))), platform: platform };
   }
   var d = detect();
-  fetch('/web-push/state', {
-    headers: {
-      'X-Browser-Family': d.browser,
-      'X-Platform': d.platform,
-      'X-Standalone': window.matchMedia('(display-mode: standalone)').matches ? 'true' : 'false',
-      'X-Permission': Notification.permission,
-      'Accept': 'application/json'
+  /*
+   * The state must always resolve. A failed, blocked or slow /web-push/state
+   * request used to leave the panel on "Checking this device…" forever, so the
+   * fallback below answers from the browser permission we already have.
+   */
+  function fallback() {
+    if (Notification.permission === 'denied') {
+      box.textContent = "Browser notifications are blocked in your browser settings.";
+      return;
     }
-  }).then(function (r) { return r.json(); }).then(function (state) {
+    if (Notification.permission === 'granted') {
+      box.textContent = 'Enabled on this device.';
+      return;
+    }
+    box.textContent = 'Not enabled on this device.';
+    button.classList.remove('hidden');
+  }
+  function requestState() {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, 6000);
+    return fetch('/web-push/state', {
+      headers: {
+        'X-Browser-Family': d.browser,
+        'X-Platform': d.platform,
+        'X-Standalone': window.matchMedia('(display-mode: standalone)').matches ? 'true' : 'false',
+        'X-Permission': Notification.permission,
+        'Accept': 'application/json'
+      },
+      signal: controller ? controller.signal : undefined
+    }).then(function (r) { if (! r.ok) throw new Error('state '+r.status); return r.json(); })
+      .finally(function () { clearTimeout(timer); });
+  }
+  requestState().then(function (state) {
     if (state.ios_home_screen_guidance_required) {
       box.textContent = "To receive Greplio notifications on this iPhone, add Greplio to your Home Screen first.";
       steps.classList.remove('hidden');
@@ -60,7 +84,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     box.textContent = 'Enable notifications on this device.';
     button.classList.remove('hidden');
-  });
+  }).catch(fallback);
   button.addEventListener('click', function () {
     Notification.requestPermission().then(function (permission) {
       if (permission !== 'granted') {

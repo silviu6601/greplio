@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\AlertNotificationPreferences;
 
 use App\Constants\AlertNotificationChannel;
+use App\Constants\CustomerNotificationCategory;
 use App\Constants\GreplioAlertType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages\CreateAlertNotificationPreference;
@@ -126,18 +127,28 @@ class AlertNotificationPreferenceResource extends Resource
 
     public static function eventOptions(): array
     {
-        return [
-            GreplioAlertType::NEW_LOW_RATING_REVIEW => __('New low-rating review'),
-            GreplioAlertType::RISKY_REVIEW => __('Risky review'),
-            GreplioAlertType::UNANSWERED_REVIEW => __('Unanswered review'),
-            GreplioAlertType::TASK_ASSIGNED => __('Task assigned'),
-            GreplioAlertType::TASK_OVERDUE => __('Task overdue'),
-            GreplioAlertType::TASK_ESCALATED => __('Task escalated'),
-            GreplioAlertType::WEEKLY_REPORT => __('Weekly report'),
-            GreplioAlertType::PROFILE_ISSUE => __('Profile issue'),
-            GreplioAlertType::NO_NEW_REVIEWS => __('No new reviews'),
-            GreplioAlertType::LOW_SCORE_DROP => __('Low score drop'),
-        ];
+        /*
+         * Step 37B — the edit form must stay valid for every preference the
+         * product can store. The old curated list omitted legacy event types
+         * such as "new_review_detected", so opening an existing preference
+         * failed validation before the customer changed anything.
+         */
+        $options = [];
+
+        foreach (GreplioAlertType::TYPES as $eventType) {
+            $options[$eventType] = self::eventOptionLabel($eventType);
+        }
+
+        return $options;
+    }
+
+    /**
+     * Customer-facing wording for a stored event. Legacy/internal events are
+     * presented through the category that owns them.
+     */
+    public static function eventOptionLabel(string $eventType): string
+    {
+        return CustomerNotificationCategory::eventLabel($eventType);
     }
 
     public static function channelOptions(): array

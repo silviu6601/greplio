@@ -11,6 +11,7 @@ use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Schemas\ReviewRiskAlertInf
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
 use App\Models\ReviewRiskAlert;
+use App\Services\Greplio\ReputationTaskService;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -194,6 +195,16 @@ class ReviewRiskAlertResource extends Resource
                                     'status' => ReviewRiskAlertStatus::RESOLVED,
                                     'resolved_at' => now(),
                                 ]);
+
+                            /* Step 37B — the assignment follows the canonical item. */
+                            app(ReputationTaskService::class)->closeTasksForSettledSource(
+                                Filament::getTenant(),
+                                'review_risk_alert',
+                                'review-risk-alert:'.$record->id,
+                                'This customer issue was resolved.',
+                                true,
+                            );
+
                             Notification::make()
                                 ->title(__('Risk alert resolved.'))
                                 ->success()

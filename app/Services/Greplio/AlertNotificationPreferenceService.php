@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Constants\AlertNotificationChannel;
+use App\Constants\CustomerNotificationCategory;
 use App\Constants\GreplioAlertType;
 use App\Models\AlertNotificationPreference;
 use App\Models\GreplioAlert;
@@ -13,6 +14,13 @@ use Illuminate\Validation\ValidationException;
 
 class AlertNotificationPreferenceService
 {
+    /** The channels a customer configures per category. */
+    public const MATRIX_CHANNELS = [
+        AlertNotificationChannel::IN_APP,
+        AlertNotificationChannel::EMAIL,
+        AlertNotificationChannel::NTFY,
+    ];
+
     /**
      * @return Collection<int, AlertNotificationPreference>
      */
@@ -51,6 +59,67 @@ class AlertNotificationPreferenceService
         }
 
         return $this->effectivePreference($tenant, $user, $channel, $alert->alert_type)->enabled;
+    }
+
+    /**
+     * Step 37B — the customer matrix: one row per customer category instead of
+     * one row per internal event.
+     *
+     * @return array<string, array{label: string, description: string, channels: array<string, bool>}>
+     */
+    public function categoryMatrix(Tenant $tenant, ?User $user = null): array
+    {
+        $matrix = [];
+
+        foreach (CustomerNotificationCategory::CATEGORIES as $category) {
+            $channels = [];
+
+            foreach (self::MATRIX_CHANNELS as $channel) {
+                $channels[$channel] = $this->categoryChannelEnabled($tenant, $user, $channel, $category);
+            }
+
+            $matrix[$category] = [
+                'label' => CustomerNotificationCategory::label($category),
+                'description' => CustomerNotificationCategory::description($category),
+                'channels' => $channels,
+            ];
+        }
+
+        return $matrix;
+    }
+
+    public function categoryChannelEnabled(Tenant $tenant, ?User $user, string $channel, string $category): bool
+    {
+        foreach (CustomerNotificationCategory::eventsFor($category) as $eventType) {
+            if ($this->effectivePreference($tenant, $user, $channel, $eventType)->enabled) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Turning a category on or off writes the whole event family, so the
+     * customer can never see one underlying problem split across several rules.
+     */
+    public function setCategoryChannel(Tenant $tenant, ?User $user, string $channel, string $category, bool $enabled): void
+    {
+        if (! in_array($channel, self::MATRIX_CHANNELS, true)) {
+            throw ValidationException::withMessages([
+                'channel' => __('Unsupported alert notification channel.'),
+            ]);
+        }
+
+        if (! in_array($category, CustomerNotificationCategory::CATEGORIES, true)) {
+            throw ValidationException::withMessages([
+                'category' => __('Unsupported notification category.'),
+            ]);
+        }
+
+        foreach (CustomerNotificationCategory::eventsFor($category) as $eventType) {
+            $this->updatePreference($tenant, $user, $channel, $eventType, $enabled);
+        }
     }
 
     public function effectivePreference(Tenant $tenant, ?User $user, string $channel, string $alertType): AlertNotificationPreference

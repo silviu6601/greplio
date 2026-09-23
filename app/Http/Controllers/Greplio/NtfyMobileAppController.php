@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Greplio;
 
 use App\Constants\AlertNotificationChannel;
 use App\Constants\AlertNotificationDeliveryStatus;
+use App\Constants\CustomerNotificationCategory;
 use App\Constants\GreplioNotification;
 use App\Http\Controllers\Controller;
 use App\Jobs\Greplio\GreplioNtfyNotificationJob;
@@ -264,13 +265,12 @@ class NtfyMobileAppController extends Controller
 
     private function categoryLabel(string $category): string
     {
+        /* Step 37B — the mobile section reuses the customer notification categories. */
         return match ($category) {
-            GreplioNotification::CATEGORY_REPUTATION_RISK => 'Reputation risks',
-            GreplioNotification::CATEGORY_HUMAN_APPROVAL => 'Approvals',
-            GreplioNotification::CATEGORY_OPERATIONS => 'Operations',
-            GreplioNotification::CATEGORY_REPORTS => 'Reports',
-            GreplioNotification::CATEGORY_CONNECTION_SETUP => 'Account and setup',
-            default => 'System',
+            GreplioNotification::CATEGORY_REPUTATION_RISK => CustomerNotificationCategory::label(CustomerNotificationCategory::CUSTOMER_PROBLEMS),
+            GreplioNotification::CATEGORY_HUMAN_APPROVAL => CustomerNotificationCategory::label(CustomerNotificationCategory::NEEDS_APPROVAL),
+            GreplioNotification::CATEGORY_REPORTS => CustomerNotificationCategory::label(CustomerNotificationCategory::REPORTS),
+            default => CustomerNotificationCategory::label(CustomerNotificationCategory::OPERATIONS),
         };
     }
 
