@@ -1,6 +1,6 @@
 @php($brief = $this->brief())
 
-<div class="grid gap-4 lg:grid-cols-3">
+<div class="grid gap-4 lg:grid-cols-3" style="grid-column: 1 / -1;">
     <x-filament::section :heading="__('What Greplio handled')" class="lg:col-span-2">
         @if (($brief['handled'] ?? []) === [])
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Nothing completed in this period yet.') }}</p>

@@ -146,7 +146,7 @@ class LocationsTable
                     ->state(fn (Location $record): string => app(LocationActivationSummaryService::class)->statusFor($record)['responsible'])
                     ->sortable(false),
                 TextColumn::make('google_business_connection')
-                    ->label(__('Google Business'))
+                    ->label(__('Google connection'))
                     ->state(fn (Location $record): string => self::googleBusinessConnectionState($record))
                     ->tooltip(fn (Location $record): string => self::googleBusinessConnectionTooltip($record))
                     ->badge()

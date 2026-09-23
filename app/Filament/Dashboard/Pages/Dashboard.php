@@ -126,14 +126,14 @@ class Dashboard extends \Filament\Pages\Dashboard
         }
 
         if ((bool) $tenant->is_demo) {
-            return __('Sample business overview — see what needs attention and what Greplio has done.');
+            return __('Your Greplio manager briefing.');
         }
 
         if (! $this->isSetupComplete()) {
             return __('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
         }
 
-        return __('Your Google reputation at a glance.');
+        return __('Your Greplio manager briefing.');
     }
 
     public function getTitle(): string

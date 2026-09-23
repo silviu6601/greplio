@@ -123,6 +123,14 @@ class DashboardOrchestrationService
         $readyForYou = $this->sorted(array_values(array_filter($items, fn (array $item): bool => $item['customer_state'] === self::STATE_READY_FOR_YOU)));
         $watching = array_slice($this->sorted(array_values(array_filter($items, fn (array $item): bool => $item['customer_state'] === self::STATE_WATCHING))), 0, 3);
 
+        /*
+         * Step 36B.2 — portfolio diversity: the visible head of each list shows
+         * different locations before it repeats one, so one busy location cannot
+         * fill the card. The full list stays available behind "View all".
+         */
+        $needsYouPreview = $this->diversified($needsYou, 3);
+        $readyPreview = $this->diversified($readyForYou, 3);
+
         return [
             'header' => [
                 'locations' => $this->locations($tenant)->count(),
@@ -135,6 +143,9 @@ class DashboardOrchestrationService
             ],
             'needs_you' => $needsYou,
             'ready_for_you' => $readyForYou,
+            'needs_you_preview' => $needsYouPreview,
+            'ready_for_you_preview' => $readyPreview,
+            'represented_actions' => $this->representedActionKeys(array_merge($needsYou, $readyForYou)),
             'watching' => $watching,
             'handled' => $this->handled($tenant, $locations, $since),
             'what_changed' => $this->whatChanged($tenant),
@@ -604,6 +615,61 @@ class DashboardOrchestrationService
             <=> [$b['priority_class'], $b['location_name']]);
 
         return $items;
+    }
+
+    /**
+     * Keep the deterministic order but prefer one row per location in the head.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function diversified(array $items, int $limit): array
+    {
+        $head = [];
+        $seenLocations = [];
+
+        foreach ($items as $item) {
+            $locationId = (int) ($item['location_id'] ?? 0);
+
+            if (isset($seenLocations[$locationId])) {
+                continue;
+            }
+
+            $seenLocations[$locationId] = true;
+            $head[] = $item;
+
+            if (count($head) >= $limit) {
+                return $head;
+            }
+        }
+
+        /* Fewer distinct locations than slots: fill from the remaining rows. */
+        foreach ($items as $item) {
+            if (count($head) >= $limit) {
+                break;
+            }
+
+            if (! in_array($item, $head, true)) {
+                $head[] = $item;
+            }
+        }
+
+        return $head;
+    }
+
+    /**
+     * Step 36B.2 — the canonical identity of every customer action already shown
+     * above, so Local SEO health never repeats a CTA for the same job.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, string>
+     */
+    private function representedActionKeys(array $items): array
+    {
+        return array_values(array_unique(array_map(
+            fn (array $item): string => $item['location_id'].'|'.$item['canonical_owner'],
+            $items,
+        )));
     }
 
     /**

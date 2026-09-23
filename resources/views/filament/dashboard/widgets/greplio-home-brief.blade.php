@@ -1,14 +1,13 @@
-<div class="space-y-4">
+<div class="space-y-4" style="grid-column: 1 / -1;">
     @php($brief = $this->brief())
     @php($header = $brief['header'] ?? [])
 
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Your Greplio manager briefing.') }}</p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
+            <p class="text-sm text-gray-500 dark:text-gray-400">
                 {{ trans_choice('Managing :count location|Managing :count locations', (int) ($header['locations'] ?? 0), ['count' => (int) ($header['locations'] ?? 0)]) }}
-                · {{ (int) ($header['needs_you'] ?? 0) }} {{ __('need you') }}
-                · {{ (int) ($header['ready_for_you'] ?? 0) }} {{ __('ready for review') }}
+                · {{ trans_choice(':count action needs you|:count actions need you', (int) ($header['needs_you'] ?? 0), ['count' => (int) ($header['needs_you'] ?? 0)]) }}
+                · {{ trans_choice(':count item is ready for review|:count items are ready for review', (int) ($header['ready_for_you'] ?? 0), ['count' => (int) ($header['ready_for_you'] ?? 0)]) }}
             </p>
         </div>
 
@@ -29,7 +28,7 @@
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Nothing needs you right now.') }}</p>
         @else
             <ul class="divide-y divide-gray-100 dark:divide-white/10">
-                @foreach (array_slice($brief['needs_you'], 0, 3) as $item)
+                @foreach (array_slice($brief['needs_you_preview'] ?? $brief['needs_you'], 0, 3) as $item)
                     <li class="flex flex-wrap items-center justify-between gap-3 py-1.5">
                         <div class="min-w-0">
                             <p class="text-sm font-medium text-gray-950 dark:text-white">
@@ -62,7 +61,7 @@
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Greplio has nothing waiting for your review.') }}</p>
         @else
             <ul class="divide-y divide-gray-100 dark:divide-white/10">
-                @foreach (array_slice($brief['ready_for_you'], 0, 3) as $item)
+                @foreach (array_slice($brief['ready_for_you_preview'] ?? $brief['ready_for_you'], 0, 3) as $item)
                     <li class="flex flex-wrap items-center justify-between gap-3 py-1.5">
                         <div class="min-w-0">
                             <p class="text-sm font-medium text-gray-950 dark:text-white">

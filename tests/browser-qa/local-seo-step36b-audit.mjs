@@ -101,6 +101,14 @@ try {
   result.checks.no_ranking_claims = ! RANK_CLAIMS.test(body);
   result.checks.no_raw_provider_fields = ! RAW_PROVIDER.test(body);
   result.checks.no_horizontal_overflow = (await overflow(desktop.page)) <= 2;
+  result.checks.no_stale_dashboard_subtitle = ! /Google reputation at a glance/i.test(body);
+  result.checks.explicit_summary_units = /actions need you/i.test(body) || /action needs you/i.test(body);
+  const seoWidth = await desktop.page.evaluate(() => {
+    const heading = [...document.querySelectorAll('h2,h3,p,span')].find((node) => (node.innerText || '').trim().toLowerCase().startsWith('local seo health'));
+    const section = heading ? heading.closest('section, .fi-section, div') : null;
+    return section ? Math.round(section.getBoundingClientRect().width) : 0;
+  });
+  result.checks.local_seo_full_width = seoWidth > 900;
   result.checks.no_legacy_location_badges = ! LEGACY_LOCATION_BADGES.test(body);
   result.checks.no_internal_plan_copy = ! INTERNAL_PLAN_COPY.test(body);
   const dashboardHeadings = (body.match(/Dashboard/g) || []).length;
@@ -143,7 +151,8 @@ try {
   await settle(desktop.page);
   body = await text(desktop.page);
   result.texts.profileHealth = body.slice(0, 1800);
-  result.checks.profile_health_seo_summary = /Local SEO health/i.test(body);
+  result.checks.profile_health_inline_seo_health = /Workflow state/i.test(body) && /Local SEO health/i.test(body);
+  result.checks.profile_health_summary_workflow_only = /locations checked/i.test(body) && ! /need attention/i.test(body);
   result.checks.profile_health_no_score = ! /\b\d{1,3}\s*\/\s*100\b|SEO score/i.test(body);
   await save(desktop.page, '11-step36b-profile-health-portfolio.png');
 

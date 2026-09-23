@@ -21,6 +21,12 @@ class GreplioHomeBriefWidget extends Widget
 
     protected static bool $isLazy = false;
 
+    /** Step 36B.2 — these sections always own a full row. */
+    public function getColumnSpan(): int|string|array
+    {
+        return 'full';
+    }
+
     public ?int $locationId = null;
 
     public static function canView(): bool

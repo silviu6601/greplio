@@ -1,4 +1,6 @@
+<div class="w-full" style="grid-column: 1 / -1;">
 <x-filament::section
+    class="w-full"
     :heading="__('Local SEO health')"
     :description="__('How each location’s Google presence looks from verified profile facts, your real reviews and the businesses that actually appear beside you.')"
 >
@@ -54,3 +56,4 @@
         @endif
     @endif
 </x-filament::section>
+</div>
