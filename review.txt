@@ -1,122 +1,237 @@
 ================================================================
-TEAM SIDEBAR RESTORE + FIRST-CLASS INVITATIONS PAGE
+STEP 37B — TEAM KISS COMPLETION: TASKS, WORKING HOURS, NOTIFICATIONS
 ================================================================
 
 HEAD_BEFORE
 -----------
-88a11b3d6747cf07e6f26faaab0ebe70dfca4636
+642ab83dd578d6d98f6b4e75f8f3471dab4492a0
 
 HEAD_AFTER
 ----------
-232b3ff0340a1ef989452c8805c2cf7df724967d
+f8494971fc46349826bedb0b20d802c735e4eab9
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. feat(team): restore the Team sidebar and a real Invitations page
-2. docs(team): record the sidebar restore handoff
+1. feat(team): Step 37B KISS completion for tasks, hours and notifications
+2. docs(team): record the Step 37B handoff
 
-TEAM_NAVIGATION_ORDER
----------------------
-Team (group, collapsed) — Members (10), Invitations (20), Staff Tasks (30),
-Working Hours (40), Notifications (50). Verified in the live sidebar, which
-renders exactly "Team Members Invitations Staff Tasks Working Hours
-Notifications" before Settings.
+TEAM_NAVIGATION
+---------------
+Unchanged from Step 37A and re-verified in the live sidebar: Team → Members,
+Invitations, Staff Tasks, Working Hours, Notifications (then Settings).
+Notifications stays under Team; Working Hours stays directly reachable;
+Invitations stays its own page.
 
-Reused, not duplicated
-- Members: existing dashboard page (Filament\Dashboard\Pages\Members).
-- Invitations: the existing canonical InvitationResource, Invitation model,
-  create/resend/revoke flow and invitation email. No new model, no second
-  invitation system, no new routes.
-- Staff Tasks: existing ReputationTaskResource (unchanged).
-- Working Hours: existing StaffWorkingScheduleResource, previously hidden,
-  now registered (label "Staff Schedules" → "Working Hours").
-- Notifications: existing AlertNotificationPreferenceResource, moved from
-  Settings to Team (label "Notification Preferences" → "Notifications").
+INVITATIONS_BEFORE_AFTER
+------------------------
+Before: the page opened on the "Pending" filter, so the real tenant (0 pending,
+4 expired, 1 accepted) saw an empty table with history hidden behind a filter.
+After: the default filter is All invitations, ordered live-pending → expired →
+accepted/declined, so pending still comes first when it exists. Resend, Invite
+again, Revoke and Copy invitation link are unchanged; no token, uuid or id is
+rendered. Members still shows "4 expired invitations · View invitations".
 
-MEMBERS_PAGE
-------------
-Title Members, subtitle "People who can access this workspace and what they are
-responsible for.", primary header action "Invite member", and one compact line
-"N invitations pending · [View invitations]" (or "N expired invitations" when
-the live ones have lapsed, "No invitations pending" otherwise). The roster is
-the page itself: the existing users table renders inline for members with team
-management permission, and invitation management is not duplicated here. The
-workspace role / location access gating is unchanged (Users::canAccess).
+STAFF TASK AUDIT (real tenant 2)
+--------------------------------
+TOTAL_TASKS                 342
+OPEN_TASKS                  342   (336 open + 6 overdue; 0 completed historically)
+COMPLETED_TASKS             0
+ACTIONABLE_TASKS            257
+STALE_TASKS                 85    (canonical source gone or already settled)
+DUPLICATE_TASKS             15    (5 locations × 3 extra profile rows for one job)
+ORPHAN_TASKS                39    (35 replied-draft tasks whose draft no longer
+                                   exists + 4 that point at another tenant's row)
+TASKS_WITH_CANONICAL_SOURCE 342
+TASKS_WITHOUT_CANONICAL_SOURCE 0
 
-INVITATIONS_PAGE
-----------------
-Route unchanged (/dashboard/{tenant}/invitations) so every deep link and the
-emailed invitation link keep working. Columns: Person / Email, Workspace role,
-Location access, Sent, Status. Status filter (Pending by default; Expired,
-Accepted, Declined, All) keeps live work first and history one click away.
+Why there were hundreds of rows
+- One task per pending review-reply draft: 230 rows (191 still live).
+- One task per open customer issue: 73 rows (52 still live).
+- One per generated Google profile recommendation: 25 rows (only 6 still true).
+- 8 recommended routine tasks.
+- Nothing ever closed a task automatically, and the profile generator wrote
+  four different jobs as the same "Confirm Business Hours" type.
 
-Row actions by lifecycle: Resend invitation and Copy invitation link for live
-invitations, Invite again for expired ones, Revoke invitation (delete, with
-confirmation) for anything still open. Statuses use what the model supports:
-pending / accepted / rejected, plus "Expired" derived from expires_at.
+Safe defects fixed (no historical row deleted)
+1. profileSnapshotTaskRecommendations() mislabelled website, phone and stale
+   snapshot work as CONFIRM_BUSINESS_HOURS. Website/phone/stale now use the new
+   UPDATE_GOOGLE_PROFILE type; hours and photos keep their own types.
+2. Published replies and resolved customer issues now close their staff task
+   through ReputationTaskService::closeTasksForSettledSource(), called from the
+   Bundle.social publisher and the Mark Resolved action. The canonical item is
+   untouched by that call.
+3. A deterministic resolver (App\Services\Greplio\Tasks\ReputationTaskCanonicalSource)
+   re-checks every source: draft status, alert status, business-issue status and
+   the live Google profile condition. Closed sources drop out of "Needs
+   attention" (they stay in All tasks and in the database).
 
-What was fixed
-- The old resource query hid everything that was not pending AND unexpired, so
-  the real tenant's four expired invitations were invisible everywhere. Worst
-  case was a Members page saying "4 pending invitations" next to an empty list.
-- "Rejected" was displayed as "Rejected"; it now reads "Declined".
-- No tokens, uuids, expiry internals or ids are rendered. "Copy invitation
-  link" opens a read-only modal with the same URL the invitation email contains.
+Left as documented limitation: nothing prunes tasks when their source row is
+deleted outright, so the 39 orphans remain as history (hidden from the queue).
 
-REAL_TENANT_STATE
------------------
-tomtoe6600@gmail.com / tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8:
-2 members, 0 live invitations, 4 expired invitations, 1 accepted.
-Members page therefore reads "4 expired invitations · View invitations", and the
-Invitations page default view explains it: "No pending invitations — 4 expired
-invitations still need a new invite — switch the Status filter to Expired."
-Filtering to Expired lists all four with Invite again / Revoke invitation.
+STAFF_TASKS_BEFORE_AFTER
+------------------------
+Before: one wide database table (Type, Status, Priority, Overdue, Escalation,
+Assigned To, Due At, Last Reminded, Completed At/By, Reopened At/By, Source),
+342 equal rows, no queue concept, raw source slugs and "Review Risk Alerts".
+After: an action queue with tabs Needs attention / Upcoming / Completed / All
+tasks. Default columns are Task, Location, Assigned to, Due, Priority, Status
+plus an Open action that deep-links to the canonical manager (Reviews, Customer
+Issues, Google Profile Health). Escalation, Last Reminded, Completed At/By,
+Reopened At/By, Source and the raw Type enum are secondary (column manager).
+Type vocabulary is now customer language ("Customer issues", "Google profile",
+"Reply to reviews"). No horizontal scroll at 1440px.
 
-NAVIGATION_CLEANUP
-------------------
-- Notification Preferences no longer appears under Settings; it is Team →
-  Notifications.
-- Working Hours is no longer hidden behind notifications; it is a Team
-  destination.
-- Invitations is no longer reachable only from a button inside Members.
-- Active states verified in the browser: each of the five pages marks its own
-  sidebar item (li.fi-active).
-- Deep links verified for all five destinations (HTTP 200); routes unchanged.
-- Customer-visible copy that still said "Staff Schedules" / "Notification
-  Preferences" was updated (invite form description, page help, the location
-  access modal, the mobile notifications guide).
+MARK_COMPLETE_SEMANTICS
+-----------------------
+Marking a task complete records that the team member finished the assignment.
+It does not resolve the source: the test asserts a completed reply-draft task
+leaves the draft in needs_approval. Conversely, when the canonical item settles
+the task closes automatically. Profile Health keeps "waiting for verification"
+until fresh Google facts confirm the change.
 
-NO_NEW_CAPABILITIES / SAFETY
-----------------------------
-No new models, no schema change, no new routes, no provider or AI call, no
-external write. Permission semantics are unchanged: the invitations resource
-still requires PERMISSION_INVITE_MEMBERS, the members roster still requires the
-team-management access the Users page already enforced, and revoke/resend use the
-existing implementation.
-REAL_GOOGLE_WRITES=0 REAL_FACEBOOK_WRITES=0 REAL_REVIEW_REQUEST_SENDS=0
-INVITATION_EMAILS_SENT=0 (Event::fake in tests; no email was triggered)
+WORKING_HOURS_BEFORE_AFTER
+--------------------------
+Before: "Schedules are saved for future notification timing — notifications are
+not yet delayed by schedules", a lowercase day list, and no hours shown.
+After: "Set when each team member normally works. Greplio uses these hours when
+it sends that person location alerts." Working days render as Monday, Wednesday
+and a new Hours column shows the real windows ("09:00 – 17:00", or the per-day
+list when days differ). Form copy: "Used for team planning and to time location
+alerts sent to this person. Workspace admins, tenant-wide alerts and critical
+alerts are never restricted." Page help adds the quiet-hours fact.
+
+WORKING_HOURS_USED_BY
+  AlertNotificationDispatcherService (all channels of a location alert: in-app,
+  email, SMS, Slack, Teams) and the team review routine command.
+TASK_REMINDERS_RESPECT_HOURS        yes (overdue/task alerts go through the same dispatcher)
+EMAIL_NOTIFICATIONS_RESPECT_HOURS   yes for location alerts; the newer
+  GreplioNotificationCoreService path uses the global quiet window instead
+MOBILE_NOTIFICATIONS_RESPECT_HOURS  same as email (quiet hours, not the schedule)
+IN_APP_NOTIFICATIONS_RESPECT_HOURS  same as email
+REPORT_DELIVERY_RESPECTS_HOURS      no (reports are not delayed)
+
+Deliberately not built: wiring the per-person schedule into the newer web-push /
+mobile / core-email path. That path is shared with security and account mail, and
+changing it needs an explicit design for "deliver later" instead of "skip". The
+task's own fallback was applied: the copy is now truthful and the limitation is
+recorded here instead of being promised away.
+
+NOTIFICATIONS
+-------------
+INTERNAL_NOTIFICATION_EVENT_COUNT      30 (GreplioAlertType::TYPES)
+CUSTOMER_NOTIFICATION_CATEGORIES       5 (Needs my approval, Customer problems,
+                                       Google profile, Operations, Reports)
+DUPLICATE_EVENT_GROUPS                 7 (reused from the existing
+                                       AlertNotificationPreferenceService
+                                       preferenceKeysFor() families: new review,
+                                       risky review, unanswered, Google profile,
+                                       no new reviews, score drop, report ready)
+DEDUPLICATED_NOTIFICATION_RULES        the 7 groups above, plus one customer
+                                       decision per category+channel: turning a
+                                       category on/off writes every event in the
+                                       family, so one underlying review cannot
+                                       become four customer settings.
+Detection itself is untouched; only presentation and preference ownership were
+normalised. The runtime per-delivery dedupe (dedupe_key) already exists in the
+core service and was not changed.
+
+EDIT_NOTIFICATION_VALIDATION_ROOT_CAUSE
+The edit form validated alert_type against a curated 10-item option list that
+omitted stored legacy events such as new_review_detected, so Filament rejected
+the existing value as "invalid" before the customer changed anything.
+EDIT_NOTIFICATION_VALIDATION_FIXED
+eventOptions() now offers every type in GreplioAlertType::TYPES with a
+plain-language label (no raw slugs), so stored preferences stay valid and
+editable. Regression test: an existing new_review_detected preference opens with
+no form errors and saves.
+
+NOTIFICATIONS_BEFORE_AFTER
+Before: a table of every internal event rule, "Event Type" select with slugs,
+"Delivery readiness: Email configured · SMS missing · Slack missing…",
+"Location routing: receives_alerts / receives_tasks / receives_reports", and a
+Metadata Key/Value editor with Add row.
+After: the page opens on the customer category matrix (workspace defaults by
+default, per-member override via a selector), each cell writing the whole event
+family. Below it: one plain-language Delivery channels list (In-app Ready, Email
+Ready/Not configured, Mobile Ready to connect, Slack/Teams Connected or Not
+connected). The advanced rule table keeps Edit/Reset but shows customer labels,
+and the form no longer exposes metadata, destination override, readiness text or
+routing flags. "New notification" became "Add custom rule"; the prominent action
+is Use recommended defaults, now explained as "Important approvals and customer
+problems will reach you without notifying you about every background event."
+
+CHANNEL_READINESS
+In-app Ready · Email Ready (real tenant) · Mobile Ready to connect · Slack Not
+connected · Teams Not connected. No "Delivery readiness" sentence anywhere.
+
+BROWSER_NOTIFICATION_STATE
+Root cause of the permanent "Checking this device…": the browser-notification
+widget was lazy, so its markup and script arrived after DOMContentLoaded and the
+state lookup never ran; a failed /web-push/state had no catch either. The widget
+now renders with the page (isLazy = false, full width, tenant-scoped canView),
+the fetch has a timeout plus a permission-based fallback. Live result in QA:
+"Browser notifications are blocked in your browser settings." (headless browser
+permission denied) — a resolved state, never the loading text.
+
+MOBILE_NOTIFICATION_STATE
+Mobile app notifications section still shows connection state and now lists the
+same five customer categories (labels come from CustomerNotificationCategory),
+instead of a second category vocabulary.
+
+RAW_EVENT_SLUGS_VISIBLE
+0 in customer-visible text (asserted on the page and in the QA script). Stored
+values remain inside form option values only, because the record must round-trip.
+RAW_METADATA_VISIBLE
+0 — the Metadata key/value editor is gone from the tenant form.
+
+AI_CALLS_ON_RENDER       0
+PROVIDER_CALLS_ON_RENDER 0
+
+REAL_EMAIL_NOTIFICATIONS_SENT   0
+REAL_SMS_NOTIFICATIONS_SENT     0
+REAL_MOBILE_NOTIFICATIONS_SENT  0
+REAL_SLACK_NOTIFICATIONS_SENT   0
+REAL_TEAMS_NOTIFICATIONS_SENT   0
+REAL_GOOGLE_WRITES 0 · REAL_FACEBOOK_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0
+No email, SMS, push or webhook was triggered during QA (Mail/Http faked in
+tests; the browser audit is read-only).
 
 TESTS
 -----
-New: tests/Feature/GreplioTeamSidebarRestoreTest.php (7 tests, 64 assertions) —
-Team order and labels, notifications/working hours out of Settings, deep links,
-members page content, invitations default-vs-history filtering, tenant
-isolation, token non-exposure, row-action lifecycle and the shared invitation
-link.
+New: tests/Feature/TeamKissStep37BTest.php — 9 tests, 76 assertions: simplified
+staff-task columns, tabs separating live/stale/completed, canonical deep link,
+mark-complete never resolving the source, settled sources closing tasks, truthful
+working hours with readable days/hours, category matrix rendering, one toggle
+writing a whole family, member override isolation, legacy event editable without
+validation errors.
+Updated: GreplioNotificationPreferencesUxTest (now asserts the removed plumbing
+and the new channel list), GreplioTeamSidebarRestoreTest (Invitations default
+All with pending first).
 
-Updated to the new contract: GreplioNavigationSmokeTest, GreplioKissConsolidation
-Step24H3Test, GreplioExecutiveDashboardClarityStep24A1Test, StaffWorkingSchedule
-Test, InvitationLocationAssignmentTest, GreplioNotificationPreferencesUxTest,
-GreplioDemoSeederTest.
+Focused suites: 124 passed (Team/navigation/tasks/notifications/invitations) and
+121 passed + 1 skipped (notification delivery, alerts, review reply drafts, risk
+alerts). Known pre-existing failures in this dirty tree are unchanged:
+GreplioKissConsolidationStep24H3 (Reports visibility ×2),
+GreplioExecutiveDashboardClarityStep24A1 (sidebar 'Reports', Reports
+'Multi-location', one 302) and GreplioDemoSeeder (WeeklyReportResource label).
 
-Focused suite: 170 passed / 6 failed (894 assertions). All six failures are
-pre-existing in this working tree and reproduce with the change stashed
-(GreplioKissConsolidation: Reports visibility ×2; GreplioExecutiveDashboard
-Clarity: sidebar 'Reports' + Reports 'Multi-location' + one 302;
-GreplioDemoSeeder: WeeklyReportResource label). Nothing in the Team paths fails.
-With the customer-visible copy fixes: 57 passed / 0 failed on the invitation,
-staff-schedule, notification, review-request-sending and navigation files.
+BROWSER_QA
+----------
+tests/browser-qa/team-step37b-audit.mjs — 21/21 checks, 14 screenshots, 0 console
+errors, 0 provider requests: Team sidebar order, Members, Invitations default
+All, Staff Tasks tabs + simplified columns + no technical columns + no
+horizontal scroll, Completed tab, task rows with an Open action, Working Hours
+truthful copy and Hours column, notification matrix categories/channels,
+workspace-defaults selector, member override, no raw event slugs, no metadata
+editor, delivery channels, mobile notifications, browser state resolved, edit
+page opens without an "invalid" message, tablet (834×1112) and mobile (390×844)
+with no horizontal overflow.
+Screenshots: .browser-qa/screenshots/team-step37b-20260923T091555Z/
+(01-team-sidebar, 02-members, 03-invitations-all, 04-staff-tasks-needs-attention,
+05-staff-tasks-completed, 06-staff-task-row, 07-working-hours,
+08-notifications-matrix, 09-notification-customization, 10-channel-readiness,
+11-mobile-notifications, 12-browser-notification-state, 13-tablet, 14-mobile).
 
 PINT
 ----
@@ -124,30 +239,35 @@ vendor/bin/pint --dirty --format agent passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse (app/) reports 1448 errors repo-wide both before and
-after this change; the touched resource holds the same 6 pre-existing errors.
-No new PHPStan error was introduced.
+vendor/bin/phpstan analyse (app/) reports 1457 errors with this change stashed
+and 1449 with it in place: no new error, eight pre-existing errors removed
+along with the deleted form plumbing.
 
-BROWSER_QA
-----------
-tests/browser-qa/team-sidebar-restore-audit.mjs (read-only, real tenant, private
-QA session). 28/28 checks passed: Members page content, Team sidebar order,
-invitations columns/default filter/empty state, no token or internal labels,
-Working Hours and Notifications pages load, five active states, no horizontal
-overflow at 834×1112 and 390×844, 0 console errors, 0 provider requests.
-Screenshots: members desktop, invitations desktop, invitations empty state,
-working hours, notifications, tablet, mobile
-(.browser-qa/screenshots/team-sidebar-20260923T081456Z/).
+HORIZON_STATUS
+--------------
+Running. No job class, queue name or delivery timing changed, so no restart was
+needed. SCHEDULER_STATUS unchanged (grepio-scheduler.timer active).
+
+EXACT_DEV_URLS
+--------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/members
+…/invitations
+…/reputation-tasks
+…/staff-working-schedules
+…/alert-notification-preferences
+…/alert-notification-preferences/{id}/edit
 
 FINAL_STATUS
 ------------
-COMPLETE for the requested scope. The five Team destinations exist in the
-required order, Invitations is a real page over the canonical workflow, the
-Members page no longer manages invitations, and no duplicate navigation remains.
-The agent cannot view images, so the screenshots were verified through DOM and
-layout assertions — human QA should open them, especially the invitations empty
-state for the real tenant.
+COMPLETE for the Step 37B scope with one documented limitation (per-person
+working hours are not applied to the newer web-push/mobile/core-email path; the
+copy is truthful and says so). Staff Tasks is an action queue over the canonical
+managers with stale work separated instead of hidden, Working Hours tells the
+truth and shows real hours, and Notifications is a customer category matrix over
+the existing event engine with no metadata, no slugs and no validation trap.
+The agent cannot view images, so the screenshots were verified through DOM,
+layout and text assertions rather than by eye.
 
 NEXT
 ----
-Human visual/product review of the Team sidebar and the Invitations page.
+STOP for human visual/product review. Do not freeze Team yet.
