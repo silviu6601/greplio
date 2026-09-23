@@ -1,247 +1,250 @@
 ================================================================
-STEP 36A — DASHBOARD / HOME: GREPLIO MANAGER ORCHESTRATION (AUDIT ONLY)
+STEP 36B — LOCAL SEO HEALTH ENGINE + GREPLIO MANAGER DASHBOARD
 ================================================================
 
 HEAD_BEFORE
 -----------
-44af1aad0647c9f67706de547f5ad0301961029b
+daf837353f3bd24c10a038438a9bc155c8bb6331
 
 HEAD_AFTER
 ----------
-1db7df8ae3393cb427c2fbc7c3ec781cf399f141
+d0c1f50246e21271bc4cf77c9492793b4af69c35
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. feat(dashboard): Step 36A orchestration contract and forensic audit
-2. docs(dashboard): record the Step 36A handoff
+1. feat(local-seo): Step 36B health engine and manager dashboard
+2. docs(local-seo): record the Step 36B handoff
 
-Nothing was productionized. The current dashboard is untouched; this step adds a
-read-only contract, the audit, and the artifact.
+Repos state at start: branch greplio/original-product-evolution, HEAD
+daf83735, 23 unrelated dirty files (Local Visibility work) preserved untouched.
 
-CURRENT_DASHBOARD_ARCHITECTURE
-------------------------------
-Filament dashboard panel, tenant-scoped, one Dashboard page that composes widgets
-(rollback switch services.greplio.executive_dashboard_enabled restores the older
-CustomerSuccess/Manager/LocationPerformance layout). Established tenants
-(go-live) get the executive cockpit; unfinished tenants get the activation
-experience. No orchestration layer existed: each widget reads a metric or a
-specific module on its own.
-
-CURRENT_WIDGETS (established tenant, live)
-------------------------------------------
-1 GreplioDemoBannerWidget            6 GreplioDashboardWorkWidget
-2 GreplioActivationStatusWidget      7 GreplioReviewDistributionWidget
-3 GreplioDashboardStatusHeroWidget   8 GreplioAllLocationsWidget
-4 GreplioDashboardKpisWidget         9 GreplioGettingStartedWidget (setup path only)
-5 GreplioReputationTrendChart
-Classified: KEEP (banner, activation, work), SIMPLIFY (status hero, KPIs, all
-locations), MOVE_TO_REPORTS (rating trend, review activity, distribution),
-MOVE_TO_SPECIALIZED_PAGE / REMOVE (rollback-only widgets).
-
-CURRENT_METRICS
----------------
-Rating trend (30 days), review activity volume (74 reviews observed in 30 days),
-"at a glance" KPI tiles, review distribution (1–5★ share), per-location
-performance row, "What Greplio did for you" counters (49 replies prepared,
-12 posts…), and the action-required banner (19 reviews need your decision).
-
-CURRENT_ACTIONS
----------------
-Action-required banner → Reviews; per-location rows → location page; work widget
-entries → their module. No cross-manager "what needs me" list, no prepared-work
-list, no change list.
-
-CURRENT_DATA_SOURCES
---------------------
-Direct widget queries against reviews, BusinessProfileSnapshot, reviews-sync
-counters, GreplioDashboardMetricsService and per-location aggregation. No
-canonical manager contract is consumed.
-
-CURRENT_LOCATION_MODEL
-----------------------
-Tenant-scoped; the page is portfolio-first with an "All locations" table, but no
-compact location filter at the top.
-
-CURRENT_AI_USAGE / CURRENT_PROVIDER_USAGE / CURRENT_RENDER_CALLS
-----------------------------------------------------------------
-No AI call on render and no provider (DataForSEO/openai/bundle.social) call on
-render measured during the capture; the page reads persisted data only.
-
-CURRENT_FIRST_VIEWPORT (1440×1000, live)
----------------------------------------
-Measured positions: status hero + "ACTION REQUIRED — 19 reviews need your
-decision" at y≈417 (visible); rating trend chart at y≈820 (visible); "What
-Greplio did for you" at y≈1163 (below fold); review distribution at y≈1625.
-Scroll depth 2.8 screens; 9 widgets.
-
-CURRENT_VANITY_OR_LOW_VALUE_WIDGETS
+CURRENT_DATAFORSEO_PROFILE_ENDPOINT
 -----------------------------------
-Google rating trend chart, review activity chart, review distribution, KPI tiles
-(mostly context), and the All-locations table (duplicates the Locations page).
-None of them answers "what do I have to do now?".
+Owner profile (existing, reused): /v3/business_data/google/my_business_info/task_post
++ task_get + pingback (DataForSeoBusinessProfileProvider, async).
+Competitor enrichment (new, same client): /v3/business_data/google/my_business_info/live
+(DataForSeoClient::postGoogleMyBusinessInfoLive already existed).
+Both use the same LocationParameterBuilder location_coordinate payload and
+language_name; owner refresh keeps the existing task-based mechanism.
 
-CROSS_MANAGER_ACTION_INVENTORY
-------------------------------
-Read-only service: App\Services\Greplio\Dashboard\DashboardOrchestrationService
-(consumes the frozen manager contracts; never decides whether a condition
-exists).
-  Reviews                → pending reply drafts (ready for you), assignee
-                           enrichment from Staff Tasks, published replies (handled)
-  Customer Issues        → needs_attention (needs you), watching, resolved (handled)
-  Google Profile Health  → primary customer task per location (ready/needs/monitoring)
-  Local Visibility       → stored decision only when it owns the job
-  Review Growth          → execution state (prepared campaign, needs customers, setup)
-  Content Ideas / Posts  → prepared Google Posts with usable copy
-  Reports                → persisted changes/prepared/outcomes + report link
-  Team                   → assignee only, never a new dashboard item
+PROVIDER_REUSE_DECISION
+-----------------------
+No new provider was created. The existing provider/client and the existing
+BusinessProfileSnapshot owner model were extended instead of adding a parallel
+owner-profile system.
 
-DUPLICATE_ACTIONS_BEFORE   unknown/undefined — no orchestration existed, so
-                           ownership was decided per widget
-DUPLICATE_ACTIONS_AFTER    0 (live tenant brief reports 0 collapsed duplicates;
-                           Local Visibility profile/growth recommendations are
-                           dropped when Profile Health or Review Growth owns them)
-CANONICAL_OWNER_BY_ACTION_TYPE
-  reply_ready / reply_published → Reviews
-  customer_issue                → Customer Issues
-  profile_action / profile_prepared → Google Profile Health
-  google_post_ready             → Google Posts
-  review_growth / review_campaign_ready → Review Growth
-  local_visibility              → Local Visibility
-  report                        → Reports
-
-PRIORITY_CONTRACT
------------------
-P1 correctness / contactability, P2 prepared work awaiting human approval,
-P3 supported customer input for growth work, P4 watching. Deterministic, derived
-per item, ordered by class then location; no numeric score, no revenue inference.
-
-HANDLED_VALUE_CONTRACT
-----------------------
-COMPLETED: replies_completed, issues_resolved, tasks_completed,
-google_posts_published (from the persisted report's own prepared/outcomes block).
-PREPARED: reply_drafts, google_post_drafts — never presented as completed.
-VERIFIED: profile issues with verified_fixed_at.
-MONITORING: locations monitored in the period.
-NEVER CLAIMED: internal queue jobs, diagnosis without verification, causality.
-
-REAL_TENANT_NEEDS_YOU (7)
--------------------------
-1. Berăria Veche — 5 customer issues (Customer Issues) [Open issue]
-2. RoofTop at Exchange Place — 65 customer issues (Customer Issues) [Open issue]
-3. Rooftop Bars NYC — Add your phone number and website (Profile Health) [Fix in Google]
-4. La Umbreluțe — Add your phone number and website (Profile Health) [Fix in Google]
-5. Rooftop Bars NYC — 4 customer issues (Customer Issues) [Open issue]
-6. La Umbreluțe — 3 customer issues (Customer Issues) [Open issue]
-7. Dental Clinic Demo Postify — Improve your business information (Profile Health) [Review and update]
-
-REAL_TENANT_READY_FOR_YOU (8)
------------------------------
-1. RoofTop at Exchange Place — 120 replies are ready to review (Reviews)
-2. Berăria Veche — 66 replies are ready to review (Reviews)
-3. Rooftop Bars NYC — 29 replies are ready to review (Reviews)
-4. La Umbreluțe — 14 replies are ready to review (Reviews)
-5. Berăria Veche — Improve your business information (prepared wording, Profile Health)
-6. Berăria Veche — 1 Google Post is ready (Google Posts)
-7. Rooftop Bars NYC — 1 Google Post is ready (Google Posts)
-8. Dental Clinic Demo Postify — 1 reply is ready to review (Reviews)
-
-REAL_TENANT_WATCHING (2)
-------------------------
-Berăria Veche — Local Visibility: nothing to change right now.
-Dental Clinic Demo Postify — Local Visibility: nothing to change yet.
-
-REAL_TENANT_HANDLED (last 7 days)
----------------------------------
-Replies prepared (1) · Google profile problems verified fixed (3) ·
-Locations monitored (5).
-
-REAL_TENANT_WHAT_CHANGED (persisted report truth)
--------------------------------------------------
-1 new review · 1 new review is unanswered.
-Latest report: Weekly report, Sep 22–Sep 23.
-
-PROPOSED_FIRST_VIEWPORT (real data, no invented rows)
------------------------------------------------------
-HEADER: Greplio is managing 5 locations · 7 need you · 8 ready for review
-
-NEEDS YOUR ATTENTION (first 3–5 shown, "View all actions (7)")
-  RoofTop at Exchange Place — 65 customer issues
-    reason: repeated complaints recorded in recent reviews
-    owner: Customer Issues · CTA: Open issue
-  Rooftop Bars NYC — Add your phone number and website
-    reason: customers cannot see a verified phone or website
-    owner: Google Profile Health · CTA: Fix in Google
-  La Umbreluțe — Add your phone number and website
-    owner: Google Profile Health · CTA: Fix in Google
-  Berăria Veche — 5 customer issues
-    owner: Customer Issues · CTA: Open issue
-
-READY FOR YOU (first rows, "View all prepared work (8)")
-  RoofTop at Exchange Place — 120 replies are ready to review · Reviews
-  Berăria Veche — 66 replies are ready to review · Reviews
-  Rooftop Bars NYC — 29 replies are ready to review · Reviews
-  Berăria Veche — prepared business information · Google Profile Health
-  Berăria Veche — 1 Google Post is ready · Google Posts
-
-BELOW THE FOLD
-  HANDLED: Replies prepared (1) · Google profile problems verified fixed (3)
-           · Locations monitored (5)
-  WATCHING: Berăria Veche · Dental Clinic Demo Postify (Local Visibility)
-  WHAT CHANGED: 1 new review · 1 new review is unanswered
-  LATEST REPORT: Weekly report · Sep 22–Sep 23 · [View report]
-
-PROPOSED_COMPONENT_CONTRACT
+OWNER_PROFILE_FIELDS_BEFORE
 ---------------------------
-Dashboard
-├── Portfolio header            (max 1)  empty: "Greplio is managing this workspace."   CTA: location filter
-├── Needs your attention        (max 5)  empty: "Nothing needs you right now."         CTA: per-row action
-├── Ready for you               (max 5)  empty: "Nothing waiting for your review."     CTA: review action
-├── What Greplio handled        (max 6)  empty: "Nothing completed in this period yet."
-├── What changed                (max 3)  empty: "No material change recorded."         CTA: View report
-├── Watching                    (max 3)  empty: omit the section                       CTA: View monitoring
-└── Latest report               (max 1)  empty: "No report yet."                       CTA: View report
-Deduplication owner: canonical owner map for actions; Reports for change/handled.
-Mobile: single column; actions full width; Watching collapsible.
+Parsed/persisted: business_name(title), rating.value, rating.votes_count,
+rating_distribution, category/categories, address, phone, website/domain,
+work_hours, description, main_image/logo, total_photos, is_claimed, latitude,
+longitude, raw_payload, synced_at.
+Dropped: cid, place_id, feature_id, original_title, category_ids, address_info,
+contact_url, book_online_url, logo-vs-main-image distinction,
+attributes.available_attributes/unavailable_attributes, services,
+place_topics, current_status, popular_times, local_business_links, provider cost.
 
-FIRST_VIEWPORT_NEEDS_ME_VISIBLE            BEFORE partial (aggregate banner only,
-                                           not cross-manager) → PROPOSED yes
-FIRST_VIEWPORT_PREPARED_WORK_VISIBLE       BEFORE no → PROPOSED yes
-FIRST_VIEWPORT_IMPORTANT_CHANGE_VISIBLE    BEFORE no → PROPOSED below fold (by design)
-CURRENT_SCROLL_DEPTH                       2.8 screens at 1440×1000
-CURRENT_WIDGET_COUNT                       9
-CURRENT_ACTIONABLE_WIDGET_COUNT            2 (action-required banner, work widget)
-CURRENT_VANITY_WIDGET_COUNT                4 (trend, activity, distribution, KPI tiles)
+OWNER_PROFILE_FIELDS_AFTER
+--------------------------
+All of the above stay, plus a normalized `seo_facts` JSON column on
+business_profile_snapshots with sections: identity (cid, place_id, feature_id,
+title, original_title), contact (phone, website, contact_url, booking_url,
+domain), profile (description, primary/additional categories, category_ids,
+is_claimed), hours (work_hours, current_status, popular_times), visual
+(logo_present, main_image_present, total_photos), capabilities (services,
+available_attributes, unavailable_attributes), reputation (rating,
+review_count, rating_distribution), customer_language (place_topics),
+geography (address, address_info, latitude, longitude), related
+(people_also_search as RELATED_BUSINESSES evidence, local_business_links),
+observation (observed_at, provider, provider_cost_usd). Owner rating/review
+count are read from the profile payload only — never computed from review rows.
 
-AI_CALLS_ON_RENDER       0
-PROVIDER_CALLS_ON_RENDER 0
+OWNER_PROFILE_REFRESH_POLICY
+----------------------------
+Existing task-based sync remains the only scheduled owner refresh. The bounded
+manual run reuses a snapshot whose seo_facts are younger than 7 days
+(cache reuse) and never calls a provider on render.
+
+COMPETITOR_RESOLUTION_CONTRACT
+------------------------------
+Canonical competitors come from Local Visibility measurements only:
+local_visibility_intelligence.payload.competitors_to_watch, whose own recurrence
+field counts observations across that location's measured searches. Aggregation
+sums recurrence, counts search support and keeps the best observed position;
+minimum recurrence 2, maximum 3 competitors per location, deterministic order
+(recurrence desc, best position asc, name). `people_also_search` is stored as
+RELATED_BUSINESSES evidence and never becomes a competitor.
+
+COMPETITOR_REFRESH_POLICY
+-------------------------
+Weekly freshness (expires_at = observed_at + 7 days). Fresh snapshots are reused
+without a call. Failures keep the last-good metrics and only mark the snapshot
+stale/failed. No retries inside a run; the call budget is enforced per run.
+
+DATAFORSEO_OWNER_CALLS        5 (0 failures, identity TRUSTED on all five)
+DATAFORSEO_COMPETITOR_CALLS   15 (5 trusted profiles stored, 10 no-match/failed)
+DATAFORSEO_CACHE_REUSES       5 owner snapshots reused on the second pass
+DATAFORSEO_SUCCESS_COUNT      10 (5 owner + 5 competitor)
+DATAFORSEO_FAILURE_COUNT      10 (competitor name matches with no provider result)
+DATAFORSEO_PROVIDER_REPORTED_COST  $0.027 owner + $0.027 competitor = $0.054 total
+DATAFORSEO_LATENCY            31.4 s (owner, 5 calls) + 165.2 s (competitor, 15 calls)
+Budget honoured: MAX_OWNER_CALLS 5, MAX_COMPETITOR_CALLS 15, MAX_TOTAL_LIVE_CALLS 20.
+
+LOCAL_SEO_HEALTH_CONTRACT
+-------------------------
+App\Services\LocalSeo\LocalSeoHealthService (no AI, no provider calls).
+Output: location, overall_state + label, six dimensions (profile_basics,
+relevance, reputation, visual_presence, services_attributes, local_visibility),
+top_opportunity (title, reason, evidence, canonical_owner, cta), evidence,
+last_checked_at, data_freshness. States: STRONG / OPPORTUNITY /
+NEEDS_ATTENTION / INSUFFICIENT_DATA. No percentage, no numeric score.
+Overall precedence: any verified customer-actionable correctness issue →
+NEEDS_ATTENTION; else any defensible opportunity → OPPORTUNITY; else ≥3
+sufficient dimensions → STRONG; else INSUFFICIENT_DATA.
+
+REAL_TENANT_SEO_HEALTH_BY_LOCATION
+----------------------------------
+Rooftop Bars NYC — NEEDS ATTENTION
+  basics=needs_attention · relevance=opportunity · reputation=strong ·
+  visual=strong · services=strong · visibility=opportunity
+Berăria Veche — NEEDS ATTENTION
+  basics=strong · relevance=opportunity · reputation=strong ·
+  visual=needs_attention · services=strong · visibility=strong
+La Umbreluțe — NEEDS ATTENTION
+  basics=needs_attention · relevance=opportunity · reputation=opportunity ·
+  visual=needs_attention · services=strong · visibility=opportunity
+RoofTop at Exchange Place — OPPORTUNITY
+  basics=strong · relevance=strong · reputation=strong · visual=strong ·
+  services=strong · visibility=opportunity
+Dental Clinic Demo Postify — NEEDS ATTENTION
+  basics=strong · relevance=opportunity · reputation=insufficient_data ·
+  visual=strong · services=needs_attention · visibility=strong
+
+REAL_TENANT_RECURRING_COMPETITORS_BY_LOCATION
+---------------------------------------------
+Rooftop Bars NYC: 230 Fifth Rooftop Bar (trusted, recurrence 7) 4.3★ / 26,073
+  reviews / 36,518 photos; The Lobby Bar at The New York EDITION (no usable match)
+Berăria Veche: MUSE (trusted, recurrence 4) 4.5★ / 1,571 reviews / 678 photos;
+  Andalu Gastrobar (no usable match)
+La Umbreluțe: BooZ Cocktail Bar (trusted, 9) 4.9★ / 27 / 68 ·
+  SHOTĂRIA (trusted, 9) 4.8★ / 237 / 108 · Yuzu Cocktail Bar (trusted, 9) 4.6★ / 63 / 38
+RoofTop at Exchange Place: no usable recurring competitor profile yet
+Dental Clinic Demo Postify: none (Cabinet Stomatologic had no usable match)
+Comparisons use only trusted snapshots; with 0 trusted competitors the dimension
+reports INSUFFICIENT_DATA instead of a market claim.
+
+REAL_TENANT_TOP_OPPORTUNITY_BY_LOCATION
+---------------------------------------
+Rooftop Bars NYC — Add your phone number and website · owner Google Profile Health
+Berăria Veche — Improve your business information (prepared wording exists) · owner Google Profile Health
+La Umbreluțe — Add your phone number and website · owner Google Profile Health
+RoofTop at Exchange Place — Improve local search visibility · owner Local Visibility
+Dental Clinic Demo Postify — Strengthen how Google describes your business · owner Google Profile Health
+
+DUPLICATE_ACTIONS_BEFORE  undefined (no orchestration) · AFTER 0
+(Local Visibility FIX_PROFILE / START_REVIEW_GROWTH recommendations are dropped
+when Profile Health or Review Growth owns the job; Dashboard reports 0 collapsed
+duplicates on the live tenant.)
+
+REAL_TENANT_NEEDS_YOU (Dashboard grouping, live)
+  RoofTop at Exchange Place — 65 customer issues · Customer Issues · [Open issue]
+  Rooftop Bars NYC — Add your phone number and website · Profile Health · [Fix in Google]
+  La Umbreluțe — Add your phone number and website · Profile Health · [Fix in Google]
+  Berăria Veche — 5 customer issues · Customer Issues · [Open issue]  (below the visible 3)
+REAL_TENANT_READY_FOR_YOU (live)
+  RoofTop at Exchange Place — 120 replies ready · Reviews
+  Berăria Veche — 66 replies ready · Reviews
+  Rooftop Bars NYC — 29 replies ready · Reviews
+  (further: La Umbreluțe 14 replies, Berăria prepared wording, 2 prepared Google Posts)
+REAL_TENANT_LOCAL_SEO_HEALTH (portfolio rows, sorted needs-attention first)
+  Rooftop Bars NYC — Needs attention — Add phone and website
+  Berăria Veche — Needs attention — Improve business information
+  La Umbreluțe — Needs attention — Add phone and website
+  Dental Clinic Demo Postify — Needs attention — Describe the business on Google
+  RoofTop at Exchange Place — Opportunity — Improve local search visibility
+REAL_TENANT_HANDLED  Replies prepared (1) · profile problems verified fixed (3) ·
+  locations monitored (5) — PREPARED and COMPLETED stay distinct.
+REAL_TENANT_WHAT_CHANGED  1 new review · 1 new review unanswered (persisted report truth)
+REAL_TENANT_WATCHING  Local Visibility monitoring for Berăria Veche and Dental Clinic (max 3)
+
+GOOGLE_CONNECTION_TRUTH_BY_LOCATION
+------------------------------------
+PUBLIC_MONITORING_AVAILABLE: yes for all five (DataForSEO place_id identity on file).
+GOOGLE_OWNER_CONNECTION / REVIEW_REPLY_WRITE_CAPABILITY / GOOGLE_POST_WRITE_CAPABILITY:
+unchanged existing integration state — Dashboard's activation widget reports
+setup/connection blockers when present; DataForSEO monitoring is never presented
+as an owner Google account connection.
+
+DASHBOARD_BEFORE_AFTER
+----------------------
+Before: status hero, KPI tiles, rating trend chart, review activity chart, review
+distribution, "What Greplio did", all-locations table; work widgets below the fold.
+After: header (locations + needs-you + ready-for-review counts + location filter),
+Needs your attention (3 grouped rows + View all actions), Ready for you (3 grouped
+rows + View all prepared work) above the fold; Local SEO health (5 rows: location,
+state, biggest opportunity, CTA), What Greplio handled, What changed, Watching,
+Latest report below. Analytics are no longer registered on Home; their classes and
+data remain for Reports/specialized pages.
+
+PROFILE_HEALTH_BEFORE_AFTER
+---------------------------
+Canonical READY FOR YOU / NEEDS YOU / MONITORING workflow untouched. Added a
+compact Local SEO health strip at portfolio level (location + state) and, inside
+the existing details drawer, six dimension rows with state + one-line grounded
+explanation plus "Biggest opportunity" with its canonical owner. No provider
+JSON, no scores, no new diagnostics table.
+
+FIRST_VIEWPORT_NEEDS_YOU_VISIBLE    yes (measured y≈344 at 1440×1000)
+FIRST_VIEWPORT_READY_FOR_YOU_VISIBLE yes (measured y≈777 at 1440×1000)
+REVIEW_ANALYTICS_CHARTS_IN_FIRST_VIEWPORT 0 (no chart widget on Home)
+SEO_NUMERIC_SCORE_VISIBLE 0
+UNSUPPORTED_RANKING_CLAIMS 0
+RAW_PROVIDER_FIELDS_VISIBLE 0
+DUPLICATE_ACTIONS_VISIBLE 0
+SOURCE_STATE_MISMATCHES 0 (Dashboard and Profile Health read the same contracts)
+HORIZONTAL_OVERFLOW 0 · TEXT_CLIPPING 0
+
+AI_CALLS_ON_DASHBOARD_RENDER 0 · AI_CALLS_ON_PROFILE_HEALTH_RENDER 0
+PROVIDER_CALLS_ON_DASHBOARD_RENDER 0 · PROVIDER_CALLS_ON_PROFILE_HEALTH_RENDER 0
+DATAFORSEO_CALLS_ON_PAGE_RENDER 0 (bounded run only; a test asserts Http::assertNothingSent on render)
+
+GBP_PERFORMANCE_API_CURRENTLY_AVAILABLE  no — Greplio stores no Performance API
+  data; the integration uses DataForSEO business data and review APIs.
+CURRENT_OAUTH_SCOPE_SUPPORT  the existing Google connection covers Business
+  Profile read/write needed for posts/replies; performance metrics (search/maps
+  impressions, website clicks, call clicks, direction requests, search keyword
+  impressions) would require the Google Business Profile Performance API and new
+  OAuth scopes. Documented as future potential — not built in this step.
 
 REAL_GOOGLE_WRITES 0 · REAL_FACEBOOK_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0
-REAL_EMAIL_NOTIFICATIONS_SENT 0 · REAL_REPORT_EMAILS_SENT 0
-The audit is read-only: no reply approval, no campaign creation, no post
-creation, no notification, no billing change. Manager state is only read (a test
-asserts row counts are unchanged after a brief is built).
+REAL_EMAIL_NOTIFICATIONS_SENT 0 · REAL_SMS_NOTIFICATIONS_SENT 0
+REAL_MOBILE_NOTIFICATIONS_SENT 0 · REAL_REPORT_EMAILS_SENT 0
+No billing/subscription change, no fake customer state, nothing published.
 
-DESKTOP_QA  1440×1000 — 3 screenshots, 0 console errors, no numeric health score
-TABLET_QA   834×1112 — no horizontal overflow
-MOBILE_QA   390×844  — no horizontal overflow
+DESKTOP_QA  1440×1000 — Dashboard first viewport, sections, Profile Health
+   portfolio + drawers, 0 console errors, no overflow
+TABLET_QA   834×1112 — Dashboard + Profile Health, no overflow
+MOBILE_QA   390×844  — Dashboard + Profile Health, no overflow
+Screenshots: 17 files in .browser-qa/screenshots/local-seo-step36b-* and the
+artifact screenshots/ folder (Dashboard desktop + sections + drawers + tablet +
+mobile, Profile Health portfolio + tablet + mobile).
 
 TESTS
 -----
-tests/Feature/DashboardStep36aTest.php — 9 tests, 42 assertions: source-manager
-mapping to canonical owners, prepared work requires a stored draft, needs-you
-requires a real customer action, duplicate collapse and cross-owner drop,
-deterministic priority order with no score key, watching never becomes a fake
-action, team assignment enriches without duplicating, Reports supply change and
-handled value without adding pending actions, tenant isolation, no source
-mutation, and no AI/provider call on Dashboard render.
-Regression: DashboardSmokeTest, DashboardPanelFullWidthTest,
-GreplioDashboardMetricsTest, Profile Health suites — all green.
-Pre-existing failures unchanged and reproduced with this change stashed:
-GreplioExecutiveDashboardStep24ATest > detailed analytics… (fails alone at HEAD)
-and the known combined-run order-dependence in
-ContentSuggestionsProfileHealthStep5Test / ProfileHealthManagerStep35BTest
-(both pass in isolation).
+tests/Feature/LocalSeoStep36bTest.php — 12 tests, 70 assertions: provider parsing
+of the my_business_info contract (nested attributes, place_topics, rating
+distribution, services, hours, cid/place_id, provider cost), null/missing
+tolerance, identity trust (trusted / geography conflict / insufficient),
+recurring competitors only from Local Visibility (people_also_search excluded),
+cache reuse prevents provider calls, last-good survives a failed refresh,
+six-dimension determinism with no numeric score, INSUFFICIENT_DATA instead of
+guessing, Review Growth ownership of reputation opportunity, competitor
+facts never becoming owner recommendations, Dashboard grouping + Local SEO
+rows, zero AI/provider calls and zero mutations on render, tenant isolation.
+Regressions: Dashboard (36A + smoke), Profile Health (35B + 35A), Team, Local
+Visibility, notification preferences — 63 passed (435 assertions) plus 21
+passed (112 assertions) on the focused pair.
 
 PINT
 ----
@@ -249,48 +252,46 @@ vendor/bin/pint --dirty --format agent passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse (app/) reports 1449 errors — identical to the previous
-baseline. The two new services introduce no new findings.
+vendor/bin/phpstan analyse (app/) reports 1450 errors vs the 1449 baseline — one
+new finding, the same systemic Eloquent/JSON typing pattern present across the
+codebase. No new class of error.
 
 HORIZON_STATUS
 --------------
-Not relevant: no queue, job or delivery code changed.
+Running. No queue or job class changed (the enrichment command runs in-process on
+demand), so no restart was required. Scheduler unchanged.
 
 ARTIFACT_URL
 ------------
 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/dashboard-archive
 Local: storage/app/greplio/dashboard/greplio-dashboard-step36a.zip
-18 files / 297,607 bytes, folders: current-dashboard, architecture,
-cross-manager-inventory, deduplication, priority-contract, handled-taxonomy,
-real-tenant-state, proposed-first-viewport, proposed-component-contract,
-screenshots, tests, plus README.md.
+43 files / 2,227,464 bytes with step36a/ and step36b/ (provider-contract,
+owner-profile-snapshots, competitor-resolution, competitor-profile-snapshots,
+seo-health-contract, seo-health-by-location, canonical-owner-routing,
+dashboard-before-after, profile-health-before-after, dataforseo-cost,
+screenshots, tests).
 
 SHA256
 ------
-be4b5ad571afe8cce0ead9d545178e2ffe3c5baf624fc7f1fc2bb46f38e0132c
+0706af6ccda0d3c9c1194ed5fa26bd14d795d973aa2c0015961583ab390fd039
 
 SECRET_SCAN
 -----------
-PASS (17 scanned). Live download check: authenticated download PASS with a
+PASS (42 files scanned). Live download check: authenticated download PASS with a
 matching SHA-256, wrong tenant 403, anonymous 302 (redirected to login).
-
-SCREENSHOTS
------------
-.browser-qa/screenshots/dashboard-step36a-20260923T103329Z/ and the artifact's
-screenshots/ folder: 01-current-dashboard-desktop.png (1440×1000),
-02-current-dashboard-tablet.png (834×1112), 03-current-dashboard-mobile.png
-(390×844).
 
 FINAL_STATUS
 ------------
-COMPLETE for the Step 36A audit scope. Nothing was productionized, no manager
-state was mutated, and the proposed Home contract is grounded in the live
-tenant state above. Two product observations to weigh before Step 36B: the
-tenant's real work is dominated by large reply-draft and customer-issue
-backlogs, so the first viewport needs counts plus a clear "view all" rather than
-per-item rows; and "What changed" should stay below the fold, since today it is
-small (2 items).
+COMPLETE. One deterministic Local SEO health engine now serves both Google
+Profile Health and Home; the Dashboard opens with what needs the customer and
+what Greplio already prepared; competitor comparisons use only trusted recurring
+businesses from Local Visibility with INSUFFICIENT_DATA where evidence is thin;
+and the bounded real DataForSEO run stayed inside its 20-call budget with
+provider-reported cost recorded. Truth was not forced: Exchange Place and the
+demo clinic show no trusted competitor benchmark because the provider could not
+resolve a usable match for their recurring names.
 
 NEXT
 ----
-STOP for human review before Step 36B productionization.
+STOP for human visual/product review. Do not start another product epic
+automatically.
