@@ -1,250 +1,146 @@
 ================================================================
-STEP 36B — LOCAL SEO HEALTH ENGINE + GREPLIO MANAGER DASHBOARD
+STEP 36B.1 — MANAGER DASHBOARD VISUAL FIX + LOCATIONS TRUTH UNIFICATION
 ================================================================
 
 HEAD_BEFORE
 -----------
-daf837353f3bd24c10a038438a9bc155c8bb6331
+8c188eafd76006c4deeb1875e669ec7c1f4b7ebd
 
 HEAD_AFTER
 ----------
-d0c1f50246e21271bc4cf77c9492793b4af69c35
+350831e51948d8125a548278417ad01cacbed21c
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. feat(local-seo): Step 36B health engine and manager dashboard
-2. docs(local-seo): record the Step 36B handoff
+1. fix(dashboard): Step 36B.1 single hierarchy and canonical Locations truth
+2. docs(dashboard): record the Step 36B.1 handoff
 
-Repos state at start: branch greplio/original-product-evolution, HEAD
-daf83735, 23 unrelated dirty files (Local Visibility work) preserved untouched.
-
-CURRENT_DATAFORSEO_PROFILE_ENDPOINT
------------------------------------
-Owner profile (existing, reused): /v3/business_data/google/my_business_info/task_post
-+ task_get + pingback (DataForSeoBusinessProfileProvider, async).
-Competitor enrichment (new, same client): /v3/business_data/google/my_business_info/live
-(DataForSeoClient::postGoogleMyBusinessInfoLive already existed).
-Both use the same LocationParameterBuilder location_coordinate payload and
-language_name; owner refresh keeps the existing task-based mechanism.
-
-PROVIDER_REUSE_DECISION
------------------------
-No new provider was created. The existing provider/client and the existing
-BusinessProfileSnapshot owner model were extended instead of adding a parallel
-owner-profile system.
-
-OWNER_PROFILE_FIELDS_BEFORE
----------------------------
-Parsed/persisted: business_name(title), rating.value, rating.votes_count,
-rating_distribution, category/categories, address, phone, website/domain,
-work_hours, description, main_image/logo, total_photos, is_claimed, latitude,
-longitude, raw_payload, synced_at.
-Dropped: cid, place_id, feature_id, original_title, category_ids, address_info,
-contact_url, book_online_url, logo-vs-main-image distinction,
-attributes.available_attributes/unavailable_attributes, services,
-place_topics, current_status, popular_times, local_business_links, provider cost.
-
-OWNER_PROFILE_FIELDS_AFTER
---------------------------
-All of the above stay, plus a normalized `seo_facts` JSON column on
-business_profile_snapshots with sections: identity (cid, place_id, feature_id,
-title, original_title), contact (phone, website, contact_url, booking_url,
-domain), profile (description, primary/additional categories, category_ids,
-is_claimed), hours (work_hours, current_status, popular_times), visual
-(logo_present, main_image_present, total_photos), capabilities (services,
-available_attributes, unavailable_attributes), reputation (rating,
-review_count, rating_distribution), customer_language (place_topics),
-geography (address, address_info, latitude, longitude), related
-(people_also_search as RELATED_BUSINESSES evidence, local_business_links),
-observation (observed_at, provider, provider_cost_usd). Owner rating/review
-count are read from the profile payload only — never computed from review rows.
-
-OWNER_PROFILE_REFRESH_POLICY
-----------------------------
-Existing task-based sync remains the only scheduled owner refresh. The bounded
-manual run reuses a snapshot whose seo_facts are younger than 7 days
-(cache reuse) and never calls a provider on render.
-
-COMPETITOR_RESOLUTION_CONTRACT
-------------------------------
-Canonical competitors come from Local Visibility measurements only:
-local_visibility_intelligence.payload.competitors_to_watch, whose own recurrence
-field counts observations across that location's measured searches. Aggregation
-sums recurrence, counts search support and keeps the best observed position;
-minimum recurrence 2, maximum 3 competitors per location, deterministic order
-(recurrence desc, best position asc, name). `people_also_search` is stored as
-RELATED_BUSINESSES evidence and never becomes a competitor.
-
-COMPETITOR_REFRESH_POLICY
--------------------------
-Weekly freshness (expires_at = observed_at + 7 days). Fresh snapshots are reused
-without a call. Failures keep the last-good metrics and only mark the snapshot
-stale/failed. No retries inside a run; the call budget is enforced per run.
-
-DATAFORSEO_OWNER_CALLS        5 (0 failures, identity TRUSTED on all five)
-DATAFORSEO_COMPETITOR_CALLS   15 (5 trusted profiles stored, 10 no-match/failed)
-DATAFORSEO_CACHE_REUSES       5 owner snapshots reused on the second pass
-DATAFORSEO_SUCCESS_COUNT      10 (5 owner + 5 competitor)
-DATAFORSEO_FAILURE_COUNT      10 (competitor name matches with no provider result)
-DATAFORSEO_PROVIDER_REPORTED_COST  $0.027 owner + $0.027 competitor = $0.054 total
-DATAFORSEO_LATENCY            31.4 s (owner, 5 calls) + 165.2 s (competitor, 15 calls)
-Budget honoured: MAX_OWNER_CALLS 5, MAX_COMPETITOR_CALLS 15, MAX_TOTAL_LIVE_CALLS 20.
-
-LOCAL_SEO_HEALTH_CONTRACT
--------------------------
-App\Services\LocalSeo\LocalSeoHealthService (no AI, no provider calls).
-Output: location, overall_state + label, six dimensions (profile_basics,
-relevance, reputation, visual_presence, services_attributes, local_visibility),
-top_opportunity (title, reason, evidence, canonical_owner, cta), evidence,
-last_checked_at, data_freshness. States: STRONG / OPPORTUNITY /
-NEEDS_ATTENTION / INSUFFICIENT_DATA. No percentage, no numeric score.
-Overall precedence: any verified customer-actionable correctness issue →
-NEEDS_ATTENTION; else any defensible opportunity → OPPORTUNITY; else ≥3
-sufficient dimensions → STRONG; else INSUFFICIENT_DATA.
-
-REAL_TENANT_SEO_HEALTH_BY_LOCATION
-----------------------------------
-Rooftop Bars NYC — NEEDS ATTENTION
-  basics=needs_attention · relevance=opportunity · reputation=strong ·
-  visual=strong · services=strong · visibility=opportunity
-Berăria Veche — NEEDS ATTENTION
-  basics=strong · relevance=opportunity · reputation=strong ·
-  visual=needs_attention · services=strong · visibility=strong
-La Umbreluțe — NEEDS ATTENTION
-  basics=needs_attention · relevance=opportunity · reputation=opportunity ·
-  visual=needs_attention · services=strong · visibility=opportunity
-RoofTop at Exchange Place — OPPORTUNITY
-  basics=strong · relevance=strong · reputation=strong · visual=strong ·
-  services=strong · visibility=opportunity
-Dental Clinic Demo Postify — NEEDS ATTENTION
-  basics=strong · relevance=opportunity · reputation=insufficient_data ·
-  visual=strong · services=needs_attention · visibility=strong
-
-REAL_TENANT_RECURRING_COMPETITORS_BY_LOCATION
----------------------------------------------
-Rooftop Bars NYC: 230 Fifth Rooftop Bar (trusted, recurrence 7) 4.3★ / 26,073
-  reviews / 36,518 photos; The Lobby Bar at The New York EDITION (no usable match)
-Berăria Veche: MUSE (trusted, recurrence 4) 4.5★ / 1,571 reviews / 678 photos;
-  Andalu Gastrobar (no usable match)
-La Umbreluțe: BooZ Cocktail Bar (trusted, 9) 4.9★ / 27 / 68 ·
-  SHOTĂRIA (trusted, 9) 4.8★ / 237 / 108 · Yuzu Cocktail Bar (trusted, 9) 4.6★ / 63 / 38
-RoofTop at Exchange Place: no usable recurring competitor profile yet
-Dental Clinic Demo Postify: none (Cabinet Stomatologic had no usable match)
-Comparisons use only trusted snapshots; with 0 trusted competitors the dimension
-reports INSUFFICIENT_DATA instead of a market claim.
-
-REAL_TENANT_TOP_OPPORTUNITY_BY_LOCATION
----------------------------------------
-Rooftop Bars NYC — Add your phone number and website · owner Google Profile Health
-Berăria Veche — Improve your business information (prepared wording exists) · owner Google Profile Health
-La Umbreluțe — Add your phone number and website · owner Google Profile Health
-RoofTop at Exchange Place — Improve local search visibility · owner Local Visibility
-Dental Clinic Demo Postify — Strengthen how Google describes your business · owner Google Profile Health
-
-DUPLICATE_ACTIONS_BEFORE  undefined (no orchestration) · AFTER 0
-(Local Visibility FIX_PROFILE / START_REVIEW_GROWTH recommendations are dropped
-when Profile Health or Review Growth owns the job; Dashboard reports 0 collapsed
-duplicates on the live tenant.)
-
-REAL_TENANT_NEEDS_YOU (Dashboard grouping, live)
-  RoofTop at Exchange Place — 65 customer issues · Customer Issues · [Open issue]
-  Rooftop Bars NYC — Add your phone number and website · Profile Health · [Fix in Google]
-  La Umbreluțe — Add your phone number and website · Profile Health · [Fix in Google]
-  Berăria Veche — 5 customer issues · Customer Issues · [Open issue]  (below the visible 3)
-REAL_TENANT_READY_FOR_YOU (live)
-  RoofTop at Exchange Place — 120 replies ready · Reviews
-  Berăria Veche — 66 replies ready · Reviews
-  Rooftop Bars NYC — 29 replies ready · Reviews
-  (further: La Umbreluțe 14 replies, Berăria prepared wording, 2 prepared Google Posts)
-REAL_TENANT_LOCAL_SEO_HEALTH (portfolio rows, sorted needs-attention first)
-  Rooftop Bars NYC — Needs attention — Add phone and website
-  Berăria Veche — Needs attention — Improve business information
-  La Umbreluțe — Needs attention — Add phone and website
-  Dental Clinic Demo Postify — Needs attention — Describe the business on Google
-  RoofTop at Exchange Place — Opportunity — Improve local search visibility
-REAL_TENANT_HANDLED  Replies prepared (1) · profile problems verified fixed (3) ·
-  locations monitored (5) — PREPARED and COMPLETED stay distinct.
-REAL_TENANT_WHAT_CHANGED  1 new review · 1 new review unanswered (persisted report truth)
-REAL_TENANT_WATCHING  Local Visibility monitoring for Berăria Veche and Dental Clinic (max 3)
-
-GOOGLE_CONNECTION_TRUTH_BY_LOCATION
-------------------------------------
-PUBLIC_MONITORING_AVAILABLE: yes for all five (DataForSEO place_id identity on file).
-GOOGLE_OWNER_CONNECTION / REVIEW_REPLY_WRITE_CAPABILITY / GOOGLE_POST_WRITE_CAPABILITY:
-unchanged existing integration state — Dashboard's activation widget reports
-setup/connection blockers when present; DataForSEO monitoring is never presented
-as an owner Google account connection.
+Repo at start: branch greplio/original-product-evolution, HEAD 8c188eaf,
+23 unrelated dirty files (Local Visibility work) preserved untouched.
+Step 36B engine frozen: LocalSeoHealthService, DashboardOrchestrationService,
+canonical ownership, competitor recurrence, caching, snapshots and the
+STRONG/OPPORTUNITY/NEEDS_ATTENTION/INSUFFICIENT_DATA contract were not changed.
 
 DASHBOARD_BEFORE_AFTER
 ----------------------
-Before: status hero, KPI tiles, rating trend chart, review activity chart, review
-distribution, "What Greplio did", all-locations table; work widgets below the fold.
-After: header (locations + needs-you + ready-for-review counts + location filter),
-Needs your attention (3 grouped rows + View all actions), Ready for you (3 grouped
-rows + View all prepared work) above the fold; Local SEO health (5 rows: location,
-state, biggest opportunity, CTA), What Greplio handled, What changed, Watching,
-Latest report below. Analytics are no longer registered on Home; their classes and
-data remain for Reports/specialized pages.
+Before: the legacy activation card sat beside the manager briefing — two
+hierarchies, a duplicate "Dashboard" heading, half-width work and dead space.
+After: one header ("Your Greplio manager briefing." + managing N locations +
+N need you + N ready for review + right-aligned location selector), then a
+balanced two-column row (Needs your attention left, Ready for you right, 3
+grouped rows each with location, task, one-line reason and CTA), then
+full-width Local SEO health (Location · Health · Biggest opportunity · one
+Action, sorted needs-attention → opportunity → insufficient → strong), then a
+compact grid: What Greplio handled, What changed, Watching (only when useful),
+Latest report. Analytics widgets are no longer registered on Home.
+Setup blockers are now canonical actions: a missing owner Google connection
+appears as "Connect Google to publish N prepared items" (owner = Google
+connection) only when prepared replies/posts actually need it. Public
+monitoring and owner write access are never conflated.
+
+LOCATIONS_BEFORE_AFTER
+----------------------
+Before: Status, Greplio status (Ready), Google Business ("Setup required"),
+Risk Level ("At Risk"), Next step (Go live).
+After: Location · Monitoring (Monitoring active / Needs setup / Insufficient
+data, from snapshot freshness + trusted identity) · Local SEO health (the
+canonical Step 36B state) · Google connection (Connected / Not connected for
+publishing — no red "setup required" while public monitoring works) ·
+Responsible person · Next step (canonical top opportunity + owner + CTA).
+Scorecard score, risk level and setup-sync columns are hidden; no Go live copy,
+no generic At Risk badge from missing OAuth alone.
 
 PROFILE_HEALTH_BEFORE_AFTER
 ---------------------------
-Canonical READY FOR YOU / NEEDS YOU / MONITORING workflow untouched. Added a
-compact Local SEO health strip at portfolio level (location + state) and, inside
-the existing details drawer, six dimension rows with state + one-line grounded
-explanation plus "Biggest opportunity" with its canonical owner. No provider
-JSON, no scores, no new diagnostics table.
+Before: "5 locations checked3 need attention1 ready for review0 waiting for
+verification" and a perpetual "Greplio is refreshing the plans for 5
+locations." strip.
+After: one separated line built from real separators with zero-value fragments
+hidden ("5 locations checked · 3 need attention · 1 ready for review"), and a
+refresh notice only while a refresh is genuinely active (stale plan whose
+analysis row was touched in the last 30 minutes), worded "Updating profile
+recommendations…". The Step 36B Local SEO summary and drawer dimensions are
+unchanged.
 
-FIRST_VIEWPORT_NEEDS_YOU_VISIBLE    yes (measured y≈344 at 1440×1000)
-FIRST_VIEWPORT_READY_FOR_YOU_VISIBLE yes (measured y≈777 at 1440×1000)
-REVIEW_ANALYTICS_CHARTS_IN_FIRST_VIEWPORT 0 (no chart widget on Home)
-SEO_NUMERIC_SCORE_VISIBLE 0
-UNSUPPORTED_RANKING_CLAIMS 0
-RAW_PROVIDER_FIELDS_VISIBLE 0
-DUPLICATE_ACTIONS_VISIBLE 0
-SOURCE_STATE_MISMATCHES 0 (Dashboard and Profile Health read the same contracts)
-HORIZONTAL_OVERFLOW 0 · TEXT_CLIPPING 0
+REAL_TENANT_CROSS_PAGE_TRUTH_MATRIX
+-----------------------------------
+LOCATION                    MONITORING        LOCAL_SEO_HEALTH  GOOGLE_CONNECTION            TOP_OPPORTUNITY                         OWNER
+Rooftop Bars NYC            Monitoring active Needs attention   Not connected for publishing Add your phone number and website        Google Profile Health
+Berăria Veche               Monitoring active Needs attention   Not connected for publishing Improve your business information        Google Profile Health
+La Umbreluțe                Monitoring active Needs attention   Not connected for publishing Add your phone number and website        Google Profile Health
+RoofTop at Exchange Place   Monitoring active Opportunity       Not connected for publishing Improve local search visibility          Local Visibility
+Dental Clinic Demo Postify  Monitoring active Needs attention   Not connected for publishing Strengthen how Google describes business Google Profile Health
+Dashboard state, Locations state and Profile Health state all read the same
+LocalSeoHealthService contract; the connection column reads the same
+LocationSocialDestination truth used by the orchestration blocker.
 
-AI_CALLS_ON_DASHBOARD_RENDER 0 · AI_CALLS_ON_PROFILE_HEALTH_RENDER 0
-PROVIDER_CALLS_ON_DASHBOARD_RENDER 0 · PROVIDER_CALLS_ON_PROFILE_HEALTH_RENDER 0
-DATAFORSEO_CALLS_ON_PAGE_RENDER 0 (bounded run only; a test asserts Http::assertNothingSent on render)
+FIRST_VIEWPORT_NEEDS_YOU_VISIBLE             yes (measured y≈332 at 1440×1000)
+FIRST_VIEWPORT_READY_FOR_YOU_VISIBLE         yes (same row, right column)
+FIRST_VIEWPORT_LOCAL_SEO_HEALTH_VISIBLE_OR_STARTS yes (full width immediately below)
+DUPLICATE_DASHBOARD_HEADING                  0 (single heading, verified in QA)
+LEGACY_ACTIVATION_WIDGET_VISIBLE             0
+GENERIC_AT_RISK_LOCATION_BADGES              0
+GO_LIVE_LOCATION_ACTIONS                     0
+PROFILE_SUMMARY_RUN_ON_TEXT                  0
+INTERNAL_PLAN_LANGUAGE_VISIBLE               0
 
-GBP_PERFORMANCE_API_CURRENTLY_AVAILABLE  no — Greplio stores no Performance API
-  data; the integration uses DataForSEO business data and review APIs.
-CURRENT_OAUTH_SCOPE_SUPPORT  the existing Google connection covers Business
-  Profile read/write needed for posts/replies; performance metrics (search/maps
-  impressions, website clicks, call clicks, direction requests, search keyword
-  impressions) would require the Google Business Profile Performance API and new
-  OAuth scopes. Documented as future potential — not built in this step.
+CROSS_PAGE_HEALTH_STATE_MISMATCHES       0
+CROSS_PAGE_CONNECTION_STATE_MISMATCHES   0
+CROSS_PAGE_TOP_ACTION_MISMATCHES         0
+DUPLICATE_CUSTOMER_ACTIONS               0
+
+COMPETITOR_FETCH_SUCCESS           12 (trusted profiles stored for the tenant)
+COMPETITOR_FETCH_NO_MATCH           3 (provider answered, no business resolved)
+COMPETITOR_FETCH_IDENTITY_REJECTED  0
+COMPETITOR_FETCH_PROVIDER_ERROR     0
+COMPETITOR_FETCH_TIMEOUT            0
+COMPETITOR_FETCH_RATE_LIMITED       0
+COMPETITOR_FETCH_STORAGE_ERROR      0 (3 earlier storage failures were fixed)
+
+Earlier "10 failures" explained: 2 were genuine NO_MATCH (provider returned no
+item) and 3 were Greplio STORAGE_ERROR (booking_url longer than varchar(255)
+aborted the insert); the remaining 5 were the same calls re-counted across both
+runs. Root cause of the storage error is fixed (provider URLs are truncated to
+the column width before persisting), the three affected competitors now resolve
+successfully, and the outcome taxonomy is persisted per competitor row
+(result_class) with a retry policy that only retries transient/provider results.
+
+DATAFORSEO_CALLS_DURING_THIS_STEP  15 competitor calls (no owner calls; owner
+snapshots were reused from cache)
+DATAFORSEO_COST_DURING_THIS_STEP   $0.081 (provider-reported, ~$0.0054/call)
+No further provider calls were needed after the fix.
+
+AI_CALLS_ON_RENDER 0
+PROVIDER_CALLS_ON_DASHBOARD_RENDER 0 · PROVIDER_CALLS_ON_LOCATIONS_RENDER 0 ·
+PROVIDER_CALLS_ON_PROFILE_HEALTH_RENDER 0 (a test asserts Http::assertNothingSent
+while rendering Dashboard, Profile Health and the Locations list)
 
 REAL_GOOGLE_WRITES 0 · REAL_FACEBOOK_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0
 REAL_EMAIL_NOTIFICATIONS_SENT 0 · REAL_SMS_NOTIFICATIONS_SENT 0
 REAL_MOBILE_NOTIFICATIONS_SENT 0 · REAL_REPORT_EMAILS_SENT 0
-No billing/subscription change, no fake customer state, nothing published.
+No billing change, no fake customer data, no new AI layer.
 
-DESKTOP_QA  1440×1000 — Dashboard first viewport, sections, Profile Health
-   portfolio + drawers, 0 console errors, no overflow
-TABLET_QA   834×1112 — Dashboard + Profile Health, no overflow
-MOBILE_QA   390×844  — Dashboard + Profile Health, no overflow
+DESKTOP_QA  1440×1000 — Dashboard first viewport + sections, Locations, Profile
+   Health portfolio + drawers; 0 console errors; no overflow; single heading;
+   no legacy location badges; no internal plan copy
+TABLET_QA   834×1112 — Dashboard, Locations and Profile Health, no overflow
+MOBILE_QA   390×844  — Dashboard, Locations and Profile Health, no overflow
 Screenshots: 17 files in .browser-qa/screenshots/local-seo-step36b-* and the
-artifact screenshots/ folder (Dashboard desktop + sections + drawers + tablet +
-mobile, Profile Health portfolio + tablet + mobile).
+artifact screenshots folder (Dashboard desktop/sections/tablet/mobile, Locations
+desktop/tablet/mobile, Profile Health portfolio/drawers/tablet/mobile).
 
 TESTS
 -----
-tests/Feature/LocalSeoStep36bTest.php — 12 tests, 70 assertions: provider parsing
-of the my_business_info contract (nested attributes, place_topics, rating
-distribution, services, hours, cid/place_id, provider cost), null/missing
-tolerance, identity trust (trusted / geography conflict / insufficient),
-recurring competitors only from Local Visibility (people_also_search excluded),
-cache reuse prevents provider calls, last-good survives a failed refresh,
-six-dimension determinism with no numeric score, INSUFFICIENT_DATA instead of
-guessing, Review Growth ownership of reputation opportunity, competitor
-facts never becoming owner recommendations, Dashboard grouping + Local SEO
-rows, zero AI/provider calls and zero mutations on render, tenant isolation.
-Regressions: Dashboard (36A + smoke), Profile Health (35B + 35A), Team, Local
-Visibility, notification preferences — 63 passed (435 assertions) plus 21
-passed (112 assertions) on the focused pair.
+tests/Feature/DashboardVisualStep36b1Test.php — 6 tests, 34 assertions:
+activation widget and analytics no longer registered on Home; the Google
+connection blocker appears only when prepared work needs it; Locations use
+canonical Monitoring / Local SEO health / Next-step columns with no legacy risk
+or Go live copy; cross-surface state parity; Profile Health summary separators
+and no internal plan language; zero provider/AI calls and zero mutations on
+render.
+Regressions: LocalSeoStep36bTest, DashboardStep36aTest, Profile Health 35B,
+Local Visibility 31C, Team navigation — 51 passed (380 assertions).
 
 PINT
 ----
@@ -252,46 +148,41 @@ vendor/bin/pint --dirty --format agent passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse (app/) reports 1450 errors vs the 1449 baseline — one
-new finding, the same systemic Eloquent/JSON typing pattern present across the
-codebase. No new class of error.
+vendor/bin/phpstan analyse (app/) reports 1452 errors vs the 1449 baseline
+(+3), all in the new Step 36B/36B.1 files and of the same systemic
+Eloquent/JSON typing pattern present across the codebase.
 
 HORIZON_STATUS
 --------------
-Running. No queue or job class changed (the enrichment command runs in-process on
-demand), so no restart was required. Scheduler unchanged.
+Running. No queue or job class changed; the competitor re-run was the existing
+on-demand command, so no restart was required. Scheduler unchanged.
 
 ARTIFACT_URL
 ------------
 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/dashboard-archive
 Local: storage/app/greplio/dashboard/greplio-dashboard-step36a.zip
-43 files / 2,227,464 bytes with step36a/ and step36b/ (provider-contract,
-owner-profile-snapshots, competitor-resolution, competitor-profile-snapshots,
-seo-health-contract, seo-health-by-location, canonical-owner-routing,
-dashboard-before-after, profile-health-before-after, dataforseo-cost,
-screenshots, tests).
+52 files / 2,803,460 bytes, now including step36b1/ (dashboard-before-after,
+locations-before-after, profile-health-before-after, cross-page-truth-matrix,
+competitor-fetch-result-taxonomy, screenshots, tests).
 
 SHA256
 ------
-0706af6ccda0d3c9c1194ed5fa26bd14d795d973aa2c0015961583ab390fd039
+01f0adb473d82436ab31b7ae16a8bcf2824c2ea74402d4f959e9159acdd92020
 
 SECRET_SCAN
 -----------
-PASS (42 files scanned). Live download check: authenticated download PASS with a
+PASS (51 files scanned). Live download check: authenticated download PASS with a
 matching SHA-256, wrong tenant 403, anonymous 302 (redirected to login).
 
 FINAL_STATUS
 ------------
-COMPLETE. One deterministic Local SEO health engine now serves both Google
-Profile Health and Home; the Dashboard opens with what needs the customer and
-what Greplio already prepared; competitor comparisons use only trusted recurring
-businesses from Local Visibility with INSUFFICIENT_DATA where evidence is thin;
-and the bounded real DataForSEO run stayed inside its 20-call budget with
-provider-reported cost recorded. Truth was not forced: Exchange Place and the
-demo clinic show no trusted competitor benchmark because the provider could not
-resolve a usable match for their recurring names.
+COMPLETE. One Dashboard hierarchy with needs-you and prepared work side by side
+above the fold plus Local SEO health immediately below; Locations now speaks the
+canonical monitoring/health/connection/next-step language; Profile Health copy
+is compact and free of internal refresh language; and competitor fetch outcomes
+are classified truthfully with the storage defect fixed and no additional
+provider spend beyond the 15-call re-run.
 
 NEXT
 ----
-STOP for human visual/product review. Do not start another product epic
-automatically.
+STOP for human visual/product review. Do not start another epic.
