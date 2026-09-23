@@ -119,7 +119,7 @@ class NtfyMobileAppController extends Controller
     {
         $user = $this->userFor($tenant);
         $data = $request->validate([
-            'category' => ['required', 'string', 'in:'.implode(',', GreplioNotification::CATEGORIES)],
+            'category' => ['required', 'string', 'in:'.implode(',', CustomerNotificationCategory::CATEGORIES)],
             'enabled' => ['required', 'boolean'],
         ]);
 
@@ -220,10 +220,10 @@ class NtfyMobileAppController extends Controller
     {
         $core = app(GreplioNotificationCoreService::class);
 
-        return collect(GreplioNotification::CATEGORIES)->map(fn (string $category): array => [
+        return collect(CustomerNotificationCategory::CATEGORIES)->map(fn (string $category): array => [
             'key' => $category,
-            'label' => $this->categoryLabel($category),
-            'enabled' => $core->ntfyAllowed($tenant, $user, $category),
+            'label' => CustomerNotificationCategory::label($category),
+            'enabled' => $this->customerCategoryEnabled($tenant, $user, $category, $core),
         ])->all();
     }
 
@@ -231,7 +231,7 @@ class NtfyMobileAppController extends Controller
     {
         $policy = app(GreplioNotificationPolicyService::class);
 
-        foreach (GreplioNotification::CATEGORIES as $category) {
+        foreach (CustomerNotificationCategory::CATEGORIES as $category) {
             $hasUserRow = AlertNotificationPreference::query()
                 ->where('tenant_id', $tenant->id)
                 ->where('user_id', $user->id)
@@ -245,10 +245,38 @@ class NtfyMobileAppController extends Controller
                     'user_id' => $user->id,
                     'channel' => AlertNotificationChannel::NTFY,
                     'alert_type' => $category,
-                    'enabled' => $policy->ntfySetupDefault($category),
+                    'enabled' => $policy->ntfySetupDefault($this->engineCategory($category)),
                 ]);
             }
         }
+    }
+
+    /**
+     * The mobile toggle is the customer's own choice; fall back to the engine
+     * default when the person has never touched it.
+     */
+    private function customerCategoryEnabled(Tenant $tenant, User $user, string $category, GreplioNotificationCoreService $core): bool
+    {
+        $row = AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $user->id)
+            ->where('channel', AlertNotificationChannel::NTFY)
+            ->where('alert_type', $category)
+            ->first();
+
+        if ($row !== null) {
+            return (bool) $row->enabled;
+        }
+
+        return $core->ntfyAllowed($tenant, $user, $this->engineCategory($category));
+    }
+
+    /** The engine category this customer category is delivered under. */
+    private function engineCategory(string $customerCategory): string
+    {
+        $engine = array_search($customerCategory, CustomerNotificationCategory::NOTIFICATION_CATEGORY_MAP, true);
+
+        return is_string($engine) ? $engine : GreplioNotification::CATEGORY_OPERATIONS;
     }
 
     private function customerStatus(?GreplioNtfySubscription $subscription, bool $configured): string
@@ -261,17 +289,6 @@ class NtfyMobileAppController extends Controller
         }
 
         return 'not_connected';
-    }
-
-    private function categoryLabel(string $category): string
-    {
-        /* Step 37B — the mobile section reuses the customer notification categories. */
-        return match ($category) {
-            GreplioNotification::CATEGORY_REPUTATION_RISK => CustomerNotificationCategory::label(CustomerNotificationCategory::CUSTOMER_PROBLEMS),
-            GreplioNotification::CATEGORY_HUMAN_APPROVAL => CustomerNotificationCategory::label(CustomerNotificationCategory::NEEDS_APPROVAL),
-            GreplioNotification::CATEGORY_REPORTS => CustomerNotificationCategory::label(CustomerNotificationCategory::REPORTS),
-            default => CustomerNotificationCategory::label(CustomerNotificationCategory::OPERATIONS),
-        };
     }
 
     private function serverHint(): string

@@ -116,8 +116,61 @@ class StaffWorkingSchedule extends Model
     }
 
     /**
-     * The actual hours the customer set, in plain language:
-     * "09:00 – 17:00" when every working day matches, otherwise the per-day list.
+     * A working day is only usable when it has a real window. The product does
+     * not support 24-hour shorthand, so equal times or a window shorter than a
+     * minute are treated as invalid rather than guessed.
+     */
+    public const MINIMUM_WINDOW_SECONDS = 60;
+
+    /**
+     * @return array<int, string>
+     */
+    public function invalidDayNames(): array
+    {
+        return array_values(array_filter(
+            $this->enabledDayNames(),
+            fn (string $day): bool => ! $this->hasValidWindow($day),
+        ));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function invalidDayNamesLabel(): array
+    {
+        return array_map(fn (string $day): string => __(ucfirst($day)), $this->invalidDayNames());
+    }
+
+    public function hasIncompleteDays(): bool
+    {
+        return $this->enabledDayNames() !== [] && $this->invalidDayNames() !== [];
+    }
+
+    public function hasValidWindow(string $day): bool
+    {
+        $start = $this->{"{$day}_start_time"};
+        $end = $this->{"{$day}_end_time"};
+
+        if ($start === null || $end === null) {
+            return false;
+        }
+
+        return $this->windowSeconds((string) $start, (string) $end) >= self::MINIMUM_WINDOW_SECONDS;
+    }
+
+    /**
+     * The schedule can only be used to time notifications when every selected
+     * day has a usable window. An incomplete schedule is not applied at all
+     * (fail-open) so notifications are never silently dropped.
+     */
+    public function isUsableAsFilter(): bool
+    {
+        return $this->enabled && $this->isConfigured() && ! $this->hasIncompleteDays();
+    }
+
+    /**
+     * Readable per-day hours: "Mon 09:00–17:00 · Wed 09:00–17:00". Invalid days
+     * are shown as "not set" instead of being dressed up as working hours.
      */
     public function workingHoursSummary(): string
     {
@@ -127,34 +180,43 @@ class StaffWorkingSchedule extends Model
             return (string) __('Not configured');
         }
 
-        $windows = [];
+        $parts = [];
 
         foreach ($days as $day) {
-            $start = $this->{"{$day}_start_time"};
-            $end = $this->{"{$day}_end_time"};
+            $short = __(substr(ucfirst($day), 0, 3));
 
-            if ($start === null || $end === null) {
-                $windows[__(ucfirst($day))] = (string) __('Not set');
+            if (! $this->hasValidWindow($day)) {
+                $parts[] = $short.' '.__('not set');
 
                 continue;
             }
 
-            $windows[__(ucfirst($day))] = substr((string) $start, 0, 5).' – '.substr((string) $end, 0, 5);
+            $parts[] = $short.' '.$this->windowLabel($day);
         }
 
-        if (count(array_unique($windows)) === 1) {
-            return (string) reset($windows);
-        }
+        return implode(' · ', $parts);
+    }
 
-        return collect($windows)
-            ->map(fn (string $hours, string $day): string => $day.' '.$hours)
-            ->implode(' · ');
+    public function windowLabel(string $day): string
+    {
+        return substr((string) $this->{"{$day}_start_time"}, 0, 5)
+            .'–'
+            .substr((string) $this->{"{$day}_end_time"}, 0, 5);
     }
 
     public function isWithinWorkingHours(string|\DateTimeInterface $timestamp): bool
     {
         if (! $this->enabled || ! $this->isConfigured()) {
             return true; // No schedule = always available (existing behavior)
+        }
+
+        /*
+         * An incomplete schedule is never treated as a set of valid working
+         * windows. It is not applied at all until the customer fixes it, so a
+         * half-saved day can never silently swallow someone's alerts.
+         */
+        if ($this->hasIncompleteDays()) {
+            return true;
         }
 
         $tz = $this->resolvedTimezone();
@@ -168,13 +230,14 @@ class StaffWorkingSchedule extends Model
         $start = $this->{"{$dayName}_start_time"};
         $end = $this->{"{$dayName}_end_time"};
 
-        if ($start === null || $end === null) {
+        if (! $this->hasValidWindow($dayName)) {
             return false;
         }
 
-        $now = $carbon->format('H:i:s');
+        $secondsIntoDay = ((int) $carbon->format('H')) * 3600 + ((int) $carbon->format('i')) * 60 + (int) $carbon->format('s');
 
-        return $now >= $start && $now <= $end;
+        return $secondsIntoDay >= $this->secondsOfDay((string) $start)
+            && $secondsIntoDay <= $this->secondsOfDay((string) $end);
     }
 
     public function resolvedTimezone(): string
@@ -203,12 +266,24 @@ class StaffWorkingSchedule extends Model
             $end = $this->{"{$day}_end_time"} ?? $this->getOriginal("{$day}_end_time");
 
             if ($start === null || $end === null) {
-                continue;
+                throw new InvalidArgumentException(__('Set both a start and an end time for :day.', ['day' => __(ucfirst($day))]));
             }
 
-            if ($end <= $start) {
-                throw new InvalidArgumentException(__('End time must be after start time for :day.', ['day' => __($day)]));
+            if ($this->windowSeconds((string) $start, (string) $end) < self::MINIMUM_WINDOW_SECONDS) {
+                throw new InvalidArgumentException(__('The end time must be later than the start time for :day.', ['day' => __(ucfirst($day))]));
             }
         }
+    }
+
+    private function windowSeconds(string $start, string $end): int
+    {
+        return $this->secondsOfDay($end) - $this->secondsOfDay($start);
+    }
+
+    private function secondsOfDay(string $time): int
+    {
+        $parts = explode(':', $time);
+
+        return ((int) ($parts[0] ?? 0)) * 3600 + ((int) ($parts[1] ?? 0)) * 60 + ((int) ($parts[2] ?? 0));
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Greplio\Notifications;
 
 use App\Constants\AlertNotificationChannel;
 use App\Constants\AlertNotificationDeliveryStatus;
+use App\Constants\CustomerNotificationCategory;
 use App\Constants\GreplioNotification;
 use App\Constants\TenancyPermissionConstants;
 use App\Dto\GreplioNotificationEvent;
@@ -311,11 +312,20 @@ class GreplioNotificationCoreService
 
     public function ntfyAllowed(Tenant $tenant, User $user, string $category): bool
     {
+        /*
+         * Step 37C — mobile toggles are stored under the canonical customer
+         * category. Legacy rows written with the engine's internal category name
+         * are still honoured as a fallback so existing preferences keep working.
+         */
+        $customerCategory = CustomerNotificationCategory::forNotificationCategory($category);
+        $keys = array_values(array_unique(array_filter([$customerCategory, $category])));
+
         $userRow = AlertNotificationPreference::query()
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $user->id)
             ->where('channel', AlertNotificationChannel::NTFY)
-            ->where('alert_type', $category)
+            ->whereIn('alert_type', $keys)
+            ->orderByRaw('alert_type = ? desc', [$customerCategory ?? $category])
             ->first();
         if ($userRow !== null) {
             return (bool) $userRow->enabled;
@@ -324,7 +334,8 @@ class GreplioNotificationCoreService
             ->where('tenant_id', $tenant->id)
             ->whereNull('user_id')
             ->where('channel', AlertNotificationChannel::NTFY)
-            ->where('alert_type', $category)
+            ->whereIn('alert_type', $keys)
+            ->orderByRaw('alert_type = ? desc', [$customerCategory ?? $category])
             ->first();
 
         return $tenantRow === null ? false : (bool) $tenantRow->enabled;

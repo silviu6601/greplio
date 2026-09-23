@@ -64,17 +64,16 @@ class StaffWorkingScheduleTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
 
-        $schedule = StaffWorkingSchedule::query()->create([
+        /* Step 37C — a selected day without a complete window is rejected. */
+        $this->expectException(\InvalidArgumentException::class);
+
+        StaffWorkingSchedule::query()->create([
             'tenant_id' => $tenant->id,
             'user_id' => $user->id,
             'monday_enabled' => true,
             'monday_start_time' => null,
             'monday_end_time' => null,
         ]);
-
-        // Null times on enabled day are allowed at DB level (validation in model)
-        $this->assertTrue($schedule->monday_enabled);
-        $this->assertSame(['monday'], $schedule->enabledDayNames());
     }
 
     public function test_end_time_must_be_after_start_time(): void

@@ -15,7 +15,6 @@ use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\AlertNotificationPreferenceService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
-use Filament\Actions\CreateAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
@@ -23,6 +22,9 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\RenderHook;
+use Filament\Schemas\Schema;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Support\Htmlable;
 
 class ListAlertNotificationPreferences extends ListRecords
@@ -73,10 +75,12 @@ class ListAlertNotificationPreferences extends ListRecords
                 ->url(fn (): string => StaffWorkingScheduleResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant()))
                 ->visible(fn (): bool => self::canManagePreferences()),
             self::notificationDestinationsAction(),
-            /* Individual event rules stay available, but they are not the customer's entry point. */
-            CreateAction::make()
-                ->label(__('Add custom rule'))
-                ->color('gray'),
+            /* Step 37C — the 34 granular rules moved behind their own screen. */
+            Action::make('advancedRules')
+                ->label(__('Advanced notification rules'))
+                ->icon('heroicon-o-adjustments-horizontal')
+                ->color('gray')
+                ->url(fn (): string => AlertNotificationPreferenceResource::getUrl('advanced', [], true, 'dashboard', tenant: Filament::getTenant())),
         ];
     }
 
@@ -219,5 +223,18 @@ class ListAlertNotificationPreferences extends ListRecords
             MobileAppNotificationsGuide::class,
             NotificationCenterGuide::class,
         ];
+    }
+
+    /**
+     * Step 37C — the customer screen ends after the category matrix, channel
+     * cards, mobile and browser sections. The 34 granular rules live on their
+     * own "Advanced notification rules" page instead of below this view.
+     */
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([
+            RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE),
+            RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER),
+        ]);
     }
 }

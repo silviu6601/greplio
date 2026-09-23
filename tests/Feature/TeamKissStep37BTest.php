@@ -211,7 +211,8 @@ class TeamKissStep37BTest extends FeatureTest
             ->assertDontSee('not yet delayed')
             ->assertDontSee('future notification timing')
             ->assertSee('Monday, Wednesday')
-            ->assertSee('09:00 – 17:00');
+            ->assertSee('Mon 09:00–17:00')
+            ->assertSee('Wed 09:00–17:00');
     }
 
     public function test_notification_page_leads_with_customer_categories(): void

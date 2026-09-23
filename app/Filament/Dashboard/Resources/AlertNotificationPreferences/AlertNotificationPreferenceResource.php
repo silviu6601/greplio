@@ -6,6 +6,7 @@ use App\Constants\AlertNotificationChannel;
 use App\Constants\CustomerNotificationCategory;
 use App\Constants\GreplioAlertType;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages\AdvancedNotificationRules;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages\CreateAlertNotificationPreference;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages\EditAlertNotificationPreference;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages\ListAlertNotificationPreferences;
@@ -55,6 +56,7 @@ class AlertNotificationPreferenceResource extends Resource
     {
         return [
             'index' => ListAlertNotificationPreferences::route('/'),
+            'advanced' => AdvancedNotificationRules::route('/advanced-rules'),
             'create' => CreateAlertNotificationPreference::route('/create'),
             'edit' => EditAlertNotificationPreference::route('/{record}/edit'),
         ];

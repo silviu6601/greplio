@@ -9,6 +9,7 @@ use App\Models\AlertNotificationPreference;
 use App\Models\GreplioAlert;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Notifications\GreplioNotificationPolicyService;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -90,6 +91,25 @@ class AlertNotificationPreferenceService
 
     public function categoryChannelEnabled(Tenant $tenant, ?User $user, string $channel, string $category): bool
     {
+        /*
+         * Step 37C — the Mobile channel is owned by the canonical customer
+         * category (one row per category), exactly like the mobile settings
+         * screen. In-app and email stay per event family.
+         */
+        if ($channel === AlertNotificationChannel::NTFY) {
+            $row = $this->storedCategoryRow($tenant, $user, $channel, $category);
+
+            if ($row !== null) {
+                return (bool) $row->enabled;
+            }
+
+            $engineCategory = array_search($category, CustomerNotificationCategory::NOTIFICATION_CATEGORY_MAP, true);
+
+            return is_string($engineCategory)
+                ? app(GreplioNotificationPolicyService::class)->ntfySetupDefault($engineCategory)
+                : false;
+        }
+
         foreach (CustomerNotificationCategory::eventsFor($category) as $eventType) {
             if ($this->effectivePreference($tenant, $user, $channel, $eventType)->enabled) {
                 return true;
@@ -117,9 +137,32 @@ class AlertNotificationPreferenceService
             ]);
         }
 
+        if ($channel === AlertNotificationChannel::NTFY) {
+            AlertNotificationPreference::query()->updateOrCreate([
+                'tenant_id' => $tenant->id,
+                'user_id' => $user?->id,
+                'channel' => $channel,
+                'alert_type' => $category,
+            ], [
+                'enabled' => $enabled,
+            ]);
+
+            return;
+        }
+
         foreach (CustomerNotificationCategory::eventsFor($category) as $eventType) {
             $this->updatePreference($tenant, $user, $channel, $eventType, $enabled);
         }
+    }
+
+    private function storedCategoryRow(Tenant $tenant, ?User $user, string $channel, string $category): ?AlertNotificationPreference
+    {
+        return AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->when($user === null, fn ($query) => $query->whereNull('user_id'), fn ($query) => $query->where('user_id', $user->id))
+            ->where('channel', $channel)
+            ->where('alert_type', $category)
+            ->first();
     }
 
     public function effectivePreference(Tenant $tenant, ?User $user, string $channel, string $alertType): AlertNotificationPreference

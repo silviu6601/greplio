@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Resources\StaffWorkingSchedules\StaffWorkingScheduleR
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Models\StaffWorkingSchedule;
 use App\Models\User;
+use Closure;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -17,6 +18,7 @@ use Filament\Forms\Components\TimePicker;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -70,12 +72,21 @@ class ListStaffWorkingSchedules extends ListRecords
                         : __('Not configured')),
                 TextColumn::make('working_hours')
                     ->label(__('Hours'))
-                    ->state(fn (StaffWorkingSchedule $record): string => $record->workingHoursSummary())
+                    ->state(fn (StaffWorkingSchedule $record): string => $record->hasIncompleteDays()
+                        ? __('Incomplete schedule').' — '.__('Set hours for :days.', ['days' => implode(', ', $record->invalidDayNamesLabel())])
+                        : $record->workingHoursSummary())
+                    ->color(fn (StaffWorkingSchedule $record): string => $record->hasIncompleteDays() ? 'warning' : 'gray')
                     ->wrap(),
+                TextColumn::make('schedule_state')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->state(fn (StaffWorkingSchedule $record): string => self::stateLabel($record))
+                    ->color(fn (StaffWorkingSchedule $record): string => self::stateColor($record)),
             ])
             ->actions([
                 EditAction::make()
-                    ->modalHeading(fn (StaffWorkingSchedule $record): string => __('Edit Schedule — :name', ['name' => $record->user?->name ?? '']))
+                    ->label(fn (StaffWorkingSchedule $record): string => $record->hasIncompleteDays() ? __('Fix schedule') : __('Edit'))
+                    ->modalHeading(fn (StaffWorkingSchedule $record): string => __('Working hours — :name', ['name' => $record->user?->name ?? '']))
                     ->form($this->scheduleForm()),
                 DeleteAction::make()
                     ->label(__('Remove Schedule')),
@@ -114,9 +125,26 @@ class ListStaffWorkingSchedules extends ListRecords
                                     ->live(),
                                 TimePicker::make("{$day}_start_time")
                                     ->label(__('Start'))
+                                    ->seconds(false)
+                                    ->required(fn (Get $get): bool => (bool) $get("{$day}_enabled"))
                                     ->visible(fn ($get) => $get("{$day}_enabled")),
                                 TimePicker::make("{$day}_end_time")
                                     ->label(__('End'))
+                                    ->seconds(false)
+                                    ->required(fn (Get $get): bool => (bool) $get("{$day}_enabled"))
+                                    ->rules([
+                                        fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($day, $get): void {
+                                            $start = $get("{$day}_start_time");
+
+                                            if (blank($start) || blank($value)) {
+                                                return;
+                                            }
+
+                                            if (strtotime((string) $value) - strtotime((string) $start) < StaffWorkingSchedule::MINIMUM_WINDOW_SECONDS) {
+                                                $fail(__('The end time must be later than the start time for :day.', ['day' => __(ucfirst($day))]));
+                                            }
+                                        },
+                                    ])
                                     ->visible(fn ($get) => $get("{$day}_enabled")),
                             ])->columnSpan(1),
                         )->toArray()
@@ -154,5 +182,27 @@ class ListStaffWorkingSchedules extends ListRecords
         $data['tenant_id'] = Filament::getTenant()?->id;
 
         return $data;
+    }
+
+    private static function stateLabel(StaffWorkingSchedule $record): string
+    {
+        if (! $record->enabled) {
+            return (string) __('Inactive');
+        }
+
+        if (! $record->isConfigured()) {
+            return (string) __('Not configured');
+        }
+
+        return $record->hasIncompleteDays() ? (string) __('Incomplete') : (string) __('Active');
+    }
+
+    private static function stateColor(StaffWorkingSchedule $record): string
+    {
+        if (! $record->enabled || ! $record->isConfigured()) {
+            return 'gray';
+        }
+
+        return $record->hasIncompleteDays() ? 'warning' : 'success';
     }
 }

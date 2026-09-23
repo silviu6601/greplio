@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\Invitations;
 
 use App\Constants\InvitationStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\Members;
 use App\Filament\Dashboard\Resources\Invitations\Actions\ResendInvitationAction;
 use App\Filament\Dashboard\Resources\Invitations\Pages\CreateInvitation;
 use App\Filament\Dashboard\Resources\Invitations\Pages\EditInvitation;
@@ -269,14 +270,27 @@ class InvitationResource extends Resource
                 Action::make('inviteAgain')
                     ->label(__('Invite again'))
                     ->icon(Heroicon::ArrowPathRoundedSquare)
-                    ->color('gray')
+                    ->color('primary')
                     ->visible(fn (Invitation $record): bool => self::isExpired($record))
                     ->url(fn (Invitation $record): string => self::getUrl('create', ['email' => $record->email], true, 'dashboard', tenant: Filament::getTenant())),
+                /*
+                 * Step 37C — only a live invitation can be revoked. An expired
+                 * link is already dead, and an accepted invitation is history:
+                 * access for that person is owned by Members, never by mutating
+                 * the invitation record.
+                 */
                 DeleteAction::make()
                     ->label(__('Revoke invitation'))
                     ->modalHeading(__('Revoke invitation'))
                     ->modalDescription(__('The invitation link stops working straight away. You can invite the same person again later.'))
-                    ->successNotificationTitle(__('Invitation revoked.')),
+                    ->successNotificationTitle(__('Invitation revoked.'))
+                    ->visible(fn (Invitation $record): bool => self::isActive($record)),
+                Action::make('viewMember')
+                    ->label(__('View member'))
+                    ->icon(Heroicon::OutlinedUsers)
+                    ->color('gray')
+                    ->visible(fn (Invitation $record): bool => $record->status === InvitationStatus::ACCEPTED->value)
+                    ->url(fn (): string => Members::getUrl([], true, 'dashboard', tenant: Filament::getTenant())),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -8,8 +8,6 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
 use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
-use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
-use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Models\BusinessIssue;
 use App\Models\BusinessProfileSnapshot;
@@ -18,6 +16,7 @@ use App\Models\ReviewReplyApproval;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
+use Illuminate\Support\Carbon;
 
 /**
  * Step 37B — Staff Tasks is an accountability layer, never a second source of
@@ -207,7 +206,8 @@ class ReputationTaskCanonicalSource
                 'missing_phone' => blank($snapshot->phone),
                 'missing_hours' => blank($snapshot->work_hours),
                 'low_photo_count' => (int) ($snapshot->total_photos ?? 0) < 5,
-                'stale_profile_snapshot' => $snapshot->synced_at !== null && $snapshot->synced_at->lt(now()->subDays(14)),
+                'stale_profile_snapshot' => $snapshot->synced_at !== null
+                    && Carbon::parse((string) $snapshot->synced_at)->lt(now()->subDays(14)),
             ];
         }
 
@@ -227,7 +227,8 @@ class ReputationTaskCanonicalSource
         if ($draft === null) {
             return $this->result(
                 __('Reviews'),
-                $this->url(ReviewResource::class, 'index', $tenant),
+                /* Step 37C — an orphan reference never gets a customer CTA. */
+                null,
                 self::STATE_CLOSED,
                 __('The prepared reply no longer exists.'),
             );
@@ -241,7 +242,7 @@ class ReputationTaskCanonicalSource
 
         return $this->result(
             __('Reviews'),
-            $this->url(ReviewReplyDraftResource::class, 'view', $tenant, ['record' => $draft->getKey()]),
+            $this->url(ReviewResource::class, 'index', $tenant),
             $settled ? self::STATE_CLOSED : self::STATE_OPEN,
             $settled ? __('This reply has already been handled.') : null,
         );
@@ -260,7 +261,7 @@ class ReputationTaskCanonicalSource
         if ($alert === null) {
             return $this->result(
                 __('Customer Issues'),
-                $this->url(CustomerIssueResource::class, 'index', $tenant),
+                null,
                 self::STATE_CLOSED,
                 __('The customer issue behind this task is gone.'),
             );
@@ -270,7 +271,7 @@ class ReputationTaskCanonicalSource
 
         return $this->result(
             __('Customer Issues'),
-            $this->url(ReviewRiskAlertResource::class, 'view', $tenant, ['record' => $alert->getKey()]),
+            $this->url(CustomerIssueResource::class, 'index', $tenant),
             $open ? self::STATE_OPEN : self::STATE_CLOSED,
             $open ? null : __('This customer issue is already resolved.'),
         );
@@ -289,7 +290,7 @@ class ReputationTaskCanonicalSource
         if ($issue === null) {
             return $this->result(
                 __('Customer Issues'),
-                $this->url(CustomerIssueResource::class, 'index', $tenant),
+                null,
                 self::STATE_CLOSED,
                 __('The customer issue behind this task is gone.'),
             );
@@ -333,7 +334,8 @@ class ReputationTaskCanonicalSource
             'missing_phone' => blank($snapshot->phone),
             'missing_hours' => blank($snapshot->work_hours),
             'low_photo_count' => (int) ($snapshot->total_photos ?? 0) < 5,
-            'stale_profile_snapshot' => $snapshot->synced_at === null || $snapshot->synced_at->lt(now()->subDays(14)),
+            'stale_profile_snapshot' => $snapshot->synced_at === null
+                || Carbon::parse((string) $snapshot->synced_at)->lt(now()->subDays(14)),
             default => null,
         };
 
@@ -398,7 +400,7 @@ class ReputationTaskCanonicalSource
         if ($approval === null) {
             return $this->result(
                 __('Reviews'),
-                $this->url(ReviewResource::class, 'index', $tenant),
+                null,
                 self::STATE_CLOSED,
                 __('This approval request is gone.'),
             );

@@ -6,6 +6,7 @@ use App\Constants\InvitationStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Events\Tenant\UserInvitedToTenant;
 use App\Filament\Dashboard\Pages\Members;
+use App\Filament\Dashboard\Pages\StaffTasks;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages\ListAlertNotificationPreferences;
 use App\Filament\Dashboard\Resources\Invitations\InvitationResource;
@@ -33,7 +34,8 @@ class GreplioTeamSidebarRestoreTest extends FeatureTest
         $expected = [
             Members::class => 'Members',
             InvitationResource::class => 'Invitations',
-            ReputationTaskResource::class => 'Staff Tasks',
+            /* Step 37C — Staff Tasks is the workload page; the record list stays reachable. */
+            StaffTasks::class => 'Staff Tasks',
             StaffWorkingScheduleResource::class => 'Working Hours',
             AlertNotificationPreferenceResource::class => 'Notifications',
         ];
@@ -67,6 +69,7 @@ class GreplioTeamSidebarRestoreTest extends FeatureTest
         foreach ([
             Members::getUrl([], true, 'dashboard', tenant: $tenant),
             InvitationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            StaffTasks::getUrl([], true, 'dashboard', tenant: $tenant),
             ReputationTaskResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             StaffWorkingScheduleResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             AlertNotificationPreferenceResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
@@ -163,7 +166,8 @@ class GreplioTeamSidebarRestoreTest extends FeatureTest
             ->assertTableActionHidden('resendInvitation', $expired)
             ->assertTableActionHidden('copyInvitationLink', $expired)
             ->assertTableActionVisible('inviteAgain', $expired)
-            ->assertTableActionVisible('delete', $expired);
+            /* Step 37C — an expired link is already dead; only live invitations can be revoked. */
+            ->assertTableActionHidden('delete', $expired);
     }
 
     public function test_notifications_page_stays_reachable_for_team_members(): void

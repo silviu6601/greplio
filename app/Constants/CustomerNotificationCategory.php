@@ -222,6 +222,28 @@ class CustomerNotificationCategory
     }
 
     /**
+     * Bridge from the notification engine's internal category names to the one
+     * customer contract. Every surface (workspace matrix, member overrides,
+     * mobile settings, recommended defaults) resolves categories through this
+     * map, so a category can never appear twice or go missing.
+     *
+     * @var array<string, string>
+     */
+    public const NOTIFICATION_CATEGORY_MAP = [
+        GreplioNotification::CATEGORY_REPUTATION_RISK => self::CUSTOMER_PROBLEMS,
+        GreplioNotification::CATEGORY_HUMAN_APPROVAL => self::NEEDS_APPROVAL,
+        GreplioNotification::CATEGORY_OPERATIONS => self::OPERATIONS,
+        GreplioNotification::CATEGORY_REPORTS => self::REPORTS,
+        GreplioNotification::CATEGORY_CONNECTION_SETUP => self::GOOGLE_PROFILE,
+        GreplioNotification::CATEGORY_SYSTEM_ACCOUNT => self::OPERATIONS,
+    ];
+
+    public static function forNotificationCategory(string $notificationCategory): ?string
+    {
+        return self::NOTIFICATION_CATEGORY_MAP[$notificationCategory] ?? null;
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function duplicateEventGroups(): array

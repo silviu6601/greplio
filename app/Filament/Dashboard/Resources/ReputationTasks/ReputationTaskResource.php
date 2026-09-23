@@ -50,6 +50,9 @@ class ReputationTaskResource extends Resource
 
     protected static ?int $navigationSort = 30;
 
+    /** Step 37C — the Team destination is the workload page; this stays the record history. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $recordTitleAttribute = 'title';
 
     public static function form(Schema $schema): Schema
