@@ -1,146 +1,127 @@
 ================================================================
-STEP 36B.1 — MANAGER DASHBOARD VISUAL FIX + LOCATIONS TRUTH UNIFICATION
+STEP 36B.2 — FINAL DASHBOARD / PROFILE HEALTH UX CORRECTION
 ================================================================
 
 HEAD_BEFORE
 -----------
-8c188eafd76006c4deeb1875e669ec7c1f4b7ebd
+b18965c4c46898f0b4a07fd59afbc70c9038aa33
 
 HEAD_AFTER
 ----------
-350831e51948d8125a548278417ad01cacbed21c
+af9f667d69fa7afdce5a9038d5c166bfe21f51f2
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
-1. fix(dashboard): Step 36B.1 single hierarchy and canonical Locations truth
-2. docs(dashboard): record the Step 36B.1 handoff
+1. fix(dashboard): Step 36B.2 final manager UX correction
+2. docs(dashboard): record the Step 36B.2 handoff
 
-Repo at start: branch greplio/original-product-evolution, HEAD 8c188eaf,
-23 unrelated dirty files (Local Visibility work) preserved untouched.
-Step 36B engine frozen: LocalSeoHealthService, DashboardOrchestrationService,
-canonical ownership, competitor recurrence, caching, snapshots and the
-STRONG/OPPORTUNITY/NEEDS_ATTENTION/INSUFFICIENT_DATA contract were not changed.
+Repo at start: branch greplio/original-product-evolution, HEAD b18965c4,
+15 unrelated dirty files preserved untouched. Engine frozen: LocalSeoHealthService,
+DashboardOrchestrationService ownership, competitor recurrence, snapshots and the
+STRONG/OPPORTUNITY/NEEDS_ATTENTION/INSUFFICIENT_DATA contract are unchanged.
 
 DASHBOARD_BEFORE_AFTER
 ----------------------
-Before: the legacy activation card sat beside the manager briefing — two
-hierarchies, a duplicate "Dashboard" heading, half-width work and dead space.
-After: one header ("Your Greplio manager briefing." + managing N locations +
-N need you + N ready for review + right-aligned location selector), then a
-balanced two-column row (Needs your attention left, Ready for you right, 3
-grouped rows each with location, task, one-line reason and CTA), then
-full-width Local SEO health (Location · Health · Biggest opportunity · one
-Action, sorted needs-attention → opportunity → insufficient → strong), then a
-compact grid: What Greplio handled, What changed, Watching (only when useful),
-Latest report. Analytics widgets are no longer registered on Home.
-Setup blockers are now canonical actions: a missing owner Google connection
-appears as "Connect Google to publish N prepared items" (owner = Google
-connection) only when prepared replies/posts actually need it. Public
-monitoring and owner write access are never conflated.
+Before: subheading "Your Google reputation at a glance." above the widget's own
+"Your Greplio manager briefing."; summary "12 need you · 8 ready for review";
+Local SEO health sat beside the briefing in a right column on the live build.
+After: one subtitle ("Your Greplio manager briefing." — the page subheading is
+the only one, the widget no longer repeats it); explicit summary units
+("Managing 5 locations · 12 actions need you · 8 items are ready for review");
+row 1 = Needs your attention (left) + Ready for you (right), row 2 = Local SEO
+health full width (measured 1056 px), row 3 = What Greplio handled + What
+changed, row 4 = Watching (only when useful) + Latest report. No charts.
 
-LOCATIONS_BEFORE_AFTER
-----------------------
-Before: Status, Greplio status (Ready), Google Business ("Setup required"),
-Risk Level ("At Risk"), Next step (Go live).
-After: Location · Monitoring (Monitoring active / Needs setup / Insufficient
-data, from snapshot freshness + trusted identity) · Local SEO health (the
-canonical Step 36B state) · Google connection (Connected / Not connected for
-publishing — no red "setup required" while public monitoring works) ·
-Responsible person · Next step (canonical top opportunity + owner + CTA).
-Scorecard score, risk level and setup-sync columns are hidden; no Go live copy,
-no generic At Risk badge from missing OAuth alone.
+SEMANTIC_DUPLICATE_ACTIONS_BEFORE  5 (all four Profile-Health-owned opportunities
+  plus their SEO rows repeated the same CTA)
+SEMANTIC_DUPLICATE_ACTIONS_AFTER   0 (verified in the rendered widget, not just
+  in the service arrays)
+Rule: a Local SEO row whose top opportunity is already represented in
+Needs/Ready keeps its health state and opportunity text but shows neutral
+"View health" navigation; a row whose opportunity is not represented above keeps
+its canonical owner CTA (Exchange Place keeps "Open Local Visibility").
 
 PROFILE_HEALTH_BEFORE_AFTER
 ---------------------------
-Before: "5 locations checked3 need attention1 ready for review0 waiting for
-verification" and a perpetual "Greplio is refreshing the plans for 5
-locations." strip.
-After: one separated line built from real separators with zero-value fragments
-hidden ("5 locations checked · 3 need attention · 1 ready for review"), and a
-refresh notice only while a refresh is genuinely active (stale plan whose
-analysis row was touched in the last 30 minutes), worded "Updating profile
-recommendations…". The Step 36B Local SEO summary and drawer dimensions are
-unchanged.
+Before: workflow summary "…3 need attention…" plus a separate Local SEO strip
+listing "Needs attention" per location — two meanings of the same words.
+After: the separate strip is removed. The summary counts workflow state only,
+with explicit wording: "5 locations checked · 3 need you · 1 ready for review ·
+1 monitoring" (zero fragments omitted). Every location row now renders
+Location · Workflow state · Local SEO health · Most important thing · Action,
+so the two dimensions sit side by side and are explicitly labelled (labels also
+shown on mobile). The Details slide-over keeps the six SEO dimensions and the
+single canonical top opportunity.
 
-REAL_TENANT_CROSS_PAGE_TRUTH_MATRIX
------------------------------------
-LOCATION                    MONITORING        LOCAL_SEO_HEALTH  GOOGLE_CONNECTION            TOP_OPPORTUNITY                         OWNER
-Rooftop Bars NYC            Monitoring active Needs attention   Not connected for publishing Add your phone number and website        Google Profile Health
-Berăria Veche               Monitoring active Needs attention   Not connected for publishing Improve your business information        Google Profile Health
-La Umbreluțe                Monitoring active Needs attention   Not connected for publishing Add your phone number and website        Google Profile Health
-RoofTop at Exchange Place   Monitoring active Opportunity       Not connected for publishing Improve local search visibility          Local Visibility
-Dental Clinic Demo Postify  Monitoring active Needs attention   Not connected for publishing Strengthen how Google describes business Google Profile Health
-Dashboard state, Locations state and Profile Health state all read the same
-LocalSeoHealthService contract; the connection column reads the same
-LocationSocialDestination truth used by the orchestration blocker.
+LOCATIONS_BEFORE_AFTER
+----------------------
+Structure from Step 36B.1 is unchanged (Location · Monitoring · Local SEO health ·
+Google connection · Responsible person · Next step). The only change here is the
+column header: "Google Business" → "Google connection". No At Risk, Setup
+required or Go live wording.
 
-FIRST_VIEWPORT_NEEDS_YOU_VISIBLE             yes (measured y≈332 at 1440×1000)
-FIRST_VIEWPORT_READY_FOR_YOU_VISIBLE         yes (same row, right column)
-FIRST_VIEWPORT_LOCAL_SEO_HEALTH_VISIBLE_OR_STARTS yes (full width immediately below)
-DUPLICATE_DASHBOARD_HEADING                  0 (single heading, verified in QA)
-LEGACY_ACTIVATION_WIDGET_VISIBLE             0
-GENERIC_AT_RISK_LOCATION_BADGES              0
-GO_LIVE_LOCATION_ACTIONS                     0
-PROFILE_SUMMARY_RUN_ON_TEXT                  0
-INTERNAL_PLAN_LANGUAGE_VISIBLE               0
+REAL_TENANT_STATE_MATRIX
+------------------------
+LOCATION                    PROFILE_WORKFLOW   LOCAL_SEO_HEALTH  GOOGLE_CONNECTION            TOP_CANONICAL_ACTION                         OWNER
+Rooftop Bars NYC            Needs you          Needs attention   Not connected for publishing Add your phone number and website        Google Profile Health
+Berăria Veche               Ready for you      Needs attention   Not connected for publishing Improve your business information        Google Profile Health
+La Umbreluțe                Needs you          Needs attention   Not connected for publishing Add your phone number and website        Google Profile Health
+RoofTop at Exchange Place   Monitoring         Opportunity       Not connected for publishing Improve local search visibility          Local Visibility
+Dental Clinic Demo Postify  Needs you          Needs attention   Not connected for publishing Strengthen how Google describes business Google Profile Health
+PROFILE_WORKFLOW_STATE and LOCAL_SEO_HEALTH_STATE are separate dimensions with
+separate wording everywhere they appear; both read their own canonical service
+(ProfileHealthCustomerContract vs LocalSeoHealthService).
 
-CROSS_PAGE_HEALTH_STATE_MISMATCHES       0
-CROSS_PAGE_CONNECTION_STATE_MISMATCHES   0
-CROSS_PAGE_TOP_ACTION_MISMATCHES         0
-DUPLICATE_CUSTOMER_ACTIONS               0
+STALE_DASHBOARD_SUBTITLE_VISIBLE 0 (verified in the rendered page)
+DASHBOARD_NEEDS_READY_SIDE_BY_SIDE yes (measured: both at y≈284, 516 px columns)
+DASHBOARD_LOCAL_SEO_FULL_WIDTH yes (measured section width 1056 px, y≈725)
 
-COMPETITOR_FETCH_SUCCESS           12 (trusted profiles stored for the tenant)
-COMPETITOR_FETCH_NO_MATCH           3 (provider answered, no business resolved)
-COMPETITOR_FETCH_IDENTITY_REJECTED  0
-COMPETITOR_FETCH_PROVIDER_ERROR     0
-COMPETITOR_FETCH_TIMEOUT            0
-COMPETITOR_FETCH_RATE_LIMITED       0
-COMPETITOR_FETCH_STORAGE_ERROR      0 (3 earlier storage failures were fixed)
+PROFILE_HEALTH_SEPARATE_SEO_SUMMARY_STRIP 0
+PROFILE_HEALTH_AMBIGUOUS_NEEDS_ATTENTION_COUNTS 0 (summary uses "need you")
+PROFILE_WORKFLOW_AND_SEO_STATE_EXPLICITLY_DISTINGUISHED yes (row columns +
+"Workflow state" / "Local SEO health" labels)
 
-Earlier "10 failures" explained: 2 were genuine NO_MATCH (provider returned no
-item) and 3 were Greplio STORAGE_ERROR (booking_url longer than varchar(255)
-aborted the insert); the remaining 5 were the same calls re-counted across both
-runs. Root cause of the storage error is fixed (provider URLs are truncated to
-the column width before persisting), the three affected competitors now resolve
-successfully, and the outcome taxonomy is persisted per competitor row
-(result_class) with a retry policy that only retries transient/provider results.
+CROSS_PAGE_SEO_HEALTH_MISMATCHES 0
+CROSS_PAGE_CONNECTION_MISMATCHES 0
+CROSS_PAGE_CANONICAL_ACTION_MISMATCHES 0
+(Dashboard, Locations and Profile Health all read LocalSeoHealthService for the
+health state and the same Google connection truth; asserted in tests.)
 
-DATAFORSEO_CALLS_DURING_THIS_STEP  15 competitor calls (no owner calls; owner
-snapshots were reused from cache)
-DATAFORSEO_COST_DURING_THIS_STEP   $0.081 (provider-reported, ~$0.0054/call)
-No further provider calls were needed after the fix.
+DATAFORSEO_CALLS_DURING_STEP36B2 0
+DATAFORSEO_COST_DURING_STEP36B2 $0.000000 (presentation-only step; stored
+snapshots reused)
 
-AI_CALLS_ON_RENDER 0
-PROVIDER_CALLS_ON_DASHBOARD_RENDER 0 · PROVIDER_CALLS_ON_LOCATIONS_RENDER 0 ·
-PROVIDER_CALLS_ON_PROFILE_HEALTH_RENDER 0 (a test asserts Http::assertNothingSent
-while rendering Dashboard, Profile Health and the Locations list)
+AI_CALLS_ON_RENDER 0 · PROVIDER_CALLS_ON_RENDER 0 (asserted with
+Http::assertNothingSent while rendering Dashboard and Profile Health)
 
 REAL_GOOGLE_WRITES 0 · REAL_FACEBOOK_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0
 REAL_EMAIL_NOTIFICATIONS_SENT 0 · REAL_SMS_NOTIFICATIONS_SENT 0
 REAL_MOBILE_NOTIFICATIONS_SENT 0 · REAL_REPORT_EMAILS_SENT 0
-No billing change, no fake customer data, no new AI layer.
 
-DESKTOP_QA  1440×1000 — Dashboard first viewport + sections, Locations, Profile
-   Health portfolio + drawers; 0 console errors; no overflow; single heading;
-   no legacy location badges; no internal plan copy
-TABLET_QA   834×1112 — Dashboard, Locations and Profile Health, no overflow
-MOBILE_QA   390×844  — Dashboard, Locations and Profile Health, no overflow
-Screenshots: 17 files in .browser-qa/screenshots/local-seo-step36b-* and the
-artifact screenshots folder (Dashboard desktop/sections/tablet/mobile, Locations
-desktop/tablet/mobile, Profile Health portfolio/drawers/tablet/mobile).
+DESKTOP_QA  1440×1000 — first viewport (single subtitle, needs + ready side by
+  side at y≈284, Local SEO health full width at y≈725), lower sections, Locations,
+  Profile Health rows, SEO drawer, 0 console errors, no overflow
+TABLET_QA   834×1112 — Dashboard, Locations, Profile Health, no overflow
+MOBILE_QA   390×844  — Dashboard, Locations, Profile Health, no overflow
+Screenshots: 17 files in .browser-qa/screenshots/local-seo-step36b-20260923T135501Z
+(01 dashboard first viewport, 02 needs+ready, 03 local SEO full width, 04 lower
+sections, 05 Locations, 06 Profile Health, 07 row states, 08 drawer, 09 tablet,
+10 mobile, 11 Profile Health tablet, 12 Profile Health mobile, plus step-36B
+section and drawer captures).
 
 TESTS
 -----
-tests/Feature/DashboardVisualStep36b1Test.php — 6 tests, 34 assertions:
-activation widget and analytics no longer registered on Home; the Google
-connection blocker appears only when prepared work needs it; Locations use
-canonical Monitoring / Local SEO health / Next-step columns with no legacy risk
-or Go live copy; cross-surface state parity; Profile Health summary separators
-and no internal plan language; zero provider/AI calls and zero mutations on
-render.
-Regressions: LocalSeoStep36bTest, DashboardStep36aTest, Profile Health 35B,
-Local Visibility 31C, Team navigation — 51 passed (380 assertions).
+tests/Feature/DashboardUxStep36b2Test.php — 10 tests, 43 assertions: stale
+subtitle absent; explicit summary units; needs/ready share one two-column grid
+with Local SEO as its own full-width widget rendered after them; rendered SEO
+rows never repeat an action already shown above; a unique Local Visibility
+opportunity keeps its CTA; preview rows prefer distinct locations; Profile
+Health summary counts workflow state only and has no standalone SEO strip; every
+Profile Health row carries SEO health; Locations says "Google connection";
+cross-page health/owner parity; zero provider/AI calls on render.
+Regressions: DashboardVisualStep36b1Test, LocalSeoStep36bTest, Profile Health
+35B — 39 passed (198 assertions).
 
 PINT
 ----
@@ -148,41 +129,22 @@ vendor/bin/pint --dirty --format agent passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse (app/) reports 1452 errors vs the 1449 baseline
-(+3), all in the new Step 36B/36B.1 files and of the same systemic
-Eloquent/JSON typing pattern present across the codebase.
+vendor/bin/phpstan analyse (app/) — no new findings introduced by this step
+(the analysis total is unchanged from the Step 36B.1 baseline; the only
+remaining findings are the pre-existing systemic Eloquent/JSON typing pattern).
 
 HORIZON_STATUS
 --------------
-Running. No queue or job class changed; the competitor re-run was the existing
-on-demand command, so no restart was required. Scheduler unchanged.
-
-ARTIFACT_URL
-------------
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/dashboard-archive
-Local: storage/app/greplio/dashboard/greplio-dashboard-step36a.zip
-52 files / 2,803,460 bytes, now including step36b1/ (dashboard-before-after,
-locations-before-after, profile-health-before-after, cross-page-truth-matrix,
-competitor-fetch-result-taxonomy, screenshots, tests).
-
-SHA256
-------
-01f0adb473d82436ab31b7ae16a8bcf2824c2ea74402d4f959e9159acdd92020
-
-SECRET_SCAN
------------
-PASS (51 files scanned). Live download check: authenticated download PASS with a
-matching SHA-256, wrong tenant 403, anonymous 302 (redirected to login).
+Running. No queue or job class changed, so no restart was required.
 
 FINAL_STATUS
 ------------
-COMPLETE. One Dashboard hierarchy with needs-you and prepared work side by side
-above the fold plus Local SEO health immediately below; Locations now speaks the
-canonical monitoring/health/connection/next-step language; Profile Health copy
-is compact and free of internal refresh language; and competitor fetch outcomes
-are classified truthfully with the storage defect fixed and no additional
-provider spend beyond the 15-call re-run.
+COMPLETE. One Dashboard hierarchy with explicit units, Needs and Ready side by
+side above a full-width Local SEO health section, no semantic duplicate actions
+in the rendered output, one Profile Health row per location with clearly
+separated workflow and SEO dimensions, and no provider spend or provider/AI
+calls on render.
 
 NEXT
 ----
-STOP for human visual/product review. Do not start another epic.
+STOP for human visual/product review. Do not start Step36B.3.
