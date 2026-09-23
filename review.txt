@@ -4,17 +4,19 @@ STEP35B — PROFILE HEALTH TRUTH FIXES + KISS PROFILE MANAGER
 
 HEAD_BEFORE
 -----------
-31744ee15e0cea109266353be39d39904ed5c206
+22b17edb9fd454c34a04feb8df450758f5d04dbd
 
 HEAD_AFTER
 ----------
-ed1e910bd45e5a07f857ec8270a92db075a59a85
+96e00f2e3fd36ce3046a102ac5b2f89adcde1eb3
 (docs/review.txt handoff commit follows)
 
 COMMITS
 -------
 1. feat(profile-health): Step 35B truth fixes and KISS profile manager
 2. docs(profile-health): record the Step 35B handoff
+3. fix(profile-health): keep the profile summary customer-safe
+4. docs(profile-health): record the Step 35B QA follow-up
 
 TRUTH_DEFECTS_FIXED
 -------------------
@@ -174,13 +176,21 @@ REAL_REVIEW_REQUEST_SENDS:
 
 DESKTOP_QA
 ----------
-1440×1000: 28/28 checks — page title and subtitle, compact summary line (5
+1440×1000: 28/28 checks re-run at HEAD_AFTER — page title and subtitle, compact summary line (5
 locations checked · 3 need attention · 1 ready for review · 0 waiting for
 verification), one row per location, the correct state badge visible for each,
 no Google Post task, primary actions present, all five drawers (profile summary
 / most important / verification), tablet and mobile layouts, no internal labels,
 0 provider requests, 0 console errors, foreign tenant 403.
 Screenshots 01-manager-desktop.png and 02–06 drawers.
+
+QA follow-up found and fixed one customer-visible blemish in the new manager:
+the drawer profile summary printed Google's raw category slug ("dental_clinic")
+and a broken plural ("1 photos"). It now reads "Dental clinic · 1 photo". The
+fix is a render-only string change in ProfileHealthCustomerContract; no new
+provider/AI call, no data change. Drawer summaries re-verified live:
+Bar · 753 photos · 4.5 ★ / Restaurant · 1218 photos · 4.5 ★ / Bar · 2 photos ·
+3.8 ★ / Lounge bar · 3763 photos · 4.1 ★ / Dental clinic · 1 photo.
 
 TABLET_QA
 ---------
@@ -192,14 +202,23 @@ MOBILE_QA
 
 TESTS
 -----
-97 passed (730 assertions) across the focused set: Profile Health (71) plus the
-Profile Health consumers — Content Ideas Step 34B/29A, Local Visibility Step
-31B/31C and Google Content Step 2. New Step 35B coverage: verification without a
-fresh plan, material condition signatures, dismissed-until-changed, verified-fixed
-wording, no post task, contact-details and business-information grouping, one
-primary task per location, owner access never outranking a factual issue, READY
-FOR YOU only with a current grounded artifact, stale wording never rendering,
-no fake capability, and render-time tenant isolation with zero provider/AI calls.
+Profile Health core re-run at HEAD_AFTER: 71 passed (362 assertions) across
+ProfileHealthManagerStep35B (11), ProfileHealthValueStep35a, the three
+GoogleProfileHealth issue/verification/production suites, ProfileHealthCadence
+and GoogleProfileManagerStep28A. New Step 35B coverage: verification without a
+fresh plan, material condition signatures, dismissed-until-changed,
+verified-fixed wording, no post task, contact-details and business-information
+grouping, one primary task per location, owner access never outranking a factual
+issue, READY FOR YOU only with a current grounded artifact, stale wording never
+rendering, no fake capability, a customer-safe profile summary, and render-time
+tenant isolation with zero provider/AI calls.
+
+Wide combined run (`--filter=ProfileHealth|LocalVisibility|ContentSuggestion|GoogleContent`):
+16 failed / 547 passed. Every failure is pre-existing and reproduced with the
+Step 35B fix stashed (17 failed / 545 passed on the same filter): the untracked
+Local Visibility Step 4* work in the dirty tree fails on its own (8 failures when
+those five files run alone), and four Profile Health tests are order-dependent in
+a large suite. Nothing in the Step 35B paths fails when run as a focused set.
 
 PINT
 ----
@@ -207,7 +226,9 @@ vendor/bin/pint --dirty --format agent passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse on the touched Profile Health paths reported 0 errors.
+vendor/bin/phpstan analyse on the touched Profile Health paths
+(ProfileHealthCustomerContract, ProfileBusinessInformationPreparer,
+GoogleProfileIssuePredicate) reported 0 errors (project config analyses app/).
 
 HORIZON_STATUS
 --------------
@@ -229,19 +250,22 @@ Local: storage/app/greplio/google-profile-manager/greplio-google-profile-manager
 condition-signature-before-after.json, verification-independence.json,
 grouped-tasks.json, priorities.json, capabilities.json, prepared-artifacts.json,
 real-tenant-five-location-state.json, current-vs-new-ux.md and 8 screenshots.
+(Regenerated at HEAD_AFTER after the summary fix: 2,622,272 bytes / 53 scanned
+files, the eight step35b screenshots byte-identical to the current QA run.)
 
 SHA256
 ------
-cd2a6ed21b0812f483630bd277ce6d0876c268caf1f2dd864c9c3fdd408d30b3
+6733f512c1ae4b7cf48994a5b5f3841ba7252923c0835b888e5934a321f5de4e
 
 SECRET_SCAN
 -----------
-PASS (53 files). Live download check: authenticated download PASS with a
-matching SHA-256, foreign tenant 403, anonymous denied. No secrets printed.
+PASS (53 files). Live download check re-run at HEAD_AFTER: authenticated download
+PASS with a matching SHA-256, foreign tenant 403, anonymous denied. No secrets
+printed.
 
 FINAL_STATUS
 ------------
-COMPLETE for the Step 35B scope. The three Step 35A truth defects are fixed (plus
+COMPLETE for the Step 35B scope, verified again at HEAD_AFTER. The three Step 35A truth defects are fixed (plus
 one attribute false positive found during the fix), the Profile Health page is a
 location manager with three honest states and one primary task per location,
 prepared business-information wording is grounded and never published, and the
@@ -249,10 +273,13 @@ whole surface is deterministic with no provider or AI call on render. Truth was
 not forced: one location is MONITORING and the thin demo clinic was refused a
 prepared suggestion.
 
-Known limitation: the QA harness cannot display images to the agent, so the nine
-screenshots were verified through DOM/layout assertions rather than by eye. Also
-noted (pre-existing, not introduced here) ContentSuggestionsProfileHealthStep5Test
-is order-dependent when run inside a large suite.
+Known limitation: the agent cannot view images, so the screenshots were verified
+through DOM/layout assertions, image dimensions and the live drawer text rather
+than by eye. A human still needs to look at
+step35b/screenshots/01-manager-desktop.png and the five drawer shots. Also noted
+(pre-existing, not introduced here, reproduced with the fix stashed) the
+Local Visibility Step 4* suites fail in the dirty tree and several Profile Health
+tests are order-dependent in a large combined suite.
 
 NEXT
 ----
