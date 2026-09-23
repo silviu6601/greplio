@@ -43,6 +43,14 @@ class LocalVisibilityStep31cArtifact
         $this->writeJson($base, 'current/customer-action-before-after.json', $this->customerActionBeforeAfter($run));
         $this->writeJson($base, 'analysis/action-relevance-audit.json', $this->actionRelevanceAudit($run));
         $this->write($base, 'analysis/action-relevance-human-readable.md', $this->actionRelevanceReport($run));
+        /* Step 31D — production evidence. */
+        $this->writeJson($base, 'production/canonical-decisions.json', $this->productionBlock($run, 'canonical-decisions'));
+        $this->writeJson($base, 'production/targets.json', $this->productionBlock($run, 'targets'));
+        $this->writeJson($base, 'production/fingerprint-state.json', $this->productionBlock($run, 'fingerprints'));
+        $this->writeJson($base, 'production/verification-contract.json', $this->productionBlock($run, 'verification'));
+        $this->writeJson($base, 'production/real-tenant-five-locations.json', $this->productionBlock($run, 'locations'));
+        $this->write($base, 'analysis/shadow-vs-production.md', $this->shadowVsProduction($run));
+        $this->write($base, 'analysis/customer-value-summary.md', $this->customerValueSummary($run));
 
         foreach ((array) $run['locations'] as $location) {
             $slug = $this->slug((string) $location['location_name']).'-'.$location['location_id'];
@@ -239,6 +247,161 @@ class LocalVisibilityStep31cArtifact
      * @param  array<string, mixed>  $run
      * @return array<string, mixed>
      */
+    /**
+     * Step 31D — production evidence views over the run.
+     *
+     * @param  array<string, mixed>  $run
+     * @return array<string, mixed>
+     */
+    private function productionBlock(array $run, string $view): array
+    {
+        $production = array_map(fn (array $location): array => [
+            'location_id' => $location['location_id'],
+            'location' => $location['location_name'],
+            'production' => (array) ($location['production'] ?? ['persisted' => false]),
+        ], (array) $run['locations']);
+
+        return match ($view) {
+            'targets' => [
+                'generated_at' => $run['generated_at'],
+                'note' => 'Exact authorized targets only; a CTA exists only when the target still exists, belongs to the tenant and location, is actionable and matches the decision.',
+                'targets' => array_map(fn (array $row): array => [
+                    'location' => $row['location'],
+                    'authorized_action_type' => $row['production']['authorized_action_type'] ?? null,
+                    'target_type' => $row['production']['target_type'] ?? null,
+                    'target_id' => $row['production']['target_id'] ?? null,
+                    'cta_url' => $row['production']['cta_url'] ?? null,
+                ], $production),
+            ],
+            'fingerprints' => [
+                'generated_at' => $run['generated_at'],
+                'note' => 'Unchanged fingerprint reuses the persisted decision: 0 paid calls. A changed fingerprint recomputes asynchronously and the customer sees a safe monitoring state meanwhile.',
+                'state' => array_map(fn (array $row): array => [
+                    'location' => $row['location'],
+                    'context_fingerprint' => $row['production']['context_fingerprint'] ?? null,
+                    'current' => (bool) ($row['production']['current'] ?? false),
+                    'superseded_at' => $row['production']['superseded_at'] ?? null,
+                    'prompt_version' => $row['production']['prompt_version'] ?? null,
+                    'playbook_version' => $row['production']['playbook_version'] ?? null,
+                    'provider' => $row['production']['provider'] ?? null,
+                    'model' => $row['production']['model'] ?? null,
+                    'generated_at' => $row['production']['generated_at'] ?? null,
+                ], $production),
+            ],
+            'verification' => [
+                'generated_at' => $run['generated_at'],
+                'contract' => 'Completion is detected deterministically (campaign genuinely sent, profile issue verified fixed). Greplio then keeps measuring with the same eligible-search contract and reports IMPROVED / UNCHANGED / DECLINED / INSUFFICIENT_DATA. Language always says "after this action", never causation.',
+                'recheck_after_cycles' => 1,
+                'language' => [
+                    'improved' => 'Visibility improved after this action.',
+                    'unchanged' => 'Visibility was broadly unchanged after this action.',
+                    'declined' => 'Visibility declined after this action.',
+                    'insufficient' => 'We do not have enough comparable measurements yet.',
+                ],
+                'locations' => array_map(fn (array $row): array => [
+                    'location' => $row['location'],
+                    'action_completed_at' => $row['production']['action_completed_at'] ?? null,
+                    'verification_started_at' => $row['production']['verification_started_at'] ?? null,
+                    'verification_plan' => $row['production']['verification_plan'] ?? [],
+                    'baseline_snapshot' => $row['production']['baseline_snapshot'] ?? [],
+                    'result' => $row['production']['verification_result'] ?? [],
+                ], $production),
+            ],
+            'locations' => [
+                'generated_at' => $run['generated_at'],
+                'tenant' => $run['tenant'],
+                'locations' => $production,
+            ],
+            default => [
+                'generated_at' => $run['generated_at'],
+                'note' => 'The canonical persisted customer decision per location (single writer: LocalVisibilityCustomerDecisionService).',
+                'decisions' => array_map(fn (array $row): array => [
+                    'location' => $row['location'],
+                    'decision' => $row['production']['decision'] ?? null,
+                    'customer_status' => $row['production']['customer_status'] ?? null,
+                    'customer_title' => $row['production']['customer_title'] ?? null,
+                    'customer_reason' => $row['production']['customer_reason'] ?? null,
+                    'secondary_greplio_status' => $row['production']['secondary_greplio_status'] ?? null,
+                    'candidate_action_type' => $row['production']['candidate_action_type'] ?? null,
+                    'authorized_action_type' => $row['production']['authorized_action_type'] ?? null,
+                    'action_relevance_status' => $row['production']['action_relevance_status'] ?? null,
+                    'action_relevance_reason' => $row['production']['action_relevance_reason'] ?? null,
+                    'action_evidence_refs' => $row['production']['action_evidence_refs'] ?? [],
+                    'playbook_basis' => $row['production']['playbook_basis'] ?? null,
+                    'target_type' => $row['production']['target_type'] ?? null,
+                    'target_id' => $row['production']['target_id'] ?? null,
+                    'cta_url' => $row['production']['cta_url'] ?? null,
+                    'lifecycle_state' => $row['production']['lifecycle_state'] ?? null,
+                ], $production),
+            ],
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $run
+     */
+    private function shadowVsProduction(array $run): string
+    {
+        $lines = [
+            '# Shadow vs production',
+            '',
+            'Step 31C/31C.1/31C.2 produced the shadow contract; Step 31D made it canonical production',
+            'behaviour without a second manager: `LocalVisibilityCustomerDecisionService` runs the same',
+            'Action Manager + relevance gate and persists the customer contract, and the page renders',
+            'only persisted state (no AI on render, row click or drawer open).',
+            '',
+            '| Location | Shadow candidate | Production authorized | Customer status | Target |',
+            '| --- | --- | --- | --- | --- |',
+        ];
+
+        foreach ((array) $run['locations'] as $location) {
+            $production = (array) ($location['production'] ?? []);
+            $lines[] = sprintf(
+                '| %s | %s | %s | %s | %s:%s |',
+                $location['location_name'],
+                (string) ($location['action_before']['title'] ?? 'none'),
+                (string) ($production['authorized_action_type'] ?? 'none'),
+                (string) ($production['customer_status'] ?? ''),
+                (string) ($production['target_type'] ?? 'none'),
+                (string) ($production['target_id'] ?? ''),
+            );
+        }
+
+        $lines[] = '';
+        $lines[] = 'All Google Post proposals remain suppressed for Local Visibility; the one surviving';
+        $lines[] = 'action is supported by measurable reputation evidence and routes to the exact campaign.';
+        $lines[] = '';
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @param  array<string, mixed>  $run
+     */
+    private function customerValueSummary(array $run): string
+    {
+        $supported = 0;
+        $monitoring = 0;
+
+        foreach ((array) $run['locations'] as $location) {
+            $production = (array) ($location['production'] ?? []);
+            ((string) ($production['authorized_action_type'] ?? '') !== '') ? $supported++ : $monitoring++;
+        }
+
+        return implode("\n", [
+            '# Customer value summary',
+            '',
+            'Supported customer actions: '.$supported,
+            'Monitoring / gathering data: '.$monitoring,
+            '',
+            'The customer never sees measurement machinery. A location either shows one supported',
+            'action with an exact CTA, or plain "nothing to change" monitoring language. Prepared',
+            'workflow state is read, never written: no Google writes, no Facebook writes, no',
+            'review-request sends.',
+            '',
+        ]);
+    }
+
     /**
      * Step 31C.2 — the Action Relevance Gate audit for every location.
      *

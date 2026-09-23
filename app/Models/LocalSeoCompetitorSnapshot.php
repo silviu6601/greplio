@@ -29,6 +29,7 @@ class LocalSeoCompetitorSnapshot extends Model
         'identity_trust',
         'provider_slug',
         'provider_status',
+        'result_class',
         'failure_reason',
         'provider_cost_usd',
         'facts',

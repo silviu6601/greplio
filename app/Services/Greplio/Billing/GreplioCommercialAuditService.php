@@ -8,6 +8,7 @@ use App\Models\GreplioTrustRecord;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Services\Greplio\Autonomy\GreplioTrustRecordService;
+use Illuminate\Support\Carbon;
 
 /**
  * Step 18A — factual commercial lifecycle audit.
@@ -37,7 +38,14 @@ class GreplioCommercialAuditService
             'product_slug' => $planKey,
             'status' => $subscription->status,
             'canceled_end_of_cycle' => (bool) $subscription->is_canceled_at_end_of_cycle,
-            'ends_at' => $subscription->ends_at?->toDateString(),
+            /*
+             * The Subscription model does not cast ends_at, so webhook-driven
+             * updates can leave a raw date string here. Parse defensively so
+             * the audit fingerprint never crashes the billing webhook.
+             */
+            'ends_at' => $subscription->ends_at
+                ? Carbon::parse($subscription->ends_at)->toDateString()
+                : null,
         ], JSON_UNESCAPED_SLASHES));
 
         $existing = GreplioTrustRecord::query()

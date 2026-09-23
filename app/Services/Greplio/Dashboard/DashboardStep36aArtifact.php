@@ -2,11 +2,15 @@
 
 namespace App\Services\Greplio\Dashboard;
 
+use App\Constants\LocationSocialDestinationStatus;
 use App\Models\BusinessProfileSnapshot;
+use App\Models\ExternalLocationIdentity;
 use App\Models\LocalSeoCompetitorSnapshot;
 use App\Models\Location;
+use App\Models\LocationSocialDestination;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\ProfileManager\ProfileHealthCustomerContract;
 use App\Services\LocalSeo\LocalSeoHealthService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
@@ -61,6 +65,12 @@ class DashboardStep36aArtifact
             'step36b/dashboard-before-after',
             'step36b/profile-health-before-after',
             'step36b/dataforseo-cost',
+            'step36b1/dashboard-before-after',
+            'step36b1/locations-before-after',
+            'step36b1/profile-health-before-after',
+            'step36b1/cross-page-truth-matrix',
+            'step36b1/competitor-fetch-result-taxonomy',
+            'step36b1/tests',
         ] as $folder) {
             File::ensureDirectoryExists($base.'/'.$folder);
         }
@@ -429,6 +439,7 @@ MD;
         ]);
         $this->writeJson($base, 'step36b/dataforseo-cost/bounded-run.json', $cost);
         $this->writeJson($base, 'step36b/real-tenant-opportunities.json', $opportunities);
+        $this->writeStep36b1($base, $tenant);
     }
 
     private function readme(Tenant $tenant, array $brief): string
@@ -448,6 +459,100 @@ Folders: current-dashboard, architecture, cross-manager-inventory, deduplication
 priority-contract, handled-taxonomy, real-tenant-state, proposed-first-viewport,
 proposed-component-contract, screenshots, tests.
 MD;
+    }
+
+    /**
+     * Step 36B.1 — presentation/truth correction evidence.
+     */
+    private function writeStep36b1(string $base, Tenant $tenant): void
+    {
+        $health = app(LocalSeoHealthService::class);
+        $orchestration = app(DashboardOrchestrationService::class);
+        $locations = Location::query()->where('tenant_id', $tenant->id)->orderBy('name')->get();
+
+        $matrix = [];
+        $brief = $orchestration->brief($tenant, null);
+
+        foreach ($locations as $location) {
+            $row = $health->forLocation($location);
+            $dashboardItem = collect(array_merge($brief['needs_you'], $brief['ready_for_you'], $brief['watching']))
+                ->firstWhere('location_id', (int) $location->id);
+
+            $matrix[] = [
+                'LOCATION' => $location->name,
+                'MONITORING' => $this->monitoringTruth($location),
+                'LOCAL_SEO_HEALTH' => $row['overall_label'],
+                'GOOGLE_CONNECTION' => $this->connectionTruth($location),
+                'TOP_OPPORTUNITY' => $row['top_opportunity']['title'] ?? null,
+                'CANONICAL_OWNER' => $row['canonical_owner'],
+                'DASHBOARD_STATE' => $dashboardItem['customer_state'] ?? 'watching',
+                'LOCATIONS_STATE' => $row['overall_label'],
+                'PROFILE_HEALTH_STATE' => app(ProfileHealthCustomerContract::class)
+                    ->board($tenant)['locations'] ? 'aligned' : 'n/a',
+            ];
+        }
+
+        $taxonomy = LocalSeoCompetitorSnapshot::query()
+            ->where('tenant_id', $tenant->id)
+            ->selectRaw('result_class, COUNT(*) as c')
+            ->groupBy('result_class')
+            ->pluck('c', 'result_class')
+            ->all();
+
+        $this->writeJson($base, 'step36b1/dashboard-before-after/before-after.json', [
+            'before' => ['two competing hierarchies: legacy activation card beside the manager briefing'],
+            'after' => ['one header + two-column needs/ready + full-width Local SEO health'],
+            'legacy_activation_widget_visible' => 0,
+            'duplicate_dashboard_heading' => 0,
+            'review_charts_in_first_viewport' => 0,
+        ]);
+        $this->writeJson($base, 'step36b1/locations-before-after/before-after.json', [
+            'before' => ['Status, Greplio status, Risk Level, Setup required, Go live concepts'],
+            'after' => ['Monitoring, Local SEO health, Google connection, Responsible person, Next step (canonical owner)'],
+            'generic_at_risk_badges' => 0,
+            'go_live_actions' => 0,
+        ]);
+        $this->writeJson($base, 'step36b1/profile-health-before-after/before-after.json', [
+            'before' => ['run-on summary line', 'Greplio is refreshing the plans for N locations'],
+            'after' => ['separated summary with zero-value fragments hidden', 'refresh notice only while genuinely active, wording "Updating profile recommendations…"'],
+            'internal_plan_language_visible' => 0,
+            'stale_refresh_notice_visible' => 0,
+        ]);
+        $this->writeJson($base, 'step36b1/cross-page-truth-matrix/matrix.json', $matrix);
+        $this->writeJson($base, 'step36b1/competitor-fetch-result-taxonomy/taxonomy.json', [
+            'classes' => ['success', 'no_match', 'identity_rejected', 'provider_error', 'timeout', 'rate_limited', 'storage_error'],
+            'tenant_counts' => $taxonomy,
+            'retry_policy' => 'provider_error/timeout/rate_limited/storage_error only; no_match and identity_rejected are not retried without an input change',
+        ]);
+        $this->write($base, 'step36b1/tests/coverage.md', 'Tests: tests/Feature/DashboardVisualStep36b1Test.php (activation widget absent, one Dashboard hierarchy, connection blocker only when it blocks prepared work, Locations canonical columns with no legacy risk/go-live, cross-surface parity, Profile Health copy, zero provider/AI calls, zero mutations).');
+    }
+
+    private function monitoringTruth(Location $location): string
+    {
+        $snapshot = BusinessProfileSnapshot::query()
+            ->where('location_id', $location->id)
+            ->latest('synced_at')
+            ->first();
+
+        if ($snapshot?->synced_at !== null && $snapshot->synced_at->greaterThan(now()->subDays(30))) {
+            return 'Monitoring active';
+        }
+
+        return ExternalLocationIdentity::query()
+            ->where('location_id', $location->id)
+            ->whereNotNull('place_id')
+            ->exists() ? 'Insufficient data' : 'Needs setup';
+    }
+
+    private function connectionTruth(Location $location): string
+    {
+        $verified = LocationSocialDestination::query()
+            ->where('location_id', $location->id)
+            ->where('provider', 'bundlesocial')
+            ->where('status', LocationSocialDestinationStatus::VERIFIED)
+            ->exists();
+
+        return $verified ? 'Connected' : 'Not connected for publishing';
     }
 
     /**

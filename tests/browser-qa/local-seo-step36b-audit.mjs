@@ -12,6 +12,8 @@ const ARTIFACT_DIR = path.join(PROJECT_ROOT, 'storage', 'app', 'greplio', 'dashb
 const RUN_DIR = path.join(SCREENSHOTS_DIR, `local-seo-step36b-${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`);
 const RAW_PROVIDER = /(dataforseo|my_business_info|rating\.value|votes_count|available_attributes|people_also_search)/i;
 const RANK_CLAIMS = /(rank higher|ranking guarantee|rank boost|seo score|boost your ranking|competitor ranks because)/i;
+const LEGACY_LOCATION_BADGES = /(Greplio status|Risk Level|Setup required|At Risk|Go live)/i;
+const INTERNAL_PLAN_COPY = /refreshing the plan|plans for \d+ locations/i;
 
 ensureDirs();
 fs.mkdirSync(RUN_DIR, { recursive: true, mode: 0o700 });
@@ -99,6 +101,10 @@ try {
   result.checks.no_ranking_claims = ! RANK_CLAIMS.test(body);
   result.checks.no_raw_provider_fields = ! RAW_PROVIDER.test(body);
   result.checks.no_horizontal_overflow = (await overflow(desktop.page)) <= 2;
+  result.checks.no_legacy_location_badges = ! LEGACY_LOCATION_BADGES.test(body);
+  result.checks.no_internal_plan_copy = ! INTERNAL_PLAN_COPY.test(body);
+  const dashboardHeadings = (body.match(/Dashboard/g) || []).length;
+  result.checks.single_dashboard_heading = dashboardHeadings <= 2;
   await save(desktop.page, '04-step36b-dashboard-desktop.png');
 
   // Section captures (scroll positions on the same page)
@@ -121,6 +127,16 @@ try {
       result.checks[`section_${label}`] = false;
     }
   }
+
+  // Locations (Step 36B.1 truth unification)
+  await desktop.page.goto(`${ROOT}/locations`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await settle(desktop.page);
+  const locationsBody = await text(desktop.page);
+  result.texts.locations = locationsBody.slice(0, 1600);
+  result.checks.locations_canonical_columns = ['Monitoring', 'Local SEO health', 'Next step'].every((label) => locationsBody.includes(label));
+  result.checks.locations_no_legacy_columns = ! LEGACY_LOCATION_BADGES.test(locationsBody);
+  result.checks.locations_no_overflow = (await overflow(desktop.page)) <= 2;
+  await save(desktop.page, '18-step36b1-locations-desktop.png');
 
   // Profile Health portfolio + drawers
   await desktop.page.goto(`${ROOT}/google-profile-health`, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -172,6 +188,11 @@ try {
     await settle(session.page);
     result.checks[`${label}_profile_health_no_overflow`] = (await overflow(session.page)) <= 2;
     await save(session.page, healthFile);
+
+    await session.page.goto(`${ROOT}/locations`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await settle(session.page);
+    result.checks[`${label}_locations_no_overflow`] = (await overflow(session.page)) <= 2;
+    await save(session.page, `${label === 'tablet' ? '19' : '20'}-step36b1-locations-${label}.png`);
 
     await session.context.close();
   }

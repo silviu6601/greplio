@@ -4,12 +4,14 @@ namespace App\Services\Greplio\Dashboard;
 
 use App\Constants\CustomerIssueStatus;
 use App\Constants\GreplioLocalVisibilityDecision;
+use App\Constants\LocationSocialDestinationStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Filament\Dashboard\Pages\ContentIdeas;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
 use App\Filament\Dashboard\Pages\LocalVisibility;
 use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Models\CustomerIssue;
@@ -17,6 +19,7 @@ use App\Models\GoogleProfileHealthIssue;
 use App\Models\LocalVisibilityActionDecision;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
+use App\Models\LocationSocialDestination;
 use App\Models\ReputationTask;
 use App\Models\ReviewReplyDraft;
 use App\Models\Tenant;
@@ -85,6 +88,7 @@ class DashboardOrchestrationService
         'review_campaign_ready' => self::OWNER_REVIEW_GROWTH,
         'local_visibility' => self::OWNER_LOCAL_VISIBILITY,
         'report' => self::OWNER_REPORTS,
+        'google_connection' => 'Google connection',
     ];
 
     public function __construct(
@@ -110,6 +114,7 @@ class DashboardOrchestrationService
             $this->googlePostItems($tenant, $locations),
             $this->localVisibilityItems($tenant, $locations),
             $this->reviewGrowthItems($locations),
+            $this->setupItems($tenant, $locations),
         );
 
         [$items, $duplicates] = $this->deduplicate($items);
@@ -461,6 +466,89 @@ class DashboardOrchestrationService
         }
 
         return $items;
+    }
+
+    /**
+     * Step 36B.1 — a missing owner Google connection is only a customer action
+     * when it genuinely blocks prepared work. Public monitoring and owner write
+     * access are different truths and are never conflated.
+     *
+     * @param  Collection<int, Location>  $locations
+     * @return array<int, array<string, mixed>>
+     */
+    private function setupItems(Tenant $tenant, Collection $locations): array
+    {
+        if ($locations->isEmpty()) {
+            return [];
+        }
+
+        $locationIds = $locations->pluck('id')->all();
+
+        $connectedIds = LocationSocialDestination::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('provider', 'bundlesocial')
+            ->where('status', LocationSocialDestinationStatus::VERIFIED)
+            ->pluck('location_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $items = [];
+
+        foreach ($locations as $location) {
+            if (in_array((int) $location->id, $connectedIds, true)) {
+                continue;
+            }
+
+            /* Only surface the blocker when it prevents something the customer wants. */
+            $blocked = $this->blockedByOwnerConnection($tenant, (int) $location->id);
+
+            if ($blocked === 0) {
+                continue;
+            }
+
+            $items[] = $this->item([
+                'source_manager' => 'Google connection',
+                'source_id' => 'google-connection:'.$location->id,
+                'action_type' => 'google_connection',
+                'location' => $location,
+                'customer_state' => self::STATE_NEEDS_YOU,
+                'title' => trans_choice(
+                    'Connect Google to publish :count prepared item|Connect Google to publish :count prepared items',
+                    $blocked,
+                    ['count' => $blocked],
+                ),
+                'reason' => __('Greplio monitors this profile, but publishing replies or posts needs your Google connection.'),
+                'cta_label' => __('Connect Google'),
+                'cta_url' => $this->url(LocationResource::class, 'index', $tenant),
+                'prepared_work_exists' => true,
+                'priority' => self::PRIORITY_PREPARED,
+                'item_count' => $blocked,
+                'last_verified' => null,
+            ]);
+        }
+
+        return $items;
+    }
+
+    /**
+     * Prepared work that cannot go live without the owner Google connection.
+     */
+    private function blockedByOwnerConnection(Tenant $tenant, int $locationId): int
+    {
+        $preparedReplies = ReviewReplyDraft::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $locationId)
+            ->whereIn('status', [ReviewReplyDraftStatus::NEEDS_APPROVAL, ReviewReplyDraftStatus::PENDING_REVIEW])
+            ->count();
+
+        $preparedPosts = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $locationId)
+            ->whereIn('publish_status', ['ready', 'scheduled'])
+            ->count();
+
+        return (int) $preparedReplies + (int) $preparedPosts;
     }
 
     /**

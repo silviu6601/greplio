@@ -60,15 +60,16 @@ class Dashboard extends \Filament\Pages\Dashboard
             return $widgets;
         }
 
-        // Step 24H.3 — surface an operational activation/connection issue for
-        // established tenants without re-running first-time onboarding.
         /*
          * Step 36B — Home is the Greplio manager briefing. Analytics (KPI tiles,
          * rating trend, review activity, review distribution, the location
          * performance table) keep living in Reports / Reviews / advanced
          * monitoring and are no longer registered here.
+         *
+         * Step 36B.1 — the standalone activation/setup card is no longer its own
+         * widget: real setup blockers surface as canonical actions inside the
+         * briefing (see DashboardOrchestrationService::setupItems()).
          */
-        $widgets[] = GreplioActivationStatusWidget::class;
         $widgets[] = GreplioHomeBriefWidget::class;
         $widgets[] = GreplioHomeLocalSeoWidget::class;
         $widgets[] = GreplioHomeValueWidget::class;

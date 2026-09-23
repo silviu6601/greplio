@@ -6,6 +6,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Models\GoogleProfileHealthIssue;
+use App\Models\GoogleProfileManagerAnalysis;
 use App\Models\Location;
 use App\Models\Tenant;
 use App\Services\Greplio\GoogleProfileHealthService;
@@ -102,6 +103,33 @@ class GoogleProfileHealth extends Page implements HasActions
         }
 
         return count(app(GoogleProfileManagerProductionService::class)->staleLocationIds($tenant));
+    }
+
+    /**
+     * Step 36B.1 — the customer only sees a refresh notice while a refresh is
+     * genuinely active: a stale plan whose analysis row was touched in the last
+     * 30 minutes (queued/processing). A permanently stale plan produces nothing.
+     */
+    public function refreshingPlanCount(): int
+    {
+        $tenant = Filament::getTenant();
+
+        if (! $tenant instanceof Tenant) {
+            return 0;
+        }
+
+        $staleIds = app(GoogleProfileManagerProductionService::class)->staleLocationIds($tenant);
+
+        if ($staleIds === []) {
+            return 0;
+        }
+
+        return GoogleProfileManagerAnalysis::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $staleIds)
+            ->where('updated_at', '>=', now()->subMinutes(30))
+            ->distinct()
+            ->count('location_id');
     }
 
     /**

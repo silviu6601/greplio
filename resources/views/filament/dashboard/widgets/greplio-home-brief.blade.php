@@ -4,8 +4,8 @@
 
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-            <h2 class="text-lg font-semibold text-gray-950 dark:text-white">{{ __('Dashboard') }}</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400">
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Your Greplio manager briefing.') }}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
                 {{ trans_choice('Managing :count location|Managing :count locations', (int) ($header['locations'] ?? 0), ['count' => (int) ($header['locations'] ?? 0)]) }}
                 · {{ (int) ($header['needs_you'] ?? 0) }} {{ __('need you') }}
                 · {{ (int) ($header['ready_for_you'] ?? 0) }} {{ __('ready for review') }}
@@ -23,6 +23,7 @@
         </label>
     </div>
 
+    <div class="grid gap-4 lg:grid-cols-2">
     <x-filament::section :heading="__('Needs your attention')">
         @if (($brief['needs_you'] ?? []) === [])
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Nothing needs you right now.') }}</p>
@@ -85,4 +86,5 @@
             @endif
         @endif
     </x-filament::section>
+    </div>
 </div>

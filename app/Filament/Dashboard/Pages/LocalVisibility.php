@@ -208,6 +208,22 @@ class LocalVisibility extends Page
                 filled($step['note'] ?? null) ? Placeholder::make('next_step_monitoring_note')->hiddenLabel()->content((string) $step['note'])->columnSpanFull() : null,
             ])));
 
+        /*
+         * Step 31D — close the loop: a verified outcome is shown as a small,
+         * plain-language section, never as a causal ranking claim.
+         */
+        $verification = $row['verification_result'] ?? null;
+
+        if (is_array($verification) && filled($verification['message'] ?? null)) {
+            $sections[] = Section::make(__('Since the last action'))
+                ->schema([
+                    Placeholder::make('action_result')
+                        ->hiddenLabel()
+                        ->content((string) $verification['message'])
+                        ->columnSpanFull(),
+                ]);
+        }
+
         $sections[] = Section::make(__('Searches to watch'))
             ->schema([
                 Placeholder::make('searches_to_watch')

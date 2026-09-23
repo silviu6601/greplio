@@ -14,6 +14,7 @@ use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Filament\Dashboard\Support\GreplioActionStyle;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\BusinessProfileSnapshot;
+use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSnapshot;
@@ -28,6 +29,7 @@ use App\Services\Greplio\LocationConnectionHealthService;
 use App\Services\Greplio\Reporting\LocationScorecardService;
 use App\Services\Greplio\Reporting\QrScanMetricsService;
 use App\Services\Greplio\Reporting\ReviewRequestMetricsService;
+use App\Services\LocalSeo\LocalSeoHealthService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -52,6 +54,56 @@ class LocationsTable
 {
     private const MANUAL_REFRESH_DAILY_LIMIT = 10;
 
+    /**
+     * Step 36B.1 — factual monitoring state (never a risk score).
+     */
+    private static function monitoringLabel(Location $location): string
+    {
+        return match (self::monitoringState($location)) {
+            'active' => __('Monitoring active'),
+            'needs_setup' => __('Needs setup'),
+            default => __('Insufficient data'),
+        };
+    }
+
+    private static function monitoringColor(Location $location): string
+    {
+        return match (self::monitoringState($location)) {
+            'active' => 'success',
+            'needs_setup' => 'warning',
+            default => 'gray',
+        };
+    }
+
+    private static function monitoringState(Location $location): string
+    {
+        $snapshot = BusinessProfileSnapshot::query()
+            ->where('location_id', $location->id)
+            ->latest('synced_at')
+            ->first();
+
+        if ($snapshot !== null && $snapshot->synced_at !== null && $snapshot->synced_at->greaterThan(now()->subDays(30))) {
+            return 'active';
+        }
+
+        $hasIdentity = ExternalLocationIdentity::query()
+            ->where('location_id', $location->id)
+            ->whereNotNull('place_id')
+            ->exists();
+
+        return $hasIdentity ? 'insufficient' : 'needs_setup';
+    }
+
+    private static function healthColor(string $state): string
+    {
+        return match ($state) {
+            'needs_attention' => 'danger',
+            'opportunity' => 'warning',
+            'strong' => 'success',
+            default => 'gray',
+        };
+    }
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -71,18 +123,22 @@ class LocationsTable
                     ->searchable()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('status')
-                    ->label(__('Status'))
-                    ->tooltip(__('Shows whether this location is ready, waiting, complete, or needs attention.'))
+                /*
+                 * Step 36B.1 — canonical monitoring truth: public monitoring is
+                 * separate from owner write access, and neither is a risk score.
+                 */
+                TextColumn::make('monitoring_state')
+                    ->label(__('Monitoring'))
+                    ->tooltip(__('Whether Greplio can monitor this location’s public Google profile.'))
+                    ->state(fn (Location $record): string => self::monitoringLabel($record))
                     ->badge()
-                    ->color(fn (string $state): string => self::statusColor($state))
-                    ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
-                TextColumn::make('greplio_status')
-                    ->label(__('Greplio status'))
-                    ->tooltip(__('Ready, needs setup, waiting for data, connection issue, or paused.'))
-                    ->state(fn (Location $record): string => app(LocationActivationSummaryService::class)->statusFor($record)['label'])
+                    ->color(fn (Location $record): string => self::monitoringColor($record))
+                    ->sortable(false),
+                TextColumn::make('local_seo_health')
+                    ->label(__('Local SEO health'))
+                    ->state(fn (Location $record): string => app(LocalSeoHealthService::class)->forLocation($record)['overall_label'])
                     ->badge()
-                    ->color(fn (Location $record): string => app(LocationActivationSummaryService::class)->statusFor($record)['color'])
+                    ->color(fn (Location $record): string => self::healthColor(app(LocalSeoHealthService::class)->forLocation($record)['overall_state']))
                     ->sortable(false),
                 TextColumn::make('responsible_person')
                     ->label(__('Responsible person'))
@@ -124,6 +180,7 @@ class LocationsTable
                     }),
 
                 TextColumn::make('scorecard_score')
+                    ->visible(false)
                     ->label(__('Location Score'))
                     ->tooltip(__('A summary score based on reviews, alerts, profile data, and growth signals.'))
                     ->state(fn (Location $record, LocationScorecardService $service): int => $service->scorecardForLocation(Filament::getTenant(), $record, auth()->user())['score'])
@@ -132,6 +189,8 @@ class LocationsTable
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('scorecard_risk_level')
                     ->label(__('Risk Level'))
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->visible(false)
                     ->tooltip(__('How urgently this location may need attention.'))
                     ->state(fn (Location $record, LocationScorecardService $service): string => $service->scorecardForLocation(Filament::getTenant(), $record, auth()->user())['health_label'])
                     ->badge()
@@ -241,9 +300,17 @@ class LocationsTable
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('next_step')
                     ->label(__('Next step'))
-                    ->tooltip(__('The most useful next action for this location.'))
-                    ->state(fn (Location $record): string => (string) (app(LocationActivationSummaryService::class)->statusFor($record)['next_label'] ?? '-'))
-                    ->url(fn (Location $record): ?string => app(LocationActivationSummaryService::class)->statusFor($record)['next_url'])
+                    ->tooltip(__('The canonical owner of the most useful next action for this location.'))
+                    ->state(function (Location $record): string {
+                        $health = app(LocalSeoHealthService::class)->forLocation($record);
+                        $opportunity = $health['top_opportunity'] ?? null;
+
+                        return $opportunity === null
+                            ? (string) ($health['cta_label'] ?? __('No important change right now'))
+                            : (string) $opportunity['title'];
+                    })
+                    ->description(fn (Location $record): string => (string) (app(LocalSeoHealthService::class)->forLocation($record)['canonical_owner'] ?? ''))
+                    ->url(fn (Location $record): ?string => app(LocalSeoHealthService::class)->forLocation($record)['cta_url'])
                     ->color('primary')
                     ->sortable(false),
                 TextColumn::make('updated_at')
@@ -465,9 +532,9 @@ class LocationsTable
     {
         return match ($state) {
             'connected' => __('Connected'),
-            'needs_verification' => __('Needs verification'),
-            'needs_attention' => __('Needs attention'),
-            default => __('Setup required'),
+            'needs_verification' => __('Not connected for publishing'),
+            'needs_attention' => __('Connected elsewhere'),
+            default => __('Not connected for publishing'),
         };
     }
 
@@ -477,14 +544,14 @@ class LocationsTable
             'connected' => 'success',
             'needs_verification' => 'warning',
             'needs_attention' => 'warning',
-            default => 'danger',
+            default => 'gray',
         };
     }
 
     private static function googleBusinessConnectionTooltip(Location $record): string
     {
         return match (self::googleBusinessConnectionState($record)) {
-            'connected' => __('This location is connected to Google Business through Bundle.social. Greplio can post updates and publish approved review replies for this location.'),
+            'connected' => __('Connected. Greplio can post updates and publish approved review replies for this location.'),
             'needs_verification' => __('Greplio found a possible Bundle.social connection, but it could not verify this exact location. Refresh or reconnect Google Business.'),
             'needs_attention' => __('This Google Business Profile is also connected elsewhere and cannot be used for publishing until the connection is corrected.'),
             default => __('Connect this location’s Google Business Profile through Bundle.social before Greplio can post updates or publish review replies.'),

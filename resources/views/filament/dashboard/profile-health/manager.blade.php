@@ -19,13 +19,17 @@
     @else
     <div class="space-y-5">
         {{-- Compact top summary: only what helps decide. --}}
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm dark:border-white/10 dark:bg-gray-900">
-            <span class="text-gray-700 dark:text-gray-200">
-                {{ trans_choice('{1} :count location checked|[2,*] :count locations checked', $summary['locations'], ['count' => $summary['locations']]) }}
-            </span>
-            <span class="text-gray-700 dark:text-gray-200">{{ __(':count need attention', ['count' => $summary['need_attention']]) }}</span>
-            <span class="text-gray-700 dark:text-gray-200">{{ __(':count ready for review', ['count' => $summary['ready_for_review']]) }}</span>
-            <span class="text-gray-500 dark:text-gray-400">{{ __(':count waiting for verification', ['count' => $summary['waiting_verification']]) }}</span>
+        {{-- Step 36B.1 — one compact line, real separators, zero-value fragments hidden. --}}
+        @php
+            $summaryParts = array_values(array_filter([
+                trans_choice('{1} :count location checked|[2,*] :count locations checked', $summary['locations'], ['count' => $summary['locations']]),
+                (int) $summary['need_attention'] > 0 ? __(':count need attention', ['count' => $summary['need_attention']]) : null,
+                (int) $summary['ready_for_review'] > 0 ? __(':count ready for review', ['count' => $summary['ready_for_review']]) : null,
+                (int) $summary['waiting_verification'] > 0 ? __(':count waiting for verification', ['count' => $summary['waiting_verification']]) : null,
+            ]));
+        @endphp
+        <div class="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 dark:border-white/10 dark:bg-gray-900 dark:text-gray-200">
+            {{ implode(' · ', $summaryParts) }}
         </div>
 
         @if ($summary['locations'] === 0)
@@ -58,10 +62,15 @@
             </x-filament::section>
         @endif
 
-        @if ($this->pendingPlanCount() > 0)
+        {{--
+            Step 36B.1 — only shown while a recommendation refresh is genuinely
+            active (enqueued within the last 30 minutes). Internal "plan" wording
+            is never exposed.
+        --}}
+        @if ($this->refreshingPlanCount() > 0)
             <div class="flex items-start gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">
                 <x-heroicon-o-arrow-path class="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
-                <p>{{ trans_choice('{1} Greplio is refreshing the plan for :count location.|[2,*] Greplio is refreshing the plans for :count locations.', $this->pendingPlanCount(), ['count' => $this->pendingPlanCount()]) }}</p>
+                <p>{{ trans_choice('Updating profile recommendations for :count location…|Updating profile recommendations for :count locations…', $this->refreshingPlanCount(), ['count' => $this->refreshingPlanCount()]) }}</p>
             </div>
         @endif
 
