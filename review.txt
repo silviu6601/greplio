@@ -1,185 +1,256 @@
 ================================================================
-STEP 38A — CUSTOMER ISSUES: BUSINESS-PROBLEM MANAGER
+STEP 38A.1 — CUSTOMER ISSUES BUSINESS-PROBLEM TRUTH ARBITRATION
 ================================================================
 
 HEAD_BEFORE
 -----------
-c06a0934336d0115b8e3ccecfdf1d811134b7844
+1fb989a9214a6939516a0b7f4c353be791704ead
 
 HEAD_AFTER
 ----------
-a09f7053  (fix/customer-issues: navigation)
+3a5a2fbf  (feat/customer-issues: Step 38A.1 truth arbitration)
 <docs/review.txt handoff commit follows>
 
 COMMITS
 -------
-1. fix(customer-issues): point the navigation at the Step 38A problem board
-2. docs(customer-issues): record the Step 38A handoff
+1. feat(customer-issues): Step 38A.1 business-problem truth arbitration
+2. docs(customer-issues): record the Step 38A.1 handoff
 
-Repo: branch greplio/original-product-evolution. Step 38A itself landed earlier
-as 3a0965bc (board) + c06a0934 (docs). This turn closed the gap that made the
-board unreachable in the product. Unrelated dirty files preserved untouched.
+Repo: branch greplio/original-product-evolution, HEAD 1fb989a9 at start, 20
+unrelated dirty files preserved untouched. Step 38A architecture is unchanged:
+Customer Issues sidebar → /customer-issues, one row per canonical problem +
+location, review-level source rows preserved underneath, Needs attention /
+Watching / Resolved / All problems, slide-over (What happened · Pattern · What
+Greplio recommends · Evidence), evidence links into canonical Reviews, no new
+staff tasks from grouping, no AI/provider calls on render.
 
-CUSTOMER_ISSUES_BEFORE_AFTER
-----------------------------
-Before: the sidebar "Customer Issues 69" opened the review-level table
-(/customer-issues-records) — one row per AI-analysed review. The Step 38A board
-existed at /customer-issues but had no navigation entry, because
-CustomerIssueResource::shouldRegisterNavigation() still returned true and
-Filament keys same-group navigation items by label, so the resource overwrote
-the board page.
-After: the sidebar "Customer Issues 19" opens the business-problem board
-(/customer-issues). The review-level resource stays reachable by URL for
-history but is never a navigation item. The board shows sections Needs
-attention / Watching / Resolved / All problems (real counts), columns Problem ·
-Location · Pattern · What Greplio found · Next step · Status · Review issue, and
-a slide-over with What happened · Pattern · What Greplio recommends · Evidence
-(date, rating, excerpt) where each evidence row links to the canonical Reviews
-item.
+PROBLEM_COUNTS_BEFORE_AFTER
+---------------------------
+                        before   after
+  raw open source rows      77      77  (unchanged: history is never mutated)
+  visible problem groups    20      19  (1 non-problem removed)
+  needs attention           19       8
+  watching                   1      11
+  resolved                   0       0
 
-RAW_OPEN_CUSTOMER_ISSUE_ROWS   77  (tenant 49d2c5a6…, status != dismissed)
-VISIBLE_PROBLEM_GROUPS         20  (19 needs attention · 1 watching · 0 resolved)
-ROWS_REDUCED_BY_GROUPING       57
+NON_PROBLEM_GROUPS_REMOVED
+--------------------------
+1 group — "No specific issue identified" (NO_SPECIFIC_ISSUE) at Rooftop Bars NYC
+(a generally positive 4-star review with no operational issue). The row, its
+review and its analysis stay in the workflow/audit history; it is simply never a
+customer-visible business problem. OTHER stays visible on purpose: the taxonomy
+defines OTHER as "a real issue we could not categorise", not as "nothing here".
+An unknown code that still carries a meaningful theme keeps its theme label,
+because hiding a described problem would be less truthful than showing it.
+
+GROUP_STATE_CONTRACT
+--------------------
+One deterministic arbiter in CustomerIssueProblemBoard::state(). Source rows are
+never mutated; only the group presentation is derived.
+  1. no open source row at all → RESOLVED (every row resolved).
+  2. a source row still in NEEDS_ATTENTION with evidence inside the recent 30-day
+     window → NEEDS_ATTENTION.
+  3. an open problem that is objectively serious → NEEDS_ATTENTION.
+  4. otherwise → WATCHING (the stale ordinary one-off).
+A row a manager deliberately moved to WATCHING never escalates a group on its
+own, so human workflow decisions are respected rather than overridden.
+Absence of recurrence alone never resolves anything: only real workflow truth
+does.
+
+SERIOUS_ONE_OFF_RULE
+--------------------
+Small, explicit, no score: a group is serious when its canonical identity is in
+CustomerIssueCode::serious() (SAFETY, DISCRIMINATION, PRIVACY, ACCESSIBILITY) or
+when a still-open source row was analysed as priority ACT_NOW. Serious unresolved
+incidents stay NEEDS_ATTENTION even as a single historical mention — low
+recurrence is not treated as evidence that a safety or discrimination incident
+resolved itself.
 
 REAL_TENANT_PROBLEMS_BY_LOCATION
 --------------------------------
-RoofTop at Exchange Place  problems=11 (needs attention 11) · 65 source rows
-  Wait time            13 src · 4 recent · 3 prev · Increasing
-  Reservation          13 src · 1 recent · 2 prev · Improving
-  Food or product      12 src · 1 recent · 5 prev · Improving
-  Staff behaviour      11 src · 2 recent · 4 prev · Improving
-  Billing               7 src · 1 recent · 4 prev · Improving
-  Discrimination        4 src · 3 recent · 1 prev · Increasing
-  Cleanliness           1 src · 0 recent · 1 prev · No recent recurrence
-  Noise or environment  1 src · 0 recent · 1 prev · No recent recurrence
-  Other                 1 src · 0 recent · 0 prev · No recent recurrence
-  Pricing               1 src · 0 recent · 0 prev · No recent recurrence
-  Safety                1 src · 0 recent · 0 prev · No recent recurrence
-  The Exchange Place backlog collapses 65 review-level rows into 11 genuinely
-  distinct recurring themes (wait time, reservations, food, staff, billing,
-  discrimination, plus five single-mention themes).
-Rooftop Bars NYC  problems=4 (needs attention 4) · 4 source rows
-  Food or product, Staff behaviour, Wait time, No specific issue identified
-  (1 source row each, no recent recurrence)
-Berăria Veche  problems=3 (needs attention 3) · 5 source rows
-  Wait time 2 src · 1 recent · 1 prev · Still happening
-  Food or product 2 src · 0 recent · 1 prev · No recent recurrence
-  Staff behaviour 1 src · No recent recurrence
-La Umbreluțe  problems=2 (needs attention 1, watching 1) · 3 source rows
-  Staff behaviour 2 src · Needs attention
-  Food or product 1 src · Watching
-Dental Clinic Demo Postify  problems=0 · calm empty state
-  "No customer problem needs attention right now" (no celebratory claim).
+Tenant 49d2c5a6… — 77 raw open rows → 19 visible problems (8 needs attention, 11
+watching, 0 resolved).
 
-GROUP_IDENTITY_CONTRACT
------------------------
-tenant + location_id + canonical problem identity, where the identity is
-analysis.primary_issue_code (CustomerIssueCode: WAIT_TIME, RESERVATION,
-STAFF_BEHAVIOR, FOOD_OR_PRODUCT, BILLING, DISCRIMINATION, CLEANLINESS, PRICING,
-NOISE_OR_ENVIRONMENT, SAFETY, OTHER, …) and falls back to a slug of the analysed
-theme only when no code exists. Same problem + same location = one group; same
-problem at different locations = separate groups.
+RoofTop at Exchange Place — 11 problems (6 needs attention, 5 watching) · 65 rows
+  Wait time             13 src · r30 4 · p30 3 · Increasing       · needs_attention · recent needs-attention evidence
+  Discrimination         4 src · r30 3 · p30 1 · Increasing       · needs_attention · recent evidence + serious
+  Staff behaviour       11 src · r30 2 · p30 4 · Improving        · needs_attention · recent needs-attention evidence
+  Reservation           13 src · r30 1 · p30 2 · Improving        · needs_attention · recent needs-attention evidence
+  Food or product       12 src · r30 1 · p30 5 · Improving        · needs_attention · recent needs-attention evidence
+  Billing                7 src · r30 1 · p30 4 · Improving        · needs_attention · recent needs-attention evidence
+  Cleanliness            1 src · r30 0 · p30 1 · No recent rec.   · needs_attention · serious (ACT_NOW, unsanitary restrooms)
+  Safety                 1 src · r30 0 · p30 0 · No recent rec.   · needs_attention · serious (ACT_NOW, security pushed guests)
+  Noise or environment   1 src · r30 0 · p30 1 · Watching         · watching        · staleness (ordinary, nothing recent)
+  Pricing                1 src · r30 0 · p30 0 · Watching         · watching        · staleness (ordinary, nothing recent)
+  Other                  1 src · r30 0 · p30 0 · Watching         · watching        · staleness (ordinary, nothing recent)
+  Source states are unchanged: the arbiter is read-only.
+Berăria Veche — 3 problems (0 needs attention, 3 watching) · 5 rows
+  Wait time              2 src · r30 1 · p30 1 · Still happening  · watching        · the recent row is the one a human set to watching
+  Food or product        2 src · r30 0 · p30 1 · Watching         · watching        · staleness
+  Staff behaviour        1 src · r30 0 · p30 0 · Watching         · watching        · staleness
+La Umbreluțe — 2 problems (0 needs attention, 2 watching) · 3 rows
+  Staff behaviour        2 src · r30 0 · p30 0 · Watching         · watching        · staleness
+  Food or product        1 src · r30 0 · p30 0 · Watching         · watching        · staleness
+Rooftop Bars NYC — 3 problems (0 needs attention, 3 watching) · 3 rows
+  Food or product / Staff behaviour / Wait time — 1 src each · watching · staleness
+  (+1 NO_SPECIFIC_ISSUE row removed from the board)
+Dental Clinic Demo Postify — 0 problems · calm empty state, no celebratory claim.
 
-STATE_PRECEDENCE
-----------------
-Any source row needs_attention → group needs attention; otherwise any watching
-row → watching; otherwise resolved. Dismissed rows are excluded from the board
-entirely. Source rows are never re-evaluated by new intelligence.
-Ordering: state rank, then higher recent evidence, then higher source count,
-then problem label and location name as stable tie-breaks. No numeric scores.
+EXCHANGE_PLACE_BEFORE_AFTER
+---------------------------
+Exchange Place still collapses 65 review-level rows into 11 genuinely distinct
+problems, so the big backlog stays legible. What changes is what stays loud:
+  before: 11 of 11 problems "needs attention" (every row-level needs_attention
+          flag pushed its group up forever)
+  after:  6 continue to need attention (wait time, discrimination, staff
+          behaviour, reservation, food/product, billing) plus 2 serious
+          single-incident categories (safety, cleanliness) that must not be
+          downgraded, and 3 stale ordinary one-offs move to watching (noise,
+          pricing, other) — no recent evidence, nothing objectively serious.
 
-PATTERN_CONTRACT
-----------------
-Deterministic counts only: mentions in the last 30 days vs the previous 30 days.
-0 previous and ≤1 total → New; 0 previous with more support → Recurring;
-recent > previous → Increasing; recent < previous → Improving; equal and
-non-zero → Still happening; no recent mentions → No recent recurrence; watching
-with no recent mentions → Watching. No "getting worse", no revenue or rating
-causation.
+RECOMMENDATION_SELECTION_BEFORE_AFTER
+-------------------------------------
+Before: the newest non-empty source recommendation won, so chronology could hand
+the group a narrow, single-incident instruction.
+After: every candidate still comes from the group's own rows (nothing can be
+imported from another problem and nothing is rewritten or merged — no new AI).
+For multi-source problems the most representative stored recommendation wins:
+the one sharing the most vocabulary with its siblings, ties broken by recency
+then a stable comparison. A single supported incident keeps its own
+recommendation; with no candidate the existing safe fallback is used.
+  Exchange Place · Wait time
+    before: "...confirm whether the dish was missed or fired late..." (a food
+            incident speaking for the wait-time problem)
+    after : "Check the available visit or reservation records for that table and
+            shift to see whether the table was missed or the section was
+            understaffed..."
+  Exchange Place · Reservation
+    before: about walk-in patio policy / conflicting staff instructions
+    after : "Check the July 4th check-in and queue records ... whether walk-ins
+            and late reservation arrivals were admitted ahead of on-time..."
+  Exchange Place · Discrimination
+    before: "Verify which staff handled the walk-in that evening..." plus a
+            named-guest follow-up
+    after : "Verify the outdoor seating policy and the security guard's,
+            manager's, and front-door staff member's accounts..."
+  Berăria Veche · Wait time — unchanged (2 sources, one representative)
+  Single-source example (Exchange Place · Safety) — unchanged, its own
+  recommendation is retained verbatim.
 
-RECOMMENDATION_SELECTION_CONTRACT
----------------------------------
-One recommendation per problem: the most recent non-empty
-analysis.recommended_next_step among the supporting rows (newest-first stable
-precedence), falling back to "Review the supporting feedback for this problem."
-No new AI call and no merged AI copy.
+SIDEBAR_BADGE_PARITY
+--------------------
+CUSTOMER_ISSUES_NEEDS_ATTENTION_COUNT = 8
+SIDEBAR_BADGE_COUNT                   = 8   (live: "Customer Issues 8")
+Both read CustomerIssueProblemBoard::counts()['needs_attention']; verified live.
 
-DUPLICATE_VISIBLE_PROBLEM_GROUPS 0
-  Live probe: 19 rendered rows, 0 duplicate (problem|location) pairs.
-INVENTED_EVIDENCE 0 · INVENTED_RECURRENCE 0 · UNSUPPORTED_CAUSATION_CLAIMS 0
-  Each evidence entry is a real underlying issue/review (date, rating, excerpt);
-  counts come from stored analysis/review timestamps only.
-CROSS_TENANT_EVIDENCE_EXPOSURE 0 (board scoped by tenant + location access)
+DASHBOARD/REPORTS/STAFF_TASKS_CONSISTENCY
+-----------------------------------------
+DASHBOARD_CUSTOMER_ISSUE_ACTION_COUNT = 2 live actions
+  RoofTop at Exchange Place — needs you — "8 customer problems"
+  Berăria Veche             — watching  — "3 customer problems"
+  The dashboard briefing is a per-location manager queue, a different unit from
+  the per-problem board. It now consumes the canonical grouped truth, so a
+  location whose only problems are stale ordinary one-offs no longer lands in
+  "needs you"; each item also counts only the problems that put it in that state.
+  Its watching list keeps its pre-existing display cap of three rows.
+STAFF_TASK_CANONICAL_SOURCE_COUNT = 276 of 342 tasks resolve to a live source
+  (all 342 are open). Staff Tasks is an accountability layer, not a second source
+  of truth: no task is created, changed or duplicated by grouping or by this
+  arbitration, and its customer-issue hand-off now opens the board.
+Reports attention items still read the legacy `business_issues` table (9 rows,
+3 open) — pre-existing and untouched in this step; only their "Review issues" CTA
+now points at the board instead of the review-level history table. Documented, not
+silently reconciled.
 
-NEW_STAFF_TASKS_CREATED_BY_STEP38A 0 (grouping is read-only; a test asserts the
-ReputationTask count is unchanged across board rendering)
-
-PROFILE_HEALTH_UNRELATED_POST_COPY_VISIBLE 0 (the "Greplio already has a post
-ready" line was removed from the Profile Health row presentation; the underlying
-Google Posts state and the drawer handoff are untouched)
-
-AI_CALLS_ON_RENDER 0 · PROVIDER_CALLS_ON_RENDER 0 (asserted with
-Http::assertNothingSent and a mocked AI router while rendering Customer Issues
-and Profile Health)
+SAFETY / TRUTH AUDITS
+---------------------
+NON_PROBLEM_VISIBLE = 0            (live: "No specific issue identified" absent)
+DUPLICATE_VISIBLE_PROBLEM_GROUPS = 0 (live: 8 rendered rows, 0 duplicate problem+location)
+STALE_ORDINARY_ONE_OFFS_IN_NEEDS_ATTENTION = 0
+INVENTED_EVIDENCE = 0 · INVENTED_RECURRENCE = 0
+UNSUPPORTED_CAUSATION_CLAIMS = 0   (wording is counts only; no "getting worse",
+                                    revenue or rating causation anywhere)
+UNSUPPORTED_GROUP_RECOMMENDATIONS = 0 (every rendered recommendation is one of
+                                    the group's own stored recommendations, or the
+                                    existing safe fallback)
+CROSS_TENANT_EVIDENCE_EXPOSURE = 0 (tenant + location scoping asserted by test)
+NEW_STAFF_TASKS_CREATED = 0        (task count asserted unchanged across
+                                    arbitration and board rendering)
+AI_CALLS_ON_RENDER = 0
+PROVIDER_CALLS_ON_RENDER = 0       (Http::assertNothingSent + mocked AI router
+                                    while rendering Customer Issues and the
+                                    dashboard briefing)
 
 REAL_GOOGLE_WRITES 0 · REAL_FACEBOOK_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0
 REAL_EMAIL_NOTIFICATIONS_SENT 0 · REAL_SMS_NOTIFICATIONS_SENT 0
 REAL_MOBILE_NOTIFICATIONS_SENT 0 · REAL_REPORT_EMAILS_SENT 0
 
-DESKTOP_QA  1440×1000 — board renders 19 needs-attention rows (from 77 raw rows),
-  the sidebar entry "Customer Issues 19" now resolves to /customer-issues, the
-  drawer shows What happened / Pattern / What Greplio recommends / Evidence and
-  the evidence list carries 13 links into the canonical Reviews items; no
-  internal JSON; 0 console errors; no horizontal overflow; 0 clipped cells.
-TABLET_QA   834×1112 — no horizontal overflow, 0 console errors.
-MOBILE_QA   390×844 — problem / location / state+pattern / finding / CTA order,
-  no horizontal overflow, no clipped cells, 0 console errors.
-  Screenshots: customer-issues-step38a-20260924T155038Z (board, drawer, tablet,
-  mobile) and customer-issues-step38a-smoke-20260924T155117Z (staff tasks,
-  dashboard, review detail).
-
 TESTS
 -----
-tests/Feature/CustomerIssuesStep38aTest.php — 10 tests, 48 assertions: stable
-grouping identity, same problem+location groups once with source rows untouched,
-same problem at different locations stays separate, deterministic pattern
-language with no causation words, state precedence, one recommendation and
-newest-first evidence, board renders problem rows, navigation opens the board
-and not the review table, drawer evidence links to the canonical review,
-no new staff tasks, no cross-tenant leak, Profile Health copy removed, zero
-AI/provider calls on render.
-Regressions: 198 passed across Customer Issues (26B rollback test updated to the
-new navigation owner), navigation smoke, Reputation Tasks/Staff Tasks,
-Dashboard 36A/36B.2, Reports 33A/33B, Reviews flagship/location truth,
-Reportable Reviews, Notifications and Profile Health/Google Profile Health.
-Known baselines (unchanged, reproduce at HEAD without this change):
-ReputationTaskDashboardUxTest 2 failures in isolation, and
-ProfileHealthManagerStep35BTest order-dependent when combined with unrelated
-files (passes 11/11 in isolation).
+tests/Feature/CustomerIssuesStep38a1Test.php — 13 tests, 40 assertions:
+non-problems never surface while staying in history; a stale ordinary one-off
+downgrades to watching; an objectively serious single incident keeps needing
+attention; an ACT_NOW source keeps a single incident in needs attention; absence
+of recurrence never resolves a problem (but real workflow truth does); the group
+recommendation is grounded in the group's own evidence and never lets the newest
+narrow incident win by chronology; a single-source problem keeps its own
+recommendation; arbitration never mutates source rows; sidebar badge equals the
+board needs-attention count; the dashboard consumes the canonical grouped truth;
+reports and staff tasks point at the board; no new staff tasks and no cross-tenant
+leak; zero AI/provider calls on render.
+Regressions this turn: 197 passed / 1043 assertions across Customer Issues (38A,
+26B, 26A, 26A1), Dashboard 36A/36B.2, navigation smoke, Reputation Tasks/Staff
+Tasks, Reports 33A/33B, Reportable Reviews, notification resolver + resource,
+notifications, Profile Health and Google Profile Health.
+Known pre-existing baselines (reproduce at HEAD without this change):
+ReputationTaskDashboardUxTest 2 failures in isolation, GreplioMvpReadinessTest
+dashboard-widgets 1 failure, and ProfileHealthManagerStep35BTest order-dependent
+when combined with unrelated files (11/11 in isolation).
 
 PINT
 ----
-vendor/bin/pint --dirty --format agent passed.
+vendor/bin/pint --dirty / --format agent passed on every touched path.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse on the touched files reports the same single
-pre-existing finding (Model::$id in the Customer Issues page helper) that is
-present at HEAD; no new findings introduced.
+vendor/bin/phpstan analyse on the touched paths reports 2 findings, both
+pre-existing at HEAD and both in the untouched Step 38A evidence() accessor
+(Review::$text, Review::$author_name). No new findings were introduced; the
+earlier CustomerIssues page Model::$id finding is unchanged.
 
 HORIZON_STATUS
 --------------
 Running. No queue or job class changed, so no restart was required.
 
+EXACT_DEV_URLS
+--------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/customer-issues
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reports
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/staff-tasks
+
+SCREENSHOTS
+-----------
+.browser-qa/screenshots/customer-issues-step38a1-20260924T163829Z/
+  01-step38a1-customer-issues-desktop.png  (1440×1000)
+  04-step38a1-problem-drawer.png            (slide-over)
+  08-step38a1-mobile.png                    (390×844)
+  09-step38a1-tablet.png                    (834×1112)
+.browser-qa/screenshots/customer-issues-step38a1-smoke-YYYYmmddTHHMMSSZ/
+  10-step38a1-dashboard.png · 11-step38a1-reports.png · 12-step38a1-staff-tasks.png
+Live checks: Needs attention (8) · Watching (11) · Resolved (0) · All problems
+(19); sidebar "Customer Issues 8" → the board; drawer sections present; no
+customer-visible non-problem or internal terminology; 0 horizontal overflow,
+0 clipped cells and 0 console errors at desktop, tablet and mobile.
+
 FINAL_STATUS
 ------------
-COMPLETE. Customer Issues answers what problem needs attention, whether it is
-isolated/recurring/increasing/improving, what evidence supports it, what to do
-next and where to act — one row per canonical business problem per location,
-the underlying review-level truth preserved and reachable, no new intelligence
-engine, and zero provider/AI calls on render. The board is now the actual
-navigation destination instead of the 69-row review table.
+COMPLETE. Customer Issues now shows only real business problems that currently
+deserve action or monitoring: non-problems are out, stale ordinary one-offs are
+held in watching instead of shouting forever, objectively serious unresolved
+incidents still need attention, one evidence-grounded recommendation represents
+each problem, and every source row and analysis remains untouched underneath.
 
 NEXT
 ----
-STOP for human visual/product review. Do not start Step38B.
+STOP for human review. Do not start Step 38B.
