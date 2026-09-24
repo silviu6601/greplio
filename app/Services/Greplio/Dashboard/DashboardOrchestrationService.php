@@ -7,14 +7,13 @@ use App\Constants\GreplioLocalVisibilityDecision;
 use App\Constants\LocationSocialDestinationStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Filament\Dashboard\Pages\ContentIdeas;
+use App\Filament\Dashboard\Pages\CustomerIssues;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
 use App\Filament\Dashboard\Pages\LocalVisibility;
-use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
-use App\Models\CustomerIssue;
 use App\Models\GoogleProfileHealthIssue;
 use App\Models\LocalVisibilityActionDecision;
 use App\Models\Location;
@@ -26,6 +25,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WeeklyReport;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityPreparedStateResolver;
+use App\Services\Greplio\CustomerIssues\CustomerIssueProblemBoard;
 use App\Services\Greplio\ProfileManager\ProfileHealthCustomerContract;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthExecutionReadiness;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthManagerService;
@@ -110,7 +110,7 @@ class DashboardOrchestrationService
         $items = array_merge(
             $this->profileHealthItems($tenant, $user, $locations),
             $this->replyItems($tenant, $locations),
-            $this->customerIssueItems($tenant, $locations, $since),
+            $this->customerIssueItems($tenant, $locations),
             $this->googlePostItems($tenant, $locations),
             $this->localVisibilityItems($tenant, $locations),
             $this->reviewGrowthItems($locations),
@@ -257,32 +257,50 @@ class DashboardOrchestrationService
     }
 
     /**
+     * Step 38A.1 — the dashboard briefing consumes the canonical grouped
+     * business-problem truth instead of raw review-level rows, so a location is
+     * only "needs you" while the board actually has a problem that needs
+     * attention. Non-problems never reach this list because they never reach the
+     * board.
+     *
      * @param  Collection<int, Location>  $locations
      * @return array<int, array<string, mixed>>
      */
-    private function customerIssueItems(Tenant $tenant, Collection $locations, Carbon $since): array
+    private function customerIssueItems(Tenant $tenant, Collection $locations): array
     {
-        $issues = CustomerIssue::query()
-            ->where('tenant_id', $tenant->id)
-            ->whereIn('location_id', $locations->pluck('id'))
-            ->whereIn('status', [CustomerIssueStatus::NEEDS_ATTENTION, CustomerIssueStatus::WATCHING])
-            ->with('analysis')
-            ->orderByDesc('updated_at')
-            ->get()
+        $problems = collect(app(CustomerIssueProblemBoard::class)->groups($tenant))
+            ->whereIn('location_id', $locations->pluck('id')->all())
             ->groupBy('location_id');
 
         $items = [];
 
         foreach ($locations as $location) {
-            /** @var Collection<int, CustomerIssue> $group */
-            $group = $issues->get($location->id);
+            /** @var Collection<int, array<string, mixed>>|null $group */
+            $group = $problems->get($location->id);
 
-            if ($group === null) {
+            if ($group === null || $group->isEmpty()) {
                 continue;
             }
 
-            $needsAttention = $group->contains(fn (CustomerIssue $issue): bool => $issue->status === CustomerIssueStatus::NEEDS_ATTENTION);
-            $first = $group->first();
+            $needsAttention = $group->contains(
+                fn (array $problem): bool => $problem['state'] === CustomerIssueStatus::NEEDS_ATTENTION,
+            );
+
+            /*
+             * The row counts the problems that actually put it in this state, so
+             * "3 customer problems" under Watching never silently includes
+             * problems that need attention today.
+             */
+            $relevant = $group
+                ->filter(fn (array $problem): bool => $problem['state'] === ($needsAttention ? CustomerIssueStatus::NEEDS_ATTENTION : CustomerIssueStatus::WATCHING))
+                ->values();
+
+            if ($relevant->isEmpty()) {
+                $relevant = $group->values();
+            }
+
+            /** @var array<string, mixed> $first */
+            $first = $relevant->sortByDesc('recent_count')->first();
 
             $items[] = $this->item([
                 'source_manager' => self::OWNER_CUSTOMER_ISSUES,
@@ -290,16 +308,16 @@ class DashboardOrchestrationService
                 'action_type' => 'customer_issue',
                 'location' => $location,
                 'customer_state' => $needsAttention ? self::STATE_NEEDS_YOU : self::STATE_WATCHING,
-                'title' => $group->count() === 1
-                    ? (string) ($first->analysis?->primary_issue ?? __('Customer issue'))
-                    : trans_choice(':count customer issue|:count customer issues', $group->count(), ['count' => $group->count()]),
-                'reason' => (string) ($first->analysis?->what_happened ?? ''),
+                'title' => $relevant->count() === 1
+                    ? (string) $first['problem']
+                    : trans_choice(':count customer problem|:count customer problems', $relevant->count(), ['count' => $relevant->count()]),
+                'reason' => (string) $first['what_greplio_found'],
                 'cta_label' => $needsAttention ? __('Open issue') : __('View monitoring'),
-                'cta_url' => $this->url(CustomerIssueResource::class, 'index', $tenant),
+                'cta_url' => CustomerIssues::getUrl([], true, 'dashboard', tenant: $tenant),
                 'prepared_work_exists' => false,
                 'priority' => $needsAttention ? self::PRIORITY_CORRECTNESS : self::PRIORITY_WATCHING,
-                'item_count' => $group->count(),
-                'last_verified' => $first->updated_at !== null ? Carbon::parse((string) $first->updated_at)->toIso8601String() : null,
+                'item_count' => $relevant->count(),
+                'last_verified' => $first['last_observed_at'],
             ]);
         }
 

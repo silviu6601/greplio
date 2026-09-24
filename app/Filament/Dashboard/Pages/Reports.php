@@ -6,7 +6,6 @@ use App\Constants\ReportPeriodType;
 use App\Constants\ReportScheduleCadence;
 use App\Constants\ReportScopeType;
 use App\Constants\TenancyPermissionConstants;
-use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
@@ -123,8 +122,8 @@ class Reports extends Page implements HasActions
             'reviews' => ReviewResource::canAccess()
                 ? ReviewResource::getUrl(tenant: Filament::getTenant())
                 : static::getUrl(tenant: Filament::getTenant()),
-            'customer_issues' => CustomerIssueResource::canAccess()
-                ? CustomerIssueResource::getUrl(tenant: Filament::getTenant())
+            'customer_issues' => CustomerIssues::canAccess()
+                ? CustomerIssues::getUrl(tenant: Filament::getTenant())
                 : static::getUrl(tenant: Filament::getTenant()),
             'review_requests' => ReviewRequestCampaignResource::canAccess()
                 ? ReviewRequestCampaignResource::getUrl(tenant: Filament::getTenant())

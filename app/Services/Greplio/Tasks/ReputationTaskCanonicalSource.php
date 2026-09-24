@@ -6,8 +6,8 @@ use App\Constants\ReputationTaskType;
 use App\Constants\ReviewReplyApprovalStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRiskAlertStatus;
+use App\Filament\Dashboard\Pages\CustomerIssues;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
-use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Models\BusinessIssue;
 use App\Models\BusinessProfileSnapshot;
@@ -271,7 +271,7 @@ class ReputationTaskCanonicalSource
 
         return $this->result(
             __('Customer Issues'),
-            $this->url(CustomerIssueResource::class, 'index', $tenant),
+            $this->url(CustomerIssues::class, null, $tenant),
             $open ? self::STATE_OPEN : self::STATE_CLOSED,
             $open ? null : __('This customer issue is already resolved.'),
         );
@@ -301,7 +301,7 @@ class ReputationTaskCanonicalSource
 
         return $this->result(
             __('Customer Issues'),
-            $this->url(CustomerIssueResource::class, 'index', $tenant),
+            $this->url(CustomerIssues::class, null, $tenant),
             $open ? self::STATE_OPEN : self::STATE_CLOSED,
             $open ? null : __('This customer issue is already resolved.'),
         );
@@ -365,7 +365,7 @@ class ReputationTaskCanonicalSource
             ),
             ReputationTaskType::REVIEW_RISK_ALERTS, ReputationTaskType::INVESTIGATE_RECURRING_ISSUE => $this->result(
                 __('Customer Issues'),
-                $this->url(CustomerIssueResource::class, 'index', $tenant),
+                $this->url(CustomerIssues::class, null, $tenant),
                 self::STATE_OPEN,
                 null,
             ),

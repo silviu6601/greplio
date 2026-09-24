@@ -3,8 +3,8 @@
 namespace App\Services\Greplio\Notifications;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\CustomerIssues;
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
-use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\MonthlyValueReviews\MonthlyValueReviewResource;
@@ -122,12 +122,13 @@ class GreplioNotificationRelatedRecordResolver
             $record instanceof GreplioAlert => GreplioAlertResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof Review => ReviewResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
             /*
-             * Step 26B.1 — a notification about a legacy risk alert now opens
-             * the Customer Issues workflow while it owns the customer
-             * experience; the legacy detail route returns only with rollback.
+             * Step 26B.1 / Step 38A.1 — a notification about a legacy risk alert
+             * now opens the Customer Issues business-problem board while it owns
+             * the customer experience; the legacy detail route returns only with
+             * rollback.
              */
             $record instanceof ReviewRiskAlert => config('services.greplio.customer_issues.enabled', true)
-                ? CustomerIssueResource::getUrl('index', [], true, 'dashboard', tenant: $tenant)
+                ? CustomerIssues::getUrl([], true, 'dashboard', tenant: $tenant)
                 : ReviewRiskAlertResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof ReviewReplyDraft => ReviewReplyDraftResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
             default => null,

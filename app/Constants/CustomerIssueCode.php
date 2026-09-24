@@ -122,4 +122,37 @@ class CustomerIssueCode
     {
         return is_string($code) && in_array($code, self::all(), true);
     }
+
+    /**
+     * Step 38A.1 — identities that are never a customer business problem.
+     * NO_SPECIFIC_ISSUE means the review states no identifiable business issue
+     * (positive, rating-only or too vague), so it stays in audit history but is
+     * never rendered on the Customer Issues problem board. OTHER stays visible:
+     * it means "a real issue we could not categorise", not "nothing here".
+     */
+    public static function isCustomerVisibleProblem(?string $code): bool
+    {
+        if (! self::isKnown($code)) {
+            return false;
+        }
+
+        return $code !== self::NO_SPECIFIC_ISSUE;
+    }
+
+    /**
+     * Step 38A.1 — a short, hand-picked list of categories that keep warranting
+     * attention even as a single unresolved incident. This is deliberately not a
+     * severity score; it is the small explicit rule the board arbiter uses.
+     *
+     * @return array<int, string>
+     */
+    public static function serious(): array
+    {
+        return [self::SAFETY, self::DISCRIMINATION, self::PRIVACY, self::ACCESSIBILITY];
+    }
+
+    public static function isSerious(?string $code): bool
+    {
+        return is_string($code) && in_array($code, self::serious(), true);
+    }
 }

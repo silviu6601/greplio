@@ -3,6 +3,7 @@
 namespace App\Services\Greplio\CustomerIssues;
 
 use App\Constants\CustomerIssueCode;
+use App\Constants\CustomerIssuePriority;
 use App\Constants\CustomerIssueStatus;
 use App\Models\CustomerIssue;
 use App\Models\Tenant;
@@ -38,6 +39,19 @@ class CustomerIssueProblemBoard
 
     public const PATTERN_WATCHING = 'watching';
 
+    /**
+     * Function words ignored when comparing stored recommendations.
+     *
+     * @var array<int, string>
+     */
+    private const STOP_WORDS = [
+        'about', 'also', 'been', 'both', 'could', 'does', 'doing', 'from', 'have',
+        'into', 'make', 'made', 'more', 'most', 'only', 'other', 'over', 'same',
+        'should', 'some', 'such', 'than', 'that', 'their', 'them', 'then', 'there',
+        'these', 'they', 'this', 'those', 'upon', 'were', 'what', 'when', 'where',
+        'which', 'while', 'will', 'with', 'within', 'would', 'your',
+    ];
+
     public function __construct(
         private readonly LocationAccessService $locationAccess,
     ) {}
@@ -52,6 +66,14 @@ class CustomerIssueProblemBoard
         $groups = [];
 
         foreach ($issues as $key => $rows) {
+            /*
+             * Step 38A.1 — non-problems never reach the customer board: they
+             * stay in the underlying review/analysis workflow only.
+             */
+            if (! $this->isCustomerProblem($rows)) {
+                continue;
+            }
+
             $group = $this->group((string) $key, $rows);
 
             if ($state !== null && $group['state'] !== $state) {
@@ -139,7 +161,19 @@ class CustomerIssueProblemBoard
         $recentCount = $occurred->filter(fn (Carbon $at): bool => $at->greaterThanOrEqualTo($since))->count();
         $previousCount = $occurred->filter(fn (Carbon $at): bool => $at->lessThan($since) && $at->greaterThanOrEqualTo($previousStart))->count();
 
-        $state = $this->state($rows);
+        /*
+         * Step 38A.1 — only rows a human has left in "needs attention" can lift
+         * the group back to needing attention. A row a manager deliberately moved
+         * to "watching" is never escalated just because it is recent.
+         */
+        $attentionOccurred = $rows
+            ->filter(fn (CustomerIssue $issue): bool => $issue->status === CustomerIssueStatus::NEEDS_ATTENTION)
+            ->map(fn (CustomerIssue $issue): ?Carbon => $this->occurredAt($issue))
+            ->filter();
+        $recentAttentionCount = $attentionOccurred->filter(fn (Carbon $at): bool => $at->greaterThanOrEqualTo($since))->count();
+        $serious = $this->isSerious($rows);
+
+        $state = $this->state($rows, $recentAttentionCount, $serious);
         $pattern = $this->pattern($state, $recentCount, $previousCount, $occurred->count());
 
         return [
@@ -162,6 +196,11 @@ class CustomerIssueProblemBoard
             'source_count' => $rows->count(),
             'recent_count' => $recentCount,
             'previous_count' => $previousCount,
+            'recent_attention_count' => $recentAttentionCount,
+            'serious_one_off' => $serious,
+            'source_states' => $rows->groupBy(fn (CustomerIssue $issue): string => (string) $issue->status)
+                ->map(fn (Collection $group): int => $group->count())
+                ->all(),
             'recommendation' => $this->recommendation($rows),
             'review_ids' => $rows->pluck('review_id')->filter()->unique()->values()->all(),
             'issue_ids' => $rows->pluck('id')->map(fn ($id): int => (int) $id)->all(),
@@ -195,23 +234,88 @@ class CustomerIssueProblemBoard
     }
 
     /**
-     * Deterministic precedence: a group is only "needs attention" when at least
-     * one source row is; a group with any watching row is watching; otherwise the
-     * group is resolved. Source rows are never re-evaluated by new intelligence.
+     * Step 38A.1 — the single deterministic group-state arbiter.
+     *
+     * It answers one question: does this business problem currently deserve
+     * attention, merely monitoring, or nothing at all? Source rows are never
+     * mutated — only the group presentation is derived.
+     *
+     * Rules, in order:
+     *  1. no open source row → resolved. "Everyone stopped complaining" is not
+     *     proof the business fixed anything, so a group only closes on real
+     *     workflow truth (every source row resolved).
+     *  2. a source row still in "needs attention" with evidence inside the recent
+     *     window → needs attention: something is still happening now. Rows a
+     *     manager moved to "watching" never escalate the group on their own.
+     *  3. an open problem that is objectively serious → needs attention even as a
+     *     single historical incident (see isSerious()).
+     *  4. otherwise → watching. This is the stale ordinary one-off: historical
+     *     evidence, nothing recent, nothing objectively serious.
      *
      * @param  Collection<int, CustomerIssue>  $rows
      */
-    private function state(Collection $rows): string
+    private function state(Collection $rows, int $recentAttentionCount, bool $serious): string
     {
-        if ($rows->contains(fn (CustomerIssue $issue): bool => $issue->status === CustomerIssueStatus::NEEDS_ATTENTION)) {
+        if (! $rows->contains(fn (CustomerIssue $issue): bool => in_array($issue->status, CustomerIssueStatus::open(), true))) {
+            return CustomerIssueStatus::RESOLVED;
+        }
+
+        if ($recentAttentionCount > 0 || $serious) {
             return CustomerIssueStatus::NEEDS_ATTENTION;
         }
 
-        if ($rows->contains(fn (CustomerIssue $issue): bool => $issue->status === CustomerIssueStatus::WATCHING)) {
-            return CustomerIssueStatus::WATCHING;
+        return CustomerIssueStatus::WATCHING;
+    }
+
+    /**
+     * Objective seriousness for the arbiter, reusing canonical intelligence
+     * instead of inventing a score:
+     *  - the canonical taxonomy marks a small set of categories serious
+     *    (safety, discrimination, privacy, accessibility), or
+     *  - a still-open source row was analysed as ACT_NOW.
+     *
+     * @param  Collection<int, CustomerIssue>  $rows
+     */
+    private function isSerious(Collection $rows): bool
+    {
+        if (CustomerIssueCode::isSerious($rows->first()?->analysis?->primary_issue_code)) {
+            return true;
         }
 
-        return CustomerIssueStatus::RESOLVED;
+        return $rows->contains(fn (CustomerIssue $issue): bool => in_array($issue->status, CustomerIssueStatus::open(), true)
+            && CustomerIssuePriority::normalize($issue->analysis?->priority) === CustomerIssuePriority::ACT_NOW);
+    }
+
+    /**
+     * Non-problems stay out of the customer board while remaining in the
+     * underlying review/analysis workflow. Two cases are excluded:
+     *  - a known classification the taxonomy marks as not a problem
+     *    (NO_SPECIFIC_ISSUE), and
+     *  - an empty/unknown classification with no usable theme, i.e. the generic
+     *    fallback identity.
+     *
+     * An unrecognised code that still carries a meaningful theme keeps its theme
+     * label: hiding a real, described problem would be less truthful than
+     * showing it.
+     *
+     * @param  Collection<int, CustomerIssue>  $rows
+     */
+    private function isCustomerProblem(Collection $rows): bool
+    {
+        $first = $rows->first();
+
+        if ($first === null) {
+            return false;
+        }
+
+        $code = $first->analysis?->primary_issue_code;
+
+        if (CustomerIssueCode::isKnown($code)) {
+            return CustomerIssueCode::isCustomerVisibleProblem($code);
+        }
+
+        return trim((string) $first->analysis?->primary_issue) !== ''
+            && $this->problemIdentity($first) !== 'customer-problem';
     }
 
     /**
@@ -277,24 +381,81 @@ class CustomerIssueProblemBoard
     }
 
     /**
-     * One recommendation per problem: the most recent non-empty canonical
-     * recommendation among the supporting rows (documented precedence).
+     * Step 38A.1 — one recommendation that represents the grouped business
+     * problem, not one narrow incident.
+     *
+     * Every candidate comes from the group's own source rows, so no guidance can
+     * be imported from another problem. For a multi-source problem the most
+     * representative stored recommendation wins: the one sharing the most
+     * vocabulary with its siblings. That stops arbitrary chronology from
+     * surfacing a single-incident instruction (for example a dish-specific fix
+     * inside the "Wait time" problem). Ties break on recency and then on a stable
+     * string comparison, so the outcome is deterministic.
+     *
+     * A single supported incident keeps its own recommendation, and when no
+     * candidate exists the existing safe fallback is used. No new AI is called
+     * and no copy is merged or rewritten.
      *
      * @param  Collection<int, CustomerIssue>  $rows
      */
     private function recommendation(Collection $rows): string
     {
-        $ordered = $rows->sortByDesc(fn (CustomerIssue $issue): int => (int) ($this->occurredAt($issue)?->timestamp ?? 0));
+        /** @var Collection<int, array{text: string, at: int}> $candidates */
+        $candidates = $rows
+            ->map(fn (CustomerIssue $issue): array => [
+                'text' => trim((string) ($issue->analysis?->recommended_next_step ?? '')),
+                'at' => (int) ($this->occurredAt($issue)?->timestamp ?? 0),
+            ])
+            ->filter(fn (array $candidate): bool => $candidate['text'] !== '')
+            ->sortByDesc(fn (array $candidate): int => $candidate['at'])
+            ->values();
 
-        foreach ($ordered as $issue) {
-            $recommendation = trim((string) ($issue->analysis?->recommended_next_step ?? ''));
+        if ($candidates->isEmpty()) {
+            return (string) __('Review the supporting feedback for this problem.');
+        }
 
-            if ($recommendation !== '') {
-                return $recommendation;
+        if ($candidates->count() === 1) {
+            return $candidates->first()['text'];
+        }
+
+        $vocabulary = $candidates->map(fn (array $candidate): array => $this->significantWords($candidate['text']));
+
+        $best = null;
+
+        foreach ($candidates as $index => $candidate) {
+            $score = 0;
+
+            foreach ($vocabulary as $otherIndex => $otherWords) {
+                if ($otherIndex === $index) {
+                    continue;
+                }
+
+                $score += count(array_intersect($vocabulary[$index], $otherWords));
+            }
+
+            if ($best === null || $score > $best['score']) {
+                $best = ['score' => $score, 'text' => $candidate['text']];
             }
         }
 
-        return (string) __('Review the supporting feedback for this problem.');
+        return $best['text'];
+    }
+
+    /**
+     * Content words used to compare stored recommendations with each other.
+     *
+     * @return array<int, string>
+     */
+    private function significantWords(string $text): array
+    {
+        $words = preg_split('/[^a-z0-9]+/', strtolower($text)) ?: [];
+
+        $words = array_filter(
+            $words,
+            fn (string $word): bool => strlen($word) >= 4 && ! in_array($word, self::STOP_WORDS, true),
+        );
+
+        return array_values(array_unique($words));
     }
 
     /**
