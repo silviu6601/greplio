@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Constants\CustomerIssueStatus;
 use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
+use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Models\CustomerIssue;
 use App\Models\Location;
@@ -17,6 +18,7 @@ use Filament\Facades\Filament;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Section;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -64,6 +66,34 @@ class CustomerIssues extends Page implements HasTable
     public function getSubheading(): string|Htmlable|null
     {
         return $this->subheadingWithHelp(__('The business problems behind your reviews — grouped by location and theme, with the evidence and one next step.'));
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return (bool) config('services.greplio.customer_issues.enabled', true);
+    }
+
+    /**
+     * Step 38A — the sidebar badge counts business problems, not review-level
+     * rows, so it matches the "Needs attention" tab on this page. The
+     * review-level count stays available on the history resource.
+     */
+    public static function getNavigationBadge(): ?string
+    {
+        $tenant = Filament::getTenant();
+
+        if (! $tenant instanceof Tenant) {
+            return null;
+        }
+
+        $count = app(CustomerIssueProblemBoard::class)->counts($tenant, auth()->user())['needs_attention'];
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
     }
 
     /**
@@ -157,14 +187,58 @@ class CustomerIssues extends Page implements HasTable
                 TextEntry::make('recommendation')
                     ->label(__('What Greplio recommends'))
                     ->state($record['recommendation']),
-                TextEntry::make('evidence')
-                    ->label(__('Evidence'))
-                    ->listWithLineBreaks()
-                    ->state(collect($record['evidence'])->map(fn (array $row): string => trim(
+                Section::make(__('Evidence'))
+                    ->schema(self::evidenceEntries($record))
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    /**
+     * Evidence lines stay a plain list of the underlying reviews, and each one
+     * links to the canonical Reviews item so the customer can respond to the
+     * individual customer there instead of replying inside Customer Issues.
+     *
+     * @param  array<string, mixed>  $record
+     * @return array<int, TextEntry>
+     */
+    private static function evidenceEntries(array $record): array
+    {
+        return collect($record['evidence'] ?? [])
+            ->values()
+            ->map(function (array $row, int $index): TextEntry {
+                $entry = TextEntry::make('evidence_'.$index)
+                    ->hiddenLabel()
+                    ->state(trim(
                         ($row['date'] ?? '').' · '.($row['rating'] !== null ? $row['rating'].'★' : '').' · '.($row['excerpt'] ?? ''),
                         ' ·',
-                    ))->all()),
-            ]);
+                    ));
+
+                $url = self::reviewUrl($row['review_id'] ?? null);
+
+                if ($url !== null) {
+                    $entry->url($url)->openUrlInNewTab()
+                        ->icon(Heroicon::OutlinedArrowTopRightOnSquare);
+                }
+
+                return $entry;
+            })
+            ->all();
+    }
+
+    /**
+     * Deep link to the canonical Reviews item for one supporting review, so the
+     * customer responds to the individual customer in Reviews rather than
+     * inside Customer Issues.
+     */
+    public static function reviewUrl(mixed $reviewId): ?string
+    {
+        $tenant = Filament::getTenant();
+
+        if ($reviewId === null || ! $tenant instanceof Tenant) {
+            return null;
+        }
+
+        return ReviewResource::getUrl('view', ['record' => $reviewId], true, 'dashboard', tenant: $tenant);
     }
 
     private static function resolveProblemAction(string $name = 'resolveProblem'): Action

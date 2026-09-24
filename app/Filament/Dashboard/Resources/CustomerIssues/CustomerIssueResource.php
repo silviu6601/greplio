@@ -493,7 +493,14 @@ class CustomerIssueResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return self::customerIssuesEnabled() && static::canViewAny();
+        /*
+         * Step 38A — Customer Issues navigation now points at the business
+         * problem board page. This review-level resource stays reachable for
+         * history (see CustomerIssues::allRecordsUrl()) but must not own the
+         * navigation item: Filament keys navigation items by label, so an
+         * identically labelled resource would win over the board page.
+         */
+        return false;
     }
 
     public static function getNavigationLabel(): string

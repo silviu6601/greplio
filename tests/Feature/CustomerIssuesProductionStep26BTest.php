@@ -8,6 +8,7 @@ use App\Constants\CustomerIssueStatus;
 use App\Constants\GreplioAiTask;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\CustomerIssues;
 use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
 use App\Filament\Dashboard\Resources\CustomerIssues\Pages\ListCustomerIssues;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
@@ -549,11 +550,18 @@ class CustomerIssuesProductionStep26BTest extends FeatureTest
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
-        $this->assertTrue(CustomerIssueResource::shouldRegisterNavigation());
+        /*
+         * Step 38A — the Customer Issues navigation item belongs to the
+         * business-problem board page; the review-level history resource stays
+         * reachable by URL but is never a navigation item.
+         */
+        $this->assertTrue(CustomerIssues::shouldRegisterNavigation());
+        $this->assertFalse(CustomerIssueResource::shouldRegisterNavigation());
         $this->assertFalse(ReviewRiskAlertResource::shouldRegisterNavigation());
 
         config()->set('services.greplio.customer_issues.enabled', false);
 
+        $this->assertFalse(CustomerIssues::shouldRegisterNavigation());
         $this->assertFalse(CustomerIssueResource::shouldRegisterNavigation());
         $this->assertTrue(ReviewRiskAlertResource::shouldRegisterNavigation());
 

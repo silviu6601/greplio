@@ -7,6 +7,8 @@ use App\Constants\CustomerIssueStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\CustomerIssues;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
+use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
+use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Models\CustomerIssue;
 use App\Models\CustomerIssueAnalysis;
 use App\Models\Location;
@@ -169,6 +171,50 @@ class CustomerIssuesStep38aTest extends FeatureTest
         Livewire::test(GoogleProfileHealth::class)->assertOk();
 
         Http::assertNothingSent();
+    }
+
+    public function test_customer_issues_navigation_opens_the_problem_board_not_the_review_table(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $this->issue($tenant, $location, CustomerIssueCode::WAIT_TIME, 'Guests describe long waits.', now()->subDay());
+        $this->issue($tenant, $location, CustomerIssueCode::RESERVATION, 'Reservation was lost.', now()->subDay());
+        $this->act($tenant, $user);
+
+        $boardUrl = CustomerIssues::getUrl([], true, 'dashboard', tenant: $tenant);
+        $legacyUrl = CustomerIssueResource::getUrl('index', [], true, 'dashboard', tenant: $tenant);
+
+        $this->assertNotSame($boardUrl, $legacyUrl, 'the board page and the review-level history resource are different destinations');
+        $this->assertFalse(
+            CustomerIssueResource::shouldRegisterNavigation(),
+            'the review-level history resource must not own the Customer Issues navigation item',
+        );
+        $this->assertStringContainsString('/customer-issues', $boardUrl);
+
+        $items = collect(Filament::getPanel('dashboard')->getNavigation())
+            ->flatMap(fn ($group) => $group->getItems())
+            ->filter(fn ($item): bool => $item->getLabel() === 'Customer Issues');
+
+        $this->assertCount(1, $items, 'exactly one Customer Issues navigation item');
+        $this->assertSame($boardUrl, $items->first()->getUrl());
+    }
+
+    public function test_problem_drawer_evidence_links_to_the_canonical_review(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $issue = $this->issue($tenant, $location, CustomerIssueCode::WAIT_TIME, 'Guests describe long waits.', now()->subDay());
+        $this->act($tenant, $user);
+
+        $reviewUrl = ReviewResource::getUrl('view', ['record' => $issue->review_id], true, 'dashboard', tenant: $tenant);
+
+        $this->get($reviewUrl)->assertSuccessful();
+
+        $group = app(CustomerIssueProblemBoard::class)->groups($tenant, $user)[0];
+
+        $this->assertSame($issue->review_id, $group['evidence'][0]['review_id'], 'evidence carries the canonical review linkage');
+        $this->assertSame($reviewUrl, CustomerIssues::reviewUrl($issue->review_id), 'evidence links to the canonical Reviews item');
+        $this->assertNull(CustomerIssues::reviewUrl(null), 'no review means no link');
+
+        Livewire::test(CustomerIssues::class)->assertOk()->assertSee('Review issue');
     }
 
     /**
