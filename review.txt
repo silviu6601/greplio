@@ -1,256 +1,302 @@
 ================================================================
-STEP 38A.1 — CUSTOMER ISSUES BUSINESS-PROBLEM TRUTH ARBITRATION
+STEP 36B.3 — DASHBOARD STATISTICS KISS INTEGRATION
 ================================================================
 
 HEAD_BEFORE
 -----------
-1fb989a9214a6939516a0b7f4c353be791704ead
+cf0196b1a4f8138b4fdab81d62eb40976ee04bff
 
 HEAD_AFTER
 ----------
-3a5a2fbf  (feat/customer-issues: Step 38A.1 truth arbitration)
+cb2afd2521b780c52ef0be7ff18bc6c903421442  (feat/dashboard: Step 36B.3 compact portfolio snapshot)
 <docs/review.txt handoff commit follows>
 
 COMMITS
 -------
-1. feat(customer-issues): Step 38A.1 business-problem truth arbitration
-2. docs(customer-issues): record the Step 38A.1 handoff
+1. feat(dashboard): Step 36B.3 compact portfolio snapshot with location detail
+2. docs(dashboard): record the Step 36B.3 handoff
 
-Repo: branch greplio/original-product-evolution, HEAD 1fb989a9 at start, 20
-unrelated dirty files preserved untouched. Step 38A architecture is unchanged:
-Customer Issues sidebar → /customer-issues, one row per canonical problem +
-location, review-level source rows preserved underneath, Needs attention /
-Watching / Resolved / All problems, slide-over (What happened · Pattern · What
-Greplio recommends · Evidence), evidence links into canonical Reviews, no new
-staff tasks from grouping, no AI/provider calls on render.
+Repo: branch greplio/original-product-evolution. All unrelated dirty work
+(Local Visibility commands/jobs/tests, storage logs, docs, public/rb,
+FeatureTest seeding changes) preserved untouched and NOT committed.
 
-PROBLEM_COUNTS_BEFORE_AFTER
----------------------------
-                        before   after
-  raw open source rows      77      77  (unchanged: history is never mutated)
-  visible problem groups    20      19  (1 non-problem removed)
-  needs attention           19       8
-  watching                   1      11
-  resolved                   0       0
+STATISTICS_BACKEND_REUSED
+-------------------------
+NO second calculation path. The compact snapshot and the location detail are
+both rendered from ONE PortfolioStatisticsService::forTenant() call in
+GreplioStatisticsWidget::statistics().
 
-NON_PROBLEM_GROUPS_REMOVED
+- PortfolioStatisticsService (kept, extended): single composition of the
+  rating / review total / period activity / QR facts.
+- LocationPerformanceTableService::executiveSummary() (kept, untouched):
+  canonical owner rating + review total from latest business_profile_snapshots.
+- QrScanMetricsService::scanTotalsForPeriod() (kept): period QR scans from
+  review_request_asset_scan_events + legacy single-scan assets. Its query is now
+  the single source of truth and LocationPerformanceTableService::qrScansByLocation()
+  delegates to it (duplicate query removed).
+- QrScanMetricsService::batchLocationMetrics() reused for per-location QR
+  measurement availability (asset presence).
+- Period selector 7 / 30 / 90 days kept (GreplioDashboardTrendService::periodStart).
+- Tenant + location-access scoping kept (LocationScopedDashboardResource::locationIds()
+  → dashboardLocationIds()).
+- Read-only aggregation: no writes, no AI, no provider calls on render.
+
+DASHBOARD_BEFORE_AFTER
+----------------------
+BEFORE: one full-width "Statistics" section = heading + subtitle + period select
+        + 4 KPI cards + an EXPANDED 5-row per-location analytics table
+        (8 columns) inline on Home.
+AFTER:  "Portfolio snapshot" section = heading + one-line subtitle +
+        "View statistics" link + period select + ONE compact row of 4 metrics
+        (Overall Google rating | Total Google reviews | New reviews | QR scans).
+        The per-location table now lives behind the one-click "View statistics"
+        modal ("Statistics by location"), opened from the same section.
+        Section order is unchanged and now verified:
+          manager summary → Needs your attention | Ready for you →
+          Portfolio snapshot (compact) → Local SEO health (full width) →
+          What Greplio handled | What changed → Watching | Latest report.
+        No charts. No re-introduced Step 24A analytics widgets.
+
+DASHBOARD_STATISTICS_HEIGHT_BEFORE_AFTER
+----------------------------------------
+desktop 1440x1000:  ~566 px  →  196 px
+tablet  834x1112:   ~772 px  →  318 px
+mobile  390x844:    ~948 px  →  378 px
+(AFTER = measured on DEV. BEFORE = reconstructed from the measured compact
+header + the identical 8-column table markup measured in the modal
+(318 / 398 / 514 px) that was previously rendered inline; the superseded
+markup was never photographed at these viewports.)
+
+PER_LOCATION_TABLE_DASHBOARD_VISIBLE = 0
+----------------------------------------
+0 tables inside [data-greplio-portfolio-snapshot] at all three viewports
+(DOM-verified). The table is rendered only inside the closed Filament modal and
+is one click away. `data-greplio-statistics-table` isVisible() = false on Home.
+
+DETAIL_STATISTICS_LOCATION
 --------------------------
-1 group — "No specific issue identified" (NO_SPECIFIC_ISSUE) at Rooftop Bars NYC
-(a generally positive 4-star review with no operational issue). The row, its
-review and its analysis stay in the workflow/audit history; it is simply never a
-customer-visible business problem. OTHER stays visible on purpose: the taxonomy
-defines OTHER as "a real issue we could not categorise", not as "nothing here".
-An unknown code that still carries a meaningful theme keeps its theme label,
-because hiding a described problem would be less truthful than showing it.
+Dashboard → "Portfolio snapshot" section → "View statistics" (one click) →
+modal "Statistics by location" (width 7xl, same period + same scope as the
+snapshot). Columns, in order: Location | Rating | Rating change |
+Google reviews | Review growth | QR scans | QR change | New reviews.
+Verified open at 1440x1000, 834x1112 and 390x844: 8 columns, 5 rows, table
+scrolls inside the modal (no page overflow). Rendered from the SAME
+PortfolioStatisticsService result — no second calculation path, no new
+sidebar section, no new reporting engine.
 
-GROUP_STATE_CONTRACT
---------------------
-One deterministic arbiter in CustomerIssueProblemBoard::state(). Source rows are
-never mutated; only the group presentation is derived.
-  1. no open source row at all → RESOLVED (every row resolved).
-  2. a source row still in NEEDS_ATTENTION with evidence inside the recent 30-day
-     window → NEEDS_ATTENTION.
-  3. an open problem that is objectively serious → NEEDS_ATTENTION.
-  4. otherwise → WATCHING (the stale ordinary one-off).
-A row a manager deliberately moved to WATCHING never escalates a group on its
-own, so human workflow decisions are respected rather than overridden.
-Absence of recurrence alone never resolves anything: only real workflow truth
-does.
+PERIOD_TRUTH_7D
+---------------
+Real tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 (tenant_id 2, 5 locations):
+OVERALL_RATING         4.29   | "No rating change Last 7 days."     (flat/neutral)
+TOTAL_GOOGLE_REVIEWS   7,106  | previous 7,088 → "+0.3% vs previous period (+18)"
+NEW_REVIEWS            14     | previous 18 → "−22.2% vs previous period (−4)"
+QR_SCANS               0      | previous 0 → "No change vs previous period ·
+                                 3/5 locations have review QR codes"
 
-SERIOUS_ONE_OFF_RULE
---------------------
-Small, explicit, no score: a group is serious when its canonical identity is in
-CustomerIssueCode::serious() (SAFETY, DISCRIMINATION, PRIVACY, ACCESSIBILITY) or
-when a still-open source row was analysed as priority ACT_NOW. Serious unresolved
-incidents stay NEEDS_ATTENTION even as a single historical mention — low
-recurrence is not treated as evidence that a safety or discrimination incident
-resolved itself.
+PERIOD_TRUTH_30D
+----------------
+OVERALL_RATING         4.29   | previous 4.34 → "−0.05 vs previous period"
+TOTAL_GOOGLE_REVIEWS   7,106  | previous 7,035 → "+1.0% vs previous period (+71)"
+NEW_REVIEWS            71     | previous 77 → "−7.8% vs previous period (−6)"
+QR_SCANS               0      | previous 1 → "0 · 1 in previous period ·
+                                 3/5 locations have review QR codes"
 
-REAL_TENANT_PROBLEMS_BY_LOCATION
---------------------------------
-Tenant 49d2c5a6… — 77 raw open rows → 19 visible problems (8 needs attention, 11
-watching, 0 resolved).
+PERIOD_TRUTH_90D
+----------------
+OVERALL_RATING         4.29   | previous 4.34 → "−0.05 vs previous period"
+TOTAL_GOOGLE_REVIEWS   7,106  | previous 6,902 → "+3.0% vs previous period (+204)"
+NEW_REVIEWS            235    | previous 43 → "+446.5% vs previous period (+192)"
+QR_SCANS               1      | previous 0 → "+1 vs previous period ·
+                                 3/5 locations have review QR codes"
 
-RoofTop at Exchange Place — 11 problems (6 needs attention, 5 watching) · 65 rows
-  Wait time             13 src · r30 4 · p30 3 · Increasing       · needs_attention · recent needs-attention evidence
-  Discrimination         4 src · r30 3 · p30 1 · Increasing       · needs_attention · recent evidence + serious
-  Staff behaviour       11 src · r30 2 · p30 4 · Improving        · needs_attention · recent needs-attention evidence
-  Reservation           13 src · r30 1 · p30 2 · Improving        · needs_attention · recent needs-attention evidence
-  Food or product       12 src · r30 1 · p30 5 · Improving        · needs_attention · recent needs-attention evidence
-  Billing                7 src · r30 1 · p30 4 · Improving        · needs_attention · recent needs-attention evidence
-  Cleanliness            1 src · r30 0 · p30 1 · No recent rec.   · needs_attention · serious (ACT_NOW, unsanitary restrooms)
-  Safety                 1 src · r30 0 · p30 0 · No recent rec.   · needs_attention · serious (ACT_NOW, security pushed guests)
-  Noise or environment   1 src · r30 0 · p30 1 · Watching         · watching        · staleness (ordinary, nothing recent)
-  Pricing                1 src · r30 0 · p30 0 · Watching         · watching        · staleness (ordinary, nothing recent)
-  Other                  1 src · r30 0 · p30 0 · Watching         · watching        · staleness (ordinary, nothing recent)
-  Source states are unchanged: the arbiter is read-only.
-Berăria Veche — 3 problems (0 needs attention, 3 watching) · 5 rows
-  Wait time              2 src · r30 1 · p30 1 · Still happening  · watching        · the recent row is the one a human set to watching
-  Food or product        2 src · r30 0 · p30 1 · Watching         · watching        · staleness
-  Staff behaviour        1 src · r30 0 · p30 0 · Watching         · watching        · staleness
-La Umbreluțe — 2 problems (0 needs attention, 2 watching) · 3 rows
-  Staff behaviour        2 src · r30 0 · p30 0 · Watching         · watching        · staleness
-  Food or product        1 src · r30 0 · p30 0 · Watching         · watching        · staleness
-Rooftop Bars NYC — 3 problems (0 needs attention, 3 watching) · 3 rows
-  Food or product / Staff behaviour / Wait time — 1 src each · watching · staleness
-  (+1 NO_SPECIFIC_ISSUE row removed from the board)
-Dental Clinic Demo Postify — 0 problems · calm empty state, no celebratory claim.
+Live selector verified in the browser: 30d → 90d → 7d → 30d re-read correctly,
+with no console errors and no provider requests.
 
-EXCHANGE_PLACE_BEFORE_AFTER
----------------------------
-Exchange Place still collapses 65 review-level rows into 11 genuinely distinct
-problems, so the big backlog stays legible. What changes is what stays loud:
-  before: 11 of 11 problems "needs attention" (every row-level needs_attention
-          flag pushed its group up forever)
-  after:  6 continue to need attention (wait time, discrimination, staff
-          behaviour, reservation, food/product, billing) plus 2 serious
-          single-incident categories (safety, cleanliness) that must not be
-          downgraded, and 3 stale ordinary one-offs move to watching (noise,
-          pricing, other) — no recent evidence, nothing objectively serious.
+ZERO_BASELINE_DELTA_CASES
+-------------------------
+Enforced in PortfolioStatisticsService::countContext() and covered by tests:
+- previous > 0             → normal percentage change (+ absolute delta in
+                             brackets where it aids comprehension, e.g.
+                             "+1.0% vs previous period (+71)")
+- previous = 0, current >0 → "+N vs previous period" (never ∞% / invented %)
+- previous = 0, current =0 → "No change vs previous period" (no percentage)
+- current = 0, previous >0 → "0 · :previous in previous period" (baseline shown
+                             so a tiny baseline cannot read as a collapse)
+Semantics: only the rating delta carries positive/warning colour (rating is
+inherently good/bad). Review, new-review and QR deltas use positive for up and
+NEUTRAL for down — a quiet QR period or a lower review total is not painted red.
+The per-location table adds "Previous period: N" tooltips on the same cells.
 
-RECOMMENDATION_SELECTION_BEFORE_AFTER
--------------------------------------
-Before: the newest non-empty source recommendation won, so chronology could hand
-the group a narrow, single-incident instruction.
-After: every candidate still comes from the group's own rows (nothing can be
-imported from another problem and nothing is rewritten or merged — no new AI).
-For multi-source problems the most representative stored recommendation wins:
-the one sharing the most vocabulary with its siblings, ties broken by recency
-then a stable comparison. A single supported incident keeps its own
-recommendation; with no candidate the existing safe fallback is used.
-  Exchange Place · Wait time
-    before: "...confirm whether the dish was missed or fired late..." (a food
-            incident speaking for the wait-time problem)
-    after : "Check the available visit or reservation records for that table and
-            shift to see whether the table was missed or the section was
-            understaffed..."
-  Exchange Place · Reservation
-    before: about walk-in patio policy / conflicting staff instructions
-    after : "Check the July 4th check-in and queue records ... whether walk-ins
-            and late reservation arrivals were admitted ahead of on-time..."
-  Exchange Place · Discrimination
-    before: "Verify which staff handled the walk-in that evening..." plus a
-            named-guest follow-up
-    after : "Verify the outdoor seating policy and the security guard's,
-            manager's, and front-door staff member's accounts..."
-  Berăria Veche · Wait time — unchanged (2 sources, one representative)
-  Single-source example (Exchange Place · Safety) — unchanged, its own
-  recommendation is retained verbatim.
+QR_SCAN_MEASUREMENT_STATE
+-------------------------
+Inspected the real tenant instead of trusting 0:
+- 5 locations; 3 have an active review QR asset (locations 9, 10, 12);
+  locations 11 and 30 have NO review QR asset.
+- scan events in tenant 2: exactly 1, and it is a BACKFILLED legacy single scan
+  (source = legacy_single_scan, 2026-08-02 16:18:35, asset 6520 / location 10).
+  There is no live scan event in the tenant.
+=> Portfolio measurement IS available (assets exist), so 0 for 7d/30d is a real
+   observed zero, not a setup failure — stated in the context as coverage
+   "3/5 locations have review QR codes".
+=> Where measurement is unavailable (locations 11 and 30) the detail row shows
+   "Not measured" instead of 0, and the QR change cell shows "—".
+=> If a whole scope had no QR asset at all the card shows "—" with
+   "Not measured — no review QR codes yet". No scan activity is fabricated and
+   the legacy scan is never double counted (event row wins over the asset row).
 
-SIDEBAR_BADGE_PARITY
---------------------
-CUSTOMER_ISSUES_NEEDS_ATTENTION_COUNT = 8
-SIDEBAR_BADGE_COUNT                   = 8   (live: "Customer Issues 8")
-Both read CustomerIssueProblemBoard::counts()['needs_attention']; verified live.
+PORTFOLIO_LOCATION_RECONCILIATION
+---------------------------------
+Portfolio totals == sum of the per-location detail rows for all three periods
+(scope is now identical: the statistics scope is derived from the executive
+summary rows, so archived locations cannot inflate the portfolio):
+- QR scans:             7d 0 = 0 ; 30d 0 = 0 ; 90d 1 = 1
+- New reviews:          7d 14 = 14 ; 30d 71 = 71 ; 90d 235 = 235
+- Total Google reviews: 7d/30d/90d 7,106 = 7,106
+Programmatic check on DEV detail modal: 5 rows, 8 columns, values above.
 
-DASHBOARD/REPORTS/STAFF_TASKS_CONSISTENCY
------------------------------------------
-DASHBOARD_CUSTOMER_ISSUE_ACTION_COUNT = 2 live actions
-  RoofTop at Exchange Place — needs you — "8 customer problems"
-  Berăria Veche             — watching  — "3 customer problems"
-  The dashboard briefing is a per-location manager queue, a different unit from
-  the per-problem board. It now consumes the canonical grouped truth, so a
-  location whose only problems are stale ordinary one-offs no longer lands in
-  "needs you"; each item also counts only the problems that put it in that state.
-  Its watching list keeps its pre-existing display cap of three rows.
-STAFF_TASK_CANONICAL_SOURCE_COUNT = 276 of 342 tasks resolve to a live source
-  (all 342 are open). Staff Tasks is an accountability layer, not a second source
-  of truth: no task is created, changed or duplicated by grouping or by this
-  arbitration, and its customer-issue hand-off now opens the board.
-Reports attention items still read the legacy `business_issues` table (9 rows,
-3 open) — pre-existing and untouched in this step; only their "Review issues" CTA
-now points at the board instead of the review-level history table. Documented, not
-silently reconciled.
+FIRST_VIEWPORT_NEEDS_VISIBLE
+----------------------------
+YES at all three viewports. "Needs your attention" heading y = 284 (1440x1000),
+284 (834x1112), 360 (390x844) — all inside the first viewport.
 
-SAFETY / TRUTH AUDITS
----------------------
-NON_PROBLEM_VISIBLE = 0            (live: "No specific issue identified" absent)
-DUPLICATE_VISIBLE_PROBLEM_GROUPS = 0 (live: 8 rendered rows, 0 duplicate problem+location)
-STALE_ORDINARY_ONE_OFFS_IN_NEEDS_ATTENTION = 0
-INVENTED_EVIDENCE = 0 · INVENTED_RECURRENCE = 0
-UNSUPPORTED_CAUSATION_CLAIMS = 0   (wording is counts only; no "getting worse",
-                                    revenue or rating causation anywhere)
-UNSUPPORTED_GROUP_RECOMMENDATIONS = 0 (every rendered recommendation is one of
-                                    the group's own stored recommendations, or the
-                                    existing safe fallback)
-CROSS_TENANT_EVIDENCE_EXPOSURE = 0 (tenant + location scoping asserted by test)
-NEW_STAFF_TASKS_CREATED = 0        (task count asserted unchanged across
-                                    arbitration and board rendering)
-AI_CALLS_ON_RENDER = 0
-PROVIDER_CALLS_ON_RENDER = 0       (Http::assertNothingSent + mocked AI router
-                                    while rendering Customer Issues and the
-                                    dashboard briefing)
+FIRST_VIEWPORT_READY_VISIBLE
+----------------------------
+desktop 1440x1000: YES (heading y = 284)
+tablet  834x1112:  YES (heading y = 717)
+mobile  390x844:   MARGINAL — the "Ready for you" card starts at y = 837 (inside
+                   the 844 px viewport) but its heading sits at y = 853, ~9 px
+                   below the fold. Cause is the pre-existing Step 36B.2 briefing
+                   layout (3 attention items × ~115 px) ABOVE the statistics
+                   section, not this change: the statistics section is below
+                   both briefing cards (y = 1342 on mobile). No statistics or
+                   CSS change was made to the briefing, whose two-column grid
+                   contract is asserted by DashboardUxStep36b2Test.
 
-REAL_GOOGLE_WRITES 0 · REAL_FACEBOOK_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0
-REAL_EMAIL_NOTIFICATIONS_SENT 0 · REAL_SMS_NOTIFICATIONS_SENT 0
-REAL_MOBILE_NOTIFICATIONS_SENT 0 · REAL_REPORT_EMAILS_SENT 0
+FIRST_VIEWPORT_LOCAL_SEO_VISIBLE_OR_STARTS
+------------------------------------------
+desktop 1440x1000: STARTS inside the first viewport — "Local SEO health" heading
+                   y = 961 (viewport 1000), i.e. the section begins before the
+                   fold, comfortably after the compact snapshot (733–929).
+tablet 834x1112:  heading y = 1428 (below fold — consequence of the stacked
+                  briefing at <1024 px; order is correct).
+mobile 390x844:   heading y = 1752 (below fold; order is correct).
+
+AI_CALLS_ON_RENDER
+------------------
+0. GreplioAiRouter::run() is asserted NOT called during the dashboard render
+(GreplioDashboardStatisticsTest, DashboardVisualStep36b1Test). No AI wording in
+the UI. Browser capture: 0 AI/provider requests.
+
+PROVIDER_CALLS_ON_RENDER
+------------------------
+0. Browser capture over all three viewports + period switches: 0 requests to
+openai / deepseek / bundle.social / dataforseo / googleapis. Statistics are pure
+reads over already-persisted rows.
+
+DESKTOP_QA
+----------
+1440x1000, https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+- manager summary + Needs your attention + Ready for you in the first viewport
+- Portfolio snapshot y 733, h 196, ends 929 → all 4 metrics visible, one row
+- Local SEO health starts at y 961 (inside first viewport)
+- 4 metrics (rating, total_reviews, reviews_observed, qr_scans); 0 tables inside
+  the snapshot section; 0 charts (no canvas / apexcharts / data-greplio-kpis)
+- period selector visible and working (30d → 90d → 7d → 30d)
+- "View statistics" opens the 8-column / 5-row detail modal in one click
+- horizontal overflow: NONE (scrollWidth 1440 = innerWidth 1440)
+- console errors: 0 ; page errors: 0 ; provider requests: 0
+
+TABLET_QA
+---------
+834x1112 (same URL): Needs your attention y 284, Ready for you y 717 both inside
+the first viewport; snapshot y 1078, h 318; Local SEO health y 1428; 4 metrics;
+0 tables in the snapshot; snapshot section contains no <table>; period selector
+usable; detail modal opens with 8 columns / 5 rows; no horizontal overflow
+(834 = 834); 0 clipped values; 0 console errors; 0 provider requests.
+
+MOBILE_QA
+---------
+390x844 (same URL): Needs your attention y 360 (visible); Ready for you card
+y 837 / heading y 853 (see FIRST_VIEWPORT_READY_VISIBLE — marginal, pre-existing
+briefing height); snapshot y 1342, h 378 (2x2 compact metrics, no clipping);
+Local SEO health y 1752; period selector visible and usable; "View statistics"
+opens the detail modal (8 columns / 5 rows) with the table scrolling inside the
+modal only; no page horizontal overflow (390 = 390); 0 console errors;
+0 provider requests.
 
 TESTS
 -----
-tests/Feature/CustomerIssuesStep38a1Test.php — 13 tests, 40 assertions:
-non-problems never surface while staying in history; a stale ordinary one-off
-downgrades to watching; an objectively serious single incident keeps needing
-attention; an ACT_NOW source keeps a single incident in needs attention; absence
-of recurrence never resolves a problem (but real workflow truth does); the group
-recommendation is grounded in the group's own evidence and never lets the newest
-narrow incident win by chronology; a single-source problem keeps its own
-recommendation; arbitration never mutates source rows; sidebar badge equals the
-board needs-attention count; the dashboard consumes the canonical grouped truth;
-reports and staff tasks point at the board; no new staff tasks and no cross-tenant
-leak; zero AI/provider calls on render.
-Regressions this turn: 197 passed / 1043 assertions across Customer Issues (38A,
-26B, 26A, 26A1), Dashboard 36A/36B.2, navigation smoke, Reputation Tasks/Staff
-Tasks, Reports 33A/33B, Reportable Reviews, notification resolver + resource,
-notifications, Profile Health and Google Profile Health.
-Known pre-existing baselines (reproduce at HEAD without this change):
-ReputationTaskDashboardUxTest 2 failures in isolation, GreplioMvpReadinessTest
-dashboard-widgets 1 failure, and ProfileHealthManagerStep35BTest order-dependent
-when combined with unrelated files (11/11 in isolation).
+Focused (green): 76 passed, 542 assertions
+  tests/Feature/GreplioDashboardStatisticsTest.php (7 tests / 42 assertions)
+  + QrScanMetricsServiceTest, DashboardUxStep36b2Test, DashboardStep36aTest,
+    DashboardSmokeTest, PageHelpTest, GreplioUiConsistencyStep24FTest
+  Coverage: 4-metric snapshot, compact section contains no table, detail table
+  behind one action, zero-baseline rules, drop-to-zero baseline copy,
+  "Not measured" without QR assets, tenant isolation, period scoping,
+  portfolio/per-location reconciliation.
+  DashboardVisualStep36b1Test and DashboardLocationPerformanceTableTest also
+  pass when run in isolation / reversed order (see FULL SUITE note).
+
+FULL SUITE (informational, not green at baseline):
+  4502 passed, 148 failed, 1 risky, 2 skipped (1246 s).
+  None of the failures involve the statistics work. Evidence:
+  - GreplioOnboardingDashboardTest fails IDENTICALLY with the new widget
+    unregistered (verified by temporarily removing the registration and
+    re-running: same failure, same redirect response) → pre-existing.
+  - DashboardVisualStep36b1Test "render never calls provider or AI" passes in
+    isolation and in reversed order; it only fails when
+    DashboardLocationPerformanceTableTest runs first and leaks 125+ snapshot
+    rows (assertSame(0, 127)) → pre-existing cross-class data leak in the
+    currently-dirty tests/Feature/FeatureTest.php harness.
+  - Documented baseline MetricServiceTest ARPU failure reproduced
+    ("10.0 matches expected 2.5").
+  - Remaining failures are in untouched areas (ReviewReportability*, AiReplyDraft*,
+    BundleGbpConnectionUx, LocalVisibility*, exports, onboarding, TeamKissStep37C).
+  Stale Step 24A dashboard-widget tests (GreplioExecutiveDashboardStep24ATest,
+  GreplioDashboardMetricReconciliationStep24A21Test,
+  GreplioReputationDistributionStep24A2Test, GreplioExecutiveDashboardClarityStep24A1Test)
+  were NOT revived: no obsolete Step 24 widget was re-registered on Home to
+  satisfy them.
 
 PINT
 ----
-vendor/bin/pint --dirty / --format agent passed on every touched path.
+PASS. `vendor/bin/pint --dirty --format agent` → passed; all 7 touched PHP files
+re-run individually → passed.
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse on the touched paths reports 2 findings, both
-pre-existing at HEAD and both in the untouched Step 38A evidence() accessor
-(Review::$text, Review::$author_name). No new findings were introduced; the
-earlier CustomerIssues page Model::$id finding is unchanged.
-
-HORIZON_STATUS
---------------
-Running. No queue or job class changed, so no restart was required.
+Pre-existing baseline only, unchanged by this step.
+- Project-wide: 1000+ errors (limit hit) — the repo baseline is not PHPStan-clean.
+- The three files touched here report exactly 3 errors
+  (QrScanMetricsService::batchLocationMetrics return type :110,
+  Location::$qr_total_scans :145, Location::$qr_last_scanned_at :146) and the
+  HEAD version of the same file reports the SAME 3 errors. The new
+  scanTotalsForPeriod() method adds 0 errors; PortfolioStatisticsService and
+  GreplioStatisticsWidget add 0 errors.
 
 EXACT_DEV_URLS
 --------------
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/customer-issues
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reports
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/staff-tasks
+Dashboard (real tenant):
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Detail statistics: same URL → "View statistics" (modal, no separate route)
+Latest review report:
+  https://dev.greplio.com/review/latest.txt
 
-SCREENSHOTS
------------
-.browser-qa/screenshots/customer-issues-step38a1-20260924T163829Z/
-  01-step38a1-customer-issues-desktop.png  (1440×1000)
-  04-step38a1-problem-drawer.png            (slide-over)
-  08-step38a1-mobile.png                    (390×844)
-  09-step38a1-tablet.png                    (834×1112)
-.browser-qa/screenshots/customer-issues-step38a1-smoke-YYYYmmddTHHMMSSZ/
-  10-step38a1-dashboard.png · 11-step38a1-reports.png · 12-step38a1-staff-tasks.png
-Live checks: Needs attention (8) · Watching (11) · Resolved (0) · All problems
-(19); sidebar "Customer Issues 8" → the board; drawer sections present; no
-customer-visible non-problem or internal terminology; 0 horizontal overflow,
-0 clipped cells and 0 console errors at desktop, tablet and mobile.
+SAFETY
+------
+REAL_GOOGLE_WRITES=0  REAL_FACEBOOK_WRITES=0  REAL_REVIEW_REQUEST_SENDS=0
+REAL_EMAIL/SMS/MOBILE/REPORT_EMAILS=0  BILLING/SUBSCRIPTION_CHANGES=0
+QA was read-only (screenshots, DOM measurement, period switching, opening the
+statistics modal). No publication, send, or provider write was performed.
 
 FINAL_STATUS
 ------------
-COMPLETE. Customer Issues now shows only real business problems that currently
-deserve action or monitoring: non-problems are out, stale ordinary one-offs are
-held in watching instead of shouting forever, objectively serious unresolved
-incidents still need attention, one evidence-grounded recommendation represents
-each problem, and every source row and analysis remains untouched underneath.
+COMPLETE for the requested integration. Dashboard Home stays a manager briefing:
+the statistics block is now a compact 4-metric "Portfolio snapshot" with the
+per-location analytics one click away in a modal, on the same single backend.
+Noted non-blocker for human review: on a 390x844 phone the pre-existing briefing
+height pushes the "Ready for you" heading ~9 px below the first fold.
 
 NEXT
 ----
-STOP for human review. Do not start Step 38B.
+STOP for human visual/product review. Do not start Step 36C.
