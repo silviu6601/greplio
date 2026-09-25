@@ -1,224 +1,182 @@
 ================================================================
-STEP 36B.4.3 — PERFORMANCE MATRIX FINAL POLISH + REVIEW-DATE SEMANTICS
+STEP 38A.2 — UNIFY REPORTS WITH CANONICAL CUSTOMER ISSUES TRUTH
 ================================================================
 
 HEAD_BEFORE
 -----------
-42106956427342e42e3233927d1a1a85a8871385
+97cd56133233f6d41c2ba110ce5371d277e15f3b
 
 HEAD_AFTER
 ----------
-71d077cbb7f1e631b468a319b2bff6e820c17bf7  (feat/dashboard: Step 36B.4.3 review-date periods, key metrics view and metric drill-down)
+cf15709349e0740d9794b6a1606a6c217ef5956c  (feat/reports: Step 38A.2 unify new reports with canonical customer-problem truth)
 <docs/review.txt handoff commit follows>
 
 COMMITS
 -------
-1. feat(dashboard): Step 36B.4.3 review-date periods, key metrics view and metric drill-down
-2. docs(dashboard): record the Step 36B.4.3 handoff
+1. feat(reports): Step 38A.2 unify new reports with canonical customer-problem truth
+2. docs(reports): record the Step 38A.2 handoff
 
-Preserved: PerformanceMatrixService + PeriodComparison architecture, the
-24h/1m/3m/6m/1y equal-length contract, location filter, tenant/location
-isolation, bounded queries, the current-status strip, category chips, category
-bands, Partial history / Not enough history states, sticky period header, the
-compact Portfolio snapshot, Local SEO health placement and the manager-first
-hierarchy. No charts, no AI/provider calls, no billing change. Unrelated dirty
-work preserved and not committed.
+Not redesigned: Customer Issues board, Dashboard, the frozen Performance matrix.
+No AI/provider calls on render, no billing change, unrelated dirty work
+preserved and not committed.
 
-REVIEW_PERIOD_CONTRACT_BEFORE_AFTER
------------------------------------
-BEFORE: period review activity used reviews.created_at (the import/observation
-timestamp). The label said "New reviews observed".
-AFTER:  period review activity uses reviews.reviewed_at (the date the Google
-review was written/received) for all six metrics, and the label is
-"New reviews received".
-  MATRIX_NEW_REVIEW_TIMESTAMP = reviewed_at
-  PORTFOLIO_NEW_REVIEW_TIMESTAMP = reviewed_at (compact snapshot switched too,
-  same helper contract, so Home has ONE meaning for new reviews)
-  MATRIX_PORTFOLIO_REVIEW_PERIOD_MISMATCHES = 0 (both read reviewed_at; asserted)
-  Rows with a NULL review date are excluded — never silently backfilled from
-  created_at. No review record was modified and nothing was backfilled.
-  Official Overall Google rating / Total Google reviews still come from
-  business_profile_snapshots; official totals are never rebuilt from review
-  rows.
-  History coverage is still honest: the Partial-history marker now uses when
-  Greplio STARTED RECORDING (min created_at), while the value uses the review
-  date — so the 6-month and 1-year review rows are correctly marked Partial
-  (recording began 21 Jun 2026) even though some review dates are older.
+REPORTS_LEGACY_SOURCE_BEFORE
+----------------------------
+Legacy review-level issue source: the `business_issues` table
+(App\Models\BusinessIssue), read in FOUR places inside
+ReportTruthPacketBuilder (the packet every NEW report is built from):
+  - locationFacts():  per-location `open_issues` count
+  - needsYou():       'customer_issue_open' action items (status open/needs_attention)
+  - repeatedIssues(): grouping by `issue_type` across locations
+  - outcomes():       `customer_issues_resolved` period metric
 
-REAL_TENANT_REVIEW_COUNTS_BEFORE_AFTER
---------------------------------------
-Old = created_at (import/observation) | New = reviewed_at (review date).
+Real tenant (tenant_id 2) at HEAD_BEFORE:
+LEGACY_REPORT_SOURCE = business_issues
+LEGACY_CURRENT_COUNT = 9   (rows for the tenant)
+LEGACY_OPEN_COUNT    = 3   (status in open/needs_attention; 6 are action_prepared)
+last legacy row written = 2026-08-31 (the table is no longer maintained)
 
-NEW_REVIEWS_RECEIVED
-  24H      1 → 0   (−1)
-  1 MONTH  71 → 67 (−4)
-  3 MONTHS 235 → 235 (0)
-  6 MONTHS 278 → 268 (−10)
-  1 YEAR   278 → 269 (−9)
-NEW_5_STAR   24h 1→0 | 1m 46→44 | 3m 130→130 | 6m 157→152 | 1y 157→152
-NEW_4_STAR   24h 0→0 | 1m 9→9   | 3m 27→27   | 6m 32→31   | 1y 32→31
-NEW_3_STAR   24h 0→0 | 1m 1→1   | 3m 15→15   | 6m 17→16   | 1y 17→16
-NEW_2_STAR   24h 0→0 | 1m 6→5   | 3m 16→16   | 6m 17→17   | 1y 17→17
-NEW_1_STAR   24h 0→0 | 1m 9→8   | 3m 47→47   | 6m 55→52   | 1y 55→53
+Canonical truth for the same tenant:
+  CustomerIssueProblemBoard total = 19
+  needs_attention = 8
+  watching = 11
+  resolved = 0
 
-Real reviews whose period placement changes (no reviewer details recorded):
-  - 9 reviews are dated more than 1 year ago but were first imported inside the
-    last 96 days: they leave the 6-month and 1-year windows under the new
-    contract (they were only ever counted there because of the import date).
-  - 271 of 278 rows have a review date on a different calendar day than their
-    import date, so short windows shift slightly (usually by one sync day).
-  - Reconciles with the source review dates: the 1-month value (67) equals the
-    count of reviews whose Google review date falls in the last 30 days.
+CANONICAL_REPORT_SOURCE_AFTER
+-----------------------------
+ReportTruthPacketBuilder now consumes CustomerIssueProblemBoard (the same
+grouping/state arbiter the Customer Issues page and Dashboard use) through ONE
+memoized read per packet build:
+  - canonicalProblems()  → board groups filtered to the report's location scope
+  - locationFacts()      → open_issues / problems_needing_attention /
+                           problems_watching from those groups
+  - needsYou()           → one 'customer_issue_open' action per canonical
+                           NEEDS_ATTENTION group (CTA target customer_issues)
+  - repeatedIssues()     → aggregation by canonical problem identity + pattern
+                           (rows = underlying evidence rows, never raw problems)
+  - customerProblems()   → new packet block with total / needs_attention /
+                           watching / resolved / affected_locations / by_location
+  - outcomes()           → the legacy `customer_issues_resolved` period metric
+                           is REMOVED (no persisted group-level transition
+                           history exists), replaced by the current-state block
+                           rendered by ReportExecutiveReportService as
+                           "N customer problems need attention and M problems
+                           are being watched."
+No grouping, state arbitration or pattern logic was duplicated in Reports — the
+board remains the single owner.
 
-SNAPSHOT_ONLY_ROWS_BEFORE_AFTER
--------------------------------
-BEFORE: the table body carried "Customer problems needing attention" and
-        "Customer problems being watched" as rows whose five period cells were
-        all "—" (dead space).
-AFTER:  both are removed from the period table and remain in the current-status
-        strip (which owns current state). The CUSTOMER EXPERIENCE category is
-        therefore no longer a matrix band/chip — nothing else was removed.
-        A regression test now fails if any future metric row renders five
-        snapshot-only "—" cells.
-SNAPSHOT_ONLY_DASH_ROWS_VISIBLE = 0
+PROBLEM_COUNTS_BEFORE_AFTER
+---------------------------
+NEW report, real tenant:
+  BEFORE (legacy business_issues): 1 open issue shown by the newest historical
+          report (report 251, generated 2026-09-23, facts.open_state.issues_open
+          = 1)
+  AFTER  (canonical board):        19 total problems · 8 needing attention ·
+                                   11 being watched · 0 resolved
+REPORT_CUSTOMER_ISSUE_STATE_MISMATCHES = 0
+RAW_SOURCE_ROWS_PRESENTED_AS_PROBLEM_COUNT = 0
 
-KEY_METRICS_CONTRACT
---------------------
-A "Key metrics | All metrics" toggle sits above the category chips; Key metrics
-is the default (no preference is persisted — Greplio has no user Preference
-mechanism for this).
-KEY (11 rows): Overall Google rating · Total Google reviews ·
-New reviews received · New 5-star reviews · New 1-star reviews ·
-Review invitations sent · QR scans · Replies prepared · Replies published ·
-Google posts published · Profile problems verified fixed.
-Category chips keep working inside both views (e.g. Key + Content shows only
-Google posts published; All + Content shows Post drafts created too).
-KEY_METRICS_VIEW = yes, ALL_METRICS_VIEW = yes.
-
-ALL_METRICS_COUNT
------------------
-17 rows in 5 categories (Reputation 8, Review growth 2, Engagement 2,
-Content 3, Google presence 2). No metric was deleted in this step: the two
-removed rows are the snapshot-only customer-problem rows whose facts moved to
-the status strip.
-
-PERIOD_DATE_RANGE_UI
---------------------
-Every desktop/tablet period header now shows the exact rolling range under the
-label, taken from the same PerformanceMatrixService boundaries (not
-re-derived):
-  24H        Sep 24–Sep 25
-  1 MONTH    Aug 26–Sep 25
-  3 MONTHS   Jun 27–Sep 25
-  6 MONTHS   Mar 29–Sep 25
-  1 YEAR     Sep 25, 2025–Sep 25, 2026
-Mobile keeps the labeled chips (24h | 1 month | 3 months | 6 months | 1 year)
-and shows the selected period's exact range directly underneath.
-EXACT_PERIOD_DATES_VISIBLE = yes.
-
-METRIC_DRILLDOWN_CONTRACT
+REAL_TENANT_REPORT_MATRIX
 -------------------------
-Clicking a metric name opens a modal ("Metric details") computed lazily on
-open from the SAME PerformanceMatrixService call (with per-location breakdown),
-so there is no second calculation path:
-  - All-locations scope: one row per accessible location with that period's
-    value (flow metrics) or the location's official value + eligible baseline
-    change (rating/review totals), plus a Total row taken from the portfolio
-    cells.
-  - Single-location scope: no redundant location list — the selected location is
-    named once, then per-period rows show this period / previous equal period /
-    change (+ percentage where valid).
-  - QR metrics list only measured locations; unmeasured locations are absent
-    (and the portfolio cell says Not measured when nothing is measurable).
-  - Snapshot baselines and Partial/Not enough history states are preserved.
-  - One concise customer-language definition sits at the bottom of every
-    drill-down (same text as the definitions modal).
-No provider calls, no AI calls, no writes.
+LOCATION | TOTAL_PROBLEMS | NEEDS_ATTENTION | WATCHING | REPORT_STATE | CUSTOMER_ISSUES_STATE | MATCH
+Rooftop Bars NYC            | 3  | 0 | 3 | NEEDS_YOU (reply/campaign approvals only) | watching        | YES
+Berăria Veche               | 3  | 0 | 3 | NEEDS_YOU (reply/campaign approvals only) | watching        | YES
+La Umbreluțe                | 2  | 0 | 2 | NEEDS_YOU (reply/campaign approvals only) | watching        | YES
+RoofTop at Exchange Place   | 11 | 8 | 3 | NEEDS_YOU (incl. 8 customer problems)      | needs_attention | YES
+Dental Clinic Demo Postify  | 0  | 0 | 0 | NO_ACTION                                  | none            | YES
+Customer-issue attribution is what matters: a location with ONLY watching
+problems produces ZERO customer_issue_open items (verified: 0 for the three
+watching-only locations, 8 for Exchange Place). Their NEEDS_YOU status comes
+from unrelated reply/campaign approvals, which is correct and pre-existing.
 
-DRILLDOWN_RECONCILIATION
+DASHBOARD_CUSTOMER_ISSUES_REPORTS_MATRIX
+-----------------------------------------
+LOCATION | CI_NEEDS_ATTENTION | CI_WATCHING | DASHBOARD_STATE | REPORT_STATE | REPORT_PROBLEM_COUNT | CTA_OWNER
+Exchange Place        | 8 | 3 | strip: 8 need attention / 11 watching (portfolio) | 8 customer_issue_open items | 8 | Customer Issues
+Rooftop Bars NYC      | 0 | 3 | (same portfolio strip)                           | 0 customer_issue_open items | 0 | Customer Issues
+Berăria Veche         | 0 | 3 | (same portfolio strip)                           | 0 customer_issue_open items | 0 | Customer Issues
+La Umbreluțe          | 0 | 2 | (same portfolio strip)                           | 0 customer_issue_open items | 0 | Customer Issues
+Dental Clinic Demo    | 0 | 0 | (same portfolio strip)                           | 0 customer_issue_open items | 0 | Customer Issues
+Portfolio values are identical across the three surfaces (dashboard status
+strip, report packet customer_problems, Customer Issues sidebar badge):
+needs_attention 8, watching 11, total 19.
+CROSS_SURFACE_CUSTOMER_ISSUE_STATE_MISMATCHES = 0
+DUPLICATE_CUSTOMER_ACTIONS = 0 (one action item per canonical problem; the CTA
+always targets the single Customer Issues board)
+Ownership: Customer Issues = source/owner · Dashboard = orchestration ·
+Reports = reporting/history.
+
+HISTORICAL_REPORT_IMMUTABILITY
+------------------------------
+23 persisted weekly reports exist for the real tenant; none was touched. The
+newest (id 251, generated 2026-09-23) still reports its historical
+`open_state.issues_open = 1` exactly as generated.
+OLD_REPORT_MUTATIONS = 0 (asserted: facts/status/updated_at identical before and
+after generating a new packet; no report rows created by the packet build).
+
+EXCHANGE_COUNT_CONTRADICTION_RESULT
+-----------------------------------
+Runtime truth for RoofTop at Exchange Place (location_id 12):
+  EXCHANGE_TOTAL = 11
+  EXCHANGE_NEEDS_ATTENTION = 8
+  EXCHANGE_WATCHING = 3
+GLOBAL_TOTAL = 19
+GLOBAL_NEEDS_ATTENTION = 8
+GLOBAL_WATCHING = 11
+SIDEBAR_BADGE = 8 (Customer Issues navigation badge = canonical needs_attention)
+No runtime state was modified; only documentation is corrected here.
+
+REPORT CUSTOMER LANGUAGE
 ------------------------
-Real tenant, all locations: 81 comparable metric x period cells checked across
-every additive metric; each cell's per-location rows sum to the portfolio
-value.
-DRILLDOWN_RECONCILIATION_FAILURES = 0
-Example (New 1-star reviews, 1 month): Rooftop Bars NYC 8, all other locations
-0 → Total 8 = portfolio cell 8.
-Single-location scope verified: 1 breakdown entry, no other location leaks;
-tenant isolation preserved (queries stay tenant + accessible-location scoped).
+Report attention group is now titled "Customer problems need attention" with
+the CTA "Review problems" → Customer Issues board; per-location reasons read
+"N customer problems need attention"; the outcomes line reads "8 customer
+problems need attention and 11 problems are being watched."
+No customer surface exposes business_issues, issue/analysis rows,
+CustomerIssueCode, needs_attention status strings or internal taxonomy names.
 
-MATRIX_DB_QUERIES
------------------
-17 (one batched read per canonical source, plus one min(created_at) query for
-the honest review-history coverage marker). Independent of metric count, period
-count and location count.
+STAFF TASKS
+-----------
+STAFF_TASKS_CREATED_BY_STEP38A2 = 0
+STAFF_TASKS_MUTATED_BY_STEP38A2 = 0
+(asserted: reputation_tasks count unchanged across packet generation; all CTA
+targets resolve to the Customer Issues board, not to task creation.)
 
-DASHBOARD_DB_QUERIES
---------------------
-327 (unchanged by this step; the request-memoized matrix composition still runs
-once per render).
-
-DRILLDOWN_DB_QUERIES
---------------------
-~87 for the Livewire round-trip that opens the drill-down (includes the same
-17-query batched composition, fetched only when a metric is opened — the base
-matrix render is unchanged).
+QA NEW REPORT WITHOUT EXTERNAL DELIVERY
+---------------------------------------
+One new internal report packet was built for the real tenant through
+ReportTruthPacketBuilder (no persistence, no email, no notification):
+  customer_problems = { total: 19, needs_attention: 8, watching: 11, resolved: 0 }
+  needs_you customer items = 8 (all at Exchange Place)
+  repeated_issues = canonical identities (STAFF_BEHAVIOR 4 locations,
+  FOOD_OR_PRODUCT 4, WAIT_TIME 3, …)
+Comparison with the historical persisted report 251 (legacy): 1 open issue
+then, 8 canonical problems needing attention now — the old report was not
+rewritten.
 
 AI_CALLS_ON_RENDER / PROVIDER_CALLS_ON_RENDER
 ---------------------------------------------
-0 / 0. GreplioAiRouter::run() asserted not called; browser capture across
-desktop, tablet, mobile, both views, category chips, location filter, period
-switch and the drill-down recorded 0 openai / deepseek / bundle.social /
-dataforseo / googleapis requests.
-
-DESKTOP_QA
-----------
-1440x1000 on DEV: KEY_METRICS_VIEW = yes (11 rows default), ALL_METRICS_VIEW =
-yes (17 rows), SNAPSHOT_ONLY_DASH_ROWS_VISIBLE = 0, EXACT_PERIOD_DATES_VISIBLE
-= yes (all five headers), ROW_HOVER_CLEAR = yes (whole-row neutral highlight,
-value spans not clipped: 0), DRILLDOWN_ACCESSIBLE = yes (5 location rows in the
-all-locations scope; single-location scope shows the named scope + period rows),
-HORIZONTAL_PAGE_OVERFLOW = 0 (1440 = 1440), TEXT_CLIPPING = 0, CONSOLE_ERRORS =
-0, charts = 0.
-Screenshots (.browser-qa/screenshots/step36b43/): 01-performance-key-metrics,
-02-performance-all-metrics, 03-period-date-headers, 04-row-hover,
-05-metric-drilldown-all-locations, 06-metric-drilldown-single-location,
-07-reputation, 08-review-growth, 12-dashboard-first-viewport-smoke.
-
-TABLET_QA
----------
-Tablet keeps the full 6-column matrix (period chips hidden) with the same date
-ranges under each header, the Key/All toggle, category chips and the drill-down;
-no page horizontal overflow; 0 console errors.
-
-MOBILE_QA
----------
-390x844: 2-column current-status grid (6 items), Key metrics | All metrics
-toggle, category chips scroll horizontally inside their own row, period chips
-24h | 1m | 3m | 6m | 1y with the selected exact range underneath, metric rows
-keep name + large period value + smaller delta/Partial state, and the metric
-drill-down opens mobile-safely. HORIZONTAL_PAGE_OVERFLOW = 0, 0 console errors.
-Screenshots: 09-mobile-key-metrics, 10-mobile-all-metrics, 11-mobile-drilldown.
+0 / 0. GreplioAiRouter::run() asserted not called during packet build; browser
+capture of the Reports and Customer Issues pages recorded 0 openai / deepseek /
+bundle.social / dataforseo / googleapis requests.
 
 TESTS
 -----
-PASS — 32 tests / 211 assertions in PerformanceMatrixStep36b4Test plus 7 tests
-in GreplioDashboardStatisticsTest for the shared review-date contract, covering:
-  REVIEW DATE: reviewed_at decides the period; the import date does not; a NULL
-  reviewed_at row is excluded (never backfilled); star counts follow the review
-  date; the compact Portfolio snapshot uses the same contract.
-  VIEW: Key metrics default; All metrics keeps the full catalog; category chips
-  work in both views; no snapshot-only dash rows render.
-  PERIOD HEADERS: the exact date ranges equal the service boundaries.
-  DRILLDOWN: same service/source; portfolio additive cells reconcile with the
-  per-location rows; one-location scope does not leak others; QR measurement
-  state preserved; snapshot baseline truth preserved; customer problems come
-  from the canonical Step 38A.1 board.
-  RENDER: zero AI calls, zero provider calls, no writes, query budget.
-Regression areas (green): 117 passed / 678 assertions across PerformanceMatrix,
-GreplioDashboardStatistics, QrScanMetricsService,
-ReviewRequestAssetScanEvent, DashboardUxStep36b2, DashboardStep36a,
-DashboardSmoke, ContentIdeasStep29A, GoogleProfileHealthIssueStep28B1,
-CustomerIssuesStep38a.
+New suite: tests/Feature/CustomerIssuesReportsParityStep38a2Test.php (8 tests):
+new report uses grouped board truth; raw issue rows never drive the problem
+count (9 raw rows → 2 problems); watching-only location not promoted;
+needs-attention location included; affected-location counts derive from the same
+groups; CTA opens the Customer Issues board; historical reports unchanged;
+no Staff Tasks created/mutated; tenant + location isolation; zero provider/AI
+calls and no writes.
+Updated to the canonical contract (they asserted the legacy source):
+ReportsStep33ATest (repeated-problem aggregation now built from canonical
+grouped problems) and ReportsStep33BTest (attention grouping, CTA label
+"Review problems", dedup attention count).
+Regression (green): 86 passed / 339 assertions across ReportsStep33A,
+ReportsStep33B, CustomerIssuesReportsParityStep38a2, CustomerIssuesStep38a,
+CustomerIssuesStep38a1, GreplioReportAutomationStep24H41, DashboardSmoke,
+ReputationTaskDashboardUx (2 pre-existing failures, see remaining issues).
 
 PINT
 ----
@@ -226,32 +184,62 @@ PASS on every touched path.
 
 PHPSTAN
 -------
-PASS — 0 errors on PerformanceMatrixService, PortfolioStatisticsService,
-PeriodComparison and GreplioPerformanceMatrixWidget.
+PASS — 0 errors on ReportTruthPacketBuilder, ReportExecutiveReportService and
+ReportViewService.
+
+HORIZON_STATUS
+--------------
+Horizon is running (`php artisan horizon:status` -> "Horizon is running.").
+No queue/job code changed in this step, so workers were not restarted.
+
+EXACT_DEV_URLS
+--------------
+Reports (real tenant):
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reports
+Customer Issues board (CTA target):
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/customer-issues
+Latest review report:
+  https://dev.greplio.com/review/latest.txt
+
+SCREENSHOTS
+-----------
+.browser-qa/screenshots/step38a2/01-reports-overview.png (shows
+"8 customer problems need attention" + "Review problems" CTA, no legacy
+wording, 0 console errors, 0 provider requests)
+.browser-qa/screenshots/step38a2/02-customer-issues-board.png
+
+REMAINING ISSUES
+----------------
+1. PRIVATE (pre-existing, unrelated): ReputationTaskDashboardUxTest has 2
+   failures — `assertSee('Level 2')` (that string exists nowhere in app/) and a
+   Filament testing ActionNotResolvableException for a fixture record. Neither
+   touches the report/customer-issue truth changed here.
+2. Reports still expose an internal `open_issues` packet key alongside the new
+   `problems_needing_attention` key for backward compatibility; both now carry
+   the canonical grouped count. A follow-up can drop the alias once no consumer
+   reads it.
 
 SAFETY
 ------
-REAL_GOOGLE_WRITES = 0
-REAL_FACEBOOK_WRITES = 0
-REAL_REVIEW_REQUEST_SENDS = 0
+REAL_REPORT_EMAILS_SENT = 0
 REAL_EMAIL_NOTIFICATIONS_SENT = 0
 REAL_SMS_NOTIFICATIONS_SENT = 0
 REAL_MOBILE_NOTIFICATIONS_SENT = 0
-REAL_REPORT_EMAILS_SENT = 0
-No billing change. No review record was mutated and no timestamp was backfilled
-— the switch is a read-only semantics change; all QA was read-only.
+REAL_GOOGLE_WRITES = 0
+REAL_FACEBOOK_WRITES = 0
+REAL_REVIEW_REQUEST_SENDS = 0
+No billing change. The QA packet was built in-memory only.
 
 FINAL_STATUS
 ------------
-COMPLETE. The matrix now reports review activity by the Google review date (the
-date a customer actually left the review) with the same meaning in the compact
-Portfolio snapshot, shows exact period date ranges, defaults to a 11-row Key
-metrics view with an All metrics option, keeps a clean snapshot-free period
-table, highlights rows on hover, and offers a per-metric drill-down that
-reconciles with the portfolio number from the same service — with no charts and
-no change to the truth contracts from 36B.4.2.
+COMPLETE. New reports now use the canonical grouped Customer Issues truth that
+the Customer Issues board and Dashboard already share: 19 problems, 8 needing
+attention, 11 watching for the real tenant, one action per canonical problem,
+correct per-location attribution (watching-only locations are not promoted),
+customer-facing language, a CTA to the single Customer Issues board, and no
+mutations to historical reports, raw issue rows or staff tasks.
 
 NEXT
 ----
-FREEZE the Dashboard Performance matrix if PASS. Do not start another Dashboard
-polish step.
+STOP for human review. If PASS: FREEZE Customer Issues + its Reports
+integration. Do not start another Customer Issues polish step.
