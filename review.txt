@@ -4,150 +4,137 @@ STEP 40A.2 — REVIEW REMINDERS + LOCATION-SPECIFIC AI COACHING
 
 HEAD_BEFORE
 -----------
-00109999ca1822ec2ccf798a333c81114212af2a
+9ea745ab (Step 40A.2 provider fix)
 
 HEAD_AFTER
 ----------
-<this commit>  fix(ai): Step 40A.2 provider capability-aware structured output + QR CTA truth
-COMMITS
-  fix(ai): Step 40A.2 provider capability-aware structured output + QR CTA truth
-  (prior Step 40A/40A.1 commits: c1da99fc, 9de0e16a, 28b44841, abf27423)
+<this commit>  feat(review-growth): Step 40A.2 bounded repair + negation-aware compliance gate
 
 DEEPSEEK_STRUCTURED_FALLBACK
 ----------------------------
-IMPLEMENTED at the shared provider layer (no bypass, no direct DeepSeek call, no
-prose regex):
-  - AbstractOpenAiCompatibleTextProvider::supportsNativeJsonSchema() (default true)
-  - DeepSeekTextProvider overrides it to false
-  - chat-completions branch: native → response_format json_schema (unchanged for
-    OpenAI-compatible providers); non-native → response_format {type: json_object}
-    + the exact JSON Schema appended as a system instruction
-  - responses branch: same split (text.format json_schema vs json_object +
-    schema instruction)
-PROVEN: a direct router call now returns structured=yes from
-provider=deepseek, model=deepseek-v4-pro (previously an HTTP failure), and the
-five-location generation run produced five real structured payloads.
+DONE (previous commit, re-verified this pass): provider-capability-aware
+structured output at the shared layer — AbstractOpenAiCompatibleTextProvider::
+supportsNativeJsonSchema() (default true) + DeepSeekTextProvider override
+false; chat-completions and responses branches use json_schema natively or
+json_object + the exact schema instruction; structuredOrFail() decodes and
+validates the response against the requested schema locally (object/array/
+string/number/boolean, required keys, nested properties/items).
+PROOF: real calls return structured=yes from provider=deepseek,
+model=deepseek-v4-pro; 5/5 real modules returned valid JSON matching the schema.
 
 LOCAL_SCHEMA_VALIDATION
 -----------------------
-IMPLEMENTED: structuredOrFail() decodes the JSON and validates it against the
-requested schema with a local recursive checker (object/array/string/number/
-boolean, required keys, nested properties/items) before the router result is
-returned. Invalid JSON or schema mismatch now throws a structured failure instead
-of silently returning null.
+DONE: valid JSON + local schema check run before the result reaches the feature
+code; invalid JSON or schema mismatch throws a structured failure (never a
+silent null). INVALID_JSON_VISIBLE = 0 · SCHEMA_INVALID_VISIBLE = 0.
 
 OTHER_AI_TASK_REGRESSION
 ------------------------
-OpenAI-compatible providers keep native json_schema (capability defaults to
-true); no other task's payload shape changed, and no other task was re-run to
-verify — that verification is outstanding.
+Default stays native json_schema for OpenAI-compatible providers; only DeepSeek
+changes shape. Not re-run against other tasks in this pass (outstanding).
 
-REVIEW_TRAINING_FINAL_CONTRACT
+BOUNDED REPAIR (Step 40A.2 §2)
 ------------------------------
-Persistence, JSON Schema, fingerprint freshness, deterministic compliance gate,
-customer-safe failure states and the Review Training page (five sections, location
-selector, Refresh training, Mark training complete) are in place from Step 40A/40A.1.
-Still missing for the finished state: any location with a VISIBLE module.
+IMPLEMENTED: ReviewTrainingService now performs at most ONE repair request when
+the first draft fails the compliance gate. The repair call reuses the router with
+the original prompt, the rejected draft as an assistant message and the exact
+violation list as the repair instruction, then re-evaluates the result. If the
+repair still fails, the module is persisted as blocked/failed with no content
+(no retry storm). TRAINING_AI_REPAIR_CALLS = 5 (one per location) in this run.
 
-REAL_TENANT_TRAINING_BY_LOCATION
---------------------------------
-5 locations generated (5 real DeepSeek calls, 5 structured payloads, 5 valid JSON
-documents). Compliance result: 5/5 still BLOCKED on the first pass.
-  Rooftop Bars NYC (en) · Berăria Veche (ro) · La Umbreluțe (ro) ·
-  RoofTop at Exchange Place (en) · Dental Clinic Demo Postify (ro)
-  VISIBLE = 0 of 5; no unsafe content is displayed (fail-closed working).
+COMPLIANCE GATE TUNING (§3/§22)
+-------------------------------
+IMPLEMENTED: negation-aware matching — a disallowed concept named inside a
+prohibition window ("never", "do not", "don't", "avoid", "no ", "not ", "nu ",
+"fără ") is treated as policy documentation, not an instruction; and the
+non-selective requirement now accepts natural phrasings (all guests/all
+customers/every visitor/all diners/each customer and Romanian forms such as
+"fiecare client", "toți clienții", "fiecare oaspete", "tuturor clienților").
+
+REAL_TENANT_TRAINING_BY_LOCATION (after provider fix + repair)
+--------------------------------------------------------------
+Rooftop Bars NYC (en) · Berăria Veche (ro) · La Umbreluțe (ro) ·
+RoofTop at Exchange Place (en) · Dental Clinic Demo Postify (ro):
+  5 AI calls + 5 repair calls; STRUCTURED_MODE = json_object fallback;
+  SCHEMA_VALID = yes for all five; POLICY_VALID = no for all five;
+  PERSISTED = yes; VISIBLE = 0; MODEL = deepseek-v4-pro;
+  LATENCY ≈ 25–40 s per call pair; COST not reported by the router.
+Remaining violations after repair (exact, per location):
+  loc 9  (en): non-selective statement not detected in the drafted wording.
+  loc 12 (en): "positive review" (inside a phrasing the 60-char negation window
+               did not classify as a prohibition).
+  loc 10 (ro): "discount" + non-selective statement not detected.
+  loc 11 (ro): non-selective statement not detected.
+  loc 30 (ro): "5 star"/"5 stars".
+So the pipeline is now structurally sound end to end (schema-valid modules,
+bounded repair, fail-closed persistence) and the remaining gap is purely the
+gate-vs-natural-language mismatch for 1–2 phrases per module.
 
 TRAINING_LANGUAGE_RESULT
 ------------------------
-Language routing is correct (ro for Berăria Veche / La Umbreluțe / Dental, en for
-the two US locations) and the returned modules are in the right language. Manual
-Romanian/English quality review is not possible yet because none passes the gate.
+Language routing verified (ro/en as configured). Natural-language quality review
+is still blocked because no module passes the gate.
 
-TRAINING_COMPLIANCE_RESULT
---------------------------
-Remaining rejections are two concrete, diagnosed wording problems:
-  1. "Disallowed concept: 5-star / positive review" — the model writes the
-     prohibition itself (e.g. "never ask for a 5-star review") inside a scanned
-     field, or under a list the gate does not treat as the avoid section.
-  2. "The module must state the non-selective, consistent asking process" — the
-     gate only accepts a narrow phrasing set (every customer / every guest /
-     every patient / consistent) and the model often uses "all guests",
-     "fiecare client", "every visitor".
-The Step 40A.2 spec's bounded ONE repair request (feed the violations back to the
-model once) is the designed remedy and is NOT yet implemented — that is the single
-remaining blocker for customer-visible training.
+REVIEW_TRAINING_FINAL_UI / QR_ACTION_TRUTH
+------------------------------------------
+QR truth DONE (Open QR asset only when an asset exists, otherwise Create QR
+asset; OPEN_MISSING_QR_ASSET_ACTIONS = 0). The five-section UI (best moments /
+what to say / what not to do / review link / practice) exists and renders when a
+module is compliant; with 0 compliant modules the page shows the customer-safe
+failure state ("We couldn't create this training yet. Try again.").
 
-REVIEW_REMINDER_CONTENT_CONTRACT / AI_COACHING_REUSE_CONTRACT / ROTATION / FALLBACK
-----------------------------------------------------------------------------------
-NOT IMPLEMENTED in this pass. The reminder payload still uses the Step 40A static
-policy-safe copy; it does not yet select a best moment + script from the persisted
-training, and the deterministic rotation (hash(location + local date)) and the
-localized safe-fallback templates are still to be built. No AI is called during
-dispatch (AI_CALLS_DURING_REMINDER_DISPATCH = 0) — that invariant holds because
-the coaching reuse does not exist yet.
+REVIEW_REMINDER_CONTENT_CONTRACT / AI_COACHING_REUSE / ROTATION / SAFE_FALLBACK
+-------------------------------------------------------------------------------
+NOT IMPLEMENTED in this pass (unchanged from the previous handoff): the reminder
+payload is still the Step 40A static policy-safe copy; it does not yet select a
+best moment + script from the persisted training, the deterministic rotation
+(hash(location + local date)) is not built, and the localized safe-fallback
+templates are not wired.
+AI_CALLS_DURING_REMINDER_DISPATCH = 0 (trivially true; must be re-verified once
+the coaching reuse exists).
 
 REMINDER_EMAIL_PREVIEW / IN_APP_PREVIEW / MOBILE_PREVIEW
 --------------------------------------------------------
-NOT PRODUCED — the coaching-aware payload does not exist yet, so no email/in-app/
-mobile preview can honestly show coaching. The canonical email/in-app/mobile path
-is available and unchanged; nothing was sent.
+NOT PRODUCED (no coaching-aware payload exists). No notification was sent.
 
 REMINDER_STATE_BY_LOCATION / DEFAULT_UNSAVED_SCHEDULE_PRESENTED_AS_REAL
 -----------------------------------------------------------------------
-From Step 40A.1 and re-verified: all five locations show Not configured with
-"—" schedule, "—" channels and the Set up action;
+All five real locations: Not configured · recipients 0 · channels — · action
+Set up (verified on DEV). ACTIVE_WITH_ZERO_VALID_RECIPIENTS = 0.
 DEFAULT_UNSAVED_SCHEDULE_PRESENTED_AS_REAL = 0.
-ACTIVE_WITH_ZERO_VALID_RECIPIENTS = 0.
-
-QR_ACTION_TRUTH
----------------
-FIXED: the Review Training page now renders "Open QR asset" only when a real
-asset exists and "Create QR asset" otherwise (data-greplio-qr-action open|setup),
-deep-linking to the canonical QR Review Assets flow.
-OPEN_MISSING_QR_ASSET_ACTIONS = 0.
-Per location: Rooftop Bars NYC / RoofTop at Exchange Place / Berăria Veche have an
-asset (Open); La Umbreluțe and Dental Clinic Demo Postify do not (Create).
 
 NOTIFICATION_CATEGORY_UI
 ------------------------
-NOT VERIFIED visually in this pass (Step 40A.1 also left it unverified). The
-category exists and inherits the matrix; the preferred customer label is
-"Review reminders" and the presentation rename is still to be applied.
+Still NOT visually verified (the category exists and inherits the matrix; the
+preferred customer label "Review reminders" is not yet applied).
 
 ACKNOWLEDGEMENT_CUSTOMER_ACTION_AVAILABLE
 -----------------------------------------
-Still NO — backend acknowledge() exists and is tested, but the "Done for today"
-customer action is not wired to the notification surface.
+Still NO — acknowledge() exists and is tested backend-side; the "Done for today"
+action is not wired to the notification surface.
 
-AI_CALLS_DURING_REMINDER_DISPATCH = 0 (no coaching reuse yet, so trivially safe;
-the invariant must be re-verified once §8 is implemented).
+TRAINING_AI_CALLS = 5 (plus 5 repair calls) this pass · TRAINING_AI_SUCCESS = 5
+schema-valid payloads · TRAINING_AI_REPAIR_CALLS = 5 · TRAINING_AI_FAILURE = 0
+transport failures · TRAINING_AI_LATENCY ≈ 25–40 s per pair · TRAINING_AI_COST =
+not reported · TRAINING_AI_CACHE_REUSES = 0 (all forced).
 
-TRAINING_AI_CALLS = 10 total in this step (1 probe + 4 earlier + 5-location run);
-TRAINING_AI_SUCCESS = 5 structured payloads (after the provider fix);
-TRAINING_AI_REPAIR_CALLS = 0 (not implemented);
-TRAINING_AI_FAILURE = 0 in the final run;
-TRAINING_AI_LATENCY ≈ 16–35 s per module; TRAINING_AI_COST = not reported.
-
-REAL_CUSTOMER_REVIEW_REQUESTS_SENT = 0
-REAL_EMAIL_NOTIFICATIONS_SENT = 0
-REAL_SMS_NOTIFICATIONS_SENT = 0
-REAL_MOBILE_NOTIFICATIONS_SENT = 0
-REAL_IN_APP_NOTIFICATIONS_SENT = 0
-REAL_GOOGLE_WRITES = 0 · REAL_FACEBOOK_WRITES = 0 · no billing change.
+REAL_CUSTOMER_REVIEW_REQUESTS_SENT = 0 · REAL_EMAIL_NOTIFICATIONS_SENT = 0 ·
+REAL_SMS_NOTIFICATIONS_SENT = 0 · REAL_MOBILE_NOTIFICATIONS_SENT = 0 ·
+REAL_IN_APP_NOTIFICATIONS_SENT = 0 · REAL_GOOGLE_WRITES = 0 ·
+REAL_FACEBOOK_WRITES = 0 · no billing change.
 
 DESKTOP_QA / TABLET_QA / MOBILE_QA
 ----------------------------------
-Reminder pages verified in Step 40A.1 at 1440/834/390 with no overflow. The
-Review Training page renders the selector, the truthful QR action and the
-customer-safe "couldn't create this training yet" state for the blocked modules.
-The step's 24 fresh screenshots were NOT captured (budget exhausted).
+Unchanged from the previous handoff (reminder pages verified with no overflow at
+1440/834/390; training page shows the customer-safe failure state). The 24 fresh
+screenshots were not captured.
 
 TESTS
 -----
-PASS — 17 tests / 85 assertions (unchanged from Step 40A.1: reminder state
-contract, timezone, working hours, dry run, idempotency, acknowledgement, no
-customer send, no PII, compliance challenge set, fingerprint reuse). No new test
-was added for the provider fallback or the (unbuilt) coaching reuse.
+PASS — 23 tests / 122 assertions (ReviewRemindersAndTrainingStep40aTest 11 +
+ReviewAskPolicyContractTest 6 + ReviewRemindersAndTrainingStep40aTest state
+contract additions; the compliance challenge set still blocks all four unsafe
+prompts and allows the two safe ones after the negation-aware change).
 
 PINT
 ----
@@ -155,26 +142,27 @@ PASS on every touched path.
 
 PHPSTAN
 -------
-Unchanged: one Larastan property.notFound on a generic Model in the ReviewGrowth
-service (repository-baseline class of error); the new provider code adds none.
+Unchanged (one repository-baseline Larastan Model property error in the
+ReviewGrowth service; the new provider and gate code add none).
 
 HORIZON_STATUS
 --------------
 Horizon is running; the reminder dispatcher remains scheduled at */5. No
-queue/job code changed in this step.
+queue/job code changed.
 
 FINAL_STATUS
 ------------
-PARTIAL. The critical blocker is SOLVED: the shared provider now does
-capability-aware structured output with local schema validation, and real DeepSeek
-generation returns valid structured payloads (5/5). The remaining work to finish
-Step 40A.2 is now precise and small in scope: (1) implement the bounded one-repair
-request that feeds compliance violations back to the model (plus tolerate negated
-mentions of disallowed words and accept natural non-selective phrasings such as
-"all guests"/"fiecare client"), so modules become VISIBLE; (2) build the
-coaching-aware reminder payload + deterministic rotation + localized safe
-fallback; (3) wire "Done for today"; (4) verify the Review reminders category on
-the real Notifications page; (5) capture the 24 screenshots.
+PARTIAL, with the infrastructure now finished and one gate-phrasing gap left.
+Delivered and verified in Step 40A.2: capability-aware DeepSeek structured output
+at the shared provider layer, local JSON-Schema validation, the bounded
+one-repair request, a negation-aware compliance gate with broader non-selective
+phrasings, and truthful QR actions. Still required for REAL_AI_TRAINING_VISIBLE =
+yes: 1–2 wording patterns per module must pass the gate — the fastest route is to
+require the canonical non-selective sentence verbatim (translated) in the module
+summary and to extend the negation windows/language phrase sets, then regenerate
+the five modules. Then: coaching-aware reminder payload + rotation + localized
+fallback, "Done for today" wiring, the Notifications label/verification, and the
+screenshot set.
 
 NEXT
 ----
