@@ -1,0 +1,722 @@
+<?php
+
+namespace App\Services\Greplio\Reporting;
+
+use App\Constants\CustomerIssueStatus;
+use App\Models\BusinessProfileSnapshot;
+use App\Models\ContentIdea;
+use App\Models\CustomerIssue;
+use App\Models\GoogleProfileHealthIssue;
+use App\Models\LocationBusinessPost;
+use App\Models\LocationSeoSuggestion;
+use App\Models\Review;
+use App\Models\ReviewReplyDraft;
+use App\Models\ReviewRequestCampaignRecipient;
+use App\Models\Tenant;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+
+/**
+ * Step 36B.4 — the multi-period Performance matrix.
+ *
+ * PERIODS ARE COLUMNS, METRICS ARE ROWS. Five canonical windows (24h, 30d, 90d,
+ * 180d, 365d), each compared with the immediately preceding equal-length
+ * period. One batched read per canonical source — never one query per metric
+ * per period per location.
+ *
+ * Truth rules:
+ *  - Google rating / total reviews come from the latest Google profile data
+ *    (business_profile_snapshots). Official totals are never reconstructed from
+ *    synced review rows.
+ *  - Period activity (new reviews, stars, drafts, posts, problems, QR scans)
+ *    counts canonical event timestamps inside the window.
+ *  - Missing history is never guessed: it is reported as "Not enough history",
+ *    or as a partial window with the real observation start.
+ *
+ * Pure reads. No writes, no AI, no provider calls.
+ */
+class PerformanceMatrixService
+{
+    /**
+     * A baseline profile snapshot must sit within this many days before the
+     * period start (or the whole period, whichever is shorter) to be trusted.
+     */
+    public const SNAPSHOT_BASELINE_TOLERANCE_DAYS = 7;
+
+    /** A profile snapshot is "current" while it is at most this old. */
+    private const PROFILE_CURRENT_HOURS = 30;
+
+    /**
+     * @var array<int, array{key: string, label: string, long: string, hours?: int, days?: int}>
+     */
+    private const PERIODS = [
+        ['key' => '24h', 'label' => '24h', 'long' => 'Last 24 hours', 'hours' => 24],
+        ['key' => '30d', 'label' => '1 month', 'long' => 'Last 30 days', 'days' => 30],
+        ['key' => '90d', 'label' => '3 months', 'long' => 'Last 90 days', 'days' => 90],
+        ['key' => '180d', 'label' => '6 months', 'long' => 'Last 6 months', 'days' => 180],
+        ['key' => '365d', 'label' => '1 year', 'long' => 'Last 1 year', 'days' => 365],
+    ];
+
+    public function __construct(private readonly QrScanMetricsService $qrScans) {}
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    public function forTenant(Tenant $tenant, array $locationIds, ?CarbonImmutable $now = null): array
+    {
+        $now = $now ?? CarbonImmutable::now();
+        $periods = $this->periods($now);
+        $scopeIds = collect($locationIds)->map(static fn (mixed $id): int => (int) $id)->unique()->values()->all();
+
+        if ($scopeIds === []) {
+            return [
+                'has_locations' => false,
+                'location_count' => 0,
+                'periods' => $this->periodMeta($periods),
+                'categories' => [],
+                'definitions' => $this->definitions(),
+            ];
+        }
+
+        $windows = $this->windows($periods);
+        $fetchFrom = collect($windows)->map(static fn (array $window): CarbonImmutable => $window[0])->min();
+        $tenantId = (int) $tenant->id;
+
+        // ---- Canonical batched reads (one per source, never per period) ----
+        $snapshots = BusinessProfileSnapshot::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->where('synced_at', '>=', $fetchFrom->subDays(self::SNAPSHOT_BASELINE_TOLERANCE_DAYS))
+            ->where('synced_at', '<=', $now)
+            ->orderBy('synced_at')
+            ->get(['location_id', 'rating', 'review_count', 'synced_at']);
+
+        $reviews = Review::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->where('created_at', '>=', $fetchFrom)
+            ->get(['location_id', 'rating', 'created_at']);
+
+        $drafts = ReviewReplyDraft::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->where(fn ($query) => $query->where('created_at', '>=', $fetchFrom)->orWhere('published_at', '>=', $fetchFrom))
+            ->get(['location_id', 'created_at', 'published_at']);
+
+        $invitations = ReviewRequestCampaignRecipient::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->whereNotNull('sent_at')
+            ->where('sent_at', '>=', $fetchFrom)
+            ->get(['location_id', 'sent_at']);
+
+        $posts = LocationBusinessPost::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->whereNotNull('post_date')
+            ->where('post_date', '>=', $fetchFrom)
+            ->get(['location_id', 'post_date']);
+
+        $preparedPosts = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->whereNotNull('suggested_post_title')
+            ->where('created_at', '>=', $fetchFrom)
+            ->get(['location_id', 'created_at']);
+
+        $contentIdeas = ContentIdea::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->where('created_at', '>=', $fetchFrom)
+            ->get(['location_id', 'created_at']);
+
+        $issues = CustomerIssue::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->where(fn ($query) => $query->where('created_at', '>=', $fetchFrom)->orWhere('resolved_at', '>=', $fetchFrom))
+            ->get(['location_id', 'created_at', 'resolved_at', 'status']);
+
+        $healthIssues = GoogleProfileHealthIssue::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->where(fn ($query) => $query->where('first_detected_at', '>=', $fetchFrom)->orWhere('verified_fixed_at', '>=', $fetchFrom))
+            ->get(['location_id', 'first_detected_at', 'verified_fixed_at']);
+
+        $qrWindows = [];
+        foreach ($windows as $key => [$start, $end]) {
+            $qrWindows[$key] = [$start, $end];
+        }
+        $qrTotals = $this->qrScans->scanTotalsForWindows($tenantId, $scopeIds, $qrWindows);
+        $qrAssets = $this->qrScans->batchLocationMetrics($tenant, $scopeIds)->keyBy('location_id');
+
+        // ---- Snapshot (current-state) reads ----
+        $unansweredReviews = Review::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->where('is_answered', false)
+            ->count();
+
+        $openIssues = CustomerIssue::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->whereIn('status', CustomerIssueStatus::open())
+            ->count();
+
+        // ---- Bucketing ----
+        $reviewBuckets = $this->bucket($reviews, 'created_at', $windows);
+        $starBuckets = [];
+        foreach ([1, 2, 3, 4, 5] as $star) {
+            $starBuckets[$star] = $this->bucket($reviews, 'created_at', $windows, fn (Review $review): bool => (int) $review->rating === $star);
+        }
+
+        $draftPreparedBuckets = $this->bucket($drafts, 'created_at', $windows);
+        $draftPublishedBuckets = $this->bucket($drafts, 'published_at', $windows);
+        $invitationBuckets = $this->bucket($invitations, 'sent_at', $windows);
+        $postBuckets = $this->bucket($posts, 'post_date', $windows);
+        $preparedPostBuckets = $this->bucket($preparedPosts, 'created_at', $windows);
+        $contentIdeaBuckets = $this->bucket($contentIdeas, 'created_at', $windows);
+        $issueCreatedBuckets = $this->bucket($issues, 'created_at', $windows);
+        $issueResolvedBuckets = $this->bucket($issues, 'resolved_at', $windows);
+        $healthDetectedBuckets = $this->bucket($healthIssues, 'first_detected_at', $windows);
+        $healthFixedBuckets = $this->bucket($healthIssues, 'verified_fixed_at', $windows);
+
+        $profile = $this->profileSeries($snapshots, $scopeIds, $periods, $now);
+        $qrRow = $this->qrRow($qrTotals, $qrAssets, $periods, $scopeIds);
+
+        $measuredQrLocations = collect($scopeIds)
+            ->filter(fn (int $id): bool => (int) ($qrAssets->get($id)['qr_total_assets_count'] ?? 0) > 0)
+            ->values()
+            ->all();
+
+        $categories = [
+            [
+                'key' => 'reputation',
+                'label' => __('Reputation'),
+                'metrics' => [
+                    $this->snapshotDeltaRow(
+                        'overall_rating',
+                        __('Overall Google rating'),
+                        'reputation',
+                        PeriodComparison::HIGHER_IS_BETTER,
+                        $profile['rating_cells'],
+                        $profile['current_rating_display'],
+                        __('Weighted average from the latest Google profile data. Not affected by review sync timing.'),
+                    ),
+                    $this->snapshotDeltaRow(
+                        'total_reviews',
+                        __('Total Google reviews'),
+                        'reputation',
+                        PeriodComparison::NEUTRAL,
+                        $profile['review_cells'],
+                        $profile['current_total_display'],
+                        __('Official review total from the latest Google profile data.'),
+                    ),
+                    $this->flowRow('new_reviews', __('New reviews observed'), 'reputation', PeriodComparison::NEUTRAL, $reviewBuckets, $periods, $scopeIds, $this->earliest($reviews, 'created_at'), __('Google reviews Greplio observed in this period.')),
+                    $this->flowRow('new_5_star_reviews', __('New 5-star reviews'), 'reputation', PeriodComparison::HIGHER_IS_BETTER, $starBuckets[5], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
+                    $this->flowRow('new_4_star_reviews', __('New 4-star reviews'), 'reputation', PeriodComparison::HIGHER_IS_BETTER, $starBuckets[4], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
+                    $this->flowRow('new_3_star_reviews', __('New 3-star reviews'), 'reputation', PeriodComparison::NEUTRAL, $starBuckets[3], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
+                    $this->flowRow('new_2_star_reviews', __('New 2-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[2], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
+                    $this->flowRow('new_1_star_reviews', __('New 1-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[1], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
+                    $this->snapshotRow('unanswered_reviews', __('Unanswered reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, number_format($unansweredReviews), __('Reviews with no reply right now. Current state, not a count for the selected period.')),
+                ],
+            ],
+            [
+                'key' => 'review_growth',
+                'label' => __('Review growth'),
+                'metrics' => [
+                    $this->flowRow('review_invitations_sent', __('Review invitations sent'), 'review_growth', PeriodComparison::NEUTRAL, $invitationBuckets, $periods, $scopeIds, $this->earliest($invitations, 'sent_at'), __('Review requests Greplio sent to customers. This is a sent count, not proof that a review was written.')),
+                    $qrRow,
+                ],
+            ],
+            [
+                'key' => 'engagement',
+                'label' => __('Engagement'),
+                'metrics' => [
+                    $this->flowRow('replies_prepared', __('Replies prepared'), 'engagement', PeriodComparison::NEUTRAL, $draftPreparedBuckets, $periods, $scopeIds, $this->earliest($drafts, 'created_at'), __('Reply drafts Greplio prepared for your review.')),
+                    $this->flowRow('replies_published', __('Replies published'), 'engagement', PeriodComparison::NEUTRAL, $draftPublishedBuckets, $periods, $scopeIds, $this->earliest($drafts, 'published_at'), __('Replies you approved and published to Google, by actual publish time.')),
+                ],
+            ],
+            [
+                'key' => 'content',
+                'label' => __('Content'),
+                'metrics' => [
+                    $this->flowRow('posts_prepared', __('Google posts prepared'), 'content', PeriodComparison::NEUTRAL, $preparedPostBuckets, $periods, $scopeIds, $this->earliest($preparedPosts, 'created_at'), __('Google post drafts Greplio prepared in this period. Prepared is not the same as published.')),
+                    $this->flowRow('posts_published', __('Google posts published'), 'content', PeriodComparison::NEUTRAL, $postBuckets, $periods, $scopeIds, null, __('Posts that went live on your Google profile in this period, by actual post date.')),
+                    $this->flowRow('content_ideas_prepared', __('Content ideas prepared'), 'content', PeriodComparison::NEUTRAL, $contentIdeaBuckets, $periods, $scopeIds, $this->earliest($contentIdeas, 'created_at'), __('Content ideas Greplio prepared for your locations.')),
+                ],
+            ],
+            [
+                'key' => 'customer_experience',
+                'label' => __('Customer experience'),
+                'metrics' => [
+                    $this->flowRow('new_customer_problems', __('New customer problems'), 'customer_experience', PeriodComparison::LOWER_IS_BETTER, $issueCreatedBuckets, $periods, $scopeIds, $this->earliest($issues, 'created_at'), __('Customer problems detected in this period. Fewer is better.')),
+                    $this->flowRow('problems_resolved', __('Problems resolved'), 'customer_experience', PeriodComparison::HIGHER_IS_BETTER, $issueResolvedBuckets, $periods, $scopeIds, $this->earliest($issues, 'resolved_at'), __('Customer problems you resolved in this period.')),
+                    $this->snapshotRow('open_customer_problems', __('Problems needing attention'), 'customer_experience', PeriodComparison::LOWER_IS_BETTER, number_format($openIssues), __('Customer problems open right now (needs attention or watching). Current state, not a count for the selected period.')),
+                ],
+            ],
+            [
+                'key' => 'google_presence',
+                'label' => __('Google presence'),
+                'metrics' => [
+                    $this->flowRow('profile_problems_detected', __('Profile problems detected'), 'google_presence', PeriodComparison::LOWER_IS_BETTER, $healthDetectedBuckets, $periods, $scopeIds, $this->earliest($healthIssues, 'first_detected_at'), __('Google profile problems detected in this period.')),
+                    $this->flowRow('profile_problems_verified_fixed', __('Profile problems verified fixed'), 'google_presence', PeriodComparison::HIGHER_IS_BETTER, $healthFixedBuckets, $periods, $scopeIds, $this->earliest($healthIssues, 'verified_fixed_at'), __('Profile problems where the fix was verified against Google.')),
+                    $this->snapshotRow('locations_monitored', __('Locations monitored'), 'google_presence', PeriodComparison::SNAPSHOT, $profile['monitored_display'], __('Locations with a current Google profile reading.')),
+                ],
+            ],
+        ];
+
+        return [
+            'has_locations' => true,
+            'location_count' => count($scopeIds),
+            'periods' => $this->periodMeta($periods),
+            'categories' => $categories,
+            'definitions' => $this->definitions(),
+            'qr_measured_locations' => count($measuredQrLocations),
+            'profile_synced_at' => $profile['last_sync_at'],
+        ];
+    }
+
+    /**
+     * @return array<int, array{key: string, label: string, long: string, start: CarbonImmutable, end: CarbonImmutable, comparison_start: CarbonImmutable, comparison_end: CarbonImmutable, tolerance_days: int}>
+     */
+    private function periods(CarbonImmutable $now): array
+    {
+        $periods = [];
+
+        foreach (self::PERIODS as $period) {
+            $length = isset($period['hours'])
+                ? ['hours' => $period['hours'], 'days' => 1]
+                : ['days' => $period['days']];
+
+            $start = isset($period['hours'])
+                ? $now->subHours($period['hours'])
+                : $now->subDays($period['days']);
+            $comparisonStart = isset($period['hours'])
+                ? $start->subHours($period['hours'])
+                : $start->subDays($period['days']);
+
+            $periods[] = [
+                'key' => $period['key'],
+                'label' => $period['label'],
+                'long' => $period['long'],
+                'start' => $start,
+                'end' => $now,
+                'comparison_start' => $comparisonStart,
+                'comparison_end' => $start,
+                'tolerance_days' => min($length['days'], self::SNAPSHOT_BASELINE_TOLERANCE_DAYS),
+            ];
+        }
+
+        return $periods;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $periods
+     * @return array<int, array<string, mixed>>
+     */
+    private function periodMeta(array $periods): array
+    {
+        return array_map(fn (array $period): array => [
+            'key' => $period['key'],
+            'label' => $period['label'],
+            'long' => $period['long'],
+            'start' => $period['start']->toIso8601String(),
+            'end' => $period['end']->toIso8601String(),
+            'comparison_start' => $period['comparison_start']->toIso8601String(),
+            'comparison_end' => $period['comparison_end']->toIso8601String(),
+            'range' => $period['start']->format('j M Y').' – '.$period['end']->format('j M Y'),
+            'comparison' => $period['comparison_start']->format('j M Y').' – '.$period['comparison_end']->format('j M Y'),
+        ], $periods);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $periods
+     * @return array<string, array{0: CarbonImmutable, 1: CarbonImmutable}>
+     */
+    private function windows(array $periods): array
+    {
+        $windows = [];
+
+        foreach ($periods as $period) {
+            $windows[$period['key'].'|current'] = [$period['start'], $period['end']];
+            $windows[$period['key'].'|previous'] = [$period['comparison_start'], $period['comparison_end']];
+        }
+
+        return $windows;
+    }
+
+    /**
+     * Count canonical rows into every window they fall inside.
+     *
+     * @param  Collection<int, mixed>  $rows
+     * @param  array<string, array{0: CarbonImmutable, 1: CarbonImmutable}>  $windows
+     * @return array<string, array<int, int>>
+     */
+    private function bucket(Collection $rows, string $dateColumn, array $windows, ?callable $filter = null): array
+    {
+        $counts = array_fill_keys(array_keys($windows), []);
+
+        foreach ($rows as $row) {
+            if ($filter !== null && ! $filter($row)) {
+                continue;
+            }
+
+            $at = $row->{$dateColumn} ?? null;
+
+            if ($at === null) {
+                continue;
+            }
+
+            $at = CarbonImmutable::instance($at);
+            $locationId = (int) $row->location_id;
+
+            foreach ($windows as $key => [$start, $end]) {
+                if ($at->gte($start) && $at->lt($end)) {
+                    $counts[$key][$locationId] = ($counts[$key][$locationId] ?? 0) + 1;
+                }
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Earliest observed timestamp in an already-fetched window, used to mark a
+     * period as partially observed instead of silently under-reporting.
+     *
+     * @param  Collection<int, mixed>  $rows
+     */
+    private function earliest(Collection $rows, string $dateColumn): ?CarbonImmutable
+    {
+        $min = $rows->map(fn (mixed $row): ?CarbonImmutable => $row->{$dateColumn} === null ? null : CarbonImmutable::instance($row->{$dateColumn}))
+            ->filter()
+            ->min();
+
+        return $min instanceof CarbonImmutable ? $min : null;
+    }
+
+    /**
+     * @param  array<string, array<int, int>>  $buckets
+     * @param  array<int, array<string, mixed>>  $periods
+     * @param  array<int, int>  $scopeIds
+     * @return array<string, mixed>
+     */
+    private function flowRow(
+        string $key,
+        string $label,
+        string $category,
+        string $direction,
+        array $buckets,
+        array $periods,
+        array $scopeIds,
+        ?CarbonImmutable $observationStart = null,
+        string $tooltip = '',
+        float $materialAt = 0.5,
+        ?array $measuredIds = null,
+    ): array {
+        $countedIds = $measuredIds ?? $scopeIds;
+        $cells = [];
+
+        foreach ($periods as $period) {
+            if ($measuredIds !== null && $measuredIds === []) {
+                $cells[$period['key']] = [
+                    'state' => 'not_measured',
+                    'value' => null,
+                    'change' => null,
+                    'semantic' => 'neutral',
+                    'tooltip' => __('No measurable source for this period in the selected scope.'),
+                ];
+
+                continue;
+            }
+
+            $current = $this->sumWindows($buckets[$period['key'].'|current'] ?? [], $countedIds);
+            $previous = $this->sumWindows($buckets[$period['key'].'|previous'] ?? [], $countedIds);
+            $delta = $current - $previous;
+            $partial = $observationStart !== null && $observationStart->gt($period['start']);
+
+            $cells[$period['key']] = [
+                'state' => $partial ? 'partial' : 'ok',
+                'value' => number_format($current),
+                'change' => PeriodComparison::compactChange($current, $previous, $materialAt),
+                'semantic' => PeriodComparison::semantic($direction, $delta, $materialAt),
+                'direction' => PeriodComparison::direction($delta, $materialAt),
+                'previous' => $previous,
+                'delta' => $delta,
+                'percent' => PeriodComparison::percentChange($current, $previous),
+                'partial' => $partial,
+                'tooltip' => $partial
+                    ? __('Greplio started recording this on :date, so only :days days of this period are covered.', [
+                        'date' => $observationStart?->format('j M Y'),
+                        'days' => max(1, (int) $observationStart?->diffInDays($period['end'])),
+                    ])
+                    : __('Compared with :from – :to.', [
+                        'from' => $period['comparison_start']->format('j M Y'),
+                        'to' => $period['comparison_end']->format('j M Y'),
+                    ]),
+            ];
+        }
+
+        return [
+            'key' => $key,
+            'label' => $label,
+            'category' => $category,
+            'kind' => 'flow',
+            'value_type' => 'count',
+            'direction_semantics' => $direction,
+            'current' => null,
+            'tooltip' => $tooltip,
+            'cells' => $cells,
+        ];
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $cells
+     */
+    private function snapshotDeltaRow(string $key, string $label, string $category, string $direction, array $cells, string $currentDisplay, string $tooltip): array
+    {
+        return [
+            'key' => $key,
+            'label' => $label,
+            'category' => $category,
+            'kind' => 'snapshot_delta',
+            'value_type' => $key === 'overall_rating' ? 'rating' : 'count',
+            'direction_semantics' => $direction,
+            'current' => $currentDisplay,
+            'tooltip' => $tooltip,
+            'cells' => $cells,
+        ];
+    }
+
+    private function snapshotRow(string $key, string $label, string $category, string $direction, string $currentDisplay, string $tooltip): array
+    {
+        $cells = [];
+
+        foreach (self::PERIODS as $period) {
+            $cells[$period['key']] = [
+                'state' => 'snapshot',
+                'value' => null,
+                'change' => null,
+                'semantic' => 'neutral',
+                'tooltip' => __('Current state — not a count of something that happened in this period.'),
+            ];
+        }
+
+        return [
+            'key' => $key,
+            'label' => $label,
+            'category' => $category,
+            'kind' => 'snapshot',
+            'value_type' => 'count',
+            'direction_semantics' => $direction,
+            'current' => $currentDisplay,
+            'tooltip' => $tooltip,
+            'cells' => $cells,
+        ];
+    }
+
+    /**
+     * @param  array<int, int>  $counts
+     * @param  array<int, int>  $locationIds
+     */
+    private function sumWindows(array $counts, array $locationIds): int
+    {
+        return array_sum(array_map(static fn (int $id): int => (int) ($counts[$id] ?? 0), $locationIds));
+    }
+
+    /**
+     * Current official rating / review totals plus each period's baseline delta.
+     *
+     * @param  Collection<int, BusinessProfileSnapshot>  $snapshots
+     * @param  array<int, int>  $scopeIds
+     * @param  array<int, array<string, mixed>>  $periods
+     * @return array<string, mixed>
+     */
+    private function profileSeries(Collection $snapshots, array $scopeIds, array $periods, CarbonImmutable $now): array
+    {
+        $byLocation = $snapshots->groupBy('location_id');
+        $current = [];
+
+        foreach ($scopeIds as $locationId) {
+            $latest = $byLocation->get($locationId)?->last();
+
+            if ($latest !== null) {
+                $current[$locationId] = $latest;
+            }
+        }
+
+        $currentRating = $this->weightedRating($current);
+        $currentTotal = array_sum(array_map(static fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count, $current));
+        $monitored = collect($current)
+            ->filter(fn (BusinessProfileSnapshot $snapshot): bool => $snapshot->synced_at !== null && CarbonImmutable::instance($snapshot->synced_at)->gte($now->subHours(self::PROFILE_CURRENT_HOURS)))
+            ->count();
+
+        $ratingCells = [];
+        $reviewCells = [];
+
+        foreach ($periods as $period) {
+            $baseline = [];
+
+            foreach ($scopeIds as $locationId) {
+                $candidate = $byLocation->get($locationId, collect())
+                    ->filter(function (BusinessProfileSnapshot $snapshot) use ($period): bool {
+                        $syncedAt = CarbonImmutable::instance($snapshot->synced_at);
+
+                        return $syncedAt->lte($period['start'])
+                            && $syncedAt->gte($period['start']->subDays($period['tolerance_days']));
+                    })
+                    ->last();
+
+                if ($candidate !== null && isset($current[$locationId])) {
+                    $baseline[$locationId] = $candidate;
+                }
+            }
+
+            if ($baseline === []) {
+                $ratingCells[$period['key']] = $this->insufficientHistoryCell();
+                $reviewCells[$period['key']] = $this->insufficientHistoryCell();
+
+                continue;
+            }
+
+            $currentSubset = array_intersect_key($current, $baseline);
+            $coverage = count($baseline) < count($scopeIds)
+                ? __('Change based on :have of :all locations with profile history.', ['have' => count($baseline), 'all' => count($scopeIds)])
+                : __('Compared with the closest Google profile reading before :date.', ['date' => $period['start']->format('j M Y')]);
+
+            $baseRating = $this->weightedRating($baseline);
+            $currentSubsetRating = $this->weightedRating($currentSubset);
+            $ratingDelta = ($currentSubsetRating === null || $baseRating === null) ? null : round($currentSubsetRating - $baseRating, 2);
+            $hasRatingDelta = $ratingDelta !== null && abs($ratingDelta) >= 0.005;
+
+            $ratingCells[$period['key']] = [
+                'state' => 'ok',
+                'value' => $currentRating === null ? '—' : number_format($currentRating, 2, '.', ''),
+                'change' => $ratingDelta === null || ! $hasRatingDelta
+                    ? ($ratingDelta === null ? null : __('No change'))
+                    : ($ratingDelta > 0 ? '+' : '−').number_format(abs($ratingDelta), 2, '.', ''),
+                'semantic' => PeriodComparison::semantic(PeriodComparison::HIGHER_IS_BETTER, $ratingDelta === null ? null : (int) round($ratingDelta * 100), materialAt: 0.5),
+                'direction' => $ratingDelta === null || ! $hasRatingDelta ? 'flat' : ($ratingDelta > 0 ? 'up' : 'down'),
+                'tooltip' => $coverage,
+            ];
+
+            $baseTotal = array_sum(array_map(static fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count, $baseline));
+            $currentSubsetTotal = array_sum(array_map(static fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count, $currentSubset));
+            $reviewDelta = $currentSubsetTotal - $baseTotal;
+
+            $reviewCells[$period['key']] = [
+                'state' => 'ok',
+                'value' => $currentTotal === 0 && $current === [] ? '—' : number_format($currentTotal),
+                'change' => PeriodComparison::compactChange($currentSubsetTotal, $baseTotal),
+                'semantic' => PeriodComparison::semantic(PeriodComparison::NEUTRAL, $reviewDelta),
+                'direction' => PeriodComparison::direction($reviewDelta),
+                'previous' => $baseTotal,
+                'delta' => $reviewDelta,
+                'percent' => PeriodComparison::percentChange($currentSubsetTotal, $baseTotal),
+                'tooltip' => $coverage,
+            ];
+        }
+
+        return [
+            'rating_cells' => $ratingCells,
+            'review_cells' => $reviewCells,
+            'current_rating_display' => $currentRating === null ? '—' : number_format($currentRating, 2, '.', ''),
+            'current_total_display' => $current === [] ? '—' : number_format($currentTotal),
+            'monitored_display' => $monitored.' / '.count($scopeIds),
+            'last_sync_at' => $current === [] ? null : max(array_map(static fn (BusinessProfileSnapshot $snapshot) => $snapshot->synced_at, $current)),
+        ];
+    }
+
+    /**
+     * @param  array<int, BusinessProfileSnapshot>  $snapshots
+     */
+    private function weightedRating(array $snapshots): ?float
+    {
+        $count = 0;
+        $weighted = 0.0;
+
+        foreach ($snapshots as $snapshot) {
+            $reviews = (int) $snapshot->review_count;
+
+            if ($snapshot->rating === null || $reviews === 0) {
+                continue;
+            }
+
+            $count += $reviews;
+            $weighted += (float) $snapshot->rating * $reviews;
+        }
+
+        return $count === 0 ? null : round($weighted / $count, 2);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function insufficientHistoryCell(): array
+    {
+        return [
+            'state' => 'not_enough_history',
+            'value' => null,
+            'change' => null,
+            'semantic' => 'neutral',
+            'tooltip' => __('Not enough history: no trustworthy Google profile reading this far back yet.'),
+        ];
+    }
+
+    /**
+     * @param  array<string, array{total: int, by_location: array<int, int>}>  $totals
+     */
+    private function qrRow(array $totals, Collection $assets, array $periods, array $scopeIds): array
+    {
+        $measuredIds = collect($scopeIds)
+            ->filter(fn (int $id): bool => (int) ($assets->get($id)['qr_total_assets_count'] ?? 0) > 0)
+            ->values()
+            ->all();
+
+        $buckets = [];
+        foreach ($totals as $key => $window) {
+            $buckets[$key] = $window['by_location'];
+        }
+
+        $row = $this->flowRow(
+            'qr_scans',
+            __('QR scans'),
+            'review_growth',
+            PeriodComparison::NEUTRAL,
+            $buckets,
+            $periods,
+            $scopeIds,
+            null,
+            __('Measured review QR scans only. Locations without a review QR code are not counted and are reported separately.'),
+            measuredIds: $measuredIds,
+        );
+
+        $coverage = $measuredIds === []
+            ? __('No review QR codes in this scope yet.')
+            : __('Measured on :have of :all locations in scope.', ['have' => count($measuredIds), 'all' => count($scopeIds)]);
+
+        foreach ($row['cells'] as $key => $cell) {
+            if (($cell['state'] ?? null) === 'ok' || ($cell['state'] ?? null) === 'partial') {
+                $row['cells'][$key]['tooltip'] = trim(($cell['tooltip'] ?? '').' '.$coverage);
+            }
+        }
+
+        return $row;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function definitions(): array
+    {
+        return [
+            __('Google rating and total reviews come from the observed Google Business Profile totals, not from synced review rows.'),
+            __('Review activity reflects the reviews Greplio observed during the period.'),
+            __('Each period is compared with the immediately preceding period of the same length.'),
+            __('Where Greplio has not been recording long enough, the cell says how much of the period is covered, or shows Not enough history.'),
+            __('QR results only count locations that have a review QR code, and are never double counted.'),
+            __('Problems, replies and posts are counted by the moment they happened, not by their current state.'),
+        ];
+    }
+}

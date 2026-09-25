@@ -198,11 +198,7 @@ class PortfolioStatisticsService
 
     private function percentChange(int $current, int $previous): ?float
     {
-        if ($previous === 0) {
-            return null;
-        }
-
-        return round((($current - $previous) / $previous) * 100, 1);
+        return PeriodComparison::percentChange($current, $previous);
     }
 
     private function ratingContext(?float $change, string $periodLabel): string
@@ -266,12 +262,12 @@ class PortfolioStatisticsService
 
     private function semantic(float|int|null $value, float $materialAt, string $downTone = 'warning'): string
     {
-        $direction = $this->direction($value, $materialAt);
+        if ($value === null || abs((float) $value) < $materialAt) {
+            return 'neutral';
+        }
 
-        return match ($direction) {
-            'up' => 'positive',
-            'down' => $downTone,
-            default => 'neutral',
-        };
+        // Direction semantics stay explicit per metric: the shared helper owns
+        // the up/down rules, callers own the tone they want for a decline.
+        return $value > 0 ? 'positive' : $downTone;
     }
 }

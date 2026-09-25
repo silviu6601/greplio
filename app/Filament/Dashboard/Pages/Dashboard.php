@@ -10,7 +10,9 @@ use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\GreplioHomeBriefWidget;
 use App\Filament\Dashboard\Widgets\GreplioHomeLocalSeoWidget;
 use App\Filament\Dashboard\Widgets\GreplioHomeValueWidget;
+use App\Filament\Dashboard\Widgets\GreplioHomeWatchingWidget;
 use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
+use App\Filament\Dashboard\Widgets\GreplioPerformanceMatrixWidget;
 use App\Filament\Dashboard\Widgets\GreplioStatisticsWidget;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Models\Tenant;
@@ -75,6 +77,8 @@ class Dashboard extends \Filament\Pages\Dashboard
         $widgets[] = GreplioStatisticsWidget::class;
         $widgets[] = GreplioHomeLocalSeoWidget::class;
         $widgets[] = GreplioHomeValueWidget::class;
+        $widgets[] = GreplioPerformanceMatrixWidget::class;
+        $widgets[] = GreplioHomeWatchingWidget::class;
 
         return $widgets;
     }

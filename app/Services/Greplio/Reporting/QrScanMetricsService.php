@@ -160,50 +160,84 @@ class QrScanMetricsService
      */
     public function scanTotalsForPeriod(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
     {
-        if ($locationIds === []) {
-            return ['total' => 0, 'by_location' => []];
-        }
+        $window = $this->scanTotalsForWindows($tenantId, $locationIds, ['window' => [$start, $end]])['window'];
 
-        $byLocation = ReviewRequestAssetScanEvent::query()
-            ->where('tenant_id', $tenantId)
-            ->whereIn('location_id', $locationIds)
-            ->where('scanned_at', '>=', $start)
-            ->where('scanned_at', '<', $end)
-            ->selectRaw('location_id, COUNT(*) as cnt')
-            ->groupBy('location_id')
-            ->pluck('cnt', 'location_id')
-            ->map(fn (mixed $count): int => (int) $count)
-            ->all();
+        return ['total' => $window['total'], 'by_location' => $window['by_location']];
+    }
+
+    /**
+     * Batched period QR scans for many windows at once (two queries total, no
+     * per-window / per-metric query explosion).
+     *
+     * Live scans come from review_request_asset_scan_events; assets that only
+     * carry a legacy single scan (scan_count = 1 with no event rows) are counted
+     * once each, so no scan is double counted.
+     *
+     * @param  array<int, int>  $locationIds
+     * @param  array<string, array{0: CarbonImmutable, 1: CarbonImmutable}>  $windows
+     * @return array<string, array{total: int, by_location: array<int, int>}>
+     */
+    public function scanTotalsForWindows(int $tenantId, array $locationIds, array $windows): array
+    {
+        $empty = array_map(
+            static fn (): array => ['total' => 0, 'by_location' => []],
+            $windows,
+        );
+
+        if ($locationIds === [] || $windows === []) {
+            return $empty;
+        }
 
         $eventTable = (new ReviewRequestAssetScanEvent)->getTable();
         $assetTable = (new ReviewRequestAsset)->getTable();
 
-        $legacyCounts = ReviewRequestAsset::query()
+        $rangeStart = min(array_map(static fn (array $window): CarbonImmutable => $window[0], $windows));
+        $rangeEnd = max(array_map(static fn (array $window): CarbonImmutable => $window[1], $windows));
+
+        $events = ReviewRequestAssetScanEvent::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $locationIds)
+            ->where('scanned_at', '>=', $rangeStart)
+            ->where('scanned_at', '<', $rangeEnd)
+            ->get(['location_id', 'scanned_at']);
+
+        $legacyScans = ReviewRequestAsset::query()
             ->where('tenant_id', $tenantId)
             ->whereIn('location_id', $locationIds)
             ->where('scan_count', 1)
             ->whereNotNull('last_scanned_at')
-            ->where('last_scanned_at', '>=', $start)
-            ->where('last_scanned_at', '<', $end)
+            ->where('last_scanned_at', '>=', $rangeStart)
             ->whereNotExists(function (QueryBuilder $query) use ($eventTable, $assetTable): QueryBuilder {
                 return $query
                     ->selectRaw('1')
                     ->from($eventTable)
                     ->whereColumn($eventTable.'.review_request_asset_id', $assetTable.'.id');
             })
-            ->selectRaw('location_id, COUNT(*) as cnt')
-            ->groupBy('location_id')
-            ->pluck('cnt', 'location_id')
-            ->map(fn (mixed $count): int => (int) $count)
-            ->all();
+            ->get(['location_id', 'last_scanned_at']);
 
-        foreach ($legacyCounts as $locationId => $count) {
-            $byLocation[$locationId] = ($byLocation[$locationId] ?? 0) + $count;
+        $scans = $events->toBase()->map(fn (ReviewRequestAssetScanEvent $event): array => [
+            'location_id' => (int) $event->location_id,
+            'scanned_at' => $event->scanned_at,
+        ])->merge(
+            $legacyScans->toBase()->map(fn (ReviewRequestAsset $asset): array => [
+                'location_id' => (int) $asset->location_id,
+                'scanned_at' => $asset->last_scanned_at,
+            ]),
+        )->filter(fn (array $scan): bool => $scan['scanned_at'] !== null);
+
+        $totals = $empty;
+
+        foreach ($scans as $scan) {
+            $scannedAt = CarbonImmutable::instance($scan['scanned_at']);
+
+            foreach ($windows as $key => [$start, $end]) {
+                if ($scannedAt->gte($start) && $scannedAt->lt($end)) {
+                    $totals[$key]['by_location'][$scan['location_id']] = ($totals[$key]['by_location'][$scan['location_id']] ?? 0) + 1;
+                    $totals[$key]['total']++;
+                }
+            }
         }
 
-        return [
-            'total' => array_sum($byLocation),
-            'by_location' => $byLocation,
-        ];
+        return $totals;
     }
 }
