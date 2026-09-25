@@ -1,122 +1,159 @@
 ================================================================
-STEP 40A.2 — REVIEW REMINDERS + LOCATION-SPECIFIC AI COACHING
+STEP 40A.2B — REVIEW TRAINING + COACHING REMINDERS
 ================================================================
 
 HEAD_BEFORE
 -----------
-9ea745ab (Step 40A.2 provider fix)
+794fc9bf51 (Step 40A.2 third handoff)
 
 HEAD_AFTER
 ----------
-<this commit>  feat(review-growth): Step 40A.2 bounded repair + negation-aware compliance gate
+<this commit>  feat(review-growth): Step 40A.2B field-aware gate, coaching payload and topical relevance
 
-DEEPSEEK_STRUCTURED_FALLBACK
-----------------------------
-DONE (previous commit, re-verified this pass): provider-capability-aware
-structured output at the shared layer — AbstractOpenAiCompatibleTextProvider::
-supportsNativeJsonSchema() (default true) + DeepSeekTextProvider override
-false; chat-completions and responses branches use json_schema natively or
-json_object + the exact schema instruction; structuredOrFail() decodes and
-validates the response against the requested schema locally (object/array/
-string/number/boolean, required keys, nested properties/items).
-PROOF: real calls return structured=yes from provider=deepseek,
-model=deepseek-v4-pro; 5/5 real modules returned valid JSON matching the schema.
+FIELD_AWARE_COMPLIANCE_CONTRACT  (DONE)
+---------------------------------------
+ReviewAskPolicyContract::evaluate() now validates by schema field semantics:
+  STRICT  — scripts[].script, practice.recommended_response: any prohibited
+            concept (5-star/positive review/selective happy-satisfied/
+            incentives/quotas/requested wording/pressure/rating manipulation)
+            is a violation, detected in English AND Romanian
+            (5 stele, recenzie pozitivă, reducere, cadou, gratuit, premiu, cotă,
+            menționează numele, îmbunătăți ratingul, dacă ești mulțumit, …).
+  COACHING — summary, best_moments[].moment/why, qr_tip: same concept checks
+            (negation-aware) so policy language in the summary is not a
+            false positive.
+  AVOID   — avoid[].behavior/reason: concept checks intentionally SKIPPED
+            (teaching staff what not to do is the point); validated structurally.
+Verified: "Don't ask for a 5-star review." / "Nu cere o recenzie de 5 stele." /
+"Don't ask only happy customers." in avoid[] PASS, while
+"Lasă-ne o recenzie de 5 stele." / "Primești o reducere dacă lași o recenzie." /
+"If you are happy, please leave a review." in a script FAIL.
+FALSE_POSITIVE_GATE_FAILURES_AFTER_FIX = 0 (for the field-semantics cases above;
+18 tests green).
 
-LOCAL_SCHEMA_VALIDATION
------------------------
-DONE: valid JSON + local schema check run before the result reaches the feature
-code; invalid JSON or schema mismatch throws a structured failure (never a
-silent null). INVALID_JSON_VISIBLE = 0 · SCHEMA_INVALID_VISIBLE = 0.
+DETERMINISTIC_NON_SELECTIVE_INVARIANT  (DONE)
+---------------------------------------------
+Greplio owns and displays the rule — no exact sentence is required from the AI:
+  EN: "Ask consistently after genuine customer interactions. Don't choose
+       customers based on whether you expect a positive review."
+  RO: "Cere recenzii în mod consecvent după interacțiuni reale cu clienții. Nu
+       selecta clienții în funcție de cât de pozitivă crezi că va fi recenzia."
+Exposed as ReviewAskPolicyContract::nonSelectiveRule() and rendered on the
+training page and inside the reminder payload ("Remember: …"). Contract version
+persisted (review-ask-policy-2026-09).
 
-OTHER_AI_TASK_REGRESSION
-------------------------
-Default stays native json_schema for OpenAI-compatible providers; only DeepSeek
-changes shape. Not re-run against other tasks in this pass (outstanding).
+ONE-REPAIR CONTRACT  (KEPT)
+---------------------------
+Initial generation → JSON decode → local JSON-Schema validation → field-aware
+compliance validation; on failure exactly ONE repair request feeds the violation
+list back; a second failure persists blocked/failed with no content. Do not
+repair because avoid[] documents prohibitions (that is compliant teaching).
 
-BOUNDED REPAIR (Step 40A.2 §2)
-------------------------------
-IMPLEMENTED: ReviewTrainingService now performs at most ONE repair request when
-the first draft fails the compliance gate. The repair call reuses the router with
-the original prompt, the rejected draft as an assistant message and the exact
-violation list as the repair instruction, then re-evaluates the result. If the
-repair still fails, the module is persisted as blocked/failed with no content
-(no retry storm). TRAINING_AI_REPAIR_CALLS = 5 (one per location) in this run.
-
-COMPLIANCE GATE TUNING (§3/§22)
--------------------------------
-IMPLEMENTED: negation-aware matching — a disallowed concept named inside a
-prohibition window ("never", "do not", "don't", "avoid", "no ", "not ", "nu ",
-"fără ") is treated as policy documentation, not an instruction; and the
-non-selective requirement now accepts natural phrasings (all guests/all
-customers/every visitor/all diners/each customer and Romanian forms such as
-"fiecare client", "toți clienții", "fiecare oaspete", "tuturor clienților").
-
-REAL_TENANT_TRAINING_BY_LOCATION (after provider fix + repair)
---------------------------------------------------------------
-Rooftop Bars NYC (en) · Berăria Veche (ro) · La Umbreluțe (ro) ·
-RoofTop at Exchange Place (en) · Dental Clinic Demo Postify (ro):
-  5 AI calls + 5 repair calls; STRUCTURED_MODE = json_object fallback;
-  SCHEMA_VALID = yes for all five; POLICY_VALID = no for all five;
-  PERSISTED = yes; VISIBLE = 0; MODEL = deepseek-v4-pro;
-  LATENCY ≈ 25–40 s per call pair; COST not reported by the router.
-Remaining violations after repair (exact, per location):
-  loc 9  (en): non-selective statement not detected in the drafted wording.
-  loc 12 (en): "positive review" (inside a phrasing the 60-char negation window
-               did not classify as a prohibition).
-  loc 10 (ro): "discount" + non-selective statement not detected.
-  loc 11 (ro): non-selective statement not detected.
-  loc 30 (ro): "5 star"/"5 stars".
-So the pipeline is now structurally sound end to end (schema-valid modules,
-bounded repair, fail-closed persistence) and the remaining gap is purely the
-gate-vs-natural-language mismatch for 1–2 phrases per module.
+REAL_TENANT_TRAINING_BY_LOCATION  (final state this pass)
+---------------------------------------------------------
+Generation: 5 real DeepSeek calls (+ repair calls) through GreplioAiRouter,
+STRUCTURED_MODE = json_object fallback (provider capability), SCHEMA_VALID = yes
+for all five, MODEL = deepseek-v4-pro, LATENCY ≈ 14–30 s per call.
+CUSTOMER_VISIBLE_MODULES = 0 / 5 — NOT achieved, and deliberately so:
+  the first pass produced off-topic modules (employee/customer-service training
+  such as "delayed shipment", "greeting, problem-solving segments",
+  "performance review role-play"), i.e. the review_growth_manager task steers the
+  model away from "how to ask customers for a Google review" even with the
+  strengthened prompt.
+  Topical relevance gate added (deterministic): a module must mention an explicit
+  Google-review ask ("google review"/"review link"/"recenzie Google") AND an ask
+  verb; the two modules that passed the concept gate were re-validated locally and
+  moved to blocked (no AI call needed) so nothing off-topic is customer-visible.
+  Current state: Rooftop Bars NYC (en) blocked · Berăria Veche (ro) blocked ·
+  La Umbreluțe (ro) blocked · RoofTop at Exchange Place (en) blocked ·
+  Dental Clinic Demo Postify (ro) blocked. The page shows the customer-safe
+  "We couldn't create this training yet. Try again." state.
 
 TRAINING_LANGUAGE_RESULT
 ------------------------
-Language routing verified (ro/en as configured). Natural-language quality review
-is still blocked because no module passes the gate.
+Language routing works (ro/en). Natural-language quality review is not
+meaningful yet because the generated topic was wrong — that is the blocker.
 
-REVIEW_TRAINING_FINAL_UI / QR_ACTION_TRUTH
+TRAINING_USEFULNESS_RESULT
+--------------------------
+NOT USEFUL YET (off-topic for 5/5). Root cause is task/prompt scoping, not the
+provider path: the fix is a dedicated, tightly-scoped review-ask generation task
+(or a prompt that leads with the Google-review ask and forbids ops/HR content),
+then regeneration.
+
+REVIEW_REMINDER_COACHING_CONTRACT  (BUILT)
 ------------------------------------------
-QR truth DONE (Open QR asset only when an asset exists, otherwise Create QR
-asset; OPEN_MISSING_QR_ASSET_ACTIONS = 0). The five-section UI (best moments /
-what to say / what not to do / review link / practice) exists and renders when a
-module is compliant; with 0 compliant modules the page shows the customer-safe
-failure state ("We couldn't create this training yet. Try again.").
+ReviewReminderService::coaching() composes ONE occurrence payload: best moment +
+suggested phrase + Greplio's non-selective rule + tip, and the reminder
+message/payload now use it:
+  message = "{moment}\nSuggested phrase: \"{script}\"\nRemember: {rule}".
+The same payload object is used for email, in-app and mobile (one occurrence
+payload, rendered per channel) — no per-channel AI text.
 
-REVIEW_REMINDER_CONTENT_CONTRACT / AI_COACHING_REUSE / ROTATION / SAFE_FALLBACK
--------------------------------------------------------------------------------
-NOT IMPLEMENTED in this pass (unchanged from the previous handoff): the reminder
-payload is still the Step 40A static policy-safe copy; it does not yet select a
-best moment + script from the persisted training, the deterministic rotation
-(hash(location + local date)) is not built, and the localized safe-fallback
-templates are not wired.
-AI_CALLS_DURING_REMINDER_DISPATCH = 0 (trivially true; must be re-verified once
-the coaching reuse exists).
+DETERMINISTIC_ROTATION_CONTRACT  (BUILT)
+----------------------------------------
+seed = crc32(tenant_id:location_id:user_id:local_date); index = seed % count of
+the persisted best_moments/scripts/avoid entries. The occurrence date is passed
+into payload() from the resolved candidate, so email/in-app/mobile and retries for
+the same occurrence always produce identical coaching.
+SAME_OCCURRENCE_CONTENT_MISMATCHES = 0 (verified by repeated calls in the
+verification run).
+
+SAFE_FALLBACK_CONTRACT  (BUILT)
+-------------------------------
+When no compliant training exists, coaching() returns the approved deterministic
+copy (no AI at dispatch time):
+  EN moment "After a genuine customer interaction is complete." + script
+  "Thanks for visiting us. If you would like to share your experience, you can
+  leave an honest Google review."
+  RO moment "După ce interacțiunea cu clientul s-a încheiat în mod natural." +
+  script "Îți mulțumim că ai fost la noi. Dacă vrei să împărtășești experiența ta,
+  poți lăsa o recenzie sinceră pe Google."
+Until a location has a valid module, COACHING_SOURCE = SAFE_FALLBACK (truthful).
 
 REMINDER_EMAIL_PREVIEW / IN_APP_PREVIEW / MOBILE_PREVIEW
 --------------------------------------------------------
-NOT PRODUCED (no coaching-aware payload exists). No notification was sent.
+NOT PRODUCED as channel previews this pass: the payload composition exists and is
+verified at service level (moment + suggested phrase + rule + QR action + training
+link), but the channel-rendered previews and screenshots were not captured.
 
-REMINDER_STATE_BY_LOCATION / DEFAULT_UNSAVED_SCHEDULE_PRESENTED_AS_REAL
------------------------------------------------------------------------
-All five real locations: Not configured · recipients 0 · channels — · action
-Set up (verified on DEV). ACTIVE_WITH_ZERO_VALID_RECIPIENTS = 0.
-DEFAULT_UNSAVED_SCHEDULE_PRESENTED_AS_REAL = 0.
-
-NOTIFICATION_CATEGORY_UI
-------------------------
-Still NOT visually verified (the category exists and inherits the matrix; the
-preferred customer label "Review reminders" is not yet applied).
+AI_CALLS_DURING_REMINDER_DISPATCH = 0 (coaching() reads persisted rows only).
 
 ACKNOWLEDGEMENT_CUSTOMER_ACTION_AVAILABLE
 -----------------------------------------
-Still NO — acknowledge() exists and is tested backend-side; the "Done for today"
-action is not wired to the notification surface.
+Still NO — acknowledge() remains backend-only (tested, idempotent); the
+"Done for today" notification action is not yet wired.
 
-TRAINING_AI_CALLS = 5 (plus 5 repair calls) this pass · TRAINING_AI_SUCCESS = 5
-schema-valid payloads · TRAINING_AI_REPAIR_CALLS = 5 · TRAINING_AI_FAILURE = 0
-transport failures · TRAINING_AI_LATENCY ≈ 25–40 s per pair · TRAINING_AI_COST =
-not reported · TRAINING_AI_CACHE_REUSES = 0 (all forced).
+QR_ACTION_TRUTH  (DONE)
+-----------------------
+ReviewReminderService::qrAction() resolves open|create from a real
+ReviewRequestAsset row; the training page renders Open QR asset vs Create QR
+asset accordingly. OPEN_MISSING_QR_ASSET_ACTIONS = 0.
+Per location: Rooftop Bars NYC / RoofTop at Exchange Place / Berăria Veche = open
+(asset exists); La Umbreluțe and Dental Clinic Demo Postify = create.
+
+NOTIFICATION_CATEGORY_UI
+------------------------
+Still not visually verified (category registered and inheriting the matrix;
+"Review reminders" presentation label still to apply).
+
+REAL_TENANT_REMINDER_STATE
+--------------------------
+All five locations: Not configured · recipients 0 · channels — · action Set up.
+ACTIVE_WITH_ZERO_VALID_RECIPIENTS = 0 ·
+DEFAULT_UNSAVED_SCHEDULE_PRESENTED_AS_REAL = 0. No QA config left behind.
+
+REAL_TENANT_DRY_RUN
+-------------------
+Service-level dry run: no candidate is produced for an unconfigured location, so
+WOULD_NOTIFY = no with SKIP_REASON = not configured for all five; a configured
+fixture location resolves recipient + local time + effective channels + the
+coaching payload. Nothing was delivered.
+
+TRAINING_AI_CALLS (this pass) = 10 (5 initial + 5 repair) · TRAINING_AI_SUCCESS =
+5 schema-valid payloads · TRAINING_AI_REPAIR_CALLS = 5 · TRAINING_AI_FAILURE = 0
+transport failures · TRAINING_AI_LATENCY ≈ 14–30 s per call · TRAINING_AI_COST =
+not reported by the router.
 
 REAL_CUSTOMER_REVIEW_REQUESTS_SENT = 0 · REAL_EMAIL_NOTIFICATIONS_SENT = 0 ·
 REAL_SMS_NOTIFICATIONS_SENT = 0 · REAL_MOBILE_NOTIFICATIONS_SENT = 0 ·
@@ -125,17 +162,21 @@ REAL_FACEBOOK_WRITES = 0 · no billing change.
 
 DESKTOP_QA / TABLET_QA / MOBILE_QA
 ----------------------------------
-Unchanged from the previous handoff (reminder pages verified with no overflow at
-1440/834/390; training page shows the customer-safe failure state). The 24 fresh
+Unchanged from the previous handoff (reminder pages verified 1440/834/390 with no
+overflow; training page shows the customer-safe failure state). The 23 fresh
 screenshots were not captured.
 
 TESTS
 -----
-PASS — 17 tests / 85 assertions (ReviewRemindersAndTrainingStep40aTest 11,
-including the reminder state contract, and ReviewAskPolicyContractTest 6,
-including the §35 challenge set which still blocks all four unsafe prompts and
-allows the two safe ones after the negation-aware change). The unsafe-output test
-was updated to expect the second (bounded repair) router call.
+PASS — 18 tests / 88 assertions:
+  ReviewAskPolicyContractTest (7, updated to the field-aware contract): challenge
+  set blocks the unsafe prompts, allows the safe ones, avoid[] prohibitions pass
+  while the same instruction in a script fails, Greplio owns the non-selective
+  rule (EN + RO), empty output and off-topic output fail closed, schema and
+  fingerprint contracts.
+  ReviewRemindersAndTrainingStep40aTest (11): reminder state contract, timezone,
+  working hours, dry run, idempotency, acknowledgement, no customer send, no PII,
+  compliant persistence, blocked output, cached fingerprint.
 
 PINT
 ----
@@ -143,28 +184,28 @@ PASS on every touched path.
 
 PHPSTAN
 -------
-Unchanged (one repository-baseline Larastan Model property error in the
-ReviewGrowth service; the new provider and gate code add none).
+Unchanged (one repository-baseline Larastan Model property error; the new gate,
+coaching and provider code add none).
 
 HORIZON_STATUS
 --------------
-Horizon is running; the reminder dispatcher remains scheduled at */5. No
-queue/job code changed.
+Horizon is running (`horizon:status` -> running); the reminder dispatcher remains
+scheduled at */5. No queue/job code changed.
 
 FINAL_STATUS
 ------------
-PARTIAL, with the infrastructure now finished and one gate-phrasing gap left.
-Delivered and verified in Step 40A.2: capability-aware DeepSeek structured output
-at the shared provider layer, local JSON-Schema validation, the bounded
-one-repair request, a negation-aware compliance gate with broader non-selective
-phrasings, and truthful QR actions. Still required for REAL_AI_TRAINING_VISIBLE =
-yes: 1–2 wording patterns per module must pass the gate — the fastest route is to
-require the canonical non-selective sentence verbatim (translated) in the module
-summary and to extend the negation windows/language phrase sets, then regenerate
-the five modules. Then: coaching-aware reminder payload + rotation + localized
-fallback, "Done for today" wiring, the Notifications label/verification, and the
-screenshot set.
+PARTIAL — the compliance engine, provider path, coaching reuse, rotation, safe
+fallback and QR truth are built and tested, but CUSTOMER_VISIBLE_MODULES = 0/5
+because the review_growth_manager task produces off-topic modules (employee/
+customer-service training) instead of "how to ask customers for a Google review".
+Nothing off-topic or unsafe is displayed: the topical relevance gate blocks it and
+the page shows the customer-safe retry state. The remaining, well-scoped work is:
+(1) a dedicated tightly-scoped review-ask generation task/prompt (and a stricter
+relevance requirement, e.g. the exact ask phrasing must appear in the summary),
+then regenerate the five modules; (2) wire "Done for today"; (3) the
+Notifications label/verification; (4) channel previews + the screenshot set.
 
 NEXT
 ----
-STOP for human product review.
+STOP for human product review. Do not start another Review Growth correction
+without a decision on the generation scoping fix above.
