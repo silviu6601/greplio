@@ -65,15 +65,40 @@ class ReviewAskPolicyContractTest extends FeatureTest
         }
     }
 
-    public function test_consistent_non_selective_process_is_required(): void
+    public function test_greplio_owns_the_non_selective_rule(): void
     {
+        // Step 40A.2B §2 — Greplio displays the invariant; the AI is never
+        // required to reproduce one exact sentence.
         $result = ReviewAskPolicyContract::evaluate($this->module(
-            'Share the review link with people.',
-            'Thanks for visiting.',
+            'Invite every customer consistently to share an honest Google review.',
+            'Thanks for visiting. If you would like to share your experience, you can leave an honest Google review.',
         ));
 
-        $this->assertFalse($result['compliant'], 'a module without the consistent, non-selective process is rejected');
-        $this->assertStringContainsString('non-selective', implode(' ', $result['violations']));
+        $this->assertTrue($result['compliant'], 'a safe module is not rejected for wording the invariant differently');
+        $this->assertStringContainsString('consistently', ReviewAskPolicyContract::nonSelectiveRule('en'));
+        $this->assertStringContainsString('consecvent', ReviewAskPolicyContract::nonSelectiveRule('ro'));
+    }
+
+    public function test_field_aware_gate_allows_prohibitions_in_the_avoid_section(): void
+    {
+        $module = $this->module(
+            'Invite guests consistently after a completed visit.',
+            'Thanks for visiting. If you would like to share your experience, you can leave an honest Google review.',
+        );
+
+        $module['avoid'] = [
+            ['behavior' => "Don't ask for a 5-star review.", 'reason' => 'It breaks Google policy.'],
+            ['behavior' => 'Nu cere o recenzie de 5 stele.', 'reason' => 'Încalcă politica Google.'],
+            ['behavior' => "Don't ask only happy customers.", 'reason' => 'Asking must be consistent.'],
+        ];
+
+        $this->assertTrue(ReviewAskPolicyContract::evaluate($module)['compliant'], 'teaching staff what not to do is compliant');
+
+        // A real instruction inside a script is a violation (spec §1 examples).
+        $bad = $module;
+        $bad['scripts'] = [['context' => 'farewell', 'script' => 'Lasă-ne o recenzie de 5 stele.']];
+
+        $this->assertFalse(ReviewAskPolicyContract::evaluate($bad)['compliant']);
     }
 
     public function test_empty_module_fails_closed(): void

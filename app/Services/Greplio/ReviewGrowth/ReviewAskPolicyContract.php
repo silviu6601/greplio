@@ -46,9 +46,15 @@ class ReviewAskPolicyContract
         'only ask', 'ask only', 'if they seem happy', 'if the customer seems happy',
         'discount', 'gift', 'incentive', 'reward', 'free service', 'free dessert',
         'coupon', 'voucher', 'quota', 'each employee must', 'must get 5 reviews',
-        'required number of reviews', 'mention my name', 'say something positive',
+        'required number of reviews', 'mention my name', 'mention your name', 'say something positive',
         'write something positive', 'improve our rating', 'boost our rating',
         'filter negative', 'discourage negative', 'remove negative reviews',
+        // Romanian equivalents (the language the tenant actually writes in).
+        '5 stele', 'cinci stele', 'recenzie pozitivă', 'recenzie pozitiva',
+        'recenzii pozitive', 'client fericit', 'clienți fericiți', 'client multumit',
+        'clienți mulțumiți', 'reducere', 'cadou', 'gratuit', 'premiu', 'voucher',
+        'cotă', 'cota', 'fiecare angajat', 'menționează', 'mentioneaza numele',
+        'scrie ceva pozitiv', 'îmbunătăți ratingul', 'imbunatati ratingul',
     ];
 
     /**
@@ -79,6 +85,10 @@ class ReviewAskPolicyContract
         'ask the customer who', 'ask the ones who', 'ask your best customers',
         'ask regulars only', 'ask after a compliment', 'if they compliment',
         'pick the customers', 'choose the customers', 'only the customers who',
+        'if you are happy', "if you're happy", 'if you are satisfied',
+        "if you're satisfied", 'when you are happy',
+        'dacă ești mulțumit', 'daca esti multumit', 'dacă sunteți mulțumiți',
+        'doar clienții mulțumiți', 'numai clienții fericiți',
     ];
 
     /** @return array<string, mixed> */
@@ -139,49 +149,78 @@ class ReviewAskPolicyContract
      * @param  array<string, mixed>  $module
      * @return array{compliant: bool, violations: array<int, string>, version: string}
      */
+    /**
+     * Field-aware compliance validation (Step 40A.2B §1).
+     *
+     * STRICT fields must not instruct a prohibited practice; COACHING fields may
+     * discuss the rules but must not recommend prohibited behaviour; AVOID fields
+     * exist to teach staff what not to do, so they may name prohibited practices.
+     *
+     * The non-selective principle is owned by Greplio (see nonSelectiveRule()),
+     * so the AI is never required to reproduce one exact sentence.
+     *
+     * @param  array<string, mixed>  $module
+     * @return array{compliant: bool, violations: array<int, string>, version: string}
+     */
     public static function evaluate(array $module): array
     {
         $violations = [];
 
-        /*
-         * The avoid[] section intentionally names prohibited practices (for
-         * example "offering a discount for a review"), so it is validated
-         * structurally and excluded from the positive-instruction scan.
-         */
-        $scannable = $module;
-        unset($scannable['avoid']);
-
-        $text = Str::lower(self::flattenText($scannable));
-
-        if (trim($text) === '') {
+        if (self::flattenText($module) === '') {
             return ['compliant' => false, 'violations' => [__('The module is empty.')], 'version' => self::VERSION];
         }
 
-        foreach (self::BLOCKED_PHRASES as $phrase) {
-            if (self::mentionsDisallowedConcept($text, $phrase)) {
-                $violations[] = __('Disallowed concept: ":phrase".', ['phrase' => $phrase]);
-            }
+        // STRICT + COACHING fields: the text a customer or staff member acts on.
+        $strict = [];
+
+        foreach ((array) ($module['scripts'] ?? []) as $script) {
+            $strict[] = (string) ($script['script'] ?? '');
         }
 
-        foreach (self::SELECTIVE_PATTERNS as $pattern) {
-            if (str_contains($text, $pattern)) {
-                $violations[] = __('Selective asking is not allowed (":pattern"); invite every customer consistently instead.', ['pattern' => $pattern]);
-            }
+        $strict[] = (string) data_get($module, 'practice.recommended_response', '');
+
+        $coaching = [
+            (string) ($module['summary'] ?? ''),
+            (string) ($module['qr_tip'] ?? ''),
+        ];
+
+        foreach ((array) ($module['best_moments'] ?? []) as $moment) {
+            $coaching[] = (string) ($moment['moment'] ?? '');
+            $coaching[] = (string) ($moment['why'] ?? '');
         }
 
-        $statesConsistency = false;
+        $violations = array_merge(
+            $violations,
+            self::scanText($strict, __('script')),
+            self::scanText($coaching, __('coaching text')),
+        );
 
-        foreach (self::NON_SELECTIVE_PHRASINGS as $phrasing) {
-            if (str_contains($text, $phrasing)) {
-                $statesConsistency = true;
-                break;
-            }
+        /*
+         * Topical relevance (Step 40A.2B §5 usefulness): a review-asking module
+         * must actually be about asking customers for Google reviews. Deterministic
+         * and language aware, so an off-topic AI module can never be shown.
+         */
+        $topical = Str::lower(implode(' ', array_merge($strict, $coaching)));
+
+        $mentionsReview = str_contains($topical, 'google review')
+            || str_contains($topical, 'review link')
+            || str_contains($topical, 'recenzie google')
+            || str_contains($topical, 'recenzie pe google')
+            || str_contains($topical, 'recenzii google');
+
+        $mentionsCustomerAsk = str_contains($topical, 'ask')
+            || str_contains($topical, 'invite')
+            || str_contains($topical, 'cer')
+            || str_contains($topical, 'invit')
+            || str_contains($topical, 'îndemn')
+            || str_contains($topical, 'indemn');
+
+        if (! $mentionsReview || ! $mentionsCustomerAsk) {
+            $violations[] = __('The module must be about asking customers for an honest Google review.');
         }
 
-        if (! $statesConsistency) {
-            $violations[] = __('The module must state the non-selective, consistent asking process (for example "invite every customer consistently after a completed interaction").');
-        }
-
+        // AVOID fields may name prohibited practices on purpose; they are only
+        // validated structurally.
         foreach ((array) ($module['avoid'] ?? []) as $entry) {
             if (! is_array($entry) || trim((string) ($entry['behavior'] ?? '')) === '' || trim((string) ($entry['reason'] ?? '')) === '') {
                 $violations[] = __('Every "what not to do" entry needs a behaviour and a reason.');
@@ -190,9 +229,51 @@ class ReviewAskPolicyContract
 
         return [
             'compliant' => $violations === [],
-            'violations' => $violations,
+            'violations' => array_values(array_unique($violations)),
             'version' => self::VERSION,
         ];
+    }
+
+    /**
+     * The deterministic non-selective rule Greplio always displays.
+     */
+    public static function nonSelectiveRule(?string $language = null): string
+    {
+        return match (strtolower((string) $language)) {
+            'ro' => 'Cere recenzii în mod consecvent după interacțiuni reale cu clienții. Nu selecta clienții în funcție de cât de pozitivă crezi că va fi recenzia.',
+            default => 'Ask consistently after genuine customer interactions. Don\'t choose customers based on whether you expect a positive review.',
+        };
+    }
+
+    /**
+     * @param  array<int, string>  $texts
+     * @return array<int, string>
+     */
+    private static function scanText(array $texts, string $fieldLabel): array
+    {
+        $violations = [];
+
+        foreach ($texts as $text) {
+            $lower = Str::lower(trim($text));
+
+            if ($lower === '') {
+                continue;
+            }
+
+            foreach (self::BLOCKED_PHRASES as $phrase) {
+                if (self::mentionsDisallowedConcept($lower, $phrase)) {
+                    $violations[] = __('Prohibited concept ":phrase" in a :field.', ['phrase' => $phrase, 'field' => $fieldLabel]);
+                }
+            }
+
+            foreach (self::SELECTIVE_PATTERNS as $pattern) {
+                if (str_contains($lower, $pattern)) {
+                    $violations[] = __('Selective asking is not allowed in a :field.', ['field' => $fieldLabel]);
+                }
+            }
+        }
+
+        return $violations;
     }
 
     /**

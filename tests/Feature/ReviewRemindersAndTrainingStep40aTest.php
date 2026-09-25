@@ -243,7 +243,7 @@ class ReviewRemindersAndTrainingStep40aTest extends FeatureTest
                 content: '{}',
                 structured: [
                     'title' => 'How to ask for reviews',
-                    'summary' => 'Invite every customer consistently after a completed interaction to leave an honest review.',
+                    'summary' => 'Invite every customer consistently after a completed interaction to leave an honest Google review. Share the review link.',
                     'best_moments' => [['moment' => 'At the end of the visit', 'why' => 'The experience is complete.']],
                     'scripts' => [['context' => 'Handing over the receipt', 'script' => 'Thanks for visiting. If you would like to share your experience, you can leave an honest Google review here.']],
                     'avoid' => [['behavior' => 'Offering a discount for a review', 'reason' => 'It breaks Google policy.']],
@@ -305,7 +305,7 @@ class ReviewRemindersAndTrainingStep40aTest extends FeatureTest
                 content: '{}',
                 structured: [
                     'title' => 'How to ask for reviews',
-                    'summary' => 'Invite every customer consistently after a completed interaction to leave an honest review.',
+                    'summary' => 'Invite every customer consistently after a completed interaction to leave an honest Google review. Share the review link.',
                     'best_moments' => [], 'scripts' => [], 'avoid' => [], 'qr_tip' => '',
                     'practice' => ['scenario' => '', 'recommended_response' => ''],
                 ],

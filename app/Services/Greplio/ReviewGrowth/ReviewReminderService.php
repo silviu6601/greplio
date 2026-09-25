@@ -9,6 +9,8 @@ use App\Models\Location;
 use App\Models\LocationUserAssignment;
 use App\Models\ReviewReminder;
 use App\Models\ReviewReminderOccurrence;
+use App\Models\ReviewRequestAsset;
+use App\Models\ReviewTraining;
 use App\Models\StaffWorkingSchedule;
 use App\Models\Tenant;
 use App\Models\User;
@@ -326,7 +328,12 @@ class ReviewReminderService
         $key = (string) $candidate['occurrence_key'];
         $existing = ReviewReminderOccurrence::query()->where('occurrence_key', $key)->first();
 
-        $payload = $this->payload($reminder, $user, $location);
+        $payload = $this->payload(
+            $reminder,
+            $user,
+            $location,
+            CarbonImmutable::instance($candidate['scheduled_for'])->setTimezone($candidate['timezone']),
+        );
         $preview = [
             'location' => $location->name,
             'recipient' => $user->name,
@@ -405,9 +412,73 @@ class ReviewReminderService
     }
 
     /**
+     * Step 40A.2B §7-§9 — deterministic coaching for one occurrence.
+     *
+     * Uses the latest persisted compliant Review Training when available and
+     * rotates its snippets with a stable hash(tenant/location/recipient/local
+     * date). No AI call happens here. Falls back to approved localized copy.
+     *
+     * @return array{moment: string, script: string, tip: string|null, rule: string, source: string, training_url: string, qr_action: string, qr_url: string}
+     */
+    public function coaching(ReviewReminder $reminder, User $user, Location $location, ?CarbonImmutable $localDate = null): array
+    {
+        $date = $localDate ?? CarbonImmutable::now($reminder->timezone ?: config('app.timezone'));
+        $training = ReviewTraining::query()
+            ->where('tenant_id', $reminder->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('compliance_status', 'compliant')
+            ->first();
+
+        $language = $training?->language ?? (str_starts_with((string) $location->country, 'RO') ? 'ro' : 'en');
+        $rule = ReviewAskPolicyContract::nonSelectiveRule($language);
+        $seed = crc32($reminder->tenant_id.':'.$location->id.':'.$user->id.':'.$date->toDateString());
+
+        if ($training !== null && is_array($training->content) && $training->content !== []) {
+            $content = (array) $training->content;
+            $moments = array_values((array) ($content['best_moments'] ?? []));
+            $scripts = array_values((array) ($content['scripts'] ?? []));
+            $avoid = array_values((array) ($content['avoid'] ?? []));
+
+            return [
+                'moment' => (string) ($moments === [] ? '' : ($moments[$seed % count($moments)]['moment'] ?? '')),
+                'script' => (string) ($scripts === [] ? '' : ($scripts[$seed % count($scripts)]['script'] ?? '')),
+                'tip' => $avoid === [] ? null : (string) ($avoid[$seed % count($avoid)]['behavior'] ?? ''),
+                'rule' => $rule,
+                'source' => 'AI',
+                'training_url' => ReviewTrainingService::trainingUrl($location),
+                'qr_action' => $this->qrAction($location),
+                'qr_url' => ReviewTrainingService::qrUrl($location),
+            ];
+        }
+
+        return [
+            'moment' => $language === 'ro'
+                ? __('După ce interacțiunea cu clientul s-a încheiat în mod natural.')
+                : __('After a genuine customer interaction is complete.'),
+            'script' => $language === 'ro'
+                ? 'Îți mulțumim că ai fost la noi. Dacă vrei să împărtășești experiența ta, poți lăsa o recenzie sinceră pe Google.'
+                : 'Thanks for visiting us. If you would like to share your experience, you can leave an honest Google review.',
+            'tip' => null,
+            'rule' => $rule,
+            'source' => 'SAFE_FALLBACK',
+            'training_url' => ReviewTrainingService::trainingUrl($location),
+            'qr_action' => $this->qrAction($location),
+            'qr_url' => ReviewTrainingService::qrUrl($location),
+        ];
+    }
+
+    public function qrAction(Location $location): string
+    {
+        return ReviewRequestAsset::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->exists() ? 'open' : 'create';
+    }
+
+    /**
      * @return array{message: string, channels: array<int, string>, training_url: string, qr_url: string}
      */
-    public function payload(ReviewReminder $reminder, User $user, Location $location): array
+    public function payload(ReviewReminder $reminder, User $user, Location $location, ?CarbonImmutable $localDate = null): array
     {
         $channels = [];
 
@@ -420,11 +491,18 @@ class ReviewReminderService
             $channels[] = __('Mobile');
         }
 
+        $coaching = $this->coaching($reminder, $user, $location, $localDate);
+
         return [
-            'message' => __('When a genuine customer interaction finishes naturally, remember to invite them to leave an honest Google review. Ask consistently — no incentives and no rating requests.'),
+            'message' => trim(implode("\n", array_filter([
+                $coaching['moment'],
+                $coaching['script'] === '' ? null : __('Suggested phrase: :script', ['script' => '"'.$coaching['script'].'"']),
+                __('Remember: :rule', ['rule' => $coaching['rule']]),
+            ]))),
             'channels' => array_values(array_unique($channels)),
-            'training_url' => ReviewTrainingService::trainingUrl($location),
-            'qr_url' => ReviewTrainingService::qrUrl($location),
+            'training_url' => $coaching['training_url'],
+            'qr_url' => $coaching['qr_url'],
+            'coaching' => $coaching,
         ];
     }
 

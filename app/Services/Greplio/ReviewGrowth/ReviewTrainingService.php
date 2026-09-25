@@ -90,7 +90,8 @@ class ReviewTrainingService
     {
         return [
             'system' => implode(' ', [
-                'You write a short, practical Google-review training module for frontline staff.',
+                'You write a short, practical training module that teaches frontline staff how to ASK CUSTOMERS for an honest GOOGLE REVIEW.',
+                'This is NOT employee performance review training and never about staff appraisals or feedback sessions.',
                 'Return ONLY JSON matching this schema: '.json_encode(ReviewAskPolicyContract::jsonSchema()),
                 'ALWAYS:',
                 'the summary must state, in the module language, that EVERY customer receives the same honest-review invitation consistently after a genuine completed interaction;',
