@@ -90,12 +90,18 @@ class ReviewTrainingService
             'system' => implode(' ', [
                 'You write a short, practical Google-review training module for frontline staff.',
                 'Return ONLY JSON matching this schema: '.json_encode(ReviewAskPolicyContract::jsonSchema()),
-                'Rules you must never break:',
-                implode(' ', ReviewAskPolicyContract::REQUIRED_PROCESS_RULES),
-                'Never request a specific rating, never mention 5 stars, never offer incentives,',
-                'never ask only happy or satisfied customers, never set quotas, never tell the customer what words to write.',
-                'Write the module in language: '.$facts['language'].'.',
-                'Keep it under 400 words total.',
+                'ALWAYS:',
+                'the summary must state, in the module language, that EVERY customer receives the same honest-review invitation consistently after a genuine completed interaction;',
+                'keep the tone natural and low-pressure; share only the honest-review link or QR;',
+                'ALWAYS rules: '.implode(' ', ReviewAskPolicyContract::REQUIRED_PROCESS_RULES),
+                'NEVER write, in any language, the words or concepts:',
+                '5-star, five stars, positive review, good review, happy customer(s), satisfied customer(s),',
+                'only happy, only satisfied, best customers, discount, gift, incentive, reward, free service,',
+                'coupon, voucher, quota, each employee must, required number of reviews, mention my name,',
+                'say/write something positive, improve our rating, filter or remove negative reviews.',
+                'Also never ask a customer to write specific wording and never offer anything in exchange for a review.',
+                'Write the module in this language: '.$facts['language'].'.',
+                'Keep it under 400 words total and use the schema keys exactly.',
             ]),
             'input' => [
                 'location' => $facts,
@@ -132,17 +138,17 @@ class ReviewTrainingService
          */
         try {
             $result = $this->router->run(
-            GreplioAiTask::REVIEW_GROWTH_MANAGER,
-            [
-                ['role' => 'system', 'content' => $prompt['system']],
-                ['role' => 'user', 'content' => json_encode($prompt['input'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
-            ],
-            [
-                'structured' => true,
-                'schema_name' => 'review_training',
-                'schema' => ReviewAskPolicyContract::jsonSchema(),
-            ],
-        );
+                GreplioAiTask::REVIEW_GROWTH_MANAGER,
+                [
+                    ['role' => 'system', 'content' => $prompt['system']],
+                    ['role' => 'user', 'content' => json_encode($prompt['input'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                ],
+                [
+                    'structured' => true,
+                    'schema_name' => 'review_training',
+                    'schema' => ReviewAskPolicyContract::jsonSchema(),
+                ],
+            );
             $module = is_array($result->structured) ? $result->structured : [];
         } catch (\Throwable $exception) {
             /*

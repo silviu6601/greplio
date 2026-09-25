@@ -61,6 +61,17 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
      * @param  array<string, mixed>  $input
      * @param  array<string, mixed>  $options
      */
+    /**
+     * Step 40A.2 — provider capability. Providers without native json_schema
+     * support (DeepSeek chat-completions) receive a JSON-object request with the
+     * schema contract in the instructions, then the response is decoded and
+     * validated locally against the same schema.
+     */
+    protected function supportsNativeJsonSchema(): bool
+    {
+        return true;
+    }
+
     public function run(string $task, array $input, array $options = []): GreplioAiResult
     {
         if (blank($this->apiKey())) {
@@ -113,7 +124,7 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
             model: $model,
             protocol: $protocol,
             content: $content,
-            structured: $structured ? $this->decodeStructured($content) : null,
+            structured: $structured ? $this->structuredOrFail($content, $options) : null,
             requestId: $response->header('x-request-id') ?: data_get($json, 'id'),
             inputTokens: $this->inputTokens($json),
             outputTokens: $this->outputTokens($json),
@@ -175,14 +186,26 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
             ];
 
             if ($structured && filled($options['schema'] ?? null)) {
-                $payload['response_format'] = [
-                    'type' => 'json_schema',
-                    'json_schema' => [
-                        'name' => (string) ($options['schema_name'] ?? 'structured_output'),
-                        'strict' => true,
-                        'schema' => $options['schema'],
-                    ],
-                ];
+                if ($this->supportsNativeJsonSchema()) {
+                    $payload['response_format'] = [
+                        'type' => 'json_schema',
+                        'json_schema' => [
+                            'name' => (string) ($options['schema_name'] ?? 'structured_output'),
+                            'strict' => true,
+                            'schema' => $options['schema'],
+                        ],
+                    ];
+                } else {
+                    // DeepSeek and other OpenAI-compatible endpoints accept
+                    // JSON-object mode only: the schema contract moves into the
+                    // instructions and the response is validated locally.
+                    $payload['response_format'] = ['type' => 'json_object'];
+                    $payload['messages'] = $this->withSchemaInstruction(
+                        $payload['messages'],
+                        (string) ($options['schema_name'] ?? 'structured_output'),
+                        (array) $options['schema'],
+                    );
+                }
             }
 
             if (filled($options['max_output_tokens'] ?? null)) {
@@ -206,14 +229,27 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
         ];
 
         if ($structured && filled($options['schema'] ?? null)) {
-            $payload['text'] = [
-                'format' => [
-                    'type' => 'json_schema',
-                    'name' => (string) ($options['schema_name'] ?? 'structured_output'),
-                    'strict' => true,
-                    'schema' => $options['schema'],
-                ],
-            ];
+            if ($this->supportsNativeJsonSchema()) {
+                $payload['text'] = [
+                    'format' => [
+                        'type' => 'json_schema',
+                        'name' => (string) ($options['schema_name'] ?? 'structured_output'),
+                        'strict' => true,
+                        'schema' => $options['schema'],
+                    ],
+                ];
+            } else {
+                // Step 40A.2 — capability-aware fallback for providers without
+                // native json_schema (DeepSeek): ask for a JSON object and put the
+                // schema contract in the instructions; the response is validated
+                // locally against the same schema.
+                $payload['text'] = ['format' => ['type' => 'json_object']];
+                $payload['input'] = $this->withSchemaInstruction(
+                    $payload['input'],
+                    (string) ($options['schema_name'] ?? 'structured_output'),
+                    (array) $options['schema'],
+                );
+            }
         }
 
         if (filled($options['max_output_tokens'] ?? null)) {
@@ -390,6 +426,110 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
         $decoded = json_decode($content, true);
 
         return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    private function structuredOrFail(string $content, array $options): array
+    {
+        $decoded = $this->decodeStructured($content);
+
+        if ($decoded === null) {
+            throw new GreplioAiException(
+                GreplioAiException::CATEGORY_EMPTY_RESPONSE,
+                'AI provider returned no valid JSON object.',
+            );
+        }
+
+        $schema = $options['schema'] ?? null;
+
+        if (is_array($schema) && ! $this->matchesSchema($decoded, $schema)) {
+            throw new GreplioAiException(
+                GreplioAiException::CATEGORY_EMPTY_RESPONSE,
+                'AI provider response did not match the requested schema.',
+            );
+        }
+
+        return $decoded;
+    }
+
+    /**
+     * Minimal local JSON-Schema check (object/array/string types + required keys)
+     * used for the non-native structured-output fallback.
+     *
+     * @param  array<string, mixed>  $schema
+     */
+    private function matchesSchema(mixed $value, array $schema): bool
+    {
+        $type = $schema['type'] ?? null;
+
+        if ($type === 'object') {
+            if (! is_array($value) || array_is_list($value)) {
+                return false;
+            }
+
+            foreach ((array) ($schema['required'] ?? []) as $key) {
+                if (! array_key_exists($key, $value)) {
+                    return false;
+                }
+            }
+
+            foreach ((array) ($schema['properties'] ?? []) as $key => $property) {
+                if (array_key_exists($key, $value) && ! $this->matchesSchema($value[$key], (array) $property)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        if ($type === 'array') {
+            if (! is_array($value) || ! array_is_list($value)) {
+                return false;
+            }
+
+            $items = $schema['items'] ?? null;
+
+            foreach ($value as $item) {
+                if (is_array($items) && ! $this->matchesSchema($item, $items)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return match ($type) {
+            'string' => is_string($value),
+            'number', 'integer' => is_numeric($value),
+            'boolean' => is_bool($value),
+            default => true,
+        };
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $messages
+     * @return array<int, array<string, mixed>>
+     */
+    private function withSchemaInstruction(array $messages, string $schemaName, array $schema): array
+    {
+        $instruction = 'Respond with a single JSON object named "'.$schemaName.'" only. '
+            .'No prose, no markdown. It must validate against this JSON Schema: '
+            .json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        foreach ($messages as $index => $message) {
+            if (($message['role'] ?? null) === 'system') {
+                $messages[$index]['content'] = (string) ($message['content'] ?? '').' '.$instruction;
+
+                return $messages;
+            }
+        }
+
+        array_unshift($messages, ['role' => 'system', 'content' => $instruction]);
+
+        return $messages;
     }
 
     /**

@@ -36,6 +36,16 @@ class DeepSeekTextProvider extends AbstractOpenAiCompatibleTextProvider
         return (string) config('services.greplio.ai_manager.providers.deepseek.model');
     }
 
+    /**
+     * Step 40A.2 — DeepSeek chat-completions accepts JSON-object mode only, not
+     * native json_schema; the shared provider adds the schema instruction and
+     * validates the response locally.
+     */
+    protected function supportsNativeJsonSchema(): bool
+    {
+        return false;
+    }
+
     protected function protocol(): string
     {
         return (string) config('services.greplio.ai_manager.providers.deepseek.protocol', self::PROTOCOL_RESPONSES);

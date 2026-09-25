@@ -13,7 +13,9 @@
             </label>
             <x-filament::button size="sm" wire:click="generate" wire:loading.attr="disabled">{{ $training === null ? __('Create training') : __('Refresh training') }}</x-filament::button>
             @if ($this->qrUrl())
-                <x-filament::button size="sm" color="gray" tag="a" :href="$this->qrUrl()">{{ __('Open QR asset') }}</x-filament::button>
+                <x-filament::button size="sm" color="gray" tag="a" :href="$this->qrUrl()" data-greplio-qr-action="{{ $this->hasQrAsset() ? 'open' : 'setup' }}">
+                    {{ $this->hasQrAsset() ? __('Open QR asset') : __('Create QR asset') }}
+                </x-filament::button>
             @endif
         </div>
 

@@ -132,6 +132,13 @@ class ReviewTraining extends Page
         return $location === null ? null : ReviewTrainingService::trainingUrl($location);
     }
 
+    public function hasQrAsset(): bool
+    {
+        $location = $this->location();
+
+        return $location !== null && app(ReviewTrainingService::class)->factsFor($location)['has_qr_asset'];
+    }
+
     public function qrUrl(): ?string
     {
         $location = $this->location();
