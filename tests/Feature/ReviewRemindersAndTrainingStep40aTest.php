@@ -266,7 +266,8 @@ class ReviewRemindersAndTrainingStep40aTest extends FeatureTest
         [$tenant, $user, $location] = $this->fixture();
 
         $this->mock(GreplioAiRouter::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('run')->once()->andReturn(new GreplioAiResult(
+            // One draft + one bounded repair attempt (Step 40A.2 §2).
+            $mock->shouldReceive('run')->twice()->andReturn(new GreplioAiResult(
                 task: 'review_growth_manager',
                 provider: 'deepseek',
                 model: 'deepseek-v4-pro',

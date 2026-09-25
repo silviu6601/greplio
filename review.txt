@@ -131,10 +131,11 @@ screenshots were not captured.
 
 TESTS
 -----
-PASS — 23 tests / 122 assertions (ReviewRemindersAndTrainingStep40aTest 11 +
-ReviewAskPolicyContractTest 6 + ReviewRemindersAndTrainingStep40aTest state
-contract additions; the compliance challenge set still blocks all four unsafe
-prompts and allows the two safe ones after the negation-aware change).
+PASS — 17 tests / 85 assertions (ReviewRemindersAndTrainingStep40aTest 11,
+including the reminder state contract, and ReviewAskPolicyContractTest 6,
+including the §35 challenge set which still blocks all four unsafe prompts and
+allows the two safe ones after the negation-aware change). The unsafe-output test
+was updated to expect the second (bounded repair) router call.
 
 PINT
 ----
