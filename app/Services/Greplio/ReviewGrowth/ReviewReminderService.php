@@ -72,12 +72,12 @@ class ReviewReminderService
     public function settingsFor(Location $location, array $responsibleUserIds = []): ReviewReminder
     {
         return ReviewReminder::query()->firstOrNew(
-            ['tenant_id' => $location->tenant_id, 'location_id' => $location->id],
+            ['tenant_id' => (int) $location->getAttribute('tenant_id'), 'location_id' => (int) $location->getKey()],
             [
                 'recipient_user_ids' => $responsibleUserIds,
                 'weekdays' => ReviewReminder::DEFAULT_WEEKDAYS,
                 'remind_at' => '16:30',
-                'timezone' => $this->policy->timezone($location->tenant, null),
+                'timezone' => $this->policy->timezone(Tenant::query()->findOrFail($location->tenant_id), null),
                 'use_working_hours' => true,
                 'enabled' => true,
             ],

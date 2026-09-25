@@ -10,6 +10,7 @@ use App\Models\Review;
 use App\Models\ReviewRequestAsset;
 use App\Models\ReviewTraining;
 use App\Models\ReviewTrainingCompletion;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Ai\GreplioAiRouter;
 use App\Services\Greplio\CustomerIssues\CustomerIssueProblemBoard;
@@ -117,7 +118,7 @@ class ReviewTrainingService
         if (! $force && $existing !== null
             && $existing->source_fingerprint === $fingerprint
             && $existing->generated_at !== null
-            && $existing->generated_at->gt(CarbonImmutable::now()->subDays(self::FRESHNESS_DAYS))) {
+            && CarbonImmutable::instance($existing->generated_at)->gt(CarbonImmutable::now()->subDays(self::FRESHNESS_DAYS))) {
             return $existing;
         }
 
@@ -166,13 +167,17 @@ class ReviewTrainingService
     {
         $name = 'filament.dashboard.pages.review-training';
 
+        $tenantUuid = (string) (Tenant::query()->whereKey($location->tenant_id)->value('uuid') ?? '');
+
         return Route::has($name)
-            ? route($name, ['tenant' => $location->tenant->uuid]).'?location='.$location->id
-            : url('/dashboard/'.$location->tenant->uuid.'/review-training?location='.$location->id);
+            ? route($name, ['tenant' => $tenantUuid]).'?location='.$location->id
+            : url('/dashboard/'.$tenantUuid.'/review-training?location='.$location->id);
     }
 
     public static function qrUrl(Location $location): string
     {
-        return url('/dashboard/'.$location->tenant->uuid.'/review-request-assets?location='.$location->id);
+        $tenantUuid = (string) (Tenant::query()->whereKey($location->tenant_id)->value('uuid') ?? '');
+
+        return url('/dashboard/'.$tenantUuid.'/review-request-assets?location='.$location->id);
     }
 }

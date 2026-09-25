@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Location;
 use App\Models\ReviewReminder;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\ReviewGrowth\ReviewReminderService;
 use BackedEnum;
@@ -13,6 +14,7 @@ use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Collection;
 use UnitEnum;
 
 /**
@@ -105,11 +107,14 @@ class ReviewReminders extends Page
     {
         $tenant = Filament::getTenant();
 
-        if ($tenant === null) {
+        if (! $tenant instanceof Tenant) {
             return [];
         }
 
-        return $tenant->users()->orderBy('name')->pluck('name', 'id')->all();
+        /** @var Collection<int, User> $members */
+        $members = $tenant->users()->orderBy('name')->get();
+
+        return $members->pluck('name', 'id')->all();
     }
 
     public function edit(int $locationId): void

@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Location;
 use App\Models\ReviewTraining as ReviewTrainingModel;
+use App\Models\Tenant;
 use App\Services\Greplio\ReviewGrowth\ReviewTrainingService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -62,7 +63,7 @@ class ReviewTraining extends Page
     {
         $tenant = Filament::getTenant();
 
-        if ($tenant === null) {
+        if (! $tenant instanceof Tenant) {
             return [];
         }
 
@@ -76,7 +77,10 @@ class ReviewTraining extends Page
 
     public function location(): ?Location
     {
-        return $this->selectedLocationId === null ? null : Location::query()->find($this->selectedLocationId);
+        /** @var Location|null $location */
+        $location = $this->selectedLocationId === null ? null : Location::query()->find($this->selectedLocationId);
+
+        return $location;
     }
 
     public function training(): ?ReviewTrainingModel
