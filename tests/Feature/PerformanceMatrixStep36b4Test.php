@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Constants\CustomerIssueStatus;
+use App\Constants\GoogleProfileHealthIssueStatus;
+use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Widgets\GreplioPerformanceMatrixWidget;
 use App\Models\BusinessProfileSnapshot;
@@ -16,6 +18,8 @@ use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRequestAssetScanEvent;
+use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Ai\GreplioAiRouter;
@@ -217,6 +221,7 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'review_id' => $review->id,
+            'publish_status' => ReviewReplyPublishStatus::PUBLISHED,
             'created_at' => $now->subDays(40),
             'published_at' => $now->subDays(2),
         ]);
@@ -249,7 +254,7 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
         $this->assertSame('0', $this->cell($matrix, 'posts_published', '30d')['value'], 'published posts use post_date');
         $this->assertSame('1', $this->cell($matrix, 'posts_published', '90d')['value']);
         $this->assertSame('1', $this->cell($matrix, 'post_drafts_created', '30d')['value'], 'drafts use created_at');
-        $this->assertSame('1', $this->cell($matrix, 'content_ideas_prepared', '30d')['value']);
+        $this->assertSame('1', $this->cell($matrix, 'content_ideas_created', '30d')['value']);
     }
 
     public function test_customer_problems_use_the_canonical_grouped_board_not_raw_rows(): void
@@ -336,6 +341,217 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
         $this->assertNotContains('Google posts prepared', $labels);
     }
 
+    public function test_unpublished_google_posts_are_never_counted_as_published(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $now = $this->now();
+
+        // A Greplio draft WITH a scheduled date is not a published post.
+        LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'publish_status' => 'draft',
+            'scheduled_for' => $now->subDays(2),
+            'created_at' => $now->subDays(4),
+        ]);
+
+        // A ready-but-unpublished draft is not a published post either.
+        LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'publish_status' => 'ready',
+            'created_at' => $now->subDays(3),
+        ]);
+
+        $matrix = $this->matrix($tenant, [$location->id]);
+        $this->assertSame('0', $this->cell($matrix, 'posts_published', '30d')['value'], 'drafts and ready rows are not published posts');
+
+        // A provider-observed post on the profile IS the published event.
+        LocationBusinessPost::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'post_date' => $now->subDays(5),
+        ]);
+
+        $matrix = $this->matrix($tenant, [$location->id]);
+        $this->assertSame('1', $this->cell($matrix, 'posts_published', '30d')['value']);
+        $this->assertSame('0', $this->cell($matrix, 'posts_published', '24h')['value'], 'the publication timestamp lands in the correct period');
+
+        // A Greplio-published suggestion is a draft-pipeline row, never double
+        // counted as a profile post by this metric.
+        LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'publish_status' => 'published',
+            'published_at' => $now->subDays(2),
+            'provider_confirmed_at' => $now->subDays(2),
+            'created_at' => $now->subDays(6),
+        ]);
+
+        $this->assertSame('1', $this->cell($this->matrix($tenant, [$location->id]), 'posts_published', '30d')['value'], 'one profile post, no double count');
+    }
+
+    public function test_content_ideas_are_labelled_as_created_not_prepared(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $now = $this->now();
+
+        // An idea that was never turned into prepared content.
+        $idea = ContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'created_at' => $now->subDays(2),
+        ]);
+        $this->assertNull($idea->prepared_as_post_id);
+
+        $matrix = $this->matrix($tenant, [$location->id]);
+        $row = $this->metricRow($matrix, 'content_ideas_created');
+
+        $this->assertSame('Content ideas created', $row['label']);
+        $this->assertStringContainsString('identified', $row['tooltip']);
+        $this->assertSame('1', $row['cells']['30d']['value']);
+
+        $keys = collect($matrix['categories'])->flatMap(fn (array $c): array => array_column($c['metrics'], 'key'))->all();
+        $labels = collect($matrix['categories'])->flatMap(fn (array $c): array => array_column($c['metrics'], 'label'))->all();
+
+        $this->assertNotContains('content_ideas_prepared', $keys);
+        $this->assertNotContains('Content ideas prepared', $labels);
+    }
+
+    public function test_reply_publication_requires_published_state_not_just_a_timestamp(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $now = $this->now();
+        $reviewA = $this->review($tenant, $location, 5, $now->subDays(6));
+        $reviewB = $this->review($tenant, $location, 5, $now->subDays(6));
+        $reviewC = $this->review($tenant, $location, 5, $now->subDays(6));
+
+        // Prepared draft (created, never published).
+        ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $reviewA->id,
+            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+            'created_at' => $now->subDays(3),
+            'published_at' => null,
+        ]);
+
+        // Blocked attempt that wrongly carries a timestamp must NOT be published.
+        ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $reviewB->id,
+            'publish_status' => ReviewReplyPublishStatus::PUBLISH_BLOCKED,
+            'created_at' => $now->subDays(3),
+            'published_at' => $now->subDays(2),
+        ]);
+
+        // Genuinely published reply.
+        ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $reviewC->id,
+            'publish_status' => ReviewReplyPublishStatus::PUBLISHED,
+            'created_at' => $now->subDays(4),
+            'published_at' => $now->subDays(1),
+        ]);
+
+        $matrix = $this->matrix($tenant, [$location->id]);
+
+        $this->assertSame('3', $this->cell($matrix, 'replies_prepared', '30d')['value'], 'every created reply draft is prepared work');
+        $this->assertSame('1', $this->cell($matrix, 'replies_published', '30d')['value'], 'only the published state counts');
+    }
+
+    public function test_review_invitation_sent_and_profile_fix_contracts(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $now = $this->now();
+
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+
+        // Pending recipient: never sent.
+        ReviewRequestCampaignRecipient::factory()->create([
+            'campaign_id' => $campaign->id,
+            'status' => 'pending',
+            'sent_at' => null,
+        ]);
+        // Actually sent recipient.
+        ReviewRequestCampaignRecipient::factory()->create([
+            'campaign_id' => $campaign->id,
+            'status' => 'sent',
+            'sent_at' => $now->subDays(2),
+        ]);
+
+        // Detected but unverified fix.
+        GoogleProfileHealthIssue::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'issue_key' => 'missing_phone',
+            'first_detected_at' => $now->subDays(3),
+            'verified_fixed_at' => null,
+            'resolution_source' => null,
+        ]);
+        // Suggested "done" claim with a timestamp but no verification.
+        GoogleProfileHealthIssue::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'issue_key' => 'missing_website',
+            'first_detected_at' => $now->subDays(3),
+            'verified_fixed_at' => $now->subDays(2),
+            'resolution_source' => 'customer_marked_done',
+        ]);
+        // Verified fix.
+        GoogleProfileHealthIssue::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'issue_key' => 'missing_hours',
+            'first_detected_at' => $now->subDays(5),
+            'verified_fixed_at' => $now->subDays(1),
+            'resolution_source' => GoogleProfileHealthIssueStatus::RESOLUTION_VERIFIED,
+        ]);
+
+        $matrix = $this->matrix($tenant, [$location->id]);
+
+        $this->assertSame('1', $this->cell($matrix, 'review_invitations_sent', '30d')['value'], 'an unsent recipient is not a send');
+        $this->assertSame('3', $this->cell($matrix, 'profile_problems_detected', '30d')['value']);
+        $this->assertSame('1', $this->cell($matrix, 'profile_problems_verified_fixed', '30d')['value'], 'only verified fixes count');
+    }
+
+    public function test_review_activity_uses_the_canonical_observation_timestamp(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $now = $this->now();
+
+        // Observed (first recorded) 3 days ago, but the Google review itself is
+        // older: the metric is the observation event, and it says so.
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'created_at' => $now->subDays(3),
+            'reviewed_at' => $now->subDays(400),
+        ]);
+
+        // Observed 40 days ago: previous window only.
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'created_at' => $now->subDays(40),
+            'reviewed_at' => $now->subDays(40),
+        ]);
+
+        $matrix = $this->matrix($tenant, [$location->id]);
+        $row = $this->metricRow($matrix, 'new_reviews');
+
+        $this->assertSame('1', $row['cells']['30d']['value']);
+        $this->assertSame(1, $row['cells']['30d']['previous']);
+        $this->assertStringContainsString('first recorded', $row['tooltip']);
+    }
+
     public function test_profile_problem_metrics_use_their_own_timestamps(): void
     {
         [$tenant, $user, $location] = $this->fixture();
@@ -346,6 +562,7 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
             'location_id' => $location->id,
             'first_detected_at' => $now->subDays(4),
             'verified_fixed_at' => $now->subDays(2),
+            'resolution_source' => GoogleProfileHealthIssueStatus::RESOLUTION_VERIFIED,
         ]);
 
         $matrix = $this->matrix($tenant, [$location->id]);

@@ -76,8 +76,8 @@ class Dashboard extends \Filament\Pages\Dashboard
         $widgets[] = GreplioHomeBriefWidget::class;
         $widgets[] = GreplioStatisticsWidget::class;
         $widgets[] = GreplioHomeLocalSeoWidget::class;
-        $widgets[] = GreplioHomeValueWidget::class;
         $widgets[] = GreplioPerformanceMatrixWidget::class;
+        $widgets[] = GreplioHomeValueWidget::class;
         $widgets[] = GreplioHomeWatchingWidget::class;
 
         return $widgets;

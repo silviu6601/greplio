@@ -3,6 +3,8 @@
 namespace App\Services\Greplio\Reporting;
 
 use App\Constants\CustomerIssueStatus;
+use App\Constants\GoogleProfileHealthIssueStatus;
+use App\Constants\ReviewReplyPublishStatus;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\ContentIdea;
 use App\Models\GoogleProfileHealthIssue;
@@ -105,7 +107,7 @@ class PerformanceMatrixService
             ->where('tenant_id', $tenantId)
             ->whereIn('location_id', $scopeIds)
             ->where(fn ($query) => $query->where('created_at', '>=', $fetchFrom)->orWhere('published_at', '>=', $fetchFrom))
-            ->get(['location_id', 'created_at', 'published_at']);
+            ->get(['location_id', 'created_at', 'published_at', 'publish_status']);
 
         $invitations = ReviewRequestCampaignRecipient::query()
             ->where('tenant_id', $tenantId)
@@ -138,7 +140,7 @@ class PerformanceMatrixService
             ->where('tenant_id', $tenantId)
             ->whereIn('location_id', $scopeIds)
             ->where(fn ($query) => $query->where('first_detected_at', '>=', $fetchFrom)->orWhere('verified_fixed_at', '>=', $fetchFrom))
-            ->get(['location_id', 'first_detected_at', 'verified_fixed_at']);
+            ->get(['location_id', 'first_detected_at', 'verified_fixed_at', 'resolution_source']);
 
         $qrWindows = [];
         foreach ($windows as $key => [$start, $end]) {
@@ -174,13 +176,34 @@ class PerformanceMatrixService
         }
 
         $draftPreparedBuckets = $this->bucket($drafts, 'created_at', $windows);
-        $draftPublishedBuckets = $this->bucket($drafts, 'published_at', $windows);
+        /*
+         * "Published" needs publication proof, not just a timestamp: a reply is
+         * only published when the canonical publish state says so (queued,
+         * blocked or failed attempts are excluded).
+         */
+        $draftPublishedBuckets = $this->bucket(
+            $drafts,
+            'published_at',
+            $windows,
+            fn (ReviewReplyDraft $draft): bool => (string) $draft->publish_status === ReviewReplyPublishStatus::PUBLISHED,
+        );
         $invitationBuckets = $this->bucket($invitations, 'sent_at', $windows);
         $postBuckets = $this->bucket($posts, 'post_date', $windows);
         $preparedPostBuckets = $this->bucket($preparedPosts, 'created_at', $windows);
         $contentIdeaBuckets = $this->bucket($contentIdeas, 'created_at', $windows);
         $healthDetectedBuckets = $this->bucket($healthIssues, 'first_detected_at', $windows);
-        $healthFixedBuckets = $this->bucket($healthIssues, 'verified_fixed_at', $windows);
+        /*
+         * A verified fix needs verified-fix truth: the canonical writer only
+         * stamps verified_fixed_at when the live Google profile facts show the
+         * issue is gone, and clears it when the issue reopens. A suggested fix or
+         * a customer "done" claim is never counted.
+         */
+        $healthFixedBuckets = $this->bucket(
+            $healthIssues,
+            'verified_fixed_at',
+            $windows,
+            fn (GoogleProfileHealthIssue $issue): bool => (string) $issue->resolution_source === GoogleProfileHealthIssueStatus::RESOLUTION_VERIFIED,
+        );
 
         $profile = $this->profileSeries($snapshots, $scopeIds, $periods, $now);
         $qrRow = $this->qrRow($qrTotals, $qrAssets, $periods, $scopeIds);
@@ -213,12 +236,12 @@ class PerformanceMatrixService
                         $profile['current_total_display'],
                         __('Official review total from the latest Google profile data.'),
                     ),
-                    $this->flowRow('new_reviews', __('New reviews observed'), 'reputation', PeriodComparison::NEUTRAL, $reviewBuckets, $periods, $scopeIds, $this->earliest($reviews, 'created_at'), __('Google reviews Greplio observed in this period.')),
-                    $this->flowRow('new_5_star_reviews', __('New 5-star reviews'), 'reputation', PeriodComparison::HIGHER_IS_BETTER, $starBuckets[5], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
-                    $this->flowRow('new_4_star_reviews', __('New 4-star reviews'), 'reputation', PeriodComparison::HIGHER_IS_BETTER, $starBuckets[4], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
-                    $this->flowRow('new_3_star_reviews', __('New 3-star reviews'), 'reputation', PeriodComparison::NEUTRAL, $starBuckets[3], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
-                    $this->flowRow('new_2_star_reviews', __('New 2-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[2], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
-                    $this->flowRow('new_1_star_reviews', __('New 1-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[1], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
+                    $this->flowRow('new_reviews', __('New reviews observed'), 'reputation', PeriodComparison::NEUTRAL, $reviewBuckets, $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
+                    $this->flowRow('new_5_star_reviews', __('New 5-star reviews'), 'reputation', PeriodComparison::HIGHER_IS_BETTER, $starBuckets[5], $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
+                    $this->flowRow('new_4_star_reviews', __('New 4-star reviews'), 'reputation', PeriodComparison::HIGHER_IS_BETTER, $starBuckets[4], $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
+                    $this->flowRow('new_3_star_reviews', __('New 3-star reviews'), 'reputation', PeriodComparison::NEUTRAL, $starBuckets[3], $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
+                    $this->flowRow('new_2_star_reviews', __('New 2-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[2], $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
+                    $this->flowRow('new_1_star_reviews', __('New 1-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[1], $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
                 ],
             ],
             [
@@ -259,8 +282,8 @@ class PerformanceMatrixService
                         __('Includes drafts created by Greplio\'s content generation pipeline; drafts are not published posts.'),
                         secondary: true,
                     ),
-                    $this->flowRow('posts_published', __('Google posts published'), 'content', PeriodComparison::NEUTRAL, $postBuckets, $periods, $scopeIds, null, __('Posts that went live on your Google profile in this period, by actual post date.')),
-                    $this->flowRow('content_ideas_prepared', __('Content ideas prepared'), 'content', PeriodComparison::NEUTRAL, $contentIdeaBuckets, $periods, $scopeIds, $this->earliest($contentIdeas, 'created_at'), __('Content ideas Greplio prepared for your locations.')),
+                    $this->flowRow('posts_published', __('Google posts published'), 'content', PeriodComparison::NEUTRAL, $postBuckets, $periods, $scopeIds, null, __('Posts observed on your Google profile with this posting date. Draft and scheduled drafts are not counted.')),
+                    $this->flowRow('content_ideas_created', __('Content ideas created'), 'content', PeriodComparison::NEUTRAL, $contentIdeaBuckets, $periods, $scopeIds, $this->earliest($contentIdeas, 'created_at'), __('New content opportunities Greplio identified during this period.')),
                 ],
             ],
             [
@@ -760,19 +783,33 @@ class PerformanceMatrixService
     }
 
     /**
+     * The canonical review-activity timestamp is reviews.created_at: the moment
+     * Greplio's sync first recorded the review row (the observation event).
+     * reviews.reviewed_at is the Google review date (kept for context),
+     * first_seen_at is not populated, and synced_at is the last sync and must
+     * never be used as the period event.
+     */
+    private function reviewObservationTooltip(): string
+    {
+        return __('Google reviews Greplio first recorded during this period (sync observation time).');
+    }
+
+    /**
      * @return array<int, string>
      */
     private function definitions(): array
     {
         return [
             __('Google rating and total reviews come from the observed Google Business Profile totals, not from synced review rows.'),
-            __('Review activity reflects the reviews Greplio observed during the period.'),
+            __('Review activity reflects the reviews Greplio first recorded during the period (observation time), not the review\'s original Google date.'),
             __('Each period is compared with the immediately preceding period of the same length.'),
             __('Where Greplio has not been recording long enough, the cell says how much of the period is covered, or shows Not enough history.'),
             __('QR results only count locations that have a review QR code, and are never double counted.'),
             __('Replies and Google posts are counted by the moment they happened, not by their current state.'),
             __('Customer problems are canonical business problems (location + problem), shown as current board state — Greplio does not invent historical problem transitions.'),
             __('Post drafts created counts drafts from Greplio\'s content generation pipeline; drafts are not published posts.'),
+            __('Google posts published counts posts observed on your Google profile with a posting date; drafts and scheduled posts are never counted.'),
+            __('Content ideas created counts new opportunities Greplio identified; it does not claim they were prepared or published.'),
         ];
     }
 }
