@@ -302,8 +302,6 @@ final class GreplioActivationStateService
      */
     public function timingsFor(Tenant $tenant): array
     {
-        $this->recordObservedMilestones($tenant);
-
         /** @var Carbon $createdAt */
         $createdAt = Carbon::parse($tenant->created_at);
 
@@ -320,8 +318,19 @@ final class GreplioActivationStateService
                     ->where('status', ReviewSyncStatus::COMPLETED)
                     ->min('finished_at')
             )),
-            'time_to_first_value' => $this->secondsBetween($createdAt, $this->firstValueAt($tenant)),
+            'time_to_first_value' => $this->secondsBetween($createdAt, $this->firstValueAt($tenant) ?? $this->firstValueAtFromTruth($tenant)),
         ];
+    }
+
+    /**
+     * Read-only variant used by timings: the earliest real first-value
+     * evidence, without writing anything.
+     */
+    private function firstValueAtFromTruth(Tenant $tenant): ?Carbon
+    {
+        $evidence = $this->firstValueEvidence($tenant, $this->accessibleLocations($tenant, $this->tenantOwner($tenant)));
+
+        return $evidence['at'] instanceof Carbon ? $evidence['at'] : null;
     }
 
     private function earliestAt(string $value): ?Carbon
