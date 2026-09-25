@@ -5,7 +5,6 @@ namespace App\Services\Greplio\Reporting;
 use App\Constants\CustomerIssueStatus;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\ContentIdea;
-use App\Models\CustomerIssue;
 use App\Models\GoogleProfileHealthIssue;
 use App\Models\LocationBusinessPost;
 use App\Models\LocationSeoSuggestion;
@@ -13,6 +12,7 @@ use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\Tenant;
+use App\Services\Greplio\CustomerIssues\CustomerIssueProblemBoard;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -57,7 +57,10 @@ class PerformanceMatrixService
         ['key' => '365d', 'label' => '1 year', 'long' => 'Last 1 year', 'days' => 365],
     ];
 
-    public function __construct(private readonly QrScanMetricsService $qrScans) {}
+    public function __construct(
+        private readonly QrScanMetricsService $qrScans,
+        private readonly CustomerIssueProblemBoard $problemBoard,
+    ) {}
 
     /**
      * @param  array<int, int>  $locationIds
@@ -131,12 +134,6 @@ class PerformanceMatrixService
             ->where('created_at', '>=', $fetchFrom)
             ->get(['location_id', 'created_at']);
 
-        $issues = CustomerIssue::query()
-            ->where('tenant_id', $tenantId)
-            ->whereIn('location_id', $scopeIds)
-            ->where(fn ($query) => $query->where('created_at', '>=', $fetchFrom)->orWhere('resolved_at', '>=', $fetchFrom))
-            ->get(['location_id', 'created_at', 'resolved_at', 'status']);
-
         $healthIssues = GoogleProfileHealthIssue::query()
             ->where('tenant_id', $tenantId)
             ->whereIn('location_id', $scopeIds)
@@ -157,11 +154,17 @@ class PerformanceMatrixService
             ->where('is_answered', false)
             ->count();
 
-        $openIssues = CustomerIssue::query()
-            ->where('tenant_id', $tenantId)
-            ->whereIn('location_id', $scopeIds)
-            ->whereIn('status', CustomerIssueStatus::open())
-            ->count();
+        /*
+         * Step 38A.1 truth: a customer problem is a canonical business problem
+         * (location + problem identity) from the Customer Issues board — never a
+         * raw analysed review row. Only current grouped state is truthful here;
+         * there is no persisted group-level transition history, so no historical
+         * problem flow is invented.
+         */
+        $scopedProblemGroups = collect($this->problemBoard->groups($tenant))
+            ->whereIn('location_id', $scopeIds);
+        $problemsNeedingAttention = $scopedProblemGroups->where('state', CustomerIssueStatus::NEEDS_ATTENTION)->count();
+        $problemsWatching = $scopedProblemGroups->where('state', CustomerIssueStatus::WATCHING)->count();
 
         // ---- Bucketing ----
         $reviewBuckets = $this->bucket($reviews, 'created_at', $windows);
@@ -176,8 +179,6 @@ class PerformanceMatrixService
         $postBuckets = $this->bucket($posts, 'post_date', $windows);
         $preparedPostBuckets = $this->bucket($preparedPosts, 'created_at', $windows);
         $contentIdeaBuckets = $this->bucket($contentIdeas, 'created_at', $windows);
-        $issueCreatedBuckets = $this->bucket($issues, 'created_at', $windows);
-        $issueResolvedBuckets = $this->bucket($issues, 'resolved_at', $windows);
         $healthDetectedBuckets = $this->bucket($healthIssues, 'first_detected_at', $windows);
         $healthFixedBuckets = $this->bucket($healthIssues, 'verified_fixed_at', $windows);
 
@@ -218,7 +219,6 @@ class PerformanceMatrixService
                     $this->flowRow('new_3_star_reviews', __('New 3-star reviews'), 'reputation', PeriodComparison::NEUTRAL, $starBuckets[3], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
                     $this->flowRow('new_2_star_reviews', __('New 2-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[2], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
                     $this->flowRow('new_1_star_reviews', __('New 1-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[1], $periods, $scopeIds, $this->earliest($reviews, 'created_at')),
-                    $this->snapshotRow('unanswered_reviews', __('Unanswered reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, number_format($unansweredReviews), __('Reviews with no reply right now. Current state, not a count for the selected period.')),
                 ],
             ],
             [
@@ -241,7 +241,24 @@ class PerformanceMatrixService
                 'key' => 'content',
                 'label' => __('Content'),
                 'metrics' => [
-                    $this->flowRow('posts_prepared', __('Google posts prepared'), 'content', PeriodComparison::NEUTRAL, $preparedPostBuckets, $periods, $scopeIds, $this->earliest($preparedPosts, 'created_at'), __('Google post drafts Greplio prepared in this period. Prepared is not the same as published.')),
+                    /*
+                     * No canonical "ready for review / approved draft" history
+                     * exists (publish_status is empty for 2,416 of 2,453 rows and
+                     * only 2 rows are 'ready'), so the metric is named for what
+                     * it actually counts.
+                     */
+                    $this->flowRow(
+                        'post_drafts_created',
+                        __('Post drafts created'),
+                        'content',
+                        PeriodComparison::NEUTRAL,
+                        $preparedPostBuckets,
+                        $periods,
+                        $scopeIds,
+                        $this->earliest($preparedPosts, 'created_at'),
+                        __('Includes drafts created by Greplio\'s content generation pipeline; drafts are not published posts.'),
+                        secondary: true,
+                    ),
                     $this->flowRow('posts_published', __('Google posts published'), 'content', PeriodComparison::NEUTRAL, $postBuckets, $periods, $scopeIds, null, __('Posts that went live on your Google profile in this period, by actual post date.')),
                     $this->flowRow('content_ideas_prepared', __('Content ideas prepared'), 'content', PeriodComparison::NEUTRAL, $contentIdeaBuckets, $periods, $scopeIds, $this->earliest($contentIdeas, 'created_at'), __('Content ideas Greplio prepared for your locations.')),
                 ],
@@ -250,9 +267,8 @@ class PerformanceMatrixService
                 'key' => 'customer_experience',
                 'label' => __('Customer experience'),
                 'metrics' => [
-                    $this->flowRow('new_customer_problems', __('New customer problems'), 'customer_experience', PeriodComparison::LOWER_IS_BETTER, $issueCreatedBuckets, $periods, $scopeIds, $this->earliest($issues, 'created_at'), __('Customer problems detected in this period. Fewer is better.')),
-                    $this->flowRow('problems_resolved', __('Problems resolved'), 'customer_experience', PeriodComparison::HIGHER_IS_BETTER, $issueResolvedBuckets, $periods, $scopeIds, $this->earliest($issues, 'resolved_at'), __('Customer problems you resolved in this period.')),
-                    $this->snapshotRow('open_customer_problems', __('Problems needing attention'), 'customer_experience', PeriodComparison::LOWER_IS_BETTER, number_format($openIssues), __('Customer problems open right now (needs attention or watching). Current state, not a count for the selected period.')),
+                    $this->snapshotRow('customer_problems_needing_attention', __('Customer problems needing attention'), 'customer_experience', PeriodComparison::LOWER_IS_BETTER, number_format($problemsNeedingAttention), __('Canonical business problems (location + problem) the Customer Issues board says need attention right now. Current state, not a period count.')),
+                    $this->snapshotRow('customer_problems_watching', __('Customer problems being watched'), 'customer_experience', PeriodComparison::NEUTRAL, number_format($problemsWatching), __('Canonical business problems currently being watched. Current state, not a period count.')),
                 ],
             ],
             [
@@ -261,7 +277,6 @@ class PerformanceMatrixService
                 'metrics' => [
                     $this->flowRow('profile_problems_detected', __('Profile problems detected'), 'google_presence', PeriodComparison::LOWER_IS_BETTER, $healthDetectedBuckets, $periods, $scopeIds, $this->earliest($healthIssues, 'first_detected_at'), __('Google profile problems detected in this period.')),
                     $this->flowRow('profile_problems_verified_fixed', __('Profile problems verified fixed'), 'google_presence', PeriodComparison::HIGHER_IS_BETTER, $healthFixedBuckets, $periods, $scopeIds, $this->earliest($healthIssues, 'verified_fixed_at'), __('Profile problems where the fix was verified against Google.')),
-                    $this->snapshotRow('locations_monitored', __('Locations monitored'), 'google_presence', PeriodComparison::SNAPSHOT, $profile['monitored_display'], __('Locations with a current Google profile reading.')),
                 ],
             ],
         ];
@@ -272,6 +287,14 @@ class PerformanceMatrixService
             'periods' => $this->periodMeta($periods),
             'categories' => $categories,
             'definitions' => $this->definitions(),
+            'current_status' => [
+                ['key' => 'google_rating', 'label' => __('Google rating'), 'value' => $profile['current_rating_display']],
+                ['key' => 'google_reviews', 'label' => __('Google reviews'), 'value' => $profile['current_total_display']],
+                ['key' => 'unanswered_reviews', 'label' => __('Unanswered reviews'), 'value' => number_format($unansweredReviews)],
+                ['key' => 'problems_needing_attention', 'label' => __('Problems need attention'), 'value' => number_format($problemsNeedingAttention)],
+                ['key' => 'problems_watching', 'label' => __('Problems being watched'), 'value' => number_format($problemsWatching)],
+                ['key' => 'locations_monitored', 'label' => __('Locations monitored'), 'value' => $profile['monitored_display']],
+            ],
             'qr_measured_locations' => count($measuredQrLocations),
             'profile_synced_at' => $profile['last_sync_at'],
         ];
@@ -414,6 +437,7 @@ class PerformanceMatrixService
         string $tooltip = '',
         float $materialAt = 0.5,
         ?array $measuredIds = null,
+        bool $secondary = false,
     ): array {
         $countedIds = $measuredIds ?? $scopeIds;
         $cells = [];
@@ -449,9 +473,10 @@ class PerformanceMatrixService
                 'percent' => PeriodComparison::percentChange($current, $previous),
                 'partial' => $partial,
                 'tooltip' => $partial
-                    ? __('Greplio started recording this on :date, so only :days days of this period are covered.', [
+                    ? __('Greplio started recording this metric on :date, so this period is incomplete (:days of :total days covered).', [
                         'date' => $observationStart?->format('j M Y'),
                         'days' => max(1, (int) $observationStart?->diffInDays($period['end'])),
+                        'total' => max(1, (int) $period['start']->diffInDays($period['end'])),
                     ])
                     : __('Compared with :from – :to.', [
                         'from' => $period['comparison_start']->format('j M Y'),
@@ -467,6 +492,7 @@ class PerformanceMatrixService
             'kind' => 'flow',
             'value_type' => 'count',
             'direction_semantics' => $direction,
+            'secondary' => $secondary,
             'current' => null,
             'tooltip' => $tooltip,
             'cells' => $cells,
@@ -485,6 +511,7 @@ class PerformanceMatrixService
             'kind' => 'snapshot_delta',
             'value_type' => $key === 'overall_rating' ? 'rating' : 'count',
             'direction_semantics' => $direction,
+            'secondary' => false,
             'current' => $currentDisplay,
             'tooltip' => $tooltip,
             'cells' => $cells,
@@ -512,6 +539,7 @@ class PerformanceMatrixService
             'kind' => 'snapshot',
             'value_type' => 'count',
             'direction_semantics' => $direction,
+            'secondary' => false,
             'current' => $currentDisplay,
             'tooltip' => $tooltip,
             'cells' => $cells,
@@ -742,7 +770,9 @@ class PerformanceMatrixService
             __('Each period is compared with the immediately preceding period of the same length.'),
             __('Where Greplio has not been recording long enough, the cell says how much of the period is covered, or shows Not enough history.'),
             __('QR results only count locations that have a review QR code, and are never double counted.'),
-            __('Problems, replies and posts are counted by the moment they happened, not by their current state.'),
+            __('Replies and Google posts are counted by the moment they happened, not by their current state.'),
+            __('Customer problems are canonical business problems (location + problem), shown as current board state — Greplio does not invent historical problem transitions.'),
+            __('Post drafts created counts drafts from Greplio\'s content generation pipeline; drafts are not published posts.'),
         ];
     }
 }

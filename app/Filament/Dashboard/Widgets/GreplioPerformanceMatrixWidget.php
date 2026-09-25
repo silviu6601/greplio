@@ -24,7 +24,7 @@ class GreplioPerformanceMatrixWidget extends Widget
 
     protected string $view = 'filament.dashboard.widgets.greplio-performance-matrix';
 
-    protected static ?int $sort = 25;
+    protected static ?int $sort = 15;
 
     protected static bool $isLazy = false;
 
@@ -37,6 +37,20 @@ class GreplioPerformanceMatrixWidget extends Widget
 
     /** Mobile shows one period column at a time. */
     public string $matrixPeriod = '30d';
+
+    /** Category filter chips; 'all' keeps the complete table. */
+    public string $matrixCategory = 'all';
+
+    /**
+     * Request-scoped memoization: the view, the category chips and the category
+     * filter all read the same composed result, so the batched service runs once
+     * per render instead of once per accessor.
+     *
+     * @var array<string, mixed>|null
+     */
+    private ?array $matrixResult = null;
+
+    private ?string $matrixResultKey = null;
 
     public static function canView(): bool
     {
@@ -60,7 +74,15 @@ class GreplioPerformanceMatrixWidget extends Widget
             ];
         }
 
-        return app(PerformanceMatrixService::class)->forTenant($tenant, $this->matrixLocationIds());
+        $locationIds = $this->matrixLocationIds();
+        $key = $tenant->id.':'.implode(',', $locationIds);
+
+        if ($this->matrixResultKey !== $key || $this->matrixResult === null) {
+            $this->matrixResult = app(PerformanceMatrixService::class)->forTenant($tenant, $locationIds);
+            $this->matrixResultKey = $key;
+        }
+
+        return $this->matrixResult;
     }
 
     /**
@@ -112,6 +134,46 @@ class GreplioPerformanceMatrixWidget extends Widget
     public function selectPeriod(string $period): void
     {
         $this->matrixPeriod = in_array($period, self::PERIOD_KEYS, true) ? $period : '30d';
+    }
+
+    public function selectCategory(string $category): void
+    {
+        $this->matrixCategory = $category === '' ? 'all' : $category;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function categoryOptions(): array
+    {
+        $options = ['all' => __('All')];
+
+        foreach ($this->matrix()['categories'] ?? [] as $category) {
+            $options[$category['key']] = $category['label'];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Rows for the current category filter, from the same single matrix result.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function visibleCategories(): array
+    {
+        $categories = $this->matrix()['categories'] ?? [];
+
+        if ($this->matrixCategory === 'all') {
+            return $categories;
+        }
+
+        $filtered = array_values(array_filter(
+            $categories,
+            fn (array $category): bool => $category['key'] === $this->matrixCategory,
+        ));
+
+        return $filtered === [] ? $categories : $filtered;
     }
 
     /**

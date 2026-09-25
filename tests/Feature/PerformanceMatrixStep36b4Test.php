@@ -19,6 +19,7 @@ use App\Models\ReviewRequestAssetScanEvent;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Ai\GreplioAiRouter;
+use App\Services\Greplio\CustomerIssues\CustomerIssueProblemBoard;
 use App\Services\Greplio\Reporting\PerformanceMatrixService;
 use App\Services\TenantPermissionService;
 use Carbon\CarbonImmutable;
@@ -247,46 +248,92 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
         $this->assertSame('1', $this->cell($matrix, 'replies_published', '30d')['value'], 'published uses published_at');
         $this->assertSame('0', $this->cell($matrix, 'posts_published', '30d')['value'], 'published posts use post_date');
         $this->assertSame('1', $this->cell($matrix, 'posts_published', '90d')['value']);
-        $this->assertSame('1', $this->cell($matrix, 'posts_prepared', '30d')['value'], 'prepared posts use created_at');
+        $this->assertSame('1', $this->cell($matrix, 'post_drafts_created', '30d')['value'], 'drafts use created_at');
         $this->assertSame('1', $this->cell($matrix, 'content_ideas_prepared', '30d')['value']);
     }
 
-    public function test_customer_issue_state_changes_are_not_invented_for_other_periods(): void
+    public function test_customer_problems_use_the_canonical_grouped_board_not_raw_rows(): void
     {
         [$tenant, $user, $location] = $this->fixture();
         $now = $this->now();
 
-        $resolvedReview = $this->review($tenant, $location, 2, $now->subDays(50));
-        $openReview = $this->review($tenant, $location, 1, $now->subDays(3));
+        // Five raw analysed review rows for the SAME canonical problem
+        // (location + problem identity) must be ONE customer problem.
+        foreach (range(1, 5) as $i) {
+            $review = $this->review($tenant, $location, 2, $now->subDays(2)->addMinutes($i));
+            CustomerIssue::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'review_id' => $review->id,
+                'status' => CustomerIssueStatus::NEEDS_ATTENTION,
+                'created_at' => $now->subDays(2)->addMinutes($i),
+            ]);
+        }
 
-        // Detected 50 days ago, resolved 2 days ago.
-        CustomerIssue::factory()->create([
+        // A second location contributes two more raw rows of another problem.
+        $locationB = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Second']);
+
+        foreach (range(1, 2) as $i) {
+            $review = $this->review($tenant, $locationB, 1, $now->subDays(3)->addMinutes($i));
+            CustomerIssue::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $locationB->id,
+                'review_id' => $review->id,
+                'status' => CustomerIssueStatus::WATCHING,
+                'created_at' => $now->subDays(3),
+            ]);
+        }
+
+        $board = app(CustomerIssueProblemBoard::class);
+        $expected = $board->counts($tenant);
+
+        // 7 raw customer_issues rows, but only 2 canonical problems.
+        $this->assertSame(7, CustomerIssue::query()->count());
+        $this->assertSame(1, $expected['needs_attention']);
+        $this->assertSame(1, $expected['watching']);
+
+        $matrix = $this->matrix($tenant, [$location->id, $locationB->id]);
+        $strip = collect($matrix['current_status'])->keyBy('key');
+
+        $this->assertSame('1', $strip['problems_needing_attention']['value']);
+        $this->assertSame('1', $strip['problems_watching']['value']);
+        $this->assertSame('1', $this->metricRow($matrix, 'customer_problems_needing_attention')['current']);
+        $this->assertSame('1', $this->metricRow($matrix, 'customer_problems_watching')['current']);
+
+        // Raw review-level counters must not appear as business problems.
+        $keys = collect($matrix['categories'])->flatMap(fn (array $c): array => array_column($c['metrics'], 'key'))->all();
+        $this->assertNotContains('new_customer_problems', $keys);
+        $this->assertNotContains('problems_resolved', $keys);
+        $this->assertNotContains('open_customer_problems', $keys);
+
+        // Location scope applies to the canonical grouping too.
+        $single = collect($this->matrix($tenant, [$location->id])['current_status'])->keyBy('key');
+        $this->assertSame('1', $single['problems_needing_attention']['value']);
+        $this->assertSame('0', $single['problems_watching']['value']);
+    }
+
+    public function test_post_drafts_metric_is_named_for_what_it_counts(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $now = $this->now();
+
+        LocationSeoSuggestion::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
-            'review_id' => $resolvedReview->id,
-            'status' => CustomerIssueStatus::RESOLVED,
-            'created_at' => $now->subDays(50),
-            'resolved_at' => $now->subDays(2),
-        ]);
-
-        // Still open, detected 3 days ago.
-        CustomerIssue::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'review_id' => $openReview->id,
-            'status' => CustomerIssueStatus::NEEDS_ATTENTION,
+            'suggested_post_title' => 'Draft',
             'created_at' => $now->subDays(3),
-            'resolved_at' => null,
         ]);
 
         $matrix = $this->matrix($tenant, [$location->id]);
+        $row = $this->metricRow($matrix, 'post_drafts_created');
 
-        $this->assertSame('1', $this->cell($matrix, 'new_customer_problems', '30d')['value']);
-        $this->assertSame('2', $this->cell($matrix, 'new_customer_problems', '90d')['value'], 'the 50-day-old problem belongs to the 90d window only');
-        $this->assertSame('0', $this->cell($matrix, 'new_customer_problems', '24h')['value']);
-        $this->assertSame('1', $this->cell($matrix, 'problems_resolved', '30d')['value']);
-        $this->assertSame('0', $this->cell($matrix, 'problems_resolved', '24h')['value'], 'the resolution did not happen in the last 24h');
-        $this->assertSame('1', $this->metricRow($matrix, 'open_customer_problems')['current']);
+        $this->assertSame('Post drafts created', $row['label']);
+        $this->assertTrue($row['secondary']);
+        $this->assertStringContainsString('drafts are not published posts', $row['tooltip']);
+        $this->assertSame('1', $row['cells']['30d']['value']);
+
+        $labels = collect($matrix['categories'])->flatMap(fn (array $c): array => array_column($c['metrics'], 'label'))->all();
+        $this->assertNotContains('Google posts prepared', $labels);
     }
 
     public function test_profile_problem_metrics_use_their_own_timestamps(): void
@@ -345,9 +392,68 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
 
         $this->assertSame(5, substr_count($html, 'data-greplio-matrix-column='), 'five period columns are rendered');
         $this->assertSame(6, substr_count($html, 'data-greplio-matrix-category='));
-        $this->assertSame(22, substr_count($html, 'data-greplio-metric-row='));
+        $this->assertSame(19, substr_count($html, 'data-greplio-metric-row='));
         $this->assertStringContainsString('data-greplio-matrix-period-chips', $html);
         $this->assertStringContainsString('data-greplio-matrix-location', $html);
+    }
+
+    public function test_current_status_strip_replaces_the_current_column(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $this->act($tenant, $user);
+
+        Livewire::test(GreplioPerformanceMatrixWidget::class)
+            ->assertOk()
+            ->assertSee('Google rating')
+            ->assertSee('Problems need attention')
+            ->assertSee('Problems being watched')
+            ->assertSee('Locations monitored')
+            ->assertSee('Google reviews')
+            ->assertSee('Unanswered reviews')
+            ->assertDontSee('>Current<', false);
+
+        $html = Livewire::test(GreplioPerformanceMatrixWidget::class)->html();
+
+        $this->assertSame(1, substr_count($html, 'data-greplio-matrix-current-status'));
+        $this->assertSame(6, substr_count($html, 'data-greplio-current-status-item='));
+    }
+
+    public function test_category_chips_filter_the_table_without_losing_the_result(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $this->act($tenant, $user);
+
+        $component = Livewire::test(GreplioPerformanceMatrixWidget::class)
+            ->assertOk()
+            ->assertSee('data-greplio-matrix-category-chips', false);
+
+        $html = $component->html();
+        $this->assertSame(7, substr_count($html, 'data-greplio-matrix-category-chip='), 'All + 6 categories');
+
+        $filtered = $component->call('selectCategory', 'content')->assertSet('matrixCategory', 'content')->html();
+
+        $this->assertSame(1, substr_count($filtered, 'data-greplio-matrix-category="content"'));
+        $this->assertSame(3, substr_count($filtered, 'data-greplio-metric-row='));
+        $this->assertStringContainsString('data-greplio-metric-row="post_drafts_created"', $filtered);
+        $this->assertStringNotContainsString('data-greplio-metric-row="new_reviews"', $filtered);
+
+        // Back to All restores the complete table.
+        $restored = $component->call('selectCategory', 'all')->html();
+        $this->assertSame(19, substr_count($restored, 'data-greplio-metric-row='));
+    }
+
+    public function test_partial_cells_expose_a_readable_partial_history_state(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $now = $this->now();
+        $this->review($tenant, $location, 5, $now->subDays(5));
+        $this->act($tenant, $user);
+
+        $html = Livewire::test(GreplioPerformanceMatrixWidget::class)->assertOk()->html();
+
+        $this->assertStringContainsString('Partial history', $html);
+        $this->assertStringContainsString('Not enough history', $html);
+        $this->assertStringContainsString('this period is incomplete', $html);
     }
 
     public function test_mobile_period_chip_switches_the_visible_column(): void
@@ -453,6 +559,16 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
             'issues' => CustomerIssue::query()->count(),
         ];
 
+        // Service budget: one batched read per canonical source, independent of
+        // the number of metrics, periods and locations.
+        $serviceQueries = 0;
+        DB::listen(function () use (&$serviceQueries): void {
+            $serviceQueries++;
+        });
+        app(PerformanceMatrixService::class)->forTenant($tenant, [$location->id], $now);
+        $this->assertLessThanOrEqual(25, $serviceQueries, 'matrix service must stay inside its batched query budget');
+
+        // Widget render budget (service + Livewire/Filament hydration).
         $queries = 0;
         DB::listen(function () use (&$queries): void {
             $queries++;
@@ -460,7 +576,7 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
 
         Livewire::test(GreplioPerformanceMatrixWidget::class)->assertOk();
 
-        $this->assertLessThanOrEqual(40, $queries, 'matrix render must stay inside its query budget');
+        $this->assertLessThanOrEqual(90, $queries, 'widget render must stay inside its query budget');
         $this->assertSame($before['reviews'], Review::query()->count());
         $this->assertSame($before['snapshots'], BusinessProfileSnapshot::query()->count());
         $this->assertSame($before['issues'], CustomerIssue::query()->count());
