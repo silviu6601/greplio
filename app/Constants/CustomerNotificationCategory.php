@@ -19,6 +19,12 @@ class CustomerNotificationCategory
 
     public const GOOGLE_PROFILE = 'google_profile';
 
+    /**
+     * Step 40A.2D — internal staff review reminders (the canonical
+     * GreplioNotification::CATEGORY_REVIEW_GROWTH events surfaced to customers).
+     */
+    public const REVIEW_REMINDERS = 'review_reminders';
+
     public const OPERATIONS = 'operations';
 
     public const REPORTS = 'reports';
@@ -29,6 +35,7 @@ class CustomerNotificationCategory
         self::GOOGLE_PROFILE,
         self::OPERATIONS,
         self::REPORTS,
+        self::REVIEW_REMINDERS,
     ];
 
     /**
@@ -132,6 +139,7 @@ class CustomerNotificationCategory
             self::GOOGLE_PROFILE => __('Google profile'),
             self::OPERATIONS => __('Operations'),
             self::REPORTS => __('Reports'),
+            self::REVIEW_REMINDERS => __('Review reminders'),
             default => __('Other'),
         };
     }
@@ -144,6 +152,7 @@ class CustomerNotificationCategory
             self::GOOGLE_PROFILE => __('Your Google profile needs a decision or is missing something.'),
             self::OPERATIONS => __('Sync, delivery or task problems that genuinely need attention.'),
             self::REPORTS => __('Weekly and monthly reports are ready.'),
+            self::REVIEW_REMINDERS => __('Internal reminders to your team to ask genuine customers for an honest review.'),
             default => '',
         };
     }
@@ -236,7 +245,7 @@ class CustomerNotificationCategory
         GreplioNotification::CATEGORY_REPORTS => self::REPORTS,
         GreplioNotification::CATEGORY_CONNECTION_SETUP => self::GOOGLE_PROFILE,
         GreplioNotification::CATEGORY_SYSTEM_ACCOUNT => self::OPERATIONS,
-        GreplioNotification::CATEGORY_REVIEW_GROWTH => self::OPERATIONS,
+        GreplioNotification::CATEGORY_REVIEW_GROWTH => self::REVIEW_REMINDERS,
     ];
 
     public static function forNotificationCategory(string $notificationCategory): ?string

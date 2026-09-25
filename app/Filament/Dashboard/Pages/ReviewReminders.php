@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Location;
 use App\Models\ReviewReminder;
+use App\Models\ReviewReminderOccurrence;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\ReviewGrowth\ReviewReminderService;
@@ -137,6 +138,70 @@ class ReviewReminders extends Page
         $this->enabled = (bool) $reminder->enabled;
     }
 
+    /**
+     * Step 40A.2D §18 — "Done for today" bound to the canonical occurrence.
+     * Idempotent, tenant-safe, authorized to the current member; it only records
+     * that the member acknowledged today's reminder.
+     */
+    public function acknowledgeToday(int $locationId): void
+    {
+        $location = Location::query()->find($locationId);
+        $user = auth()->user();
+
+        if ($location === null || $user === null || (int) $location->tenant_id !== (int) Filament::getTenant()?->id) {
+            return;
+        }
+
+        $service = app(ReviewReminderService::class);
+        $reminder = ReviewReminder::query()->firstOrCreate(
+            ['tenant_id' => $location->tenant_id, 'location_id' => $location->id],
+            [
+                'recipient_user_ids' => [$user->id],
+                'weekdays' => ReviewReminder::DEFAULT_WEEKDAYS,
+                'remind_at' => '16:30',
+                'timezone' => $service->settingsFor($location)->timezone,
+                'use_working_hours' => true,
+                'enabled' => true,
+            ],
+        );
+
+        $occurrence = ReviewReminderOccurrence::query()->firstOrCreate(
+            [
+                'occurrence_key' => 'review-reminder:'.$reminder->id.':'.$user->id.':'.$location->id.':'.now()->toDateString(),
+            ],
+            [
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'review_reminder_id' => $reminder->id,
+                'user_id' => $user->id,
+                'scheduled_for' => now(),
+            ],
+        );
+
+        $service->acknowledge($occurrence, $user);
+
+        Notification::make()->title(__('Marked done for today.'))->success()->send();
+    }
+
+    /**
+     * The coaching this location's team would receive today (preview only).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function coachingPreview(): ?array
+    {
+        $location = Location::query()->find($this->editingLocationId);
+        $user = auth()->user();
+
+        if ($location === null || $user === null) {
+            return null;
+        }
+
+        $service = app(ReviewReminderService::class);
+
+        return $service->coaching($service->settingsFor($location, [$user->id]), $user, $location);
+    }
+
     public function save(): void
     {
         $location = Location::query()->find($this->editingLocationId);
@@ -173,6 +238,11 @@ class ReviewReminders extends Page
         ])->save();
 
         $this->editingLocationId = null;
+    }
+
+    public function locationName(?int $locationId): string
+    {
+        return (string) (Location::query()->whereKey($locationId)->value('name') ?? '');
     }
 
     public function scheduleLabel(ReviewReminder $reminder): string

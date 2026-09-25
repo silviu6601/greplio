@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Constants\CustomerNotificationCategory;
+use App\Constants\GreplioAiTask;
 use App\Constants\TenancyPermissionConstants;
 use App\Models\Location;
 use App\Models\LocationUserAssignment;
 use App\Models\Review;
 use App\Models\ReviewReminder;
 use App\Models\ReviewReminderOccurrence;
+use App\Models\ReviewTraining;
 use App\Models\StaffWorkingSchedule;
 use App\Models\Tenant;
 use App\Models\User;
@@ -360,5 +363,98 @@ class ReviewRemindersAndTrainingStep40aTest extends FeatureTest
         $state = $service->stateFor($location);
         $this->assertSame(ReviewReminderService::STATE_PAUSED, $state['state']);
         $this->assertFalse($state['effective_enabled']);
+    }
+
+    public function test_training_sends_the_task_prompt_to_the_provider_not_just_the_schema(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+
+        $captured = null;
+        $capturedTask = null;
+
+        $this->mock(GreplioAiRouter::class, function (MockInterface $mock) use (&$captured, &$capturedTask): void {
+            $mock->shouldReceive('run')->once()->andReturnUsing(function (string $task, array $input) use (&$captured, &$capturedTask) {
+                $capturedTask = $task;
+                $captured = $input;
+
+                return new GreplioAiResult(
+                    task: $task, provider: 'deepseek', model: 'deepseek-v4-pro', protocol: 'responses', content: '{}',
+                    structured: [
+                        'title' => 'How to invite customers to leave an honest Google review',
+                        'summary' => 'Invite every customer consistently to leave an honest Google review.',
+                        'best_moments' => [['moment' => 'After the visit ends', 'why' => 'The interaction is complete.']],
+                        'scripts' => [['context' => 'Farewell', 'script' => 'Thanks for visiting. If you would like to share your experience, you can leave an honest Google review here.']],
+                        'avoid' => [['behavior' => 'Asking for five stars', 'reason' => 'The customer chooses.']],
+                        'qr_tip' => 'Keep the review QR code by the exit.',
+                        'practice' => ['scenario' => 'A customer finishes their visit.', 'recommended_response' => 'Invite them to leave an honest Google review.'],
+                    ],
+                );
+            });
+        });
+
+        app(ReviewTrainingService::class)->generate($location, force: true);
+
+        // Step 40A.2D regression: a bare message list is ignored by the provider,
+        // so the task prompt must arrive in the documented shape.
+        $this->assertSame(GreplioAiTask::REVIEW_ASK_TRAINING, $capturedTask);
+        $this->assertArrayHasKey('system', $captured, 'the task prompt must reach the provider');
+        $this->assertArrayHasKey('messages', $captured);
+        $this->assertStringContainsString('Google review', (string) $captured['system']);
+        $this->assertStringNotContainsString('performance review', strtolower((string) $captured['system']));
+        $this->assertStringNotContainsString('complaint handling', strtolower((string) $captured['system']));
+    }
+
+    public function test_reminder_coaching_uses_persisted_ai_training_when_compliant(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $service = app(ReviewReminderService::class);
+        $reminder = $service->settingsFor($location, [$user->id]);
+
+        // No training yet → approved localized fallback.
+        $fallback = $service->coaching($reminder, $user, $location);
+        $this->assertSame('SAFE_FALLBACK', $fallback['source']);
+
+        ReviewTraining::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'training_version' => 'review-ask-policy-2026-09',
+            'source_fingerprint' => 'test',
+            'language' => 'en',
+            'compliance_status' => 'compliant',
+            'content' => [
+                'title' => 'How to invite customers to leave an honest Google review',
+                'summary' => 'Invite every customer consistently to leave an honest Google review.',
+                'best_moments' => [['moment' => 'After the visit ends', 'why' => 'The interaction is complete.']],
+                'scripts' => [['context' => 'Farewell', 'script' => 'Thanks for visiting. You can leave an honest Google review here.']],
+                'avoid' => [['behavior' => 'Asking for five stars', 'reason' => 'The customer chooses.']],
+                'qr_tip' => 'Keep the QR card visible.',
+                'practice' => ['scenario' => 'A customer finishes.', 'recommended_response' => 'Invite an honest Google review.'],
+            ],
+            'validated_at' => now(),
+        ]);
+
+        $ai = $service->coaching($reminder, $user, $location);
+        $this->assertSame('AI', $ai['source']);
+        $this->assertSame('After the visit ends', $ai['moment']);
+        $this->assertStringContainsString('honest Google review', $ai['script']);
+        $this->assertNotEmpty($ai['rule']);
+
+        // Deterministic: the same occurrence returns identical coaching.
+        $again = $service->coaching($reminder, $user, $location);
+        $this->assertSame($ai['moment'], $again['moment']);
+        $this->assertSame($ai['script'], $again['script']);
+    }
+
+    public function test_review_reminders_notification_category_is_customer_visible_once(): void
+    {
+        $options = CustomerNotificationCategory::options();
+
+        $this->assertArrayHasKey('review_reminders', $options);
+        $this->assertSame('Review reminders', $options['review_reminders']);
+        $this->assertSame(1, count(array_keys($options, 'Review reminders', true)), 'no duplicate Review reminders category');
+        $this->assertSame(
+            'review_reminders',
+            CustomerNotificationCategory::forNotificationCategory('review_growth'),
+        );
     }
 }

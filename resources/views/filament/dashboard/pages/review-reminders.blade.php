@@ -31,7 +31,10 @@
                                     ])>{{ $row['status'] }}</span>
                                 </td>
                                 <td class="py-2.5 pl-3 text-right">
-                                    <x-filament::button size="sm" color="gray" wire:click="edit({{ $row['location']->id }})">{{ $row['action_label'] }}</x-filament::button>
+                                    <div class="flex justify-end gap-2">
+                                        <x-filament::button size="sm" color="gray" wire:click="edit({{ $row['location']->id }})">{{ $row['action_label'] }}</x-filament::button>
+                                        <x-filament::button size="sm" color="gray" data-greplio-ack="{{ $row['location']->id }}" wire:click="acknowledgeToday({{ $row['location']->id }})">{{ __('Done for today') }}</x-filament::button>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -77,6 +80,17 @@
                 <div class="mt-4 flex gap-2">
                     <x-filament::button size="sm" wire:click="save">{{ __('Save reminder') }}</x-filament::button>
                 </div>
+                @php($preview = $this->coachingPreview())
+                @if ($preview !== null)
+                    <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50/60 p-3 dark:border-white/10 dark:bg-white/5" data-greplio-coaching-preview>
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Your team will receive') }}</p>
+                        <p class="mt-1 text-sm font-medium text-gray-950 dark:text-white">{{ __('Review reminder · :location', ['location' => $this->locationName($editingLocationId)]) }}</p>
+                        <p class="mt-1 text-sm text-gray-700 dark:text-gray-200">{{ $preview['moment'] }}</p>
+                        <p class="mt-1 text-sm text-gray-700 dark:text-gray-200">{{ __('Suggested phrase: :script', ['script' => '"'.$preview['script'].'"']) }}</p>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Remember: :rule', ['rule' => $preview['rule']]) }}</p>
+                        <p class="mt-1 text-[11px] text-gray-400 dark:text-gray-500">{{ $preview['source'] === 'AI' ? __('Location training') : __('Standard safe guidance') }}</p>
+                    </div>
+                @endif
                 <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Internal reminder only — this never sends a review request to a customer. Ask consistently, with no incentives and no rating requests.') }}</p>
             </x-filament::section>
         @endif
