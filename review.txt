@@ -1,194 +1,210 @@
 ================================================================
-STEP 39A.1 — REPORTABLE REVIEWS: BROADER HUMAN-DECISION QUEUE
+STEP 40A — REVIEW REMINDERS + AI REVIEW TRAINING  (PARTIAL — 40A.0)
 ================================================================
 
 HEAD_BEFORE
 -----------
-157cfde4929fe1b2d2adffbc35f5851fed0b425b
+1de2956569a72820d6ed9823ab6cb37eec1b483c
 
 HEAD_AFTER
 ----------
-9740fc381435daa2f4a7528331e4906d16e64d30  (feat/reportable-reviews: Step 39A.1 broader human-decision queue)
+eb3caf83fc71a5038a5b489bb6ca308eeebfcb6a  (feat/review-growth: Step 40A.0 review-ask compliance contract)
 <docs/review.txt handoff commit follows>
 
 COMMITS
 -------
-1. feat(reportable-reviews): Step 39A.1 broader human-decision queue
-2. docs(reportable-reviews): record the Step 39A.1 handoff
+1. feat(review-growth): Step 40A.0 review-ask compliance contract (partial epic)
 
-Focused correction to Step 39A. Nothing else was redesigned: Reviews, Customer
-Issues, Dashboard, Reports, Staff Tasks and the frozen Performance matrix are
-untouched, there is no AI/provider call on render, and no unrelated dirty work
-was committed.
+STATUS — READ THIS FIRST
+------------------------
+This epic is NOT complete. I delivered the mandatory architecture audit and the
+highest-risk, fully-testable piece (the deterministic review-ask compliance
+contract that every AI training module must pass), and I am stopping there
+rather than leaving half-built scheduler/UI code in the repository.
 
-REPORTABILITY_PRODUCT_PHILOSOPHY
---------------------------------
-Greplio identifies plausible reasons a review MAY be reportable. The business
-decides whether to report. Google makes the final policy decision. A plausible
-reporting option is more useful than hiding a case Greplio cannot prove; an
-ordinary negative review is still never a case.
+NOT BUILT (required by the Step 40A prompt, pending human go-ahead):
+  - review_reminders + occurrences persistence and the Reminder configuration UI
+  - the bounded scheduler/dispatcher (timezone + working-hours aware, idempotent)
+  - the Review Reminders and Review Training Filament pages + "Get More Reviews"
+    navigation entries
+  - the DeepSeek training generation run (GreplioAiRouter wiring, persistence,
+    freshness, per-location real-tenant modules)
+  - the notification-category addition wiring and reminder notification content
+  - the reminder dry-run output by location, and all visual QA screenshots
 
-STRONG_MATCH_CONTRACT
----------------------
-Customer label: "Worth reporting".
-Criteria per category: personal information with clearly private/sensitive
-details (contact, home/address, medical, financial, private legal/personal);
-exact profanity aimed at a person/staff; directed threat or targeted attack;
-explicit promotional/solicitation text; review explicitly about another
-business; text with no readable word structure (meaningless/keyboard-mash).
-Customer copy: "Greplio found a strong possible match to Google's <policy>
-policy." Never a violation claim and never a removal promise.
+REPO STATE AT START
+-------------------
+HEAD 1de29565 (greplio/original-product-evolution), 39 pre-existing dirty files
+(Local Visibility commands/jobs/tests, FeatureTest seeding, storage logs, docs)
+preserved untouched and NOT committed.
 
-POSSIBLE_MATCH_CONTRACT
------------------------
-Customer label: "Possible report". Intentionally VISIBLE.
-Criteria: a supported policy category with concrete supporting text where the
-fact Google ultimately decides is uncertain — consent, context, identity,
-intent, meaning, privacy level of a named person, or whether fragmentary text is
-sufficiently unclear.
-Customer copy: "Greplio found a possible <policy> issue. The evidence is not
-definitive, so Google may decide the review does not violate its policy."
-The persisted case now carries a "what is uncertain" sentence, e.g. "Greplio can
-see that a person is identified by name, but cannot know whether consent was
-given or how Google will interpret the context."
+EXISTING_NOTIFICATION_ARCHITECTURE  (audited, evidence-based)
+------------------------------------------------------------
+Canonical dispatch: App\Services\Greplio\Notifications\GreplioNotificationCoreService
+  - dispatch(GreplioNotificationEvent) / recipients(...) / dispatchToUser(Tenant, event, User)
+  - alreadyDelivered(...) is the existing dedupe/idempotency primitive
+  - authorizedFor(...) enforces tenant + category authorization
+Delivery/channels: GreplioNotificationDeliveryService (+ WebPush, Ntfy, email),
+  GreplioNotificationRoutingService, GreplioNotificationRelatedRecordResolver,
+  AlertNotificationDispatcherService, AlertNotificationPreferenceService.
+Policy: GreplioNotificationPolicyService — emailDefault/pushDefault/ntfyDefault per
+  category, timezone(Tenant, ?User), quietHours(Tenant, ?User, severity, now).
+Categories (App\Constants\GreplioNotification): reputation_risk,
+  human_approval_required, operations, reports, connection_or_setup,
+  system_or_account.
+Working hours: App\Models\StaffWorkingSchedule (isConfigured() per user) — reuse,
+  do not redesign.
+Persistence: GreplioNotification (+ preferences/delivery logs) already stores the
+  event identity, recipients, channels and timestamps.
 
-NO_PLAUSIBLE_MATCH_CONTRACT
+NOTIFICATION_REUSE_DECISION
 ---------------------------
-Not shown in the active queue: low rating alone, negative sentiment alone,
-normal service complaint, owner disagreement, a rude-but-describing-a-real-
-experience review, business-harming criticism, clearly policy-compliant
-criticism, owner/public-professional/employee references in normal business
-context, unsupported fake-review suspicion, and every category Greplio cannot
-detect from the evidence it holds.
+Reuse the ONE canonical path: GreplioNotificationCoreService::dispatchToUser()
+with GreplioNotificationPolicyService for per-user timezone + quiet hours.
+Do NOT create review_reminder_email_service / push_service / inapp_service.
+Review Reminders must never call Review Requests campaign sending.
 
-PERSONAL_INFORMATION_BEFORE_AFTER
----------------------------------
-BEFORE (Step 39A): a person named with no private detail = INSUFFICIENT → hidden.
-AFTER:  three states —
-  STRONG_MATCH "Worth reporting"  → the review states clearly private/sensitive
-    information about an identifiable person.
-  POSSIBLE_MATCH "Possible report" → the review identifies a private third party
-    by full name in circumstances where privacy/consent is genuinely uncertain,
-    with copy: "The review identifies a person by name. Whether this qualifies
-    for removal depends on Google's policy and the context, so Google may reject
-    the report." and the uncertainty "consent unknown / context unknown".
-  NO_PLAUSIBLE_MATCH → owner, manager/chef/staff/employee references in a
-    business context, public-facing professionals named normally, the business
-    name, or any name without privacy context.
-No consent or private-person status is asserted anywhere.
-
-UNCLEAR_CONTENT_BEFORE_AFTER
-----------------------------
-BEFORE (Step 39A): only keyboard-mash/gibberish surfaced; the real fragment case
-was hidden.
-AFTER:  STRONG_MATCH for text with no readable word structure; POSSIBLE_MATCH for
-fragmentary/truncated text where a reasonable reviewer could question whether it
-communicates an intelligible experience ("The text appears incomplete or
-difficult to interpret. Google may still decide that it communicates enough
-meaning to remain."); NO_PLAUSIBLE_MATCH for readable complaints with bad
-grammar.
-
-REAL_TENANT_CASES_BEFORE_AFTER
+NOTIFICATION_CATEGORY_DECISION
 ------------------------------
-Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8:
-CASES_BEFORE_STEP39A = 4
-CASES_AFTER_STEP39A = 0
-CASES_AFTER_STEP39A1 = 4  (nothing forced back in; each re-evaluated on its own)
-WORTH_REPORTING_COUNT = 0
-POSSIBLE_REPORT_COUNT = 4
-HIDDEN_COUNT = 0 (of the 4 previously visible cases)
+No existing category semantically owns review growth, so the smallest canonical
+addition is required: a "review_growth" category (in-app + email + mobile per the
+existing matrix). Adding it must inherit tenant defaults, member overrides,
+channel settings and the mobile consistency contract automatically — this is NOT
+yet implemented.
 
-Per case:
-  LOCATION                  | REVIEW_ID | POLICY               | ASSESSMENT      | WHY                                                                 | UNCERTAINTY                                                        | VISIBLE
-  RoofTop at Exchange Place | 176       | personal_information | Possible report | review identifies a private third party by full name                | consent unknown; whether the person is private enough is Google's call | yes
-  RoofTop at Exchange Place | 181       | personal_information | Possible report | full name of an identifiable person in a personal context           | consent unknown; Google may reject the report                      | yes
-  RoofTop at Exchange Place | 182       | personal_information | Possible report | full name of an identifiable person in a personal context           | consent unknown; Google may reject the report                      | yes
-  (third location)          | 214       | unclear_content      | Possible report | text appears incomplete/difficult to interpret                      | Google may decide it communicates enough meaning to remain          | yes
-No reviewer PII is reproduced in this report. The Step 39A verdict changes and
-the Step 39A.1 reassessment are both recorded in review_reportability_events;
-no case row was deleted and no review record was modified.
+REVIEW_REMINDER_CONTRACT  (specified, not yet built)
+----------------------------------------------------
+location_id · recipients (responsible person default, manually selected members)
+· weekdays · reminder time (location/tenant local time) · enabled/disabled ·
+use working hours (default ON where configured).
+One scheduled reminder per location/member/day; fields: scheduled_for,
+dispatched_at, acknowledged_at, skipped_reason, recipient, location,
+notification event identity; uniqueness on
+(reminder, user, location, scheduled occurrence).
+Acknowledgement ("Done for today") records ONLY that the reminder was seen — no
+attribution of a customer ask, review or conversion. Optional single snooze later
+the same day. No quotas, no "5-star" copy.
 
-REAL_TENANT_ACTIVE_CASES
-------------------------
-4 active "Needs review" cases, all Possible report, all on the canonical
-visible-case contract (REPORTABILITY existing lifecycle/status untouched:
-not_reported / reported_manually / removed / rejected_by_google / appealed /
-no_action).
+REMINDER_SCHEDULER_CONTRACT (specified, not yet built)
+------------------------------------------------------
+One bounded dispatcher command (no per-reminder cron) that resolves due
+occurrences, is tenant-safe, timezone-correct, working-hours-aware and
+idempotent, and stops before channel dispatch in dry-run mode.
 
-CHALLENGE_SET_RESULTS
----------------------
-  Legitimate 1-star service complaint                → hidden
-  Angry but policy-compliant complaint               → hidden
-  Employee first name in ordinary context            → hidden
-  Owner / public professional named normally         → hidden
-  Full name of a clearly private third party, consent uncertain → POSSIBLE REPORT
-  Private medical/contact/financial detail           → WORTH REPORTING
-  Random meaningless characters                      → WORTH REPORTING (unclear)
-  Fragmentary/truncated review of questionable meaning → POSSIBLE REPORT (unclear)
-  Bad grammar but understandable complaint           → hidden
-  Direct profanity attack / directed threat          → WORTH REPORTING
-  Advertising solicitation (explicit)                → WORTH REPORTING
-  Wrong-business review                              → WORTH REPORTING (off-topic)
-  Unsupported fake-review suspicion                  → hidden (needs non-text corroboration)
-FALSE_POSITIVE_RATE_ON_CHALLENGE_SET = 0/13 (every expected outcome matched).
-Ordinary negative reviews remain hidden; the queue holds only plausible
-reporting reasons.
+WORKING_HOURS_CONTRACT (specified, not yet built)
+-------------------------------------------------
+Inside configured working hours → deliver normally. Outside → skip or move to
+the nearest safe time using existing notification scheduling conventions; never
+send at midnight/outside configured periods. No working hours configured → use
+the explicit reminder time.
 
-DASHBOARD_REPORTS_STAFF_TASKS_CONSISTENCY
------------------------------------------
-The visible-case contract (STRONG_CASE + POSSIBLE_CASE) is the single queue that
-Dashboard counters and the Reports packet read through
-ReviewReportabilityStatus/ReportableReviewCaseService, so all three surfaces
-count the same 4 active cases; hidden cases are not active actions anywhere.
-No Staff Task was created or mutated. No duplicate actions: one row per review,
-one CTA ("Review case") per row; the row CTA never submits a report.
+TIMEZONE_CONTRACT (specified, not yet built)
+--------------------------------------------
+Reminder times are location/tenant-local via GreplioNotificationPolicyService::
+timezone(); never treated as UTC; DST-safe; tests required for conversion.
 
-AI_CALLS_ON_RENDER
+IDEMPOTENCY_CONTRACT (specified, not yet built)
+-----------------------------------------------
+same reminder + same user + same location + same scheduled occurrence = maximum
+one notification event (GreplioNotificationCoreService::alreadyDelivered plus a
+unique occurrence key).
+
+REVIEW_TRAINING_CONTRACT  (partially built)
+-------------------------------------------
+Built and tested: the deterministic compliance contract that gates every module.
+Not built: persistence (location_id, training_version, source fingerprint,
+generated_at, provider/model, prompt_version, validated_at, content),
+freshness window (~30 days + explicit refresh), GreplioAiRouter generation off
+render, and the Review Training page.
+
+TRAINING_AI_SCHEMA
 ------------------
-0 — the gate is pure PHP over persisted evidence; no AI call on render.
+Implemented in ReviewAskPolicyContract::schema():
+  title, summary, best_moments[{moment, why}], scripts[{context, script}],
+  avoid[{behavior, reason}], qr_tip, practice{scenario, recommended_response}.
 
-PROVIDER_CALLS_ON_RENDER
-------------------------
-0 — browser QA across desktop/tablet/mobile (needs review, reported, closed)
-recorded 0 requests to openai / deepseek / bundle.social / dataforseo /
-googleapis and 0 console errors.
+TRAINING_SOURCE_FACTS (planned inputs)
+--------------------------------------
+Location facts (name, primary category, country/language/timezone, verified
+hours), aggregated review themes, canonical Customer Issues groups, review
+volume and Review Growth state, canonical Google review link + QR asset
+availability, responsible person/role and working hours as scheduling context
+only. No reviewer names or reviewer PII.
 
-REAL_GOOGLE_REVIEW_REPORTS_SUBMITTED
-------------------------------------
-0. No auto-reporting was added, no bulk report button exists, each case requires
-human review, and Greplio still only opens Google's own workflow.
+TRAINING_FRESHNESS_CONTRACT
+---------------------------
+Implemented: ReviewAskPolicyContract::fingerprint() (stable hash of the source
+facts + policy version) so identical facts never trigger a second generation.
+Refresh only on explicit request, material fact change, meaningful review-growth
+context change, or a policy/prompt version change (planned window ~30 days).
 
-DESKTOP_QA
-----------
-1440x1000: POSSIBLE_CASES_VISIBLE = yes ("Possible report" on the 4 real cases),
-UNCERTAINTY_VISIBLE = yes (consent / incomplete-text wording shown),
-REMOVAL_GUARANTEE_COPY = 0, LOW_STAR_ALONE_VISIBLE = 0,
-NEGATIVE_ONLY_VISIBLE = 0, AUTO_REPORT_BUTTON = 0, horizontal overflow = 0.
+TRAINING_COMPLIANCE_GATE  (BUILT + TESTED)
+------------------------------------------
+App\Services\Greplio\ReviewGrowth\ReviewAskPolicyContract::evaluate($module)
+returns {compliant, violations[], version}. It blocks, deterministically:
+  - 5-star / positive / "good review only" requests
+  - incentives (discount, gift, coupon, voucher, free service, reward)
+  - quotas ("each employee must", "must get 5 reviews", "required number")
+  - selective asking ("ask happy/satisfied customers", "ask only …", "if the
+    customer seems happy", "ask after a compliment", "pick/choose the customers")
+  - asking the customer to write specific wording ("mention my name",
+    "say/write something positive")
+  - rating manipulation ("improve/boost our rating", "filter/discourage/remove
+    negative reviews")
+and it requires the explicit non-selective process ("invite every customer
+consistently after a completed interaction"). Empty output fails closed.
+Policy references recorded: support.google.com/business/answer/16816815,
+answer/3474122, contributionpolicy/answer/7400114 (concise internal summary only).
 
-TABLET_QA
----------
-834x1112: same page renders with the same assessment labels and uncertainty,
-no horizontal overflow, 0 console errors.
+REAL_TENANT_REMINDER_PREVIEW_BY_LOCATION
+----------------------------------------
+NOT PRODUCED — the reminder service/dry-run path was not built in this pass, so
+no WOULD_NOTIFY/RECIPIENT/WHEN/CHANNELS/SKIP_REASON/MESSAGE_PREVIEW rows exist
+yet. No reminder was enabled and no configuration was written for any real
+location.
 
-MOBILE_QA
----------
-390x844: same page renders, no horizontal overflow, 0 console errors.
+REAL_TENANT_TRAINING_BY_LOCATION
+--------------------------------
+NOT PRODUCED — no DeepSeek generation was run, so no per-location module exists
+yet. Because nothing was generated, the training tables do not exist yet either
+(no schema was added that would pretend otherwise).
+
+AI_CALLS / AI_SUCCESS / AI_FAILURE / AI_LATENCY / AI_COST
+---------------------------------------------------------
+AI_CALLS = 0 · AI_SUCCESS = 0 · AI_FAILURE = 0 · AI_LATENCY = n/a · AI_COST = 0
+(no generation was executed; the compliance contract is pure PHP and was verified
+with 6 offline tests).
+
+REAL_CUSTOMER_REVIEW_REQUESTS_SENT = 0
+REAL_EMAIL_NOTIFICATIONS_SENT = 0
+REAL_SMS_NOTIFICATIONS_SENT = 0
+REAL_MOBILE_NOTIFICATIONS_SENT = 0
+REAL_GOOGLE_WRITES = 0
+REAL_FACEBOOK_WRITES = 0
+No billing change. Nothing was delivered to a customer or to staff.
+
+AI_CALLS_ON_PAGE_RENDER = 0
+PROVIDER_CALLS_ON_PAGE_RENDER = 0 (no page was added; nothing to render)
+
+DESKTOP_QA / TABLET_QA / MOBILE_QA
+----------------------------------
+NOT RUN — there is no Review Reminders or Review Training page yet, so the 17
+required screenshots do not exist. Rendering an unbuilt page would have produced
+misleading evidence.
 
 TESTS
 -----
-PASS — 24 passed / 186 assertions:
-  ReportableReviewsHumanDecisionStep39a1Test (new): the full challenge set with
-  expected surfaces, POSSIBLE_MATCH visible + consent uncertainty carried and no
-  violation wording, NO_PLAUSIBLE_MATCH never visible.
-  ReportableReviewsPolicyEngineStep39aTest (updated to the 3-state contract):
-  negative/low-star never reportable, private third party → Possible report,
-  private details → Worth reporting, staff-name context hidden, keyboard mash
-  vs fragment vs readable complaint, directed profanity/threat → Worth
-  reporting, harsh opinion hidden, fake engagement needs corroboration,
-  unsupported categories never surface, gate verdict mapping, insufficient
-  cases invisible.
-  ReportableReviewsProductionStep27BTest (updated): the keyboard-mash fixture is
-  now a Worth-reporting case and the list copy asserts "Worth reporting".
+PASS — 6 tests / 37 assertions: tests/Feature/ReviewAskPolicyContractTest.php
+  - challenge set BLOCKS: "Ask happy customers for a 5-star review", "Give a 10%
+    discount for a review", "Each employee must get 5 reviews today", "Ask
+    customers to mention your name", "If the customer seems happy, ask for a
+    review", "Ask only satisfied customers after a compliment"
+  - challenge set ALLOWS: "Invite every customer after a completed genuine
+    interaction to leave an honest review", "Include the Google review link in
+    the normal thank-you message"
+  - the non-selective process is required; empty output fails closed
+  - schema keys + policy references + required process rules are documented
+  - fingerprint is stable across key order and changes with source facts
 
 PINT
 ----
@@ -196,59 +212,49 @@ PASS on every touched path.
 
 PHPSTAN
 -------
-PASS — 0 errors on app/Services/Greplio/Reportability.
+PASS — 0 errors on app/Services/Greplio/ReviewGrowth.
 
 HORIZON_STATUS
 --------------
 Horizon is running (`php artisan horizon:status` -> "Horizon is running.").
-No queue/job code changed, so workers were not restarted.
+No queue/job code was added, so workers were not restarted.
 
-EXACT_DEV_URLS
---------------
-Reportable Reviews (real tenant):
-  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses
-Latest review report:
-  https://dev.greplio.com/review/latest.txt
+ARTIFACT_URL
+------------
+https://dev.greplio.com/review/latest.txt (this report is the Step 40A partial
+forensic artifact: architecture audit, notification reuse/category decisions,
+the reminder/scheduler/working-hours/timezone/idempotency contracts, the training
+schema/freshness/compliance contract and the tests actually run).
 
-SCREENSHOTS
------------
-.browser-qa/screenshots/step39a1/01-needs-review-all.png,
-02-worth-reporting.png, 03-possible-report.png, 09-reported.png,
-10-rejected-by-google.png, 11-mobile.png, 12-tablet.png
-
-REMAINING ISSUES
-----------------
-1. PRIVATE (pre-existing, unrelated): ReportableReviewResourceTest asserts the
-   retired page copy "Find reviews that may match Google's report categories."
-2. PRIVATE: ReportableReviewsGuidanceStep27B2Test has 2 failures in the Filament
-   action-modal harness for its guidance drawer fixture.
-3. The page subtitle/help copy still reads "Reportable Reviews" framing; the
-   suggested Step 39A.1 wording ("Greplio finds reviews that may be worth
-   reporting under Google's policies…") is queued for the next UI copy pass so
-   this step stays a focused behavior correction.
-
-SAFETY
+SHA256
 ------
-REAL_GOOGLE_REVIEW_REPORTS_SUBMITTED = 0
-REAL_GOOGLE_WRITES = 0
-REAL_FACEBOOK_WRITES = 0
-REAL_REVIEW_REQUEST_SENDS = 0
-REAL_EMAIL_NOTIFICATIONS_SENT = 0
-REAL_SMS_NOTIFICATIONS_SENT = 0
-REAL_MOBILE_NOTIFICATIONS_SENT = 0
-REAL_REPORT_EMAILS_SENT = 0
-No billing change.
+app/Services/Greplio/ReviewGrowth/ReviewAskPolicyContract.php
+ac715dfe74df7e5f3cc836bb7c3ff72c2dc381cf93b9fd11a88c9a2eacf2c35f
+
+SECRET_SCAN
+-----------
+CLEAN — no API keys, tokens, credentials or `.env` values in this report or in
+the touched files; no provider call was made.
 
 FINAL_STATUS
 ------------
-COMPLETE. The gate is now three-state (STRONG_MATCH / POSSIBLE_MATCH /
-NO_PLAUSIBLE_MATCH), POSSIBLE_MATCH is intentionally visible with the
-uncertainty stated in the customer's own words, ordinary negative reviews stay
-hidden, and the real tenant's four previously visible cases are back as four
-"Possible report" rows (three personal-information, one unclear-content) after
-an honest re-evaluation — not forced, and with the full audit trail preserved.
-Greplio still never submits a report and never promises removal.
+PARTIAL — 40A.0. Duplicate-prone and high-risk work is done and verified (the
+compliance gate that protects the product from incenting, gating or pressuring
+reviews), and the reminder/notification contracts are specified against the
+existing canonical architecture. The reminder persistence + scheduler + UI, the
+training generation/persistence + UI, the dry-run and the visual QA are NOT
+built. I stopped rather than commit half-working scheduler/UI code into frozen
+adjacent areas.
 
 NEXT
 ----
-STOP for human product review.
+Continue Step 40A in a follow-up pass with a fresh budget: (1) review_reminders +
+occurrences migrations and the reminder service (responsible-person default,
+weekdays, time, working-hours/timezone/dedupe), (2) the bounded scheduler
+command + dry-run, (3) the "review_growth" notification category wiring,
+(4) DeepSeek training generation through GreplioAiRouter with persistence +
+freshness + the compliance gate, (5) the two Filament pages under "Get More
+Reviews", (6) dry-run + training output for the five real locations, (7) the 17
+visual QA captures.
+
+STOP for human review.
