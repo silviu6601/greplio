@@ -51,6 +51,29 @@ class ReviewAskPolicyContract
         'filter negative', 'discourage negative', 'remove negative reviews',
     ];
 
+    /**
+     * Natural ways a compliant module states the non-selective process.
+     *
+     * @var array<int, string>
+     */
+    private const NON_SELECTIVE_PHRASINGS = [
+        'consistent', 'every customer', 'all customers', 'every guest', 'all guests',
+        'every patient', 'all patients', 'every client', 'all clients',
+        'every visitor', 'all visitors', 'all diners', 'each customer',
+        'fiecare client', 'fiecare pacient', 'toti clientii', 'toți clienții',
+        'fiecare oaspete', 'tuturor clienților', 'tuturor clienților',
+    ];
+
+    /**
+     * Negation cues: a prohibition that names a disallowed practice is policy
+     * documentation, not an instruction to do it.
+     *
+     * @var array<int, string>
+     */
+    private const NEGATION_CUES = [
+        'never', 'do not', "don't", 'avoid', 'no ', 'without', 'not ', 'nu ', 'fara ', 'fără ',
+    ];
+
     /** @var array<int, string> */
     private const SELECTIVE_PATTERNS = [
         'ask the customer who', 'ask the ones who', 'ask your best customers',
@@ -135,7 +158,7 @@ class ReviewAskPolicyContract
         }
 
         foreach (self::BLOCKED_PHRASES as $phrase) {
-            if (str_contains($text, $phrase)) {
+            if (self::mentionsDisallowedConcept($text, $phrase)) {
                 $violations[] = __('Disallowed concept: ":phrase".', ['phrase' => $phrase]);
             }
         }
@@ -146,10 +169,14 @@ class ReviewAskPolicyContract
             }
         }
 
-        $statesConsistency = str_contains($text, 'consistent')
-            || str_contains($text, 'every customer')
-            || str_contains($text, 'every guest')
-            || str_contains($text, 'every patient');
+        $statesConsistency = false;
+
+        foreach (self::NON_SELECTIVE_PHRASINGS as $phrasing) {
+            if (str_contains($text, $phrasing)) {
+                $statesConsistency = true;
+                break;
+            }
+        }
 
         if (! $statesConsistency) {
             $violations[] = __('The module must state the non-selective, consistent asking process (for example "invite every customer consistently after a completed interaction").');
@@ -176,6 +203,32 @@ class ReviewAskPolicyContract
         ksort($facts);
 
         return hash('sha256', self::VERSION.'|'.json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    private static function mentionsDisallowedConcept(string $text, string $phrase): bool
+    {
+        $offset = 0;
+
+        while (($position = strpos($text, $phrase, $offset)) !== false) {
+            $window = substr($text, max(0, $position - 60), 60);
+
+            $negated = false;
+
+            foreach (self::NEGATION_CUES as $cue) {
+                if (str_contains($window, $cue)) {
+                    $negated = true;
+                    break;
+                }
+            }
+
+            if (! $negated) {
+                return true;
+            }
+
+            $offset = $position + strlen($phrase);
+        }
+
+        return false;
     }
 
     /**

@@ -29,6 +29,8 @@ class ReviewTrainingService
 
     public const FRESHNESS_DAYS = 30;
 
+    private int $repairAttempts = 0;
+
     public function __construct(
         private readonly GreplioAiRouter $router,
         private readonly CustomerIssueProblemBoard $problems,
@@ -180,6 +182,34 @@ class ReviewTrainingService
         }
 
         $gate = ReviewAskPolicyContract::evaluate($module);
+
+        /*
+         * Step 40A.2 §2 — at most ONE bounded repair request. The violations are
+         * fed back so the model can fix its own wording; if the repair still
+         * fails the module is never shown.
+         */
+        if (! $gate['compliant'] && $module !== []) {
+            $this->repairAttempts = 0;
+
+            $repair = $this->router->run(
+                GreplioAiTask::REVIEW_GROWTH_MANAGER,
+                [
+                    ['role' => 'system', 'content' => $prompt['system']],
+                    ['role' => 'user', 'content' => json_encode($prompt['input'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                    ['role' => 'assistant', 'content' => json_encode($module, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                    ['role' => 'user', 'content' => 'This draft was rejected. Fix exactly these problems and return the corrected JSON only: '.implode(' ', $gate['violations'])],
+                ],
+                [
+                    'structured' => true,
+                    'schema_name' => 'review_training',
+                    'schema' => ReviewAskPolicyContract::jsonSchema(),
+                ],
+            );
+
+            $repairAttempts = 1;
+            $module = is_array($repair->structured) ? $repair->structured : $module;
+            $gate = ReviewAskPolicyContract::evaluate($module);
+        }
 
         $training = $existing ?? new ReviewTraining([
             'tenant_id' => $location->tenant_id,
