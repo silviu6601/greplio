@@ -32,6 +32,14 @@ class ReviewReminderService
 
     public const SEVERITY = 'informational';
 
+    public const STATE_ACTIVE = 'ACTIVE';
+
+    public const STATE_NEEDS_RECIPIENT = 'NEEDS_RECIPIENT';
+
+    public const STATE_PAUSED = 'PAUSED';
+
+    public const STATE_NOT_CONFIGURED = 'NOT_CONFIGURED';
+
     public function __construct(
         private readonly GreplioNotificationCoreService $notifications,
         private readonly GreplioNotificationPolicyService $policy,
@@ -64,6 +72,104 @@ class ReviewReminderService
             ->whereIn('id', $ordered->pluck('user_id')->unique()->all())
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * Step 40A.1 — the deterministic customer-facing reminder state. A row (or a
+     * default object) is never ACTIVE merely because it exists: ACTIVE requires
+     * an enabled reminder, a valid recipient and a resolvable occurrence.
+     *
+     * @return array{state: string, label: string, effective_enabled: bool, recipients: Collection<int, User>, channels: array<int, string>, action: string}
+     */
+    public function stateFor(Location $location): array
+    {
+        $stored = ReviewReminder::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->first();
+
+        if ($stored === null) {
+            return [
+                'state' => self::STATE_NOT_CONFIGURED,
+                'label' => __('Not configured'),
+                'effective_enabled' => false,
+                'recipients' => collect(),
+                'channels' => [],
+                'action' => __('Set up'),
+            ];
+        }
+
+        $recipients = User::query()
+            ->whereIn('id', collect((array) $stored->recipient_user_ids)->map(fn ($id): int => (int) $id)->all())
+            ->whereHas('tenants', fn ($query) => $query->where('tenants.id', $location->tenant_id))
+            ->orderBy('id')
+            ->get();
+
+        if (! $stored->enabled) {
+            return [
+                'state' => self::STATE_PAUSED,
+                'label' => __('Paused'),
+                'effective_enabled' => false,
+                'recipients' => $recipients,
+                'channels' => $this->effectiveChannels($location, $recipients),
+                'action' => __('Edit'),
+            ];
+        }
+
+        if ($recipients->isEmpty()) {
+            return [
+                'state' => self::STATE_NEEDS_RECIPIENT,
+                'label' => __('Needs recipient'),
+                'effective_enabled' => false,
+                'recipients' => collect(),
+                'channels' => [],
+                'action' => __('Assign recipient'),
+            ];
+        }
+
+        $channels = $this->effectiveChannels($location, $recipients);
+
+        return [
+            'state' => $channels === [] ? self::STATE_NEEDS_RECIPIENT : self::STATE_ACTIVE,
+            'label' => $channels === [] ? __('Needs recipient') : __('Active'),
+            'effective_enabled' => $channels !== [],
+            'recipients' => $recipients,
+            'channels' => $channels,
+            'action' => $channels === [] ? __('Assign recipient') : __('Edit'),
+        ];
+    }
+
+    /**
+     * Channels a real recipient can actually receive today.
+     *
+     * @param  Collection<int, User>  $recipients
+     * @return array<int, string>
+     */
+    public function effectiveChannels(Location $location, Collection $recipients): array
+    {
+        $tenant = Tenant::query()->find($location->tenant_id);
+
+        if ($tenant === null || $recipients->isEmpty()) {
+            return [];
+        }
+
+        $channels = [];
+
+        foreach ($recipients as $user) {
+            $email = $this->notifications->emailAllowed($tenant, $user, GreplioNotification::CATEGORY_REVIEW_GROWTH);
+
+            if ($email) {
+                $channels['in_app'] = __('In-app');
+                $channels['email'] = __('Email');
+            }
+
+            if ($this->notifications->pushAllowed($tenant, $user, GreplioNotification::CATEGORY_REVIEW_GROWTH)
+                && $this->notifications->pushAvailable($user)) {
+                $channels['mobile'] = __('Mobile');
+            }
+        }
+
+        return array_values($channels);
     }
 
     /**

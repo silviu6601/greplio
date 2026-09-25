@@ -25,12 +25,13 @@
                                 <td class="px-3 py-2.5">
                                     <span @class([
                                         'rounded-full px-2 py-0.5 text-xs font-medium ring-1',
-                                        'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300' => $row['reminder']->enabled,
-                                        'bg-gray-50 text-gray-600 ring-gray-200 dark:bg-white/5 dark:text-gray-300' => ! $row['reminder']->enabled,
+                                        'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300' => $row['state'] === 'ACTIVE',
+                                        'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300' => $row['state'] === 'NEEDS_RECIPIENT',
+                                        'bg-gray-50 text-gray-600 ring-gray-200 dark:bg-white/5 dark:text-gray-300' => in_array($row['state'], ['PAUSED', 'NOT_CONFIGURED'], true),
                                     ])>{{ $row['status'] }}</span>
                                 </td>
                                 <td class="py-2.5 pl-3 text-right">
-                                    <x-filament::button size="sm" color="gray" wire:click="edit({{ $row['location']->id }})">{{ __('Edit') }}</x-filament::button>
+                                    <x-filament::button size="sm" color="gray" wire:click="edit({{ $row['location']->id }})">{{ $row['action_label'] }}</x-filament::button>
                                 </td>
                             </tr>
                         @endforeach

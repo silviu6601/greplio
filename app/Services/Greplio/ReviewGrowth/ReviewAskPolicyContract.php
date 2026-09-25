@@ -73,6 +73,46 @@ class ReviewAskPolicyContract
     }
 
     /**
+     * Step 40A.1 — the provider requires a real JSON Schema (the same contract
+     * the working reportability/customer-issue tasks use). schema() above is the
+     * human-readable type map kept for docs and tests.
+     *
+     * @return array<string, mixed>
+     */
+    public static function jsonSchema(): array
+    {
+        $pair = static fn (string $a, string $b): array => [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => [$a, $b],
+            'properties' => [$a => ['type' => 'string'], $b => ['type' => 'string']],
+        ];
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['title', 'summary', 'best_moments', 'scripts', 'avoid', 'qr_tip', 'practice'],
+            'properties' => [
+                'title' => ['type' => 'string'],
+                'summary' => ['type' => 'string'],
+                'best_moments' => ['type' => 'array', 'items' => $pair('moment', 'why')],
+                'scripts' => ['type' => 'array', 'items' => $pair('context', 'script')],
+                'avoid' => ['type' => 'array', 'items' => $pair('behavior', 'reason')],
+                'qr_tip' => ['type' => 'string'],
+                'practice' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['scenario', 'recommended_response'],
+                    'properties' => [
+                        'scenario' => ['type' => 'string'],
+                        'recommended_response' => ['type' => 'string'],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $module
      * @return array{compliant: bool, violations: array<int, string>, version: string}
      */

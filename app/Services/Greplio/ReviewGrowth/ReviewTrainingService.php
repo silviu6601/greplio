@@ -89,7 +89,7 @@ class ReviewTrainingService
         return [
             'system' => implode(' ', [
                 'You write a short, practical Google-review training module for frontline staff.',
-                'Return ONLY JSON matching this schema: '.json_encode(ReviewAskPolicyContract::schema()),
+                'Return ONLY JSON matching this schema: '.json_encode(ReviewAskPolicyContract::jsonSchema()),
                 'Rules you must never break:',
                 implode(' ', ReviewAskPolicyContract::REQUIRED_PROCESS_RULES),
                 'Never request a specific rating, never mention 5 stars, never offer incentives,',
@@ -123,8 +123,56 @@ class ReviewTrainingService
         }
 
         $prompt = $this->prompt($location, $facts);
-        $result = $this->router->run(GreplioAiTask::REVIEW_GROWTH_MANAGER, $prompt['input'] + ['system' => $prompt['system']]);
-        $module = is_array($result->structured) ? $result->structured : [];
+
+        /*
+         * Step 40A.1 — the provider only returns a structured payload when the
+         * caller asks for schema-constrained output (the proven Greplio pattern
+         * used by reportability/customer-issue tasks). Without these options the
+         * router returns prose and the compliance gate fails closed.
+         */
+        try {
+            $result = $this->router->run(
+            GreplioAiTask::REVIEW_GROWTH_MANAGER,
+            [
+                ['role' => 'system', 'content' => $prompt['system']],
+                ['role' => 'user', 'content' => json_encode($prompt['input'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+            ],
+            [
+                'structured' => true,
+                'schema_name' => 'review_training',
+                'schema' => ReviewAskPolicyContract::jsonSchema(),
+            ],
+        );
+            $module = is_array($result->structured) ? $result->structured : [];
+        } catch (\Throwable $exception) {
+            /*
+             * Step 40A.1 AI failure contract — fail closed with a customer-safe
+             * retry state. No provider/schema/JSON wording ever reaches the UI,
+             * and no partial module is stored.
+             */
+            $training = $existing ?? new ReviewTraining([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'training_version' => ReviewAskPolicyContract::VERSION,
+            ]);
+
+            $training->forceFill([
+                'training_version' => ReviewAskPolicyContract::VERSION,
+                'source_fingerprint' => $fingerprint,
+                'language' => $facts['language'],
+                'content' => [],
+                'compliance_status' => 'failed',
+                'compliance_violations' => [__('The training could not be created yet.')],
+                'ai_provider' => 'greplio_router',
+                'ai_model' => null,
+                'prompt_version' => self::PROMPT_VERSION,
+                'generated_at' => null,
+                'validated_at' => null,
+            ])->save();
+
+            return $training->refresh();
+        }
+
         $gate = ReviewAskPolicyContract::evaluate($module);
 
         $training = $existing ?? new ReviewTraining([

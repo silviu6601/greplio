@@ -318,4 +318,46 @@ class ReviewRemindersAndTrainingStep40aTest extends FeatureTest
         $this->assertSame($first->id, $second->id);
         $this->assertSame($first->generated_at->toDateTimeString(), $second->generated_at->toDateTimeString(), 'a fresh fingerprint is never re-billed');
     }
+
+    public function test_reminder_state_contract_is_truthful(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $service = app(ReviewReminderService::class);
+
+        // No saved configuration yet.
+        $this->assertSame(ReviewReminderService::STATE_NOT_CONFIGURED, $service->stateFor($location)['state']);
+        $this->assertFalse($service->stateFor($location)['effective_enabled']);
+
+        // Enabled without a recipient can never be Active.
+        $reminder = ReviewReminder::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'recipient_user_ids' => [],
+            'weekdays' => [1, 2, 3, 4, 5],
+            'remind_at' => '16:30',
+            'timezone' => 'Europe/Bucharest',
+            'use_working_hours' => true,
+            'enabled' => true,
+        ]);
+
+        $state = $service->stateFor($location);
+        $this->assertSame(ReviewReminderService::STATE_NEEDS_RECIPIENT, $state['state']);
+        $this->assertFalse($state['effective_enabled'], 'an enabled row without a recipient is not deliverable');
+        $this->assertSame([], $state['channels']);
+        $this->assertSame('Assign recipient', $state['action']);
+
+        // Enabled with a valid recipient is Active.
+        $reminder->forceFill(['recipient_user_ids' => [$user->id]])->save();
+        $state = $service->stateFor($location);
+        $this->assertSame(ReviewReminderService::STATE_ACTIVE, $state['state']);
+        $this->assertTrue($state['effective_enabled']);
+        $this->assertContains('Email', $state['channels']);
+        $this->assertNotContains('Mobile', $state['channels'], 'mobile is only shown when the member can actually receive it');
+
+        // Explicitly disabled is Paused, never Active.
+        $reminder->forceFill(['enabled' => false])->save();
+        $state = $service->stateFor($location);
+        $this->assertSame(ReviewReminderService::STATE_PAUSED, $state['state']);
+        $this->assertFalse($state['effective_enabled']);
+    }
 }

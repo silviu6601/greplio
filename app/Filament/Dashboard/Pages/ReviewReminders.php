@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Greplio\ReviewGrowth\ReviewReminderService;
 use BackedEnum;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
@@ -150,6 +151,15 @@ class ReviewReminders extends Page
             'tenant_id' => $location->tenant_id,
             'location_id' => $location->id,
         ]);
+
+        if ($this->enabled && $this->recipientUserIds === []) {
+            Notification::make()
+                ->title(__('Choose at least one person to receive this reminder.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
 
         $reminder->forceFill([
             'tenant_id' => $location->tenant_id,

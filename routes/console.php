@@ -219,3 +219,12 @@ Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:
 Schedule::command('app:cleanup-local-subscription-statuses')->hourly()->withoutOverlapping();
 
 Schedule::command('app:sync-seat-based-subscription-quantities')->hourly()->withoutOverlapping();
+
+/*
+ * Step 40A — one bounded dispatcher for internal review reminders. It resolves
+ * the location-local weekday/time, the recipient's working hours and the
+ * occurrence idempotency key; `--dry-run` stops before any channel delivery.
+ */
+Schedule::command('greplio:dispatch-review-reminders')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
