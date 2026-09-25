@@ -5,10 +5,12 @@ namespace App\Services\Greplio\Reportability;
 use App\Constants\ReportabilityAction;
 use App\Constants\ReportabilityPolicyCategory;
 use App\Constants\ReportabilityVerdict;
+use App\Constants\ReviewReportabilityEventType;
 use App\Constants\ReviewReportStatus;
 use App\Models\ReportabilityIntelligenceAnalysis;
 use App\Models\Review;
 use App\Models\ReviewReportabilityAnalysis;
+use App\Models\ReviewReportabilityEvent;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -36,7 +38,6 @@ class ReportableReviewCaseService
     public const VISIBLE_VERDICTS = [
         ReportabilityVerdict::STRONG_CASE,
         ReportabilityVerdict::POSSIBLE_CASE,
-        ReportabilityVerdict::NOT_ENOUGH_EVIDENCE,
     ];
 
     public const CLOSED_REPORT_STATUSES = [
@@ -51,7 +52,81 @@ class ReportableReviewCaseService
         private ReportabilityPolicyPackService $policyPack,
         private ReportabilityContextFingerprint $fingerprint,
         private ReviewOriginalUrlService $reviewOriginalUrl,
+        private ReportabilityEligibilityGate $eligibilityGate,
     ) {}
+
+    /**
+     * Step 39A re-evaluation: apply the deterministic gate to already-persisted
+     * cases. Audit history is preserved — the previous verdict is written to a
+     * case event and the case reason is updated; nothing is deleted.
+     *
+     * @return array{before: int, after: int, removed: array<int, array<string, mixed>>}
+     */
+    public function reevaluateExistingCases(int $tenantId): array
+    {
+        $query = ReviewReportabilityAnalysis::query()
+            ->where('tenant_id', $tenantId)
+            ->where('decision_engine', 'vnext')
+            ->where('vnext_state', self::STATE_READY)
+            ->whereIn('vnext_verdict', [ReportabilityVerdict::STRONG_CASE, ReportabilityVerdict::POSSIBLE_CASE, ReportabilityVerdict::NOT_ENOUGH_EVIDENCE]);
+
+        $before = (clone $query)->count();
+        $removed = [];
+
+        foreach ($query->get() as $case) {
+            $review = Review::query()->find($case->review_id);
+
+            if ($review === null) {
+                continue;
+            }
+
+            $gate = $this->eligibilityGate->evaluate(
+                $case->vnext_policy_category !== null ? (string) $case->vnext_policy_category : null,
+                (string) $review->review_text,
+                is_array($case->vnext_evidence_from_review) ? $case->vnext_evidence_from_review : [],
+            );
+
+            $verdict = $this->eligibilityGate->verdictFor($gate, (string) $case->vnext_verdict);
+
+            if ($verdict === $case->vnext_verdict) {
+                continue;
+            }
+
+            if (! $this->eligibilityGate->isVisibleCase($gate)) {
+                $removed[] = [
+                    'case_id' => $case->id,
+                    'review_id' => $case->review_id,
+                    'policy' => $case->vnext_policy_category,
+                    'previous_verdict' => $case->vnext_verdict,
+                    'sufficiency' => $gate['sufficiency'],
+                    'reason' => $gate['reasons'][0] ?? null,
+                ];
+            }
+
+            ReviewReportabilityEvent::query()->create([
+                'review_reportability_analysis_id' => $case->id,
+                'tenant_id' => $case->tenant_id,
+                'location_id' => $case->location_id,
+                'review_id' => $case->review_id,
+                'event_type' => ReviewReportabilityEventType::ANALYZED,
+                'from_status' => $case->vnext_verdict,
+                'to_status' => $verdict,
+                'message' => __('Step 39A evidence gate: :reason', ['reason' => $gate['reasons'][0] ?? '']),
+                'metadata' => ['gate' => $gate, 'policy_version' => $gate['policy_version']],
+            ]);
+
+            $case->forceFill([
+                'vnext_verdict' => $verdict,
+                'vnext_missing_evidence' => array_values(array_unique(array_merge(
+                    (array) $case->vnext_missing_evidence,
+                    $gate['reasons'],
+                ))),
+                'metadata' => array_merge((array) $case->metadata, ['gate' => $gate]),
+            ])->save();
+        }
+
+        return ['before' => $before, 'after' => $this->scopeVisibleCases(ReviewReportabilityAnalysis::query()->where('tenant_id', $tenantId))->count(), 'removed' => $removed];
+    }
 
     /**
      * The canonical switch. Off = the legacy customer-facing classification and
@@ -212,10 +287,27 @@ class ReportableReviewCaseService
         $existing = $this->caseFor($review);
         $reportUrl = $this->reviewOriginalUrl->safeUrlForReview($review);
 
+        /*
+         * Step 39A — deterministic evidence gate. AI output alone never creates
+         * a customer-visible case: the persisted evidence must satisfy the
+         * explicit per-category gate, otherwise the case is held as
+         * NOT_ENOUGH_EVIDENCE and stays out of the customer queue.
+         */
+        $gate = $this->eligibilityGate->evaluate(
+            $analysis->policy_category !== null ? (string) $analysis->policy_category : null,
+            (string) $review->review_text,
+            is_array($analysis->evidence_from_review) ? $analysis->evidence_from_review : [],
+            // Non-text corroboration is never derived from AI output; callers
+            // that hold trusted facts (duplicate contribution, stored
+            // affiliation) pass them explicitly.
+            [],
+        );
+        $verdict = $this->eligibilityGate->verdictFor($gate, (string) $analysis->verdict);
+
         $attributes = [
             'decision_engine' => 'vnext',
             'vnext_state' => self::STATE_READY,
-            'vnext_verdict' => (string) $analysis->verdict,
+            'vnext_verdict' => $verdict,
             'vnext_policy_category' => $analysis->policy_category,
             'vnext_recommended_action' => (string) $analysis->recommended_action,
             'vnext_plain_reason' => $analysis->plain_reason,
@@ -234,6 +326,13 @@ class ReportableReviewCaseService
             'vnext_failure_reason' => null,
             'vnext_analyzed_at' => $analysis->analyzed_at ?? now(),
         ];
+
+        if (! $this->eligibilityGate->isVisibleCase($gate)) {
+            $attributes['vnext_missing_evidence'] = array_values(array_unique(array_merge(
+                (array) $attributes['vnext_missing_evidence'],
+                $gate['reasons'],
+            )));
+        }
 
         if ($existing === null) {
             return ReviewReportabilityAnalysis::query()->create($attributes + [

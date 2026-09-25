@@ -87,9 +87,9 @@ class ReportableReviewsGuidanceStep27B2Test extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant);
 
-        $review = $this->review($tenant, $location, 'This closed should. If I had said so.', 1);
+        $review = $this->review($tenant, $location, 'asdf qwer zxcv', 1);
         $this->analysis($tenant, $location, $review, 'POSSIBLE_CASE', ReportabilityPolicyCategory::UNCLEAR_CONTENT,
-            'The wording may be unclear enough to conflict with Google\'s unclear-content policy.', ['"This closed should. If I had said so."']);
+            'The wording may be unclear enough to conflict with Google\'s unclear-content policy.', ['"asdf qwer zxcv"']);
         app(ReportableReviewCaseService::class)->materializeTenant($tenant->id);
 
         $case = ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->firstOrFail();
@@ -168,7 +168,7 @@ class ReportableReviewsGuidanceStep27B2Test extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant);
 
-        $review = $this->review($tenant, $location, 'This closed should. If I had said so.', 1);
+        $review = $this->review($tenant, $location, 'asdf qwer zxcv', 1);
         $this->analysis($tenant, $location, $review, 'POSSIBLE_CASE', ReportabilityPolicyCategory::UNCLEAR_CONTENT,
             'The wording may be unclear.', ['"This closed should."']);
         app(ReportableReviewCaseService::class)->materializeTenant($tenant->id);
@@ -203,7 +203,7 @@ class ReportableReviewsGuidanceStep27B2Test extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant);
 
-        $review = $this->review($tenant, $location, 'This closed should. If I had said so.', 1);
+        $review = $this->review($tenant, $location, 'asdf qwer zxcv', 1);
         $this->analysis($tenant, $location, $review, 'POSSIBLE_CASE', ReportabilityPolicyCategory::UNCLEAR_CONTENT,
             'The wording may be unclear.', ['"This closed should."']);
         app(ReportableReviewCaseService::class)->materializeTenant($tenant->id);
@@ -230,7 +230,7 @@ class ReportableReviewsGuidanceStep27B2Test extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant);
 
-        $review = $this->review($tenant, $location, 'This closed should. If I had said so.', 1);
+        $review = $this->review($tenant, $location, 'asdf qwer zxcv', 1);
         $this->analysis($tenant, $location, $review, 'POSSIBLE_CASE', ReportabilityPolicyCategory::UNCLEAR_CONTENT,
             'The wording may be unclear.', ['"This closed should."']);
         app(ReportableReviewCaseService::class)->materializeTenant($tenant->id);

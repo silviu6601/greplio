@@ -54,7 +54,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
         $provider = $this->fakeProvider([[
             'external_review_id' => 'reportability-review-1',
             'rating' => 1,
-            'review_text' => 'This closed should. If I had said so.',
+            'review_text' => 'asdf qwer zxcv',
             'reviewer_name' => 'Queue Guest',
         ]]);
 
@@ -71,7 +71,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
     public function test_analysis_job_projects_the_canonical_case_and_skips_paid_calls_when_the_fingerprint_matches(): void
     {
         [$tenant, $location] = $this->scenarioLocation();
-        $review = $this->review($tenant, $location, 'This closed should. If I had said so.', 1);
+        $review = $this->review($tenant, $location, 'asdf qwer zxcv', 1);
 
         $calls = 0;
         $this->mockRouter($this->structuredCase(), $calls);
@@ -106,7 +106,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
          */
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant);
-        $review = $this->review($tenant, $location, 'This closed should. If I had said so.', 1);
+        $review = $this->review($tenant, $location, 'asdf qwer zxcv', 1);
 
         $analysis = $this->analysis(
             $tenant,
@@ -115,7 +115,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
             'POSSIBLE_CASE',
             ReportabilityPolicyCategory::UNCLEAR_CONTENT,
             'The wording may be unclear enough to conflict with Google\'s unclear-content policy.',
-            ['"This closed should. If I had said so."'],
+            ['"asdf qwer zxcv"'],
         );
         $analysis->forceFill(['context_fingerprint' => null])->save();
 
@@ -163,13 +163,13 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant);
 
-        $possible = $this->review($tenant, $location, 'This closed should. If I had said so.', 1);
+        $possible = $this->review($tenant, $location, 'asdf qwer zxcv', 1);
         $ordinary = $this->review($tenant, $location, 'The service was slow and the food arrived cold.', 1);
         $falsePositive = $this->review($tenant, $location, 'Great food, but note the credit card surcharge.', 5);
 
         $this->analysis($tenant, $location, $possible, 'POSSIBLE_CASE', ReportabilityPolicyCategory::UNCLEAR_CONTENT,
             'The wording may be unclear enough to conflict with Google\'s unclear-content policy.',
-            ['"This closed should. If I had said so."']);
+            ['"asdf qwer zxcv"']);
         $this->analysis($tenant, $location, $ordinary, 'NOT_REPORTABLE', null,
             'An ordinary complaint about service and food.', []);
         $this->analysis($tenant, $location, $falsePositive, 'NOT_REPORTABLE', null,
@@ -196,12 +196,12 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant);
 
-        $possible = $this->review($tenant, $location, 'This closed should. If I had said so.', 1, 'Case Guest');
+        $possible = $this->review($tenant, $location, 'asdf qwer zxcv', 1, 'Case Guest');
         $ordinary = $this->review($tenant, $location, 'Waited 40 minutes and the food was cold.', 1, 'Ordinary Guest');
 
         $this->analysis($tenant, $location, $possible, 'POSSIBLE_CASE', ReportabilityPolicyCategory::UNCLEAR_CONTENT,
             'The wording may be unclear enough to conflict with Google\'s unclear-content policy.',
-            ['"This closed should. If I had said so."']);
+            ['"asdf qwer zxcv"']);
         $this->analysis($tenant, $location, $ordinary, 'NOT_REPORTABLE', null, 'An ordinary complaint.', []);
 
         app(ReportableReviewCaseService::class)->materializeTenant($tenant->id);
@@ -214,7 +214,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
 
         Livewire::test(ListReviewReportabilityAnalyses::class)
             ->assertOk()
-            ->assertSee('This closed should. If I had said so.')
+            ->assertSee('asdf qwer zxcv')
             ->assertSee('Possible case')
             ->assertSee('Unclear content')
             ->assertSee('Review evidence')
@@ -230,10 +230,10 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant);
 
-        $possible = $this->review($tenant, $location, 'This closed should. If I had said so.', 1, 'Drawer Guest');
+        $possible = $this->review($tenant, $location, 'asdf qwer zxcv', 1, 'Drawer Guest');
         $this->analysis($tenant, $location, $possible, 'POSSIBLE_CASE', ReportabilityPolicyCategory::UNCLEAR_CONTENT,
             'The wording may be unclear enough to conflict with Google\'s unclear-content policy.',
-            ['"This closed should. If I had said so."']);
+            ['"asdf qwer zxcv"']);
         app(ReportableReviewCaseService::class)->materializeTenant($tenant->id);
 
         $case = ReviewReportabilityAnalysis::query()->where('review_id', $possible->id)->firstOrFail();
@@ -251,7 +251,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
                 'Google policy',
                 'Unclear content',
                 'Evidence',
-                '"This closed should. If I had said so."',
+                '"asdf qwer zxcv"',
                 'Greplio recommends',
                 'Review evidence',
                 'Report status',
@@ -359,7 +359,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant);
 
-        $possible = $this->review($tenant, $location, 'This closed should. If I had said so.', 1);
+        $possible = $this->review($tenant, $location, 'asdf qwer zxcv', 1);
         $this->analysis($tenant, $location, $possible, 'POSSIBLE_CASE', ReportabilityPolicyCategory::UNCLEAR_CONTENT,
             'The wording may be unclear enough to conflict with Google\'s unclear-content policy.', ['"This closed should."']);
         app(ReportableReviewCaseService::class)->materializeTenant($tenant->id);
@@ -492,7 +492,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
             'reportability' => 'POSSIBLE_CASE',
             'policy_category' => ReportabilityPolicyCategory::UNCLEAR_CONTENT,
             'plain_reason' => 'The wording may be unclear enough to conflict with Google\'s unclear-content policy.',
-            'evidence_from_review' => ['"This closed should. If I had said so."'],
+            'evidence_from_review' => ['"asdf qwer zxcv"'],
             'missing_evidence' => ['Whether the intended meaning survives the broken wording.'],
             'recommended_action' => ReportabilityAction::REVIEW_EVIDENCE,
             'customer_guidance' => 'Check the wording against Google\'s unclear-content examples before deciding.',
