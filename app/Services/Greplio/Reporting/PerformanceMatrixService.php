@@ -439,7 +439,9 @@ class PerformanceMatrixService
             $cells[$period['key']] = [
                 'state' => $partial ? 'partial' : 'ok',
                 'value' => number_format($current),
-                'change' => PeriodComparison::compactChange($current, $previous, $materialAt),
+                // A zero change is the absence of news in a numeric table: show
+                // only the value instead of a "No change" sentence.
+                'change' => abs($delta) < $materialAt ? null : PeriodComparison::compactChange($current, $previous, $materialAt),
                 'semantic' => PeriodComparison::semantic($direction, $delta, $materialAt),
                 'direction' => PeriodComparison::direction($delta, $materialAt),
                 'previous' => $previous,
@@ -526,6 +528,26 @@ class PerformanceMatrixService
     }
 
     /**
+     * Official review-total growth for one period: absolute delta always, plus
+     * a percentage when the baseline is non-zero (never an invented %).
+     */
+    private function reviewGrowthCell(int $current, int $baseline): string
+    {
+        $delta = $current - $baseline;
+        $deltaText = $delta === 0
+            ? '0'
+            : ($delta > 0 ? '+' : '−').number_format(abs($delta));
+
+        $percent = PeriodComparison::percentChange($current, $baseline);
+
+        if ($percent === null || abs($percent) < PeriodComparison::MATERIAL_ATTRITION) {
+            return $deltaText;
+        }
+
+        return $deltaText.' · '.(string) PeriodComparison::signedPercent($percent);
+    }
+
+    /**
      * Current official rating / review totals plus each period's baseline delta.
      *
      * @param  Collection<int, BusinessProfileSnapshot>  $snapshots
@@ -592,10 +614,14 @@ class PerformanceMatrixService
 
             $ratingCells[$period['key']] = [
                 'state' => 'ok',
-                'value' => $currentRating === null ? '—' : number_format($currentRating, 2, '.', ''),
-                'change' => $ratingDelta === null || ! $hasRatingDelta
-                    ? ($ratingDelta === null ? null : __('No change'))
-                    : ($ratingDelta > 0 ? '+' : '−').number_format(abs($ratingDelta), 2, '.', ''),
+                // The current official rating lives in the metric label ("Now
+                // 4.29"); the period cell carries only that period's change.
+                'value' => null,
+                'change' => $ratingDelta === null
+                    ? null
+                    : ($ratingDelta === 0.0 || ! $hasRatingDelta
+                        ? '0.00'
+                        : ($ratingDelta > 0 ? '+' : '−').number_format(abs($ratingDelta), 2, '.', '')),
                 'semantic' => PeriodComparison::semantic(PeriodComparison::HIGHER_IS_BETTER, $ratingDelta === null ? null : (int) round($ratingDelta * 100), materialAt: 0.5),
                 'direction' => $ratingDelta === null || ! $hasRatingDelta ? 'flat' : ($ratingDelta > 0 ? 'up' : 'down'),
                 'tooltip' => $coverage,
@@ -607,8 +633,8 @@ class PerformanceMatrixService
 
             $reviewCells[$period['key']] = [
                 'state' => 'ok',
-                'value' => $currentTotal === 0 && $current === [] ? '—' : number_format($currentTotal),
-                'change' => PeriodComparison::compactChange($currentSubsetTotal, $baseTotal),
+                'value' => null,
+                'change' => $this->reviewGrowthCell($currentSubsetTotal, $baseTotal),
                 'semantic' => PeriodComparison::semantic(PeriodComparison::NEUTRAL, $reviewDelta),
                 'direction' => PeriodComparison::direction($reviewDelta),
                 'previous' => $baseTotal,

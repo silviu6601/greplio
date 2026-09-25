@@ -84,11 +84,11 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
         $matrix = $this->matrix($tenant, [$location->id]);
 
         $rating = $this->cell($matrix, 'overall_rating', '30d');
-        $this->assertSame('4.50', $rating['value']);
+        $this->assertSame('4.50', $this->metricRow($matrix, 'overall_rating')['current']);
         $this->assertSame('+0.10', $rating['change']);
 
         $total = $this->cell($matrix, 'total_reviews', '30d');
-        $this->assertSame('100', $total['value']);
+        $this->assertSame('100', $this->metricRow($matrix, 'total_reviews')['current']);
         $this->assertSame('+10 · +11.1%', $total['change']);
     }
 
@@ -147,7 +147,9 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
 
         // previous = 0, current = 0
         Review::query()->where('location_id', $location->id)->delete();
-        $this->assertSame('No change', $this->cell($this->matrix($tenant, [$location->id]), 'new_reviews', '30d')['change']);
+        $zero = $this->cell($this->matrix($tenant, [$location->id]), 'new_reviews', '30d');
+        $this->assertSame('0', $zero['value']);
+        $this->assertNull($zero['change'], 'a zero change shows the value only');
     }
 
     public function test_rating_change_is_an_absolute_delta_never_a_percentage(): void
@@ -160,7 +162,7 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
 
         $cell = $this->cell($this->matrix($tenant, [$location->id]), 'overall_rating', '30d');
 
-        $this->assertSame('4.29', $cell['value']);
+        $this->assertSame('4.29', $this->metricRow($this->matrix($tenant, [$location->id]), 'overall_rating')['current']);
         $this->assertSame('−0.11', $cell['change']);
         $this->assertStringNotContainsString('%', (string) $cell['change']);
         $this->assertSame('warning', $cell['semantic']);
@@ -367,6 +369,70 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
         $this->assertNotFalse($inactivePos);
         $this->assertStringNotContainsString('hidden', substr($html, max(0, $activePos - 300), 300), 'the selected period stays visible on mobile');
         $this->assertStringContainsString('hidden', substr($html, max(0, $inactivePos - 300), 300), 'other periods are hidden on mobile');
+    }
+
+    public function test_snapshot_values_live_in_the_metric_label_and_cells_carry_only_the_change(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $now = $this->now();
+
+        $this->snapshot($tenant, $location, rating: 4.4, reviewCount: 90, syncedAt: $now->subDays(32));
+        $this->snapshot($tenant, $location, rating: 4.5, reviewCount: 100, syncedAt: $now->subDays(1));
+
+        $matrix = $this->matrix($tenant, [$location->id]);
+        $rating = $this->metricRow($matrix, 'overall_rating');
+        $reviews = $this->metricRow($matrix, 'total_reviews');
+
+        // "Now 4.50" / "Now 100" are the metric labels; the period cells only
+        // carry that period's change.
+        $this->assertSame('4.50', $rating['current']);
+        $this->assertSame('100', $reviews['current']);
+        $this->assertNull($rating['cells']['30d']['value']);
+        $this->assertSame('+0.10', $rating['cells']['30d']['change']);
+        $this->assertNull($reviews['cells']['30d']['value']);
+        $this->assertSame('+10 · +11.1%', $reviews['cells']['30d']['change']);
+
+        // A flow metric keeps value + change, and a zero change is not a sentence.
+        $this->review($tenant, $location, 5, $now->subDays(2));
+        $flow = $this->metricRow($this->matrix($tenant, [$location->id]), 'new_reviews');
+        $this->assertSame('1', $flow['cells']['30d']['value']);
+        $this->assertSame('+1', $flow['cells']['30d']['change']);
+    }
+
+    public function test_zero_rating_change_is_a_numeric_zero_not_a_sentence(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $now = $this->now();
+
+        $this->snapshot($tenant, $location, rating: 4.5, reviewCount: 100, syncedAt: $now->subDays(32));
+        $this->snapshot($tenant, $location, rating: 4.5, reviewCount: 100, syncedAt: $now->subDays(1));
+
+        $cell = $this->cell($this->matrix($tenant, [$location->id]), 'overall_rating', '30d');
+
+        $this->assertSame('0.00', $cell['change']);
+        $this->assertSame('flat', $cell['direction']);
+    }
+
+    public function test_partial_periods_are_marked_partial(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $now = $this->now();
+
+        // Greplio only started recording this location 60 days ago.
+        $this->review($tenant, $location, 5, $now->subDays(60));
+        $this->review($tenant, $location, 5, $now->subDays(5));
+
+        $matrix = $this->matrix($tenant, [$location->id]);
+
+        $this->assertFalse($this->cell($matrix, 'new_reviews', '30d')['partial']);
+        $this->assertTrue($this->cell($matrix, 'new_reviews', '90d')['partial']);
+        $this->assertTrue($this->cell($matrix, 'new_reviews', '180d')['partial']);
+        $this->assertSame('partial', $this->cell($matrix, 'new_reviews', '365d')['state']);
+
+        $this->act($tenant, $user);
+        $html = Livewire::test(GreplioPerformanceMatrixWidget::class)->assertOk()->html();
+        $this->assertStringContainsString('Partial', $html);
+        $this->assertStringContainsString('Now ', $html);
     }
 
     public function test_matrix_render_makes_no_provider_call_no_ai_call_and_no_write(): void

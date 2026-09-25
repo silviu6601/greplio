@@ -8,7 +8,7 @@
         'neutral' => 'text-gray-500 dark:text-gray-400',
     ];
     $glyphs = ['up' => '↑', 'down' => '↓', 'flat' => '—'];
-    $columnCount = 2 + count($periods);
+    $columnCount = 1 + count($periods);
 @endphp
 
 <x-filament-widgets::widget>
@@ -76,7 +76,6 @@
                         <thead>
                             <tr class="border-b border-gray-200 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-white/10 dark:text-gray-400">
                                 <th scope="col" class="sticky left-0 z-10 bg-white py-2 pr-3 dark:bg-gray-900">{{ __('Metric') }}</th>
-                                <th scope="col" class="hidden px-3 py-2 text-right md:table-cell">{{ __('Current') }}</th>
                                 @foreach ($periods as $period)
                                     <th
                                         scope="col"
@@ -99,12 +98,9 @@
                                     <tr class="border-b border-gray-100 last:border-0 dark:border-white/5" data-greplio-metric-row="{{ $row['key'] }}">
                                         <td class="sticky left-0 z-10 bg-white py-2.5 pr-3 dark:bg-gray-900" title="{{ $row['tooltip'] ?? '' }}">
                                             <span class="font-medium text-gray-950 dark:text-white">{{ $row['label'] }}</span>
-                                            @if ($row['kind'] === 'snapshot' && filled($row['current'] ?? null))
-                                                <span class="ml-2 text-xs text-gray-500 md:hidden dark:text-gray-400">{{ $row['current'] }}</span>
+                                            @if (filled($row['current'] ?? null))
+                                                <span class="block text-[11px] leading-tight text-gray-500 dark:text-gray-400">{{ __('Now :value', ['value' => $row['current']]) }}</span>
                                             @endif
-                                        </td>
-                                        <td class="hidden px-3 py-2.5 text-right tabular-nums text-gray-950 md:table-cell dark:text-white">
-                                            {{ $row['kind'] === 'snapshot' && filled($row['current'] ?? null) ? $row['current'] : '—' }}
                                         </td>
 
                                         @foreach ($periods as $period)
@@ -119,19 +115,26 @@
                                                 data-greplio-matrix-cell="{{ $row['key'] }}:{{ $period['key'] }}"
                                             >
                                                 @if (($cell['state'] ?? null) === 'not_enough_history')
-                                                    <span class="text-gray-400 dark:text-gray-500">—</span>
-                                                    <span class="block text-[10px] leading-tight text-gray-400 dark:text-gray-500">{{ __('Not enough history') }}</span>
+                                                    <span class="text-[11px] leading-tight text-gray-400 dark:text-gray-500">{{ __('Not enough history') }}</span>
                                                 @elseif (($cell['state'] ?? null) === 'not_measured')
                                                     <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('Not measured') }}</span>
                                                 @elseif (($cell['state'] ?? null) === 'snapshot')
                                                     <span class="text-gray-400 dark:text-gray-500">—</span>
                                                 @else
-                                                    <span class="font-medium tabular-nums text-gray-950 dark:text-white">{{ $cell['value'] ?? '—' }}</span>
+                                                    @if (filled($cell['value'] ?? null))
+                                                        <span class="font-medium tabular-nums text-gray-950 dark:text-white">{{ $cell['value'] }}</span>
+                                                    @endif
                                                     @if (filled($cell['change'] ?? null))
                                                         <span @class(['block text-[11px] leading-tight', $toneClasses[$cell['semantic']] ?? $toneClasses['neutral']])>
                                                             <span aria-hidden="true">{{ $glyphs[$cell['direction'] ?? 'flat'] ?? $glyphs['flat'] }}</span>
-                                                            {{ $cell['change'] }}@if ($cell['partial'] ?? false)<span class="text-gray-400" title="{{ $cell['tooltip'] ?? '' }}">*</span>@endif
+                                                            {{ $cell['change'] }}
                                                         </span>
+                                                    @endif
+                                                    @if ($cell['partial'] ?? false)
+                                                        <span class="mt-0.5 block text-[10px] leading-tight text-amber-700 dark:text-amber-400" title="{{ $cell['tooltip'] ?? '' }}">{{ __('Partial') }}</span>
+                                                    @endif
+                                                    @if (blank($cell['value'] ?? null) && blank($cell['change'] ?? null))
+                                                        <span class="text-gray-400 dark:text-gray-500">—</span>
                                                     @endif
                                                 @endif
                                             </td>
@@ -144,7 +147,7 @@
                 </div>
 
                 <p class="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
-                    {{ __('Every period is compared with the same-length period before it. Cells marked * cover only the time Greplio has been recording.') }}
+                    {{ __('Every period is compared with the same-length period before it. Cells marked Partial cover only the time Greplio has been recording.') }}
                 </p>
             @endif
         </x-filament::section>
