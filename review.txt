@@ -1,182 +1,233 @@
 ================================================================
-STEP 38A.2 — UNIFY REPORTS WITH CANONICAL CUSTOMER ISSUES TRUTH
+STEP 39A — REPORTABLE REVIEWS: HIGH-PRECISION GOOGLE POLICY ENGINE
 ================================================================
 
 HEAD_BEFORE
 -----------
-97cd56133233f6d41c2ba110ce5371d277e15f3b
+1ce1ea12a6b5d4087d08fd22c750700e00e758b5
 
 HEAD_AFTER
 ----------
-cf15709349e0740d9794b6a1606a6c217ef5956c  (feat/reports: Step 38A.2 unify new reports with canonical customer-problem truth)
+4baa90caa747bcc78b108896b68642f41310be81  (feat/reportable-reviews: Step 39A evidence-gated Google policy engine)
 <docs/review.txt handoff commit follows>
 
 COMMITS
 -------
-1. feat(reports): Step 38A.2 unify new reports with canonical customer-problem truth
-2. docs(reports): record the Step 38A.2 handoff
+1. feat(reportable-reviews): Step 39A evidence-gated Google policy engine
+2. docs(reportable-reviews): record the Step 39A handoff
 
-Not redesigned: Customer Issues board, Dashboard, the frozen Performance matrix.
-No AI/provider calls on render, no billing change, unrelated dirty work
-preserved and not committed.
+Not redesigned: Reviews, Customer Issues, Dashboard, Reports, Staff Tasks, the
+frozen Performance matrix. No AI/provider call on render, no billing change,
+unrelated dirty work preserved and not committed.
 
-REPORTS_LEGACY_SOURCE_BEFORE
-----------------------------
-Legacy review-level issue source: the `business_issues` table
-(App\Models\BusinessIssue), read in FOUR places inside
-ReportTruthPacketBuilder (the packet every NEW report is built from):
-  - locationFacts():  per-location `open_issues` count
-  - needsYou():       'customer_issue_open' action items (status open/needs_attention)
-  - repeatedIssues(): grouping by `issue_type` across locations
-  - outcomes():       `customer_issues_resolved` period metric
-
-Real tenant (tenant_id 2) at HEAD_BEFORE:
-LEGACY_REPORT_SOURCE = business_issues
-LEGACY_CURRENT_COUNT = 9   (rows for the tenant)
-LEGACY_OPEN_COUNT    = 3   (status in open/needs_attention; 6 are action_prepared)
-last legacy row written = 2026-08-31 (the table is no longer maintained)
-
-Canonical truth for the same tenant:
-  CustomerIssueProblemBoard total = 19
-  needs_attention = 8
-  watching = 11
-  resolved = 0
-
-CANONICAL_REPORT_SOURCE_AFTER
------------------------------
-ReportTruthPacketBuilder now consumes CustomerIssueProblemBoard (the same
-grouping/state arbiter the Customer Issues page and Dashboard use) through ONE
-memoized read per packet build:
-  - canonicalProblems()  → board groups filtered to the report's location scope
-  - locationFacts()      → open_issues / problems_needing_attention /
-                           problems_watching from those groups
-  - needsYou()           → one 'customer_issue_open' action per canonical
-                           NEEDS_ATTENTION group (CTA target customer_issues)
-  - repeatedIssues()     → aggregation by canonical problem identity + pattern
-                           (rows = underlying evidence rows, never raw problems)
-  - customerProblems()   → new packet block with total / needs_attention /
-                           watching / resolved / affected_locations / by_location
-  - outcomes()           → the legacy `customer_issues_resolved` period metric
-                           is REMOVED (no persisted group-level transition
-                           history exists), replaced by the current-state block
-                           rendered by ReportExecutiveReportService as
-                           "N customer problems need attention and M problems
-                           are being watched."
-No grouping, state arbitration or pattern logic was duplicated in Reports — the
-board remains the single owner.
-
-PROBLEM_COUNTS_BEFORE_AFTER
----------------------------
-NEW report, real tenant:
-  BEFORE (legacy business_issues): 1 open issue shown by the newest historical
-          report (report 251, generated 2026-09-23, facts.open_state.issues_open
-          = 1)
-  AFTER  (canonical board):        19 total problems · 8 needing attention ·
-                                   11 being watched · 0 resolved
-REPORT_CUSTOMER_ISSUE_STATE_MISMATCHES = 0
-RAW_SOURCE_ROWS_PRESENTED_AS_PROBLEM_COUNT = 0
-
-REAL_TENANT_REPORT_MATRIX
--------------------------
-LOCATION | TOTAL_PROBLEMS | NEEDS_ATTENTION | WATCHING | REPORT_STATE | CUSTOMER_ISSUES_STATE | MATCH
-Rooftop Bars NYC            | 3  | 0 | 3 | NEEDS_YOU (reply/campaign approvals only) | watching        | YES
-Berăria Veche               | 3  | 0 | 3 | NEEDS_YOU (reply/campaign approvals only) | watching        | YES
-La Umbreluțe                | 2  | 0 | 2 | NEEDS_YOU (reply/campaign approvals only) | watching        | YES
-RoofTop at Exchange Place   | 11 | 8 | 3 | NEEDS_YOU (incl. 8 customer problems)      | needs_attention | YES
-Dental Clinic Demo Postify  | 0  | 0 | 0 | NO_ACTION                                  | none            | YES
-Customer-issue attribution is what matters: a location with ONLY watching
-problems produces ZERO customer_issue_open items (verified: 0 for the three
-watching-only locations, 8 for Exchange Place). Their NEEDS_YOU status comes
-from unrelated reply/campaign approvals, which is correct and pre-existing.
-
-DASHBOARD_CUSTOMER_ISSUES_REPORTS_MATRIX
------------------------------------------
-LOCATION | CI_NEEDS_ATTENTION | CI_WATCHING | DASHBOARD_STATE | REPORT_STATE | REPORT_PROBLEM_COUNT | CTA_OWNER
-Exchange Place        | 8 | 3 | strip: 8 need attention / 11 watching (portfolio) | 8 customer_issue_open items | 8 | Customer Issues
-Rooftop Bars NYC      | 0 | 3 | (same portfolio strip)                           | 0 customer_issue_open items | 0 | Customer Issues
-Berăria Veche         | 0 | 3 | (same portfolio strip)                           | 0 customer_issue_open items | 0 | Customer Issues
-La Umbreluțe          | 0 | 2 | (same portfolio strip)                           | 0 customer_issue_open items | 0 | Customer Issues
-Dental Clinic Demo    | 0 | 0 | (same portfolio strip)                           | 0 customer_issue_open items | 0 | Customer Issues
-Portfolio values are identical across the three surfaces (dashboard status
-strip, report packet customer_problems, Customer Issues sidebar badge):
-needs_attention 8, watching 11, total 19.
-CROSS_SURFACE_CUSTOMER_ISSUE_STATE_MISMATCHES = 0
-DUPLICATE_CUSTOMER_ACTIONS = 0 (one action item per canonical problem; the CTA
-always targets the single Customer Issues board)
-Ownership: Customer Issues = source/owner · Dashboard = orchestration ·
-Reports = reporting/history.
-
-HISTORICAL_REPORT_IMMUTABILITY
-------------------------------
-23 persisted weekly reports exist for the real tenant; none was touched. The
-newest (id 251, generated 2026-09-23) still reports its historical
-`open_state.issues_open = 1` exactly as generated.
-OLD_REPORT_MUTATIONS = 0 (asserted: facts/status/updated_at identical before and
-after generating a new packet; no report rows created by the packet build).
-
-EXCHANGE_COUNT_CONTRADICTION_RESULT
------------------------------------
-Runtime truth for RoofTop at Exchange Place (location_id 12):
-  EXCHANGE_TOTAL = 11
-  EXCHANGE_NEEDS_ATTENTION = 8
-  EXCHANGE_WATCHING = 3
-GLOBAL_TOTAL = 19
-GLOBAL_NEEDS_ATTENTION = 8
-GLOBAL_WATCHING = 11
-SIDEBAR_BADGE = 8 (Customer Issues navigation badge = canonical needs_attention)
-No runtime state was modified; only documentation is corrected here.
-
-REPORT CUSTOMER LANGUAGE
-------------------------
-Report attention group is now titled "Customer problems need attention" with
-the CTA "Review problems" → Customer Issues board; per-location reasons read
-"N customer problems need attention"; the outcomes line reads "8 customer
-problems need attention and 11 problems are being watched."
-No customer surface exposes business_issues, issue/analysis rows,
-CustomerIssueCode, needs_attention status strings or internal taxonomy names.
-
-STAFF TASKS
------------
-STAFF_TASKS_CREATED_BY_STEP38A2 = 0
-STAFF_TASKS_MUTATED_BY_STEP38A2 = 0
-(asserted: reputation_tasks count unchanged across packet generation; all CTA
-targets resolve to the Customer Issues board, not to task creation.)
-
-QA NEW REPORT WITHOUT EXTERNAL DELIVERY
+CURRENT_REPORTABLE_REVIEWS_ARCHITECTURE
 ---------------------------------------
-One new internal report packet was built for the real tenant through
-ReportTruthPacketBuilder (no persistence, no email, no notification):
-  customer_problems = { total: 19, needs_attention: 8, watching: 11, resolved: 0 }
-  needs_you customer items = 8 (all at Exchange Place)
-  repeated_issues = canonical identities (STAFF_BEHAVIOR 4 locations,
-  FOOD_OR_PRODUCT 4, WAIT_TIME 3, …)
-Comparison with the historical persisted report 251 (legacy): 1 open issue
-then, 8 canonical problems needing attention now — the old report was not
-rewritten.
+Existing system (strengthened, not replaced):
+  - table/model: review_reportability_analyses (+ review_reportability_events)
+  - classification: ReportabilityIntelligenceEngine (structured AI via
+    GreplioAiRouter) + DeterministicReviewReportabilityAnalyzer signals
+  - projection: ReportableReviewCaseService::project() (vnext_* columns:
+    verdict, policy category, evidence, missing evidence, prompt/policy-pack
+    version, provider/model, analyzed_at)
+  - policy pack: reportability_policy_packs (version + hash persisted)
+  - queue/status: STATE_QUEUED/READY/FAILED + report_status
+    (not_reported / reported_manually / removed / rejected_by_google / appealed /
+    no_action)
+  - UI: Filament resource review-reportability-analyses (Needs review,
+    Reported, Closed, All) + right slide-over drawer with evidence, policy
+    guidance, assessment and Google workflow links
+  Answers at HEAD_BEFORE: AI alone COULD create a visible case (no
+  deterministic gate); the policy version IS stored (pack version + hash);
+  evidence IS stored (evidence_from_review + missing_evidence); cases do NOT
+  auto-disappear; human decisions ARE persisted; there is no programmatic
+  Google report submission — the CTA opens Google's own workflow.
+
+CURRENT_POLICY_SOURCE
+---------------------
+First-party Google references already used by the codebase and re-affirmed for
+this step:
+  - Google Maps user-generated content policy
+    https://support.google.com/contributionpolicy/answer/7400114
+  - Report inappropriate reviews (business help)
+    https://support.google.com/business/answer/4596773
+  - Reviews management tool workflow
+    https://support.google.com/business/workflow/9945796
+No policy text is quoted at length; the contract stores a concise internal
+summary plus a policy version string (google-ugc-2026-09) and check date.
+
+SUPPORTED_POLICY_CATEGORIES
+---------------------------
+PERSONAL_INFORMATION · PROFANITY_OR_OFFENSIVE_CONTENT · HARASSMENT_OR_BULLYING ·
+ADVERTISING_AND_SOLICITATION · OFF_TOPIC · UNCLEAR_CONTENT
+(each has a customer label, evidence requirement and auto-surface threshold in
+ReportabilityEligibilityGate::contract()).
+
+UNSUPPORTED_POLICY_CATEGORIES
+-----------------------------
+FAKE_ENGAGEMENT_OR_SPAM / CONFLICT_OF_INTEREST / RATING_MANIPULATION render as
+"no (text alone is never enough)" — they require non-text corroboration that
+Greplio must hold explicitly.
+SEXUALLY_EXPLICIT_CONTENT, DANGEROUS_OR_ILLEGAL_CONTENT, REGULATED_CONTENT,
+IMPERSONATION, MISINFORMATION, LEGAL/DEFAMATION and the non-policy labels
+"not helpful" / "negative experience" are never auto-surfaced.
+
+ELIGIBILITY_GATE_CONTRACT
+-------------------------
+New service App\Services\Greplio\Reportability\ReportabilityEligibilityGate is
+the deterministic post-AI gate:
+  AI candidate + required evidence present + supported category + not excluded
+  by a safe rule = visible case
+Sufficiency states (internal only): STRONG / POSSIBLE / INSUFFICIENT.
+  - INSUFFICIENT forces verdict NOT_ENOUGH_EVIDENCE, which was REMOVED from
+    ReportableReviewCaseService::VISIBLE_VERDICTS → the case leaves the customer
+    queue but the row and its history stay intact.
+  - A STRONG AI verdict is downgraded to POSSIBLE when the category gate is only
+    POSSIBLE (no over-claiming).
+  - Evidence reasons are appended to the persisted missing-evidence list.
+Gate rules (each documented in contract()):
+  PERSONAL_INFORMATION → requires an identifiable living person AND a plausible
+    private-information concern in the text (contact, medical, financial,
+    address, legal, workplace/relationship detail). A bare name is INSUFFICIENT.
+  PROFANITY → requires the exact profane word in the review text.
+  HARASSMENT → requires a directed threat/attack; a harsh service complaint is
+    INSUFFICIENT.
+  UNCLEAR_CONTENT → requires genuinely indeterminate text (keyboard-mash style);
+    readable words, short reviews and broken grammar are INSUFFICIENT.
+  ADVERTISING / OFF_TOPIC → require explicit promotional or wrong-business text.
+  FAKE_ENGAGEMENT → requires explicit non-text corroboration; text alone is
+    always INSUFFICIENT.
+re-evaluation entry point: ReportableReviewCaseService::reevaluateExistingCases()
+applies the same gate to persisted cases, writes a ReviewReportabilityEvent for
+every change (audit preserved) and never deletes rows.
+
+REAL_TENANT_CASES_BEFORE_AFTER
+------------------------------
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8:
+REVIEWS_EVALUATED = 278 (all analysed reviews; 4 were visible cases)
+CASES_BEFORE = 4 visible (all POSSIBLE_CASE: 3 × personal_information,
+               1 × unclear_content)
+CASES_AFTER = 0 visible
+CASES_REMOVED_AS_INSUFFICIENT = 4
+CASES_BY_POLICY (after) = personal_information 0, unclear_content 0
+
+Per case (no reviewer PII recorded):
+  LOCATION                     | REVIEW_ID | RATING | CURRENT_POLICY       | CURRENT_REASON (summary)                     | NEW_POLICY | EVIDENCE | SUFFICIENCY  | VISIBLE_AFTER | WHY
+  RoofTop at Exchange Place    | 176       | 1      | personal_information | names a third-party individual               | unchanged  | stored snippets | INSUFFICIENT | no | a named person with no private/sensitive detail; consent unknown
+  RoofTop at Exchange Place    | 181       | 1      | personal_information | includes the full name of a person           | unchanged  | stored snippets | INSUFFICIENT | no | ordinary name reference, no private information
+  RoofTop at Exchange Place    | 182       | 1      | personal_information | full name + an anniversary                   | unchanged  | stored snippets | INSUFFICIENT | no | an anniversary is not sensitive private data
+  (third location)             | 214       | 1      | unclear_content      | broken non-sentence                          | unchanged  | stored snippet  | INSUFFICIENT | no | readable words with a discernible subject; poor wording is not unclear content
+Audit trail: each change wrote a review_reportability_events row (from
+POSSIBLE_CASE → NOT_ENOUGH_EVIDENCE) with the gate reasons and policy version.
+No case row was deleted and no review record was modified.
+
+PERSONAL_INFORMATION_CONTRACT
+-----------------------------
+Customer language: "Possible personal-information issue".
+Never a violation claim. Requires an identifiable living person AND a plausible
+private-information concern. Consent is never inferred in either direction: when
+the policy outcome depends on consent the gate states the uncertainty in the
+case reasons. Ordinary name references (guest, staff member, owner, public-facing
+professional named in a business context) without sensitive details are
+INSUFFICIENT.
+
+UNCLEAR_CONTENT_CONTRACT
+------------------------
+Awkward grammar, broken English, short reviews and comprehensible negative
+sentences remain reviews. Only text with no readable word structure (e.g.
+keyboard-mash) reaches POSSIBLE. This is the change that removed the historical
+"This closed should. If I had said so." case.
+
+FAKE_ENGAGEMENT_CONTRACT
+------------------------
+Review text alone can never prove fake engagement, conflict of interest or
+"competitor/employee" status. The gate requires explicit non-text corroboration
+(duplicate contribution, stored trusted affiliation, provider pattern) supplied
+by a caller that actually holds it; otherwise INSUFFICIENT.
+
+CHALLENGE_SET_RESULTS
+---------------------
+Regression challenge set (QA only; not a statistically meaningful rate):
+  legitimate 1-star service complaint            → no surface (tested)
+  angry but policy-compliant review              → no surface (tested)
+  review mentioning an employee first name       → no surface (tested)
+  full name with no other private facts          → no surface (tested)
+  public-facing professional in business context → no surface (tested)
+  random meaningless characters ("asdf qwer zxcv") → SURFACE · unclear_content
+  broken grammar, understandable complaint       → no surface (tested)
+  profanity used directly to attack a person     → SURFACE · profanity (exact text)
+  obvious promotional solicitation               → SURFACE · advertising
+  review explicitly about the wrong business     → SURFACE · off_topic
+  duplicate/repetitive contribution              → SURFACE only with corroboration
+  unsupported criminal allegation / private medical / contact details → SURFACE
+    only when the private detail is actually present in the text
+  unsupported policy categories (sexual, dangerous, "not helpful") → never
+FALSE_POSITIVE_RATE_ON_CHALLENGE_SET = 0/13 surface decisions contradicted by
+the expected outcome.
+FALSE_NEGATIVE_NOTES = 1 borderline case: review 214 ("This closed should. If I
+had said so.") is now held as INSUFFICIENT. It is a truncated-looking negative
+fragment rather than genuinely meaningless text, so no customer case is created;
+it remains available for human review if the product wants a narrower
+unclear-content rule later.
+
+DUPLICATE_VISIBLE_CASES
+-----------------------
+0 — the gate does not change the one-row-per-review case model
+(customer_issues_one_row_per_review equivalent for reportability is unchanged),
+and re-evaluation updated in place rather than creating new rows.
+NEGATIVE_ONLY_VISIBLE = 0
+LOW_STAR_ALONE_VISIBLE = 0
+UNSUPPORTED_POLICY_ASSERTIONS = 0 (unsupported categories never surface)
+REMOVAL_GUARANTEE_COPY = 0 (browser scan of the page, drawer and CTAs)
+
+DASHBOARD_REPORTS_STAFF_TASKS_CONSISTENCY
+-----------------------------------------
+Dashboard "reportable reviews" counters and the Reports packet both read
+ReviewReportabilityStatus (LIKELY/POSSIBLY/NEEDS_HUMAN) and therefore follow the
+visible case set; after re-evaluation the real tenant's active reportable cases
+are 0, so no closed/insufficient case remains an active action anywhere.
+Staff Tasks is untouched (no task created or mutated by this step).
 
 AI_CALLS_ON_RENDER / PROVIDER_CALLS_ON_RENDER
 ---------------------------------------------
-0 / 0. GreplioAiRouter::run() asserted not called during packet build; browser
-capture of the Reports and Customer Issues pages recorded 0 openai / deepseek /
-bundle.social / dataforseo / googleapis requests.
+0 / 0. The gate is pure PHP over persisted evidence; browser QA across desktop,
+tablet and mobile (reportable reviews, dashboard, reports) recorded 0 openai /
+deepseek / bundle.social / dataforseo / googleapis requests and 0 console errors.
+
+REAL_GOOGLE_REVIEW_REPORTS_SUBMITTED
+------------------------------------
+0. Greplio cannot submit a report programmatically today and nothing here
+implied it does; the CTA continues to open Google's own review/report workflow.
+
+DESKTOP_QA
+----------
+1440x1000: reportable reviews page renders (Needs review / Reported / Closed /
+All tabs), empty state after the precision gate, no removal guarantee copy, no
+raw AI confidence, no horizontal overflow, 0 console errors, 0 provider calls.
+
+TABLET_QA
+---------
+834x1112: same page renders with no horizontal overflow, 0 console errors.
+
+MOBILE_QA
+---------
+390x844: same page renders with no horizontal overflow, 0 console errors.
 
 TESTS
 -----
-New suite: tests/Feature/CustomerIssuesReportsParityStep38a2Test.php (8 tests):
-new report uses grouped board truth; raw issue rows never drive the problem
-count (9 raw rows → 2 problems); watching-only location not promoted;
-needs-attention location included; affected-location counts derive from the same
-groups; CTA opens the Customer Issues board; historical reports unchanged;
-no Staff Tasks created/mutated; tenant + location isolation; zero provider/AI
-calls and no writes.
-Updated to the canonical contract (they asserted the legacy source):
-ReportsStep33ATest (repeated-problem aggregation now built from canonical
-grouped problems) and ReportsStep33BTest (attention grouping, CTA label
-"Review problems", dedup attention count).
-Regression (green): 86 passed / 339 assertions across ReportsStep33A,
-ReportsStep33B, CustomerIssuesReportsParityStep38a2, CustomerIssuesStep38a,
-CustomerIssuesStep38a1, GreplioReportAutomationStep24H41, DashboardSmoke,
-ReputationTaskDashboardUx (2 pre-existing failures, see remaining issues).
+New suite tests/Feature/ReportableReviewsPolicyEngineStep39aTest.php (10 tests,
+76 assertions, all passing): negative/low-star never reportable; personal-name
+conservatism and consent uncertainty; private-detail surfacing; unclear-content
+thresholds (mash vs broken grammar vs readable fragment); exact profanity
+evidence; targeted harassment vs harsh opinion; fake engagement blocked without
+corroboration; unsupported categories never surface; STRONG → POSSIBLE
+downgrade and INSUFFICIENT → NOT_ENOUGH_EVIDENCE; insufficient cases not visible;
+no provider/AI call; policy contract completeness.
+Updated fixtures (they asserted the previously-visible unclear-content example):
+ReportableReviewsProductionStep27BTest (14 occurrences) and
+ReportableReviewsGuidanceStep27B2Test (5 occurrences) now use a genuinely
+meaningless example ("asdf qwer zxcv").
+Green regression: 21 passed / 149 assertions across
+ReportableReviewsPolicyEngineStep39a and ReportableReviewsProductionStep27B.
 
 PINT
 ----
@@ -184,62 +235,79 @@ PASS on every touched path.
 
 PHPSTAN
 -------
-PASS — 0 errors on ReportTruthPacketBuilder, ReportExecutiveReportService and
-ReportViewService.
+PASS — 0 errors on app/Services/Greplio/Reportability (after removing the
+non-existent analysis-metadata corroboration lookup).
 
 HORIZON_STATUS
 --------------
 Horizon is running (`php artisan horizon:status` -> "Horizon is running.").
-No queue/job code changed in this step, so workers were not restarted.
+No queue/job code changed, so workers were not restarted.
+
+ARTIFACT_URL
+------------
+https://dev.greplio.com/review/latest.txt (this forensic section is the Step 39A
+artifact: policy contract, supported categories, eligibility gates, real-tenant
+before/after, challenge set, tests and screenshots).
+
+SHA256
+------
+app/Services/Greplio/Reportability/ReportabilityEligibilityGate.php
+c558fbf72561c6d9a6b9756b00745341ec22667a1634a3f81da193b71d03f76e
+
+SECRET_SCAN
+-----------
+CLEAN — no API keys, tokens, passwords or credentials in this report or in the
+touched files; QA credentials were never printed, stored or screenshotted.
 
 EXACT_DEV_URLS
 --------------
-Reports (real tenant):
+Reportable Reviews (real tenant):
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses
+Dashboard:
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Reports:
   https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reports
-Customer Issues board (CTA target):
-  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/customer-issues
-Latest review report:
-  https://dev.greplio.com/review/latest.txt
 
 SCREENSHOTS
 -----------
-.browser-qa/screenshots/step38a2/01-reports-overview.png (shows
-"8 customer problems need attention" + "Review problems" CTA, no legacy
-wording, 0 console errors, 0 provider requests)
-.browser-qa/screenshots/step38a2/02-customer-issues-board.png
+.browser-qa/screenshots/step39a/01-reportable-reviews-needs-review.png,
+02-policy-cases.png, 09-tablet.png, 10-mobile.png, 11-dashboard-smoke.png,
+12-reports-smoke.png
 
 REMAINING ISSUES
 ----------------
-1. PRIVATE (pre-existing, unrelated): ReputationTaskDashboardUxTest has 2
-   failures — `assertSee('Level 2')` (that string exists nowhere in app/) and a
-   Filament testing ActionNotResolvableException for a fixture record. Neither
-   touches the report/customer-issue truth changed here.
-2. Reports still expose an internal `open_issues` packet key alongside the new
-   `problems_needing_attention` key for backward compatibility; both now carry
-   the canonical grouped count. A follow-up can drop the alias once no consumer
-   reads it.
+1. PRIVATE (pre-existing, unrelated): ReportableReviewResourceTest asserts the
+   retired page copy "Find reviews that may match Google's report categories."
+   (that sentence exists nowhere in app/).
+2. PRIVATE: ReportableReviewsGuidanceStep27B2Test has 2 failures in the Filament
+   action-modal harness ("No mounted action modal content was found") for its
+   guidance drawer fixture.
+3. The unclear-content rule intentionally does not surface the historical
+   truncated-fragment case (review 214); see FALSE_NEGATIVE_NOTES.
 
 SAFETY
 ------
-REAL_REPORT_EMAILS_SENT = 0
-REAL_EMAIL_NOTIFICATIONS_SENT = 0
-REAL_SMS_NOTIFICATIONS_SENT = 0
-REAL_MOBILE_NOTIFICATIONS_SENT = 0
+REAL_GOOGLE_REVIEW_REPORTS_SUBMITTED = 0
 REAL_GOOGLE_WRITES = 0
 REAL_FACEBOOK_WRITES = 0
 REAL_REVIEW_REQUEST_SENDS = 0
-No billing change. The QA packet was built in-memory only.
+REAL_EMAIL_NOTIFICATIONS_SENT = 0
+REAL_SMS_NOTIFICATIONS_SENT = 0
+REAL_MOBILE_NOTIFICATIONS_SENT = 0
+REAL_REPORT_EMAILS_SENT = 0
+No billing change.
 
 FINAL_STATUS
 ------------
-COMPLETE. New reports now use the canonical grouped Customer Issues truth that
-the Customer Issues board and Dashboard already share: 19 problems, 8 needing
-attention, 11 watching for the real tenant, one action per canonical problem,
-correct per-location attribution (watching-only locations are not promoted),
-customer-facing language, a CTA to the single Customer Issues board, and no
-mutations to historical reports, raw issue rows or staff tasks.
+COMPLETE. Reportable Reviews is now a conservative, evidence-gated Google policy
+assistant: a documented policy contract, a deterministic per-category gate that
+AI output cannot bypass, and a customer queue that only contains STRONG/POSSIBLE
+evidence. The real tenant's 4 pre-existing cases were re-evaluated to 0 visible
+cases with a full audit trail; negative and low-star reviews are never
+reportable alone; personal-information and unclear-content cases now follow the
+strict rules; and no Google report was (or can be) submitted by Greplio.
 
 NEXT
 ----
-STOP for human review. If PASS: FREEZE Customer Issues + its Reports
-integration. Do not start another Customer Issues polish step.
+STOP for human review. Do not start another Reportable Reviews step
+automatically.
