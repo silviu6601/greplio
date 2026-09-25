@@ -7,8 +7,8 @@ use App\Constants\LocationStatus;
 use App\Constants\ReportPeriodType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Reports;
-use App\Models\BusinessIssue;
 use App\Models\BusinessProfileSnapshot;
+use App\Models\CustomerIssue;
 use App\Models\Location;
 use App\Models\ReportExecutiveSummary;
 use App\Models\Review;
@@ -155,19 +155,13 @@ class ReportsStep33ATest extends FeatureTest
             $this->location($tenant, 'Repeat Three'),
         ];
 
+        /*
+         * Step 38A.2 — repeated-problem aggregation reads the canonical grouped
+         * Customer Issues truth, so the fixture builds canonical problems (one
+         * per location, same problem identity) rather than legacy rows.
+         */
         foreach ($locations as $index => $location) {
-            BusinessIssue::query()->create([
-                'tenant_id' => $tenant->id,
-                'location_id' => $location->id,
-                'issue_type' => 'wait_time',
-                'issue_key' => 'wait_time_'.$location->id,
-                'title' => 'Wait time complaints',
-                'summary' => 'Guests reported waiting longer than usual.',
-                'severity' => 'medium',
-                'status' => CustomerIssueStatus::NEEDS_ATTENTION,
-                'current_period_count' => $index + 1,
-                'previous_period_count' => 1,
-            ]);
+            $this->canonicalProblem($tenant, $location, $index + 1);
         }
 
         $packet = app(ReportTruthPacketBuilder::class)->build(
@@ -178,11 +172,11 @@ class ReportsStep33ATest extends FeatureTest
             'weekly',
         );
 
-        $waitTime = collect($packet['repeated_issues'])->firstWhere('issue_type', 'wait_time');
+        $waitTime = collect($packet['repeated_issues'])->firstWhere('issue_type', 'WAIT_TIME');
 
         $this->assertNotNull($waitTime);
         $this->assertSame(3, $waitTime['location_count']);
-        $this->assertSame(3, $waitTime['rows']);
+        $this->assertSame(6, $waitTime['rows'], 'rows are the evidence rows behind the grouped problems');
         $this->assertSame(6, $waitTime['current_period_mentions']);
 
         /* One aggregated fact instead of three repeated labels. */
@@ -509,6 +503,33 @@ class ReportsStep33ATest extends FeatureTest
         } finally {
             File::deleteDirectory(storage_path('app/greplio/reports/testing-artifact'));
             File::delete(storage_path('app/greplio/reports/testing-artifact.zip'));
+        }
+    }
+
+    /**
+     * Canonical grouped problem: one location + one problem identity, backed by
+     * raw analysed review rows (which must never be counted as problems).
+     */
+    private function canonicalProblem(Tenant $tenant, Location $location, int $reviews): void
+    {
+        foreach (range(1, $reviews) as $i) {
+            $review = Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 2,
+                'created_at' => now()->subDays(2)->addMinutes($i),
+                'reviewed_at' => now()->subDays(2)->addMinutes($i),
+            ]);
+
+            $issue = CustomerIssue::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'review_id' => $review->id,
+                'status' => CustomerIssueStatus::NEEDS_ATTENTION,
+                'created_at' => now()->subDays(2),
+            ]);
+
+            $issue->analysis()->update(['primary_issue_code' => 'WAIT_TIME']);
         }
     }
 }

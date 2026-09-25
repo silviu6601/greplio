@@ -186,8 +186,26 @@ class ReportExecutiveReportService
             ]);
         }
 
-        if (($observed['customer_issues_resolved'] ?? 0) > 0) {
-            $lines[] = trans_choice('{1} tracked customer issue was resolved in this period.|[2,*] :count tracked customer issues were resolved in this period.', $observed['customer_issues_resolved'], ['count' => $observed['customer_issues_resolved']]);
+        /*
+         * Step 38A.2 — customer problems are current canonical state, not a
+         * reconstructed period movement (no group-level transition history is
+         * persisted), so they are reported as what is true now.
+         */
+        $problems = (array) ($packet['customer_problems'] ?? []);
+        $needsAttention = (int) ($problems['needs_attention'] ?? 0);
+        $watching = (int) ($problems['watching'] ?? 0);
+
+        if ($needsAttention > 0 || $watching > 0) {
+            $lines[] = trans_choice(
+                '{1} :count customer problem needs attention|[2,*] :count customer problems need attention',
+                $needsAttention,
+                ['count' => $needsAttention],
+            ).($watching > 0
+                ? ' '.__('and :count :noun being watched.', [
+                    'count' => $watching,
+                    'noun' => $watching === 1 ? __('problem is') : __('problems are'),
+                ])
+                : '.');
         }
 
         if (($observed['profile_issues_resolved'] ?? 0) > 0) {

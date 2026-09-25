@@ -9,8 +9,8 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRequestCampaignStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Reports;
-use App\Models\BusinessIssue;
 use App\Models\BusinessProfileSnapshot;
+use App\Models\CustomerIssue;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
@@ -61,18 +61,7 @@ class ReportsStep33BTest extends FeatureTest
             'rating' => 4,
             'reviewed_at' => CarbonImmutable::now()->subWeek()->startOfWeek()->addHours(12),
         ]);
-        BusinessIssue::query()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'issue_type' => 'wait_time',
-            'issue_key' => 'wait_time_'.$location->id,
-            'title' => 'Wait time complaints',
-            'summary' => 'Guests reported waiting longer than usual.',
-            'severity' => 'medium',
-            'status' => CustomerIssueStatus::NEEDS_ATTENTION,
-            'current_period_count' => 2,
-            'previous_period_count' => 1,
-        ]);
+        $this->issue($tenant, $location);
 
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
@@ -140,7 +129,7 @@ class ReportsStep33BTest extends FeatureTest
         $this->assertNotNull($issueGroup, 'open customer issues must be grouped');
         $this->assertSame(1, $issueGroup['count']);
         $this->assertContains('Executive Bar', $issueGroup['locations']);
-        $this->assertSame('Review issues', $issueGroup['cta_label']);
+        $this->assertSame('Review problems', $issueGroup['cta_label']);
     }
 
     public function test_metrics_never_invent_a_comparison_without_a_baseline(): void
@@ -287,20 +276,30 @@ class ReportsStep33BTest extends FeatureTest
         ]);
     }
 
-    private function issue(Tenant $tenant, Location $location): BusinessIssue
+    /**
+     * Step 38A.2 — canonical grouped customer problem (location + problem).
+     */
+    private function issue(Tenant $tenant, Location $location): CustomerIssue
     {
-        return BusinessIssue::query()->create([
+        $review = Review::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
-            'issue_type' => 'wait_time',
-            'issue_key' => 'wait_time_'.$location->id.'_'.uniqid(),
-            'title' => 'Wait time complaints',
-            'summary' => 'Guests reported waiting longer than usual.',
-            'severity' => 'medium',
-            'status' => CustomerIssueStatus::NEEDS_ATTENTION,
-            'current_period_count' => 2,
-            'previous_period_count' => 1,
+            'rating' => 2,
+            'created_at' => now()->subDays(2),
+            'reviewed_at' => now()->subDays(2),
         ]);
+
+        $issue = CustomerIssue::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'status' => CustomerIssueStatus::NEEDS_ATTENTION,
+            'created_at' => now()->subDays(2),
+        ]);
+
+        $issue->analysis()->update(['primary_issue_code' => 'WAIT_TIME']);
+
+        return $issue;
     }
 
     private function quieterReviews(Tenant $tenant, Location $location): void
@@ -334,8 +333,8 @@ class ReportsStep33BTest extends FeatureTest
 
         $this->assertCount(1, $rows);
         $this->assertSame('NEEDS_YOU', $rows->first()['status']);
-        /* The base fixture already tracks one issue at this location. */
-        $this->assertSame(4, $rows->first()['attention_count']);
+        /* Canonical: one grouped problem + one reply draft + one campaign. */
+        $this->assertSame(3, $rows->first()['attention_count']);
     }
 
     public function test_attention_status_takes_precedence_over_watching(): void

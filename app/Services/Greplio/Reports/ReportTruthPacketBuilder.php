@@ -4,7 +4,6 @@ namespace App\Services\Greplio\Reports;
 
 use App\Constants\CustomerIssueStatus;
 use App\Constants\ReviewReplyDraftStatus;
-use App\Models\BusinessIssue;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\GoogleProfileHealthIssue;
 use App\Models\Location;
@@ -12,6 +11,7 @@ use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRequestCampaign;
 use App\Models\Tenant;
+use App\Services\Greplio\CustomerIssues\CustomerIssueProblemBoard;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -33,6 +33,11 @@ use Illuminate\Support\Collection;
  */
 class ReportTruthPacketBuilder
 {
+    /** @var array<string, Collection<int, array<string, mixed>>> */
+    private array $problemGroupsCache = [];
+
+    public function __construct(private readonly CustomerIssueProblemBoard $problemBoard) {}
+
     /**
      * @param  array<int, int>  $locationIds
      * @return array<string, mixed>
@@ -54,8 +59,22 @@ class ReportTruthPacketBuilder
             ->orderBy('id')
             ->get();
 
+        /*
+         * Step 38A.2 — ONE canonical customer-problem read for the whole packet
+         * (board grouping, current state) shared by needs-you, repeated
+         * problems, the customer_problems block and per-location facts.
+         */
+        $problemGroups = $this->canonicalProblems($tenant, $locations->pluck('id')->all());
+        $problemCounts = $problemGroups
+            ->groupBy('location_id')
+            ->map(static fn (Collection $rows): array => [
+                'needs_attention' => $rows->where('state', CustomerIssueStatus::NEEDS_ATTENTION)->count(),
+                'watching' => $rows->where('state', CustomerIssueStatus::WATCHING)->count(),
+            ])
+            ->all();
+
         $locationReports = $locations
-            ->map(fn (Location $location): array => $this->locationFacts($location, $start, $end, $previous))
+            ->map(fn (Location $location): array => $this->locationFacts($location, $start, $end, $previous, $problemCounts))
             ->values();
 
         $issues = $this->repeatedIssues($tenant, $locations, $start, $end);
@@ -94,6 +113,13 @@ class ReportTruthPacketBuilder
             'outcomes' => $this->outcomes($tenant, $locations, $start, $end, $previous),
             'needs_you' => $needsYou,
             'locations' => $canonicalLocations,
+            /*
+             * Step 38A.2 — current customer-problem truth comes from the SAME
+             * canonical board the Customer Issues page and Dashboard use. There
+             * is no persisted group-level transition history, so this is
+             * reported as current state, never as a period movement claim.
+             */
+            'customer_problems' => $this->customerProblems($tenant, $locations),
             'repeated_issues' => $issues,
             'next_steps' => $this->nextSteps($locations, $issues),
             'generated_at' => now()->toIso8601String(),
@@ -263,13 +289,6 @@ class ReportTruthPacketBuilder
     {
         $ids = $locations->pluck('id')->all();
 
-        $issuesResolved = BusinessIssue::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereIn('location_id', $ids)
-            ->where('status', CustomerIssueStatus::RESOLVED)
-            ->whereBetween('updated_at', [$start, $end])
-            ->count();
-
         $profileIssuesResolved = GoogleProfileHealthIssue::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereIn('location_id', $ids)
@@ -294,7 +313,6 @@ class ReportTruthPacketBuilder
                         ->count(),
                     'new reviews',
                 ),
-                'customer_issues_resolved' => $issuesResolved,
                 'profile_issues_resolved' => $profileIssuesResolved,
             ],
             'verified_outcome' => [],
@@ -303,7 +321,7 @@ class ReportTruthPacketBuilder
             ],
             'causation_claimed' => false,
             'statement' => __('Greplio reports what changed between periods. It never claims the campaign, post or reply caused the change.'),
-            'provenance' => 'reviews, business_issues, google_profile_health_issues period comparisons',
+            'provenance' => 'reviews, google_profile_health_issues period comparisons (customer problems are current state in the customer_problems block)',
         ];
     }
 
@@ -340,21 +358,23 @@ class ReportTruthPacketBuilder
             ];
         }
 
-        $openIssues = BusinessIssue::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereIn('location_id', $ids)
-            ->whereIn('status', [CustomerIssueStatus::NEEDS_ATTENTION, 'open'])
-            ->orderByDesc('id')
-            ->limit(10)
-            ->get();
+        /*
+         * Canonical customer problems only: one action per group that the
+         * Customer Issues board says needs attention. A location with only
+         * watching problems is never promoted to "needs you" by Reports, and a
+         * raw analysed review row is never presented as a business problem.
+         */
+        $attentionProblems = $this->canonicalProblems($tenant, $ids)
+            ->where('state', CustomerIssueStatus::NEEDS_ATTENTION)
+            ->take(10);
 
-        foreach ($openIssues as $issue) {
+        foreach ($attentionProblems as $problem) {
             $items[] = [
                 'kind' => 'customer_issue_open',
-                'location_id' => (int) $issue->location_id,
-                'location_name' => (string) ($locations->firstWhere('id', $issue->location_id)?->name ?? ''),
-                'what_needs_you' => (string) ($issue->title ?? __('An open customer issue')),
-                'why' => (string) ($issue->summary ?? __('A recurring customer issue is being tracked.')),
+                'location_id' => (int) $problem['location_id'],
+                'location_name' => (string) ($problem['location_name'] ?? $locations->firstWhere('id', $problem['location_id'])?->name ?? ''),
+                'what_needs_you' => (string) $problem['problem'],
+                'why' => (string) ($problem['pattern_detail'] ?: $problem['what_greplio_found']),
                 'cta_target' => 'customer_issues',
             ];
         }
@@ -383,38 +403,72 @@ class ReportTruthPacketBuilder
     }
 
     /**
-     * Repeated issue truth: aggregate by issue type across locations instead of
-     * printing the same label once per row.
+     * Canonical current customer problems for the report scope.
+     *
+     * @param  array<int, int>  $ids
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function canonicalProblems(Tenant $tenant, array $ids): Collection
+    {
+        $cacheKey = $tenant->getKey().':'.implode(',', $ids);
+
+        return $this->problemGroupsCache[$cacheKey] ??= collect($this->problemBoard->groups($tenant))
+            ->when($ids !== [], fn (Collection $groups): Collection => $groups->whereIn('location_id', $ids))
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, Location>  $locations
+     * @return array<string, mixed>
+     */
+    private function customerProblems(Tenant $tenant, Collection $locations): array
+    {
+        $groups = $this->canonicalProblems($tenant, $locations->pluck('id')->all());
+
+        return [
+            'total' => $groups->count(),
+            'needs_attention' => $groups->where('state', CustomerIssueStatus::NEEDS_ATTENTION)->count(),
+            'watching' => $groups->where('state', CustomerIssueStatus::WATCHING)->count(),
+            'resolved' => $groups->where('state', CustomerIssueStatus::RESOLVED)->count(),
+            'affected_locations' => $groups->pluck('location_id')->unique()->values()->map(fn ($id): int => (int) $id)->all(),
+            'by_location' => $groups
+                ->groupBy('location_id')
+                ->map(fn (Collection $rows): array => [
+                    'needs_attention' => $rows->where('state', CustomerIssueStatus::NEEDS_ATTENTION)->count(),
+                    'watching' => $rows->where('state', CustomerIssueStatus::WATCHING)->count(),
+                ])
+                ->all(),
+            'cta_target' => 'customer_issues',
+            'provenance' => 'customer_issues (canonical grouped business problems; grouped per location + problem identity)',
+        ];
+    }
+
+    /**
+     * Repeated problem truth: one row per canonical grouped problem, aggregated
+     * by problem identity across locations instead of printing the same label
+     * once per review row.
      *
      * @param  Collection<int, Location>  $locations
      * @return array<int, array<string, mixed>>
      */
     private function repeatedIssues(Tenant $tenant, Collection $locations, CarbonImmutable $start, CarbonImmutable $end): array
     {
-        $ids = $locations->pluck('id')->all();
-
-        $issues = BusinessIssue::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereIn('location_id', $ids)
-            ->whereIn('status', [CustomerIssueStatus::NEEDS_ATTENTION, 'open', 'action_prepared'])
-            ->get();
-
-        return $issues
-            ->groupBy(fn (BusinessIssue $issue): string => (string) ($issue->issue_type ?: $issue->title))
+        return $this->canonicalProblems($tenant, $locations->pluck('id')->all())
+            ->groupBy('problem_identity')
             ->map(function (Collection $group): array {
-                /** @var BusinessIssue $sample */
+                /** @var array<string, mixed> $sample */
                 $sample = $group->first();
                 $locationsInGroup = $group->pluck('location_id')->unique()->values();
-                $reviewMentions = (int) $group->sum(fn (BusinessIssue $issue): int => (int) ($issue->current_period_count ?? 0));
 
                 return [
-                    'issue_type' => (string) ($sample->issue_type ?: $sample->title),
-                    'label' => (string) ($sample->title ?: __('Customer issue')),
+                    'issue_type' => (string) $sample['problem_identity'],
+                    'label' => (string) $sample['problem'],
                     'location_count' => $locationsInGroup->count(),
                     'location_ids' => $locationsInGroup->map(fn ($id): int => (int) $id)->all(),
-                    'rows' => $group->count(),
-                    'current_period_mentions' => $reviewMentions,
-                    'statuses' => $group->pluck('status')->unique()->values()->all(),
+                    // "rows" = underlying review evidence rows behind the problems.
+                    'rows' => (int) $group->sum(fn (array $problem): int => (int) $problem['source_count']),
+                    'current_period_mentions' => (int) $group->sum(fn (array $problem): int => (int) $problem['recent_count']),
+                    'statuses' => $group->pluck('state')->unique()->values()->all(),
                 ];
             })
             ->sortByDesc('location_count')
@@ -571,7 +625,7 @@ class ReportTruthPacketBuilder
     /**
      * @return array<string, mixed>
      */
-    private function locationFacts(Location $location, CarbonImmutable $start, CarbonImmutable $end, array $previous): array
+    private function locationFacts(Location $location, CarbonImmutable $start, CarbonImmutable $end, array $previous, array $problemCounts = []): array
     {
         $newReviews = Review::query()
             ->where('tenant_id', $location->tenant_id)
@@ -587,18 +641,16 @@ class ReportTruthPacketBuilder
             ->whereBetween('reviewed_at', [$previous['start'], $previous['end']])
             ->count();
 
-        $openIssues = BusinessIssue::query()
-            ->where('tenant_id', $location->tenant_id)
-            ->where('location_id', $location->id)
-            ->whereIn('status', [CustomerIssueStatus::NEEDS_ATTENTION, 'open'])
-            ->count();
+        $counts = $problemCounts[$location->id] ?? ['needs_attention' => 0, 'watching' => 0];
 
         return [
             'location_id' => (int) $location->id,
             'location_name' => (string) $location->name,
             'new_reviews_period' => $newReviews,
             'new_reviews_previous_period' => $previousReviews,
-            'open_issues' => $openIssues,
+            'open_issues' => (int) $counts['needs_attention'],
+            'problems_needing_attention' => (int) $counts['needs_attention'],
+            'problems_watching' => (int) $counts['watching'],
             /* Final status is derived once, canonically, in canonicalLocations(). */
             'status' => 'NO_ACTION',
             'attention_count' => 0,
@@ -654,7 +706,7 @@ class ReportTruthPacketBuilder
         $hasCampaign = in_array('review_campaign_awaiting_review', $kinds, true);
 
         if ($hasIssue) {
-            $phrases[] = trans_choice('{1} customer issue needs review|[2,*] :count customer issues need review', $count, ['count' => $count]);
+            $phrases[] = trans_choice('{1} customer problem needs attention|[2,*] :count customer problems need attention', $count, ['count' => $count]);
         }
 
         if ($hasReply && $hasCampaign) {

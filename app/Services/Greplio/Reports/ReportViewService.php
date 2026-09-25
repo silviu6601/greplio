@@ -153,8 +153,8 @@ class ReportViewService
 
         $groups = [
             'customer_issue_open' => [
-                'title' => __('Customer issues need review'),
-                'cta_label' => __('Review issues'),
+                'title' => __('Customer problems need attention'),
+                'cta_label' => __('Review problems'),
                 'cta_target' => 'customer_issues',
             ],
             'reply_awaiting_approval' => [
