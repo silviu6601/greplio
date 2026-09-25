@@ -11,6 +11,7 @@ use App\Filament\Dashboard\Widgets\GreplioHomeBriefWidget;
 use App\Filament\Dashboard\Widgets\GreplioHomeLocalSeoWidget;
 use App\Filament\Dashboard\Widgets\GreplioHomeValueWidget;
 use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
+use App\Filament\Dashboard\Widgets\GreplioStatisticsWidget;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Models\Tenant;
 use App\Services\Greplio\Activation\GreplioActivationJourneyService;
@@ -71,6 +72,7 @@ class Dashboard extends \Filament\Pages\Dashboard
          * briefing (see DashboardOrchestrationService::setupItems()).
          */
         $widgets[] = GreplioHomeBriefWidget::class;
+        $widgets[] = GreplioStatisticsWidget::class;
         $widgets[] = GreplioHomeLocalSeoWidget::class;
         $widgets[] = GreplioHomeValueWidget::class;
 

@@ -5,7 +5,10 @@ namespace App\Services\Greplio\Reporting;
 use App\Constants\ReviewRequestAssetStatus;
 use App\Models\Location;
 use App\Models\ReviewRequestAsset;
+use App\Models\ReviewRequestAssetScanEvent;
 use App\Models\Tenant;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 
 class QrScanMetricsService
@@ -143,5 +146,64 @@ class QrScanMetricsService
                 'qr_last_scanned_at' => $location->qr_last_scanned_at,
             ])
             ->all();
+    }
+
+    /**
+     * QR scans observed inside a date window, split per location.
+     *
+     * Live scans come from review_request_asset_scan_events; assets that only
+     * carry a legacy single scan (scan_count = 1 with no event rows) are still
+     * counted once so historical QR activity is not lost.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array{total: int, by_location: array<int, int>}
+     */
+    public function scanTotalsForPeriod(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        if ($locationIds === []) {
+            return ['total' => 0, 'by_location' => []];
+        }
+
+        $byLocation = ReviewRequestAssetScanEvent::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $locationIds)
+            ->where('scanned_at', '>=', $start)
+            ->where('scanned_at', '<', $end)
+            ->selectRaw('location_id, COUNT(*) as cnt')
+            ->groupBy('location_id')
+            ->pluck('cnt', 'location_id')
+            ->map(fn (mixed $count): int => (int) $count)
+            ->all();
+
+        $eventTable = (new ReviewRequestAssetScanEvent)->getTable();
+        $assetTable = (new ReviewRequestAsset)->getTable();
+
+        $legacyCounts = ReviewRequestAsset::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $locationIds)
+            ->where('scan_count', 1)
+            ->whereNotNull('last_scanned_at')
+            ->where('last_scanned_at', '>=', $start)
+            ->where('last_scanned_at', '<', $end)
+            ->whereNotExists(function (QueryBuilder $query) use ($eventTable, $assetTable): QueryBuilder {
+                return $query
+                    ->selectRaw('1')
+                    ->from($eventTable)
+                    ->whereColumn($eventTable.'.review_request_asset_id', $assetTable.'.id');
+            })
+            ->selectRaw('location_id, COUNT(*) as cnt')
+            ->groupBy('location_id')
+            ->pluck('cnt', 'location_id')
+            ->map(fn (mixed $count): int => (int) $count)
+            ->all();
+
+        foreach ($legacyCounts as $locationId => $count) {
+            $byLocation[$locationId] = ($byLocation[$locationId] ?? 0) + $count;
+        }
+
+        return [
+            'total' => array_sum($byLocation),
+            'by_location' => $byLocation,
+        ];
     }
 }

@@ -118,6 +118,7 @@ trait HasPageHelp
 <li>'.__('Finish setup first — connect locations, configure brand voice, and verify monitoring is active.').'</li>
 <li>'.__('Check the priorities section daily for items needing attention.').'</li>
 <li>'.__('Use the overview cards to spot trends across all locations.').'</li>
+<li>'.__('Use the statistics section to compare your Google rating, review growth and QR scans with the previous period — for all locations and per location.').'</li>
 </ul>
 <p><strong>'.__('Greplio does not:').'</strong> '.__('publish replies, post to Google, or take automatic actions without your review.').'</p>',
             ],
