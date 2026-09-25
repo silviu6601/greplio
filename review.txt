@@ -1,233 +1,194 @@
 ================================================================
-STEP 39A — REPORTABLE REVIEWS: HIGH-PRECISION GOOGLE POLICY ENGINE
+STEP 39A.1 — REPORTABLE REVIEWS: BROADER HUMAN-DECISION QUEUE
 ================================================================
 
 HEAD_BEFORE
 -----------
-1ce1ea12a6b5d4087d08fd22c750700e00e758b5
+157cfde4929fe1b2d2adffbc35f5851fed0b425b
 
 HEAD_AFTER
 ----------
-4baa90caa747bcc78b108896b68642f41310be81  (feat/reportable-reviews: Step 39A evidence-gated Google policy engine)
+9740fc381435daa2f4a7528331e4906d16e64d30  (feat/reportable-reviews: Step 39A.1 broader human-decision queue)
 <docs/review.txt handoff commit follows>
 
 COMMITS
 -------
-1. feat(reportable-reviews): Step 39A evidence-gated Google policy engine
-2. docs(reportable-reviews): record the Step 39A handoff
+1. feat(reportable-reviews): Step 39A.1 broader human-decision queue
+2. docs(reportable-reviews): record the Step 39A.1 handoff
 
-Not redesigned: Reviews, Customer Issues, Dashboard, Reports, Staff Tasks, the
-frozen Performance matrix. No AI/provider call on render, no billing change,
-unrelated dirty work preserved and not committed.
+Focused correction to Step 39A. Nothing else was redesigned: Reviews, Customer
+Issues, Dashboard, Reports, Staff Tasks and the frozen Performance matrix are
+untouched, there is no AI/provider call on render, and no unrelated dirty work
+was committed.
 
-CURRENT_REPORTABLE_REVIEWS_ARCHITECTURE
----------------------------------------
-Existing system (strengthened, not replaced):
-  - table/model: review_reportability_analyses (+ review_reportability_events)
-  - classification: ReportabilityIntelligenceEngine (structured AI via
-    GreplioAiRouter) + DeterministicReviewReportabilityAnalyzer signals
-  - projection: ReportableReviewCaseService::project() (vnext_* columns:
-    verdict, policy category, evidence, missing evidence, prompt/policy-pack
-    version, provider/model, analyzed_at)
-  - policy pack: reportability_policy_packs (version + hash persisted)
-  - queue/status: STATE_QUEUED/READY/FAILED + report_status
-    (not_reported / reported_manually / removed / rejected_by_google / appealed /
-    no_action)
-  - UI: Filament resource review-reportability-analyses (Needs review,
-    Reported, Closed, All) + right slide-over drawer with evidence, policy
-    guidance, assessment and Google workflow links
-  Answers at HEAD_BEFORE: AI alone COULD create a visible case (no
-  deterministic gate); the policy version IS stored (pack version + hash);
-  evidence IS stored (evidence_from_review + missing_evidence); cases do NOT
-  auto-disappear; human decisions ARE persisted; there is no programmatic
-  Google report submission — the CTA opens Google's own workflow.
+REPORTABILITY_PRODUCT_PHILOSOPHY
+--------------------------------
+Greplio identifies plausible reasons a review MAY be reportable. The business
+decides whether to report. Google makes the final policy decision. A plausible
+reporting option is more useful than hiding a case Greplio cannot prove; an
+ordinary negative review is still never a case.
 
-CURRENT_POLICY_SOURCE
+STRONG_MATCH_CONTRACT
 ---------------------
-First-party Google references already used by the codebase and re-affirmed for
-this step:
-  - Google Maps user-generated content policy
-    https://support.google.com/contributionpolicy/answer/7400114
-  - Report inappropriate reviews (business help)
-    https://support.google.com/business/answer/4596773
-  - Reviews management tool workflow
-    https://support.google.com/business/workflow/9945796
-No policy text is quoted at length; the contract stores a concise internal
-summary plus a policy version string (google-ugc-2026-09) and check date.
+Customer label: "Worth reporting".
+Criteria per category: personal information with clearly private/sensitive
+details (contact, home/address, medical, financial, private legal/personal);
+exact profanity aimed at a person/staff; directed threat or targeted attack;
+explicit promotional/solicitation text; review explicitly about another
+business; text with no readable word structure (meaningless/keyboard-mash).
+Customer copy: "Greplio found a strong possible match to Google's <policy>
+policy." Never a violation claim and never a removal promise.
 
-SUPPORTED_POLICY_CATEGORIES
+POSSIBLE_MATCH_CONTRACT
+-----------------------
+Customer label: "Possible report". Intentionally VISIBLE.
+Criteria: a supported policy category with concrete supporting text where the
+fact Google ultimately decides is uncertain — consent, context, identity,
+intent, meaning, privacy level of a named person, or whether fragmentary text is
+sufficiently unclear.
+Customer copy: "Greplio found a possible <policy> issue. The evidence is not
+definitive, so Google may decide the review does not violate its policy."
+The persisted case now carries a "what is uncertain" sentence, e.g. "Greplio can
+see that a person is identified by name, but cannot know whether consent was
+given or how Google will interpret the context."
+
+NO_PLAUSIBLE_MATCH_CONTRACT
 ---------------------------
-PERSONAL_INFORMATION · PROFANITY_OR_OFFENSIVE_CONTENT · HARASSMENT_OR_BULLYING ·
-ADVERTISING_AND_SOLICITATION · OFF_TOPIC · UNCLEAR_CONTENT
-(each has a customer label, evidence requirement and auto-surface threshold in
-ReportabilityEligibilityGate::contract()).
+Not shown in the active queue: low rating alone, negative sentiment alone,
+normal service complaint, owner disagreement, a rude-but-describing-a-real-
+experience review, business-harming criticism, clearly policy-compliant
+criticism, owner/public-professional/employee references in normal business
+context, unsupported fake-review suspicion, and every category Greplio cannot
+detect from the evidence it holds.
 
-UNSUPPORTED_POLICY_CATEGORIES
------------------------------
-FAKE_ENGAGEMENT_OR_SPAM / CONFLICT_OF_INTEREST / RATING_MANIPULATION render as
-"no (text alone is never enough)" — they require non-text corroboration that
-Greplio must hold explicitly.
-SEXUALLY_EXPLICIT_CONTENT, DANGEROUS_OR_ILLEGAL_CONTENT, REGULATED_CONTENT,
-IMPERSONATION, MISINFORMATION, LEGAL/DEFAMATION and the non-policy labels
-"not helpful" / "negative experience" are never auto-surfaced.
+PERSONAL_INFORMATION_BEFORE_AFTER
+---------------------------------
+BEFORE (Step 39A): a person named with no private detail = INSUFFICIENT → hidden.
+AFTER:  three states —
+  STRONG_MATCH "Worth reporting"  → the review states clearly private/sensitive
+    information about an identifiable person.
+  POSSIBLE_MATCH "Possible report" → the review identifies a private third party
+    by full name in circumstances where privacy/consent is genuinely uncertain,
+    with copy: "The review identifies a person by name. Whether this qualifies
+    for removal depends on Google's policy and the context, so Google may reject
+    the report." and the uncertainty "consent unknown / context unknown".
+  NO_PLAUSIBLE_MATCH → owner, manager/chef/staff/employee references in a
+    business context, public-facing professionals named normally, the business
+    name, or any name without privacy context.
+No consent or private-person status is asserted anywhere.
 
-ELIGIBILITY_GATE_CONTRACT
--------------------------
-New service App\Services\Greplio\Reportability\ReportabilityEligibilityGate is
-the deterministic post-AI gate:
-  AI candidate + required evidence present + supported category + not excluded
-  by a safe rule = visible case
-Sufficiency states (internal only): STRONG / POSSIBLE / INSUFFICIENT.
-  - INSUFFICIENT forces verdict NOT_ENOUGH_EVIDENCE, which was REMOVED from
-    ReportableReviewCaseService::VISIBLE_VERDICTS → the case leaves the customer
-    queue but the row and its history stay intact.
-  - A STRONG AI verdict is downgraded to POSSIBLE when the category gate is only
-    POSSIBLE (no over-claiming).
-  - Evidence reasons are appended to the persisted missing-evidence list.
-Gate rules (each documented in contract()):
-  PERSONAL_INFORMATION → requires an identifiable living person AND a plausible
-    private-information concern in the text (contact, medical, financial,
-    address, legal, workplace/relationship detail). A bare name is INSUFFICIENT.
-  PROFANITY → requires the exact profane word in the review text.
-  HARASSMENT → requires a directed threat/attack; a harsh service complaint is
-    INSUFFICIENT.
-  UNCLEAR_CONTENT → requires genuinely indeterminate text (keyboard-mash style);
-    readable words, short reviews and broken grammar are INSUFFICIENT.
-  ADVERTISING / OFF_TOPIC → require explicit promotional or wrong-business text.
-  FAKE_ENGAGEMENT → requires explicit non-text corroboration; text alone is
-    always INSUFFICIENT.
-re-evaluation entry point: ReportableReviewCaseService::reevaluateExistingCases()
-applies the same gate to persisted cases, writes a ReviewReportabilityEvent for
-every change (audit preserved) and never deletes rows.
+UNCLEAR_CONTENT_BEFORE_AFTER
+----------------------------
+BEFORE (Step 39A): only keyboard-mash/gibberish surfaced; the real fragment case
+was hidden.
+AFTER:  STRONG_MATCH for text with no readable word structure; POSSIBLE_MATCH for
+fragmentary/truncated text where a reasonable reviewer could question whether it
+communicates an intelligible experience ("The text appears incomplete or
+difficult to interpret. Google may still decide that it communicates enough
+meaning to remain."); NO_PLAUSIBLE_MATCH for readable complaints with bad
+grammar.
 
 REAL_TENANT_CASES_BEFORE_AFTER
 ------------------------------
 Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8:
-REVIEWS_EVALUATED = 278 (all analysed reviews; 4 were visible cases)
-CASES_BEFORE = 4 visible (all POSSIBLE_CASE: 3 × personal_information,
-               1 × unclear_content)
-CASES_AFTER = 0 visible
-CASES_REMOVED_AS_INSUFFICIENT = 4
-CASES_BY_POLICY (after) = personal_information 0, unclear_content 0
+CASES_BEFORE_STEP39A = 4
+CASES_AFTER_STEP39A = 0
+CASES_AFTER_STEP39A1 = 4  (nothing forced back in; each re-evaluated on its own)
+WORTH_REPORTING_COUNT = 0
+POSSIBLE_REPORT_COUNT = 4
+HIDDEN_COUNT = 0 (of the 4 previously visible cases)
 
-Per case (no reviewer PII recorded):
-  LOCATION                     | REVIEW_ID | RATING | CURRENT_POLICY       | CURRENT_REASON (summary)                     | NEW_POLICY | EVIDENCE | SUFFICIENCY  | VISIBLE_AFTER | WHY
-  RoofTop at Exchange Place    | 176       | 1      | personal_information | names a third-party individual               | unchanged  | stored snippets | INSUFFICIENT | no | a named person with no private/sensitive detail; consent unknown
-  RoofTop at Exchange Place    | 181       | 1      | personal_information | includes the full name of a person           | unchanged  | stored snippets | INSUFFICIENT | no | ordinary name reference, no private information
-  RoofTop at Exchange Place    | 182       | 1      | personal_information | full name + an anniversary                   | unchanged  | stored snippets | INSUFFICIENT | no | an anniversary is not sensitive private data
-  (third location)             | 214       | 1      | unclear_content      | broken non-sentence                          | unchanged  | stored snippet  | INSUFFICIENT | no | readable words with a discernible subject; poor wording is not unclear content
-Audit trail: each change wrote a review_reportability_events row (from
-POSSIBLE_CASE → NOT_ENOUGH_EVIDENCE) with the gate reasons and policy version.
-No case row was deleted and no review record was modified.
+Per case:
+  LOCATION                  | REVIEW_ID | POLICY               | ASSESSMENT      | WHY                                                                 | UNCERTAINTY                                                        | VISIBLE
+  RoofTop at Exchange Place | 176       | personal_information | Possible report | review identifies a private third party by full name                | consent unknown; whether the person is private enough is Google's call | yes
+  RoofTop at Exchange Place | 181       | personal_information | Possible report | full name of an identifiable person in a personal context           | consent unknown; Google may reject the report                      | yes
+  RoofTop at Exchange Place | 182       | personal_information | Possible report | full name of an identifiable person in a personal context           | consent unknown; Google may reject the report                      | yes
+  (third location)          | 214       | unclear_content      | Possible report | text appears incomplete/difficult to interpret                      | Google may decide it communicates enough meaning to remain          | yes
+No reviewer PII is reproduced in this report. The Step 39A verdict changes and
+the Step 39A.1 reassessment are both recorded in review_reportability_events;
+no case row was deleted and no review record was modified.
 
-PERSONAL_INFORMATION_CONTRACT
------------------------------
-Customer language: "Possible personal-information issue".
-Never a violation claim. Requires an identifiable living person AND a plausible
-private-information concern. Consent is never inferred in either direction: when
-the policy outcome depends on consent the gate states the uncertainty in the
-case reasons. Ordinary name references (guest, staff member, owner, public-facing
-professional named in a business context) without sensitive details are
-INSUFFICIENT.
-
-UNCLEAR_CONTENT_CONTRACT
+REAL_TENANT_ACTIVE_CASES
 ------------------------
-Awkward grammar, broken English, short reviews and comprehensible negative
-sentences remain reviews. Only text with no readable word structure (e.g.
-keyboard-mash) reaches POSSIBLE. This is the change that removed the historical
-"This closed should. If I had said so." case.
-
-FAKE_ENGAGEMENT_CONTRACT
-------------------------
-Review text alone can never prove fake engagement, conflict of interest or
-"competitor/employee" status. The gate requires explicit non-text corroboration
-(duplicate contribution, stored trusted affiliation, provider pattern) supplied
-by a caller that actually holds it; otherwise INSUFFICIENT.
+4 active "Needs review" cases, all Possible report, all on the canonical
+visible-case contract (REPORTABILITY existing lifecycle/status untouched:
+not_reported / reported_manually / removed / rejected_by_google / appealed /
+no_action).
 
 CHALLENGE_SET_RESULTS
 ---------------------
-Regression challenge set (QA only; not a statistically meaningful rate):
-  legitimate 1-star service complaint            → no surface (tested)
-  angry but policy-compliant review              → no surface (tested)
-  review mentioning an employee first name       → no surface (tested)
-  full name with no other private facts          → no surface (tested)
-  public-facing professional in business context → no surface (tested)
-  random meaningless characters ("asdf qwer zxcv") → SURFACE · unclear_content
-  broken grammar, understandable complaint       → no surface (tested)
-  profanity used directly to attack a person     → SURFACE · profanity (exact text)
-  obvious promotional solicitation               → SURFACE · advertising
-  review explicitly about the wrong business     → SURFACE · off_topic
-  duplicate/repetitive contribution              → SURFACE only with corroboration
-  unsupported criminal allegation / private medical / contact details → SURFACE
-    only when the private detail is actually present in the text
-  unsupported policy categories (sexual, dangerous, "not helpful") → never
-FALSE_POSITIVE_RATE_ON_CHALLENGE_SET = 0/13 surface decisions contradicted by
-the expected outcome.
-FALSE_NEGATIVE_NOTES = 1 borderline case: review 214 ("This closed should. If I
-had said so.") is now held as INSUFFICIENT. It is a truncated-looking negative
-fragment rather than genuinely meaningless text, so no customer case is created;
-it remains available for human review if the product wants a narrower
-unclear-content rule later.
-
-DUPLICATE_VISIBLE_CASES
------------------------
-0 — the gate does not change the one-row-per-review case model
-(customer_issues_one_row_per_review equivalent for reportability is unchanged),
-and re-evaluation updated in place rather than creating new rows.
-NEGATIVE_ONLY_VISIBLE = 0
-LOW_STAR_ALONE_VISIBLE = 0
-UNSUPPORTED_POLICY_ASSERTIONS = 0 (unsupported categories never surface)
-REMOVAL_GUARANTEE_COPY = 0 (browser scan of the page, drawer and CTAs)
+  Legitimate 1-star service complaint                → hidden
+  Angry but policy-compliant complaint               → hidden
+  Employee first name in ordinary context            → hidden
+  Owner / public professional named normally         → hidden
+  Full name of a clearly private third party, consent uncertain → POSSIBLE REPORT
+  Private medical/contact/financial detail           → WORTH REPORTING
+  Random meaningless characters                      → WORTH REPORTING (unclear)
+  Fragmentary/truncated review of questionable meaning → POSSIBLE REPORT (unclear)
+  Bad grammar but understandable complaint           → hidden
+  Direct profanity attack / directed threat          → WORTH REPORTING
+  Advertising solicitation (explicit)                → WORTH REPORTING
+  Wrong-business review                              → WORTH REPORTING (off-topic)
+  Unsupported fake-review suspicion                  → hidden (needs non-text corroboration)
+FALSE_POSITIVE_RATE_ON_CHALLENGE_SET = 0/13 (every expected outcome matched).
+Ordinary negative reviews remain hidden; the queue holds only plausible
+reporting reasons.
 
 DASHBOARD_REPORTS_STAFF_TASKS_CONSISTENCY
 -----------------------------------------
-Dashboard "reportable reviews" counters and the Reports packet both read
-ReviewReportabilityStatus (LIKELY/POSSIBLY/NEEDS_HUMAN) and therefore follow the
-visible case set; after re-evaluation the real tenant's active reportable cases
-are 0, so no closed/insufficient case remains an active action anywhere.
-Staff Tasks is untouched (no task created or mutated by this step).
+The visible-case contract (STRONG_CASE + POSSIBLE_CASE) is the single queue that
+Dashboard counters and the Reports packet read through
+ReviewReportabilityStatus/ReportableReviewCaseService, so all three surfaces
+count the same 4 active cases; hidden cases are not active actions anywhere.
+No Staff Task was created or mutated. No duplicate actions: one row per review,
+one CTA ("Review case") per row; the row CTA never submits a report.
 
-AI_CALLS_ON_RENDER / PROVIDER_CALLS_ON_RENDER
----------------------------------------------
-0 / 0. The gate is pure PHP over persisted evidence; browser QA across desktop,
-tablet and mobile (reportable reviews, dashboard, reports) recorded 0 openai /
-deepseek / bundle.social / dataforseo / googleapis requests and 0 console errors.
+AI_CALLS_ON_RENDER
+------------------
+0 — the gate is pure PHP over persisted evidence; no AI call on render.
+
+PROVIDER_CALLS_ON_RENDER
+------------------------
+0 — browser QA across desktop/tablet/mobile (needs review, reported, closed)
+recorded 0 requests to openai / deepseek / bundle.social / dataforseo /
+googleapis and 0 console errors.
 
 REAL_GOOGLE_REVIEW_REPORTS_SUBMITTED
 ------------------------------------
-0. Greplio cannot submit a report programmatically today and nothing here
-implied it does; the CTA continues to open Google's own review/report workflow.
+0. No auto-reporting was added, no bulk report button exists, each case requires
+human review, and Greplio still only opens Google's own workflow.
 
 DESKTOP_QA
 ----------
-1440x1000: reportable reviews page renders (Needs review / Reported / Closed /
-All tabs), empty state after the precision gate, no removal guarantee copy, no
-raw AI confidence, no horizontal overflow, 0 console errors, 0 provider calls.
+1440x1000: POSSIBLE_CASES_VISIBLE = yes ("Possible report" on the 4 real cases),
+UNCERTAINTY_VISIBLE = yes (consent / incomplete-text wording shown),
+REMOVAL_GUARANTEE_COPY = 0, LOW_STAR_ALONE_VISIBLE = 0,
+NEGATIVE_ONLY_VISIBLE = 0, AUTO_REPORT_BUTTON = 0, horizontal overflow = 0.
 
 TABLET_QA
 ---------
-834x1112: same page renders with no horizontal overflow, 0 console errors.
+834x1112: same page renders with the same assessment labels and uncertainty,
+no horizontal overflow, 0 console errors.
 
 MOBILE_QA
 ---------
-390x844: same page renders with no horizontal overflow, 0 console errors.
+390x844: same page renders, no horizontal overflow, 0 console errors.
 
 TESTS
 -----
-New suite tests/Feature/ReportableReviewsPolicyEngineStep39aTest.php (10 tests,
-76 assertions, all passing): negative/low-star never reportable; personal-name
-conservatism and consent uncertainty; private-detail surfacing; unclear-content
-thresholds (mash vs broken grammar vs readable fragment); exact profanity
-evidence; targeted harassment vs harsh opinion; fake engagement blocked without
-corroboration; unsupported categories never surface; STRONG → POSSIBLE
-downgrade and INSUFFICIENT → NOT_ENOUGH_EVIDENCE; insufficient cases not visible;
-no provider/AI call; policy contract completeness.
-Updated fixtures (they asserted the previously-visible unclear-content example):
-ReportableReviewsProductionStep27BTest (14 occurrences) and
-ReportableReviewsGuidanceStep27B2Test (5 occurrences) now use a genuinely
-meaningless example ("asdf qwer zxcv").
-Green regression: 21 passed / 149 assertions across
-ReportableReviewsPolicyEngineStep39a and ReportableReviewsProductionStep27B.
+PASS — 24 passed / 186 assertions:
+  ReportableReviewsHumanDecisionStep39a1Test (new): the full challenge set with
+  expected surfaces, POSSIBLE_MATCH visible + consent uncertainty carried and no
+  violation wording, NO_PLAUSIBLE_MATCH never visible.
+  ReportableReviewsPolicyEngineStep39aTest (updated to the 3-state contract):
+  negative/low-star never reportable, private third party → Possible report,
+  private details → Worth reporting, staff-name context hidden, keyboard mash
+  vs fragment vs readable complaint, directed profanity/threat → Worth
+  reporting, harsh opinion hidden, fake engagement needs corroboration,
+  unsupported categories never surface, gate verdict mapping, insufficient
+  cases invisible.
+  ReportableReviewsProductionStep27BTest (updated): the keyboard-mash fixture is
+  now a Worth-reporting case and the list copy asserts "Worth reporting".
 
 PINT
 ----
@@ -235,55 +196,36 @@ PASS on every touched path.
 
 PHPSTAN
 -------
-PASS — 0 errors on app/Services/Greplio/Reportability (after removing the
-non-existent analysis-metadata corroboration lookup).
+PASS — 0 errors on app/Services/Greplio/Reportability.
 
 HORIZON_STATUS
 --------------
 Horizon is running (`php artisan horizon:status` -> "Horizon is running.").
 No queue/job code changed, so workers were not restarted.
 
-ARTIFACT_URL
-------------
-https://dev.greplio.com/review/latest.txt (this forensic section is the Step 39A
-artifact: policy contract, supported categories, eligibility gates, real-tenant
-before/after, challenge set, tests and screenshots).
-
-SHA256
-------
-app/Services/Greplio/Reportability/ReportabilityEligibilityGate.php
-c558fbf72561c6d9a6b9756b00745341ec22667a1634a3f81da193b71d03f76e
-
-SECRET_SCAN
------------
-CLEAN — no API keys, tokens, passwords or credentials in this report or in the
-touched files; QA credentials were never printed, stored or screenshotted.
-
 EXACT_DEV_URLS
 --------------
 Reportable Reviews (real tenant):
   https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses
-Dashboard:
-  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
-Reports:
-  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reports
+Latest review report:
+  https://dev.greplio.com/review/latest.txt
 
 SCREENSHOTS
 -----------
-.browser-qa/screenshots/step39a/01-reportable-reviews-needs-review.png,
-02-policy-cases.png, 09-tablet.png, 10-mobile.png, 11-dashboard-smoke.png,
-12-reports-smoke.png
+.browser-qa/screenshots/step39a1/01-needs-review-all.png,
+02-worth-reporting.png, 03-possible-report.png, 09-reported.png,
+10-rejected-by-google.png, 11-mobile.png, 12-tablet.png
 
 REMAINING ISSUES
 ----------------
 1. PRIVATE (pre-existing, unrelated): ReportableReviewResourceTest asserts the
    retired page copy "Find reviews that may match Google's report categories."
-   (that sentence exists nowhere in app/).
 2. PRIVATE: ReportableReviewsGuidanceStep27B2Test has 2 failures in the Filament
-   action-modal harness ("No mounted action modal content was found") for its
-   guidance drawer fixture.
-3. The unclear-content rule intentionally does not surface the historical
-   truncated-fragment case (review 214); see FALSE_NEGATIVE_NOTES.
+   action-modal harness for its guidance drawer fixture.
+3. The page subtitle/help copy still reads "Reportable Reviews" framing; the
+   suggested Step 39A.1 wording ("Greplio finds reviews that may be worth
+   reporting under Google's policies…") is queued for the next UI copy pass so
+   this step stays a focused behavior correction.
 
 SAFETY
 ------
@@ -299,15 +241,14 @@ No billing change.
 
 FINAL_STATUS
 ------------
-COMPLETE. Reportable Reviews is now a conservative, evidence-gated Google policy
-assistant: a documented policy contract, a deterministic per-category gate that
-AI output cannot bypass, and a customer queue that only contains STRONG/POSSIBLE
-evidence. The real tenant's 4 pre-existing cases were re-evaluated to 0 visible
-cases with a full audit trail; negative and low-star reviews are never
-reportable alone; personal-information and unclear-content cases now follow the
-strict rules; and no Google report was (or can be) submitted by Greplio.
+COMPLETE. The gate is now three-state (STRONG_MATCH / POSSIBLE_MATCH /
+NO_PLAUSIBLE_MATCH), POSSIBLE_MATCH is intentionally visible with the
+uncertainty stated in the customer's own words, ordinary negative reviews stay
+hidden, and the real tenant's four previously visible cases are back as four
+"Possible report" rows (three personal-information, one unclear-content) after
+an honest re-evaluation — not forced, and with the full audit trail preserved.
+Greplio still never submits a report and never promises removal.
 
 NEXT
 ----
-STOP for human review. Do not start another Reportable Reviews step
-automatically.
+STOP for human product review.
