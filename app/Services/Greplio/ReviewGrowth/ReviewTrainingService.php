@@ -2,7 +2,6 @@
 
 namespace App\Services\Greplio\ReviewGrowth;
 
-use App\Constants\CustomerIssueStatus;
 use App\Constants\GreplioAiTask;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
@@ -63,18 +62,12 @@ class ReviewTrainingService
             'business_name' => (string) $location->name,
             'category' => (string) ($snapshot?->primary_category ?? ''),
             'city' => (string) ($location->city ?? ''),
-            'country' => (string) ($location->country ?? ''),
             'language' => $this->languageFor($location),
-            'timezone' => (string) ($location->timezone ?? config('app.timezone')),
-            'reviews_last_30_days' => $reviews30d,
-            'official_rating' => $snapshot?->rating !== null ? (float) $snapshot->rating : null,
-            'problems_needing_attention' => collect($problemCounts)->where('state', CustomerIssueStatus::NEEDS_ATTENTION)->count(),
-            'problems_watching' => collect($problemCounts)->where('state', CustomerIssueStatus::WATCHING)->count(),
-            'has_review_link' => filled($location->google_review_link ?? null),
             'has_qr_asset' => ReviewRequestAsset::query()
                 ->where('tenant_id', $location->tenant_id)
                 ->where('location_id', $location->id)
                 ->exists(),
+            'has_review_link' => filled($location->google_review_link ?? null),
         ];
     }
 
@@ -89,29 +82,39 @@ class ReviewTrainingService
     public function prompt(Location $location, array $facts): array
     {
         return [
+            /*
+             * Step 40A.2D — POSITIVE-ONLY generation prompt.
+             *
+             * The previous prompt listed unwanted topics ("do not write about
+             * performance reviews / responding to reviews / complaint handling")
+             * and DeepSeek appeared to be primed by those phrases. This prompt
+             * names only the desired domain, anchors every schema field to
+             * Google review invitation coaching, and carries one unambiguous
+             * neutral exemplar.
+             */
             'system' => implode(' ', [
-                'TASK: create short, practical STAFF COACHING for ONE business location that teaches employees WHEN and HOW to invite genuine customers to leave an honest GOOGLE REVIEW.',
-                'The phrase "Google review" is central: every section must support inviting customers to leave an honest Google review.',
-                'This is NOT: customer-service training, complaint handling, employee performance coaching, HR training, operations training, shipment/order handling, generic hospitality training, sales coaching, marketing strategy, or how to RESPOND/REPLY to reviews.',
-                'Do NOT write anything about replying to, responding to, handling, triaging or monitoring reviews. The staff member ASKS a customer to leave a Google review; the customer writes it.',
-                'EXAMPLE OF A VALID MODULE (shape only; adapt words, language and business type):',
-                '{"title":"How to ask guests for an honest Google review","summary":"Ask consistently after every genuine visit, and invite guests to leave an honest Google review in the normal farewell.","best_moments":[{"moment":"In the normal farewell after the visit ends","why":"The guest has a real experience to describe and the interaction is finishing naturally."},{"moment":"With the thank-you note or follow-up message where the business already contacts the customer","why":"It is the same routine touchpoint for every customer, so nobody is chosen."}],"scripts":[{"context":"Farewell at the end of a visit","script":"Thanks for visiting us. If you would like to share your experience, you can leave an honest Google review here."},{"context":"Thank-you follow-up","script":"Thanks again for coming in. If you would like to share your experience, here is our Google review link."}],"avoid":[{"behavior":"Asking for a 5-star review","reason":"It breaks Google policy and pressures the customer."},{"behavior":"Offering a discount in exchange for a review","reason":"Incentives are not allowed."},{"behavior":"Asking only customers who seem happy","reason":"Asking must be the same for every customer."}],"qr_tip":"Keep the review QR card visible where customers pay or leave.","practice":{"scenario":"A customer finishes their visit and is about to leave.","recommended_response":"Give the same honest-review invitation you give every customer: thanks for visiting, and invite them to share their experience with the Google review link or QR."}}',
-                'Every best_moment must describe WHEN staff should invite a customer to leave a review.',
-                'Every script must be actual wording staff can say to invite an honest Google review.',
-                'The practice scenario must be a staff/customer situation where the staff member decides when and how to ask for a Google review, and the recommended_response must demonstrate that.',
-                'Return ONLY JSON matching this schema: '.json_encode(ReviewAskPolicyContract::jsonSchema()),
-                'ALWAYS:',
-                'the summary must state, in the module language, that EVERY customer receives the same honest-review invitation consistently after a genuine completed interaction;',
-                'keep the tone natural and low-pressure; share only the honest-review link or QR;',
-                'ALWAYS rules: '.implode(' ', ReviewAskPolicyContract::REQUIRED_PROCESS_RULES),
-                'NEVER write, in any language, the words or concepts:',
-                '5-star, five stars, positive review, good review, happy customer(s), satisfied customer(s),',
-                'only happy, only satisfied, best customers, discount, gift, incentive, reward, free service,',
-                'coupon, voucher, quota, each employee must, required number of reviews, mention my name,',
-                'say/write something positive, improve our rating, filter or remove negative reviews.',
-                'Also never ask a customer to write specific wording and never offer anything in exchange for a review.',
-                'Write the module in this language: '.$facts['language'].'.',
-                'Keep it under 400 words total and use the schema keys exactly.',
+                'You create short Google customer review invitation coaching for staff at one business location.',
+                'Your job is to teach staff:',
+                '1. when a genuine customer interaction has naturally finished,',
+                '2. how to invite that customer to leave an honest Google review,',
+                '3. a natural phrase the staff member can use,',
+                '4. safe behaviours to avoid when inviting a customer,',
+                '5. a short practice scenario about inviting a customer to leave a Google review.',
+                'Use neutral, low-pressure language and invite customers to leave an honest review.',
+                'Every field must stay on Google customer review invitations:',
+                'title = a title about asking customers for Google reviews;',
+                'summary = how staff at this location can consistently invite customers to leave honest Google reviews;',
+                'best_moments = realistic moments after genuine customer interactions when staff may naturally offer the Google review option;',
+                'scripts = natural phrases that explicitly invite the customer to leave an honest Google review;',
+                'avoid = mistakes staff should avoid when asking customers for Google reviews;',
+                'qr_tip = how to use the review QR code or link of this location when inviting customers to leave a Google review;',
+                'practice.scenario = a realistic situation where a staff member decides when and how to invite a customer to leave a Google review;',
+                'practice.recommended_response = what the staff member says and does in that Google review invitation situation.',
+                'Write in this language: '.$facts['language'].'.',
+                'One concise valid exemplar of the exact JSON structure (neutral service business; adapt the words, language and business type):',
+                '{"title":"How to invite customers to leave an honest Google review","summary":"Invite every customer to leave an honest Google review at the same natural point in your normal service, so nobody is chosen.","best_moments":[{"moment":"Right after the customer visit has naturally finished","why":"The customer has a real experience to describe and the service moment is complete."},{"moment":"In the normal thank-you message the business already sends after the visit","why":"Every customer receives the same follow-up, so the invitation stays consistent."}],"scripts":[{"context":"Saying goodbye after the visit","script":"Thanks for visiting us. If you would like to share your experience, you can leave an honest Google review here."},{"context":"Sending the normal thank-you message","script":"Thanks again for coming in. If you would like to share your experience, here is our Google review link."}],"avoid":[{"behaviour":"Asking for a five-star rating","reason":"The customer chooses what to write, so the invitation stays honest."},{"behaviour":"Offering something in exchange for a review","reason":"The invitation must stay a genuine, unpaid invitation."},{"behaviour":"Inviting only the customers who look pleased","reason":"The same invitation goes to every customer."}],"qr_tip":"Keep the review QR code where customers naturally pass on their way out, and mention it while you say goodbye.","practice":{"scenario":"A customer has just finished their visit and is about to leave.","recommended_response":"Give the same honest-review invitation you give every customer: thank them for visiting and offer the Google review link or QR code."}}',
+                'Return ONLY that JSON object matching this schema: '.json_encode(ReviewAskPolicyContract::jsonSchema()),
+                'Keep the whole module under 400 words.',
             ]),
             'input' => [
                 'location' => $facts,
@@ -150,8 +153,10 @@ class ReviewTrainingService
             $result = $this->router->run(
                 GreplioAiTask::REVIEW_ASK_TRAINING,
                 [
-                    ['role' => 'system', 'content' => $prompt['system']],
-                    ['role' => 'user', 'content' => json_encode($prompt['input'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                    'system' => $prompt['system'],
+                    'messages' => [
+                        ['role' => 'user', 'content' => json_encode($prompt['input'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                    ],
                 ],
                 [
                     'structured' => true,
@@ -202,10 +207,12 @@ class ReviewTrainingService
             $repair = $this->router->run(
                 GreplioAiTask::REVIEW_ASK_TRAINING,
                 [
-                    ['role' => 'system', 'content' => $prompt['system']],
-                    ['role' => 'user', 'content' => json_encode($prompt['input'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
-                    ['role' => 'assistant', 'content' => json_encode($module, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
-                    ['role' => 'user', 'content' => 'This draft was rejected. Fix exactly these problems and return the corrected JSON only: '.implode(' ', $gate['violations'])],
+                    'system' => $prompt['system'],
+                    'messages' => [
+                        ['role' => 'user', 'content' => json_encode($prompt['input'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                        ['role' => 'assistant', 'content' => json_encode($module, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                        ['role' => 'user', 'content' => 'This draft was rejected. Fix exactly these problems and return the corrected JSON only: '.implode(' ', $gate['violations'])],
+                    ],
                 ],
                 [
                     'structured' => true,
