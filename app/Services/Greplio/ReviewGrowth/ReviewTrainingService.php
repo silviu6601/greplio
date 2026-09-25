@@ -90,8 +90,12 @@ class ReviewTrainingService
     {
         return [
             'system' => implode(' ', [
-                'You write a short, practical training module that teaches frontline staff how to ASK CUSTOMERS for an honest GOOGLE REVIEW.',
-                'This is NOT employee performance review training and never about staff appraisals or feedback sessions.',
+                'TASK: create short, practical STAFF COACHING for ONE business location that teaches employees WHEN and HOW to invite genuine customers to leave an honest GOOGLE REVIEW.',
+                'The phrase "Google review" is central: every section must support inviting customers to leave an honest Google review.',
+                'This is NOT: customer-service training, complaint handling, employee performance coaching, HR training, operations training, shipment/order handling, generic hospitality training, sales coaching, review-reply writing, or marketing strategy.',
+                'Every best_moment must describe WHEN staff should invite a customer to leave a review.',
+                'Every script must be actual wording staff can say to invite an honest Google review.',
+                'The practice scenario must be a staff/customer situation where the staff member decides when and how to ask for a Google review, and the recommended_response must demonstrate that.',
                 'Return ONLY JSON matching this schema: '.json_encode(ReviewAskPolicyContract::jsonSchema()),
                 'ALWAYS:',
                 'the summary must state, in the module language, that EVERY customer receives the same honest-review invitation consistently after a genuine completed interaction;',
@@ -141,7 +145,7 @@ class ReviewTrainingService
          */
         try {
             $result = $this->router->run(
-                GreplioAiTask::REVIEW_GROWTH_MANAGER,
+                GreplioAiTask::REVIEW_ASK_TRAINING,
                 [
                     ['role' => 'system', 'content' => $prompt['system']],
                     ['role' => 'user', 'content' => json_encode($prompt['input'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
@@ -193,7 +197,7 @@ class ReviewTrainingService
             $this->repairAttempts = 0;
 
             $repair = $this->router->run(
-                GreplioAiTask::REVIEW_GROWTH_MANAGER,
+                GreplioAiTask::REVIEW_ASK_TRAINING,
                 [
                     ['role' => 'system', 'content' => $prompt['system']],
                     ['role' => 'user', 'content' => json_encode($prompt['input'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],

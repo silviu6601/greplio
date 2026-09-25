@@ -46,6 +46,13 @@ class GreplioAiTask
     /** Step 32C — Review Growth Manager (shadow review-growth decisions). */
     public const REVIEW_GROWTH_MANAGER = 'review_growth_manager';
 
+    /**
+     * Step 40A.2C — the dedicated, tightly-scoped Review Ask Training task.
+     * One job only: short practical staff coaching for inviting genuine
+     * customers to leave an honest Google review at one location.
+     */
+    public const REVIEW_ASK_TRAINING = 'review_ask_training';
+
     /** Step 33A — Report Executive Intelligence (shadow executive summaries). */
     public const REPORT_EXECUTIVE_INTELLIGENCE = 'report_executive_intelligence';
 
@@ -78,6 +85,7 @@ class GreplioAiTask
             self::LOCAL_VISIBILITY_INTELLIGENCE,
             self::LOCAL_VISIBILITY_ACTION_MANAGER,
             self::REVIEW_GROWTH_MANAGER,
+            self::REVIEW_ASK_TRAINING,
             self::REPORT_EXECUTIVE_INTELLIGENCE,
             self::SAFE_VISUAL_FOCUS,
             self::SAFE_PHOTO_BRIEF,

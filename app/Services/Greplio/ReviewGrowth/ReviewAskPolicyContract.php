@@ -202,11 +202,13 @@ class ReviewAskPolicyContract
          */
         $topical = Str::lower(implode(' ', array_merge($strict, $coaching)));
 
-        $mentionsReview = str_contains($topical, 'google review')
+        $mentionsGoogleReview = (str_contains($topical, 'google review')
             || str_contains($topical, 'review link')
             || str_contains($topical, 'recenzie google')
             || str_contains($topical, 'recenzie pe google')
-            || str_contains($topical, 'recenzii google');
+            || str_contains($topical, 'recenzii google')
+            || str_contains($topical, 'recenzii pe google')
+            || (str_contains($topical, 'recenz') && str_contains($topical, 'google')));
 
         $mentionsCustomerAsk = str_contains($topical, 'ask')
             || str_contains($topical, 'invite')
@@ -215,7 +217,7 @@ class ReviewAskPolicyContract
             || str_contains($topical, 'îndemn')
             || str_contains($topical, 'indemn');
 
-        if (! $mentionsReview || ! $mentionsCustomerAsk) {
+        if (! $mentionsGoogleReview || ! $mentionsCustomerAsk) {
             $violations[] = __('The module must be about asking customers for an honest Google review.');
         }
 

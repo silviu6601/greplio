@@ -812,6 +812,15 @@ return [
                  * Step 32C — Review Growth Manager (shadow). DEV runs DeepSeek;
                  * production changes providers in configuration only.
                  */
+                /*
+                 * Step 40A.2C — dedicated Review Ask Training task. Small,
+                 * schema-constrained JSON; low reasoning so the model stays on
+                 * the review-asking objective.
+                 */
+                'review_ask_training' => [
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_REVIEW_ASK_TRAINING_MAX_OUTPUT_TOKENS', 4000),
+                    'reasoning_effort' => env('GREPLIO_AI_MANAGER_REVIEW_ASK_TRAINING_REASONING_EFFORT', 'low'),
+                ],
                 'review_growth_manager' => [
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_REVIEW_GROWTH_MAX_OUTPUT_TOKENS', 10000),
                     'reasoning_effort' => env('GREPLIO_AI_MANAGER_REVIEW_GROWTH_REASONING_EFFORT', 'low'),
