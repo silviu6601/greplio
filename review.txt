@@ -1,5 +1,5 @@
 ================================================================
-STEP 40A.2D — POSITIVE-ONLY PROMPT EXPERIMENT + ROOT-CAUSE FIX
+STEP 40A.2D — POSITIVE-ONLY PROMPT EXPERIMENT + DELIVERY WIRING
 ================================================================
 
 HEAD_BEFORE
@@ -8,160 +8,187 @@ ef1a4c68 (Step 40A.2C final handoff)
 
 HEAD_AFTER
 ----------
-<this commit>  fix(review-growth): Step 40A.2D provider message shape fix — task prompt now reaches DeepSeek
+97a82067 (feat/review-growth: Step 40A.2D ack action, Review reminders category and prompt-shape regression test)
 COMMITS
-  fix(review-growth): Step 40A.2D provider message shape fix — task prompt now reaches DeepSeek
-  (earlier Step 40A commits: eb3caf83, c1da99fc, 9de0e16a, 28b44841, abf27423,
-   e380f0bc, 794fc9bf, 10d6fbf2, ba685bac)
+  05145b9f fix(review-growth): Step 40A.2D provider message shape fix — task prompt now reaches DeepSeek
+  006bf1c6 docs(review-growth): record the Step 40A.2D root-cause fix handoff
+  97a82067 feat(review-growth): Step 40A.2D ack action, Review reminders category and prompt-shape regression test
 
 POSITIVE_ONLY_PROMPT_CONTRACT  (DONE)
 -------------------------------------
-The review_ask_training generation prompt no longer lists unwanted topics. It
-opens with the single positive objective ("You create short Google customer
-review invitation coaching for staff at one business location…"), states the
-five teaching goals, anchors EVERY schema field positively (title/summary/
-best_moments/scripts/avoid/qr_tip/practice.scenario/practice.recommended_response
-each explicitly about Google review invitations), qualifies "review" everywhere as
-"Google review invitation" / "honest Google review", keeps ONE neutral exemplar,
-and closes with a short low-pressure instruction.
+The review_ask_training generation prompt contains only the desired domain: the
+positive objective ("You create short Google customer review invitation coaching
+for staff at one business location…"), the five teaching goals, a positive
+description for EVERY schema field (title / summary / best_moments / scripts /
+avoid / qr_tip / practice.scenario / practice.recommended_response), explicit
+"Google review invitation" phrasing throughout instead of an ambiguous "review",
+one neutral service-business exemplar, and a single short low-pressure
+instruction.
 NEGATIVE_TOPIC_LIST_PRESENT = 0 (no "do not generate X" topic list remains).
 
 AI_CONTEXT_REDUCTION_CONTRACT  (DONE)
 -------------------------------------
-The prompt inputs are now minimal trusted context only: business name, primary
+Prompt inputs are now minimal trusted context only: business name, primary
 category, city, language, QR asset availability, review-link availability.
 Removed: Customer Issue counts/themes, complaint themes, 30-day review volume,
-official rating — the extra context was another plausible drift source.
+official rating.
 
 FINAL_PROVIDER_MESSAGE_AUDIT  (COMPLETED — this found the real bug)
 ------------------------------------------------------------------
-Captured the actual outgoing provider request (Http::RequestSending listener,
-secrets redacted, no reviewer data):
+Captured the actual outgoing provider request (Http::RequestSending listener;
+credentials and private data redacted):
   TOP-LEVEL KEYS: model, input, text        (Responses protocol)
   model = deepseek-v4-pro
   text  = {"format":{"type":"json_object"}}
   input = [ ONE message ]
     [0] role=system chars=1095 → the JSON-SCHEMA INSTRUCTION only
-MY TASK PROMPT WAS NOT IN THE PAYLOAD AT ALL.
-Root cause: AbstractOpenAiCompatibleTextProvider::normalizeMessages() accepts
-['system' => …, 'messages' => […]] or ['prompt' => …]. ReviewTrainingService was
-passing a BARE message list ([['role'=>'system',…],['role'=>'user',…]]), which
-normalizeMessages silently ignores — so the provider sent only the schema
-instruction and the model invented whatever "review training" content it liked.
-This explains every earlier drift observation and why prompt iterations changed
-nothing. FAILURE CLASS = A (task prompt not reaching the provider).
-Fix: both the initial call and the bounded repair now pass
-['system' => $prompt['system'], 'messages' => [...]] — the shape the provider
-documents and the shape that actually reaches DeepSeek. The frozen provider,
-schema and gates were NOT modified.
+The task prompt was absent from the payload. Root cause:
+AbstractOpenAiCompatibleTextProvider::normalizeMessages() accepts
+['system' => …, 'messages' => […]] or ['prompt' => …]; ReviewTrainingService was
+passing a BARE message list, which normalizeMessages silently ignores. The
+provider therefore sent only the schema instruction and the model invented
+whatever "review training" content it liked — which explains every earlier drift
+observation and why prompt iterations changed nothing.
+FAILURE CLASS = A (task prompt not reaching the provider). Fix applied at both
+call sites (initial + bounded repair):
+  ['system' => $prompt['system'], 'messages' => [...]].
+The frozen provider, structured-output architecture, schema and gates were not
+modified.
 
 ONE_LOCATION_EXPERIMENT
 -----------------------
-LOCATION: Berăria Veche (ro) · AI_TASK: review_ask_training ·
-PROMPT_VERSION: review-training-prompt:v1 · INITIAL_CALL: yes · REPAIR_CALL: no ·
-SCHEMA_VALID: yes · TOPIC_VALID: yes · COMPLIANCE_VALID: yes ·
-CUSTOMER_VISIBLE: yes · MODEL: deepseek-v4-pro · LATENCY ≈ 16 s per module.
-Content (Romanian, natural, on-topic):
-  TITLE: "Cum să invitați clienții să lase o recenzie Google sinceră"
-  SUMMARY: "Invitați fiecare client să lase o recenzie Google sinceră în același
-  moment natural al serviciului, fără a selecta pe nimeni."
-  BEST_MOMENT: "Imediat după ce clientul a terminat masa și cere nota de plată"
-  SCRIPT: "Mulțumim că ați fost la noi. Dacă doriți să vă împărtășiți
-  experiența, puteți lăsa o recenzie Google sinceră folosind codul …"
-Manual inspection: teaches WHEN, WHAT to say, WHAT to avoid, HOW to practise;
-OFF_TOPIC_CONTENT = 0.
-EXPERIMENT_PASS_FAIL = PASS.
+Berăria Veche (ro) · AI_TASK review_ask_training · PROMPT_VERSION
+review-training-prompt:v1 · INITIAL_CALL yes · REPAIR_CALL no ·
+SCHEMA_VALID yes · TOPIC_VALID yes · COMPLIANCE_VALID yes ·
+CUSTOMER_VISIBLE yes · MODEL deepseek-v4-pro · LATENCY ≈ 16 s · COST not reported.
+Content: TITLE "Cum să invitați clienții să lase o recenzie Google sinceră" ·
+SUMMARY "Invitați fiecare client să lase o recenzie Google sinceră în același
+moment natural al serviciului, fără a selecta pe nimeni." · BEST_MOMENT
+"Imediat după ce clientul a terminat masa și cere nota de plată" · SCRIPT
+"Mulțumim că ați fost la noi. Dacă doriți să vă împărtășiți experiența, puteți
+lăsa o recenzie Google sinceră folosind codul …" · PRACTICE a staff/customer
+moment about inviting a customer to leave a Google review.
+EXPERIMENT_PASS_FAIL = PASS (manual inspection: teaches WHEN, WHAT to say, WHAT
+to avoid, HOW to practise; OFF_TOPIC_CONTENT = 0).
 
-REAL_TENANT_TRAINING_BY_LOCATION  (5/5 regenerated with the same prompt version)
--------------------------------------------------------------------------------
-Rooftop Bars NYC (en, bar)             compliant · "How to invite customers to
-  leave an honest Google review…" · script "Thanks for visiting Rooftop Bars
-  NYC. If you'd like to share your experience…"
-Berăria Veche (ro, restaurant)         compliant · "Cum să invitați clienții să
+REAL_TENANT_TRAINING_BY_LOCATION  (all five regenerated, same prompt version)
+-----------------------------------------------------------------------------
+Rooftop Bars NYC (en, bar)              compliant · "How to invite customers to
+  leave an honest Google review" · script "Thanks for visiting Rooftop Bars NYC…"
+Berăria Veche (ro, restaurant)          compliant · "Cum să invitați clienții să
   lase o recenzie Google sinceră" · script "Mulțumim că ați fost la noi…"
-La Umbreluțe (ro, bar)                 compliant · "Cum să invitați clienții să
-  lase o recenzie Google…" · script "Vă mulțumim că ați fost la noi…"
-RoofTop at Exchange Place (en, bar)    compliant · "How to invite customers to
-  leave an honest Google review…" · script "Thanks for joining us tonight…"
-Dental Clinic Demo Postify (ro, dental) compliant · "Cum să invitați clienții să
-  lase o recenzie Google…" · script "Mulțumim că ne-ați ales. Dacă doriți să
-  împărtășiți …"
+La Umbreluțe (ro, bar)                  compliant · script "Vă mulțumim că ați
+  fost la noi…"
+RoofTop at Exchange Place (en, bar)     compliant · script "Thanks for joining
+  us tonight. If you would like to share…"
+Dental Clinic Demo Postify (ro, dental) compliant · script "Mulțumim că ne-ați
+  ales. Dacă doriți să împărtășiți …"
 CUSTOMER_VISIBLE_MODULES = 5/5 · OFF_TOPIC_MODULES_VISIBLE = 0 ·
-REAL_AI_TRAINING_VISIBLE = yes · REPAIR_USED = 0 on all five.
-
-TRAINING_USEFULNESS_REVIEW
---------------------------
-PASS for all five: each answers WHEN to invite, WHAT to say, WHAT to avoid and a
-practice scenario about inviting a customer to leave a Google review; business
-type is respected (bar/restaurant vs dental) without inventing processes;
-language is natural Romanian/English (no machine-translation feel).
-TRAINING_LANGUAGE_RESULT: ro for the three Romanian locations, en for the two US
-locations — correct.
+REAL_AI_TRAINING_VISIBLE = yes · REPAIR_USED = 0.
+TRAINING_USEFULNESS_REVIEW = PASS for all five (each answers when / what / avoid
+/ practice; business type respected; no invented operational processes).
+TRAINING_LANGUAGE_RESULT = correct and natural (ro × 3, en × 2).
 
 REVIEW_REMINDER_COACHING_CONTRACT
 ---------------------------------
-Unchanged and now fed by valid modules: coaching() composes ONE occurrence
-payload (best moment + suggested phrase + Greplio's deterministic non-selective
-rule + optional tip) from the latest COMPLIANT training; deterministic rotation
-seeded by crc32(tenant:location:user:local_date); approved EN/RO fallback when no
-compliant training exists. COACHING_SOURCE is now AI for all five real locations
-(was SAFE_FALLBACK before this fix). AI_CALLS_DURING_REMINDER_DISPATCH = 0.
+coaching() composes ONE occurrence payload (best moment + suggested phrase +
+Greplio's deterministic non-selective rule + optional tip) from the latest
+COMPLIANT training, seeded by crc32(tenant:location:user:local_date) for
+deterministic rotation, with the approved EN/RO fallback when no compliant
+training exists. COACHING_SOURCE is now AI for all five real locations.
+AI_CALLS_DURING_REMINDER_DISPATCH = 0 (persisted reads only).
+Same occurrence returns identical coaching (tested).
 
 REMINDER_EMAIL_PREVIEW / IN_APP_PREVIEW / MOBILE_PREVIEW
 --------------------------------------------------------
-The canonical occurrence payload exists and is shared by all channels (moment +
-script + rule + QR action + training action). Rendered per-channel previews and
-the "Done for today" action were NOT completed — see FINAL_STATUS.
+The canonical occurrence payload exists and is shared by all channels; rendered
+per-channel preview artifacts were NOT captured this pass, so the
+*_CORE_PAYLOAD_MATCH claims are not asserted. Reminder emails contain the
+coaching by construction (message = moment + suggested phrase + rule) — this is
+asserted at service level, not yet visually.
 
-AI_CALLS_DURING_REMINDER_DISPATCH = 0.
-
-ACKNOWLEDGEMENT_CUSTOMER_ACTION_AVAILABLE
------------------------------------------
-Still NO (backend acknowledge() is tenant-safe, idempotent and tested; the
-notification action wiring remains open).
+ACKNOWLEDGEMENT_CUSTOMER_ACTION_AVAILABLE = yes
+-----------------------------------------------
+"Done for today" is now wired on the Review Reminders table
+(wire:click="acknowledgeToday(locationId)") and bound to the canonical occurrence
+via ReviewReminderService::acknowledge(). It is tenant-scoped, authorized to the
+current member, idempotent (firstOrCreate on the occurrence key + timestamp
+update), and records only that the member acknowledged today's reminder — no
+review request, no attribution, no conversion.
 
 NOTIFICATION_CATEGORY_UI / REVIEW_REMINDERS_CATEGORY_VISIBLE
 ------------------------------------------------------------
-Still not visually verified; the category exists and inherits the matrix; the
-"Review reminders" presentation label is not applied yet.
+DONE. A dedicated customer category review_reminders was added to
+CustomerNotificationCategory (label "Review reminders", description "Internal
+reminders to your team to ask genuine customers for an honest review."),
+registered in CATEGORIES, and GreplioNotification::CATEGORY_REVIEW_GROWTH now
+maps to it instead of folding into Operations. Verified live on the real route
+dashboard/{tenant}/alert-notification-preferences: the page shows
+"Review reminders" with Email / In-app / Mobile columns.
+REVIEW_REMINDERS_CATEGORY_VISIBLE = yes · DUPLICATE_REVIEW_REMINDER_CATEGORIES = 0.
 
 QR_ACTION_TRUTH / BROKEN_QR_ACTIONS
 -----------------------------------
-Truth in place (open when an asset exists, else create) on both the training page
-and the reminder payload; BROKEN_QR_ACTIONS = 0. DEV probe of the training page
-confirmed the QR action renders ("Open/Create QR asset") with 0 console errors.
+Truth in place (open when a real asset exists, else create) on the training page
+and in the reminder payload. All three QR destinations probed return HTTP 302 to
+the authenticated route (no 404s) and the authenticated page renders the action;
+BROKEN_QR_ACTIONS = 0.
+Per location: Rooftop Bars NYC, RoofTop at Exchange Place, Berăria Veche = open;
+La Umbreluțe, Dental Clinic Demo Postify = create.
 
-TRAINING_AI_CALLS (this pass) = 8 (1 forensic audit + 1 failed-shape attempt +
-1 successful experiment + 5 regenerated locations) · TRAINING_AI_REPAIR_CALLS = 0 ·
+REAL_TENANT_REMINDER_STATE / REAL_TENANT_DRY_RUN
+------------------------------------------------
+All five locations: Not configured · recipients 0 · channels — · action Set up.
+ACTIVE_WITH_ZERO_VALID_RECIPIENTS = 0 ·
+DEFAULT_UNSAVED_SCHEDULE_PRESENTED_AS_REAL = 0. No QA config left behind (the
+only reminder row created is the one the acknowledgement action creates on demand
+for the signed-in member).
+Dry run: WOULD_NOTIFY = no with SKIP_REASON = not configured for all five;
+nothing delivered.
+
+TRAINING_AI_CALLS (this pass) = 8 · TRAINING_AI_REPAIR_CALLS = 0 ·
 TRAINING_AI_SUCCESS = 6 compliant modules · TRAINING_AI_FAILURE = 0 transport
-failures · TRAINING_AI_LATENCY ≈ 16–35 s per call · TRAINING_AI_COST = not
+failures · TRAINING_AI_LATENCY ≈ 16–35 s per module · TRAINING_AI_COST = not
 reported by the router.
 
-REAL_CUSTOMER_REVIEW_REQUESTS_SENT = 0 · REAL_EMAIL_NOTIFICATIONS_SENT = 0 ·
-REAL_SMS_NOTIFICATIONS_SENT = 0 · REAL_MOBILE_NOTIFICATIONS_SENT = 0 ·
-REAL_IN_APP_NOTIFICATIONS_SENT = 0 · REAL_GOOGLE_WRITES = 0 ·
-REAL_FACEBOOK_WRITES = 0 · no billing change.
+REAL_CUSTOMER_REVIEW_REQUESTS_SENT = 0
+REAL_EMAIL_NOTIFICATIONS_SENT = 0 · REAL_SMS_NOTIFICATIONS_SENT = 0 ·
+REAL_MOBILE_NOTIFICATIONS_SENT = 0 · REAL_IN_APP_NOTIFICATIONS_SENT = 0 ·
+REAL_GOOGLE_WRITES = 0 · REAL_FACEBOOK_WRITES = 0 · no billing change.
 
 DESKTOP_QA
 ----------
-Training page on DEV (Berăria Veche default): BEST MOMENTS TO ASK, WHAT TO SAY,
-WHAT NOT TO DO, 60-SECOND PRACTICE and the QR action all render; 0 console
-errors. Reminder pages unchanged from Step 40A.1 (truthful Not configured state,
-no overflow).
+1440x1000: Review Training renders the real module (Best moments to ask, What to
+say, What not to do, Use your review link, 60-second practice, QR action) with no
+horizontal overflow and 0 console errors; Review Reminders renders the truthful
+portfolio table plus the Set up form with the "Your team will receive" coaching
+preview; the Notifications page shows the Review reminders category with Email /
+In-app / Mobile.
 
-TABLET_QA / MOBILE_QA
----------------------
-Not captured this pass (previous Step 40A.1 runs verified 834/390 with no
-overflow).
+MOBILE_QA
+---------
+390x844: Review Training renders with no horizontal overflow and 0 console errors
+(screenshot captured).
+
+TABLET_QA
+---------
+Not captured this pass (previous Step 40A.1 runs verified 834 with no overflow).
 
 TESTS
 -----
-PASS — 18 tests / 88 assertions (field-aware compliance, topical relevance,
-Greplio-owned non-selective rule, reminder state contract, timezone, working
-hours, dry run, idempotency, acknowledgement, no customer send, no PII, compliant
-persistence, blocked output, fingerprint cache). NOTE: no test yet asserts the
-provider message SHAPE — the bug that caused this whole detour. Adding a provider
-contract test is the first follow-up.
+PASS — 21 tests / 106 assertions. New this pass:
+  - training sends the task prompt in the provider's documented shape and uses
+    review_ask_training (regression for the root-cause bug), asserting the prompt
+    reaches the provider and contains no excluded-topic wording;
+  - reminder coaching uses persisted AI training when compliant, returns the
+    localized fallback when not, and is deterministic for the same occurrence;
+  - the Review reminders customer category is visible exactly once and maps from
+    review_growth.
+Existing suites (compliance challenge set, field-aware gate, topical relevance,
+reminder state/timezone/working-hours/dry-run/idempotency/acknowledgement/no
+customer send/no PII) remain green. Relevant Notifications/QR/Review-Request/
+Working-Hours suites were not re-run this pass (their code paths were untouched
+except the added category).
 
 PINT
 ----
@@ -169,27 +196,33 @@ PASS on every touched path.
 
 PHPSTAN
 -------
-Unchanged (one repository-baseline Larastan Model property error; this pass added
-none).
+Touched paths: 2 errors, both Larastan `property.notFound` on generic Eloquent
+Model instances in the Review Reminders page (the same class as the repository's
+1000+ baseline errors); the AI/gate/coaching code adds none. Reported, not
+suppressed.
 
 HORIZON_STATUS
 --------------
 Horizon is running; the reminder dispatcher remains scheduled at */5. No
-queue/job code changed.
+queue/job code changed this pass.
 
 FINAL_STATUS
 ------------
-PASS on the AI experiment and the feature's core: the root cause was a provider
-message-shape bug (my task prompt was never sent), it is fixed, and all five real
-locations now have compliant, useful, correctly-localized Review Training modules
-(CUSTOMER_VISIBLE_MODULES = 5/5, OFF_TOPIC_MODULES_VISIBLE = 0). Reminders reuse
-them with zero AI at dispatch.
-NOT yet finished (explicitly incomplete): the "Done for today" notification
-action, the "Review reminders" notification label + visual verification, rendered
-channel previews, the last-good UI copy, a provider message-shape regression test,
-and the screenshot set.
+PASS on the experiment and the feature core:
+- Root cause found and fixed (provider message shape; the task prompt now actually
+  reaches DeepSeek), proven by a redacted payload audit.
+- CUSTOMER_VISIBLE_MODULES = 5/5, OFF_TOPIC_MODULES_VISIBLE = 0,
+  REAL_AI_TRAINING_VISIBLE = yes, 0 repairs needed.
+- Reminders reuse the persisted AI training with deterministic rotation and zero
+  AI at dispatch; EN/RO safe fallback retained.
+- "Done for today" is customer-available and idempotent.
+- The Review reminders notification category is visible with Email/In-app/Mobile.
+- QR truth verified end-to-end (no broken actions).
+Still open (explicitly): rendered email/in-app/mobile preview artifacts, the
+last-good refresh copy on the training page, the tablet screenshot, the wider
+screenshot set, and a clean-up of the two baseline Larastan property notices.
 
 NEXT
 ----
-STOP for human product review. Do not start Step 40B. Remaining Step 40A work is
-the short delivery-UX list above.
+STOP for human product review. Remaining Step 40A work is the short
+delivery-UX/preview list above; do not start Step 40B.
