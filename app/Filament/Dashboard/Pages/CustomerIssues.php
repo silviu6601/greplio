@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Constants\CustomerIssueStatus;
 use App\Filament\Dashboard\Resources\CustomerIssues\CustomerIssueResource;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Models\CustomerIssue;
@@ -159,7 +160,18 @@ class CustomerIssues extends Page implements HasTable
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(25)
             ->emptyStateHeading(__('No customer problem needs attention right now'))
-            ->emptyStateDescription(__('Greplio is continuing to watch new feedback for recurring issues.'));
+            ->emptyStateDescription(__('Greplio groups recurring customer problems once enough review evidence is available. It is continuing to watch new feedback for recurring issues.'))
+            ->emptyStateActions([
+                Action::make('openReviews')
+                    ->label(__('Open reviews'))
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->url(fn (): string => ReviewResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant())),
+                Action::make('openLocations')
+                    ->label(__('Open locations'))
+                    ->color('gray')
+                    ->icon('heroicon-o-map-pin')
+                    ->url(fn (): string => LocationResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant())),
+            ]);
     }
 
     /**

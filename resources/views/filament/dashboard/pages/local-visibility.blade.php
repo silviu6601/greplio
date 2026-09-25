@@ -17,6 +17,18 @@
                 <p class="mx-auto mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
                     {{ __('Greplio will track selected local searches for your locations once visibility scanning is enabled and run. No positions are estimated — only real observations are shown.') }}
                 </p>
+                <p class="mx-auto mt-2 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
+                    {{ __('Start monitoring this location to measure how it appears in Google Maps.') }}
+                </p>
+                <p class="mt-4">
+                    <a
+                        href="{{ \App\Filament\Dashboard\Resources\Locations\LocationResource::getUrl('index', [], true, 'dashboard', tenant: filament()->getTenant()) }}"
+                        class="inline-flex items-center gap-2 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400"
+                        data-local-visibility-empty-action
+                    >
+                        {{ __('Open locations') }}
+                    </a>
+                </p>
                 @if (collect($summary['tracked_terms_by_location'])->flatten()->isNotEmpty())
                     <div class="mt-6">
                         <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Tracked searches ready to measure') }}</h3>

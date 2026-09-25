@@ -199,6 +199,12 @@ class ReviewResource extends Resource
             ->recordActionsAlignment(Alignment::End->value)
             ->emptyStateHeading(__('No reviews synced yet'))
             ->emptyStateDescription(__('Reviews appear after you add a location and sync its review data. Start with Locations, connect the profile, then run Sync Reviews Now or wait for monitoring. Greplio will analyze reviews and prepare safe next steps after sync.'))
+            ->emptyStateActions([
+                Action::make('openLocations')
+                    ->label(__('Open locations'))
+                    ->icon('heroicon-o-map-pin')
+                    ->url(fn (): string => LocationResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant())),
+            ])
             ->bulkActions([
                 BulkActionGroup::make([
                     BulkAction::make('analyzeSelectedReviews')

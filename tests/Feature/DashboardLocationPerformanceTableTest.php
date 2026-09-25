@@ -2078,8 +2078,8 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $html = $this->get(DashboardPage::getUrl(tenant: $tenant))->getContent();
 
-        $this->assertStringContainsString('data-greplio-getting-started-card', $html);
-        $this->assertStringContainsString('View setup guide', $html);
+        $this->assertStringContainsString('data-greplio-activation-home', $html);
+        $this->assertStringContainsString('Get Greplio working for you', $html);
     }
 
     public function test_zero_values_are_rendered_as_zero(): void

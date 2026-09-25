@@ -98,7 +98,8 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $html = $this->get(Dashboard::getUrl(tenant: $tenant))->getContent();
 
         $this->assertStringContainsString('Finish setup to start monitoring', $html);
-        $this->assertStringContainsString('Add Location', $html);
+        $this->assertStringContainsString('data-greplio-activation-home', $html);
+        $this->assertStringContainsString('Add your locations', $html);
         $this->assertStringContainsString('data-primary-onboarding-cta', $html);
         $this->assertStringContainsString('View setup guide', $html);
     }

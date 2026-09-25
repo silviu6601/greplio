@@ -307,12 +307,17 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         // Step 24H.3 — Overview is retired; the start-here experience lives on
         // the Dashboard (the legacy matrix is gone).
+        /*
+         * Step 41 — the dashboard owns exactly one compact activation card
+         * (add locations → start monitoring → responsible person → first
+         * actions) instead of the retired multi-step setup path.
+         */
         Livewire::test(Dashboard::class)
-            ->assertSee('Add Location')
-            ->assertSee('0 of 6 complete')
-            ->assertSee('Next: Add Location')
-            ->assertSee('Create QR assets')
-            ->assertSee('Configure requests/team')
+            ->assertSee('Get Greplio working for you')
+            ->assertSee('Add your locations')
+            ->assertSee('Choose who should get alerts')
+            ->assertSee('Review your first actions')
+            ->assertSee('of 4 complete')
             ->assertDontSee('0.00');
 
         $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))

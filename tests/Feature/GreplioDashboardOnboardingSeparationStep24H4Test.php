@@ -35,7 +35,7 @@ class GreplioDashboardOnboardingSeparationStep24H4Test extends FeatureTest
         Http::preventStrayRequests();
     }
 
-    public function test_workspace_onboarding_and_location_activation_are_distinct_cards(): void
+    public function test_dashboard_owns_exactly_one_activation_surface(): void
     {
         [$tenant, $admin] = $this->tenantWithAdmin();
         $this->location($tenant);
@@ -43,20 +43,20 @@ class GreplioDashboardOnboardingSeparationStep24H4Test extends FeatureTest
 
         $response = $this->get(DashboardPage::getUrl(tenant: $tenant))->assertSuccessful();
 
-        // Workspace onboarding card (configuration checklist).
-        $response->assertSee('data-greplio-getting-started-card', false);
+        $response->assertSee('data-greplio-activation-home', false);
         $response->assertSee('Setup progress');
 
-        // Location activation card (per-location activation).
-        $response->assertSee('data-greplio-activation-card', false);
-        $response->assertSee('Responsible person');
+        // Step 41 — the compact activation card owns BOTH the workspace setup
+        // story and the per-location monitoring story (it lists the real
+        // monitoring state of each location), so no second "finish setup"
+        // surface is mounted next to it.
+        $response->assertSee('Monitoring status');
 
         $html = $response->getContent();
 
-        // Exactly one surface owns the "activate this location" story, and it is
-        // not the workspace checklist.
-        $this->assertSame(1, substr_count($html, 'data-greplio-activation-card'));
-        $this->assertSame(1, substr_count($html, 'data-greplio-getting-started-card'));
+        $this->assertSame(1, substr_count($html, 'data-greplio-activation-home'));
+        $this->assertSame(0, substr_count($html, 'data-greplio-getting-started-card'));
+        $this->assertSame(0, substr_count($html, 'data-greplio-activation-card'));
         $this->assertStringNotContainsString('Finish setting up Greplio', $html);
     }
 

@@ -2,8 +2,9 @@
 
 namespace App\Filament\Dashboard\Pages;
 
+use App\Constants\GreplioActivationState;
 use App\Filament\Dashboard\Support\HasPageHelp;
-use App\Filament\Dashboard\Widgets\GreplioActivationStatusWidget;
+use App\Filament\Dashboard\Widgets\GreplioActivationHomeWidget;
 use App\Filament\Dashboard\Widgets\GreplioCustomerSuccessWidget;
 use App\Filament\Dashboard\Widgets\GreplioDemoBannerWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
@@ -16,8 +17,7 @@ use App\Filament\Dashboard\Widgets\GreplioPerformanceMatrixWidget;
 use App\Filament\Dashboard\Widgets\GreplioStatisticsWidget;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Models\Tenant;
-use App\Services\Greplio\Activation\GreplioActivationJourneyService;
-use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
+use App\Services\Greplio\Activation\GreplioActivationStateService;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
 use Filament\Widgets\WidgetConfiguration;
@@ -51,14 +51,14 @@ class Dashboard extends \Filament\Pages\Dashboard
         }
 
         /*
-         * Step 24A — activation takes precedence. Until the workspace is live
-         * (or it is the sales demo), the dashboard stays the Step 21A
-         * activation experience and does not show the mature executive
-         * cockpit. The detailed analytics live behind Overview/HQ.
+         * Step 41 — one compact activation experience. Until the workspace is
+         * up and running (or it is the sales demo), the dashboard shows the
+         * single activation card derived from persisted truth instead of the
+         * mature executive cockpit. The detailed analytics live behind
+         * Overview/HQ.
          */
         if (! $this->isSetupComplete()) {
-            $widgets[] = GreplioGettingStartedWidget::class;
-            $widgets[] = GreplioActivationStatusWidget::class;
+            $widgets[] = GreplioActivationHomeWidget::class;
 
             return $widgets;
         }
@@ -97,24 +97,13 @@ class Dashboard extends \Filament\Pages\Dashboard
             return true;
         }
 
-        if ($user->canAccessTenant($tenant)) {
-            $journey = app(GreplioActivationJourneyService::class)->journeyFor($tenant, $user);
-            if (in_array($journey['stage'] ?? null, ['ready_to_go_live', 'live'], true)) {
-                return true;
-            }
+        if (! $user->canAccessTenant($tenant)) {
+            return true; // Non-members never see setup; treat as complete for display purposes
         }
 
-        $service = app(GreplioOnboardingChecklistService::class);
+        $state = app(GreplioActivationStateService::class)->stateFor($tenant, $user);
 
-        if (! $service->canViewChecklist($tenant, $user)) {
-            return true; // Non-owner users don't see setup; treat as complete for display purposes
-        }
-
-        $items = $service->checklistForTenant($tenant, $user);
-        $total = count($items);
-        $completed = collect($items)->where('completed', true)->count();
-
-        return $total > 0 && $completed === $total;
+        return GreplioActivationState::isActive($state['state'] ?? GreplioActivationState::ACTIVE);
     }
 
     public function getSubheading(): string|Htmlable|null
