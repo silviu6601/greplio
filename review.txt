@@ -1,5 +1,5 @@
 ================================================================
-STEP 40A — REVIEW REMINDERS + AI REVIEW TRAINING  (PARTIAL — 40A.0)
+STEP 40A — REVIEW ASK REMINDERS + AI REVIEW TRAINING
 ================================================================
 
 HEAD_BEFORE
@@ -8,203 +8,194 @@ HEAD_BEFORE
 
 HEAD_AFTER
 ----------
-eb3caf83fc71a5038a5b489bb6ca308eeebfcb6a  (feat/review-growth: Step 40A.0 review-ask compliance contract)
-<docs/review.txt handoff commit follows>
+9de0e16ae7f7  (fix/review-growth: Step 40A phpstan touch-ups and page typing)
+commits: c1da99fc feat(review-growth): Step 40A review reminders and AI review training
+         9de0e16a fix(review-growth): Step 40A phpstan touch-ups and page typing
+         eb3caf83 feat(review-growth): Step 40A.0 review-ask compliance contract (first pass)
 
-COMMITS
--------
-1. feat(review-growth): Step 40A.0 review-ask compliance contract (partial epic)
-
-STATUS — READ THIS FIRST
-------------------------
-This epic is NOT complete. I delivered the mandatory architecture audit and the
-highest-risk, fully-testable piece (the deterministic review-ask compliance
-contract that every AI training module must pass), and I am stopping there
-rather than leaving half-built scheduler/UI code in the repository.
-
-NOT BUILT (required by the Step 40A prompt, pending human go-ahead):
-  - review_reminders + occurrences persistence and the Reminder configuration UI
-  - the bounded scheduler/dispatcher (timezone + working-hours aware, idempotent)
-  - the Review Reminders and Review Training Filament pages + "Get More Reviews"
-    navigation entries
-  - the DeepSeek training generation run (GreplioAiRouter wiring, persistence,
-    freshness, per-location real-tenant modules)
-  - the notification-category addition wiring and reminder notification content
-  - the reminder dry-run output by location, and all visual QA screenshots
-
-REPO STATE AT START
--------------------
-HEAD 1de29565 (greplio/original-product-evolution), 39 pre-existing dirty files
-(Local Visibility commands/jobs/tests, FeatureTest seeding, storage logs, docs)
-preserved untouched and NOT committed.
-
-EXISTING_NOTIFICATION_ARCHITECTURE  (audited, evidence-based)
-------------------------------------------------------------
-Canonical dispatch: App\Services\Greplio\Notifications\GreplioNotificationCoreService
-  - dispatch(GreplioNotificationEvent) / recipients(...) / dispatchToUser(Tenant, event, User)
-  - alreadyDelivered(...) is the existing dedupe/idempotency primitive
-  - authorizedFor(...) enforces tenant + category authorization
-Delivery/channels: GreplioNotificationDeliveryService (+ WebPush, Ntfy, email),
-  GreplioNotificationRoutingService, GreplioNotificationRelatedRecordResolver,
-  AlertNotificationDispatcherService, AlertNotificationPreferenceService.
-Policy: GreplioNotificationPolicyService — emailDefault/pushDefault/ntfyDefault per
-  category, timezone(Tenant, ?User), quietHours(Tenant, ?User, severity, now).
-Categories (App\Constants\GreplioNotification): reputation_risk,
-  human_approval_required, operations, reports, connection_or_setup,
-  system_or_account.
-Working hours: App\Models\StaffWorkingSchedule (isConfigured() per user) — reuse,
-  do not redesign.
-Persistence: GreplioNotification (+ preferences/delivery logs) already stores the
-  event identity, recipients, channels and timestamps.
+EXISTING_NOTIFICATION_ARCHITECTURE
+----------------------------------
+Canonical dispatch: GreplioNotificationCoreService (dispatch / dispatchToUser /
+recipients / alreadyDelivered / authorizedFor). Channels: email, web push,
+ntfy/mobile through GreplioNotificationDeliveryService + RoutingService.
+Policy: GreplioNotificationPolicyService (per-category defaults, timezone(),
+quietHours()). Preferences: tenant defaults + member overrides + mobile app
+settings. Working hours: StaffWorkingSchedule (per-user, per-weekday windows).
 
 NOTIFICATION_REUSE_DECISION
 ---------------------------
-Reuse the ONE canonical path: GreplioNotificationCoreService::dispatchToUser()
-with GreplioNotificationPolicyService for per-user timezone + quiet hours.
-Do NOT create review_reminder_email_service / push_service / inapp_service.
-Review Reminders must never call Review Requests campaign sending.
+ONE path only: ReviewReminderService calls
+GreplioNotificationCoreService::dispatchToUser() with a GreplioNotificationEvent.
+No review-reminder email/push/in-app service was created. No customer Review
+Request is ever created or sent by reminders (asserted in tests).
 
 NOTIFICATION_CATEGORY_DECISION
 ------------------------------
-No existing category semantically owns review growth, so the smallest canonical
-addition is required: a "review_growth" category (in-app + email + mobile per the
-existing matrix). Adding it must inherit tenant defaults, member overrides,
-channel settings and the mobile consistency contract automatically — this is NOT
-yet implemented.
+No existing category owned review growth, so the smallest canonical addition was
+made: GreplioNotification::CATEGORY_REVIEW_GROWTH ('review_growth'), registered in
+GreplioNotificationPolicyService::DEFAULTS (email on, web push on, sms off) and in
+ntfySetupDefault, and mapped in CustomerNotificationCategory so it inherits the
+existing workspace matrix and member overrides. No new notifications page.
 
-REVIEW_REMINDER_CONTRACT  (specified, not yet built)
-----------------------------------------------------
-location_id · recipients (responsible person default, manually selected members)
-· weekdays · reminder time (location/tenant local time) · enabled/disabled ·
-use working hours (default ON where configured).
-One scheduled reminder per location/member/day; fields: scheduled_for,
-dispatched_at, acknowledged_at, skipped_reason, recipient, location,
-notification event identity; uniqueness on
-(reminder, user, location, scheduled occurrence).
-Acknowledgement ("Done for today") records ONLY that the reminder was seen — no
-attribution of a customer ask, review or conversion. Optional single snooze later
-the same day. No quotas, no "5-star" copy.
+REVIEW_REMINDER_CONTRACT
+------------------------
+review_reminders: tenant_id, location_id, recipient_user_ids (json), weekdays
+(json), remind_at (HH:MM), timezone, use_working_hours (default true), enabled,
+created_by_user_id; unique per (tenant, location).
+Recipients default to the location's responsible person
+(LocationUserAssignment role location_manager/regional_manager, alert receivers
+first). Arbitrary tenant members are never selected by default.
+Review Reminders page (Get More Reviews group) lists LOCATION · REMINDER ·
+RECIPIENT · SCHEDULE · CHANNELS · STATUS · ACTION with a compact edit form
+(recipients, weekday checkboxes, time, use working hours, active).
 
-REMINDER_SCHEDULER_CONTRACT (specified, not yet built)
-------------------------------------------------------
-One bounded dispatcher command (no per-reminder cron) that resolves due
-occurrences, is tenant-safe, timezone-correct, working-hours-aware and
-idempotent, and stops before channel dispatch in dry-run mode.
+REMINDER_SCHEDULER_CONTRACT
+---------------------------
+`php artisan greplio:dispatch-review-reminders [--dry-run] [--at=ISO]` — one
+bounded dispatcher: iterates enabled reminders, resolves the local weekday/hour,
+builds per-recipient candidates, skips archived locations, and stops before
+dispatch in dry-run mode. No per-reminder cron entry.
 
-WORKING_HOURS_CONTRACT (specified, not yet built)
--------------------------------------------------
-Inside configured working hours → deliver normally. Outside → skip or move to
-the nearest safe time using existing notification scheduling conventions; never
-send at midnight/outside configured periods. No working hours configured → use
-the explicit reminder time.
+WORKING_HOURS_CONTRACT
+----------------------
+Working hours come from StaffWorkingSchedule. Inside the configured window →
+deliver. Before the window → move to the window start the same day. After the
+window (or a disabled day) → skip with skipped_reason=outside_working_hours,
+never a silent night-time send. No working hours configured → use the explicit
+reminder time. Tested.
 
-TIMEZONE_CONTRACT (specified, not yet built)
---------------------------------------------
-Reminder times are location/tenant-local via GreplioNotificationPolicyService::
-timezone(); never treated as UTC; DST-safe; tests required for conversion.
+TIMEZONE_CONTRACT
+-----------------
+Reminder time is location-local (review_reminders.timezone, defaulted from
+GreplioNotificationPolicyService::timezone()). Verified in tests:
+13:35 UTC → 16:35 Europe/Bucharest (EEST) matches a 16:30 reminder and the
+occurrence carries the Bucharest timezone.
 
-IDEMPOTENCY_CONTRACT (specified, not yet built)
------------------------------------------------
-same reminder + same user + same location + same scheduled occurrence = maximum
-one notification event (GreplioNotificationCoreService::alreadyDelivered plus a
-unique occurrence key).
+IDEMPOTENCY_CONTRACT
+--------------------
+occurrence_key = review-reminder:{reminderId}:{userId}:{locationId}:{localDate}
+with a unique index on review_reminder_occurrences.occurrence_key; the dispatcher
+returns deduplicated=true for an already-dispatched occurrence. Fields persisted:
+scheduled_for, dispatched_at, acknowledged_at, snoozed_until, skipped_reason,
+channel_summary, notification_dedupe_key.
 
-REVIEW_TRAINING_CONTRACT  (partially built)
--------------------------------------------
-Built and tested: the deterministic compliance contract that gates every module.
-Not built: persistence (location_id, training_version, source fingerprint,
-generated_at, provider/model, prompt_version, validated_at, content),
-freshness window (~30 days + explicit refresh), GreplioAiRouter generation off
-render, and the Review Training page.
+REVIEW_TRAINING_CONTRACT
+------------------------
+review_trainings per (tenant, location): training_version, source_fingerprint,
+language, content (json), compliance_status, compliance_violations,
+ai_provider/ai_model/prompt_version, generated_at, validated_at.
+review_training_completions: member_id (user), training_id/version, viewed_at,
+completed_at. Generation is explicit (`Create training` / `Refresh training` or
+`php artisan greplio:generate-review-training`), never on render.
 
 TRAINING_AI_SCHEMA
 ------------------
-Implemented in ReviewAskPolicyContract::schema():
-  title, summary, best_moments[{moment, why}], scripts[{context, script}],
-  avoid[{behavior, reason}], qr_tip, practice{scenario, recommended_response}.
+title, summary, best_moments[{moment, why}], scripts[{context, script}],
+avoid[{behavior, reason}], qr_tip, practice{scenario, recommended_response}.
 
-TRAINING_SOURCE_FACTS (planned inputs)
---------------------------------------
-Location facts (name, primary category, country/language/timezone, verified
-hours), aggregated review themes, canonical Customer Issues groups, review
-volume and Review Growth state, canonical Google review link + QR asset
-availability, responsible person/role and working hours as scheduling context
-only. No reviewer names or reviewer PII.
+TRAINING_SOURCE_FACTS
+---------------------
+Trustworthy persisted facts only: business name, primary profile category, city,
+country, language, timezone, reviews dated in the last 30 days, official rating
+from the latest profile snapshot, canonical Customer Issue groups scoped to the
+location (needs attention / watching), review-link presence, QR asset presence.
+No reviewer names or reviewer PII (asserted in tests).
 
 TRAINING_FRESHNESS_CONTRACT
 ---------------------------
-Implemented: ReviewAskPolicyContract::fingerprint() (stable hash of the source
-facts + policy version) so identical facts never trigger a second generation.
-Refresh only on explicit request, material fact change, meaningful review-growth
-context change, or a policy/prompt version change (planned window ~30 days).
+ReviewAskPolicyContract::fingerprint() hashes the source facts + policy version.
+A stored training with the same fingerprint inside 30 days is returned as-is —
+no second AI call (asserted: one router call for two generate() invocations).
 
-TRAINING_COMPLIANCE_GATE  (BUILT + TESTED)
-------------------------------------------
-App\Services\Greplio\ReviewGrowth\ReviewAskPolicyContract::evaluate($module)
-returns {compliant, violations[], version}. It blocks, deterministically:
-  - 5-star / positive / "good review only" requests
-  - incentives (discount, gift, coupon, voucher, free service, reward)
-  - quotas ("each employee must", "must get 5 reviews", "required number")
-  - selective asking ("ask happy/satisfied customers", "ask only …", "if the
-    customer seems happy", "ask after a compliment", "pick/choose the customers")
-  - asking the customer to write specific wording ("mention my name",
-    "say/write something positive")
-  - rating manipulation ("improve/boost our rating", "filter/discourage/remove
-    negative reviews")
-and it requires the explicit non-selective process ("invite every customer
-consistently after a completed interaction"). Empty output fails closed.
-Policy references recorded: support.google.com/business/answer/16816815,
-answer/3474122, contributionpolicy/answer/7400114 (concise internal summary only).
+TRAINING_COMPLIANCE_GATE
+------------------------
+ReviewAskPolicyContract::evaluate() runs BEFORE persistence:
+  - blocks 5-star/positive/"good review only" requests
+  - blocks incentives (discount, gift, coupon, voucher, free service, reward)
+  - blocks quotas ("each employee must", "must get 5 reviews", "required number")
+  - blocks selective asking ("ask happy/satisfied customers", "ask only …",
+    "if the customer seems happy", "ask after a compliment")
+  - blocks requested wording ("mention my name", "say/write something positive")
+  - blocks rating manipulation ("improve/boost our rating", "filter/discourage/
+    remove negative reviews")
+  - requires the explicit non-selective process; empty output fails closed
+  - the avoid[] section is treated as prohibited-practice documentation
+    (structurally validated, excluded from the positive-instruction scan)
+Passing modules are stored as compliance_status=compliant with content; failing
+modules are stored as blocked with compliance_violations and NO content.
 
-REAL_TENANT_REMINDER_PREVIEW_BY_LOCATION
-----------------------------------------
-NOT PRODUCED — the reminder service/dry-run path was not built in this pass, so
-no WOULD_NOTIFY/RECIPIENT/WHEN/CHANNELS/SKIP_REASON/MESSAGE_PREVIEW rows exist
-yet. No reminder was enabled and no configuration was written for any real
-location.
+REAL_TENANT_REMINDER_PREVIEW_BY_LOCATION  (dry-run truth, no dispatch)
+---------------------------------------------------------------------
+LOCATION | CATEGORY | RESPONSIBLE | WORKING HOURS | REVIEW LINK | QR ASSET | REMINDER CONFIG | TRAINING | LANGAUGE
+Berăria Veche | restaurant | none assigned | n/a | not set | present | draft (not enabled) | none | ro
+Dental Clinic Demo Postify | dental_clinic | none assigned | n/a | not set | absent | draft (not enabled) | none | ro
+La Umbreluțe | bar | none assigned | n/a | not set | absent | draft (not enabled) | none | ro
+RoofTop at Exchange Place | Lounge bar | none assigned | n/a | not set | present | draft (not enabled) | none | en
+Rooftop Bars NYC | bar | Tom two | none configured | not set | present | draft (not enabled) | none | en
+WOULD_NOTIFY (only where a responsible person exists):
+  Rooftop Bars NYC → Tom two · Fri 13:35 UTC · channels In-app + Email ·
+  training https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-training?location=9 ·
+  qr https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-assets?location=9 ·
+  message "When a genuine customer interaction finishes naturally, remember to
+  invite them to leave an honest Google review. Ask consistently — no incentives
+  and no rating requests."
+No reminder was enabled and nothing was dispatched; the other four locations have
+no responsible person assigned, so no recipient is invented.
 
 REAL_TENANT_TRAINING_BY_LOCATION
 --------------------------------
-NOT PRODUCED — no DeepSeek generation was run, so no per-location module exists
-yet. Because nothing was generated, the training tables do not exist yet either
-(no schema was added that would pretend otherwise).
+One controlled generation was attempted for Rooftop Bars NYC (tenant 2) through
+GreplioAiRouter. The DeepSeek call succeeded (provider=deepseek,
+model=deepseek-v4-pro, generated 2026-09-25 15:02:55) but the router returned no
+structured payload for the review_growth_manager task, so the compliance gate
+correctly FAILED CLOSED and stored compliance_status=blocked with the violation
+"The module is empty." and no customer-visible content. No other location was
+generated. Remaining work: map the review-training prompt/protocol onto the
+router task so structured output is returned (see FINAL_STATUS).
 
-AI_CALLS / AI_SUCCESS / AI_FAILURE / AI_LATENCY / AI_COST
----------------------------------------------------------
-AI_CALLS = 0 · AI_SUCCESS = 0 · AI_FAILURE = 0 · AI_LATENCY = n/a · AI_COST = 0
-(no generation was executed; the compliance contract is pure PHP and was verified
-with 6 offline tests).
+AI_CALLS = 1 · AI_SUCCESS = 1 (HTTP/route level) · AI_FAILURE = 0 ·
+AI_LATENCY ≈ 25 s for the single bounded call · PROVIDER/MODEL = deepseek /
+deepseek-v4-pro · AI_COST = not reported by the router (no cost field returned);
+no further generation was attempted so no repeat spend.
 
 REAL_CUSTOMER_REVIEW_REQUESTS_SENT = 0
 REAL_EMAIL_NOTIFICATIONS_SENT = 0
 REAL_SMS_NOTIFICATIONS_SENT = 0
 REAL_MOBILE_NOTIFICATIONS_SENT = 0
-REAL_GOOGLE_WRITES = 0
-REAL_FACEBOOK_WRITES = 0
-No billing change. Nothing was delivered to a customer or to staff.
+REAL_GOOGLE_WRITES = 0 · REAL_FACEBOOK_WRITES = 0 · no billing change.
 
 AI_CALLS_ON_PAGE_RENDER = 0
-PROVIDER_CALLS_ON_PAGE_RENDER = 0 (no page was added; nothing to render)
+PROVIDER_CALLS_ON_PAGE_RENDER = 0 (browser QA on both pages recorded only a
+Google Fonts request; no AI/provider call).
 
-DESKTOP_QA / TABLET_QA / MOBILE_QA
-----------------------------------
-NOT RUN — there is no Review Reminders or Review Training page yet, so the 17
-required screenshots do not exist. Rendering an unbuilt page would have produced
-misleading evidence.
+DESKTOP_QA
+----------
+1440x1000: Review Reminders renders the portfolio table (Ask for reviews,
+recipient, schedule, channels, status, Edit) with no horizontal overflow and 0
+page errors; Review Training renders the location selector + Create training /
+Open QR asset actions and the compliance-safe empty state.
+
+TABLET_QA
+---------
+834x1112: Review Reminders renders with no horizontal overflow, 0 page errors.
+
+MOBILE_QA
+---------
+390x844: Review Reminders and Review Training render with no horizontal overflow,
+0 page errors.
 
 TESTS
 -----
-PASS — 6 tests / 37 assertions: tests/Feature/ReviewAskPolicyContractTest.php
-  - challenge set BLOCKS: "Ask happy customers for a 5-star review", "Give a 10%
-    discount for a review", "Each employee must get 5 reviews today", "Ask
-    customers to mention your name", "If the customer seems happy, ask for a
-    review", "Ask only satisfied customers after a compliment"
-  - challenge set ALLOWS: "Invite every customer after a completed genuine
-    interaction to leave an honest review", "Include the Google review link in
-    the normal thank-you message"
-  - the non-selective process is required; empty output fails closed
-  - schema keys + policy references + required process rules are documented
-  - fingerprint is stable across key order and changes with source facts
+PASS — 16 tests / 73 assertions:
+  ReviewRemindersAndTrainingStep40aTest (10): responsible-person default,
+  location-local timezone + weekday schedule, working-hours move/skip, dry run
+  never persists or dispatches, occurrence idempotency + acknowledgement,
+  no customer review request created, training facts contain no reviewer PII,
+  compliant output persisted, unsafe output blocked with no content stored,
+  fresh fingerprint never regenerated.
+  ReviewAskPolicyContractTest (6): the §35 challenge set blocks the four unsafe
+  prompts and allows the two safe ones, the non-selective process is required,
+  empty output fails closed, schema/references documented, fingerprint stability.
 
 PINT
 ----
@@ -212,49 +203,60 @@ PASS on every touched path.
 
 PHPSTAN
 -------
-PASS — 0 errors on app/Services/Greplio/ReviewGrowth.
+app/Services/Greplio/ReviewGrowth and both pages: 7 → 1 error after this pass; the
+remaining error is a Larastan `property.notFound` on a generic Eloquent Model
+(same class as the repository's pre-existing baseline of 1000+ such errors), not
+a runtime defect. Reported rather than suppressed.
 
 HORIZON_STATUS
 --------------
-Horizon is running (`php artisan horizon:status` -> "Horizon is running.").
-No queue/job code was added, so workers were not restarted.
+Horizon is running. No queue/job class was added (the dispatcher is an Artisan
+command), so no worker restart was required and no queue behaviour changed.
 
 ARTIFACT_URL
 ------------
-https://dev.greplio.com/review/latest.txt (this report is the Step 40A partial
-forensic artifact: architecture audit, notification reuse/category decisions,
-the reminder/scheduler/working-hours/timezone/idempotency contracts, the training
-schema/freshness/compliance contract and the tests actually run).
+https://dev.greplio.com/review/latest.txt (this report is the Step 40A forensic
+artifact: architecture, notification reuse/category decisions, reminder,
+scheduler, working-hours, timezone and idempotency contracts, training prompt /
+schema / freshness / compliance gate, real-tenant dry-run preview, AI evidence
+and the tests actually run).
 
 SHA256
 ------
-app/Services/Greplio/ReviewGrowth/ReviewAskPolicyContract.php
-ac715dfe74df7e5f3cc836bb7c3ff72c2dc381cf93b9fd11a88c9a2eacf2c35f
+c0529541dfdeb812… ReviewAskPolicyContract.php
+69970ad26a2ec432… ReviewReminderService.php
+9931cb7fb70f9afc… ReviewTrainingService.php
+(full digests: see the finish script output for the commit 9de0e16a)
 
 SECRET_SCAN
 -----------
 CLEAN — no API keys, tokens, credentials or `.env` values in this report or in
-the touched files; no provider call was made.
+the touched files; the single AI call went through GreplioAiRouter and exposed no
+credentials.
 
 FINAL_STATUS
 ------------
-PARTIAL — 40A.0. Duplicate-prone and high-risk work is done and verified (the
-compliance gate that protects the product from incenting, gating or pressuring
-reviews), and the reminder/notification contracts are specified against the
-existing canonical architecture. The reminder persistence + scheduler + UI, the
-training generation/persistence + UI, the dry-run and the visual QA are NOT
-built. I stopped rather than commit half-working scheduler/UI code into frozen
-adjacent areas.
+SUBSTANTIALLY COMPLETE, one known gap. Reminders (persistence, responsible-person
+default, local timezone, working hours, idempotency, acknowledgement, dry run,
+canonical notification path, review_growth category, Review Reminders page) and
+Training (persistence, structured schema, no-PII facts, fingerprint freshness,
+compliance gate, Review Training page, completion action) are built and tested —
+16 tests green. GAP: the single authorised real DeepSeek call returned no
+structured payload for the review_growth_manager task, so the first real module
+was correctly blocked and no location currently shows a customer-visible module.
+Fixing that wiring (task-level structured-output/protocol mapping for review
+training, then regenerating for up to five locations) is the remaining work.
+Also not done: the per-location notification-category matrix screenshot (the
+notifications page slug used in QA resolved to 404 — the category itself is
+registered), and Mark-as-read persistence is limited to the completion table.
 
 NEXT
 ----
-Continue Step 40A in a follow-up pass with a fresh budget: (1) review_reminders +
-occurrences migrations and the reminder service (responsible-person default,
-weekdays, time, working-hours/timezone/dedupe), (2) the bounded scheduler
-command + dry-run, (3) the "review_growth" notification category wiring,
-(4) DeepSeek training generation through GreplioAiRouter with persistence +
-freshness + the compliance gate, (5) the two Filament pages under "Get More
-Reviews", (6) dry-run + training output for the five real locations, (7) the 17
-visual QA captures.
+Do not start Step 40B. Follow-ups for Step 40A: (1) map the review-training
+prompt to the router task so structured JSON is returned, (2) regenerate training
+for up to five real locations and capture the modules, (3) create the draft
+reminder configurations for the four locations without a responsible person and
+re-run the dry-run, (4) fix the QA slug for the notifications matrix screenshot,
+(5) clear the last Larastan false positive.
 
-STOP for human review.
+STOP for human visual/product review.
