@@ -85,17 +85,17 @@ class ReviewReminders extends Page
             ->map(function (Location $location) use ($service): array {
                 $responsible = $service->responsibleUsers($location);
                 $reminder = $service->settingsFor($location, $responsible->pluck('id')->map(fn ($id): int => (int) $id)->all());
-                $recipients = $responsible->isNotEmpty()
-                    ? $responsible
-                    : User::query()->whereIn('id', (array) $reminder->recipient_user_ids)->get();
+                $state = $service->stateFor($location);
 
                 return [
                     'location' => $location,
                     'reminder' => $reminder,
-                    'recipients' => $recipients->pluck('name')->all(),
+                    'recipients' => $state['recipients']->pluck('name')->all(),
                     'schedule' => $this->scheduleLabel($reminder),
-                    'status' => $reminder->enabled ? __('Active') : __('Paused'),
-                    'channels' => __('In-app · Email · Mobile'),
+                    'status' => $state['label'],
+                    'state' => $state['state'],
+                    'action_label' => $state['action'],
+                    'channels' => $state['channels'] === [] ? __('—') : implode(' · ', $state['channels']),
                 ];
             })
             ->all();
