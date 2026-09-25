@@ -15,6 +15,7 @@ class ReviewTraining extends Model
         'source_fingerprint',
         'language',
         'content',
+        'draft_content',
         'compliance_status',
         'compliance_violations',
         'ai_provider',
@@ -28,6 +29,7 @@ class ReviewTraining extends Model
     {
         return [
             'content' => 'array',
+            'draft_content' => 'array',
             'compliance_violations' => 'array',
             'generated_at' => 'datetime',
             'validated_at' => 'datetime',
