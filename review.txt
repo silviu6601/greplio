@@ -1,228 +1,288 @@
 ================================================================
-STEP 40A.2D — POSITIVE-ONLY PROMPT EXPERIMENT + DELIVERY WIRING
+STEP 41 — ACTIVATION & FIRST VALUE
 ================================================================
 
 HEAD_BEFORE
 -----------
-ef1a4c68 (Step 40A.2C final handoff)
+72cd6168 (docs/review-growth: Step 40A.2D pass handoff)
 
 HEAD_AFTER
 ----------
-97a82067 (feat/review-growth: Step 40A.2D ack action, Review reminders category and prompt-shape regression test)
+80ff1073 (fix/activation: keep time-to-value timings read-only)
+
 COMMITS
-  05145b9f fix(review-growth): Step 40A.2D provider message shape fix — task prompt now reaches DeepSeek
-  006bf1c6 docs(review-growth): record the Step 40A.2D root-cause fix handoff
-  97a82067 feat(review-growth): Step 40A.2D ack action, Review reminders category and prompt-shape regression test
+  7fab6f05 feat(activation): Step 41 compact activation state, first value and first actions layer
+  80ff1073 fix(activation): keep time-to-value timings read-only (no writes on inspection)
 
-POSITIVE_ONLY_PROMPT_CONTRACT  (DONE)
--------------------------------------
-The review_ask_training generation prompt contains only the desired domain: the
-positive objective ("You create short Google customer review invitation coaching
-for staff at one business location…"), the five teaching goals, a positive
-description for EVERY schema field (title / summary / best_moments / scripts /
-avoid / qr_tip / practice.scenario / practice.recommended_response), explicit
-"Google review invitation" phrasing throughout instead of an ambiguous "review",
-one neutral service-business exemplar, and a single short low-pressure
-instruction.
-NEGATIVE_TOPIC_LIST_PRESENT = 0 (no "do not generate X" topic list remains).
+CURRENT_ACTIVATION_AUDIT  (AUDITED — no assumptions)
+----------------------------------------------------
+CURRENT_FIRST_LOGIN_ROUTE    /dashboard/{tenant:uuid} (Filament dashboard panel,
+                             tenant-aware path prefix). No separate "welcome" route.
+CURRENT_EMPTY_DASHBOARD      Until Step 41 the unactivated dashboard mounted THREE
+                             overlapping surfaces: GreplioGettingStartedWidget (8-step
+                             workspace checklist + 6-step "setup path" + "GET GREPLIO
+                             WORKING" journey card) AND GreplioActivationStatusWidget
+                             (per-location activation card). Dashboard::isSetupComplete()
+                             OR-ed the Step 21A journey stage (ready_to_go_live/live)
+                             with full completion of the 8-step checklist.
+LOCATION_CREATION_FLOW       LocationResource -> add-from-google (Google profile
+                             lookup) or create (manual). Creating a Location triggers
+                             LocationInitialSetupSyncService dispatch when
+                             greplio.auto_setup_sync_enabled is on.
+GOOGLE_CONNECTION_FLOW       Two distinct truths, previously conflated in copy:
+                             (a) monitoring identity = ExternalLocationIdentity
+                                 (provider_slug=google) + ReviewSyncRun/BusinessProfileSnapshot;
+                             (b) owner write access = verified bundle.social
+                                 LocationSocialDestination (publish replies/posts).
+                             "Connected" was ambiguous; Step 41 labels the read side
+                             "Monitored / Syncing / Needs attention / Not configured".
+FIRST_SYNC_FLOW              Queued jobs write ReviewSyncRun + BusinessProfileSnapshot;
+                             nothing blocks the browser.
+FIRST_MANAGER_RUN            DashboardOrchestrationService::brief() composes the
+                             canonical manager items (profile health, reply drafts,
+                             customer issues, Google posts, local visibility, review
+                             growth) from persisted state only.
+FIRST_ACTION_GENERATION      Reply drafts / posts / issues are produced by existing
+                             managers and jobs; no onboarding-only action list existed.
+TEAM_ASSIGNMENT_FLOW         LocationUserAssignment (assignment_role, is_primary,
+                             receives_alerts/tasks/reports) + tenants.operations_default_owner_user_id.
+NOTIFICATION_SETUP_FLOW      Team -> alert-notification-preferences
+                             (+ /advanced-rules) with AlertNotificationPreferenceService
+                             ("Use recommended defaults").
+REAL BLOCKERS FOUND          (1) three competing onboarding surfaces; (2) a 4-step
+                             first-value path was not derived anywhere; (3) no
+                             monitoring truth vocabulary per location; (4) activation
+                             prefs quick-set did not exist; (5) no first-session
+                             product facts were persisted.
 
-AI_CONTEXT_REDUCTION_CONTRACT  (DONE)
--------------------------------------
-Prompt inputs are now minimal trusted context only: business name, primary
-category, city, language, QR asset availability, review-link availability.
-Removed: Customer Issue counts/themes, complaint themes, 30-day review volume,
-official rating.
+ACTIVATION_STATE_CONTRACT
+-------------------------
+One deterministic service: App\Services\Greplio\Activation\GreplioActivationStateService
+(+ App\Constants\GreplioActivationState). Five states, derived ONLY from persisted
+truth, memoized per request, zero writes on render:
+  NO_LOCATIONS               no accessible active location      -> "Add your locations"
+  LOCATIONS_NEED_MONITORING  locations, none monitored          -> "Start monitoring"
+  SYNCING                    monitored, first value not ready   -> "Greplio is checking your locations"
+  READY_FOR_FIRST_VALUE      first value ready                  -> "Your first actions are ready"
+  ACTIVE                     activation confirmed               -> "You're up and running"
+ACTIVE = first value ready AND responsible person resolved AND
+(tenants.activation_completed_at set OR go_live_state live/live_with_exceptions).
+The four customer steps are: 1 Add your locations, 2 Start monitoring,
+3 Choose who should get alerts, 4 Review your first actions; progress counts only
+steps backed by real records.
 
-FINAL_PROVIDER_MESSAGE_AUDIT  (COMPLETED — this found the real bug)
-------------------------------------------------------------------
-Captured the actual outgoing provider request (Http::RequestSending listener;
-credentials and private data redacted):
-  TOP-LEVEL KEYS: model, input, text        (Responses protocol)
-  model = deepseek-v4-pro
-  text  = {"format":{"type":"json_object"}}
-  input = [ ONE message ]
-    [0] role=system chars=1095 → the JSON-SCHEMA INSTRUCTION only
-The task prompt was absent from the payload. Root cause:
-AbstractOpenAiCompatibleTextProvider::normalizeMessages() accepts
-['system' => …, 'messages' => […]] or ['prompt' => …]; ReviewTrainingService was
-passing a BARE message list, which normalizeMessages silently ignores. The
-provider therefore sent only the schema instruction and the model invented
-whatever "review training" content it liked — which explains every earlier drift
-observation and why prompt iterations changed nothing.
-FAILURE CLASS = A (task prompt not reaching the provider). Fix applied at both
-call sites (initial + bounded repair):
-  ['system' => $prompt['system'], 'messages' => [...]].
-The frozen provider, structured-output architecture, schema and gates were not
-modified.
+FIRST_VALUE_CONTRACT
+--------------------
+"A tenant is not activated because a location row exists." First value is ready when
+at least one accessible active location has at least one real, usable result already
+persisted:
+  imported Google reviews | Google profile facts (BusinessProfileSnapshot) |
+  actionable profile problem (GoogleProfileHealthIssue) | grouped customer issue
+  (CustomerIssue) | review-growth opportunity (ReviewGrowthAnalysis) |
+  content opportunity (ContentIdea)
+Derived by one aggregate query per signal; the earliest real evidence timestamp is
+the first-value time. Partial data on one location is enough (see tests).
 
-ONE_LOCATION_EXPERIMENT
+LOCATION_SETUP_CONTRACT
 -----------------------
-Berăria Veche (ro) · AI_TASK review_ask_training · PROMPT_VERSION
-review-training-prompt:v1 · INITIAL_CALL yes · REPAIR_CALL no ·
-SCHEMA_VALID yes · TOPIC_VALID yes · COMPLIANCE_VALID yes ·
-CUSTOMER_VISIBLE yes · MODEL deepseek-v4-pro · LATENCY ≈ 16 s · COST not reported.
-Content: TITLE "Cum să invitați clienții să lase o recenzie Google sinceră" ·
-SUMMARY "Invitați fiecare client să lase o recenzie Google sinceră în același
-moment natural al serviciului, fără a selecta pe nimeni." · BEST_MOMENT
-"Imediat după ce clientul a terminat masa și cere nota de plată" · SCRIPT
-"Mulțumim că ați fost la noi. Dacă doriți să vă împărtășiți experiența, puteți
-lăsa o recenzie Google sinceră folosind codul …" · PRACTICE a staff/customer
-moment about inviting a customer to leave a Google review.
-EXPERIMENT_PASS_FAIL = PASS (manual inspection: teaches WHEN, WHAT to say, WHAT
-to avoid, HOW to practise; OFF_TOPIC_CONTENT = 0).
+No new locations system. The activation card reuses LocationResource
+(add-from-google / create / connect-google / view) and only requires: add location ->
+start monitoring -> responsible person. Review requests, QR assets, Review Training,
+Review Reminders, Content Ideas, Reports, working hours and advanced notifications are
+NOT required to become active. Step 1 hides its CTA (and shows
+"Ask an owner or admin to add a location.") when the member lacks create-locations
+permission.
 
-REAL_TENANT_TRAINING_BY_LOCATION  (all five regenerated, same prompt version)
------------------------------------------------------------------------------
-Rooftop Bars NYC (en, bar)              compliant · "How to invite customers to
-  leave an honest Google review" · script "Thanks for visiting Rooftop Bars NYC…"
-Berăria Veche (ro, restaurant)          compliant · "Cum să invitați clienții să
-  lase o recenzie Google sinceră" · script "Mulțumim că ați fost la noi…"
-La Umbreluțe (ro, bar)                  compliant · script "Vă mulțumim că ați
-  fost la noi…"
-RoofTop at Exchange Place (en, bar)     compliant · script "Thanks for joining
-  us tonight. If you would like to share…"
-Dental Clinic Demo Postify (ro, dental) compliant · script "Mulțumim că ne-ați
-  ales. Dacă doriți să împărtășiți …"
-CUSTOMER_VISIBLE_MODULES = 5/5 · OFF_TOPIC_MODULES_VISIBLE = 0 ·
-REAL_AI_TRAINING_VISIBLE = yes · REPAIR_USED = 0.
-TRAINING_USEFULNESS_REVIEW = PASS for all five (each answers when / what / avoid
-/ practice; business type respected; no invented operational processes).
-TRAINING_LANGUAGE_RESULT = correct and natural (ro × 3, en × 2).
+GOOGLE_MONITORING_TRUTH
+-----------------------
+Per location the card shows exactly one truthful state:
+  Not configured   no Google identity and no sync evidence
+  Syncing          identity present, no successful sync yet
+  Needs attention  latest ReviewSyncRun failed and no success exists
+  Monitored        completed ReviewSyncRun or BusinessProfileSnapshot
+The word "Connected" is never used for read-only monitoring. Owner write access
+(bundle.social destination) remains a separate, unchanged truth owned by Google
+Profile Health / Google Posts.
 
-REVIEW_REMINDER_COACHING_CONTRACT
----------------------------------
-coaching() composes ONE occurrence payload (best moment + suggested phrase +
-Greplio's deterministic non-selective rule + optional tip) from the latest
-COMPLIANT training, seeded by crc32(tenant:location:user:local_date) for
-deterministic rotation, with the approved EN/RO fallback when no compliant
-training exists. COACHING_SOURCE is now AI for all five real locations.
-AI_CALLS_DURING_REMINDER_DISPATCH = 0 (persisted reads only).
-Same occurrence returns identical coaching (tested).
+FIRST_SYNC_CONTRACT
+-------------------
+Real work only, no fake animation: the card shows the aggregate sync message
+(checking / monitoring on / could not finish, will retry automatically) plus the
+per-location list. Nothing blocks the browser; existing queues/jobs are used unchanged
+(no queue/job code was modified in this step).
 
-REMINDER_EMAIL_PREVIEW / IN_APP_PREVIEW / MOBILE_PREVIEW
---------------------------------------------------------
-The canonical occurrence payload exists and is shared by all channels; rendered
-per-channel preview artifacts were NOT captured this pass, so the
-*_CORE_PAYLOAD_MATCH claims are not asserted. Reminder emails contain the
-coaching by construction (message = moment + suggested phrase + rule) — this is
-asserted at service level, not yet visually.
+FIRST_ACTIONS_CONTRACT
+----------------------
+Maximum 3 items, taken verbatim from the canonical
+DashboardOrchestrationService::brief() (needs_you first, else ready_for_you) — the
+same managers that own the mature home briefing; never a second onboarding-only job
+list. Test proves the keys/owners equal the brief output.
 
-ACKNOWLEDGEMENT_CUSTOMER_ACTION_AVAILABLE = yes
------------------------------------------------
-"Done for today" is now wired on the Review Reminders table
-(wire:click="acknowledgeToday(locationId)") and bound to the canonical occurrence
-via ReviewReminderService::acknowledge(). It is tenant-scoped, authorized to the
-current member, idempotent (firstOrCreate on the occurrence key + timestamp
-update), and records only that the member acknowledged today's reminder — no
-review request, no attribution, no conversion.
+RESPONSIBLE_PERSON_QUICK_SETUP
+------------------------------
+Activation card offers a member select + Save. Writes through the canonical
+LocationUserAssignment (primary, receives alerts/tasks/reports) for each accessible
+location and sets tenants.operations_default_owner_user_id. Requires the manage
+location assignments permission; a single-owner workspace is already resolved
+(source=single_owner) and is never blocked. QA proved it live (2 assignments created,
+default owner set).
 
-NOTIFICATION_CATEGORY_UI / REVIEW_REMINDERS_CATEGORY_VISIBLE
-------------------------------------------------------------
-DONE. A dedicated customer category review_reminders was added to
-CustomerNotificationCategory (label "Review reminders", description "Internal
-reminders to your team to ask genuine customers for an honest review."),
-registered in CATEGORIES, and GreplioNotification::CATEGORY_REVIEW_GROWTH now
-maps to it instead of folding into Operations. Verified live on the real route
-dashboard/{tenant}/alert-notification-preferences: the page shows
-"Review reminders" with Email / In-app / Mobile columns.
-REVIEW_REMINDERS_CATEGORY_VISIBLE = yes · DUPLICATE_REVIEW_REMINDER_CATEGORIES = 0.
+NOTIFICATION_QUICK_SETUP
+------------------------
+"Use recommended alerts" calls the existing
+AlertNotificationPreferenceService::createDefaultInAppPreferences() — the same action
+as Team -> Notifications -> "Use recommended defaults". No duplicate preference
+storage; no delivery. The card also links to the canonical notifications page
+(advanced settings). QA created 29 canonical preferences and the card then showed the
+effective channels.
 
-QR_ACTION_TRUTH / BROKEN_QR_ACTIONS
------------------------------------
-Truth in place (open when a real asset exists, else create) on the training page
-and in the reminder payload. All three QR destinations probed return HTTP 302 to
-the authenticated route (no 404s) and the authenticated page renders the action;
-BROKEN_QR_ACTIONS = 0.
-Per location: Rooftop Bars NYC, RoofTop at Exchange Place, Berăria Veche = open;
-La Umbreluțe, Dental Clinic Demo Postify = create.
+AUTONOMOUS_FIRST_VALUE_WORK
+---------------------------
+Unchanged existing managers/jobs keep doing safe internal preparation after
+monitoring starts (review ingest/analysis, customer-issue grouping, profile health,
+local SEO health, content opportunities, review growth, training). Step 41 adds no
+external write: no Google publishing, no review replies, no review requests, no
+notification delivery.
 
-REAL_TENANT_REMINDER_STATE / REAL_TENANT_DRY_RUN
-------------------------------------------------
-All five locations: Not configured · recipients 0 · channels — · action Set up.
-ACTIVE_WITH_ZERO_VALID_RECIPIENTS = 0 ·
-DEFAULT_UNSAVED_SCHEDULE_PRESENTED_AS_REAL = 0. No QA config left behind (the
-only reminder row created is the one the acknowledgement action creates on demand
-for the signed-in member).
-Dry run: WOULD_NOTIFY = no with SKIP_REASON = not configured for all five;
-nothing delivered.
+NEW_TENANT_QA
+-------------
+DEV fixture tenant 53 "Step 41 Activation Fixture (DEV fixture)" (created by this
+step; no real-tenant data reset). Fresh tenant rendered the compact card at
+no_locations: "Get Greplio working for you", 0 of 4 complete, steps 1-4 listed,
+"Continue setup" + "View setup guide"; mobile + tablet identical, no overflow, no
+console errors.
 
-TRAINING_AI_CALLS (this pass) = 8 · TRAINING_AI_REPAIR_CALLS = 0 ·
-TRAINING_AI_SUCCESS = 6 compliant modules · TRAINING_AI_FAILURE = 0 transport
-failures · TRAINING_AI_LATENCY ≈ 16–35 s per module · TRAINING_AI_COST = not
-reported by the router.
+ONE_LOCATION_QA
+---------------
+After adding one location: state locations_need_monitoring, 1 of 4, per-location chip
+"Not configured", monitoring message "Add your first location to start monitoring."
+(desktop + mobile + tablet captured).
 
-REAL_CUSTOMER_REVIEW_REQUESTS_SENT = 0
-REAL_EMAIL_NOTIFICATIONS_SENT = 0 · REAL_SMS_NOTIFICATIONS_SENT = 0 ·
-REAL_MOBILE_NOTIFICATIONS_SENT = 0 · REAL_IN_APP_NOTIFICATIONS_SENT = 0 ·
-REAL_GOOGLE_WRITES = 0 · REAL_FACEBOOK_WRITES = 0 · no billing change.
+MULTI_LOCATION_QA
+-----------------
+Two locations (one monitored, one failed) and later five locations: card rendered all
+locations with correct per-location chips, 4 of 4 complete, no overflow on 1440/834/390
+(screenshots 10, 18, 19, 20).
 
-DESKTOP_QA
-----------
-1440x1000: Review Training renders the real module (Best moments to ask, What to
-say, What not to do, Use your review link, 60-second practice, QR action) with no
-horizontal overflow and 0 console errors; Review Reminders renders the truthful
-portfolio table plus the Set up form with the "Your team will receive" coaching
-preview; the Notifications page shows the Review reminders category with Email /
-In-app / Mobile.
+MATURE_TENANT_QA
+----------------
+Real tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 (Tom Toe workspace #1): go_live_state=live,
+activation_completed_at set, 5 locations, 278 reviews, 482 profile snapshots,
+34 alert preferences. State resolves to ACTIVE; dashboard renders the mature briefing.
 
-MOBILE_QA
----------
-390x844: Review Training renders with no horizontal overflow and 0 console errors
-(screenshot captured).
+MATURE_TENANT_ONBOARDING_SHOWN = 0   (desktop + mobile: activation card count = 0)
 
-TABLET_QA
----------
-Not captured this pass (previous Step 40A.1 runs verified 834 with no overflow).
+TIME_TO_FIRST_LOCATION        controlled QA fixture: 1176s (19.6m)
+TIME_TO_MONITORING_START      controlled QA fixture: 1192s (19.9m)
+TIME_TO_FIRST_SYNC            controlled QA fixture: 1197s (20.0m)
+TIME_TO_FIRST_VALUE           controlled QA fixture: 1213s (20.2m)
+In-session deltas inside the last QA pass: +16s location -> monitoring, +5s
+monitoring -> first sync, +16s sync -> first value. These are controlled QA
+measurements from persisted occurred_at values, not production averages.
+Command: php artisan greplio:activation-status --tenant=<id>
+
+AI_CALLS_ON_RENDER = 0
+PROVIDER_CALLS_ON_RENDER = 0
+Proof: GreplioAiRouter::run() is mocked with shouldNotReceive('run') while the
+dashboard renders; Http::preventStrayRequests() in all Step 41 tests; the state
+service performs database reads only.
+
+REAL_EMAIL_NOTIFICATIONS_SENT = 0
+REAL_SMS_NOTIFICATIONS_SENT = 0
+REAL_MOBILE_NOTIFICATIONS_SENT = 0
+REAL_REVIEW_REQUESTS_SENT = 0
+REAL_GOOGLE_WRITES = 0
+REAL_FACEBOOK_WRITES = 0
+(No delivery code paths were exercised; system notifications in QA are database-only
+Filament toasts.)
+
+DESKTOP_QA  PASS — 1440x1000 (screenshots 01, 04, 07, 08, 09, 11-16, 18)
+TABLET_QA   PASS — 834x1112  (screenshots 03, 06, 20)
+MOBILE_QA   PASS — 390x844   (screenshots 02, 05, 10, 17, 19)
+HORIZONTAL_OVERFLOW = 0 · TEXT_CLIPPING = 0 · CONSOLE_ERRORS = 0 (20 page loads)
 
 TESTS
 -----
-PASS — 21 tests / 106 assertions. New this pass:
-  - training sends the task prompt in the provider's documented shape and uses
-    review_ask_training (regression for the root-cause bug), asserting the prompt
-    reaches the provider and contains no excluded-topic wording;
-  - reminder coaching uses persisted AI training when compliant, returns the
-    localized fallback when not, and is deterministic for the same occurrence;
-  - the Review reminders customer category is visible exactly once and maps from
-    review_growth.
-Existing suites (compliance challenge set, field-aware gate, topical relevance,
-reminder state/timezone/working-hours/dry-run/idempotency/acknowledgement/no
-customer send/no PII) remain green. Relevant Notifications/QR/Review-Request/
-Working-Hours suites were not re-run this pass (their code paths were untouched
-except the added category).
+tests/Feature/ActivationStep41Test.php — 19 passed (74 assertions):
+  no locations; location without monitoring; syncing; first value from real evidence;
+  location row alone is NOT first value; partial data on one location; failed sync
+  (needs attention + retry copy, no provider jargon); activation completes once and
+  persists; activation blocked without first value; responsible-person quick setup
+  (canonical assignment model); single-owner default; notification quick setup
+  (canonical store); first actions equal the canonical brief; render writes nothing
+  and calls no AI/provider; exactly one activation surface; mature tenant sees none;
+  tenant isolation; observed milestones use real timestamps and are idempotent;
+  no-review is "unavailable", not an error.
+Regression sweep (13 files, 253 tests, 1139 assertions): 240 passed; the 13 failures
+are byte-identical WITH and WITHOUT the new test file, i.e. pre-existing baseline
+(7 GreplioOnboardingDashboardTest getting-started-widget/Overview copy, 4
+GreplioOnboardingUxTest source-string checks, 1 DashboardLocationPerformanceTableTest
+retired copy, 1 cross-class harness leak in GreplioLocationActivationStep24H1Test that
+passes 10/10 when run alone).
+Step 40A infrastructure untouched and green:
+  ReviewRemindersAndTrainingStep40aTest + notification preferences + inbox +
+  Review Request asset/compliance + Staff Working Hours = 97 passed.
 
 PINT
 ----
-PASS on every touched path.
+vendor/bin/pint --format agent <touched paths> -> passed.
 
 PHPSTAN
 -------
-Touched paths: 2 errors, both Larastan `property.notFound` on generic Eloquent
-Model instances in the Review Reminders page (the same class as the repository's
-1000+ baseline errors); the AI/gate/coaching code adds none. Reported, not
-suppressed.
+vendor/bin/phpstan analyse (level 3) on all touched paths -> [OK] No errors.
+One pre-existing baseline error remains in
+app/Filament/Dashboard/Pages/CustomerIssues.php:302 (Model::$id), reproducible at HEAD
+before this step and unrelated to the empty-state addition.
 
 HORIZON_STATUS
 --------------
-Horizon is running; the reminder dispatcher remains scheduled at */5. No
-queue/job code changed this pass.
+Horizon is running. No queue/job code changed in Step 41, so no worker restart was
+required.
+
+FORENSIC_ARTIFACT  (Step 41 §26)
+--------------------------------
+Produced by the canonical bundler:
+  php artisan greplio:review-bundle --base=72cd6168 --label=step41-activation
+       --tenant=2 --expires=48
+The artifact is the sanitized ZIP for this step (code diff of the 14 changed files +
+the 14 copied source files + this report + tests/pint/build evidence). Because the
+§26 folder list is a logical index, here is the exact mapping:
+  activation-state/        app/Constants/GreplioActivationState.php,
+                           app/Services/Greplio/Activation/GreplioActivationStateService.php
+  current-flow-audit/      CURRENT_ACTIVATION_AUDIT section of this report
+  first-value-contract/    FIRST_VALUE_CONTRACT section + firstValueEvidence()
+  new-tenant-fixtures/     DEV fixture tenant 53 "Step 41 Activation Fixture (DEV fixture)"
+                           (.browser-qa/step41-activation-qa.mjs, phase 0 reset + phases)
+  screenshots/             .browser-qa/screenshots/step41/ (20 PNGs + report JSONs, kept on
+                           disk; .browser-qa is gitignored so the PNGs are not inside the ZIP)
+  tests/                   tests/Feature/ActivationStep41Test.php + tests.txt evidence
+  timings/                 `.browser-qa/screenshots/step41/report*.json` +
+                           `php artisan greplio:activation-status --tenant=53 --observe`
+  manager-reuse/           DashboardOrchestrationService::brief() reuse test
+  notification-reuse/      AlertNotificationPreferenceService reuse test + live QA
+
+ARTIFACT_URL
+------------
+https://dev.greplio.com/rb/rb-step41-activation-80ff1073-pbSW3KaI.zip
+(bundle report viewer: https://dev.greplio.com/rb/rb-step41-activation-80ff1073-pbSW3KaI.txt)
+
+SHA256
+------
+e75c79808f2d470e70560513cb88062943a56f95539f892e6a877db55f517cef
+(sha256 of the artifact ZIP; review.txt is the same report with these artifact lines
+filled in)
+
+SECRET_SCAN
+-----------
+PASSED (greplio:review-bundle built-in scan over the diff and copied files). The DEV QA
+fixtures hold no credentials; the private browser session state is never printed,
+committed or screenshotted.
 
 FINAL_STATUS
 ------------
-PASS on the experiment and the feature core:
-- Root cause found and fixed (provider message shape; the task prompt now actually
-  reaches DeepSeek), proven by a redacted payload audit.
-- CUSTOMER_VISIBLE_MODULES = 5/5, OFF_TOPIC_MODULES_VISIBLE = 0,
-  REAL_AI_TRAINING_VISIBLE = yes, 0 repairs needed.
-- Reminders reuse the persisted AI training with deterministic rotation and zero
-  AI at dispatch; EN/RO safe fallback retained.
-- "Done for today" is customer-available and idempotent.
-- The Review reminders notification category is visible with Email/In-app/Mobile.
-- QR truth verified end-to-end (no broken actions).
-Still open (explicitly): rendered email/in-app/mobile preview artifacts, the
-last-good refresh copy on the training page, the tablet screenshot, the wider
-screenshot set, and a clean-up of the two baseline Larastan property notices.
+PASS — activation states, first-value contract, first actions, responsible person,
+quick notifications, truthful monitoring labels, empty states and first-session
+product facts are implemented, tested and visually verified; the mature tenant is
+unaffected and no external write or delivery occurred.
 
-NEXT
-----
-STOP for human product review. Remaining Step 40A work is the short
-delivery-UX/preview list above; do not start Step 40B.
+REVIEW_URL=https://dev.greplio.com/review/latest.txt
