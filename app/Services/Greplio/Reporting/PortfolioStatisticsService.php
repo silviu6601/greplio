@@ -150,7 +150,7 @@ class PortfolioStatisticsService
                     'tooltip' => __('Official review total from the latest Google profile data.'),
                 ],
                 [
-                    'key' => 'reviews_observed',
+                    'key' => 'new_reviews',
                     'value' => number_format($observedTotal),
                     'label' => __('New reviews'),
                     'context' => $this->countContext($observedPercent, $observedTotal - $observedPreviousTotal, $observedTotal, $observedPreviousTotal),
@@ -178,6 +178,14 @@ class PortfolioStatisticsService
      * @param  array<int, int>  $locationIds
      * @return array<int, int>
      */
+    /**
+     * Step 36B.4.3 — customer review periods use reviews.reviewed_at (the date
+     * the Google review was written/received). Rows without a review date are
+     * never silently backfilled from the import timestamp.
+     *
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
     private function observedReviews(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
     {
         if ($locationIds === []) {
@@ -187,8 +195,9 @@ class PortfolioStatisticsService
         return Review::query()
             ->where('tenant_id', $tenantId)
             ->whereIn('location_id', $locationIds)
-            ->where('created_at', '>=', $start)
-            ->where('created_at', '<', $end)
+            ->whereNotNull('reviewed_at')
+            ->where('reviewed_at', '>=', $start)
+            ->where('reviewed_at', '<', $end)
             ->selectRaw('location_id, COUNT(*) as cnt')
             ->groupBy('location_id')
             ->pluck('cnt', 'location_id')

@@ -41,6 +41,12 @@ class GreplioPerformanceMatrixWidget extends Widget
     /** Category filter chips; 'all' keeps the complete table. */
     public string $matrixCategory = 'all';
 
+    /** 'key' = the short default set, 'all' = the complete catalog. */
+    public string $matrixView = 'key';
+
+    /** Metric currently opened in the details slide-over (null = closed). */
+    public ?string $detailMetric = null;
+
     /**
      * Request-scoped memoization: the view, the category chips and the category
      * filter all read the same composed result, so the batched service runs once
@@ -51,6 +57,11 @@ class GreplioPerformanceMatrixWidget extends Widget
     private ?array $matrixResult = null;
 
     private ?string $matrixResultKey = null;
+
+    /** @var array<string, mixed>|null */
+    private ?array $detailResult = null;
+
+    private ?string $detailResultKey = null;
 
     public static function canView(): bool
     {
@@ -141,6 +152,21 @@ class GreplioPerformanceMatrixWidget extends Widget
         $this->matrixCategory = $category === '' ? 'all' : $category;
     }
 
+    public function selectView(string $view): void
+    {
+        $this->matrixView = $view === 'all' ? 'all' : 'key';
+    }
+
+    public function openMetricDetails(string $metricKey): void
+    {
+        $this->detailMetric = $metricKey;
+    }
+
+    public function closeMetricDetails(): void
+    {
+        $this->detailMetric = null;
+    }
+
     /**
      * @return array<string, string>
      */
@@ -164,16 +190,95 @@ class GreplioPerformanceMatrixWidget extends Widget
     {
         $categories = $this->matrix()['categories'] ?? [];
 
-        if ($this->matrixCategory === 'all') {
-            return $categories;
+        $categories = array_values(array_filter($categories, function (array $category): bool {
+            if ($this->matrixView === 'key') {
+                $hasKeyMetric = collect($category['metrics'])->contains(fn (array $row): bool => (bool) ($row['key_metric'] ?? false));
+
+                if (! $hasKeyMetric) {
+                    return false;
+                }
+            }
+
+            return $this->matrixCategory === 'all' || $category['key'] === $this->matrixCategory;
+        }));
+
+        if ($this->matrixView === 'key') {
+            $categories = array_map(function (array $category): array {
+                $category['metrics'] = array_values(array_filter(
+                    $category['metrics'],
+                    fn (array $row): bool => (bool) ($row['key_metric'] ?? false),
+                ));
+
+                return $category;
+            }, $categories);
         }
 
-        $filtered = array_values(array_filter(
-            $categories,
-            fn (array $category): bool => $category['key'] === $this->matrixCategory,
-        ));
+        return $categories === [] ? ($this->matrix()['categories'] ?? []) : $categories;
+    }
 
-        return $filtered === [] ? $categories : $filtered;
+    /**
+     * Drill-down for the selected metric, composed from the SAME service and
+     * the same buckets as the matrix (no second calculation path). Only
+     * computed when a metric is actually opened.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function metricDetails(): ?array
+    {
+        $tenant = $this->dashboardTenant();
+
+        if (! $tenant instanceof Tenant || $this->detailMetric === null) {
+            return null;
+        }
+
+        $locationIds = $this->matrixLocationIds();
+        $key = $tenant->id.':'.implode(',', $locationIds).':'.$this->detailMetric;
+
+        if ($this->detailResultKey !== $key || $this->detailResult === null) {
+            $matrix = app(PerformanceMatrixService::class)
+                ->forTenant($tenant, $locationIds, null, true);
+
+            $row = null;
+
+            foreach ($matrix['categories'] as $category) {
+                foreach ($category['metrics'] as $metric) {
+                    if ($metric['key'] === $this->detailMetric) {
+                        $row = $metric;
+                    }
+                }
+            }
+
+            $names = $tenant->locations()
+                ->whereIn('id', $locationIds)
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->all();
+
+            $breakdown = [];
+
+            foreach ($row['by_location'] ?? [] as $locationId => $entry) {
+                $breakdown[] = [
+                    'location_id' => $locationId,
+                    'location_name' => $names[$locationId] ?? (string) $locationId,
+                    'cells' => $entry['cells'],
+                ];
+            }
+
+            $this->detailResult = $row === null ? null : [
+                'key' => $row['key'],
+                'label' => $row['label'],
+                'definition' => $row['definition'],
+                'kind' => $row['kind'],
+                'current' => $row['current'],
+                'cells' => $row['cells'],
+                'by_location' => $breakdown,
+                'periods' => $matrix['periods'],
+                'location_count' => count($locationIds),
+            ];
+            $this->detailResultKey = $key;
+        }
+
+        return $this->detailResult;
     }
 
     /**

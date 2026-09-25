@@ -49,6 +49,51 @@ class PerformanceMatrixService
     private const PROFILE_CURRENT_HOURS = 30;
 
     /**
+     * Step 36B.4.3 — the customer-facing period metrics shown in the default
+     * "Key metrics" view (same rows, same source, just a shorter default set).
+     *
+     * @var array<int, string>
+     */
+    public const KEY_METRIC_KEYS = [
+        'overall_rating',
+        'total_reviews',
+        'new_reviews',
+        'new_5_star_reviews',
+        'new_1_star_reviews',
+        'review_invitations_sent',
+        'qr_scans',
+        'replies_prepared',
+        'replies_published',
+        'posts_published',
+        'profile_problems_verified_fixed',
+    ];
+
+    /**
+     * One concise customer-language definition per metric.
+     *
+     * @var array<string, string>
+     */
+    private const DEFINITIONS = [
+        'overall_rating' => 'Weighted average of the latest Google profile rating across the locations in scope.',
+        'total_reviews' => 'Total Google reviews from the latest Google profile data.',
+        'new_reviews' => 'Google reviews dated within this period.',
+        'new_5_star_reviews' => '5-star Google reviews dated within this period.',
+        'new_4_star_reviews' => '4-star Google reviews dated within this period.',
+        'new_3_star_reviews' => '3-star Google reviews dated within this period.',
+        'new_2_star_reviews' => '2-star Google reviews dated within this period.',
+        'new_1_star_reviews' => '1-star Google reviews dated within this period.',
+        'review_invitations_sent' => 'Review requests Greplio sent to customers during this period.',
+        'qr_scans' => 'Customer scans of your review QR codes, counting measured locations only.',
+        'replies_prepared' => 'Reply drafts Greplio prepared for your review during this period.',
+        'replies_published' => 'Review replies confirmed in Greplio\'s published state during this period.',
+        'post_drafts_created' => 'Drafts created by Greplio\'s content pipeline. Drafts are not published posts.',
+        'posts_published' => 'Posts Greplio observed on the live Google profile during this period.',
+        'content_ideas_created' => 'New content opportunities Greplio identified during this period.',
+        'profile_problems_detected' => 'Google profile issues detected during this period.',
+        'profile_problems_verified_fixed' => 'Profile issues Greplio verified were no longer present.',
+    ];
+
+    /**
      * @var array<int, array{key: string, label: string, long: string, hours?: int, days?: int}>
      */
     private const PERIODS = [
@@ -68,7 +113,7 @@ class PerformanceMatrixService
      * @param  array<int, int>  $locationIds
      * @return array<string, mixed>
      */
-    public function forTenant(Tenant $tenant, array $locationIds, ?CarbonImmutable $now = null): array
+    public function forTenant(Tenant $tenant, array $locationIds, ?CarbonImmutable $now = null, bool $withLocationBreakdown = false): array
     {
         $now = $now ?? CarbonImmutable::now();
         $periods = $this->periods($now);
@@ -97,11 +142,17 @@ class PerformanceMatrixService
             ->orderBy('synced_at')
             ->get(['location_id', 'rating', 'review_count', 'synced_at']);
 
+        /*
+         * Step 36B.4.3 — customer period activity uses the Google review date
+         * (reviewed_at), never the import/observation timestamp. Rows without a
+         * review date are excluded, never silently backdated.
+         */
         $reviews = Review::query()
             ->where('tenant_id', $tenantId)
             ->whereIn('location_id', $scopeIds)
-            ->where('created_at', '>=', $fetchFrom)
-            ->get(['location_id', 'rating', 'created_at']);
+            ->whereNotNull('reviewed_at')
+            ->where('reviewed_at', '>=', $fetchFrom)
+            ->get(['location_id', 'rating', 'reviewed_at']);
 
         $drafts = ReviewReplyDraft::query()
             ->where('tenant_id', $tenantId)
@@ -169,10 +220,22 @@ class PerformanceMatrixService
         $problemsWatching = $scopedProblemGroups->where('state', CustomerIssueStatus::WATCHING)->count();
 
         // ---- Bucketing ----
-        $reviewBuckets = $this->bucket($reviews, 'created_at', $windows);
+        /*
+         * Review history coverage is about when Greplio STARTED RECORDING
+         * (created_at), while the value uses the review date. A period that
+         * reaches back before Greplio's first observation is partial even when
+         * the review dates themselves are older.
+         */
+        $reviewObservationStart = Review::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('location_id', $scopeIds)
+            ->min('created_at');
+        $reviewObservationStart = $reviewObservationStart === null ? null : CarbonImmutable::parse((string) $reviewObservationStart);
+
+        $reviewBuckets = $this->bucket($reviews, 'reviewed_at', $windows);
         $starBuckets = [];
         foreach ([1, 2, 3, 4, 5] as $star) {
-            $starBuckets[$star] = $this->bucket($reviews, 'created_at', $windows, fn (Review $review): bool => (int) $review->rating === $star);
+            $starBuckets[$star] = $this->bucket($reviews, 'reviewed_at', $windows, fn (Review $review): bool => (int) $review->rating === $star);
         }
 
         $draftPreparedBuckets = $this->bucket($drafts, 'created_at', $windows);
@@ -206,7 +269,7 @@ class PerformanceMatrixService
         );
 
         $profile = $this->profileSeries($snapshots, $scopeIds, $periods, $now);
-        $qrRow = $this->qrRow($qrTotals, $qrAssets, $periods, $scopeIds);
+        $qrRow = $this->qrRow($qrTotals, $qrAssets, $periods, $scopeIds, $withLocationBreakdown);
 
         $measuredQrLocations = collect($scopeIds)
             ->filter(fn (int $id): bool => (int) ($qrAssets->get($id)['qr_total_assets_count'] ?? 0) > 0)
@@ -226,6 +289,7 @@ class PerformanceMatrixService
                         $profile['rating_cells'],
                         $profile['current_rating_display'],
                         __('Weighted average from the latest Google profile data. Not affected by review sync timing.'),
+                        $withLocationBreakdown ? $profile['rating_by_location'] : [],
                     ),
                     $this->snapshotDeltaRow(
                         'total_reviews',
@@ -235,20 +299,21 @@ class PerformanceMatrixService
                         $profile['review_cells'],
                         $profile['current_total_display'],
                         __('Official review total from the latest Google profile data.'),
+                        $withLocationBreakdown ? $profile['reviews_by_location'] : [],
                     ),
-                    $this->flowRow('new_reviews', __('New reviews observed'), 'reputation', PeriodComparison::NEUTRAL, $reviewBuckets, $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
-                    $this->flowRow('new_5_star_reviews', __('New 5-star reviews'), 'reputation', PeriodComparison::HIGHER_IS_BETTER, $starBuckets[5], $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
-                    $this->flowRow('new_4_star_reviews', __('New 4-star reviews'), 'reputation', PeriodComparison::HIGHER_IS_BETTER, $starBuckets[4], $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
-                    $this->flowRow('new_3_star_reviews', __('New 3-star reviews'), 'reputation', PeriodComparison::NEUTRAL, $starBuckets[3], $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
-                    $this->flowRow('new_2_star_reviews', __('New 2-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[2], $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
-                    $this->flowRow('new_1_star_reviews', __('New 1-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[1], $periods, $scopeIds, $this->earliest($reviews, 'created_at'), $this->reviewObservationTooltip()),
+                    $this->flowRow('new_reviews', __('New reviews received'), 'reputation', PeriodComparison::NEUTRAL, $reviewBuckets, $periods, $scopeIds, $reviewObservationStart, $this->reviewDateTooltip(), withLocationBreakdown: $withLocationBreakdown),
+                    $this->flowRow('new_5_star_reviews', __('New 5-star reviews'), 'reputation', PeriodComparison::HIGHER_IS_BETTER, $starBuckets[5], $periods, $scopeIds, $reviewObservationStart, $this->reviewDateTooltip(), withLocationBreakdown: $withLocationBreakdown),
+                    $this->flowRow('new_4_star_reviews', __('New 4-star reviews'), 'reputation', PeriodComparison::HIGHER_IS_BETTER, $starBuckets[4], $periods, $scopeIds, $reviewObservationStart, $this->reviewDateTooltip(), withLocationBreakdown: $withLocationBreakdown),
+                    $this->flowRow('new_3_star_reviews', __('New 3-star reviews'), 'reputation', PeriodComparison::NEUTRAL, $starBuckets[3], $periods, $scopeIds, $reviewObservationStart, $this->reviewDateTooltip(), withLocationBreakdown: $withLocationBreakdown),
+                    $this->flowRow('new_2_star_reviews', __('New 2-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[2], $periods, $scopeIds, $reviewObservationStart, $this->reviewDateTooltip(), withLocationBreakdown: $withLocationBreakdown),
+                    $this->flowRow('new_1_star_reviews', __('New 1-star reviews'), 'reputation', PeriodComparison::LOWER_IS_BETTER, $starBuckets[1], $periods, $scopeIds, $reviewObservationStart, $this->reviewDateTooltip(), withLocationBreakdown: $withLocationBreakdown),
                 ],
             ],
             [
                 'key' => 'review_growth',
                 'label' => __('Review growth'),
                 'metrics' => [
-                    $this->flowRow('review_invitations_sent', __('Review invitations sent'), 'review_growth', PeriodComparison::NEUTRAL, $invitationBuckets, $periods, $scopeIds, $this->earliest($invitations, 'sent_at'), __('Review requests Greplio sent to customers. This is a sent count, not proof that a review was written.')),
+                    $this->flowRow('review_invitations_sent', __('Review invitations sent'), 'review_growth', PeriodComparison::NEUTRAL, $invitationBuckets, $periods, $scopeIds, $this->earliest($invitations, 'sent_at'), __('Review requests Greplio sent to customers. This is a sent count, not proof that a review was written.'), withLocationBreakdown: $withLocationBreakdown),
                     $qrRow,
                 ],
             ],
@@ -256,8 +321,8 @@ class PerformanceMatrixService
                 'key' => 'engagement',
                 'label' => __('Engagement'),
                 'metrics' => [
-                    $this->flowRow('replies_prepared', __('Replies prepared'), 'engagement', PeriodComparison::NEUTRAL, $draftPreparedBuckets, $periods, $scopeIds, $this->earliest($drafts, 'created_at'), __('Reply drafts Greplio prepared for your review.')),
-                    $this->flowRow('replies_published', __('Replies published'), 'engagement', PeriodComparison::NEUTRAL, $draftPublishedBuckets, $periods, $scopeIds, $this->earliest($drafts, 'published_at'), __('Replies you approved and published to Google, by actual publish time.')),
+                    $this->flowRow('replies_prepared', __('Replies prepared'), 'engagement', PeriodComparison::NEUTRAL, $draftPreparedBuckets, $periods, $scopeIds, $this->earliest($drafts, 'created_at'), __('Reply drafts Greplio prepared for your review.'), withLocationBreakdown: $withLocationBreakdown),
+                    $this->flowRow('replies_published', __('Replies published'), 'engagement', PeriodComparison::NEUTRAL, $draftPublishedBuckets, $periods, $scopeIds, $this->earliest($drafts, 'published_at'), __('Replies you approved and published to Google, by actual publish time.'), withLocationBreakdown: $withLocationBreakdown),
                 ],
             ],
             [
@@ -280,26 +345,19 @@ class PerformanceMatrixService
                         $scopeIds,
                         $this->earliest($preparedPosts, 'created_at'),
                         __('Includes drafts created by Greplio\'s content generation pipeline; drafts are not published posts.'),
+                        withLocationBreakdown: $withLocationBreakdown,
                         secondary: true,
                     ),
-                    $this->flowRow('posts_published', __('Google posts published'), 'content', PeriodComparison::NEUTRAL, $postBuckets, $periods, $scopeIds, null, __('Posts observed on your Google profile with this posting date. Draft and scheduled drafts are not counted.')),
-                    $this->flowRow('content_ideas_created', __('Content ideas created'), 'content', PeriodComparison::NEUTRAL, $contentIdeaBuckets, $periods, $scopeIds, $this->earliest($contentIdeas, 'created_at'), __('New content opportunities Greplio identified during this period.')),
-                ],
-            ],
-            [
-                'key' => 'customer_experience',
-                'label' => __('Customer experience'),
-                'metrics' => [
-                    $this->snapshotRow('customer_problems_needing_attention', __('Customer problems needing attention'), 'customer_experience', PeriodComparison::LOWER_IS_BETTER, number_format($problemsNeedingAttention), __('Canonical business problems (location + problem) the Customer Issues board says need attention right now. Current state, not a period count.')),
-                    $this->snapshotRow('customer_problems_watching', __('Customer problems being watched'), 'customer_experience', PeriodComparison::NEUTRAL, number_format($problemsWatching), __('Canonical business problems currently being watched. Current state, not a period count.')),
+                    $this->flowRow('posts_published', __('Google posts published'), 'content', PeriodComparison::NEUTRAL, $postBuckets, $periods, $scopeIds, null, __('Posts observed on your Google profile with this posting date. Draft and scheduled drafts are not counted.'), withLocationBreakdown: $withLocationBreakdown),
+                    $this->flowRow('content_ideas_created', __('Content ideas created'), 'content', PeriodComparison::NEUTRAL, $contentIdeaBuckets, $periods, $scopeIds, $this->earliest($contentIdeas, 'created_at'), __('New content opportunities Greplio identified during this period.'), withLocationBreakdown: $withLocationBreakdown),
                 ],
             ],
             [
                 'key' => 'google_presence',
                 'label' => __('Google presence'),
                 'metrics' => [
-                    $this->flowRow('profile_problems_detected', __('Profile problems detected'), 'google_presence', PeriodComparison::LOWER_IS_BETTER, $healthDetectedBuckets, $periods, $scopeIds, $this->earliest($healthIssues, 'first_detected_at'), __('Google profile problems detected in this period.')),
-                    $this->flowRow('profile_problems_verified_fixed', __('Profile problems verified fixed'), 'google_presence', PeriodComparison::HIGHER_IS_BETTER, $healthFixedBuckets, $periods, $scopeIds, $this->earliest($healthIssues, 'verified_fixed_at'), __('Profile problems where the fix was verified against Google.')),
+                    $this->flowRow('profile_problems_detected', __('Profile problems detected'), 'google_presence', PeriodComparison::LOWER_IS_BETTER, $healthDetectedBuckets, $periods, $scopeIds, $this->earliest($healthIssues, 'first_detected_at'), __('Google profile problems detected in this period.'), withLocationBreakdown: $withLocationBreakdown),
+                    $this->flowRow('profile_problems_verified_fixed', __('Profile problems verified fixed'), 'google_presence', PeriodComparison::HIGHER_IS_BETTER, $healthFixedBuckets, $periods, $scopeIds, $this->earliest($healthIssues, 'verified_fixed_at'), __('Profile problems where the fix was verified against Google.'), withLocationBreakdown: $withLocationBreakdown),
                 ],
             ],
         ];
@@ -372,6 +430,9 @@ class PerformanceMatrixService
             'comparison_start' => $period['comparison_start']->toIso8601String(),
             'comparison_end' => $period['comparison_end']->toIso8601String(),
             'range' => $period['start']->format('j M Y').' – '.$period['end']->format('j M Y'),
+            'range_short' => $period['start']->year === $period['end']->year
+                ? $period['start']->format('M j').'–'.$period['end']->format('M j')
+                : $period['start']->format('M j, Y').'–'.$period['end']->format('M j, Y'),
             'comparison' => $period['comparison_start']->format('j M Y').' – '.$period['comparison_end']->format('j M Y'),
         ], $periods);
     }
@@ -461,6 +522,7 @@ class PerformanceMatrixService
         float $materialAt = 0.5,
         ?array $measuredIds = null,
         bool $secondary = false,
+        bool $withLocationBreakdown = false,
     ): array {
         $countedIds = $measuredIds ?? $scopeIds;
         $cells = [];
@@ -508,37 +570,64 @@ class PerformanceMatrixService
             ];
         }
 
-        return [
+        $row = [
             'key' => $key,
             'label' => $label,
             'category' => $category,
             'kind' => 'flow',
             'value_type' => 'count',
             'direction_semantics' => $direction,
+            'key_metric' => in_array($key, self::KEY_METRIC_KEYS, true),
+            'definition' => self::DEFINITIONS[$key] ?? null,
             'secondary' => $secondary,
             'current' => null,
             'tooltip' => $tooltip,
             'cells' => $cells,
         ];
+
+        if ($withLocationBreakdown) {
+            $row['by_location'] = $this->locationBreakdown($countedIds, $periods, function (int $locationId, array $period) use ($buckets): array {
+                $current = (int) ($buckets[$period['key'].'|current'][$locationId] ?? 0);
+                $previous = (int) ($buckets[$period['key'].'|previous'][$locationId] ?? 0);
+
+                return [
+                    'value' => $current,
+                    'previous' => $previous,
+                    'delta' => $current - $previous,
+                    'percent' => PeriodComparison::percentChange($current, $previous),
+                    'state' => 'ok',
+                ];
+            });
+        }
+
+        return $row;
     }
 
     /**
      * @param  array<string, array<string, mixed>>  $cells
      */
-    private function snapshotDeltaRow(string $key, string $label, string $category, string $direction, array $cells, string $currentDisplay, string $tooltip): array
+    private function snapshotDeltaRow(string $key, string $label, string $category, string $direction, array $cells, string $currentDisplay, string $tooltip, array $byLocation = []): array
     {
-        return [
+        $row = [
             'key' => $key,
             'label' => $label,
             'category' => $category,
             'kind' => 'snapshot_delta',
             'value_type' => $key === 'overall_rating' ? 'rating' : 'count',
             'direction_semantics' => $direction,
+            'key_metric' => in_array($key, self::KEY_METRIC_KEYS, true),
+            'definition' => self::DEFINITIONS[$key] ?? null,
             'secondary' => false,
             'current' => $currentDisplay,
             'tooltip' => $tooltip,
             'cells' => $cells,
         ];
+
+        if ($byLocation !== []) {
+            $row['by_location'] = $byLocation;
+        }
+
+        return $row;
     }
 
     private function snapshotRow(string $key, string $label, string $category, string $direction, string $currentDisplay, string $tooltip): array
@@ -562,6 +651,8 @@ class PerformanceMatrixService
             'kind' => 'snapshot',
             'value_type' => 'count',
             'direction_semantics' => $direction,
+            'key_metric' => in_array($key, self::KEY_METRIC_KEYS, true),
+            'definition' => self::DEFINITIONS[$key] ?? null,
             'secondary' => false,
             'current' => $currentDisplay,
             'tooltip' => $tooltip,
@@ -576,6 +667,32 @@ class PerformanceMatrixService
     private function sumWindows(array $counts, array $locationIds): int
     {
         return array_sum(array_map(static fn (int $id): int => (int) ($counts[$id] ?? 0), $locationIds));
+    }
+
+    /**
+     * Per-location cells for one metric, built from the SAME buckets the
+     * portfolio number is summed from (no second calculation path).
+     *
+     * @param  array<int, int>  $locationIds
+     * @param  array<int, array<string, mixed>>  $periods
+     * @param  callable(int, array<string, mixed>): array<string, mixed>  $cell
+     * @return array<int, array<string, mixed>>
+     */
+    private function locationBreakdown(array $locationIds, array $periods, callable $cell): array
+    {
+        $breakdown = [];
+
+        foreach ($locationIds as $locationId) {
+            $cells = [];
+
+            foreach ($periods as $period) {
+                $cells[$period['key']] = $cell((int) $locationId, $period);
+            }
+
+            $breakdown[(int) $locationId] = ['location_id' => (int) $locationId, 'cells' => $cells];
+        }
+
+        return $breakdown;
     }
 
     /**
@@ -627,6 +744,8 @@ class PerformanceMatrixService
 
         $ratingCells = [];
         $reviewCells = [];
+        $ratingByLocation = [];
+        $reviewsByLocation = [];
 
         foreach ($periods as $period) {
             $baseline = [];
@@ -649,6 +768,28 @@ class PerformanceMatrixService
             if ($baseline === []) {
                 $ratingCells[$period['key']] = $this->insufficientHistoryCell();
                 $reviewCells[$period['key']] = $this->insufficientHistoryCell();
+
+                foreach ($scopeIds as $locationId) {
+                    $currentSnapshot = $current[$locationId] ?? null;
+
+                    $ratingByLocation[$locationId]['location_id'] = $locationId;
+                    $ratingByLocation[$locationId]['cells'][$period['key']] = [
+                        'value' => $currentSnapshot?->rating === null ? null : (float) $currentSnapshot->rating,
+                        'previous' => null,
+                        'delta' => null,
+                        'percent' => null,
+                        'state' => 'not_enough_history',
+                    ];
+
+                    $reviewsByLocation[$locationId]['location_id'] = $locationId;
+                    $reviewsByLocation[$locationId]['cells'][$period['key']] = [
+                        'value' => $currentSnapshot?->review_count === null ? null : (int) $currentSnapshot->review_count,
+                        'previous' => null,
+                        'delta' => null,
+                        'percent' => null,
+                        'state' => 'not_enough_history',
+                    ];
+                }
 
                 continue;
             }
@@ -682,6 +823,35 @@ class PerformanceMatrixService
             $currentSubsetTotal = array_sum(array_map(static fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count, $currentSubset));
             $reviewDelta = $currentSubsetTotal - $baseTotal;
 
+            foreach ($scopeIds as $locationId) {
+                $currentSnapshot = $current[$locationId] ?? null;
+                $baselineSnapshot = $baseline[$locationId] ?? null;
+
+                $ratingByLocation[$locationId]['location_id'] = $locationId;
+                $ratingByLocation[$locationId]['cells'][$period['key']] = [
+                    'value' => $currentSnapshot?->rating === null ? null : (float) $currentSnapshot->rating,
+                    'previous' => $baselineSnapshot?->rating === null ? null : (float) $baselineSnapshot->rating,
+                    'delta' => ($currentSnapshot?->rating === null || $baselineSnapshot?->rating === null)
+                        ? null
+                        : round((float) $currentSnapshot->rating - (float) $baselineSnapshot->rating, 2),
+                    'percent' => null,
+                    'state' => $baselineSnapshot === null ? 'not_enough_history' : 'ok',
+                ];
+
+                $reviewsByLocation[$locationId]['location_id'] = $locationId;
+                $reviewsByLocation[$locationId]['cells'][$period['key']] = [
+                    'value' => $currentSnapshot?->review_count === null ? null : (int) $currentSnapshot->review_count,
+                    'previous' => $baselineSnapshot?->review_count === null ? null : (int) $baselineSnapshot->review_count,
+                    'delta' => ($currentSnapshot?->review_count === null || $baselineSnapshot?->review_count === null)
+                        ? null
+                        : (int) $currentSnapshot->review_count - (int) $baselineSnapshot->review_count,
+                    'percent' => ($currentSnapshot?->review_count === null || $baselineSnapshot?->review_count === null)
+                        ? null
+                        : PeriodComparison::percentChange((int) $currentSnapshot->review_count, (int) $baselineSnapshot->review_count),
+                    'state' => $baselineSnapshot === null ? 'not_enough_history' : 'ok',
+                ];
+            }
+
             $reviewCells[$period['key']] = [
                 'state' => 'ok',
                 'value' => null,
@@ -701,6 +871,8 @@ class PerformanceMatrixService
             'current_rating_display' => $currentRating === null ? '—' : number_format($currentRating, 2, '.', ''),
             'current_total_display' => $current === [] ? '—' : number_format($currentTotal),
             'monitored_display' => $monitored.' / '.count($scopeIds),
+            'rating_by_location' => $ratingByLocation,
+            'reviews_by_location' => $reviewsByLocation,
             'last_sync_at' => $current === [] ? null : max(array_map(static fn (BusinessProfileSnapshot $snapshot) => $snapshot->synced_at, $current)),
         ];
     }
@@ -744,7 +916,7 @@ class PerformanceMatrixService
     /**
      * @param  array<string, array{total: int, by_location: array<int, int>}>  $totals
      */
-    private function qrRow(array $totals, Collection $assets, array $periods, array $scopeIds): array
+    private function qrRow(array $totals, Collection $assets, array $periods, array $scopeIds, bool $withLocationBreakdown = false): array
     {
         $measuredIds = collect($scopeIds)
             ->filter(fn (int $id): bool => (int) ($assets->get($id)['qr_total_assets_count'] ?? 0) > 0)
@@ -767,6 +939,7 @@ class PerformanceMatrixService
             null,
             __('Measured review QR scans only. Locations without a review QR code are not counted and are reported separately.'),
             measuredIds: $measuredIds,
+            withLocationBreakdown: $withLocationBreakdown,
         );
 
         $coverage = $measuredIds === []
@@ -789,9 +962,9 @@ class PerformanceMatrixService
      * first_seen_at is not populated, and synced_at is the last sync and must
      * never be used as the period event.
      */
-    private function reviewObservationTooltip(): string
+    private function reviewDateTooltip(): string
     {
-        return __('Google reviews Greplio first recorded during this period (sync observation time).');
+        return __('Google reviews dated within this period (the Google review date).');
     }
 
     /**

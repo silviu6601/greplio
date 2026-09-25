@@ -3,6 +3,7 @@
     $periods = $matrix['periods'] ?? [];
     $categories = $this->visibleCategories();
     $currentStatus = $matrix['current_status'] ?? [];
+    $details = $this->metricDetails();
     $toneClasses = [
         'positive' => 'text-emerald-700 dark:text-emerald-400',
         'warning' => 'text-amber-700 dark:text-amber-400',
@@ -71,34 +72,56 @@
                 </div>
 
                 {{-- Category filter chips --}}
-                <div class="mt-3 flex flex-wrap gap-2" data-greplio-matrix-category-chips>
-                    @foreach ($this->categoryOptions() as $key => $label)
+                <div class="mt-3 flex flex-wrap items-center gap-2" data-greplio-matrix-view-toggle>
+                    @foreach (['key' => __('Key metrics'), 'all' => __('All metrics')] as $viewKey => $viewLabel)
                         <button
                             type="button"
-                            wire:click="selectCategory('{{ $key }}')"
+                            wire:click="selectView('{{ $viewKey }}')"
                             @class([
-                                'rounded-full border px-3 py-1 text-xs font-medium',
-                                'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300' => $matrixCategory === $key,
-                                'border-gray-200 text-gray-600 hover:border-gray-300 dark:border-white/10 dark:text-gray-300' => $matrixCategory !== $key,
+                                'rounded-lg border px-3 py-1.5 text-xs font-semibold',
+                                'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300' => $matrixView === $viewKey,
+                                'border-gray-200 text-gray-600 hover:border-gray-300 dark:border-white/10 dark:text-gray-300' => $matrixView !== $viewKey,
                             ])
-                            data-greplio-matrix-category-chip="{{ $key }}"
-                        >{{ $label }}</button>
+                            data-greplio-matrix-view="{{ $viewKey }}"
+                        >{{ $viewLabel }}</button>
                     @endforeach
+
+                    <span class="mx-1 hidden h-5 w-px bg-gray-200 sm:inline-block dark:bg-white/10"></span>
+
+                    <div class="flex w-full gap-2 overflow-x-auto pb-1 sm:w-auto" data-greplio-matrix-category-chips>
+                        @foreach ($this->categoryOptions() as $key => $label)
+                            <button
+                                type="button"
+                                wire:click="selectCategory('{{ $key }}')"
+                                @class([
+                                    'shrink-0 rounded-full border px-3 py-1 text-xs font-medium',
+                                    'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300' => $matrixCategory === $key,
+                                    'border-gray-200 text-gray-600 hover:border-gray-300 dark:border-white/10 dark:text-gray-300' => $matrixCategory !== $key,
+                                ])
+                                data-greplio-matrix-category-chip="{{ $key }}"
+                            >{{ $label }}</button>
+                        @endforeach
+                    </div>
                 </div>
 
                 {{-- Mobile: one period column at a time. Desktop keeps all columns. --}}
-                <div class="mt-3 flex flex-wrap gap-2 md:hidden" data-greplio-matrix-period-chips>
-                    @foreach ($periods as $period)
-                        <button
-                            type="button"
-                            wire:click="selectPeriod('{{ $period['key'] }}')"
-                            @class([
-                                'rounded-full border px-3 py-1 text-xs font-medium',
-                                'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300' => $period['key'] === $matrixPeriod,
-                                'border-gray-200 text-gray-600 dark:border-white/10 dark:text-gray-300' => $period['key'] !== $matrixPeriod,
-                            ])
-                        >{{ $period['label'] }}</button>
-                    @endforeach
+                <div class="mt-3 md:hidden" data-greplio-matrix-period-chips>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($periods as $period)
+                            <button
+                                type="button"
+                                wire:click="selectPeriod('{{ $period['key'] }}')"
+                                @class([
+                                    'rounded-full border px-3 py-1 text-xs font-medium',
+                                    'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300' => $period['key'] === $matrixPeriod,
+                                    'border-gray-200 text-gray-600 dark:border-white/10 dark:text-gray-300' => $period['key'] !== $matrixPeriod,
+                                ])
+                            >{{ $period['label'] }}</button>
+                        @endforeach
+                    </div>
+                    <p class="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400" data-greplio-matrix-active-range>
+                        {{ collect($periods)->firstWhere('key', $matrixPeriod)['range'] ?? '' }}
+                    </p>
                 </div>
 
                 <div class="mt-3 overflow-x-auto md:overflow-visible">
@@ -112,7 +135,10 @@
                                         @class(['sticky top-0 z-10 border-b border-gray-200 bg-white px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-600 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300', 'md:table-cell' => $period['key'] !== $matrixPeriod, 'hidden' => $period['key'] !== $matrixPeriod])
                                         title="{{ ($period['long'] ?? '').' · '.($period['range'] ?? '') }}"
                                         data-greplio-matrix-column="{{ $period['key'] }}"
-                                    >{{ $period['label'] }}</th>
+                                    >
+                                        <span class="block">{{ $period['label'] }}</span>
+                                        <span class="block text-[10px] font-normal normal-case tracking-normal text-gray-400 dark:text-gray-500">{{ $period['range_short'] ?? '' }}</span>
+                                    </th>
                                 @endforeach
                             </tr>
                         </thead>
@@ -125,11 +151,19 @@
                                 </tr>
 
                                 @foreach ($category['metrics'] as $row)
-                                    <tr class="border-b border-gray-100 last:border-0 dark:border-white/5" data-greplio-metric-row="{{ $row['key'] }}">
-                                        <td class="sticky left-0 z-10 bg-white py-3 pr-3 align-top dark:bg-gray-900" title="{{ $row['tooltip'] ?? '' }}">
-                                            <span @class(['block text-sm', 'font-semibold text-gray-950 dark:text-white' => ! ($row['secondary'] ?? false), 'font-medium text-gray-600 dark:text-gray-300' => $row['secondary'] ?? false])>
-                                                {{ $row['label'] }}
-                                            </span>
+                                <tr class="group border-b border-gray-100 transition-colors last:border-0 hover:bg-gray-50 dark:border-white/5 dark:hover:bg-white/5" data-greplio-metric-row="{{ $row['key'] }}">
+                                        <td class="sticky left-0 z-10 bg-white py-3 pr-3 align-top transition-colors group-hover:bg-gray-50 dark:bg-gray-900 dark:group-hover:bg-white/5" title="{{ $row['tooltip'] ?? '' }}">
+                                            <button
+                                                type="button"
+                                                wire:click="openMetricDetails('{{ $row['key'] }}')"
+                                                x-on:click="$dispatch('open-modal', { id: 'greplio-metric-details' })"
+                                                class="text-left underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                                                data-greplio-metric-open="{{ $row['key'] }}"
+                                            >
+                                                <span @class(['block text-sm', 'font-semibold text-gray-950 dark:text-white' => ! ($row['secondary'] ?? false), 'font-medium text-gray-600 dark:text-gray-300' => $row['secondary'] ?? false])>
+                                                    {{ $row['label'] }}
+                                                </span>
+                                            </button>
                                             @if (filled($row['current'] ?? null))
                                                 <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{{ __('Now :value', ['value' => $row['current']]) }}</span>
                                             @endif
@@ -140,6 +174,7 @@
                                             <td
                                                 @class([
                                                     'px-3 py-3 text-right align-top',
+                                                    'transition-colors group-hover:bg-gray-50 dark:group-hover:bg-white/5',
                                                     'md:table-cell' => $period['key'] !== $matrixPeriod,
                                                     'hidden' => $period['key'] !== $matrixPeriod,
                                                 ])
@@ -197,6 +232,133 @@
                     <li>{{ $definition }}</li>
                 @endforeach
             </ul>
+        </x-filament::modal>
+
+        <x-filament::modal
+            id="greplio-metric-details"
+            width="2xl"
+            :heading="$details['label'] ?? __('Metric details')"
+            :description="$details['definition'] ?? null"
+        >
+            @if ($details === null)
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Open a metric to see where its number comes from.') }}</p>
+            @else
+                <div class="space-y-3" data-greplio-metric-details="{{ $details['key'] }}">
+                    @if ($details['kind'] === 'snapshot_delta' && filled($details['current'] ?? null))
+                        <p class="text-sm text-gray-700 dark:text-gray-300">{{ __('Now :value', ['value' => $details['current']]) }}</p>
+                    @endif
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse text-sm">
+                            <thead>
+                                <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                    <th class="py-1.5 pr-3">{{ count($details['by_location']) > 1 ? __('Location') : __('Period') }}</th>
+                                    @if (count($details['by_location']) > 1)
+                                        @if ($details['kind'] === 'snapshot_delta')
+                                            <th class="px-2 py-1.5 text-right">{{ __('Now') }}</th>
+                                        @endif
+                                        @foreach ($periods as $period)
+                                            <th class="px-2 py-1.5 text-right">{{ $period['label'] }}</th>
+                                        @endforeach
+                                    @else
+                                        <th class="px-2 py-1.5 text-right">{{ __('This period') }}</th>
+                                        <th class="px-2 py-1.5 text-right">{{ __('Previous') }}</th>
+                                        <th class="py-1.5 pl-2 text-right">{{ __('Change') }}</th>
+                                    @endif
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (count($details['by_location']) > 1)
+                                    @foreach ($details['by_location'] as $entry)
+                                        <tr class="border-t border-gray-100 dark:border-white/5" data-greplio-detail-location="{{ $entry['location_id'] }}">
+                                            <td class="py-1.5 pr-3 text-gray-900 dark:text-gray-100">{{ $entry['location_name'] }}</td>
+                                            @if ($details['kind'] === 'snapshot_delta')
+                                                @php $nowCell = $entry['cells'][$periods[0]['key']] ?? []; @endphp
+                                                <td class="px-2 py-1.5 text-right font-semibold tabular-nums text-gray-950 dark:text-white">
+                                                    {{ ($nowCell['value'] ?? null) === null ? '—' : number_format((float) $nowCell['value'], 2) }}
+                                                </td>
+                                            @endif
+                                            @foreach ($periods as $period)
+                                                @php $cell = $entry['cells'][$period['key']] ?? []; @endphp
+                                                <td class="px-2 py-1.5 text-right tabular-nums text-gray-700 dark:text-gray-300">
+                                                    @if (($cell['state'] ?? null) === 'not_enough_history')
+                                                        —
+                                                    @elseif (($cell['state'] ?? null) === 'not_measured')
+                                                        {{ __('Not measured') }}
+                                                    @elseif ($details['kind'] === 'snapshot_delta')
+                                                        @if (($cell['delta'] ?? null) === null)
+                                                            —
+                                                        @else
+                                                            {{ ($cell['delta'] > 0 ? '+' : ($cell['delta'] < 0 ? '−' : '')).number_format(abs((float) $cell['delta']), 2) }}
+                                                        @endif
+                                                    @else
+                                                        {{ ($cell['value'] ?? null) === null ? '—' : number_format((float) $cell['value']) }}
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                    @endforeach
+                                    <tr class="border-t-2 border-gray-200 dark:border-white/10" data-greplio-detail-total>
+                                        <td class="py-2 pr-3 font-semibold text-gray-950 dark:text-white">{{ __('Total') }}</td>
+                                        @if ($details['kind'] === 'snapshot_delta')
+                                            <td class="px-2 py-2 text-right font-semibold tabular-nums text-gray-950 dark:text-white">{{ $details['current'] ?? '—' }}</td>
+                                        @endif
+                                        @foreach ($periods as $period)
+                                            @php $cell = $details['cells'][$period['key']] ?? []; @endphp
+                                            <td class="px-2 py-2 text-right font-semibold tabular-nums text-gray-950 dark:text-white">
+                                                @if (($cell['state'] ?? null) === 'not_enough_history')
+                                                    —
+                                                @elseif (($cell['state'] ?? null) === 'not_measured')
+                                                    {{ __('Not measured') }}
+                                                @elseif ($details['kind'] === 'snapshot_delta')
+                                                    {{ $cell['change'] ?? '—' }}
+                                                @else
+                                                    {{ $cell['value'] ?? '—' }}
+                                                @endif
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                @else
+                                    @php $entry = $details['by_location'][0] ?? ['cells' => [], 'location_name' => null]; @endphp
+                                    @if (filled($entry['location_name'] ?? null))
+                                        <tr class="border-b border-gray-100 dark:border-white/5">
+                                            <td class="py-1.5 pr-3 font-semibold text-gray-950 dark:text-white">{{ __('Location') }}</td>
+                                            <td colspan="3" class="py-1.5 text-right text-gray-700 dark:text-gray-300" data-greplio-detail-scope>{{ $entry['location_name'] }}</td>
+                                        </tr>
+                                    @endif
+                                    @foreach ($periods as $period)
+                                        @php $cell = $entry['cells'][$period['key']] ?? []; @endphp
+                                        <tr class="border-t border-gray-100 dark:border-white/5">
+                                            <td class="py-1.5 pr-3 text-gray-900 dark:text-gray-100">
+                                                {{ $period['label'] }}
+                                                <span class="block text-[11px] text-gray-500 dark:text-gray-400">{{ $period['range'] }}</span>
+                                            </td>
+                                            <td class="px-2 py-1.5 text-right tabular-nums text-gray-950 dark:text-white">{{ ($cell['value'] ?? null) === null ? '—' : number_format((float) $cell['value'], is_float($cell['value']) ? 2 : 0) }}</td>
+                                            <td class="px-2 py-1.5 text-right tabular-nums text-gray-500 dark:text-gray-400">{{ ($cell['previous'] ?? null) === null ? '—' : number_format((float) $cell['previous'], is_float($cell['previous']) ? 2 : 0) }}</td>
+                                            <td class="py-1.5 pl-2 text-right tabular-nums text-gray-700 dark:text-gray-300">
+                                                @if (($cell['delta'] ?? null) === null)
+                                                    —
+                                                @else
+                                                    {{ ($cell['delta'] > 0 ? '+' : ($cell['delta'] < 0 ? '−' : '')).number_format(abs((float) $cell['delta']), is_float($cell['delta']) ? 2 : 0) }}
+                                                    @if (filled($cell['percent'] ?? null))
+                                                        <span class="text-gray-400">· {{ ($cell['percent'] > 0 ? '+' : '−').number_format(abs((float) $cell['percent']), 1).'%' }}</span>
+                                                    @endif
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                @endif
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (($details['cells'][$matrixPeriod]['partial'] ?? false))
+                        <p class="text-xs text-amber-700 dark:text-amber-400">{{ $details['cells'][$matrixPeriod]['tooltip'] ?? '' }}</p>
+                    @endif
+
+                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $details['definition'] }}</p>
+                </div>
+            @endif
         </x-filament::modal>
     </div>
 </x-filament-widgets::widget>

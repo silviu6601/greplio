@@ -302,8 +302,10 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
 
         $this->assertSame('1', $strip['problems_needing_attention']['value']);
         $this->assertSame('1', $strip['problems_watching']['value']);
-        $this->assertSame('1', $this->metricRow($matrix, 'customer_problems_needing_attention')['current']);
-        $this->assertSame('1', $this->metricRow($matrix, 'customer_problems_watching')['current']);
+        // Snapshot-only facts live in the current status strip, not as rows.
+        $rowKeys = collect($matrix['categories'])->flatMap(fn (array $c): array => array_column($c['metrics'], 'key'))->all();
+        $this->assertNotContains('customer_problems_needing_attention', $rowKeys);
+        $this->assertNotContains('customer_problems_watching', $rowKeys);
 
         // Raw review-level counters must not appear as business problems.
         $keys = collect($matrix['categories'])->flatMap(fn (array $c): array => array_column($c['metrics'], 'key'))->all();
@@ -520,13 +522,22 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
         $this->assertSame('1', $this->cell($matrix, 'profile_problems_verified_fixed', '30d')['value'], 'only verified fixes count');
     }
 
-    public function test_review_activity_uses_the_canonical_observation_timestamp(): void
+    public function test_review_activity_uses_the_google_review_date_not_the_import_date(): void
     {
         [$tenant, $user, $location] = $this->fixture();
         $now = $this->now();
 
-        // Observed (first recorded) 3 days ago, but the Google review itself is
-        // older: the metric is the observation event, and it says so.
+        // Written 5 days ago, imported 3 days ago: current period.
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'created_at' => $now->subDays(3),
+            'reviewed_at' => $now->subDays(5),
+        ]);
+
+        // Imported 3 days ago, but the review was written 400 days ago: it must
+        // be counted by its review date, never by the import date.
         Review::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
@@ -535,7 +546,7 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
             'reviewed_at' => $now->subDays(400),
         ]);
 
-        // Observed 40 days ago: previous window only.
+        // Review written 40 days ago: previous equal period only.
         Review::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
@@ -544,12 +555,24 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
             'reviewed_at' => $now->subDays(40),
         ]);
 
+        // Rows without a review date are excluded, never silently backfilled.
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'created_at' => $now->subDays(3),
+            'reviewed_at' => null,
+        ]);
+
         $matrix = $this->matrix($tenant, [$location->id]);
         $row = $this->metricRow($matrix, 'new_reviews');
 
+        $this->assertSame('New reviews received', $row['label']);
         $this->assertSame('1', $row['cells']['30d']['value']);
         $this->assertSame(1, $row['cells']['30d']['previous']);
-        $this->assertStringContainsString('first recorded', $row['tooltip']);
+        $this->assertSame('0', $row['cells']['24h']['value']);
+        $this->assertSame('2', $row['cells']['365d']['value'], 'the 400-day-old review stays outside the 1-year window');
+        $this->assertStringContainsString('dated within this period', $row['tooltip']);
     }
 
     public function test_profile_problem_metrics_use_their_own_timestamps(): void
@@ -591,7 +614,7 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
         $this->assertSame(1, $single['location_count']);
     }
 
-    public function test_widget_renders_five_period_columns_six_categories_and_definitions(): void
+    public function test_widget_renders_five_period_columns_categories_and_definitions(): void
     {
         [$tenant, $user, $location] = $this->fixture();
         $this->act($tenant, $user);
@@ -608,8 +631,8 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
             ->html();
 
         $this->assertSame(5, substr_count($html, 'data-greplio-matrix-column='), 'five period columns are rendered');
-        $this->assertSame(6, substr_count($html, 'data-greplio-matrix-category='));
-        $this->assertSame(19, substr_count($html, 'data-greplio-metric-row='));
+        $this->assertSame(5, substr_count($html, 'data-greplio-matrix-category='));
+        $this->assertSame(11, substr_count($html, 'data-greplio-metric-row='), 'key metrics view by default');
         $this->assertStringContainsString('data-greplio-matrix-period-chips', $html);
         $this->assertStringContainsString('data-greplio-matrix-location', $html);
     }
@@ -642,10 +665,11 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
 
         $component = Livewire::test(GreplioPerformanceMatrixWidget::class)
             ->assertOk()
-            ->assertSee('data-greplio-matrix-category-chips', false);
+            ->assertSee('data-greplio-matrix-category-chips', false)
+            ->call('selectView', 'all');
 
         $html = $component->html();
-        $this->assertSame(7, substr_count($html, 'data-greplio-matrix-category-chip='), 'All + 6 categories');
+        $this->assertSame(6, substr_count($html, 'data-greplio-matrix-category-chip='), 'All + 5 categories');
 
         $filtered = $component->call('selectCategory', 'content')->assertSet('matrixCategory', 'content')->html();
 
@@ -656,7 +680,7 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
 
         // Back to All restores the complete table.
         $restored = $component->call('selectCategory', 'all')->html();
-        $this->assertSame(19, substr_count($restored, 'data-greplio-metric-row='));
+        $this->assertSame(17, substr_count($restored, 'data-greplio-metric-row='));
     }
 
     public function test_partial_cells_expose_a_readable_partial_history_state(): void
@@ -671,6 +695,174 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
         $this->assertStringContainsString('Partial history', $html);
         $this->assertStringContainsString('Not enough history', $html);
         $this->assertStringContainsString('this period is incomplete', $html);
+    }
+
+    public function test_key_metrics_is_the_default_view_and_all_metrics_has_the_full_catalog(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $this->act($tenant, $user);
+
+        $key = Livewire::test(GreplioPerformanceMatrixWidget::class)
+            ->assertOk()
+            ->assertSet('matrixView', 'key')
+            ->assertSee('Key metrics')
+            ->assertSee('All metrics')
+            ->assertSee('New reviews received')
+            ->assertSee('New 1-star reviews')
+            ->assertDontSee('New 4-star reviews')
+            ->html();
+
+        $this->assertSame(11, substr_count($key, 'data-greplio-metric-row='), 'key view shows ~11 rows');
+
+        $all = Livewire::test(GreplioPerformanceMatrixWidget::class)
+            ->call('selectView', 'all')
+            ->assertSet('matrixView', 'all')
+            ->assertSee('New 4-star reviews')
+            ->assertSee('Content ideas created')
+            ->assertSee('Post drafts created')
+            ->html();
+
+        $this->assertSame(17, substr_count($all, 'data-greplio-metric-row='), 'all view keeps every supported metric');
+    }
+
+    public function test_category_filter_applies_inside_both_views(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $this->act($tenant, $user);
+
+        $keyContent = Livewire::test(GreplioPerformanceMatrixWidget::class)
+            ->call('selectCategory', 'content')
+            ->html();
+        $this->assertSame(1, substr_count($keyContent, 'data-greplio-metric-row='), 'key + content shows the key content row only');
+        $this->assertStringContainsString('data-greplio-metric-row="posts_published"', $keyContent);
+
+        $allContent = Livewire::test(GreplioPerformanceMatrixWidget::class)
+            ->call('selectView', 'all')
+            ->call('selectCategory', 'content')
+            ->html();
+        $this->assertSame(3, substr_count($allContent, 'data-greplio-metric-row='), 'all + content shows every content row');
+    }
+
+    public function test_period_headers_expose_the_exact_service_boundaries(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $this->act($tenant, $user);
+
+        $matrix = $this->matrix($tenant, [$location->id]);
+        $html = Livewire::test(GreplioPerformanceMatrixWidget::class)->html();
+
+        foreach ($matrix['periods'] as $period) {
+            $this->assertStringContainsString($period['range_short'], $html, 'header shows the exact rolling range');
+        }
+
+        $now = $this->now();
+        $periods = collect($matrix['periods'])->keyBy('key');
+        $this->assertSame($now->subDays(30)->format('M j').'–'.$now->format('M j'), $periods['30d']['range_short']);
+        $this->assertSame($now->subDays(365)->format('M j, Y').'–'.$now->format('M j, Y'), $periods['365d']['range_short']);
+    }
+
+    public function test_metric_drilldown_reconciles_with_the_portfolio_number(): void
+    {
+        [$tenant, $user, $locationA, $locationB] = $this->fixture();
+        $now = $this->now();
+
+        $this->review($tenant, $locationA, 1, $now->subDays(3));
+        $this->review($tenant, $locationB, 1, $now->subDays(4));
+        $this->review($tenant, $locationB, 1, $now->subDays(5));
+        $this->review($tenant, $locationB, 1, $now->subDays(50));
+
+        $this->act($tenant, $user);
+
+        $component = Livewire::test(GreplioPerformanceMatrixWidget::class)
+            ->call('openMetricDetails', 'new_1_star_reviews')
+            ->assertSet('detailMetric', 'new_1_star_reviews');
+
+        $details = $component->instance()->metricDetails();
+        $matrix = $this->matrix($tenant, [$locationA->id, $locationB->id]);
+        $row = $this->metricRow($matrix, 'new_1_star_reviews');
+
+        foreach ($matrix['periods'] as $period) {
+            $key = $period['key'];
+            $sum = 0;
+
+            foreach ($details['by_location'] as $entry) {
+                $sum += (int) ($entry['cells'][$key]['value'] ?? 0);
+            }
+
+            $this->assertSame((int) $row['cells'][$key]['value'], $sum, 'drill-down rows reconcile with the portfolio cell for '.$key);
+        }
+
+        $this->assertSame('1-star Google reviews dated within this period.', $details['definition']);
+        $this->assertSame(2, $details['location_count']);
+
+        // Single-location scope must not leak other locations.
+        $single = Livewire::test(GreplioPerformanceMatrixWidget::class)
+            ->set('matrixLocationId', $locationA->id)
+            ->call('openMetricDetails', 'new_1_star_reviews')
+            ->instance()
+            ->metricDetails();
+
+        $this->assertCount(1, $single['by_location']);
+        $this->assertSame($locationA->id, $single['by_location'][0]['location_id']);
+    }
+
+    public function test_no_snapshot_only_rows_render_empty_period_cells(): void
+    {
+        [$tenant, $user, $location] = $this->fixture();
+        $this->act($tenant, $user);
+
+        $matrix = $this->matrix($tenant, [$location->id]);
+
+        foreach ($matrix['categories'] as $category) {
+            foreach ($category['metrics'] as $row) {
+                $states = array_column($row['cells'], 'state');
+                $this->assertNotSame(['snapshot', 'snapshot', 'snapshot', 'snapshot', 'snapshot'], array_values($states), $row['key'].' must be period-comparable');
+            }
+        }
+    }
+
+    public function test_metric_drilldown_keeps_qr_measurement_and_profile_baseline_truth(): void
+    {
+        [$tenant, $user, $locationA, $locationB] = $this->fixture();
+        $now = $this->now();
+
+        $asset = ReviewRequestAsset::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $locationA->id]);
+        ReviewRequestAssetScanEvent::factory()->count(3)->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locationA->id,
+            'review_request_asset_id' => $asset->id,
+            'scanned_at' => $now->subDays(2),
+        ]);
+
+        $this->snapshot($tenant, $locationA, rating: 4.4, reviewCount: 90, syncedAt: $now->subDays(32));
+        $this->snapshot($tenant, $locationA, rating: 4.5, reviewCount: 100, syncedAt: $now->subDay());
+
+        $this->act($tenant, $user);
+
+        $qr = Livewire::test(GreplioPerformanceMatrixWidget::class)
+            ->call('openMetricDetails', 'qr_scans')
+            ->instance()
+            ->metricDetails();
+
+        // Only the measured location appears in the QR breakdown.
+        $this->assertCount(1, $qr['by_location']);
+        $this->assertSame($locationA->id, $qr['by_location'][0]['location_id']);
+        $this->assertSame(3, (int) $qr['by_location'][0]['cells']['30d']['value']);
+
+        $rating = Livewire::test(GreplioPerformanceMatrixWidget::class)
+            ->set('matrixLocationId', $locationA->id)
+            ->call('openMetricDetails', 'overall_rating')
+            ->instance()
+            ->metricDetails();
+
+        $cell = $rating['by_location'][0]['cells']['30d'];
+        $this->assertSame(4.5, (float) $cell['value']);
+        $this->assertSame(4.4, (float) $cell['previous']);
+        $this->assertSame(0.1, (float) $cell['delta']);
+        $this->assertSame('not_enough_history', $rating['by_location'][0]['cells']['365d']['state']);
+
+        $this->assertCount(1, $rating['by_location'], 'a single-location scope never leaks other locations');
+        $this->assertSame($locationA->id, $rating['by_location'][0]['location_id']);
     }
 
     public function test_mobile_period_chip_switches_the_visible_column(): void
@@ -866,6 +1058,7 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
             'location_id' => $location->id,
             'rating' => $rating,
             'created_at' => $createdAt,
+            'reviewed_at' => $createdAt,
         ]);
     }
 

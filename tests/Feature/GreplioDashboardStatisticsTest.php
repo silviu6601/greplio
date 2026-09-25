@@ -44,8 +44,8 @@ class GreplioDashboardStatisticsTest extends FeatureTest
         $this->scanEvents($tenant, $locationA, $assetA, 4, now()->subDays(40));
         $this->scanEvents($tenant, $locationB, $assetB, 2, now()->subDays(2));
 
-        Review::factory()->count(6)->create(['tenant_id' => $tenant->id, 'location_id' => $locationA->id, 'created_at' => now()->subDays(3)]);
-        Review::factory()->count(3)->create(['tenant_id' => $tenant->id, 'location_id' => $locationA->id, 'created_at' => now()->subDays(40)]);
+        Review::factory()->count(6)->create(['tenant_id' => $tenant->id, 'location_id' => $locationA->id, 'created_at' => now()->subDays(3), 'reviewed_at' => now()->subDays(3)]);
+        Review::factory()->count(3)->create(['tenant_id' => $tenant->id, 'location_id' => $locationA->id, 'created_at' => now()->subDays(40), 'reviewed_at' => now()->subDays(40)]);
 
         $statistics = app(PortfolioStatisticsService::class)->forTenant(
             $tenant,
@@ -61,8 +61,8 @@ class GreplioDashboardStatisticsTest extends FeatureTest
         $this->assertSame('+7.1% vs previous period (+10)', $kpis['total_reviews']['context']);
         $this->assertSame('10', $kpis['qr_scans']['value']);
         $this->assertSame('+150.0% vs previous period (+6)', $kpis['qr_scans']['context']);
-        $this->assertSame('6', $kpis['reviews_observed']['value']);
-        $this->assertSame('+100.0% vs previous period (+3)', $kpis['reviews_observed']['context']);
+        $this->assertSame('6', $kpis['new_reviews']['value']);
+        $this->assertSame('+100.0% vs previous period (+3)', $kpis['new_reviews']['context']);
     }
 
     public function test_per_location_rows_expose_qr_scans_and_their_percent_change(): void
