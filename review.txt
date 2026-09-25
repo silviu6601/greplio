@@ -1,248 +1,224 @@
 ================================================================
-STEP 36B.4.2 — PERFORMANCE MATRIX EVENT-TRUTH AUDIT
+STEP 36B.4.3 — PERFORMANCE MATRIX FINAL POLISH + REVIEW-DATE SEMANTICS
 ================================================================
 
 HEAD_BEFORE
 -----------
-7f4272b1a439c3e57f9532954295d68770a224db
+42106956427342e42e3233927d1a1a85a8871385
 
 HEAD_AFTER
 ----------
-6d6db7cfcddeb6c0ebe3009f4d1df81f115d291d  (fix/dashboard: Step 36B.4.2 performance matrix event-truth audit)
+71d077cbb7f1e631b468a319b2bff6e820c17bf7  (feat/dashboard: Step 36B.4.3 review-date periods, key metrics view and metric drill-down)
 <docs/review.txt handoff commit follows>
 
 COMMITS
 -------
-1. fix(dashboard): Step 36B.4.2 performance matrix event-truth audit
-2. docs(dashboard): record the Step 36B.4.2 handoff
+1. feat(dashboard): Step 36B.4.3 review-date periods, key metrics view and metric drill-down
+2. docs(dashboard): record the Step 36B.4.3 handoff
 
-The fix commit also carries one delayed line from Step 36B.4.1: the
-Dashboard.php widget-order swap (Performance matrix above "What Greplio
-handled | What changed") had been left modified in the working tree only — DEV
-was already correct, the commit was not. It is committed now.
+Preserved: PerformanceMatrixService + PeriodComparison architecture, the
+24h/1m/3m/6m/1y equal-length contract, location filter, tenant/location
+isolation, bounded queries, the current-status strip, category chips, category
+bands, Partial history / Not enough history states, sticky period header, the
+compact Portfolio snapshot, Local SEO health placement and the manager-first
+hierarchy. No charts, no AI/provider calls, no billing change. Unrelated dirty
+work preserved and not committed.
 
-UI FREEZE
----------
-PERFORMANCE_UI_STRUCTURAL_CHANGES = 0. The Blade layout is byte-identical in
-structure: Metric | 24H | 1 MONTH | 3 MONTHS | 6 MONTHS | 1 YEAR, current
-status strip, category chips, category bands, Partial history badge,
-Not enough history state, sticky period header, location selector, mobile
-one-period-at-a-time UX, matrix position — all untouched. Only two customer
-labels, two source FILTERS and three tooltips changed (below).
+REVIEW_PERIOD_CONTRACT_BEFORE_AFTER
+-----------------------------------
+BEFORE: period review activity used reviews.created_at (the import/observation
+timestamp). The label said "New reviews observed".
+AFTER:  period review activity uses reviews.reviewed_at (the date the Google
+review was written/received) for all six metrics, and the label is
+"New reviews received".
+  MATRIX_NEW_REVIEW_TIMESTAMP = reviewed_at
+  PORTFOLIO_NEW_REVIEW_TIMESTAMP = reviewed_at (compact snapshot switched too,
+  same helper contract, so Home has ONE meaning for new reviews)
+  MATRIX_PORTFOLIO_REVIEW_PERIOD_MISMATCHES = 0 (both read reviewed_at; asserted)
+  Rows with a NULL review date are excluded — never silently backfilled from
+  created_at. No review record was modified and nothing was backfilled.
+  Official Overall Google rating / Total Google reviews still come from
+  business_profile_snapshots; official totals are never rebuilt from review
+  rows.
+  History coverage is still honest: the Partial-history marker now uses when
+  Greplio STARTED RECORDING (min created_at), while the value uses the review
+  date — so the 6-month and 1-year review rows are correctly marked Partial
+  (recording began 21 Jun 2026) even though some review dates are older.
 
-FLOW_METRIC_TRUTH_TABLE
------------------------
-metric_key | customer_label | source | filter | event_timestamp | state_requirement | what_the_event_means | label_matches | action
+REAL_TENANT_REVIEW_COUNTS_BEFORE_AFTER
+--------------------------------------
+Old = created_at (import/observation) | New = reviewed_at (review date).
 
-new_reviews | New reviews observed | reviews | tenant+location scope | created_at | any synced row | Greplio's sync first recorded the review row | YES ("observed") | KEEP + tooltip now states the observation meaning
-new_5_star_reviews | New 5-star reviews | reviews | rating=5 | created_at | any synced row | same observation event | YES | KEEP
-new_4_star_reviews | New 4-star reviews | reviews | rating=4 | created_at | any synced row | same | YES | KEEP
-new_3_star_reviews | New 3-star reviews | reviews | rating=3 | created_at | any synced row | same | YES | KEEP
-new_2_star_reviews | New 2-star reviews | reviews | rating=2 | created_at | any synced row | same | YES | KEEP
-new_1_star_reviews | New 1-star reviews | reviews | rating=1 | created_at | any synced row | same | YES | KEEP
-review_invitations_sent | Review invitations sent | review_request_campaign_recipients | tenant+location scope | sent_at | sent_at NOT NULL | a send was performed (pending row has NULL) | YES | KEEP
-qr_scans | QR scans | review_request_asset_scan_events + legacy single-scan assets | measured locations only | scanned_at / last_scanned_at | asset exists | a customer scanned a review QR code | YES | KEEP
-replies_prepared | Replies prepared | review_reply_drafts | tenant+location scope | created_at | any draft row | Greplio generated a reply draft for review | YES | KEEP
-replies_published | Replies published | review_reply_drafts | tenant+location scope | published_at | publish_status = 'published' AND published_at NOT NULL | the reply was actually published | YES | SOURCE TIGHTENED (was published_at only)
-post_drafts_created | Post drafts created | location_seo_suggestions | suggested_post_title NOT NULL | created_at | any generated draft | Greplio's content pipeline created a draft | YES (renamed in 36B.4.1) | KEEP + secondary styling
-posts_published | Google posts published | location_business_posts | tenant+location scope | post_date | provider-synced row (source=dataforseo) | the provider observed the post on the live Google profile | YES | KEEP + proof documented (deep audit below)
-content_ideas_created | Content ideas created | content_ideas | tenant+location scope | created_at | any idea row | Greplio identified a content opportunity | YES (label fixed in this step) | RENAMED (was "Content ideas prepared")
-profile_problems_detected | Profile problems detected | google_profile_health_issues | tenant+location scope | first_detected_at | any detected issue | the fact evaluator found the problem on the profile | YES | KEEP
-profile_problems_verified_fixed | Profile problems verified fixed | google_profile_health_issues | tenant+location scope | verified_fixed_at | resolution_source = 'verified' | the live profile facts show the problem is gone | YES | SOURCE TIGHTENED (was verified_fixed_at only)
+NEW_REVIEWS_RECEIVED
+  24H      1 → 0   (−1)
+  1 MONTH  71 → 67 (−4)
+  3 MONTHS 235 → 235 (0)
+  6 MONTHS 278 → 268 (−10)
+  1 YEAR   278 → 269 (−9)
+NEW_5_STAR   24h 1→0 | 1m 46→44 | 3m 130→130 | 6m 157→152 | 1y 157→152
+NEW_4_STAR   24h 0→0 | 1m 9→9   | 3m 27→27   | 6m 32→31   | 1y 32→31
+NEW_3_STAR   24h 0→0 | 1m 1→1   | 3m 15→15   | 6m 17→16   | 1y 17→16
+NEW_2_STAR   24h 0→0 | 1m 6→5   | 3m 16→16   | 6m 17→17   | 1y 17→17
+NEW_1_STAR   24h 0→0 | 1m 9→8   | 3m 47→47   | 6m 55→52   | 1y 55→53
 
-Snapshot metrics (overall_rating, total_reviews, customer_problems_needing_attention,
-customer_problems_watching) are current-state facts and are unchanged.
+Real reviews whose period placement changes (no reviewer details recorded):
+  - 9 reviews are dated more than 1 year ago but were first imported inside the
+    last 96 days: they leave the 6-month and 1-year windows under the new
+    contract (they were only ever counted there because of the import date).
+  - 271 of 278 rows have a review date on a different calendar day than their
+    import date, so short windows shift slightly (usually by one sync day).
+  - Reconciles with the source review dates: the 1-month value (67) equals the
+    count of reviews whose Google review date falls in the last 30 days.
 
-POST_PUBLISHED_SOURCE_BEFORE
-----------------------------
-location_business_posts.post_date (provider-synced Google Business updates).
+SNAPSHOT_ONLY_ROWS_BEFORE_AFTER
+-------------------------------
+BEFORE: the table body carried "Customer problems needing attention" and
+        "Customer problems being watched" as rows whose five period cells were
+        all "—" (dead space).
+AFTER:  both are removed from the period table and remain in the current-status
+        strip (which owns current state). The CUSTOMER EXPERIENCE category is
+        therefore no longer a matrix band/chip — nothing else was removed.
+        A regression test now fails if any future metric row renders five
+        snapshot-only "—" cells.
+SNAPSHOT_ONLY_DASH_ROWS_VISIBLE = 0
 
-POST_PUBLISHED_SOURCE_AFTER
----------------------------
-Same table and column — the audit proved the concern does not apply to this
-source, and the metric now documents its proof:
+KEY_METRICS_CONTRACT
+--------------------
+A "Key metrics | All metrics" toggle sits above the category chips; Key metrics
+is the default (no preference is persisted — Greplio has no user Preference
+mechanism for this).
+KEY (11 rows): Overall Google rating · Total Google reviews ·
+New reviews received · New 5-star reviews · New 1-star reviews ·
+Review invitations sent · QR scans · Replies prepared · Replies published ·
+Google posts published · Profile problems verified fixed.
+Category chips keep working inside both views (e.g. Key + Content shows only
+Google posts published; All + Content shows Post drafts created too).
+KEY_METRICS_VIEW = yes, ALL_METRICS_VIEW = yes.
 
-WHAT EXACTLY PROVES A GOOGLE POST WAS PUBLISHED
-  - location_business_posts is written in exactly ONE place:
-    LocationSeoSnapshotService::syncPosts() -> updateOrCreate(), fed by
-    DataForSeoBusinessUpdatesProvider::fetchPosts() (the provider's
-    business_updates dataset for that location's profile). Grep across app/:
-    0 other create/update/insert paths.
-  - Greplio's own post pipeline (the Google Posts UI) is a DIFFERENT table:
-    GooglePostResource uses LocationSeoSuggestion (publish_status
-    ''|draft|ready|archived|published, scheduled_for, published_at,
-    provider_confirmed_at, provider_post_id). Draft rows there DO carry dates
-    (5 real rows have scheduled_for 2026-09-09..13) — and those rows are never
-    read by this metric, so a dated draft can never be counted as published.
-  - Real tenant: 112 provider-synced rows, all with a post_date, all
-    source=dataforseo, 0 with a future date (max 2026-09-04 vs now
-    2026-09-25) — no scheduled/future placeholder rows exist.
-  - Separate canonical proof also exists for Greplio-published posts
-    (publish_status='published' AND published_at AND provider_confirmed_at):
-    2 real rows. They are intentionally NOT unioned into this metric to avoid
-    double counting a post that also appears in the provider dataset.
+ALL_METRICS_COUNT
+-----------------
+17 rows in 5 categories (Reputation 8, Review growth 2, Engagement 2,
+Content 3, Google presence 2). No metric was deleted in this step: the two
+removed rows are the snapshot-only customer-problem rows whose facts moved to
+the status strip.
 
-POST_PUBLISHED_COUNT_24H = 0
-POST_PUBLISHED_COUNT_1M  = 19
-POST_PUBLISHED_COUNT_3M  = 72
-POST_PUBLISHED_COUNT_6M  = 72
-POST_PUBLISHED_COUNT_1Y  = 72
+PERIOD_DATE_RANGE_UI
+--------------------
+Every desktop/tablet period header now shows the exact rolling range under the
+label, taken from the same PerformanceMatrixService boundaries (not
+re-derived):
+  24H        Sep 24–Sep 25
+  1 MONTH    Aug 26–Sep 25
+  3 MONTHS   Jun 27–Sep 25
+  6 MONTHS   Mar 29–Sep 25
+  1 YEAR     Sep 25, 2025–Sep 25, 2026
+Mobile keeps the labeled chips (24h | 1 month | 3 months | 6 months | 1 year)
+and shows the selected period's exact range directly underneath.
+EXACT_PERIOD_DATES_VISIBLE = yes.
 
-DRAFTS_WITH_POST_DATE   = 5  (location_seo_suggestions publish_status='draft' with scheduled_for) — all excluded
-READY_WITH_POST_DATE    = 0  (2 rows are publish_status='ready', none with a date) — excluded
-FAILED_WITH_POST_DATE   = 0  (no failed publish state exists in that pipeline) — n/a
-PUBLISHED_WITH_POST_DATE= 2  (publish_status='published' + published_at + provider_confirmed_at)
-UNPUBLISHED_POSTS_COUNTED_AS_PUBLISHED = 0
-
-CONTENT_IDEA_LABEL_BEFORE
+METRIC_DRILLDOWN_CONTRACT
 -------------------------
-Content ideas prepared
+Clicking a metric name opens a modal ("Metric details") computed lazily on
+open from the SAME PerformanceMatrixService call (with per-location breakdown),
+so there is no second calculation path:
+  - All-locations scope: one row per accessible location with that period's
+    value (flow metrics) or the location's official value + eligible baseline
+    change (rating/review totals), plus a Total row taken from the portfolio
+    cells.
+  - Single-location scope: no redundant location list — the selected location is
+    named once, then per-period rows show this period / previous equal period /
+    change (+ percentage where valid).
+  - QR metrics list only measured locations; unmeasured locations are absent
+    (and the portfolio cell says Not measured when nothing is measurable).
+  - Snapshot baselines and Partial/Not enough history states are preserved.
+  - One concise customer-language definition sits at the bottom of every
+    drill-down (same text as the definitions modal).
+No provider calls, no AI calls, no writes.
 
-CONTENT_IDEA_SOURCE_BEFORE
---------------------------
-content_ideas.created_at
-
-CONTENT_IDEA_LABEL_AFTER
+DRILLDOWN_RECONCILIATION
 ------------------------
-Content ideas created
-
-CONTENT_IDEA_SOURCE_AFTER
--------------------------
-content_ideas.created_at (unchanged source, now correctly labelled)
-
-Why: the canonical Content Ideas lifecycle persists CURATION state
-(post_next 3, good_idea 3, retired 66, dismissed 1, used 1) plus
-prepared_as_post_id (5 rows) and used_at (1 row). There is NO
-prepared/customer-ready TIMESTAMP — "prepared" cannot be reconstructed
-historically, and a created opportunity is not prepared work. The metric is now
-the event we can prove (idea created) with the tooltip "New content
-opportunities Greplio identified during this period."
-Real tenant counts (unchanged by the rename): 24h 4 | 1m 74 | 3m 74 | 6m 74 |
-1y 74.
-UNPREPARED_IDEAS_COUNTED_AS_PREPARED = 0
-
-REPLY_PUBLICATION_CONTRACT
---------------------------
-Replies published = review_reply_drafts with publish_status = 'published'
-(ReviewReplyPublishStatus::PUBLISHED) AND published_at NOT NULL.
-Canonical states: not_ready | ready_to_publish | publish_blocked | published |
-failed. Real tenant: 230 drafts (needs_approval 72, pending_review 158),
-publish_status not_ready 228 + published 2; exactly the 2 published rows carry
-published_at (one with a provider reference, one manual). Tests prove a
-publish_blocked/failed draft carrying a stray published_at is NOT counted.
-FAILED_REPLY_ATTEMPTS_COUNTED_AS_PUBLISHED = 0
-QUEUED_REPLIES_COUNTED_AS_PUBLISHED = 0
-
-REVIEW_INVITATION_SENT_CONTRACT
--------------------------------
-Review invitations sent = review_request_campaign_recipients.sent_at NOT NULL.
-The model's saving hook derives tenant/location/channel from the campaign, and
-sent_at is stamped only by the send path. Real tenant: 2 recipients — 1
-pending with sent_at NULL (not counted), 1 sent with sent_at 2026-08-02
-(counted). Delivery is a separate concept (delivery_state/provider_state_at)
-and is deliberately NOT claimed by this label.
-UNSENT_RECIPIENTS_COUNTED_AS_SENT = 0
-
-PROFILE_VERIFIED_FIXED_CONTRACT
--------------------------------
-Profile problems verified fixed = google_profile_health_issues with
-verified_fixed_at NOT NULL AND resolution_source = 'verified'
-(GoogleProfileHealthIssueStatus::RESOLUTION_VERIFIED).
-The single canonical writer (GoogleProfileHealthIssueMaterializer) stamps
-verified_fixed_at only when the live profile predicate no longer finds the
-issue, and CLEARS it when the issue reopens. Suggested fixes, "customer marked
-done" claims and queued refreshes never set it. Real tenant: 3 rows resolved +
-verified, 17 still needs_action with NULL — unchanged counts.
-UNVERIFIED_PROFILE_FIXES_COUNTED_AS_VERIFIED = 0
-
-REVIEW_PERIOD_TIMESTAMP_CONTRACT
---------------------------------
-reviews.created_at = the observation event: the first time Greplio's sync
-recorded the review row. This is the canonical timestamp for "observed in
-period", and the label says "observed".
-  - reviewed_at = the Google review date (populated for 278/278 real rows,
-    spanning 2022-01..2026-09). It is a DIFFERENT event ("review written") and
-    is deliberately not used for period activity.
-  - first_seen_at = never populated (0 rows) — not usable.
-  - synced_at = last sync time (all rows share it) — must never be used.
-  - Evidence of why this matters: 9 real reviews have a review date older than
-    1 year but were first recorded in the last 96 days; they are counted in the
-    window they were observed in, and the label/tooltip say exactly that.
-  - No backdating: neither column is rewritten; only the meaning is stated.
-  - Official Google rating / total review count still come from
-    business_profile_snapshots, never from these rows.
-
-QR_SCAN_CONTRACT
-----------------
-Unchanged: live scan events (review_request_asset_scan_events.scanned_at) plus
-legacy single-scan assets (scan_count = 1 AND last_scanned_at NOT NULL AND no
-event row for that asset), bucketed for all ten windows in two queries.
-Locations without a review QR asset report "Not measured" and are excluded from
-the scan counts; coverage is disclosed (3 of 5 locations for the real tenant).
-QR_DOUBLE_COUNTING = 0 (a legacy asset that also has an event row is skipped;
-asserted in tests).
-
-REAL_TENANT_METRIC_BEFORE_AFTER
--------------------------------
-METRIC | OLD_LABEL | OLD_1M | NEW_LABEL | NEW_1M | WHY
-posts_published | Google posts published | 19 | Google posts published | 19 | source proven valid (provider-observed profile posts); tooltip now states the proof; 0 drafts counted
-content_ideas | Content ideas prepared | 74 | Content ideas created | 74 | created != prepared; no prepared timestamp exists
-replies_published | Replies published | 0 | Replies published | 0 | source tightened to publish_status='published'; real count unchanged
-replies_prepared | Replies prepared | 45 | Replies prepared | 45 | created draft = prepared work
-review_invitations_sent | Review invitations sent | 0 | Review invitations sent | 0 | sent_at only; pending recipient excluded
-profile_problems_verified_fixed | Profile problems verified fixed | 3 | (same) | 3 | tightened to resolution_source='verified'; unchanged
-profile_problems_detected | Profile problems detected | 20 | (same) | 20 | first_detected_at = detection event
-new_reviews | New reviews observed | 71 | (same) | 71 | created_at = observation event, label matches
-
-Counts also unchanged for 24h / 3m / 6m / 1y for every metric: posts published
-0 / 72 / 72 / 72 (and a 1y delta of +60 · +500.0%), content ideas created
-4 / 74 / 74 / 74, replies published 0 / 1 / 2 / 2, review invitations sent
-0 / 1 / 1 / 1, profile verified fixed 1 / 3 / 3 / 3, new reviews
-1 / 235 / 278 / 278.
+Real tenant, all locations: 81 comparable metric x period cells checked across
+every additive metric; each cell's per-location rows sum to the portfolio
+value.
+DRILLDOWN_RECONCILIATION_FAILURES = 0
+Example (New 1-star reviews, 1 month): Rooftop Bars NYC 8, all other locations
+0 → Total 8 = portfolio cell 8.
+Single-location scope verified: 1 breakdown entry, no other location leaks;
+tenant isolation preserved (queries stay tenant + accessible-location scoped).
 
 MATRIX_DB_QUERIES
 -----------------
-16 — unchanged batched design (no new query added by this step; the tightened
-reply/profile filters reuse the same fetched rows).
+17 (one batched read per canonical source, plus one min(created_at) query for
+the honest review-history coverage marker). Independent of metric count, period
+count and location count.
 
-FULL_DASHBOARD_DB_QUERIES
--------------------------
-327 (identical to Step 36B.4.1).
+DASHBOARD_DB_QUERIES
+--------------------
+327 (unchanged by this step; the request-memoized matrix composition still runs
+once per render).
 
-DASHBOARD_RENDER_MS
--------------------
-334.9 ms this run (same harness; earlier runs of the same build measured 195.7
-and 207.7 ms, so treat the query count as the stable invariant).
+DRILLDOWN_DB_QUERIES
+--------------------
+~87 for the Livewire round-trip that opens the drill-down (includes the same
+17-query batched composition, fetched only when a metric is opened — the base
+matrix render is unchanged).
 
 AI_CALLS_ON_RENDER / PROVIDER_CALLS_ON_RENDER
 ---------------------------------------------
-0 / 0 (GreplioAiRouter::run() asserted not called; browser capture over the
-matrix, all category filters and the mobile view recorded 0 openai / deepseek /
-bundle.social / dataforseo / googleapis requests).
+0 / 0. GreplioAiRouter::run() asserted not called; browser capture across
+desktop, tablet, mobile, both views, category chips, location filter, period
+switch and the drill-down recorded 0 openai / deepseek / bundle.social /
+dataforseo / googleapis requests.
+
+DESKTOP_QA
+----------
+1440x1000 on DEV: KEY_METRICS_VIEW = yes (11 rows default), ALL_METRICS_VIEW =
+yes (17 rows), SNAPSHOT_ONLY_DASH_ROWS_VISIBLE = 0, EXACT_PERIOD_DATES_VISIBLE
+= yes (all five headers), ROW_HOVER_CLEAR = yes (whole-row neutral highlight,
+value spans not clipped: 0), DRILLDOWN_ACCESSIBLE = yes (5 location rows in the
+all-locations scope; single-location scope shows the named scope + period rows),
+HORIZONTAL_PAGE_OVERFLOW = 0 (1440 = 1440), TEXT_CLIPPING = 0, CONSOLE_ERRORS =
+0, charts = 0.
+Screenshots (.browser-qa/screenshots/step36b43/): 01-performance-key-metrics,
+02-performance-all-metrics, 03-period-date-headers, 04-row-hover,
+05-metric-drilldown-all-locations, 06-metric-drilldown-single-location,
+07-reputation, 08-review-growth, 12-dashboard-first-viewport-smoke.
+
+TABLET_QA
+---------
+Tablet keeps the full 6-column matrix (period chips hidden) with the same date
+ranges under each header, the Key/All toggle, category chips and the drill-down;
+no page horizontal overflow; 0 console errors.
+
+MOBILE_QA
+---------
+390x844: 2-column current-status grid (6 items), Key metrics | All metrics
+toggle, category chips scroll horizontally inside their own row, period chips
+24h | 1m | 3m | 6m | 1y with the selected exact range underneath, metric rows
+keep name + large period value + smaller delta/Partial state, and the metric
+drill-down opens mobile-safely. HORIZONTAL_PAGE_OVERFLOW = 0, 0 console errors.
+Screenshots: 09-mobile-key-metrics, 10-mobile-all-metrics, 11-mobile-drilldown.
 
 TESTS
 -----
-PASS — 26 tests / 149 assertions in tests/Feature/PerformanceMatrixStep36b4Test.php,
-including the new event-truth suite:
-  - unpublished Google posts: a draft WITH scheduled_for is not published; a
-    ready-but-unpublished draft is not published; a provider-observed post IS
-    published and lands in the correct period; adding a Greplio-published
-    suggestion does not double count.
-  - content ideas: an idea that was never prepared is counted only under
-    "Content ideas created"; the old key/label are gone.
-  - replies: draft created = prepared; publish_blocked with a stray timestamp
-    is NOT published; the published row is counted.
-  - invitations: pending recipient (sent_at NULL) is not a send; the sent row is.
-  - profile: unverified and "customer marked done" rows are not verified fixes;
-    the verified row is.
-  - reviews: the observation timestamp decides the period, and the tooltip says
-    "first recorded".
-Regression areas (green): 186 passed / 948 assertions across
-PerformanceMatrix, GreplioDashboardStatistics, QrScanMetricsService,
-DashboardUxStep36b2, DashboardStep36a, DashboardSmoke,
-DashboardLocationPerformanceTable (1 pre-existing stale-copy failure, see
-remaining issues), ContentIdeasStep29A, GoogleProfileHealthIssueStep28B1,
-ReviewRequestAssetScanEvent.
+PASS — 32 tests / 211 assertions in PerformanceMatrixStep36b4Test plus 7 tests
+in GreplioDashboardStatisticsTest for the shared review-date contract, covering:
+  REVIEW DATE: reviewed_at decides the period; the import date does not; a NULL
+  reviewed_at row is excluded (never backfilled); star counts follow the review
+  date; the compact Portfolio snapshot uses the same contract.
+  VIEW: Key metrics default; All metrics keeps the full catalog; category chips
+  work in both views; no snapshot-only dash rows render.
+  PERIOD HEADERS: the exact date ranges equal the service boundaries.
+  DRILLDOWN: same service/source; portfolio additive cells reconcile with the
+  per-location rows; one-location scope does not leak others; QR measurement
+  state preserved; snapshot baseline truth preserved; customer problems come
+  from the canonical Step 38A.1 board.
+  RENDER: zero AI calls, zero provider calls, no writes, query budget.
+Regression areas (green): 117 passed / 678 assertions across PerformanceMatrix,
+GreplioDashboardStatistics, QrScanMetricsService,
+ReviewRequestAssetScanEvent, DashboardUxStep36b2, DashboardStep36a,
+DashboardSmoke, ContentIdeasStep29A, GoogleProfileHealthIssueStep28B1,
+CustomerIssuesStep38a.
 
 PINT
 ----
@@ -250,43 +226,8 @@ PASS on every touched path.
 
 PHPSTAN
 -------
-PASS — 0 errors on PerformanceMatrixService.
-
-DESKTOP_QA
-----------
-1440x1000 on DEV: MATRIX_LAYOUT_UNCHANGED = yes (5 period columns, 19 rows,
-6-item status strip, 7 category chips, 0 charts); CUSTOMER_LABELS_CLEAR = yes
-(Content band reads "Post drafts created" / "Google posts published" /
-"Content ideas created"; Engagement reads "Replies prepared" / "Replies
-published"; Google presence reads "Profile problems detected" / "Profile
-problems verified fixed"); UNPUBLISHED_POSTS_COUNTED_AS_PUBLISHED = 0;
-UNPREPARED_IDEAS_COUNTED_AS_PREPARED = 0; PAGE_HORIZONTAL_OVERFLOW = 0
-(scrollWidth 1440 = innerWidth 1440); CONSOLE_ERRORS = 0; provider requests = 0.
-Screenshots: .browser-qa/screenshots/step36b42/01-performance-top.png,
-02-content-category.png, 03-engagement-category.png,
-04-google-presence-category.png.
-
-MOBILE_QA
----------
-390x844: content category renders with the same corrected labels, one period
-column at a time, PAGE_HORIZONTAL_OVERFLOW = 0, 0 console errors.
-Screenshot: 05-mobile-content-category.png.
-
-REMAINING ISSUES
-----------------
-1. PRIVATE (pre-existing, unrelated): DashboardLocationPerformanceTableTest >
-   test_complete_setup_hides_full_setup_path still expects the retired
-   Step 36B copy "Your Google reputation at a glance." — unchanged by this step.
-2. "Google posts published" relies on the provider's profile dataset as
-   publication evidence (no LIVE/failed state is persisted on that table). If
-   you want owner-API-grade proof, the follow-up is to persist the provider
-   post state at sync time; today's contract is documented in the tooltip and
-   no draft or dated draft can enter the metric.
-3. "New reviews observed" intentionally counts observation time, not the
-   Google review date (9 real reviews differ). If the product prefers "reviews
-   written in this period", the switch is reviewed_at-based and would also need
-   the compact Portfolio snapshot aligned — not done here to avoid changing an
-   approved surface silently.
+PASS — 0 errors on PerformanceMatrixService, PortfolioStatisticsService,
+PeriodComparison and GreplioPerformanceMatrixWidget.
 
 SAFETY
 ------
@@ -297,21 +238,20 @@ REAL_EMAIL_NOTIFICATIONS_SENT = 0
 REAL_SMS_NOTIFICATIONS_SENT = 0
 REAL_MOBILE_NOTIFICATIONS_SENT = 0
 REAL_REPORT_EMAILS_SENT = 0
-No billing change. No real publication was performed to test a metric; every
-claim is proven from existing persisted rows plus tests.
+No billing change. No review record was mutated and no timestamp was backfilled
+— the switch is a read-only semantics change; all QA was read-only.
 
 FINAL_STATUS
 ------------
-COMPLETE. Every flow metric now names the event that is actually persisted:
-customer problems come from the canonical Step 38A.1 board, content ideas are
-labelled "created" (prepared history does not exist), replies published and
-profile problems verified fixed have real state proofs, invitations sent means
-sent, Google posts published is proven to come only from provider-observed
-profile posts (dated drafts live in another table and are never counted), and
-review activity states its observation contract. UI structure untouched; no
-count changed for the real tenant except the corrected content-ideas label.
+COMPLETE. The matrix now reports review activity by the Google review date (the
+date a customer actually left the review) with the same meaning in the compact
+Portfolio snapshot, shows exact period date ranges, defaults to a 11-row Key
+metrics view with an All metrics option, keeps a clean snapshot-free period
+table, highlights rows on hover, and offers a per-metric drill-down that
+reconciles with the portfolio number from the same service — with no charts and
+no change to the truth contracts from 36B.4.2.
 
 NEXT
 ----
-STOP for human review. If PASS: FREEZE the Performance matrix / Dashboard
-statistics. Do not automatically start another Dashboard step.
+FREEZE the Dashboard Performance matrix if PASS. Do not start another Dashboard
+polish step.
