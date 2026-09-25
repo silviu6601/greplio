@@ -84,7 +84,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
         $case = ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->firstOrFail();
         $this->assertSame('vnext', $case->decision_engine);
         $this->assertSame(ReportableReviewCaseService::STATE_READY, $case->vnext_state);
-        $this->assertSame('POSSIBLE_CASE', $case->vnext_verdict);
+        $this->assertSame('STRONG_CASE', $case->vnext_verdict, 'keyboard-mash text is a strong unclear-content match');
         $this->assertSame(ReportabilityPolicyCategory::UNCLEAR_CONTENT, $case->vnext_policy_category);
         $this->assertSame(ReportabilityAction::REVIEW_EVIDENCE, $case->vnext_recommended_action);
         $this->assertNotSame('', (string) $case->vnext_policy_pack_hash);
@@ -130,7 +130,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
         $this->runJob($review, expectFailure: true);
 
         $this->assertSame(0, $calls, 'A materialized unchanged review must not trigger a paid analysis.');
-        $this->assertSame('POSSIBLE_CASE', $case->refresh()->vnext_verdict);
+        $this->assertSame('STRONG_CASE', $case->refresh()->vnext_verdict);
         $this->assertSame('REVIEW_EVIDENCE', $case->vnext_recommended_action);
     }
 
@@ -215,7 +215,7 @@ class ReportableReviewsProductionStep27BTest extends FeatureTest
         Livewire::test(ListReviewReportabilityAnalyses::class)
             ->assertOk()
             ->assertSee('asdf qwer zxcv')
-            ->assertSee('Possible case')
+            ->assertSee('Worth reporting')
             ->assertSee('Unclear content')
             ->assertSee('Review evidence')
             ->assertDontSee('Waited 40 minutes and the food was cold.')

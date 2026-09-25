@@ -120,8 +120,12 @@ class ReportableReviewCaseService
                 'vnext_missing_evidence' => array_values(array_unique(array_merge(
                     (array) $case->vnext_missing_evidence,
                     $gate['reasons'],
+                    $gate['uncertainty'] !== null ? [$gate['uncertainty']] : [],
                 ))),
-                'metadata' => array_merge((array) $case->metadata, ['gate' => $gate]),
+                'metadata' => array_merge((array) $case->metadata, [
+                    'assessment' => $gate['assessment'],
+                    'gate' => $gate,
+                ]),
             ])->save();
         }
 
@@ -327,12 +331,19 @@ class ReportableReviewCaseService
             'vnext_analyzed_at' => $analysis->analyzed_at ?? now(),
         ];
 
-        if (! $this->eligibilityGate->isVisibleCase($gate)) {
-            $attributes['vnext_missing_evidence'] = array_values(array_unique(array_merge(
-                (array) $attributes['vnext_missing_evidence'],
-                $gate['reasons'],
-            )));
-        }
+        /*
+         * Step 39A.1 — what is uncertain is part of the customer contract: it is
+         * persisted with the case so the drawer can state it plainly.
+         */
+        $attributes['vnext_missing_evidence'] = array_values(array_unique(array_merge(
+            (array) $attributes['vnext_missing_evidence'],
+            $gate['reasons'],
+            $gate['uncertainty'] !== null ? [$gate['uncertainty']] : [],
+        )));
+        $attributes['metadata'] = array_merge((array) ($existing?->metadata ?? []), [
+            'assessment' => $gate['assessment'],
+            'gate' => $gate,
+        ]);
 
         if ($existing === null) {
             return ReviewReportabilityAnalysis::query()->create($attributes + [
@@ -483,6 +494,8 @@ class ReportableReviewCaseService
             'guidance' => $canonical ? (string) $case->vnext_customer_guidance : '',
             'evidence' => $canonical ? (array) ($case->vnext_evidence_from_review ?? []) : [],
             'missing_evidence' => $canonical ? (array) ($case->vnext_missing_evidence ?? []) : [],
+            'assessment' => $canonical ? (string) (data_get($case->metadata, 'assessment') ?? self::assessmentLabel($verdict)) : null,
+            'uncertainty' => $canonical ? data_get($case->metadata, 'gate.uncertainty') : null,
             'recommendation' => self::recommendationLabel((string) ($case->vnext_recommended_action ?? '')),
             'recommendation_tone' => self::recommendationTone((string) ($case->vnext_recommended_action ?? '')),
             'report_status_label' => ReviewReportStatus::options()[$case->report_status] ?? __('Not reported'),
@@ -493,10 +506,19 @@ class ReportableReviewCaseService
     public static function verdictLabel(string $verdict): string
     {
         return match ($verdict) {
-            ReportabilityVerdict::STRONG_CASE => __('Strong case'),
-            ReportabilityVerdict::POSSIBLE_CASE => __('Possible case'),
+            ReportabilityVerdict::STRONG_CASE => __('Worth reporting'),
+            ReportabilityVerdict::POSSIBLE_CASE => __('Possible report'),
             ReportabilityVerdict::NOT_ENOUGH_EVIDENCE => __('More evidence needed'),
             default => __('Not reportable'),
+        };
+    }
+
+    public static function assessmentLabel(string $verdict): string
+    {
+        return match ($verdict) {
+            ReportabilityVerdict::STRONG_CASE => __('Worth reporting'),
+            ReportabilityVerdict::POSSIBLE_CASE => __('Possible report'),
+            default => __('Not shown'),
         };
     }
 

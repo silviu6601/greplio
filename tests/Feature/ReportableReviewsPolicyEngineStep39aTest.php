@@ -44,14 +44,16 @@ class ReportableReviewsPolicyEngineStep39aTest extends FeatureTest
         $gate = $this->gate();
 
         $nameOnly = $gate->evaluate('personal_information', 'Yolkis Cabrera was celebrating his anniversary with his wife.');
-        $this->assertSame(ReportabilityEligibilityGate::SUFFICIENT_INSUFFICIENT, $nameOnly['sufficiency'], 'an ordinary name reference is not a privacy violation');
-        $this->assertStringContainsString('consent', implode(' ', $nameOnly['reasons']));
+        $this->assertSame(ReportabilityEligibilityGate::MATCH_POSSIBLE, $nameOnly['sufficiency'], 'an identified private third party is a plausible report with uncertain consent');
+        $this->assertSame('Possible report', $nameOnly['assessment']);
+        $this->assertStringContainsString('consent', (string) $nameOnly['uncertainty']);
 
         $staffName = $gate->evaluate('personal_information', 'Anna the manager was helpful but the order was wrong.');
-        $this->assertSame(ReportabilityEligibilityGate::SUFFICIENT_INSUFFICIENT, $staffName['sufficiency']);
+        $this->assertSame(ReportabilityEligibilityGate::MATCH_NONE, $staffName['sufficiency'], 'a staff/manager reference in a business context is hidden');
 
-        $privateDetails = $gate->evaluate('personal_information', 'They published John Smith phone number 555-0100 and his medical details.');
-        $this->assertSame(ReportabilityEligibilityGate::SUFFICIENT_POSSIBLE, $privateDetails['sufficiency']);
+        $privateDetails = $gate->evaluate('personal_information', 'They published John Smith phone number 555-0100 and his medical records.');
+        $this->assertSame(ReportabilityEligibilityGate::MATCH_STRONG, $privateDetails['sufficiency']);
+        $this->assertSame('Worth reporting', $privateDetails['assessment']);
         $this->assertTrue($gate->isVisibleCase($privateDetails));
     }
 
@@ -64,10 +66,11 @@ class ReportableReviewsPolicyEngineStep39aTest extends FeatureTest
         $this->assertSame(ReportabilityEligibilityGate::SUFFICIENT_INSUFFICIENT, $broken['sufficiency']);
 
         $short = $gate->evaluate('unclear_content', 'This closed should. If I had said so.');
-        $this->assertSame(ReportabilityEligibilityGate::SUFFICIENT_INSUFFICIENT, $short['sufficiency'], 'readable fragments are not unclear content');
+        $this->assertSame(ReportabilityEligibilityGate::MATCH_POSSIBLE, $short['sufficiency'], 'a fragment of questionable meaning is a plausible unclear-content report');
+        $this->assertSame('Possible report', $short['assessment']);
 
         $mash = $gate->evaluate('unclear_content', 'asdf qwer zxcv');
-        $this->assertSame(ReportabilityEligibilityGate::SUFFICIENT_POSSIBLE, $mash['sufficiency']);
+        $this->assertSame(ReportabilityEligibilityGate::MATCH_STRONG, $mash['sufficiency']);
     }
 
     public function test_profanity_needs_the_exact_text_and_harassment_needs_a_targeted_attack(): void
@@ -75,14 +78,14 @@ class ReportableReviewsPolicyEngineStep39aTest extends FeatureTest
         $gate = $this->gate();
 
         $profanity = $gate->evaluate('profanity', 'The manager was a complete asshole to us.');
-        $this->assertSame(ReportabilityEligibilityGate::SUFFICIENT_POSSIBLE, $profanity['sufficiency']);
+        $this->assertSame(ReportabilityEligibilityGate::MATCH_STRONG, $profanity['sufficiency'], 'profanity aimed at staff is a strong match');
         $this->assertStringContainsString('asshole', implode(' ', $profanity['reasons']));
 
         $noProfanity = $gate->evaluate('profanity', 'Very disappointing visit, overpriced and slow.');
         $this->assertSame(ReportabilityEligibilityGate::SUFFICIENT_INSUFFICIENT, $noProfanity['sufficiency']);
 
         $harassment = $gate->evaluate('harassment', 'I will kill you if you ever come back here.');
-        $this->assertSame(ReportabilityEligibilityGate::SUFFICIENT_POSSIBLE, $harassment['sufficiency']);
+        $this->assertSame(ReportabilityEligibilityGate::MATCH_STRONG, $harassment['sufficiency'], 'a directed threat is worth reporting');
 
         $harsh = $gate->evaluate('harassment', 'The waiter was extremely rude and rolled his eyes at us.');
         $this->assertSame(ReportabilityEligibilityGate::SUFFICIENT_INSUFFICIENT, $harsh['sufficiency']);
@@ -120,9 +123,12 @@ class ReportableReviewsPolicyEngineStep39aTest extends FeatureTest
         $gate = $this->gate();
 
         $possible = $gate->evaluate('profanity', 'What an asshole.');
-        $this->assertSame(ReportabilityVerdict::POSSIBLE_CASE, $gate->verdictFor($possible, ReportabilityVerdict::STRONG_CASE));
+        $this->assertSame(ReportabilityVerdict::POSSIBLE_CASE, $gate->verdictFor($possible, ReportabilityVerdict::STRONG_CASE), 'an undirected profanity hit stays a possible report');
 
-        $insufficient = $gate->evaluate('personal_information', 'John Smith was here.');
+        $directed = $gate->evaluate('profanity', 'You are an asshole and I will report you.');
+        $this->assertSame(ReportabilityVerdict::STRONG_CASE, $gate->verdictFor($directed, ReportabilityVerdict::POSSIBLE_CASE), 'a directed attack is worth reporting');
+
+        $insufficient = $gate->evaluate('harassment', 'The service was slow and cold.');
         $this->assertSame(ReportabilityVerdict::NOT_ENOUGH_EVIDENCE, $gate->verdictFor($insufficient, ReportabilityVerdict::POSSIBLE_CASE));
     }
 

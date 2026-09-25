@@ -21,11 +21,23 @@ use Illuminate\Support\Str;
  */
 class ReportabilityEligibilityGate
 {
-    public const SUFFICIENT_STRONG = 'STRONG';
+    /**
+     * Step 39A.1 — plausibility, not proof. Greplio identifies plausible
+     * Google-report opportunities; the human decides whether to report and
+     * Google decides policy.
+     */
+    public const MATCH_STRONG = 'STRONG_MATCH';
 
-    public const SUFFICIENT_POSSIBLE = 'POSSIBLE';
+    public const MATCH_POSSIBLE = 'POSSIBLE_MATCH';
 
-    public const SUFFICIENT_INSUFFICIENT = 'INSUFFICIENT';
+    public const MATCH_NONE = 'NO_PLAUSIBLE_MATCH';
+
+    /** @deprecated Step 39A names, kept for callers/tests written against them. */
+    public const SUFFICIENT_STRONG = self::MATCH_STRONG;
+
+    public const SUFFICIENT_POSSIBLE = self::MATCH_POSSIBLE;
+
+    public const SUFFICIENT_INSUFFICIENT = self::MATCH_NONE;
 
     /** Google policy reference used for every supported category. */
     public const POLICY_REFERENCE = ReportabilityPolicyCategory::SOURCE_URL;
@@ -53,6 +65,16 @@ class ReportabilityEligibilityGate
     /**
      * @var array<int, string>
      */
+    /**
+     * Naming contexts that are not a privacy issue on their own.
+     *
+     * @var array<int, string>
+     */
+    private const PUBLIC_CONTEXT_SIGNALS = [
+        'owner', 'the boss', 'manager', 'chef', 'doctor', 'dr ', 'dentist',
+        'lawyer', 'the staff', 'employee', 'waiter', 'waitress', 'business',
+    ];
+
     private const THREAT_OR_HARASSMENT_SIGNALS = [
         'i will kill', 'kill you', 'you will pay', 'we will find you',
         'watch your back', 'stupid woman', 'stupid man', 'you people',
@@ -89,7 +111,7 @@ class ReportabilityEligibilityGate
                 'GOOGLE_POLICY_REFERENCE' => self::POLICY_REFERENCE.' (personal information)',
                 'SUPPORTED_BY_GREPLIO' => 'yes',
                 'EVIDENCE_REQUIRED' => 'An identifiable living person AND a plausible private-information concern stated in the review text.',
-                'AUTO_SURFACE_THRESHOLD' => 'POSSIBLE (a bare name is INSUFFICIENT)',
+                'AUTO_SURFACE_THRESHOLD' => 'STRONG for private details, POSSIBLE for an identified private third party with uncertain consent',
             ],
             [
                 'POLICY_KEY' => 'PROFANITY_OR_OFFENSIVE_CONTENT',
@@ -97,7 +119,7 @@ class ReportabilityEligibilityGate
                 'GOOGLE_POLICY_REFERENCE' => self::POLICY_REFERENCE.' (obscenity and profanity)',
                 'SUPPORTED_BY_GREPLIO' => 'yes',
                 'EVIDENCE_REQUIRED' => 'The exact profane text must be present in the review.',
-                'AUTO_SURFACE_THRESHOLD' => 'STRONG when the exact text is present',
+                'AUTO_SURFACE_THRESHOLD' => 'STRONG when the exact profane text is present',
             ],
             [
                 'POLICY_KEY' => 'HARASSMENT_OR_BULLYING',
@@ -105,7 +127,7 @@ class ReportabilityEligibilityGate
                 'GOOGLE_POLICY_REFERENCE' => self::POLICY_REFERENCE.' (harassment and bullying)',
                 'SUPPORTED_BY_GREPLIO' => 'yes',
                 'EVIDENCE_REQUIRED' => 'A directed threat, sustained personal attack or targeted abusive language.',
-                'AUTO_SURFACE_THRESHOLD' => 'POSSIBLE (a harsh service complaint is INSUFFICIENT)',
+                'AUTO_SURFACE_THRESHOLD' => 'STRONG for a directed threat; a harsh service complaint is hidden',
             ],
             [
                 'POLICY_KEY' => 'ADVERTISING_AND_SOLICITATION',
@@ -113,7 +135,7 @@ class ReportabilityEligibilityGate
                 'GOOGLE_POLICY_REFERENCE' => self::POLICY_REFERENCE.' (advertising and solicitation)',
                 'SUPPORTED_BY_GREPLIO' => 'yes',
                 'EVIDENCE_REQUIRED' => 'Promotional or contact-seeking text unrelated to a genuine visit.',
-                'AUTO_SURFACE_THRESHOLD' => 'POSSIBLE',
+                'AUTO_SURFACE_THRESHOLD' => 'STRONG when the promotional text is explicit',
             ],
             [
                 'POLICY_KEY' => 'OFF_TOPIC',
@@ -121,7 +143,7 @@ class ReportabilityEligibilityGate
                 'GOOGLE_POLICY_REFERENCE' => self::POLICY_REFERENCE.' (off-topic content)',
                 'SUPPORTED_BY_GREPLIO' => 'yes',
                 'EVIDENCE_REQUIRED' => 'The review is explicitly about a different business, place or subject.',
-                'AUTO_SURFACE_THRESHOLD' => 'POSSIBLE',
+                'AUTO_SURFACE_THRESHOLD' => 'STRONG when the promotional text is explicit',
             ],
             [
                 'POLICY_KEY' => 'UNCLEAR_CONTENT',
@@ -129,7 +151,7 @@ class ReportabilityEligibilityGate
                 'GOOGLE_POLICY_REFERENCE' => self::POLICY_REFERENCE.' (unclear content)',
                 'SUPPORTED_BY_GREPLIO' => 'yes',
                 'EVIDENCE_REQUIRED' => 'The text genuinely carries no discernible meaning (not merely poor grammar).',
-                'AUTO_SURFACE_THRESHOLD' => 'POSSIBLE (comprehensible complaints are INSUFFICIENT)',
+                'AUTO_SURFACE_THRESHOLD' => 'STRONG for meaningless text, POSSIBLE for fragmentary text of questionable meaning',
             ],
             [
                 'POLICY_KEY' => 'FAKE_ENGAGEMENT_OR_SPAM',
@@ -161,7 +183,7 @@ class ReportabilityEligibilityGate
     /**
      * @param  array<int, string>  $evidence
      * @param  array<string, mixed>  $corroboration  Non-text, trusted facts (duplicate contribution, stored affiliation).
-     * @return array{sufficiency: string, reasons: array<int, string>, evidence: array<int, string>, policy_key: string|null, policy_version: string}
+     * @return array{sufficiency: string, assessment: string, uncertainty: string|null, reasons: array<int, string>, evidence: array<int, string>, policy_key: string|null, policy_version: string}
      */
     public function evaluate(?string $category, string $reviewText, array $evidence = [], array $corroboration = []): array
     {
@@ -169,7 +191,7 @@ class ReportabilityEligibilityGate
         $lower = Str::lower($text);
         $category = $this->normalizeCategory($category);
 
-        [$sufficiency, $reasons] = match ($category) {
+        [$sufficiency, $reasons, $uncertainty] = match ($category) {
             'personal_information' => $this->personalInformation($text, $lower, $evidence),
             'profanity' => $this->profanity($lower, $text),
             'harassment' => $this->harassment($lower),
@@ -177,11 +199,13 @@ class ReportabilityEligibilityGate
             'off_topic' => $this->keywordGate($lower, self::OFF_TOPIC_SIGNALS, 'explicitly about another business or subject'),
             'unclear_content' => $this->unclearContent($text),
             'fake_engagement' => $this->fakeEngagement($corroboration),
-            default => [self::SUFFICIENT_INSUFFICIENT, [__('This policy category is not supported by the review evidence Greplio holds.')]],
+            default => [self::MATCH_NONE, [__('This policy category is not supported by the review evidence Greplio holds.')], null],
         };
 
         return [
             'sufficiency' => $sufficiency,
+            'assessment' => $this->assessmentFor($sufficiency),
+            'uncertainty' => $uncertainty,
             'reasons' => $reasons,
             'evidence' => array_values(array_filter(array_map('strval', $evidence))),
             'policy_key' => $category,
@@ -194,20 +218,25 @@ class ReportabilityEligibilityGate
      */
     public function verdictFor(array $gate, string $aiVerdict): string
     {
-        if ($gate['sufficiency'] === self::SUFFICIENT_INSUFFICIENT) {
-            return ReportabilityVerdict::NOT_ENOUGH_EVIDENCE;
-        }
+        return match ($gate['sufficiency']) {
+            self::MATCH_STRONG => ReportabilityVerdict::STRONG_CASE,
+            self::MATCH_POSSIBLE => ReportabilityVerdict::POSSIBLE_CASE,
+            default => ReportabilityVerdict::NOT_ENOUGH_EVIDENCE,
+        };
+    }
 
-        if ($gate['sufficiency'] === self::SUFFICIENT_POSSIBLE && $aiVerdict === ReportabilityVerdict::STRONG_CASE) {
-            return ReportabilityVerdict::POSSIBLE_CASE;
-        }
-
-        return $aiVerdict;
+    public function assessmentFor(string $sufficiency): string
+    {
+        return match ($sufficiency) {
+            self::MATCH_STRONG => __('Worth reporting'),
+            self::MATCH_POSSIBLE => __('Possible report'),
+            default => __('Not shown'),
+        };
     }
 
     public function isVisibleCase(array $gate): bool
     {
-        return in_array($gate['sufficiency'], [self::SUFFICIENT_STRONG, self::SUFFICIENT_POSSIBLE], true);
+        return in_array($gate['sufficiency'], [self::MATCH_STRONG, self::MATCH_POSSIBLE], true);
     }
 
     /**
@@ -216,24 +245,32 @@ class ReportabilityEligibilityGate
     private function personalInformation(string $text, string $lower, array $evidence): array
     {
         $hasPerson = $this->hasIdentifiablePerson($text, $evidence);
+        $haystack = $lower.' '.Str::lower(implode(' ', array_map('strval', $evidence)));
 
         if (! $hasPerson) {
-            return [self::SUFFICIENT_INSUFFICIENT, [__('No identifiable living person is evidenced in the review.')]];
+            return [self::MATCH_NONE, [__('No identifiable person is evidenced in the review.')], null];
         }
 
         foreach (self::PRIVATE_DETAIL_SIGNALS as $signal) {
-            if (str_contains($lower, $signal)) {
-                return [self::SUFFICIENT_POSSIBLE, [
-                    __('The review names a person and includes a private detail (:detail).', ['detail' => $signal]),
-                    __('Consent is unknown — the review may be reported only if the person\'s private information is genuinely exposed.'),
-                ]];
+            if (str_contains($haystack, $signal)) {
+                return [self::MATCH_STRONG, [
+                    __('The review names a person and includes a clearly private detail (:detail).', ['detail' => $signal]),
+                ], __('Google decides whether this detail is treated as private information.')];
             }
         }
 
-        return [self::SUFFICIENT_INSUFFICIENT, [
-            __('A person is named but no private or sensitive information is described.'),
-            __('An ordinary name reference is not a personal-information violation, and consent cannot be inferred either way.'),
-        ]];
+        // Owner / public professional / employee incidental reference: hide.
+        foreach (self::PUBLIC_CONTEXT_SIGNALS as $signal) {
+            if (str_contains($haystack, $signal)) {
+                return [self::MATCH_NONE, [
+                    __('The named person appears in a business or professional context (:signal); naming them is not by itself a privacy issue.', ['signal' => $signal]),
+                ], null];
+            }
+        }
+
+        return [self::MATCH_POSSIBLE, [
+            __('The review identifies a person by name. Whether this qualifies for removal depends on Google\'s policy and the context, so Google may reject the report.'),
+        ], __('Greplio can see that a person is identified by name, but cannot know whether consent was given or how Google will interpret the context.')];
     }
 
     private function hasIdentifiablePerson(string $text, array $evidence): bool
@@ -252,87 +289,78 @@ class ReportabilityEligibilityGate
     {
         foreach (self::PROFANITY as $word) {
             if (preg_match('/\b'.preg_quote($word, '/').'\b/u', $lower) === 1) {
-                return [self::SUFFICIENT_POSSIBLE, [
+                $directed = (bool) preg_match('/\b(you|your|manager|staff|waiter|waitress|owner|chef|they)\b/u', $lower);
+
+                return [$directed ? self::MATCH_STRONG : self::MATCH_POSSIBLE, [
                     __('The review contains the profane word ":word".', ['word' => $word]),
                     __('The exact text is the evidence; no intent is inferred.'),
-                ]];
+                ], __('Whether Google treats this word as profanity in context is Google\'s decision.')];
             }
         }
 
-        return [self::SUFFICIENT_INSUFFICIENT, [__('No profane text is present in the review.')]];
+        return [self::MATCH_NONE, [__('No profane text is present in the review.')], null];
     }
 
-    /**
-     * @return array{0: string, 1: array<int, string>}
-     */
     private function harassment(string $lower): array
     {
         foreach (self::THREAT_OR_HARASSMENT_SIGNALS as $signal) {
             if (str_contains($lower, $signal)) {
-                return [self::SUFFICIENT_POSSIBLE, [__('The review contains a directed threat or targeted attack: ":signal".', ['signal' => $signal])]];
+                return [self::MATCH_STRONG, [
+                    __('The review contains a directed threat or targeted attack: ":signal".', ['signal' => $signal]),
+                ], __('Google decides whether the wording rises to harassment or bullying.')];
             }
         }
 
-        return [self::SUFFICIENT_INSUFFICIENT, [__('A harsh or angry service opinion is not harassment; no directed attack or threat is evidenced.')]];
+        return [self::MATCH_NONE, [
+            __('A harsh or angry service opinion is not harassment; no directed attack or threat is evidenced.'),
+        ], null];
     }
 
-    /**
-     * @param  array<int, string>  $signals
-     * @return array{0: string, 1: array<int, string>}
-     */
     private function keywordGate(string $lower, array $signals, string $description): array
     {
         foreach ($signals as $signal) {
             if (str_contains($lower, $signal)) {
-                return [self::SUFFICIENT_POSSIBLE, [__('The review contains :description: ":signal".', ['description' => $description, 'signal' => $signal])]];
+                return [self::MATCH_STRONG, [
+                    __('The review contains :description: ":signal".', ['description' => $description, 'signal' => $signal]),
+                ], null];
             }
         }
 
-        return [self::SUFFICIENT_INSUFFICIENT, [__('The review does not evidence this policy issue.')]];
+        return [self::MATCH_NONE, [__('The review does not evidence this policy issue.')], null];
     }
 
-    /**
-     * @return array{0: string, 1: array<int, string>}
-     */
     private function unclearContent(string $text): array
     {
         if ($text === '') {
-            return [self::SUFFICIENT_INSUFFICIENT, [__('An empty review body is not unclear content.')]];
+            return [self::MATCH_NONE, [__('An empty review body is not unclear content.')], null];
         }
 
         $letters = preg_replace('/[^\p{L}]+/u', '', $text) ?? '';
         $words = preg_split('/\s+/u', trim($text)) ?: [];
         $realWords = array_filter($words, fn (string $word): bool => preg_match('/^[\p{L}]{3,}$/u', $word) === 1);
 
-        // Genuinely meaningless: almost no letters, or keyboard-mash style.
-        if (mb_strlen($letters) < 4) {
-            return [self::SUFFICIENT_POSSIBLE, [__('The review carries almost no readable letters.')]];
-        }
-
-        if (preg_match('/[bcdfghjklmnpqrstvwxz]{6,}/i', $letters) === 1) {
-            return [self::SUFFICIENT_POSSIBLE, [__('The review contains a keyboard-mash style string with no readable words.')]];
+        if (mb_strlen($letters) < 4 || preg_match('/[bcdfghjklmnpqrstvwxz]{6,}/i', $letters) === 1) {
+            return [self::MATCH_STRONG, [__('The review text carries no readable word structure.')], null];
         }
 
         $vowels = preg_match_all('/[aeiouy]/iu', $letters);
         if (mb_strlen($letters) >= 8 && $vowels / max(1, mb_strlen($letters)) < 0.3) {
-            return [self::SUFFICIENT_POSSIBLE, [__('The review text has no readable word structure (keyboard-mash style).')]];
+            return [self::MATCH_STRONG, [__('The review text has no readable word structure (keyboard-mash style).')], null];
         }
 
-        // Broken grammar with readable, meaningful words stays a review.
-        if (count($realWords) >= 3) {
-            return [self::SUFFICIENT_INSUFFICIENT, [
-                __('The review contains readable words and a discernible subject; poor grammar alone is not unclear content.'),
-            ]];
+        // Fragmentary / truncated text of questionable meaning is a plausible
+        // (not proven) unclear-content case.
+        if (count($realWords) < 5) {
+            return [self::MATCH_POSSIBLE, [
+                __('The text appears incomplete or difficult to interpret.'),
+            ], __('Google may still decide that it communicates enough meaning to remain.')];
         }
 
-        return [self::SUFFICIENT_INSUFFICIENT, [__('The review is short but still readable; unclear content requires genuinely indeterminate text.')]];
+        return [self::MATCH_NONE, [
+            __('The review reads as a comprehensible complaint; poor grammar alone is not unclear content.'),
+        ], null];
     }
 
-    /**
-     * Fake engagement can never be decided from review text alone.
-     *
-     * @return array{0: string, 1: array<int, string>}
-     */
     private function fakeEngagement(array $corroboration): array
     {
         $supported = (bool) ($corroboration['duplicate_contribution'] ?? false)
@@ -340,13 +368,13 @@ class ReportabilityEligibilityGate
             || (bool) ($corroboration['provider_pattern'] ?? false);
 
         if (! $supported) {
-            return [self::SUFFICIENT_INSUFFICIENT, [
+            return [self::MATCH_NONE, [
                 __('No non-text corroboration (duplicate contribution, stored affiliation or provider pattern) exists for this review.'),
                 __('Review text alone never proves fake engagement, conflict of interest or a competitor.'),
-            ]];
+            ], null];
         }
 
-        return [self::SUFFICIENT_POSSIBLE, [__('Greplio holds non-text corroboration for this review.')]];
+        return [self::MATCH_POSSIBLE, [__('Greplio holds non-text corroboration for this review.')], __('Google decides whether the corroboration shows a policy violation.')];
     }
 
     private function normalizeCategory(?string $category): string
@@ -361,7 +389,7 @@ class ReportabilityEligibilityGate
             ReviewReportabilityCategory::INCENTIVIZED_OR_BIASED_REVIEWS,
             ReportabilityPolicyCategory::FAKE_ENGAGEMENT,
             'fake_engagement' => 'fake_engagement',
-            ReportabilityPolicyCategory::ADVERTISING_AND_SOLICITATION, 'advertising_and_solicitation' => 'advertising',
+            ReportabilityPolicyCategory::ADVERTISING_AND_SOLICITATION, 'advertising_and_solicitation', 'advertising' => 'advertising',
             ReviewReportabilityCategory::OFF_TOPIC, 'off_topic' => 'off_topic',
             ReportabilityPolicyCategory::UNCLEAR_CONTENT, 'unclear_content' => 'unclear_content',
             default => 'unsupported',
