@@ -1,435 +1,268 @@
 ================================================================
-STEP 36B.4 — MULTI-PERIOD PERFORMANCE MATRIX
+STEP 36B.4.1 — MATRIX PRESENTATION ALIGNMENT (REVIEW FEEDBACK)
 ================================================================
+
+INTERPRETATION OF THE REVIEW INPUT
+----------------------------------
+The human review supplied the matrix in a concrete reading order:
+  - the current snapshot value belongs in the METRIC LABEL ("Google rating
+    Now 4.29", "Google review growth Now 7,106")
+  - the period cells carry only that period's change (0.00 / −0.05 / +71 +1.0%)
+  - a partial window is labelled "Partial", not "*"
+No data, scope, period boundary or truth rule was changed — this step is
+presentation only. Portfolio snapshot, truth services and metric values are
+untouched.
 
 HEAD_BEFORE
 -----------
-f4a11f1a6e8b6b6ca28bd2a59e338795f2884bac
+a87d68a05d2ded32094d97d7984de5043d1ecff9
 
 HEAD_AFTER
 ----------
-6ddf92a464098b856b55e5343ecde37a69eccc8d  (feat/dashboard: Step 36B.4 multi-period performance matrix)
+99724498bfc8399553088c14dc53125a023509bb  (feat/dashboard: Step 36B.4.1 matrix presentation alignment)
 <docs/review.txt handoff commit follows>
 
 COMMITS
 -------
-1. feat(dashboard): Step 36B.4 multi-period performance matrix
-2. docs(dashboard): record the Step 36B.4 handoff
+1. feat(dashboard): Step 36B.4.1 matrix presentation alignment
+2. docs(dashboard): record the Step 36B.4.1 handoff
 
-Repo: branch greplio/original-product-evolution. Unrelated dirty work
-(Local Visibility commands/jobs/tests, FeatureTest seeding changes, storage
-logs, docs, public/rb) preserved untouched and NOT committed.
-public/build was rebuilt with `npm run build` (new Tailwind classes are used);
-public/build is gitignored, so no build artifact entered the commit.
+WHAT CHANGED
+------------
+1. The optional "Current" column is gone. Snapshot metrics (overall_rating,
+   total_reviews, unanswered_reviews, open_customer_problems,
+   locations_monitored) render their current value under the metric name as
+   "Now 4.29" / "Now 7,106" / "Now 113" / "Now 77" / "Now 5 / 5".
+2. Snapshot-delta metrics (overall_rating, total_reviews) no longer repeat the
+   same current value in all five period columns: the cell shows only the
+   period's change, exactly as in the review table.
+3. A zero change is a number, not a sentence: rating shows "0.00"; flow metrics
+   show the value with no change line (e.g. New reviews 24h = 1).
+4. Review-total growth always shows the absolute delta, with the percentage
+   only when the baseline is non-zero: "+71 · +1.0%", "+204 · +3.0%", "0".
+5. Partial windows now render the word "Partial" (amber, with the
+   "Greplio started recording this on ..." tooltip) instead of a "*" marker;
+   the footnote says "Cells marked Partial cover only the time Greplio has been
+   recording."
+6. Table is now Metric + 5 period columns (6 columns) instead of 7, so it fits
+   tablet without scrolling.
 
-STEP 36B.3 STILL FROZEN
------------------------
-PortfolioStatisticsService, QrScanMetricsService, the compact 4-metric
-Portfolio snapshot, the "View statistics" modal, Local SEO health placement,
-Needs your attention and Ready for you are unchanged. Step 36B.4 adds a new
-lower section only; it removes nothing.
+FILES CHANGED
+-------------
+- app/Services/Greplio/Reporting/PerformanceMatrixService.php
+    flowRow(): zero change -> null change line
+    profileSeries(): rating cell = "0.00" / signed delta, value null
+                     review cell = reviewGrowthCell() (delta always, % when
+                     baseline > 0)
+    reviewGrowthCell(): new helper
+- app/Filament/Dashboard/Widgets/GreplioPerformanceMatrixWidget.php
+    (unchanged this step)
+- resources/views/filament/dashboard/widgets/greplio-performance-matrix.blade.php
+    "Now :value" under the metric label, Current column removed, Partial marker,
+    updated footnote
+- tests/Feature/PerformanceMatrixStep36b4Test.php
+    17 tests now (added: label/current + delta-only cells, numeric zero rating,
+    Partial markers)
 
 MATRIX_ARCHITECTURE
 -------------------
-One new subordinate service in the SAME Reporting domain:
-  App\Services\Greplio\Reporting\PerformanceMatrixService
-  App\Services\Greplio\Reporting\PeriodComparison   (shared honest-delta rules)
-Surfaces:
-  App\Filament\Dashboard\Widgets\GreplioPerformanceMatrixWidget
-  resources/views/filament/dashboard/widgets/greplio-performance-matrix.blade.php
-  App\Filament\Dashboard\Widgets\GreplioHomeWatchingWidget (split of the frozen
-  Step 36B.2 value block so the matrix can sit between "what Greplio handled"
-  and "watching / latest report" — same DashboardOrchestrationService::brief).
+Unchanged from Step 36B.4: PerformanceMatrixService (Reporting domain) +
+PeriodComparison shared delta rules; periods as columns, metrics as rows;
+one batched read per canonical source; 14 queries for the whole matrix;
+query budget asserted <= 40; no writes, no AI, no provider calls.
 
-PERIODS ARE COLUMNS, METRICS ARE ROWS:
-  Metric | Current (snapshot metrics only) | 24h | 1 month | 3 months |
-  6 months | 1 year
-No horizontal metric columns were added. 22 metric rows in 6 category bands.
-
-BATCHED, BOUNDED READS (no N x M query explosion):
-  - business_profile_snapshots      1 query
-  - reviews (rating + created_at)   1 query (all period facts + star breakdown
-                                    bucketed in PHP, not 6 queries)
-  - review_reply_drafts             1 query (created_at + published_at)
-  - review_request_campaign_recipients 1 query
-  - location_business_posts         1 query
-  - location_seo_suggestions        1 query
-  - content_ideas                   1 query
-  - customer_issues                 1 query + 1 current-state count
-  - google_profile_health_issues    1 query
-  - QR scans                        2 queries for ALL ten windows
-                                    (scanTotalsForWindows, shared with
-                                    scanTotalsForPeriod) + 1 asset-coverage query
-  - unanswered reviews              1 count
-  Measured: 14 queries for the whole matrix (22 metrics x 5 periods x N
-  locations). Budget asserted in tests: <= 40 per matrix render.
-  No writes, no AI, no provider calls, no persisted derived analytics.
-
-METRIC_CATALOG
---------------
-REPUTATION (9)
-  overall_rating                     snapshot_delta  business_profile_snapshots
-  total_reviews                      snapshot_delta  business_profile_snapshots
-  new_reviews                        flow            reviews.created_at
-  new_5_star_reviews                 flow            reviews.rating=5 + created_at
-  new_4_star_reviews                 flow            reviews.rating=4 + created_at
-  new_3_star_reviews                 flow            reviews.rating=3 + created_at
-  new_2_star_reviews                 flow            reviews.rating=2 + created_at
-  new_1_star_reviews                 flow            reviews.rating=1 + created_at
-  unanswered_reviews                 snapshot        reviews.is_answered=false
-REVIEW GROWTH (2)
-  review_invitations_sent            flow            campaign_recipients.sent_at
-  qr_scans                           flow            scan events + legacy single scan
-ENGAGEMENT (2)
-  replies_prepared                   flow            reply_drafts.created_at
-  replies_published                  flow            reply_drafts.published_at
-CONTENT (3)
-  posts_prepared                     flow            seo_suggestions.created_at
-  posts_published                    flow            business_posts.post_date
-  content_ideas_prepared             flow            content_ideas.created_at
-CUSTOMER EXPERIENCE (3)
-  new_customer_problems              flow            customer_issues.created_at
-  problems_resolved                  flow            customer_issues.resolved_at
-  open_customer_problems             snapshot        status in (needs_attention, watching)
-GOOGLE PRESENCE (3)
-  profile_problems_detected          flow            health_issues.first_detected_at
-  profile_problems_verified_fixed    flow            health_issues.verified_fixed_at
-  locations_monitored                snapshot        current profile reading
-Total: 22 rows.
-
-SUPPORTED_METRICS
------------------
-overall_rating, total_reviews (official profile snapshots);
-new_reviews, new_5/4/3/2/1_star_reviews (observed review timestamps);
-unanswered_reviews, open_customer_problems, locations_monitored (snapshots);
-review_invitations_sent (sent_at); qr_scans (measured scan events, legacy single
-scan counted once); replies_prepared (created_at); replies_published
-(published_at); posts_published (post_date); content_ideas_prepared
-(created_at); new_customer_problems (created_at); problems_resolved
-(resolved_at); profile_problems_detected (first_detected_at);
-profile_problems_verified_fixed (verified_fixed_at).
-
-PARTIALLY_SUPPORTED_METRICS
----------------------------
-- posts_prepared: canonical source is the local-SEO post-draft pipeline
-  (location_seo_suggestions.suggested_post_title + created_at). It is real
-  prepared-work history, but the tenant's volume includes bulk generation runs
-  (2,206 drafts, 1,270 of them in one month), so it is labelled "Google posts
-  prepared" with an explicit "prepared is not published" tooltip and flagged
-  here for product review.
-- review QR coverage: computed (3 of 5 locations measured on the real tenant)
-  and shown in the QR tooltip and the compact snapshot, but not rendered as its
-  own matrix row.
-- review_invitations_delivered: delivery_state/provider_state_at exist on
-  review_request_campaign_recipients but there is no trustworthy delivered
-  history in the tenant, so no delivered row is claimed.
-- official historical star distribution change: BusinessProfileSnapshot stores
-  rating_distribution, but the matrix uses period star activity (option B) and
-  does not infer historical official distribution from review rows.
-
-UNSUPPORTED_METRICS
--------------------
-- "Reviews generated by Greplio" / QR-to-review conversion: no attributable
-  conversion contract exists, so it is not claimed. The matrix shows review
-  requests sent, QR scans and new reviews observed as separate facts with no
-  causal link.
-- Problems moved to watching: no persisted state-transition history, so no
-  historical transition is invented.
-- Average rating of new reviews: deliberately not implemented (would be
-  confusable with the official Google rating).
-- SEO score / rank improvement % / share of voice / ranking attribution: no
-  defensible historical contract; Local SEO health stays categorical elsewhere.
-- Review invitation failures as a customer metric: not shown.
+METRIC_CATALOG / SUPPORT
+------------------------
+Unchanged from the Step 36B.4 report: 22 metric rows in 6 categories.
+SUPPORTED: overall_rating, total_reviews, new_reviews, new_5/4/3/2/1_star_reviews,
+unanswered_reviews, review_invitations_sent, qr_scans, replies_prepared,
+replies_published, posts_published, content_ideas_prepared,
+new_customer_problems, problems_resolved, open_customer_problems,
+profile_problems_detected, profile_problems_verified_fixed, locations_monitored.
+PARTIALLY_SUPPORTED: posts_prepared (local-SEO post-draft pipeline, bulk
+generation runs), review QR coverage (shown in tooltips, not a row),
+review_invitations_delivered (no trustworthy delivered history),
+official historical star distribution change (not inferred).
+UNSUPPORTED: "reviews generated by Greplio" attribution, problems moved to
+watching, average rating of new reviews, SEO score/rank/share-of-voice,
+invitation failures as a customer metric.
 
 PERIOD_BOUNDARY_CONTRACT
 ------------------------
-Rolling windows anchored on the request time (app timezone, Europe/Bucharest):
-  24h    current [now-24h, now)      comparison [now-48h, now-24h)
-  1 month   current [now-30d, now)   comparison [now-60d, now-30d)
-  3 months  current [now-90d, now)   comparison [now-180d, now-90d)
-  6 months  current [now-180d, now)  comparison [now-360d, now-180d)
-  1 year    current [now-365d, now)  comparison [now-730d, now-365d)
-Boundaries are inclusive of the start and exclusive of the end. Asserted
-exactly in tests (ISO timestamps) for all five periods and their comparisons.
+Unchanged: rolling windows anchored at request time (Europe/Bucharest);
+24h [now-24h, now) vs [now-48h, now-24h); 30/90/180/365 days with equal-length
+preceding comparisons; asserted exactly in tests.
 
 HISTORICAL_SNAPSHOT_CONTRACT
 ----------------------------
-CURRENT official value  = latest business_profile_snapshots row per location at
-                          or before now.
-BASELINE official value = latest row at or before the period start, and no more
-                          than min(period length, 7 days) before that start
-                          (SNAPSHOT_BASELINE_TOLERANCE_DAYS = 7).
-  - rating delta  = current rating - baseline rating (absolute, never %)
-  - review growth = current review_count - baseline review_count, with % when
-                    baseline > 0
-  - no baseline inside tolerance for any location -> "Not enough history"
-  - baseline available for only some locations -> delta computed on that subset
-    and the tooltip says "Change based on X of Y locations with profile history"
-Official totals are NEVER reconstructed from synced review rows (asserted: 25
-synced reviews cannot move the official total off the snapshot value).
+Unchanged: CURRENT = latest business_profile_snapshots row per location at or
+before now; BASELINE = latest row at or before the period start within
+min(period length, 7 days); no baseline -> "Not enough history"; partial
+location coverage disclosed in the tooltip; official totals never rebuilt from
+synced review rows.
 
 PERCENTAGE_CHANGE_CONTRACT
 --------------------------
-One implementation in PeriodComparison, shared with Step 36B.3:
-  previous > 0              -> normal percentage (+ absolute delta, e.g. "+71 · +1.0%")
-  previous = 0, current > 0 -> "+N" (no infinity, no invented percentage)
-  previous = 0, current = 0 -> "No change"
-  current  = 0, previous > 0-> "N previous period" (baseline always stated)
-  rating                    -> absolute delta only ("−0.05"), never a percentage
-  missing history           -> "Not enough history" (never a guessed number)
-  partial observation       -> real value + "*" and a tooltip with the date
-                               Greplio started recording
+Unchanged rules, new display: previous > 0 -> % (+ absolute delta);
+previous = 0 & current > 0 -> "+N"; previous = 0 & current = 0 -> numeric
+"0"/"0.00"; current = 0 & previous > 0 -> "N previous period";
+rating -> absolute delta only; missing history -> "Not enough history".
+Change lines are suppressed when the delta is zero so a numeric table stays
+quiet.
 
 METRIC_DIRECTION_SEMANTICS
 --------------------------
-Explicit per metric (never inferred from the sign alone):
-  HIGHER_IS_BETTER -> rise positive / fall warning
-    overall_rating, new_5_star_reviews, new_4_star_reviews, problems_resolved,
-    profile_problems_verified_fixed
-  LOWER_IS_BETTER  -> rise warning / fall positive
-    new_2_star_reviews, new_1_star_reviews, new_customer_problems,
-    open_customer_problems, profile_problems_detected
-  NEUTRAL          -> no colour at all
-    total_reviews, new_reviews, new_3_star_reviews, review_invitations_sent,
-    qr_scans, replies_prepared, replies_published, posts_prepared,
-    posts_published, content_ideas_prepared
-  SNAPSHOT         -> no colour (current state)
-    unanswered_reviews, locations_monitored
-Internal enum names are never rendered; the UI only shows a subtle ↑ / ↓ / —
-and colour on evaluative metrics.
+Unchanged: HIGHER_IS_BETTER (rating, 5★, 4★, problems resolved, profile fixed),
+LOWER_IS_BETTER (2★, 1★, new/open customer problems, profile problems detected),
+NEUTRAL (total reviews, new reviews, 3★, invitations, QR, replies, posts,
+content ideas), SNAPSHOT (unanswered reviews, locations monitored). Internal
+enum names are never rendered.
 
 REAL_TENANT_PORTFOLIO_MATRIX
 ----------------------------
-Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 (tenant_id 2), ALL 5 LOCATIONS,
-anchored at 2026-09-25 10:17 UTC. Format: value change (or STATE).
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8, all 5 locations, 2026-09-25.
 
-REPUTATION
-overall_rating             cur 4.29 | 24h 4.29 No change | 1m 4.29 −0.05 | 3m 4.29 −0.05 | 6m NOT_ENOUGH_HISTORY | 1y NOT_ENOUGH_HISTORY
-total_reviews              cur 7,106 | 24h 7,106 +1 | 1m 7,106 +71 · +1.0% | 3m 7,106 +204 · +3.0% | 6m NOT_ENOUGH_HISTORY | 1y NOT_ENOUGH_HISTORY
-new_reviews                cur  —    | 24h 1 No change | 1m 71 −2 · −2.7% | 3m 235 +192 · +446.5% | 6m 278 +278* | 1y 278 +278*
-new_5_star_reviews         cur  —    | 24h 1 No change | 1m 46 +9 · +24.3% | 3m 130 +103 · +381.5% | 6m 157 +157* | 1y 157 +157*
-new_4_star_reviews         cur  —    | 24h 0 No change | 1m 9 −2 · −18.2% | 3m 27 +22 · +440.0% | 6m 32 +32* | 1y 32 +32*
-new_3_star_reviews         cur  —    | 24h 0 No change | 1m 1 −6 · −85.7% | 3m 15 +13 · +650.0% | 6m 17 +17* | 1y 17 +17*
-new_2_star_reviews         cur  —    | 24h 0 No change | 1m 6 −1 · −14.3% | 3m 16 +15 · +1500.0% | 6m 17 +17* | 1y 17 +17*
-new_1_star_reviews         cur  —    | 24h 0 No change | 1m 9 −2 · −18.2% | 3m 47 +39 · +487.5% | 6m 55 +55* | 1y 55 +55*
-unanswered_reviews         cur 113  | snapshot metric (no period value)
-REVIEW GROWTH
-review_invitations_sent    cur  —    | 24h 0 No change | 1m 0 1 previous period | 3m 1 +1* | 6m 1 +1* | 1y 1 +1*
-qr_scans                   cur  —    | 24h 0 No change | 1m 0 1 previous period | 3m 1 +1 | 6m 1 +1 | 1y 1 +1
-   (measured on 3 of 5 locations; 2 locations have no review QR code and are not counted)
-ENGAGEMENT
-replies_prepared           cur  —    | 24h 0 No change | 1m 45 −7 · −13.5% | 3m 195 +160 · +457.1% | 6m 230 +230* | 1y 230 +230*
-replies_published          cur  —    | 24h 0 No change | 1m 0 1 previous period | 3m 1 No change | 6m 2 +2* | 1y 2 +2*
-CONTENT
-posts_prepared             cur  —    | 24h 11 −27 · −71.1% | 1m 746 −238 · −24.2% | 3m 2,137 +2,068 · +2997.1% | 6m 2,206 +2,206* | 1y 2,206 +2,206*
-posts_published            cur  —    | 24h 0 No change | 1m 19 −34 · −64.2% | 3m 72 +72 | 6m 72 +72 | 1y 72 +60 · +500.0%
-content_ideas_prepared     cur  —    | 24h 4 No change | 1m 74 +74* | 3m 74 +74* | 6m 74 +74* | 1y 74 +74*
-CUSTOMER EXPERIENCE
-new_customer_problems      cur  —    | 24h 0 No change | 1m 77 +77* | 3m 77 +77* | 6m 77 +77* | 1y 77 +77*
-problems_resolved          cur  —    | 24h 0 No change | 1m 0 No change | 3m 0 No change | 6m 0 No change | 1y 0 No change
-open_customer_problems     cur 77   | snapshot metric (no period value)
-GOOGLE PRESENCE
-profile_problems_detected  cur  —    | 24h 0 No change | 1m 20 +20* | 3m 20 +20* | 6m 20 +20* | 1y 20 +20*
-profile_problems_verified_fixed cur — | 24h 1 +1 | 1m 3 +3* | 3m 3 +3* | 6m 3 +3* | 1y 3 +3*
-locations_monitored        cur 5/5  | snapshot metric (no period value)
-
-"*" = the period is longer than Greplio's own recording history for that source
-(history starts 21 Jun 2026 for reviews; 17 Sep 2026 for customer problems;
-19 Sep 2026 for content ideas; 22 Sep 2026 for verified profile fixes).
-No false history is printed: 6m and 1y official rating/review deltas say
-"Not enough history" because no profile snapshot exists near those boundaries.
+| METRIC (Now = current)                 |        24h |          1 month |          3 months |          6 months |            1 year |
+| -------------------------------------- | ---------: | ---------------: | ----------------: | ----------------: | ---------------: |
+| REPUTATION                             |            |                  |                   |                   |                  |
+| Overall Google rating **Now 4.29**     |       0.00 |            −0.05 |             −0.05 | Not enough history | Not enough history |
+| Total Google reviews **Now 7,106**     |         +1 |    +71 · +1.0%   |     +204 · +3.0%  | Not enough history | Not enough history |
+| New reviews observed                   |          1 | 71 −2 · −2.7%    | 235 +192 · +446.5%|      278 +278 Partial |   278 +278 Partial |
+| New 5-star reviews                     |          1 | 46 +9 · +24.3%   | 130 +103 · +381.5%|      157 +157 Partial |   157 +157 Partial |
+| New 4-star reviews                     |          0 |  9 −2 · −18.2%   |  27 +22 · +440.0% |       32 +32 Partial |    32 +32 Partial |
+| New 3-star reviews                     |          0 |  1 −6 · −85.7%   |  15 +13 · +650.0% |       17 +17 Partial |    17 +17 Partial |
+| New 2-star reviews                     |          0 |  6 −1 · −14.3%   |  16 +15 · +1500.0%|       17 +17 Partial |    17 +17 Partial |
+| New 1-star reviews                     |          0 |  9 −2 · −18.2%   |  47 +39 · +487.5% |       55 +55 Partial |    55 +55 Partial |
+| Unanswered reviews **Now 113**         |          — |                — |                 — |                 — |                — |
+| REVIEW GROWTH                          |            |                  |                   |                   |                  |
+| Review invitations sent                |          0 | 0 · 1 previous   |       1 +1 Partial |        1 +1 Partial |     1 +1 Partial |
+| QR scans (measured on 3 of 5 locations)|          0 | 0 · 1 previous   |                 1 |                 1 |                1 |
+| ENGAGEMENT                             |            |                  |                   |                   |                  |
+| Replies prepared                       |          0 | 45 −7 · −13.5%   | 195 +160 · +457.1%|      230 +230 Partial |   230 +230 Partial |
+| Replies published                      |          0 | 0 · 1 previous   |                 1 |        2 +2 Partial |     2 +2 Partial |
+| CONTENT                                |            |                  |                   |                   |                  |
+| Google posts prepared                  | 11 −27 · −71.1% | 746 −238 · −24.2% | 2,137 +2,068 · +2997.1% | 2,206 +2,206 Partial | 2,206 +2,206 Partial |
+| Google posts published                 |          0 | 19 −34 · −64.2%  |            72 +72 |            72 +72 |  72 +60 · +500.0% |
+| Content ideas prepared                 |          4 |  74 +74 Partial  |  74 +74 Partial   |   74 +74 Partial  |    74 +74 Partial |
+| CUSTOMER EXPERIENCE                    |            |                  |                   |                   |                  |
+| New customer problems                  |          0 |  77 +77 Partial  |  77 +77 Partial   |   77 +77 Partial  |    77 +77 Partial |
+| Problems resolved                      |          0 |                0 |                 0 |                 0 |                0 |
+| Problems needing attention **Now 77**  |          — |                — |                 — |                 — |                — |
+| GOOGLE PRESENCE                        |            |                  |                   |                   |                  |
+| Profile problems detected              |          0 |  20 +20 Partial  |  20 +20 Partial   |   20 +20 Partial  |    20 +20 Partial |
+| Profile problems verified fixed        |       1 +1 |   3 +3 Partial   |   3 +3 Partial    |    3 +3 Partial   |     3 +3 Partial |
+| Locations monitored **Now 5 / 5**      |          — |                — |                 — |                 — |                — |
 
 REAL_TENANT_LOCATION_MATRIX
 ---------------------------
-Single location scope = Dental Clinic Demo Postify (location_id 30; zero-review
-profile placeholder, no review QR asset):
-  overall_rating       24h — | 1m — | 3m NOT_ENOUGH_HISTORY | 6m NOT_ENOUGH_HISTORY | 1y NOT_ENOUGH_HISTORY
-  total_reviews        24h 0 No change | 1m 0 No change | 3m+ NOT_ENOUGH_HISTORY
-  new_reviews          24h 0 No change | 1m 0 1 previous period | 3m 1 +1 | 6m 1 +1 | 1y 1 +1
-  new_5/4/3/2/1_star   24h 0 | 1m 0 / 0 / 0 / 0 / 0 | 3m 1 / 0 / 0 / 0 / 0 | 6m, 1y same as 3m
-  unanswered_reviews   snapshot (no period value)
-  review_invitations_sent  all periods 0 No change
-  qr_scans             NOT_MEASURED in every period (no review QR asset in scope)
-  replies_prepared     24h 0 | 1m 0 1 previous period | 3m 1 +1 | 6m 1 +1 | 1y 1 +1
-  replies_published    same as replies_prepared
-  posts_prepared       24h 4 −4 · −50.0% | 1m 141 +65 · +85.5% | 3m 217 +217 | 6m 217 +217 | 1y 217 +217
-  posts_published      24h 0 | 1m 19 −34 · −64.2% | 3m 72 +72 | 6m 72 +72 | 1y 72 +72
-  content_ideas_prepared 24h 0 | 1m 7 +7 | 3m 7 +7 | 6m 7 +7 | 1y 7 +7
-  new_customer_problems / problems_resolved  all periods 0 No change
-  open_customer_problems  snapshot
-  profile_problems_detected 24h 0 | 1m 4 +4 | 3m 4 +4 | 6m 4 +4 | 1y 4 +4
-  profile_problems_verified_fixed 24h 1 +1 | 1m 1 +1 | 3m 1 +1 | 6m 1 +1 | 1y 1 +1
-  locations_monitored  snapshot
-Changing the matrix location selector re-renders only this matrix (verified in
-the browser: 6 options = All locations + 5 locations; selecting one changes the
-values, no provider/AI request, no page reload).
+Single-location scope (Dental Clinic Demo Postify, id 30, zero-review profile
+placeholder, no review QR asset) renders the same shapes: rating/review cells
+say "Not enough history" where no baseline snapshot exists inside tolerance,
+QR scans say "Not measured" in every period, and flow metrics show the period
+value with Partial markers where the source history is shorter than the window.
 
-DB_QUERY_COUNT_BEFORE
----------------------
-244  (full Dashboard render, test harness, 1-location fixture, Step 36B.3 state)
+DB_QUERY_COUNT_BEFORE / AFTER
+-----------------------------
+318 / 318 (this step changed rendering only; no query added or removed).
+Isolated matrix cost stays 14 queries; budget assertion <= 40 still passes.
 
-DB_QUERY_COUNT_AFTER
---------------------
-318  (same render with the Performance matrix registered)
-Dedicated matrix cost: 14 queries for 22 metrics x 5 periods x N locations
-(asserted budget <= 40). The page delta also includes the re-layout of the
-frozen value block into two widgets.
-
-DASHBOARD_RENDER_MS_BEFORE
---------------------------
-125.1 ms (same harness, before)
-
-DASHBOARD_RENDER_MS_AFTER
--------------------------
-197.9 ms (same harness, after)
+DASHBOARD_RENDER_MS_BEFORE / AFTER
+----------------------------------
+197.9 ms / 198.4 ms (same harness; within noise).
 
 PORTFOLIO_SNAPSHOT_COMPACT
 --------------------------
-YES. Unchanged: 4 compact metrics (Overall Google rating, Total Google reviews,
-New reviews, QR scans), 7/30/90 selector, no per-location table on Home
-(0 tables inside the snapshot section). Measured section height 201 px desktop,
-328 px tablet, 378 px mobile. The new matrix keeps the same fixed 24h/1m/3m/6m/1y
-columns; the snapshot's 7/30/90 selector was deliberately NOT changed
-(it answers a different quick question, see §28).
+YES — untouched (4 metrics, 7/30/90 selector, no table on Home).
 
 PERFORMANCE_MATRIX_VISIBLE
 --------------------------
-YES. 6 category bands, 22 metric rows, 5 period columns on desktop and tablet.
-No charts, no pagination. Mobile = one period column at a time + period chips.
-"How are these calculated?" modal renders the customer-language definitions.
+YES — 6 category bands, 22 rows, 5 period columns on desktop AND tablet.
 
 PERFORMANCE_MATRIX_POSITION
 ---------------------------
-Lower on Home, below every action-oriented section:
-  manager summary -> Needs your attention | Ready for you (y 284 desktop) ->
-  Portfolio snapshot (y 733) -> Local SEO health (y 966) ->
-  What Greplio handled | What changed (y 1435) ->
-  PERFORMANCE OVER TIME (y 1672) -> Watching | Latest report (y 3193).
-The matrix is the last analytics section and never displaces the first viewport.
+Unchanged, lower on Home: Needs your attention | Ready for you (y 284) ->
+Portfolio snapshot (y 733) -> Local SEO health (y 966) ->
+What Greplio handled | What changed (y 1435) ->
+Performance over time (y 1672) -> Watching | Latest report (y 3424).
 
-AI_CALLS_ON_RENDER
-------------------
-0. GreplioAiRouter::run() asserted NOT called while the matrix renders.
-
-PROVIDER_CALLS_ON_RENDER
-------------------------
-0. Browser capture over all three viewports + location filter + period switch:
-0 requests to openai / deepseek / bundle.social / dataforseo / googleapis.
+AI_CALLS_ON_RENDER / PROVIDER_CALLS_ON_RENDER
+---------------------------------------------
+0 / 0 (GreplioAiRouter::run() asserted not called; browser capture over all
+three viewports + location filter + period switch: no openai/deepseek/
+bundle.social/dataforseo/googleapis request).
 
 DESKTOP_QA
 ----------
-1440x1000, https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
-MANAGER_BRIEFING_STILL_FIRST = yes (Needs your attention y 284, Ready for you y 284)
-visible period columns = 24h, 30d, 90d, 180d, 365d (5/5, no column hidden)
-category bands = 6, metric rows = 22, charts = 0
-page horizontal overflow = 0 (scrollWidth 1440 = innerWidth 1440)
-matrix does not scroll inside its card at 1440 (scrollWidth = clientWidth 1008)
-location filter: 6 options, switching to one location updates the values
-("how are these calculated?" modal opens; 24h cell "1 — No change",
-1 year cell "278 ↑ +278*")
-console errors = 0, page errors = 0, provider requests = 0
-screenshots: 01-dashboard-desktop-first-viewport, 02-performance-matrix-desktop,
-03-performance-matrix-24h-1y, 04-performance-matrix-location-filter,
-05-matrix-how-calculated, 09-compact-portfolio-snapshot-smoke,
-10-local-seo-health-smoke
+1440x1000 — 5/5 period columns visible, 6 categories, 22 rows, 0 charts,
+page overflow 0 (1440 = 1440), matrix does not scroll inside its card,
+location filter (6 options) updates values ("16 ↓ −2 · −11.1%"),
+1 year cell reads "278 ↑ +278 Partial", 24h cell reads "1" (value only),
+"How are these calculated?" opens.
+Screenshots: .browser-qa/screenshots/step36b4/01-dashboard-desktop-first-viewport,
+02-performance-matrix-desktop, 03-performance-matrix-24h-1y,
+04-performance-matrix-location-filter, 05-matrix-how-calculated.
 
 TABLET_QA
 ---------
-834x1112, same URL
-Needs your attention y 284 and Ready for you y 717 (both in the first viewport)
-Portfolio snapshot y 1078 (height 328), Local SEO health y 1438,
-Performance over time y 2385
-visible period columns = 5/5 (tablet keeps the full matrix, chips hidden)
-no page horizontal overflow (834 = 834); matrix does not scroll inside its card
-0 clipped values, 0 console errors, 0 provider requests
-screenshots: 01-dashboard-tablet-first-viewport, 06-tablet-834x1112
+834x1112 — 5/5 period columns visible (tablet keeps the full matrix, chips
+hidden), no page overflow, matrix does not scroll inside its card,
+0 clipped values, 0 console errors.
+Screenshot: 06-tablet-834x1112.
 
 MOBILE_QA
 ---------
-390x844, same URL
-Needs your attention y 360 (first viewport); Ready for you card y 837 /
-heading y 853 (unchanged, pre-existing briefing height above the matrix)
-Performance over time y 2939
-period chips = 24h | 1 month | 3 months | 6 months | 1 year; tapping
-"6 months" switches the visible column to 180d (verified: visible columns
-['180d'] after the tap)
-snapshot metrics show their current value inline instead of a period value
-no page horizontal overflow (390 = 390); matrix does not overflow its card
-detail table scrolls inside its own container, never the page
-0 console errors, 0 provider requests
-screenshots: 01-dashboard-mobile-first-viewport, 07-mobile-390x844,
-08-mobile-period-switch, 09-compact-portfolio-snapshot-smoke
+390x844 — one period column at a time with chips 24h | 1 month | 3 months |
+6 months | 1 year; tapping "6 months" switches the visible column to 180d;
+snapshot metrics show "Now X" under the label; no page overflow (390 = 390);
+0 console errors, 0 provider requests.
+Screenshots: 07-mobile-390x844, 08-mobile-period-switch,
+09-compact-portfolio-snapshot-smoke.
 
 TESTS
 -----
-New suite: tests/Feature/PerformanceMatrixStep36b4Test.php
-  14 tests / 77 assertions — all passing.
-  Coverage: exact period boundaries + equal-length comparisons; official rating
-  and review totals from profile snapshots only (25 synced rows cannot move
-  them); missing historical snapshot -> Not enough history; star counts from
-  observed period reviews; percentage rules (normal / zero baseline / drop to
-  zero); rating absolute delta (never %); QR measured vs unmeasured vs mixed
-  coverage and legacy single scan counted once; canonical timestamps for
-  prepared vs published drafts/posts and content ideas; no invented customer
-  issue transitions; profile problem timestamps; tenant + location isolation;
-  5 period columns / 6 categories / 22 rows; mobile period chip; no provider /
-  AI call and no write; query budget <= 40.
-
-Required regression areas (green): 127 passed, 631 assertions
-  PerformanceMatrixStep36b4Test, GreplioDashboardStatisticsTest,
-  QrScanMetricsServiceTest, ReviewRequestAssetScanEventTest,
-  DashboardUxStep36b2Test, DashboardStep36aTest, DashboardSmokeTest,
-  CustomerIssuesStep38aTest, CustomerIssuesStep38a1Test,
-  ContentIdeasStep29ATest, GoogleProfileHealthIssueStep28B1Test,
-  GreplioReportAutomationStep24H41Test
+PASS — 58 passed / 264 assertions across PerformanceMatrixStep36b4Test (17),
+GreplioDashboardStatisticsTest, DashboardUxStep36b2Test, DashboardStep36aTest,
+DashboardSmokeTest, QrScanMetricsServiceTest.
+New assertions cover the label/current layout, delta-only snapshot cells,
+numeric "0.00" rating change, zero-change flow cells and the Partial marker.
 
 PINT
 ----
-PASS. `vendor/bin/pint --format agent` on every touched path -> passed.
+PASS (`vendor/bin/pint --format agent` on touched paths).
 
 PHPSTAN
 -------
-PASS for this step. New files (PerformanceMatrixService, PeriodComparison,
-GreplioPerformanceMatrixWidget, GreplioHomeWatchingWidget) -> 0 errors.
-QrScanMetricsService still reports exactly the 3 pre-existing baseline errors
-(batchLocationMetrics return type :110, Location::$qr_total_scans :145,
-Location::$qr_last_scanned_at :146) — identical to HEAD, unchanged by this step.
+PASS — 0 errors on PerformanceMatrixService and
+GreplioPerformanceMatrixWidget. No new baseline errors.
 
-HORIZON_STATUS
---------------
-Horizon is running (`php artisan horizon:status` -> "Horizon is running.").
-No queue, job, notification or billing behaviour was touched by this step.
+BUILD
+-----
+`npm run build` run (presentation uses amber "Partial" + label styles);
+public/build is gitignored, so a normal deploy pipeline still builds assets.
 
-EXACT_DEV_URLS
---------------
-Dashboard (real tenant):
-  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
-Performance matrix: same URL, section "Performance over time" (lower on Home)
-Location filter + "How are these calculated?" are in-page (no separate route)
-Latest review report:
-  https://dev.greplio.com/review/latest.txt
+CACHE
+-----
+`php artisan view:clear` run so DEV serves the new Blade immediately.
 
-SAFETY
-------
-REAL_GOOGLE_WRITES = 0
-REAL_FACEBOOK_WRITES = 0
-REAL_REVIEW_REQUEST_SENDS = 0
-REAL_EMAIL_NOTIFICATIONS_SENT = 0
-REAL_SMS_NOTIFICATIONS_SENT = 0
-REAL_MOBILE_NOTIFICATIONS_SENT = 0
-REAL_REPORT_EMAILS_SENT = 0
-No billing/subscription change. QA was read-only (screenshots, DOM measurement,
-period switching, location switching, opening the definitions modal).
-
-FINAL_STATUS
+GOOGLE WRITE
 ------------
-COMPLETE. The Dashboard keeps its manager-briefing hierarchy and the compact
-Step 36B.3 Portfolio snapshot, and gains a truthful, bounded, lower-page
-Performance over time matrix: 22 metric rows x 5 period columns x 6 categories,
-each period compared with the immediately preceding equal-length period, with
-Not enough history / partial-history markers instead of guessed numbers.
+0 (no Google, Facebook, review-request, email, SMS, mobile or report email
+action was performed; QA was read-only).
 
-NEXT
-----
+REMAINING ISSUES
+----------------
+1. One deliberate deviation from the review table: for "Google review growth"
+   the 6-month and 1-year cells read "Not enough history" instead of "—"
+   (the review table used "—" there and "Not enough history" for rating).
+   Keeping the explicit wording in both rows is more informative and matches
+   the Step 36B.4 spec ("Not enough history" or "—"). Say the word and it
+   becomes "—" everywhere.
+2. `posts_prepared` remains PARTIALLY_SUPPORTED (bulk generation runs); it is
+   flagged for product review, not changed.
+3. Mobile "Ready for you" heading sits ~9 px below the 844 px fold — inherited
+   from the Step 36B.2 briefing height, above this matrix; untouched.
+
+NEXT STEP
+---------
 STOP for human product/visual review. Do not automatically start another
 Dashboard step.
