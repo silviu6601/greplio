@@ -183,6 +183,16 @@ class Location extends Model implements HasMedia
         return $this->hasMany(ReviewReportabilityAnalysis::class);
     }
 
+    public function reviewTraining(): HasOne
+    {
+        return $this->hasOne(ReviewTraining::class);
+    }
+
+    public function reviewReminder(): HasOne
+    {
+        return $this->hasOne(ReviewReminder::class);
+    }
+
     public function reviewRequestAssets(): HasMany
     {
         return $this->hasMany(ReviewRequestAsset::class);

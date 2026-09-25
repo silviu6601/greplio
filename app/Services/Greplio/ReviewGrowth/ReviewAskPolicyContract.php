@@ -79,7 +79,16 @@ class ReviewAskPolicyContract
     public static function evaluate(array $module): array
     {
         $violations = [];
-        $text = Str::lower(self::flattenText($module));
+
+        /*
+         * The avoid[] section intentionally names prohibited practices (for
+         * example "offering a discount for a review"), so it is validated
+         * structurally and excluded from the positive-instruction scan.
+         */
+        $scannable = $module;
+        unset($scannable['avoid']);
+
+        $text = Str::lower(self::flattenText($scannable));
 
         if (trim($text) === '') {
             return ['compliant' => false, 'violations' => [__('The module is empty.')], 'version' => self::VERSION];
@@ -104,6 +113,12 @@ class ReviewAskPolicyContract
 
         if (! $statesConsistency) {
             $violations[] = __('The module must state the non-selective, consistent asking process (for example "invite every customer consistently after a completed interaction").');
+        }
+
+        foreach ((array) ($module['avoid'] ?? []) as $entry) {
+            if (! is_array($entry) || trim((string) ($entry['behavior'] ?? '')) === '' || trim((string) ($entry['reason'] ?? '')) === '') {
+                $violations[] = __('Every "what not to do" entry needs a behaviour and a reason.');
+            }
         }
 
         return [

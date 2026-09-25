@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Services\Greplio\ReviewGrowth;
+
+use App\Constants\CustomerIssueStatus;
+use App\Constants\GreplioAiTask;
+use App\Models\BusinessProfileSnapshot;
+use App\Models\Location;
+use App\Models\Review;
+use App\Models\ReviewRequestAsset;
+use App\Models\ReviewTraining;
+use App\Models\ReviewTrainingCompletion;
+use App\Models\User;
+use App\Services\Greplio\Ai\GreplioAiRouter;
+use App\Services\Greplio\CustomerIssues\CustomerIssueProblemBoard;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Route;
+
+/**
+ * Step 40A — Review Training: DeepSeek micro-training that teaches a team how to
+ * ask for honest reviews. Generated OFF RENDER through GreplioAiRouter, gated by
+ * the deterministic ReviewAskPolicyContract, persisted, and refreshed only when
+ * the source facts (or the policy version) actually change.
+ */
+class ReviewTrainingService
+{
+    public const PROMPT_VERSION = 'review-training-prompt:v1';
+
+    public const FRESHNESS_DAYS = 30;
+
+    public function __construct(
+        private readonly GreplioAiRouter $router,
+        private readonly CustomerIssueProblemBoard $problems,
+    ) {}
+
+    /**
+     * Trustworthy, aggregated facts only — never reviewer PII.
+     *
+     * @return array<string, mixed>
+     */
+    public function factsFor(Location $location): array
+    {
+        $snapshot = BusinessProfileSnapshot::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->orderByDesc('synced_at')
+            ->first();
+
+        $reviews30d = Review::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereNotNull('reviewed_at')
+            ->where('reviewed_at', '>=', CarbonImmutable::now()->subDays(30))
+            ->count();
+
+        $problemCounts = collect($this->problems->groups($location->tenant))
+            ->where('location_id', $location->id);
+
+        return [
+            'business_name' => (string) $location->name,
+            'category' => (string) ($snapshot?->primary_category ?? ''),
+            'city' => (string) ($location->city ?? ''),
+            'country' => (string) ($location->country ?? ''),
+            'language' => $this->languageFor($location),
+            'timezone' => (string) ($location->timezone ?? config('app.timezone')),
+            'reviews_last_30_days' => $reviews30d,
+            'official_rating' => $snapshot?->rating !== null ? (float) $snapshot->rating : null,
+            'problems_needing_attention' => collect($problemCounts)->where('state', CustomerIssueStatus::NEEDS_ATTENTION)->count(),
+            'problems_watching' => collect($problemCounts)->where('state', CustomerIssueStatus::WATCHING)->count(),
+            'has_review_link' => filled($location->google_review_link ?? null),
+            'has_qr_asset' => ReviewRequestAsset::query()
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->exists(),
+        ];
+    }
+
+    public function languageFor(Location $location): string
+    {
+        return (string) ($location->language ?? $location->country === 'RO' ? 'ro' : 'en');
+    }
+
+    /**
+     * @return array{system: string, input: array<string, mixed>}
+     */
+    public function prompt(Location $location, array $facts): array
+    {
+        return [
+            'system' => implode(' ', [
+                'You write a short, practical Google-review training module for frontline staff.',
+                'Return ONLY JSON matching this schema: '.json_encode(ReviewAskPolicyContract::schema()),
+                'Rules you must never break:',
+                implode(' ', ReviewAskPolicyContract::REQUIRED_PROCESS_RULES),
+                'Never request a specific rating, never mention 5 stars, never offer incentives,',
+                'never ask only happy or satisfied customers, never set quotas, never tell the customer what words to write.',
+                'Write the module in language: '.$facts['language'].'.',
+                'Keep it under 400 words total.',
+            ]),
+            'input' => [
+                'location' => $facts,
+                'policy_references' => ReviewAskPolicyContract::REFERENCES,
+                'required_process' => ReviewAskPolicyContract::REQUIRED_PROCESS_RULES,
+            ],
+        ];
+    }
+
+    public function generate(Location $location, bool $force = false): ReviewTraining
+    {
+        $facts = $this->factsFor($location);
+        $fingerprint = ReviewAskPolicyContract::fingerprint($facts);
+
+        $existing = ReviewTraining::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->first();
+
+        if (! $force && $existing !== null
+            && $existing->source_fingerprint === $fingerprint
+            && $existing->generated_at !== null
+            && $existing->generated_at->gt(CarbonImmutable::now()->subDays(self::FRESHNESS_DAYS))) {
+            return $existing;
+        }
+
+        $prompt = $this->prompt($location, $facts);
+        $result = $this->router->run(GreplioAiTask::REVIEW_GROWTH_MANAGER, $prompt['input'] + ['system' => $prompt['system']]);
+        $module = is_array($result->structured) ? $result->structured : [];
+        $gate = ReviewAskPolicyContract::evaluate($module);
+
+        $training = $existing ?? new ReviewTraining([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'training_version' => ReviewAskPolicyContract::VERSION,
+        ]);
+
+        $training->forceFill([
+            'training_version' => ReviewAskPolicyContract::VERSION,
+            'source_fingerprint' => $fingerprint,
+            'language' => $facts['language'],
+            'content' => $gate['compliant'] ? $module : [],
+            'compliance_status' => $gate['compliant'] ? 'compliant' : 'blocked',
+            'compliance_violations' => $gate['violations'],
+            'ai_provider' => $result->provider,
+            'ai_model' => $result->model,
+            'prompt_version' => self::PROMPT_VERSION,
+            'generated_at' => now(),
+            'validated_at' => now(),
+        ])->save();
+
+        return $training->refresh();
+    }
+
+    public function markCompleted(ReviewTraining $training, User $user): ReviewTrainingCompletion
+    {
+        return ReviewTrainingCompletion::query()->updateOrCreate(
+            ['review_training_id' => $training->id, 'user_id' => $user->id],
+            [
+                'tenant_id' => $training->tenant_id,
+                'location_id' => $training->location_id,
+                'viewed_at' => now(),
+                'completed_at' => now(),
+            ],
+        );
+    }
+
+    public static function trainingUrl(Location $location): string
+    {
+        $name = 'filament.dashboard.pages.review-training';
+
+        return Route::has($name)
+            ? route($name, ['tenant' => $location->tenant->uuid]).'?location='.$location->id
+            : url('/dashboard/'.$location->tenant->uuid.'/review-training?location='.$location->id);
+    }
+
+    public static function qrUrl(Location $location): string
+    {
+        return url('/dashboard/'.$location->tenant->uuid.'/review-request-assets?location='.$location->id);
+    }
+}

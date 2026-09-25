@@ -24,6 +24,13 @@ class GreplioNotification
 
     public const CATEGORY_SYSTEM_ACCOUNT = 'system_or_account';
 
+    /**
+     * Step 40A — the smallest canonical category for review-growth work
+     * (internal review reminders for staff). It inherits every existing tenant
+     * default, member override, channel preference and quiet-hours rule.
+     */
+    public const CATEGORY_REVIEW_GROWTH = 'review_growth';
+
     public const CATEGORIES = [
         self::CATEGORY_REPUTATION_RISK,
         self::CATEGORY_HUMAN_APPROVAL,
@@ -31,6 +38,7 @@ class GreplioNotification
         self::CATEGORY_REPORTS,
         self::CATEGORY_CONNECTION_SETUP,
         self::CATEGORY_SYSTEM_ACCOUNT,
+        self::CATEGORY_REVIEW_GROWTH,
     ];
 
     // Severity (delivery policy only).

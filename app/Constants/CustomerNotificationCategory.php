@@ -236,6 +236,7 @@ class CustomerNotificationCategory
         GreplioNotification::CATEGORY_REPORTS => self::REPORTS,
         GreplioNotification::CATEGORY_CONNECTION_SETUP => self::GOOGLE_PROFILE,
         GreplioNotification::CATEGORY_SYSTEM_ACCOUNT => self::OPERATIONS,
+        GreplioNotification::CATEGORY_REVIEW_GROWTH => self::OPERATIONS,
     ];
 
     public static function forNotificationCategory(string $notificationCategory): ?string

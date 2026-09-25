@@ -32,6 +32,7 @@ class GreplioNotificationPolicyService
         GreplioNotification::CATEGORY_REPORTS => ['email' => true, 'web_push' => false, 'sms' => false],
         GreplioNotification::CATEGORY_CONNECTION_SETUP => ['email' => true, 'web_push' => false, 'sms' => false],
         GreplioNotification::CATEGORY_SYSTEM_ACCOUNT => ['email' => true, 'web_push' => false, 'sms' => false],
+        GreplioNotification::CATEGORY_REVIEW_GROWTH => ['email' => true, 'web_push' => true, 'sms' => false],
     ];
 
     public function emailDefault(string $category): bool
@@ -60,6 +61,7 @@ class GreplioNotificationPolicyService
             GreplioNotification::CATEGORY_HUMAN_APPROVAL,
             GreplioNotification::CATEGORY_OPERATIONS,
             GreplioNotification::CATEGORY_CONNECTION_SETUP,
+            GreplioNotification::CATEGORY_REVIEW_GROWTH,
         ], true);
     }
 
