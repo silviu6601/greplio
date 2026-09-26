@@ -26,6 +26,8 @@ class ReportPeriodCanonicalizer
 
     public const ORIGIN_MONTHLY_VALUE_REVIEW = 'monthly_value_review';
 
+    public const ORIGIN_EXECUTIVE_REVIEW = 'executive_review';
+
     public const ORIGIN_LEGACY = 'legacy';
 
     public const ORIGIN_UNKNOWN = 'unknown';
@@ -67,6 +69,7 @@ class ReportPeriodCanonicalizer
                 && $this->sameDay($end, $this->canonicalWeek($start)['end']),
             ReportPeriodType::MONTHLY, ReportPeriodType::MONTHLY_VALUE_REVIEW => $this->sameDay($start, $this->canonicalMonth($start)['start'])
                 && $this->sameDay($end, $this->canonicalMonth($start)['end']),
+            ReportPeriodType::EXECUTIVE_REVIEW => $this->isCanonicalExecutivePeriod($start, $end),
             default => false,
         };
     }
@@ -80,6 +83,7 @@ class ReportPeriodCanonicalizer
             ReportPeriodType::WEEKLY => self::ORIGIN_SCHEDULED_AUTOMATIC,
             ReportPeriodType::CUSTOMER_WEEKLY, ReportPeriodType::FIRST_MONTH => self::ORIGIN_CUSTOMER_SUCCESS_LOOP,
             ReportPeriodType::MONTHLY_VALUE_REVIEW => self::ORIGIN_MONTHLY_VALUE_REVIEW,
+            ReportPeriodType::EXECUTIVE_REVIEW => self::ORIGIN_EXECUTIVE_REVIEW,
             ReportPeriodType::MONTHLY => self::ORIGIN_MANUAL,
             ReportPeriodType::DAILY, ReportPeriodType::CUSTOM => self::ORIGIN_MANUAL,
             default => in_array((string) $report->period_type, (array) config('services.greplio.reports.legacy_period_types', []), true)
@@ -96,6 +100,7 @@ class ReportPeriodCanonicalizer
         return match ((string) $report->period_type) {
             ReportPeriodType::WEEKLY, ReportPeriodType::CUSTOMER_WEEKLY, 'week' => 'weekly',
             ReportPeriodType::MONTHLY, ReportPeriodType::MONTHLY_VALUE_REVIEW, ReportPeriodType::FIRST_MONTH, 'month' => 'monthly',
+            ReportPeriodType::EXECUTIVE_REVIEW => 'executive',
             ReportPeriodType::DAILY => 'daily',
             default => 'custom',
         };
@@ -122,5 +127,21 @@ class ReportPeriodCanonicalizer
     private function sameDay(CarbonInterface $a, CarbonInterface $b): bool
     {
         return $a->toDateString() === $b->toDateString();
+    }
+
+    /**
+     * Step 43 — a canonical executive review covers either a whole calendar
+     * month (the 30-day primary review) or a whole Monday–Sunday week (7-day).
+     */
+    private function isCanonicalExecutivePeriod(CarbonImmutable $start, CarbonImmutable $end): bool
+    {
+        $month = $this->canonicalMonth($start);
+        if ($this->sameDay($start, $month['start']) && $this->sameDay($end, $month['end'])) {
+            return true;
+        }
+
+        $week = $this->canonicalWeek($start);
+
+        return $this->sameDay($start, $week['start']) && $this->sameDay($end, $week['end']);
     }
 }

@@ -29,6 +29,7 @@ use App\Services\Greplio\ContentIdeas\ContentOpportunityPreparedStateResolver;
 use App\Services\Greplio\CustomerIssues\CustomerIssueProblemBoard;
 use App\Services\Greplio\Manager\GreplioManagerWorkLog;
 use App\Services\Greplio\ProfileManager\ProfileHealthCustomerContract;
+use App\Services\Greplio\Reports\GreplioExecutiveBusinessReviewService;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthExecutionReadiness;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthManagerService;
 use Illuminate\Support\Carbon;
@@ -869,6 +870,36 @@ class DashboardOrchestrationService
      */
     private function latestReport(Tenant $tenant): ?array
     {
+        /*
+         * Step 43 — when an Executive Business Review exists it is the report a
+         * business owner should see first; every other workspace keeps the
+         * frozen weekly/monthly behaviour.
+         */
+        $reviews = app(GreplioExecutiveBusinessReviewService::class);
+        $executive = $reviews->currentReview($tenant, GreplioExecutiveBusinessReviewService::WINDOW_MONTH)
+            ?? $reviews->currentReview($tenant);
+
+        if ($executive instanceof WeeklyReport) {
+            $facts = $reviews->factsOf($executive);
+            $windowLabel = (string) ($facts['window_label'] ?? '');
+            $periodLabel = (string) ($facts['period']['label'] ?? Carbon::parse((string) $executive->period_start)->format('F Y'));
+            $locations = (int) ($facts['location_count'] ?? 0);
+
+            return [
+                'kind' => 'executive_business_review',
+                'label' => __('Latest business review'),
+                'period' => trim(implode(' · ', array_filter([
+                    $periodLabel,
+                    $locations > 0 ? trans_choice(':count location|:count locations', $locations, ['count' => $locations]) : null,
+                    $windowLabel !== '' ? $windowLabel : null,
+                ]))),
+                'url' => $this->reportUrl($tenant, (int) $executive->id),
+                'generated_at' => $executive->generated_at !== null
+                    ? Carbon::parse((string) $executive->generated_at)->toIso8601String()
+                    : null,
+            ];
+        }
+
         $report = $this->latestReportModel($tenant);
 
         if ($report === null) {
@@ -881,6 +912,15 @@ class DashboardOrchestrationService
             'url' => $this->url(WeeklyReportResource::class, 'index', $tenant),
             'generated_at' => $report->generated_at !== null ? Carbon::parse((string) $report->generated_at)->toIso8601String() : null,
         ];
+    }
+
+    private function reportUrl(Tenant $tenant, int $reportId): ?string
+    {
+        try {
+            return WeeklyReportResource::getUrl('view', ['record' => $reportId], true, 'dashboard', tenant: $tenant);
+        } catch (\Throwable) {
+            return $this->url(WeeklyReportResource::class, 'index', $tenant);
+        }
     }
 
     private function replyAssignee(Tenant $tenant, int $locationId): ?string

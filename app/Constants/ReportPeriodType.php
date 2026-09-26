@@ -30,6 +30,14 @@ class ReportPeriodType
     public const MONTHLY_VALUE_REVIEW = 'monthly_value_review';
 
     /**
+     * Step 43 — the Executive Business Review. One persisted row per tenant +
+     * closed period (previous calendar month, or previous Monday–Sunday week),
+     * rendered on the Reports surfaces and kept immutable as historical
+     * evidence once generated.
+     */
+    public const EXECUTIVE_REVIEW = 'executive_business_review';
+
+    /**
      * @return array<string, string>
      */
     public static function options(): array

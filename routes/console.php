@@ -242,3 +242,16 @@ Schedule::command('greplio:dispatch-review-reminders')
 Schedule::command('greplio:manager-run --all-tenants')
     ->dailyAt('06:45')
     ->withoutOverlapping(120);
+
+/*
+ * Step 43 — ONE executive business review cadence (30 days primary + 7 days).
+ *
+ * Deterministic, persisted, idempotent: the closed previous calendar month and
+ * the closed previous Monday–Sunday week are materialized once and then kept as
+ * immutable historical evidence. Runs after the customer-success (07:30) and
+ * monthly value review (07:45) jobs, consumes persisted truth only, and makes
+ * zero AI/provider calls — no provider refresh happens for a report.
+ */
+Schedule::command('greplio:executive-review:generate --all-tenants')
+    ->dailyAt('07:50')
+    ->withoutOverlapping(120);

@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio\Reports;
 
+use App\Constants\ReportPeriodType;
 use App\Models\ReportSchedule;
 use App\Models\Tenant;
 use App\Models\WeeklyReport;
@@ -67,6 +68,15 @@ class ReportViewService
      */
     public function forStoredReport(WeeklyReport $report): array
     {
+        /*
+         * Step 43 — the stored Executive Business Review is the report: it is
+         * rendered from its own immutable facts snapshot and is never
+         * recomputed on open.
+         */
+        if ((string) $report->period_type === ReportPeriodType::EXECUTIVE_REVIEW) {
+            return app(GreplioExecutiveBusinessReviewService::class)->viewModelFor($report);
+        }
+
         $locationIds = $this->locationIdsFor($report);
         $periodType = $this->canonicalizer->family($report) === 'monthly' ? 'monthly' : 'weekly';
 
@@ -320,6 +330,10 @@ class ReportViewService
 
     public function typeLabel(WeeklyReport $report): string
     {
+        if ($this->canonicalizer->family($report) === 'executive') {
+            return __('Business review');
+        }
+
         return $this->canonicalizer->family($report) === 'monthly' ? __('Monthly') : __('Weekly');
     }
 
@@ -329,6 +343,7 @@ class ReportViewService
             ReportPeriodCanonicalizer::ORIGIN_SCHEDULED_AUTOMATIC => __('Automatic'),
             ReportPeriodCanonicalizer::ORIGIN_CUSTOMER_SUCCESS_LOOP => __('Automatic'),
             ReportPeriodCanonicalizer::ORIGIN_MONTHLY_VALUE_REVIEW => __('Automatic'),
+            ReportPeriodCanonicalizer::ORIGIN_EXECUTIVE_REVIEW => __('Automatic'),
             ReportPeriodCanonicalizer::ORIGIN_MANUAL => __('Manual'),
             ReportPeriodCanonicalizer::ORIGIN_LEGACY => __('Earlier format'),
             default => __('Report'),
@@ -344,6 +359,7 @@ class ReportViewService
             ReportPeriodCanonicalizer::ORIGIN_SCHEDULED_AUTOMATIC,
             ReportPeriodCanonicalizer::ORIGIN_CUSTOMER_SUCCESS_LOOP,
             ReportPeriodCanonicalizer::ORIGIN_MONTHLY_VALUE_REVIEW => __('Automatic'),
+            ReportPeriodCanonicalizer::ORIGIN_EXECUTIVE_REVIEW => __('Automatic'),
             ReportPeriodCanonicalizer::ORIGIN_MANUAL => __('Manual'),
             default => __('Legacy'),
         };

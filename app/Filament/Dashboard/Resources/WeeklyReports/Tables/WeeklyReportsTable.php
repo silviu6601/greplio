@@ -72,6 +72,7 @@ class WeeklyReportsTable
                         'canonical' => __('All reports'),
                         'weekly' => __('Weekly'),
                         'monthly' => __('Monthly'),
+                        'executive' => __('Business review'),
                         'legacy' => __('Earlier formats'),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
@@ -89,6 +90,7 @@ class WeeklyReportsTable
                                 'canonical' => $canonicalizer->isCanonicalPeriod($report),
                                 'weekly' => $canonicalizer->family($report) === 'weekly',
                                 'monthly' => $canonicalizer->family($report) === 'monthly',
+                                'executive' => $canonicalizer->family($report) === 'executive',
                                 'legacy' => $canonicalizer->origin($report) === ReportPeriodCanonicalizer::ORIGIN_LEGACY,
                                 default => true,
                             };

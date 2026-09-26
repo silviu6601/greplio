@@ -20,7 +20,13 @@ class WeeklyReportInfolist
             ->components([
                 ViewEntry::make('executive_report')
                     ->hiddenLabel()
-                    ->view('greplio.reports.executive-report')
+                    /*
+                     * Step 43 — the Executive Business Review has its own
+                     * customer-facing layout; every other stored report keeps
+                     * the frozen Step 33B detail view. One wrapper picks the
+                     * layout from the stored record type.
+                     */
+                    ->view('greplio.reports.stored-report')
                     ->columnSpanFull(),
             ]);
     }

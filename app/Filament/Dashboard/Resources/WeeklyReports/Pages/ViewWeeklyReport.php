@@ -2,11 +2,13 @@
 
 namespace App\Filament\Dashboard\Resources\WeeklyReports\Pages;
 
+use App\Constants\ReportPeriodType;
 use App\Filament\Dashboard\Pages\Reports;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Mail\Greplio\HqReportMail;
 use App\Models\WeeklyReport;
 use App\Services\Greplio\HqReportLocationScopeService;
+use App\Services\Greplio\Reports\GreplioExecutiveBusinessReviewService;
 use App\Services\Greplio\Reports\ReportViewService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
@@ -94,9 +96,7 @@ class ViewWeeklyReport extends ViewRecord
     private function downloadPdf()
     {
         $report = $this->safeReport();
-        $pdf = Pdf::loadView('greplio.hq-reports.pdf', [
-            'report' => $report,
-        ]);
+        $pdf = Pdf::loadView($this->pdfView($report), $this->pdfData($report));
 
         return response()->streamDownload(
             function () use ($pdf): void {
@@ -109,9 +109,33 @@ class ViewWeeklyReport extends ViewRecord
 
     private function pdfBytes(WeeklyReport $report): string
     {
-        return Pdf::loadView('greplio.hq-reports.pdf', [
+        return Pdf::loadView($this->pdfView($report), $this->pdfData($report))->output();
+    }
+
+    /**
+     * Step 43 — the Executive Business Review reuses the existing PDF pipeline
+     * with its own concise executive layout.
+     */
+    private function pdfView(WeeklyReport $report): string
+    {
+        return (string) $report->period_type === ReportPeriodType::EXECUTIVE_REVIEW
+            ? 'greplio.hq-reports.executive-business-review-pdf'
+            : 'greplio.hq-reports.pdf';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pdfData(WeeklyReport $report): array
+    {
+        if ((string) $report->period_type !== ReportPeriodType::EXECUTIVE_REVIEW) {
+            return ['report' => $report];
+        }
+
+        return [
             'report' => $report,
-        ])->output();
+            'review' => app(GreplioExecutiveBusinessReviewService::class)->viewModelFor($report->loadMissing('tenant')),
+        ];
     }
 
     private function pdfFilename(WeeklyReport $report): string

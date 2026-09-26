@@ -29,6 +29,7 @@ const FLAGS = {
   reviewRequests: ARGS.some((a) => a.startsWith('--flow=review-requests')),
   reviewRequestBuilder: ARGS.some((a) => a.startsWith('--flow=review-request-builder')),
   managerActivity: ARGS.some((a) => a.startsWith('--flow=manager-activity')),
+  executiveReview: ARGS.some((a) => a.startsWith('--flow=executive-review')),
   mobile: ARGS.includes('--mobile') || ARGS.includes('--full'),
   headed: ARGS.includes('--headed'),
   publish: ARGS.includes('--publish'),
@@ -119,6 +120,19 @@ async function main() {
       console.log(step42.stdout || '');
       if (step42.status !== 0) {
         throw new Error(`step42 manager activity flow failed: ${(step42.stderr || step42.stdout || '').slice(0, 600)}`);
+      }
+    }
+    if (FLAGS.executiveReview) {
+      const step43 = spawnSync(process.execPath, [path.join(PROJECT_ROOT, 'tests/browser-qa/step43-executive-review-qa.mjs')], {
+        cwd: PROJECT_ROOT,
+        encoding: 'utf8',
+        timeout: 900000,
+      });
+      fs.writeFileSync(path.join(REPORTS_DIR, 'step43-executive-review.txt'), `${step43.stdout || ''}\n${step43.stderr || ''}`, { mode: 0o600 });
+      report.flows.push({ name: 'step43-executive-review', pages: ['weekly-reports', 'weekly-reports/{id}', 'dashboard'] });
+      console.log(step43.stdout || '');
+      if (step43.status !== 0) {
+        throw new Error(`step43 executive review flow failed: ${(step43.stderr || step43.stdout || '').slice(0, 600)}`);
       }
     }
 

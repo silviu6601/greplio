@@ -38,7 +38,15 @@ class HqReportExportTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(WeeklyReportInfolist::class))->getFileName());
         $view = file_get_contents(resource_path('views/greplio/reports/executive-report.blade.php'));
 
-        $this->assertStringContainsString('greplio.reports.executive-report', $source);
+        /*
+         * Step 43 — the infolist now dispatches through the stored-report
+         * wrapper so an Executive Business Review renders its own layout while
+         * every other stored report keeps this executive contract.
+         */
+        $this->assertStringContainsString('greplio.reports.stored-report', $source);
+        $wrapper = file_get_contents(resource_path('views/greplio/reports/stored-report.blade.php'));
+        $this->assertStringContainsString('greplio.reports.executive-report', $wrapper);
+        $this->assertStringContainsString('greplio.reports.executive-business-review', $wrapper);
 
         foreach ([
             'Executive summary',
