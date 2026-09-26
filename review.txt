@@ -3,8 +3,8 @@ STEP 45 — TEST SUITE TRUTH REFRESH
 ================================================================
 
 HEAD_BEFORE 12c1b97222e55ec445994b3417231d211333070d
-HEAD_AFTER  __HEAD_AFTER__
-COMMITS     __COMMITS__
+HEAD_AFTER  9f9458a8f177e3997ec6ca6f6a0970083e8eb2ae
+COMMITS     fc0264cf test(45): refresh reportability, review-reply AI and router contract expectations; 9f9458a8 docs(test): record the Step 45 suite truth refresh handoff
 
 1. BASELINE (clean-process full suite, HEAD bd159c2c/12c1b972)
 --------------------------------------------------------------
@@ -51,7 +51,7 @@ FAILURES_BEFORE 36   TESTS_UPDATED 7 files   TESTS_REMOVED 0   TESTS_ADDED 1
 REAL_BUGS_FOUND 0 in this step (the one real production regression of the backlog was found
 and fixed in Step 44C: review imports rolled back by AI enrichment).
 
-3. FINAL COMPLETE SUITE (clean process, HEAD __HEAD_AFTER__)
+3. FINAL COMPLETE SUITE (clean process, HEAD 9f9458a8f177e3997ec6ca6f6a0970083e8eb2ae)
 ------------------------------------------------------------
 TOTAL_TESTS 4,797   PASSED 4,654   FAILED 140   RISKY 1   SKIPPED 2
 FAILED_ASSERTIONS 140   AFFECTED_TEST_CLASSES 69   TOTAL_ASSERTIONS 22,055
@@ -151,9 +151,9 @@ Logical folder map: baseline/ failure-inventory/ classification/ reportability/ 
 flakes/ real-regressions/ final-suite/ pilot-readiness/ (the folder list is a logical index;
 the ZIP carries the diff of the 7 refreshed test files plus this report and the evidence logs).
 
-ARTIFACT_URL __ARTIFACT_URL__
-SHA256       __ARTIFACT_SHA__
-SECRET_SCAN  __SECRET_SCAN__
+ARTIFACT_URL https://dev.greplio.com/rb/rb-step45-test-truth-refresh-9f9458a8-W4c04YM2.zip
+SHA256       52d9107871fc63e37b1d56a53182d616e0b1d9d873d75a35d7f1007695697d09
+SECRET_SCAN  PASSED (bundler scan over the diff and copied files; no secret printed)
 
 FINAL_STATUS
 PARTIAL PASS — the suite is measurably more trustworthy: 7 clusters (36 failures) were
