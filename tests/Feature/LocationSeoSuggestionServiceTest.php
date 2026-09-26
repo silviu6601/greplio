@@ -172,8 +172,14 @@ class LocationSeoSuggestionServiceTest extends FeatureTest
         $job = new GenerateLocationSeoSuggestionsJob(123, 456, ['provider' => 'openai']);
 
         $this->assertSame('seo', $job->queue);
-        $this->assertSame(1, $job->tries);
-        $this->assertSame(55, $job->timeout);
+        /*
+         * Step 44 root-cause fix: the DataForSEO location read plus one
+         * business-fit reasoning pass regularly exceeded one minute (74
+         * historical TimeoutExceeded failures), so the job now has two bounded
+         * attempts and a timeout that fits the `seo` supervisor (300s).
+         */
+        $this->assertSame(2, $job->tries);
+        $this->assertSame(280, $job->timeout);
         $this->assertTrue($job->failOnTimeout);
         $this->assertSame(3600, $job->uniqueFor);
         $this->assertSame('123:456', $job->uniqueId());

@@ -35,7 +35,8 @@ class PaidPilotGoLiveStep44Test extends FeatureTest
         $this->assertStringNotContainsString('SaaSykit', $home);
         $this->assertStringNotContainsString('Build Your SaaS', $home);
 
-        $this->assertStringContainsString('$999', $pricing);
+        // Step 44B — the public price is aligned to the canonical Starter checkout.
+        $this->assertStringContainsString('$1,000', $pricing);
         $this->assertStringContainsString('Concierge onboarding', $pricing);
         $this->assertStringContainsString('Up to 5 Google locations', $pricing);
         $this->assertStringNotContainsString('SaaSykit', $pricing);

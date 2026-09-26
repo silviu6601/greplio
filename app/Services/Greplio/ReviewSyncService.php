@@ -17,6 +17,7 @@ use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
 use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Throwable;
 
@@ -267,42 +268,71 @@ class ReviewSyncService
                     ])->save();
                 }
 
-                $this->reviewRiskClassifier->classify(
-                    $review,
-                    $this->industryKeywords($location, $options),
-                );
+                /*
+                 * Step 44C — enrichment is failure-isolated.
+                 *
+                 * Everything in this block is AI/provider dependent (risk
+                 * classification, intelligence analysis, reportability,
+                 * customer-issue analysis, reply-draft generation, alerts).
+                 * It previously ran unguarded INSIDE the review upsert
+                 * transaction, so a single AI failure or a worker kill rolled
+                 * back every imported review of the page and left the sync run
+                 * stuck in `running` (the Berăria Veche defect: reviews 485-490
+                 * were generated and then discarded). Imported review truth must
+                 * never depend on an AI call succeeding.
+                 */
+                /*
+                 * Step 44C — enrichment runs AFTER the review upsert commits.
+                 *
+                 * The intelligence analysis alone can take tens of seconds per
+                 * review. Running it inside the transaction meant a 10-review
+                 * page exceeded the job timeout, the worker was killed and every
+                 * imported review of the page was rolled back (Berăria Veche
+                 * runs 550/553). Reviews are now durable the moment they are
+                 * imported; enrichment can be retried independently.
+                 */
+                DB::afterCommit(function () use ($review, $location, $options, $provider, $reviewData, $reviewAlreadyExists): void {
+                    try {
+                        $this->reviewRiskClassifier->classify(
+                            $review,
+                            $this->industryKeywords($location, $options),
+                        );
 
-                if ($provider->providerSlug() === 'dataforseo') {
-                    $analysisSource = $this->reviewAnalysisSourceService->syncFromDataForSeoReview(
-                        $review->refresh(),
-                        $reviewData,
-                        is_array($reviewData['source_result_summary'] ?? null) ? $reviewData['source_result_summary'] : null,
-                    );
+                        if ($provider->providerSlug() === 'dataforseo') {
+                            $analysisSource = $this->reviewAnalysisSourceService->syncFromDataForSeoReview(
+                                $review->refresh(),
+                                $reviewData,
+                                is_array($reviewData['source_result_summary'] ?? null) ? $reviewData['source_result_summary'] : null,
+                            );
 
-                    $this->reviewIntelligenceService->analyze($analysisSource, [
-                        'industry_keywords' => $this->industryKeywords($location, $options),
-                        'create_reply_draft' => false,
-                    ]);
-                }
+                            $this->reviewIntelligenceService->analyze($analysisSource, [
+                                'industry_keywords' => $this->industryKeywords($location, $options),
+                                'create_reply_draft' => false,
+                            ]);
+                        }
 
-                $this->autoAnalyzeReportabilityForSyncedReview($review->refresh());
+                        $this->autoAnalyzeReportabilityForSyncedReview($review->refresh());
 
-                $this->queueCustomerIssueAnalysis($review->refresh(), $reviewAlreadyExists);
+                        $this->queueCustomerIssueAnalysis($review->refresh(), $reviewAlreadyExists);
 
-                if ($provider->providerSlug() === 'dataforseo') {
-                    $draft = $this->reviewReplyDraftService->createDraftForImportedReview($review->refresh(), 'dataforseo', [
-                        'tenant' => $location->tenant,
-                    ]);
-                    $this->logImportedReplyGeneration($review->refresh(), $draft);
-                } else {
-                    $this->reviewReplyDraftService->createDraftForReview($review, array_merge($options, [
-                        'tenant' => $location->tenant,
-                    ]));
-                }
+                        if ($provider->providerSlug() === 'dataforseo') {
+                            $draft = $this->reviewReplyDraftService->createDraftForImportedReview($review->refresh(), 'dataforseo', [
+                                'tenant' => $location->tenant,
+                            ]);
+                            $this->logImportedReplyGeneration($review->refresh(), $draft);
+                        } else {
+                            $this->reviewReplyDraftService->createDraftForReview($review, array_merge($options, [
+                                'tenant' => $location->tenant,
+                            ]));
+                        }
 
-                if (! $reviewAlreadyExists) {
-                    $this->greplioAlertService->generateAlertsFromReview($review->refresh(), true);
-                }
+                        if (! $reviewAlreadyExists) {
+                            $this->greplioAlertService->generateAlertsFromReview($review->refresh(), true);
+                        }
+                    } catch (Throwable $enrichmentException) {
+                        $this->logEnrichmentFailure($location, $review, $enrichmentException);
+                    }
+                });
             }
 
             return [$newReviewsCount, $updatedReviewsCount];
@@ -314,6 +344,24 @@ class ReviewSyncService
      * the queue, never on page render. Re-syncing identical reviews is free: the
      * job compares the stored context fingerprint and skips the provider call.
      */
+    private function logEnrichmentFailure(Location $location, Review $review, Throwable $exception): void
+    {
+        $this->diagnosticsLogger->warning('dataforseo.reviews.enrichment.failed', [
+            'tenant_id' => (int) $location->tenant_id,
+            'location_id' => (int) $location->id,
+            'review_id' => (int) $review->id,
+            'exception' => $exception::class,
+            'reason' => mb_substr($exception->getMessage(), 0, 160),
+        ]);
+
+        Log::warning('greplio.review_sync.enrichment_failed', [
+            'tenant_id' => (int) $location->tenant_id,
+            'location_id' => (int) $location->id,
+            'review_id' => (int) $review->id,
+            'exception' => $exception::class,
+        ]);
+    }
+
     private function queueCustomerIssueAnalysis(Review $review, bool $reviewAlreadyExists): void
     {
         if (! config('services.greplio.customer_issues.enabled', true)) {
