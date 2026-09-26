@@ -28,6 +28,7 @@ const FLAGS = {
   contentIdeas: ARGS.some((a) => a.startsWith('--flow=content-ideas')) || ARGS.includes('--full'),
   reviewRequests: ARGS.some((a) => a.startsWith('--flow=review-requests')),
   reviewRequestBuilder: ARGS.some((a) => a.startsWith('--flow=review-request-builder')),
+  managerActivity: ARGS.some((a) => a.startsWith('--flow=manager-activity')),
   mobile: ARGS.includes('--mobile') || ARGS.includes('--full'),
   headed: ARGS.includes('--headed'),
   publish: ARGS.includes('--publish'),
@@ -106,6 +107,19 @@ async function main() {
     }
     if (FLAGS.reviewRequestBuilder) {
       reviewRequestBuilderFlow(runDir, report);
+    }
+    if (FLAGS.managerActivity) {
+      const step42 = spawnSync(process.execPath, [path.join(PROJECT_ROOT, 'tests/browser-qa/step42-manager-qa.mjs')], {
+        cwd: PROJECT_ROOT,
+        encoding: 'utf8',
+        timeout: 900000,
+      });
+      fs.writeFileSync(path.join(REPORTS_DIR, 'step42-manager-qa.txt'), `${step42.stdout || ''}\n${step42.stderr || ''}`, { mode: 0o600 });
+      report.flows.push({ name: 'step42-manager-activity', pages: ['dashboard', 'manager-activity', 'reports'] });
+      console.log(step42.stdout || '');
+      if (step42.status !== 0) {
+        throw new Error(`step42 manager activity flow failed: ${(step42.stderr || step42.stdout || '').slice(0, 600)}`);
+      }
     }
 
     await page.goto(`${DASH}`, { waitUntil: 'domcontentloaded' });

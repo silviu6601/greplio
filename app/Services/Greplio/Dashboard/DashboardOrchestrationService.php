@@ -10,6 +10,7 @@ use App\Filament\Dashboard\Pages\ContentIdeas;
 use App\Filament\Dashboard\Pages\CustomerIssues;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
 use App\Filament\Dashboard\Pages\LocalVisibility;
+use App\Filament\Dashboard\Pages\ManagerActivity;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
@@ -26,6 +27,7 @@ use App\Models\User;
 use App\Models\WeeklyReport;
 use App\Services\Greplio\ContentIdeas\ContentOpportunityPreparedStateResolver;
 use App\Services\Greplio\CustomerIssues\CustomerIssueProblemBoard;
+use App\Services\Greplio\Manager\GreplioManagerWorkLog;
 use App\Services\Greplio\ProfileManager\ProfileHealthCustomerContract;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthExecutionReadiness;
 use App\Services\Greplio\ReviewGrowth\ReviewGrowthManagerService;
@@ -95,6 +97,7 @@ class DashboardOrchestrationService
         private readonly ProfileHealthCustomerContract $profileHealth,
         private readonly ReviewGrowthManagerService $reviewGrowth,
         private readonly ContentOpportunityPreparedStateResolver $preparedPosts,
+        private readonly GreplioManagerWorkLog $managerWorkLog,
     ) {}
 
     /**
@@ -148,6 +151,7 @@ class DashboardOrchestrationService
             'represented_actions' => $this->representedActionKeys(array_merge($needsYou, $readyForYou)),
             'watching' => $watching,
             'handled' => $this->handled($tenant, $locations, $since),
+            'manager_activity' => $this->managerActivity($tenant, $since),
             'what_changed' => $this->whatChanged($tenant),
             'latest_report' => $this->latestReport($tenant),
             'duplicates' => $duplicates,
@@ -746,6 +750,57 @@ class DashboardOrchestrationService
     private function handledRow(string $label, int $count, string $reason): array
     {
         return ['label' => $label, 'count' => $count, 'reason' => $reason];
+    }
+
+    /**
+     * Step 42 — the factual work log the autonomous manager persisted. Read-only:
+     * rendering it never calls AI or a provider.
+     *
+     * @return array<string, mixed>
+     */
+    private function managerActivity(Tenant $tenant, Carbon $since): array
+    {
+        $entries = $this->managerWorkLog->recentForTenant($tenant, $since, null, 40);
+
+        $material = [];
+        $routine = [];
+        $seen = [];
+        foreach ($entries as $entry) {
+            $summary = (string) $entry->display_summary;
+            if (isset($seen[$summary])) {
+                continue;
+            }
+            $seen[$summary] = true;
+
+            $occurredAt = $entry->occurred_at;
+            $locationName = $entry->location?->name;
+
+            $row = [
+                'time' => $occurredAt !== null ? Carbon::parse((string) $occurredAt)->toIso8601String() : null,
+                'location' => $locationName,
+                'manager' => $entry->canonical_manager,
+                'summary' => $summary,
+                'state' => $entry->human_attention_required
+                    ? self::STATE_NEEDS_YOU
+                    : self::STATE_HANDLED,
+            ];
+
+            // Routine "checked ..." observations never crowd out the factual
+            // work Greplio actually prepared for the customer.
+            if (str_ends_with((string) $entry->activity_type, '_checked')) {
+                $routine[] = $row;
+            } else {
+                $material[] = $row;
+            }
+        }
+
+        $rows = array_slice(array_merge($material, $routine), 0, 8);
+
+        return [
+            'window_label' => __('Last 7 days'),
+            'rows' => $rows,
+            'url' => $this->url(ManagerActivity::class, null, $tenant),
+        ];
     }
 
     /**

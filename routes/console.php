@@ -228,3 +228,17 @@ Schedule::command('app:sync-seat-based-subscription-quantities')->hourly()->with
 Schedule::command('greplio:dispatch-review-reminders')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+/*
+ * Step 42 — ONE autonomous manager cadence.
+ *
+ * Daily means "check what is due", never "run every manager": each component
+ * applies its own source-change timestamps, fingerprints and freshness windows,
+ * and components whose cadence is already scheduled are consumed, not
+ * re-scheduled. Runs after the daily sync/profile/SEO/Content-Ideas window so it
+ * sees fresh evidence; tenant-level locking keeps a long-running tenant from
+ * overlapping the next day.
+ */
+Schedule::command('greplio:manager-run --all-tenants')
+    ->dailyAt('06:45')
+    ->withoutOverlapping(120);
