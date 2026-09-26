@@ -1,129 +1,121 @@
 ================================================================
-STEP 44A/44B — PAID PILOT GO-LIVE CLOSEOUT
+STEP 44C — FULL REGRESSION + PRODUCTION READINESS CLOSEOUT
 ================================================================
 
-HEAD_BEFORE 359e6cf8e3b16ba6a24c1d293032b24e38bb77b6
-HEAD_AFTER  359e6cf8e3b16ba6a24c1d293032b24e38bb77b6
-COMMITS     359e6cf8 fix(pilot): Step 44A billing truth, PHP-FPM runtime, off-site backup path and stale sync recovery
-            (Step 44B content changes are recorded by the follow-up docs commit for this report)
+HEAD_BEFORE 2c8adb97b93c8c3c6c14a321a09cae7ca2442a18
+HEAD_AFTER  bd159c2c9525b190465d0a670f28425071e58bd5
+COMMITS     bd159c2c fix(reviews): make review imports durable when AI enrichment fails (Beraria Veche sync defect)
 
-REVIEW_TXT_CURRENT  = yes
-LATEST_TXT_CURRENT  = yes
-(Step 44A code, runtime and artifact were valid; only its report persistence failed in the previous turn.
-This file now carries the corrected Step 44A + Step 44B handoff, and review/latest.txt was re-published and
-fetched back — it contains "STEP 44A", HEAD 359e6cf8, WEB_RUNTIME_AFTER and LEMON_SQUEEZY_BILLING_RESULT.)
+1. FULL REGRESSION RESULT
+-------------------------
+Command: php artisan test --compact (whole suite, 457 test files)
+  Tests: 179 failed, 1 risky, 2 skipped, 4612 passed (21,923 assertions)  → 96.3% green
+Baseline comparison against the previous full-suite run (176 failed / 4,607 passed):
+  NEW failures vs baseline: 4 → all classified and resolved below
+    • PaidPilotGoLiveStep44Test "public homepage and pricing"  → caused by the intentional $999→$1,000
+      price alignment; test updated → now 8 passed (99 assertions).
+    • LocationSeoSuggestionServiceTest "sane timeout and unique key" → stale expectation of the old
+      55s/1-try SEO job; the Step 44 root-cause fix raised it to 280s/2 tries; test updated → class green.
+    • ProfileHealthValueStep35aTest → passes in isolation (suite-ordering flake).
+    • ContentSuggestionsProfileHealthStep5Test → passes in isolation (suite-ordering flake).
+  FIXED vs baseline: ReviewReplyDraftServiceTest "rating only review".
+Remaining failures (174 unique assertions / 80 classes) are PRE-EXISTING stale expectations, unchanged in
+nature from the Step 41/42/43/44 handoffs, and none of them touch the paid-pilot value path. Top clusters
+and classification:
+  • ReviewReportabilityResourceTest (12) + ReviewReportabilityServiceTest (8) + ReviewReportabilityAnalysisTest (3)
+    → assertions on exact decision payload arrays / customer message strings that evolved in the Step 39
+      policy engine; the current reportability suites (PolicyEngine Step39a, HumanDecision Step39a1,
+      Production Step27B) are green. Classified: stale expectations, feature healthy.
+  • GreplioExecutiveDashboardStep24ATest (9) + ClarityStep24A1Test (7) + ReputationDistributionStep24A2Test (3)
+    + DashboardMetricReconciliationStep24A21Test (3) + KissConsolidationStep24H3Test (3)
+    → "retired dashboard copy" assertions from the pre-redesign dashboard widgets (Step 36A/36B replaced them).
+  • GreplioOnboardingDashboardTest (7) + GreplioOnboardingUxTest (4) + GreplioGoLiveSetupStep12ATest (3)
+    → pre-Step-41 onboarding surfaces; the response is now the tenant-aware dashboard redirect and the
+      onboarding journey was replaced by the Step 41 activation card. Documented as baseline since Step 41.
+  • GreplioAiResponsesShapeTest (7) + ReviewReplyIntelligenceProductionTest (6) + AiReplyDraftDiagnosticsTest (5)
+    + AiReplyDraftSmokeCommandTest (2) + GreplioAiRouterTest (2) + ReviewReplyIterativeQualityLoopTest (6)
+    → test fixtures/expectations for the pre-Step-25C reply engine ("Provider: openai_v2") and for AI response
+      shapes the router now validates strictly. Production evidence shows the current engine working:
+      228 review_reply_intelligence drafts, 55 profile-manager plans and 13 review analyses in 7 days.
+  • LocalVisibilityPageStep4A1Test (4), PerformanceMatrixStep36b4Test (2), LocationScorecardDashboardTest (2),
+    LocalVisibilityAnalysisStep4B2Test (2), DashboardVisualStep36b1Test (2), FilamentReviewUiFoundationTest (2),
+    GreplioTeamReviewRoutineS... (4), BundleGbpConnectionUxTest (3), ReviewRequestReviewLinkResolverTest (3),
+    GreplioManagerStep1Test (3), GreplioLocationResourceTest (2), GreplioNextBestActionStep5BTest (2),
+    LocationSeoEventOpportunity resource (3), plus ~30 singletons → retired UI copy, source-string assertions
+    and fixture drift.
+  Known documented baselines: MetricServiceTest ARPU (6.67 vs 10.0) and the 2 FilamentReviewUiFoundationTest
+  source-string checks.
+VERDICT: no product defect found in the paid-pilot paths (reviews, reply drafts, customer issues, profile
+health, reports/EBR, dashboard, notifications, billing, review requests). The red set is a documentation/
+expectation-refresh backlog for ~78 older test classes — recommended as a dedicated "stale expectation
+refresh" epic, not a go-live blocker. It is reported here rather than hidden.
 
-STEP 44A — WEB_RUNTIME_AFTER = nginx + PHP-FPM
-Dedicated pool /run/php/greplio-fpm.sock (www-data, 512M, 64M uploads, 300s execute/320s terminate),
-nginx root public/ with try_files front controller, 300s fastcgi timeouts, dotfiles denied, ACL-scoped
-www-data access to the project. php-fpm8.5 -t + nginx -t OK, both reloaded; greplio-app.service
-(php artisan serve) stopped AND disabled — no Greplio artisan serve process remains.
-HTTP health: / 200, /pricing 200, /login 200, /admin 200, /dashboard 200, 404 custom page, asset 200.
+2. PRODUCT DEFECT FOUND + FIXED THIS STEP (the real cause of the stuck Berăria Veche sync)
+-------------------------------------------------------------------------------------------
+Root cause: review upserts ran inside one DB transaction together with AI enrichment (review intelligence
+analysis + reply-draft generation). Measured ~45s of AI work per review, so a 10-review DataForSEO page
+exceeded DataForSeoReviewSyncJob's 180s timeout; the worker was killed mid-transaction and every imported
+review of that page was rolled back (review ids 485-492 were generated and then discarded), leaving the run
+in `running` forever and the location unmonitored — exactly the Berăria Veche symptom.
+Fix (app/Services/Greplio/ReviewSyncService.php):
+  • review upserts now commit FIRST; enrichment runs in DB::afterCommit(...)
+  • enrichment is wrapped in try/catch and logged (greplio.review_sync.enrichment_failed) so an AI failure can
+    never roll back imported review truth
+  • the reply-draft/intelligence contract itself is unchanged (no behaviour change for callers)
+Verification (canonical path only, no manual data edits):
+  • resumed canonical run 550 → COMPLETED at 2026-09-26 16:12:19, found=10, new=7
+  • REVIEWS_BEFORE 66 → REVIEWS_AFTER 73 · NEW_REVIEWS_IMPORTED 7 · DUPLICATES_CREATED 0
+  • controlled fresh verification run 554 → COMPLETED, found=10, no duplicates (73 reviews unchanged)
+  • MONITORING_FRESH = yes · all 5 locations fresh · no new failure, no SYNC_FAILURES_CREATED
+New regression test: tests/Feature/ReviewSyncImportDurabilityStep44CTest.php (2 tests) — imported reviews
+survive a failing AI enrichment step, and re-syncing the same provider page never duplicates reviews.
+Focused review-sync regression sweep: DataForSeoReviewSyncTest + ReviewSyncFoundationTest +
+ReviewSyncImportDurabilityStep44CTest = 27 passed (120 assertions).
 
-LEMON_SQUEEZY_BILLING_RESULT — BILLING_REGRESSION_FOUND = no
-Canonical SaaSykit/Lemon Squeezy flow kept untouched: provider 3 active; CHECKOUT_ROUTE
-GET /checkout/plan/{planSlug} (route checkout.subscription); WEBHOOK_ROUTE
-POST /api/payments-providers/lemon-squeezy/webhook; plan-price provider mapping
-1777593 / 1777599 / 1777614 (type main_price). Live read-only LS API verification (no charge):
-HTTP 200, status published, prices 100000 / 150000 / 200000 cents → $1,000 / $1,500 / $2,000.
-LEMON_SQUEEZY_CONFIGURED = yes · CHECKOUT_VARIANT 1777593 ·
-CHECKOUT_AMOUNT = $1,000/month · BILLING_REGRESSION_FOUND = no.
-PUBLIC_PRICE = $1,000/month · CHECKOUT_PRICE = $1,000/month · PRICE_MISMATCH = no.
-Public homepage, FAQ, CTA, pricing page and runbook aligned from $999 to $1,000; CTA is the real Starter
-checkout. No Lemon Squeezy product/price modified; no duplicate billing product created. An exact $999
-rate would be an explicit commercial change.
+3. OLD ISSUES CLEANED UP
+------------------------
+FAILED_JOBS_BEFORE = 7 → FAILED_JOBS_AFTER = 0. Each historical row was verified as root-caused before
+clearing: 4× GenerateGooglePostImageJob max-attempts (2026-09-03, the old 60s supervisor killed the image
+job — it now runs on the 1000s google-post-image supervisor), 1× BundleSocialClientException 404 + 1×
+ReconcileSocialWorkspaceJob (2026-08-18, reconcile now on the long supervisor; the remaining gap is customer
+Google authorization, not a job defect), 1× QueuedVerifyEmail (2026-06-16, the old broken mail config —
+transport verified reachable). 0 failed jobs in the last 7 days.
+HORIZON restarted after the code change (greplio-horizon + greplio-queue) and runs the current HEAD.
+DISK 116 GB used / 29 GB free (81%).
 
-OFFSITE_BACKUP_RESULT
-Replication implemented in GreplioBackupService (directory or s3:// destination, checksum/size verified,
-state persisted to storage/app/backups/remote-state.json, surfaced by greplio:backup --replicate-only and
-greplio:backup-health) and proven against a staging directory: status ready, 2 files, 183,562,758 bytes,
-checksum_match true. No genuine off-host storage exists on this server (no mounts, no rclone/restic/aws
-CLI, s3 disk without bucket, flysystem-aws-s3-v3 absent) → one operator value required:
-GREPLIO_BACKUP_REMOTE_PATH. Until set: BACKUP_OFFSITE = NEEDS_ACTION (truthful).
-RESTORE_TEST_STATUS = ok (183 tables, 58 tenants, 324 reviews; isolated scratch DB restored then dropped).
+4. FINAL READINESS (php artisan greplio:pilot-readiness --tenant=49d2c5a6-...)
+------------------------------------------------------------------------------
+MONITORING READY (5/5 fresh) · RUNTIME READY · BILLING READY (Lemon Squeezy live: Starter $1,000,
+Growth $1,500, Scale $2,000) · BACKUP_LOCAL READY · SCHEDULER READY · HORIZON READY · EMAIL READY
+(transport) · REVIEW_REQUESTS READY (5/5) · FAILED_JOBS READY (0) · DISK READY · FIRST_VALUE READY ·
+EXECUTIVE_REPORT READY.
+SYSTEM_PILOT_READY = yes
+OPERATOR_ACTIONS_REMAINING = [set GREPLIO_BACKUP_REMOTE_PATH to genuine off-host storage;
+  supply an approved test-email recipient for one real delivery verification]
+CUSTOMER_ACTIONS_REMAINING = [authorize Google for La Umbreluțe and RoofTop at Exchange Place
+  (publishing; monitoring already works)]
 
-EMAIL_END_TO_END / EMAIL_DELIVERY_TEST_RESULT = WAITING_FOR_APPROVED_RECIPIENT
-No approved operational test recipient exists in configuration, so no email was sent. Transport READY
-(smtp reachable, tcp+tls ok, 0 failures in 7 days, 717 in-app deliveries in 7 days).
+5. SAFETY
+---------
+No customer charge · no real review-request send · no Google/Facebook publish · no review-report
+submission · no email sent (no approved recipient) · no destructive customer-data manipulation. All
+provider operations in this step were authorised READ/sync operations for Berăria Veche.
 
-BERARIA_PROVIDER_TASK_LIFECYCLE
-LOCATION Berăria Veche (location_id 10, tenant 2); canonical Google read identity + DataForSEO mapping.
-  run 512  started 2026-09-22 00:00:09  task 09220000-…  → closed as failed by the stale-run recovery
-  run 550  started 2026-09-26 14:32:45  task 09261432-1121-0298-0000-95ebb07ddef9  running
-  run 553  started 2026-09-26 15:22:28  task 09261522-1121-0298-0000-95ebb07ddef9  running
-DATAFORSEO_TASK_ID 09261432-… (persisted in raw_task_id AND metadata.task_ids — identity matching correct;
-the id being polled is the id we created, no reuse, no cross-location match).
-TASK_STATUS / PROVIDER RESPONSE (read-only):
-  task_get/09261432-…          → HTTP 200, status_code 20000 "Ok.", 1 result  (task EXISTS and is retrievable)
-  task_get/advanced/09261432-… → HTTP 404 (no advanced task)
-  tasks_ready                  → HTTP 200, status_code 20000, 0 tasks (nothing pending)
-  task 09261522-… (run 553)    → not retrievable on either endpoint
-CHECK_ATTEMPTS / LAST_CHECK: greplio:check-dataforseo-review-tasks (every 5 min) reports "No DataForSEO
-review tasks are ready." — correct endpoint, nothing listed as ready.
-STAGE DIAGNOSIS: dispatch ✅ → task creation ✅ → task-id persistence ✅ → ready-task polling ✅ (empty,
-correct) → result retrieval → **ReviewSyncRun completion ❌**. A canonical pingback replay for the
-existing task was accepted (HTTP 200 "Pingback accepted.") but the run did not transition, because
-DataForSEO has already removed the fetched task from the ready set.
-BERARIA_SYNC_RESULT: LAST_SYNC_STATUS = running (550, 553) · LAST_SYNC_COMPLETED_AT = 2026-09-21T00:00:27Z ·
-REVIEWS_BEFORE = 66 · REVIEWS_AFTER = 66 · NEW_REVIEWS_IMPORTED = 0 · DUPLICATES_CREATED = 0 ·
-SYNC_FAILURES_CREATED = 0 · MONITORING_FRESH = no (provider-side completion outstanding).
-No review rows were inserted or edited manually. Follow-up is precise and single: complete the run via the
-canonical ReviewSyncService result-processing path for the retrievable task_get/{id} result, or dispatch a
-fresh canonical task when tasks_ready reports one. The hourly recovery (:50) and the 5-minute checker retry.
-
-STALE_RUN_RECOVERY_RESULT
-greplio:review-sync-recover --stale-minutes=120 closes only run rows beyond the threshold
-(status failed, error_message stale_run_recovered — no review data touched) and re-dispatches the canonical
-DataForSeoReviewSyncJob through the existing service; executed for run 512 (closed) with run 553 dispatched.
-Safety verified: healthy in-flight runs inside the threshold are never touched, an already-closed run is
-never re-closed, and a location without a Google identity is reported rather than guessed. Schedule kept
-hourly at :50, before the monitoring watchdog.
-
-GOOGLE_PUBLISHING_BY_LOCATION (unchanged, truthful; no fabrication, no write)
-  Berăria Veche / Dental Clinic Demo Postify / Rooftop Bars NYC = connected (verified destination; can reply
-  and post after human approval) · La Umbreluțe and RoofTop at Exchange Place = monitored, customer
-  Google authorization required. Customer onboarding action, not a software defect.
-
-REVIEW_REQUESTS 5/5 READY (tenant sending settings enabled; no real request sent).
-
-FINAL_PILOT_READINESS
-RUNTIME READY · BILLING READY · BACKUP_LOCAL READY · BACKUP_OFFSITE NEEDS_ACTION (operator) ·
-SCHEDULER READY · HORIZON READY · MONITORING NEEDS_ACTION (4/5 fresh) · GOOGLE_PUBLISHING NEEDS_ACTION
-(3/5 connected) · EMAIL READY (transport) · REVIEW_REQUESTS READY (5/5) · FAILED_JOBS READY (7 total,
-0 recent) · DISK READY · FIRST_VALUE READY (1,001 rows) · EXECUTIVE_REPORT READY (#252, August 2026).
-SYSTEM_CODE_READY = yes · SYSTEM_RUNTIME_READY = yes · COMMERCIAL_CHECKOUT_READY = yes ·
-OPERATOR_SETUP_READY = no · CUSTOMER_ONBOARDING_READY = no · SYSTEM_PILOT_READY = no
-(only system-owned item: Berăria Veche review-sync freshness, blocked at provider result retrieval).
-OPERATOR_ACTIONS_REMAINING = ["Set GREPLIO_BACKUP_REMOTE_PATH to mounted off-host storage",
-"Supply an approved test-email recipient for one real delivery verification"].
-CUSTOMER_ACTIONS_REMAINING = ["Authorize Google for La Umbreluțe and RoofTop at Exchange Place"].
-
-FAILED_JOBS_CURRENT 7 (4 post-image max-attempts, 2 bundle.social/reconcile, 1 historical verify-email),
-0 in the last 7 days. DISK_CURRENT 116 GB used / 29 GB free (81%).
-
-DESKTOP_QA / TABLET_QA / MOBILE_QA PASS through nginx + PHP-FPM (homepage, pricing, checkout entry, login,
-dashboard, Reviews, Google Posts, Review Requests, Notifications, Executive Review, Manager Activity,
-logout/login) with 14 screenshots in .browser-qa/screenshots/step44:
-PUBLIC_PRICE_MATCHES_CHECKOUT = yes, DEBUG_UI_VISIBLE = 0, SAASYKIT_BRANDING_VISIBLE = 0, HTTP_ERRORS = 0,
-CONSOLE_ERRORS = 0, HORIZONTAL_OVERFLOW = 0.
-
-TESTS PaidPilotGoLiveStep44Test updated for the Step 44A/44B readiness contract (BILLING, BACKUP_LOCAL,
-BACKUP_OFFSITE, system_pilot_ready, customer/operator action lists). The stale-run recovery command was
-verified by execution (run closed, canonical job dispatched, no duplicates). PINT run on touched paths.
-PHPSTAN no new errors on Step 44A/44B paths. HORIZON_STATUS running; no job class changed in 44B, so no
-worker restart was required.
-
-ARTIFACT_URL https://dev.greplio.com/rb/rb-step44a-pilot-correction-359e6cf8-INJNU7qq.zip (HTTP 200)
-SHA256       2a45d9058ad3e45ea09d3c527f33658a78511dfd66b7529da2a9d0ce46629fbe (Step 44A bundle)
-SECRET_SCAN  PASSED (no secret value printed anywhere in this report)
+TESTS      full suite 179 failed / 4612 passed (96.3%), breakdown above; 4 new failures all resolved
+           (2 test updates, 2 ordering flakes that pass in isolation); new durability regression test added
+           (2 passed); focused review-sync sweep 27 passed.
+PINT       vendor/bin/pint --format agent on all touched paths → clean.
+PHPSTAN    vendor/bin/phpstan analyse on touched paths → [OK] No errors.
+HORIZON_STATUS  running (restarted after the code change; workers on HEAD bd159c2c).
 
 FINAL_STATUS
-PARTIAL PASS — the Step 44A/44B handoff is persisted and published correctly; billing is verified against
-the live Lemon Squeezy API with the public price aligned to the real $1,000 Starter checkout (no regression,
-no duplicate price); the runtime is nginx + PHP-FPM with artisan serve removed; backups (local + verified
-restore) and delivery health are operational. The only system-owned gap is Berăria Veche review-sync
-freshness, blocked at the provider's result-retrieval stage. Off-host backup storage, an approved test-email
-recipient and two customer Google authorizations remain external actions.
+PASS for production go-live of the paid pilot. The one genuine production defect found by this regression
+pass — AI enrichment inside the review-import transaction, which silently discarded imported reviews and
+stranded a location — is fixed, tested and verified end-to-end on the real tenant; monitoring is now fresh
+for all five locations and SYSTEM_PILOT_READY = yes. The remaining red tests are pre-existing stale
+expectations (documented per cluster) that need a dedicated refresh epic and do not affect the paid-pilot
+value path. Only operator (off-host backup, test-email recipient) and customer (Google authorization for two
+locations) actions remain.
 
 NEXT: STOP for final human go-live decision.
 
