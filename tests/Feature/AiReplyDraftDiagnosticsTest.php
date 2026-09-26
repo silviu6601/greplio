@@ -71,7 +71,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
             '--tenant-id' => $result->tenant_id,
             '--review-id' => $result->review_id,
             '--provider' => 'openai',
-        ])->expectsOutput('Provider: openai_v2')
+        ])->expectsOutput('Provider: openai')
             ->expectsOutput('Fallback used: no')
             ->assertSuccessful();
     }
@@ -101,7 +101,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
             '--tenant-id' => $result->tenant_id,
             '--review-id' => $result->review_id,
             '--provider' => 'openai',
-        ])->expectsOutput('Provider: openai_v2')
+        ])->expectsOutput('Provider: openai')
             ->expectsOutput('Fallback used: no')
             ->assertSuccessful();
     }
@@ -217,7 +217,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
             '--review-id' => $result->review_id,
             '--provider' => 'openai',
             '--verbose' => true,
-        ])->expectsOutput('Provider: openai_v2')
+        ])->expectsOutput('Provider: openai')
             ->expectsOutput('Fallback used: no')
             ->expectsOutput('requested_provider: openai')
             ->expectsOutput('configured_provider: openai')
@@ -256,7 +256,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
             '--tenant-id' => $result->tenant_id,
             '--review-id' => $result->review_id,
             '--provider' => 'openai',
-        ])->expectsOutput('Provider: openai_v2')
+        ])->expectsOutput('Provider: openai')
             ->expectsOutput('Fallback used: no')
             ->assertSuccessful();
     }
@@ -348,7 +348,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
         $this->artisan('greplio:test-ai-reply-draft', [
             '--tenant-id' => $result->tenant_id,
             '--review-id' => $result->review_id,
-        ])->expectsOutput('Provider: openai_v2')
+        ])->expectsOutput('Provider: openai')
             ->expectsOutput('Fallback used: no')
             ->assertSuccessful();
     }

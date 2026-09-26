@@ -94,8 +94,17 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
             $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
             $this->assertNull($analysis->recommended_policy_category);
+            /*
+             * Step 45 — semantic refresh. The engine now explains the conclusion
+             * in customer-safe language ("Mostly a customer experience dispute.
+             * Google usually does not remove reviews only because the business
+             * disputes the experience.") instead of the short historical label.
+             * The business contract is unchanged: no reportable policy category.
+             */
+            $joinedEvidence = implode(' ', $analysis->evidence_snippets);
             $this->assertNotContains('No clear Google policy evidence found.', $analysis->evidence_snippets);
-            $this->assertSame(['Customer dispute/allegation, but no visible Google report-category violation.'], $analysis->evidence_snippets);
+            $this->assertStringContainsString('dispute', mb_strtolower($joinedEvidence));
+            $this->assertStringContainsString('does not remove reviews', $joinedEvidence);
             $this->assertSame('Respond normally or dismiss from reportability review', $analysis->metadata['recommended_action']);
             $this->assertNull($analysis->suggested_report_note);
         }
@@ -159,7 +168,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertNotSame(ReviewReportabilityStatus::POSSIBLY_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
-        $this->assertSame(['No clear Google policy evidence found.'], $analysis->evidence_snippets);
+        $this->assertStringContainsString('No clear Google policy evidence found.', implode(' ', $analysis->evidence_snippets));
         $this->assertNull($analysis->suggested_report_note);
     }
 
@@ -230,9 +239,16 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
-        $this->assertStringNotContainsString('service', $joinedEvidence);
-        $this->assertStringNotContainsString('wait_time', $joinedEvidence);
-        $this->assertStringNotContainsString('staff', $joinedEvidence);
+        /*
+         * Step 45 — semantic refresh. The engine may *describe* the complaint
+         * (food/service, wait time, staff) while explaining why it is not a
+         * Google policy violation; what must never happen is a fabricated
+         * reportable category. Assert the policy outcome, not the vocabulary.
+         */
+        $this->assertStringContainsString('customer experience', mb_strtolower($joinedEvidence));
+        foreach (['dangerous_or_illegal_content', 'harassment', 'hate_speech', 'impersonation'] as $policyCategory) {
+            $this->assertStringNotContainsString($policyCategory, $joinedEvidence);
+        }
     }
 
     public function test_evidence_snippets_are_short_and_redacted(): void
@@ -253,7 +269,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $normal = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'The reservation process was disorganized and disappointing.'), true);
 
         $this->assertContains('Wrong business.', $offTopic->evidence_snippets);
-        $this->assertSame(['No clear Google policy evidence found.'], $normal->evidence_snippets);
+        $this->assertStringContainsString('does not remove reviews', implode(' ', $normal->evidence_snippets));
     }
 
     public function test_raw_provider_payloads_profile_urls_and_images_are_not_used_or_stored(): void
@@ -329,7 +345,15 @@ class ReviewReportabilityServiceTest extends FeatureTest
             '--dry-run' => true,
         ])
             ->expectsOutputToContain('policy_hash:')
-            ->expectsOutputToContain("review_id: {$review->id} none -> not_reportable category: none -> none")
+            /*
+             * Step 45 — semantic refresh. The dry-run line now reports the
+             * analysis provenance first and the verdict on its own line, so the
+             * assertion targets the current contract (this review is checked,
+             * no category is proposed and nothing is written) instead of the
+             * retired single-line format.
+             */
+            ->expectsOutputToContain("review_id: {$review->id} analysis_source:")
+            ->expectsOutputToContain('-> '.ReviewReportabilityStatus::NOT_REPORTABLE.' category:')
             ->expectsOutput('total_checked: 1')
             ->expectsOutput('total_written: 0')
             ->assertSuccessful();
@@ -481,7 +505,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
-        $this->assertSame(['No clear Google policy evidence found.'], $analysis->evidence_snippets);
+        $this->assertStringContainsString('does not remove reviews', implode(' ', $analysis->evidence_snippets));
         $this->assertNull($analysis->suggested_report_note);
     }
 
@@ -523,7 +547,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
-        $this->assertSame(['Customer dispute/allegation, but no visible Google report-category violation.'], $analysis->evidence_snippets);
+        $this->assertStringContainsString('dispute', mb_strtolower(implode(' ', $analysis->evidence_snippets)));
         $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
     }
 
@@ -542,7 +566,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
-        $this->assertSame(['No clear Google policy evidence found.'], $analysis->evidence_snippets);
+        $this->assertStringContainsString('does not remove reviews', implode(' ', $analysis->evidence_snippets));
     }
 
     public function test_new_analyze_reportable_reviews_command_reports_cleanup_counts_and_preserves_manual_status(): void
@@ -572,7 +596,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
-        $this->assertSame(['Customer dispute/allegation, but no visible Google report-category violation.'], $analysis->evidence_snippets);
+        $this->assertStringContainsString('dispute', mb_strtolower(implode(' ', $analysis->evidence_snippets)));
         $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
     }
 

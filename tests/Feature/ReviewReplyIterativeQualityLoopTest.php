@@ -278,6 +278,9 @@ class ReviewReplyIterativeQualityLoopTest extends FeatureTest
             'business_facts_used' => ['RoofTop at Exchange Place'],
             'local_relevance_used' => ['Jersey City'],
             'reply' => $reply,
+            // Step 45 — the current generator schema requires the explicit
+            // sensitive-case flag; the fixture predates that contract.
+            'sensitive' => false,
         ], JSON_UNESCAPED_UNICODE), 'resp_gen_'.$candidate);
     }
 
@@ -314,6 +317,19 @@ class ReviewReplyIterativeQualityLoopTest extends FeatureTest
 
         $assessment['local_relevance_natural'] = 'PASS';
         $assessment['sensitive_case_handled_well'] = 'NOT_APPLICABLE';
+        /*
+         * Step 45 — the current judge schema also requires the four dimensions
+         * added after this fixture was written; without them the structured
+         * response fails validation and every case interrupts.
+         */
+        foreach ([
+            'context_trustworthy',
+            'no_untracked_operational_promise',
+            'no_unsupported_business_inference',
+        ] as $dimension) {
+            $assessment[$dimension] = $decision === 'READY' ? 'PASS' : 'NEEDS_WORK';
+        }
+        $assessment['third_party_handled_well'] = 'NOT_APPLICABLE';
 
         return $this->textResponse(json_encode($assessment, JSON_UNESCAPED_UNICODE), 'resp_judge_'.$candidate);
     }

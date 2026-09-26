@@ -655,6 +655,9 @@ class ReviewReplyIntelligenceProductionTest extends FeatureTest
             'business_facts_used' => [],
             'local_relevance_used' => [],
             'reply' => $reply,
+            // Step 45 — required by the current generator schema; the fixture
+            // predates the explicit sensitive-case flag.
+            'sensitive' => false,
         ], JSON_UNESCAPED_UNICODE), 'resp_gen_'.$candidate);
     }
 

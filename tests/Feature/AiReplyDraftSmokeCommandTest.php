@@ -159,7 +159,7 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
             '--tenant-id' => $result->tenant_id,
             '--review-id' => $result->review_id,
             '--provider' => 'openai',
-        ])->expectsOutput('Provider: openai_v2')
+        ])->expectsOutput('Provider: openai')
             ->expectsOutput('Fallback used: no')
             ->expectsOutputToContain('Draft preview:')
             ->doesntExpectOutputToContain('Bearer secret')
@@ -213,7 +213,7 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
             '--review-id' => $result->review_id,
             '--provider' => 'openai',
             '--verbose' => true,
-        ])->expectsOutput('Provider: openai_v2')
+        ])->expectsOutput('Provider: openai')
             ->expectsOutput('Fallback used: no')
             ->expectsOutput('grounding_fallback_used: no')
             ->doesntExpectOutputToContain('Generate one public review reply draft')

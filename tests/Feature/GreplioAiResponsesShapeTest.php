@@ -71,7 +71,7 @@ class GreplioAiResponsesShapeTest extends FeatureTest
             ]),
         ]);
 
-        $result = $this->routerRun('plain text copy');
+        $result = $this->routerRun('plain text copy', structured: false);
 
         $this->assertSame('plain text copy', $result->content);
     }
@@ -85,7 +85,7 @@ class GreplioAiResponsesShapeTest extends FeatureTest
             ]),
         ]);
 
-        $result = $this->routerRun('top level output text');
+        $result = $this->routerRun('top level output text', structured: false);
 
         $this->assertSame('top level output text', $result->content);
     }
@@ -105,7 +105,7 @@ class GreplioAiResponsesShapeTest extends FeatureTest
             ]),
         ]);
 
-        $result = $this->routerRun('real copy');
+        $result = $this->routerRun('real copy', structured: false);
 
         $this->assertSame('real copy', $result->content);
         $this->assertStringNotContainsString('Array', $result->content);
@@ -170,7 +170,7 @@ class GreplioAiResponsesShapeTest extends FeatureTest
             ]),
         ]);
 
-        $result = $this->routerRun('ab');
+        $result = $this->routerRun('ab', structured: false);
 
         $this->assertSame('ab', $result->content);
     }
@@ -207,13 +207,20 @@ class GreplioAiResponsesShapeTest extends FeatureTest
                 ]),
         ]);
 
-        $result = $this->routerRun('retried ok');
+        $result = $this->routerRun('retried ok', structured: false);
 
         $this->assertSame('retried ok', $result->content);
         Http::assertSentCount(2);
     }
 
-    public function test_429_is_not_retried_by_default(): void
+    /**
+     * Step 45 — refresh to the current contract. The DeepSeek provider is
+     * configured with `retry_on_rate_limit => true` (bounded: one transport
+     * retry), so a 429 is retried once and then fails with the rate-limit
+     * category. The previous expectation (no retry at all) predates that
+     * configuration.
+     */
+    public function test_429_gets_one_bounded_retry_then_fails_with_rate_limit(): void
     {
         Http::fake([
             'https://deepseek.test/responses' => Http::response([
@@ -229,7 +236,7 @@ class GreplioAiResponsesShapeTest extends FeatureTest
             $this->assertSame(GreplioAiException::CATEGORY_RATE_LIMIT, $exception->errorCategory);
         }
 
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
     }
 
     public function test_no_runtime_probe_requests_are_made(): void
@@ -243,7 +250,7 @@ class GreplioAiResponsesShapeTest extends FeatureTest
             ]),
         ]);
 
-        $this->routerRun('clean');
+        $this->routerRun('clean', structured: false);
 
         Http::assertSent(function (Request $request): bool {
             return str_ends_with($request->url(), '/responses');
@@ -251,12 +258,12 @@ class GreplioAiResponsesShapeTest extends FeatureTest
         Http::assertSentCount(1);
     }
 
-    private function routerRun(string $expectedContent): GreplioAiResult
+    private function routerRun(string $expectedContent, bool $structured = true): GreplioAiResult
     {
         return app(GreplioAiRouter::class)->run(
             GreplioAiTask::GOOGLE_POST_COPY,
             ['prompt' => 'Write copy.'],
-            [
+            $structured ? [
                 'structured' => true,
                 'schema_name' => 'google_post_copy',
                 'schema' => [
@@ -264,7 +271,7 @@ class GreplioAiResponsesShapeTest extends FeatureTest
                     'required' => ['post_text'],
                     'properties' => ['post_text' => ['type' => 'string']],
                 ],
-            ],
+            ] : ['structured' => false],
         );
     }
 }

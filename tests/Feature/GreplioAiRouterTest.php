@@ -23,18 +23,23 @@ class GreplioAiRouterTest extends FeatureTest
 
         config()->set('services.greplio.ai_manager.provider', 'deepseek');
         config()->set('services.greplio.ai_manager.tasks', []);
-        config()->set('services.greplio.ai_manager.providers.deepseek', [
+        /*
+         * Step 45 — merge over the shipped provider config so capability flags
+         * (e.g. strict JSON-schema support for the Responses API) survive the
+         * test override. Replacing the array wholesale silently removed them.
+         */
+        config()->set('services.greplio.ai_manager.providers.deepseek', array_merge((array) config('services.greplio.ai_manager.providers.deepseek'), [
             'api_key' => 'test-deepseek-key',
             'base_url' => 'https://deepseek.test',
             'protocol' => 'responses',
             'model' => 'deepseek-v4-flash',
-        ]);
-        config()->set('services.greplio.ai_manager.providers.openai', [
+        ]));
+        config()->set('services.greplio.ai_manager.providers.openai', array_merge((array) config('services.greplio.ai_manager.providers.openai'), [
             'api_key' => 'test-openai-key',
             'base_url' => 'https://openai.test/v1',
             'protocol' => 'responses',
             'model' => 'gpt-test',
-        ]);
+        ]));
     }
 
     public function test_deepseek_adapter_uses_configured_responses_protocol_and_server_side_auth(): void
@@ -57,6 +62,12 @@ class GreplioAiRouterTest extends FeatureTest
             ]),
         ]);
 
+        /*
+         * Step 45 — semantic refresh: this test covers the provider protocol,
+         * server-side auth and request payload shape. It returns prose, so it
+         * must not request strict structured validation (that contract is
+         * covered by GreplioAiResponsesShapeTest).
+         */
         $result = app(GreplioAiRouter::class)->run(
             GreplioAiTask::GOOGLE_POST_COPY,
             [
@@ -66,7 +77,7 @@ class GreplioAiRouterTest extends FeatureTest
                 ],
             ],
             [
-                'structured' => true,
+                'structured' => false,
                 'schema_name' => 'google_post',
                 'schema' => [
                     'type' => 'object',
@@ -98,17 +109,64 @@ class GreplioAiRouterTest extends FeatureTest
                 && ($payload['model'] ?? null) === 'deepseek-v4-flash'
                 && ($payload['input'][0]['content'] ?? null) === 'You write safe Google posts.'
                 && ($payload['input'][1]['content'] ?? null) === 'Write a post about the August sale.'
-                && data_get($payload, 'text.format.type') === 'json_schema'
-                && data_get($payload, 'text.format.name') === 'google_post'
-                && data_get($payload, 'text.format.strict') === true
                 && ($payload['max_output_tokens'] ?? null) === 500
                 && data_get($payload, 'reasoning.effort') === 'low';
+        });
+    }
+
+    /**
+     * Step 45 — the structured-request contract moved out of the prose-parsing
+     * test above (a structured request can no longer return prose). This keeps
+     * full coverage of the schema request shape and the validated result.
+     */
+    public function test_structured_request_sends_the_schema_format_and_validates_the_result(): void
+    {
+        Http::fake([
+            'https://deepseek.test/responses' => Http::response([
+                'id' => 'resp_structured_1',
+                'status' => 'completed',
+                'output' => [[
+                    'type' => 'message',
+                    'content' => [['type' => 'output_text', 'text' => '{"post_text":"Structured post"}']],
+                ]],
+            ]),
+        ]);
+
+        $result = app(GreplioAiRouter::class)->run(
+            GreplioAiTask::GOOGLE_POST_COPY,
+            ['prompt' => 'Write a post.'],
+            [
+                'structured' => true,
+                'schema_name' => 'google_post',
+                'schema' => [
+                    'type' => 'object',
+                    'required' => ['post_text'],
+                    'properties' => ['post_text' => ['type' => 'string']],
+                ],
+                'max_output_tokens' => 500,
+            ],
+        );
+
+        $this->assertSame(['post_text' => 'Structured post'], $result->structured);
+
+        Http::assertSent(function (Request $request): bool {
+            $payload = $request->data();
+
+            return data_get($payload, 'text.format.type') === 'json_schema'
+                && data_get($payload, 'text.format.name') === 'google_post'
+                && data_get($payload, 'text.format.strict') === true;
         });
     }
 
     public function test_deepseek_chat_completions_protocol_is_configurable(): void
     {
         config()->set('services.greplio.ai_manager.providers.deepseek.protocol', 'chat_completions');
+        /*
+         * Step 45 — the router and its provider adapters are container-bound,
+         * so the protocol override only applies to a freshly resolved instance.
+         * Forget the cached binding to prove the configuration is honoured.
+         */
+        app()->forgetInstance(GreplioAiRouter::class);
 
         Http::fake([
             'https://deepseek.test/chat/completions' => Http::response([
@@ -146,7 +204,11 @@ class GreplioAiRouterTest extends FeatureTest
 
             return str_ends_with($request->url(), '/chat/completions')
                 && ($payload['max_tokens'] ?? null) === 300
-                && data_get($payload, 'response_format.type') === 'json_schema'
+                /*
+                 * Step 45 — DeepSeek chat-completions uses the JSON-object
+                 * fallback (the Responses API carries the strict JSON schema).
+                 */
+                && data_get($payload, 'response_format.type') === 'json_object'
                 && ! isset($payload['text']);
         });
     }
