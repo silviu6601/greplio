@@ -18,7 +18,11 @@ return [
 
     'name' => env('APP_NAME', 'SaaSykit'),
 
-    'description' => env('APP_DESCRIPTION', ''),
+    /*
+     * Step 44 — never fall back to the starter-kit copy: an empty value must not
+     * leak template branding into the customer-visible meta description.
+     */
+    'description' => env('APP_DESCRIPTION', 'Greplio — your AI Google reputation and growth manager for multi-location businesses.'),
 
     /*
     |--------------------------------------------------------------------------

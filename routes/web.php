@@ -73,8 +73,15 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', function () {
-    return view('home');
+    return view('greplio.marketing.home');
 })->name('home')->middleware('sitemapped');
+
+/*
+ * Step 44 — real public pricing page for the paid pilot (manual invoicing).
+ */
+Route::get('/pricing', function () {
+    return view('greplio.marketing.pricing');
+})->name('pricing')->middleware('sitemapped');
 
 Route::get('/review/latest.txt', function () {
     $path = storage_path('app/greplio/review/latest.txt');

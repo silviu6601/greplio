@@ -30,6 +30,7 @@ const FLAGS = {
   reviewRequestBuilder: ARGS.some((a) => a.startsWith('--flow=review-request-builder')),
   managerActivity: ARGS.some((a) => a.startsWith('--flow=manager-activity')),
   executiveReview: ARGS.some((a) => a.startsWith('--flow=executive-review')),
+  paidPilot: ARGS.some((a) => a.startsWith('--flow=paid-pilot')),
   mobile: ARGS.includes('--mobile') || ARGS.includes('--full'),
   headed: ARGS.includes('--headed'),
   publish: ARGS.includes('--publish'),
@@ -133,6 +134,19 @@ async function main() {
       console.log(step43.stdout || '');
       if (step43.status !== 0) {
         throw new Error(`step43 executive review flow failed: ${(step43.stderr || step43.stdout || '').slice(0, 600)}`);
+      }
+    }
+    if (FLAGS.paidPilot) {
+      const step44 = spawnSync(process.execPath, [path.join(PROJECT_ROOT, 'tests/browser-qa/step44-paid-pilot-qa.mjs')], {
+        cwd: PROJECT_ROOT,
+        encoding: 'utf8',
+        timeout: 900000,
+      });
+      fs.writeFileSync(path.join(REPORTS_DIR, 'step44-paid-pilot.txt'), `${step44.stdout || ''}\n${step44.stderr || ''}`, { mode: 0o600 });
+      report.flows.push({ name: 'step44-paid-pilot', pages: ['home', 'pricing', 'login', '404', 'dashboard', 'reviews', 'google-posts', 'notifications', 'weekly-reports'] });
+      console.log(step44.stdout || '');
+      if (step44.status !== 0) {
+        throw new Error(`step44 paid pilot flow failed: ${(step44.stderr || step44.stdout || '').slice(0, 600)}`);
       }
     }
 

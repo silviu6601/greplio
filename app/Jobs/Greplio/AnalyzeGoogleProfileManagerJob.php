@@ -29,9 +29,22 @@ class AnalyzeGoogleProfileManagerJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    /*
+     * Step 44 — an empty provider completion is transient, so the job keeps a
+     * small bounded retry ladder with escalating backoff instead of burning
+     * three quick attempts.
+     */
+    public int $tries = 4;
 
     public int $backoff = 120;
+
+    /**
+     * @return array<int, int>
+     */
+    public function backoff(): array
+    {
+        return [60, 300, 900];
+    }
 
     public int $timeout = 600;
 

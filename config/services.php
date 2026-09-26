@@ -151,6 +151,25 @@ return [
     ],
 
     'greplio' => [
+        /*
+         * Step 44 — paid-pilot backup contract.
+         *
+         * `remote_path` points at an already-mounted off-host filesystem
+         * (rclone/sshfs/S3-mounted volume). When it is empty, the backup
+         * pipeline still runs and reports that off-host copies are not
+         * configured. `restore_admin_*` are optional privileged credentials
+         * used only for the isolated restore verification; when empty the
+         * application database user is used (it needs CREATE/DROP on the
+         * `greplio_restore_check_%` scratch schema).
+         */
+        'backup' => [
+            'remote_path' => env('GREPLIO_BACKUP_REMOTE_PATH'),
+            'restore_admin_user' => env('GREPLIO_BACKUP_ADMIN_USER'),
+            'restore_admin_password' => env('GREPLIO_BACKUP_ADMIN_PASSWORD'),
+            'keep_daily' => (int) env('GREPLIO_BACKUP_KEEP_DAILY', 7),
+            'keep_weekly' => (int) env('GREPLIO_BACKUP_KEEP_WEEKLY', 4),
+            'keep_monthly' => (int) env('GREPLIO_BACKUP_KEEP_MONTHLY', 3),
+        ],
         'ai_reply_provider' => env('GREPLIO_AI_REPLY_PROVIDER', 'local'),
         /*
          * Step 25C — production review-reply engine selection.

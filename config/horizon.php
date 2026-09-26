@@ -206,7 +206,14 @@ return [
             'maxJobs' => 0,
             'memory' => 128,
             'tries' => 1,
-            'timeout' => 60,
+            /*
+             * Step 44 — 60s killed long DataForSEO+reasoning jobs mid-flight
+             * (74 historical GenerateLocationSeoSuggestionsJob timeouts).
+             * The queue retry_after (1200s) stays above this supervisor timeout
+             * (300s) which stays above the longest job timeout on these queues
+             * (280s).
+             */
+            'timeout' => 300,
             'nice' => 0,
         ],
         /*

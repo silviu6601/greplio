@@ -2,6 +2,7 @@
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Schedule;
+use Laravel\Telescope\TelescopeServiceProvider;
 
 /*
 |--------------------------------------------------------------------------
@@ -255,3 +256,25 @@ Schedule::command('greplio:manager-run --all-tenants')
 Schedule::command('greplio:executive-review:generate --all-tenants')
     ->dailyAt('07:50')
     ->withoutOverlapping(120);
+
+/*
+ * Step 44 — Telescope retention.
+ *
+ * Telescope is a local/staging diagnostic tool only (it is registered from
+ * AppServiceProvider only when APP_ENV=local), so production never records new
+ * entries. Where it does run, this daily prune keeps the database bounded to a
+ * 48-hour diagnostic window instead of growing without limit. The guard means
+ * the scheduler skips it cleanly on hosts where the command is unavailable.
+ */
+Schedule::command('telescope:prune --hours=48')
+    ->dailyAt('04:40')
+    ->when(fn (): bool => app()->environment('local') && class_exists(TelescopeServiceProvider::class))
+    ->withoutOverlapping(60);
+
+/*
+ * Step 44 — nightly paid-pilot backup (database + customer files) with
+ * restore verification and 7 daily / 4 weekly / 3 monthly retention.
+ */
+Schedule::command('greplio:backup --verify')
+    ->dailyAt('01:30')
+    ->withoutOverlapping(180);

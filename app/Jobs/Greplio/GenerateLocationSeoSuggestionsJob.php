@@ -14,9 +14,15 @@ class GenerateLocationSeoSuggestionsJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 1;
+    /*
+     * Step 44 — the DataForSEO location read plus one business-fit reasoning
+     * pass regularly exceeds one minute (74 historical TimeoutExceeded
+     * failures). The job now has two bounded attempts and a timeout that fits
+     * the `seo` supervisor (see config/horizon.php supervisor-1 timeout).
+     */
+    public int $tries = 2;
 
-    public int $timeout = 55;
+    public int $timeout = 280;
 
     public bool $failOnTimeout = true;
 
@@ -38,7 +44,7 @@ class GenerateLocationSeoSuggestionsJob implements ShouldBeUnique, ShouldQueue
      */
     public function backoff(): array
     {
-        return [60];
+        return [120, 600];
     }
 
     public function uniqueId(): string
