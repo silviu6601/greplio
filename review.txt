@@ -1,533 +1,381 @@
 ================================================================
-STEP 42 — AUTONOMOUS MANAGER CADENCE + WORK LOG
+STEP 43 — EXECUTIVE VALUE PROOF + MONTHLY BUSINESS REVIEW
 ================================================================
 
 HEAD_BEFORE
 -----------
-0a2a98837c5fdcf78d21405256022f6eecab2b3c  (literal `git rev-parse HEAD` before the step)
+2989330660cb61a8de49e80d7049f1028eb523a5  (literal `git rev-parse HEAD` before the step)
 
 HEAD_AFTER
 ----------
-05dfcd507aa39d22a798c4c8525f218c6f869253  (literal `git rev-parse HEAD` after the step)
+1c15a2dce83e02adc740efc91129da6f20a1f188  (literal `git rev-parse HEAD` after the step)
 
 COMMITS
 -------
-05dfcd50 feat(manager): Step 42 autonomous manager cadence, run evidence, work log and digest
+1c15a2dc feat(reports): Step 43 executive business review, period identity and executive output
 (this report itself is recorded by the follow-up docs commit, exactly like the
-Step 41 handoff: HEAD_AFTER above is the literal `git rev-parse HEAD` of the
-Step 42 code commit, taken before the report was committed)
+Step 41/42 handoffs: HEAD_AFTER above is the literal `git rev-parse HEAD` of the
+Step 43 code commit, taken before the report was committed)
 
-EXISTING_AUTONOMY_AUDIT
------------------------
-Audited BEFORE writing any code (routes/console.php + canonical services/jobs).
-A large amount of unattended work already exists; Step 42 deliberately does not
-re-schedule any of it.
-
-COMPONENT            | TRIGGER / SCHEDULE_OR_EVENT                                   | SOURCE_OF_TRUTH                          | FRESHNESS_RULE                                   | AI_DEP | PROVIDER_DEP | SAFE_INTERNAL_OUTPUT                       | HUMAN_APPROVAL         | EXTERNAL_WRITE_POSSIBLE | LOCKING/DEDUPE                                   | CURRENT_NOTIFICATION_BEHAVIOR            | CLASS
-Reviews              | greplio:monitor-daily 02:00 + provider pingback + portfolio ingest_sync | ReviewSyncRun / Review rows       | skip sync within ~23h (recent-window)            | yes (analysis) | yes (DataForSEO) | review + analysis rows                     | no (draft only)        | no (read sync)          | job unique + recent-window skip                  | specialist alerts (sync failed)          | ALREADY_AUTONOMOUS / SCHEDULED
-Review replies       | sync-time draft creation + Reviews UI queue                    | ReviewReplyDraft + analysis              | no re-draft when a usable draft exists           | yes    | no           | reply draft awaiting approval              | yes (publish)          | publish only under existing gates | GenerateReviewReplyDraftJob uniqueFor 3600 + service lock | REPLY_DRAFT_NEEDS_APPROVAL (existing) | EVENT_DRIVEN + HUMAN_APPROVAL_REQUIRED
-Customer Issues      | AnalyzeCustomerIssueJob on sync; materialize command           | CustomerIssue / CustomerIssueAnalysis    | fingerprint skip per review/context              | yes (analysis) | no     | grouped recurring problem rows             | no                     | no                      | materializer skips already-materialized          | specialist alerts                        | EVENT_DRIVEN
-Reportable Reviews   | sync-time auto-analyze + reportable-reviews:materialize        | ReportabilityIntelligenceAnalysis        | 0 paid calls; stored analyses decide             | yes (analysis phase) | no | reportable-review candidates                | yes (submit)           | report submission is manual | canonical analyses + policy pack        | specialist alerts                        | EVENT_DRIVEN + HUMAN_APPROVAL_REQUIRED
-Review Growth        | greplio:review-growth-and-issues:refresh 04:30 (gated) + portfolio decide_review_growth | ReviewGrowthAnalysis / BusinessIssue | deterministic refresh window                      | gated  | no           | campaigns/actions prepared                 | yes (send)             | request send under gates | campaign prep idempotent                         | specialist alerts                        | SCHEDULED (gated)
-Review Training      | none (Review Training UI only)                                 | ReviewTraining + source fingerprint      | 30-day FRESHNESS_DAYS + fingerprint              | yes    | no           | training module                            | no                     | no                      | fingerprint + freshness reuse                    | none                                     | USER_TRIGGERED_ONLY (gap Step 42 closes)
-Profile Health       | greplio:google-profile-health:queue-stale 04:25               | BusinessProfileSnapshot + plan           | predicate verify every run, AI only when stale    | yes (plan) | yes (profile read) | verified/reopened issue rows          | no                     | no (read)               | stale plan fingerprint + queue-stale             | PROFILE_ISSUE alerts                     | SCHEDULED
-Local SEO Health     | greplio:sync-location-seo-data 03:00 (+events/suggestions)     | LocationSeoSuggestion / snapshot         | daily window; no provider on render               | no     | yes (DataForSEO) | suggestions                         | no                     | no (read)               | daily schedule + task checks                     | specialist                               | SCHEDULED
-Local Visibility     | greplio:local-visibility:weekly (gated, weeklyOn)             | LocalVisibility measurement/analysis     | weekly cadence only; no hourly refresh            | yes (analysis) | yes | measurement + manager analysis             | no                     | no                      | weekly schedule + gated enablement               | specialist                               | SCHEDULED (gated)
-Content Ideas        | greplio:content-ideas:queue-stale 04:15                       | ContentIdea + context fingerprint        | unchanged context reuses stored ideas (grace 14d)  | yes (job) | no          | content opportunities                      | no                     | no                      | fingerprint reuse + suppressOverdue              | specialist                               | SCHEDULED
-Google Posts         | greplio:content-manager:automate (gated)                      | GoogleContentManagerWorkItem             | automation gate + work-item state                 | gated  | yes (image)  | post drafts (never auto-published)          | yes (publish)          | publish under existing gates | work-item attempts + reconcile 5-min             | specialist                               | SCHEDULED (gated) + HUMAN_APPROVAL_REQUIRED
-Reports              | greplio:send-weekly-reports Mon 08:00 + customer-success 07:30 | WeeklyReport (current)                   | period identity + material fingerprint            | no     | no           | weekly/monthly briefs                      | no                     | no                      | unique (tenant, period, scope) + fingerprint      | WEEKLY_REPORT alerts                     | SCHEDULED
-Notifications        | AlertNotificationDispatcher (queue)                           | AlertNotificationPreference/Delivery     | per-recipient prefs + quiet/working hours          | no     | external channels | in-app/push/email/sms deliveries       | routed                 | email/SMS/push          | alert_key dedupe + delivery ledger               | existing stack only                      | ALREADY_AUTONOMOUS
-Dashboard briefing   | render (DashboardOrchestrationService::brief)                 | canonical managers                       | persisted state only; no AI/provider on render     | no     | no           | attention lists                            | n/a                    | no                      | canonical owner collapse                         | none                                      | ALREADY_AUTONOMOUS
-Step 41 activation   | render (GreplioActivationStateService)                        | persisted activation truth               | memoized, zero writes on render                    | no     | no           | activation state                           | n/a                    | no                      | n/a                                              | none                                      | ALREADY_AUTONOMOUS
-
-AUTONOMOUS_MANAGER_CONTRACT
----------------------------
-One service: App\Services\Greplio\Manager\GreplioAutonomousManager (+
-GreplioManagerComponentCatalog, ManagerRunContext, ManagerDueDecision,
-ManagerComponentOutcome, GreplioManagerWorkLog, GreplioManagerDigestService).
-It owns no domain logic:
-  inspect persisted tenant/location truth -> determine what is due from each
-  component's due contract -> invoke ONLY the canonical safe path (or consume the
-  specialist result) -> collect what changed -> persist factual work evidence ->
-  derive human attention from the canonical Dashboard briefing -> suppress
-  duplicate/noisy notifications. Existing managers remain authoritative: Customer
-  Issues owns customer-problem truth, Profile Health owns profile health, Local
-  Visibility owns measured visibility, Review Growth owns growth truth, Content
-  Ideas owns content opportunities.
-
-Twelve registered components (stable keys): reviews, review_replies,
-customer_issues, reportable_reviews, review_growth, review_training,
-profile_health, local_seo_health, local_visibility, content_ideas, google_posts,
-reports.
-
-MANAGER_RUN_CONTRACT
+CURRENT_REPORT_AUDIT
 --------------------
-Table `manager_runs` (one per tenant execution): tenant_id, trigger, started_at,
-completed_at, status (RUNNING | COMPLETED | COMPLETED_WITH_WARNINGS | FAILED),
-locations_considered, components_due, components_executed, components_skipped,
-safe_work_prepared, needs_you_count, ready_for_you_count, handled_count,
-warnings_count, ai_calls, provider_calls, duration_ms, version='step42:v1',
-metadata. No giant AI summary is stored — operational evidence only.
+Audited BEFORE writing any code.
 
-COMPONENT_DUE_CONTRACT
+CURRENT_REPORT_STRUCTURE
+  One persisted table (`weekly_reports`, model App\Models\WeeklyReport) holds every
+  report family: scheduled `weekly` (Mon–Sun), `monthly`, ad-hoc `custom`/`daily`,
+  customer-success `customer_weekly`, `first_month` and the Step 23A
+  `monthly_value_review`. Surfaces: Reports page (Filament Page, generate/schedules),
+  Report History (WeeklyReportResource → ListWeeklyReports + WeeklyReportsTable),
+  report detail (ViewWeeklyReport → WeeklyReportInfolist → ViewEntry →
+  greplio.reports.executive-report), printable PDF (greplio.hq-reports.pdf through
+  dompdf), email (HQ report mail action, same PDF bytes).
+CURRENT_REPORT_FACTS
+  Step 33A/33B truth packet (ReportTruthPacketBuilder + ReportExecutiveReportService):
+  reviews (period + previous period), profile facts (latest two Google snapshots),
+  greplio_work, outcomes, needs_you, per-location rows, customer problems, next steps
+  — every number resolves to a persisted row, no AI numbers.
+CURRENT_PERIOD_COMPARISON
+  ReportPeriodCanonicalizer defines canonical week/month windows, family/origin and
+  `isCanonicalPeriod`; the packet computes previous windows; comparisons are only
+  emitted when a real previous value exists (rating/review-count change lists).
+CURRENT_ACTIVITY_USAGE
+  Before Step 43 the dashboard used Step 42 `manager_activity_entries` in "What
+  Greplio handled", but NO report consumed them, and there was no 7-day executive
+  surface, no portfolio snapshot block, no location comparison and no "focus next".
+CURRENT_EXECUTIVE_GAPS
+  (1) the monthly value review is a value/renewal proof, not an owner-facing
+  business review with handled/attention/comparison sections; (2) no 7-day
+  executive window; (3) attention/ready/watching were dashboard-only; (4) no
+  deterministic executive summary line set; (5) no Report History entry that says
+  "Business review"; (6) dashboard "Latest report" ignored business reviews.
+Step 43 closes those gaps by EXTENDING this architecture (same table, same
+canonicalizer, same detail/PDF/email pipeline) — no parallel reporting system.
+
+EXECUTIVE_REVIEW_CONTRACT
+-------------------------
+One service: App\Services\Greplio\Reports\GreplioExecutiveBusinessReviewService
+(contract 'greplio-executive-business-review:step43:v1'), plus one command
+(greplio:executive-review:generate) and one scheduled cadence.
+Answers, in this order: portfolio snapshot (current) → what changed (period) →
+what Greplio handled (period activity) → needs your attention → ready for you →
+watching → location comparison → focus next, with a compact deterministic
+executive summary. Inputs are persisted canonical sources only:
+  • portfolio snapshot ← GreplioDashboardMetricsService (canonical weighted average
+    rating / official review total / open customer issues / pending drafts / reportables)
+  • period facts ← ReportTruthPacketBuilder (greplio-report-truth-packet:v1)
+  • handled ← Step 42 manager_activity_entries
+  • attention ← DashboardOrchestrationService::brief (canonical owner + state)
+Windows: 30 days = the closed previous calendar month (primary); 7 days = the
+closed previous Monday–Sunday week. Zero AI; zero provider refresh; the service is
+deterministic and reuses existing canonical definitions instead of inventing them.
+
+PERIOD_IDENTITY_CONTRACT
+------------------------
+Identity = (tenant_id, period_type='executive_business_review', period_start,
+period_end, location_scope_key='all') with `lifecycle_window` 30d/7d and
+`material_fingerprint`. Both windows are CLOSED periods, so a generated review is
+final. `generate()` looks up the row for the exact period and returns it untouched
+(status `unchanged`) — new evidence never rewrites a finalized review. Test:
+`generated review is immutable historical evidence` (same row id, same
+fingerprint, same facts after new evidence arrives). `--force` exists as an
+operator repair path only and is never used by the schedule.
+
+FACT_TRUTH_CONTRACT
+-------------------
+Every section declares its class and source:
+  CURRENT FACT      portfolio snapshot / location comparison (canonical metrics + latest Google snapshot)
+  PERIOD CHANGE     what changed (period counts, previous-period comparisons, two-snapshot rating/count movement)
+  GREPLIO ACTIVITY  what Greplio handled (manager_activity_entries, one row per factual action)
+  HUMAN ACTION      needs you / ready for you / focus next (canonical brief items with their existing action URLs)
+No delta is manufactured: a previous value is only shown when a real prior
+snapshot or the canonical previous window exists; otherwise the row shows the
+current state and "No prior value". Without a canonical official profile
+measurement the review shows NO rating and NO review total (never a fabricated
+zero). Causal claims are explicitly refused — the review states that Greplio does
+not claim to have created reviews, increased revenue or improved rankings.
+
+PORTFOLIO_SNAPSHOT
+------------------
+Canonical, current: average rating (weighted by official review count), total
+official reviews, new reviews in period, locations monitored, open customer
+issues, open profile issues, needs-you count, ready-for-you count (plus pending
+reply drafts and reportable reviews in the stored facts). Test
+`portfolio snapshot reuses the canonical metrics service` asserts equality with
+GreplioDashboardMetricsService; no competing metric definitions were created.
+
+WHAT_CHANGED_CONTRACT
+---------------------
+Each item carries WHAT_CHANGED, LOCATION, CURRENT_STATE, PREVIOUS_STATE (or "No
+prior value"), PERIOD and SOURCE. Emitted from persisted evidence only: new reviews
+monitored (period vs canonical previous window), official rating change (two real
+snapshots), official review-count change, customer problems opened/resolved in the
+period, profile problems verified fixed, and canonical outcome observations.
+Zero-value rows are omitted rather than padded. Test
+`no unsupported historical delta is manufactured` proves a single snapshot yields
+no rating/review-count delta claim.
+
+GREPLIO_HANDLED_CONTRACT
+------------------------
+Aggregates Step 42 `manager_activity_entries` for the period (tenant-scoped rows
+with location_id null are included — the canonical manager works portfolio-wide),
+grouped by activity type with counts, latest timestamp, a representative factual
+summary and per-location totals. Nothing is claimed that was not recorded. Test
+`manager activity is aggregated into what greplio handled` asserts totals,
+locations, samples and the summary line; activity outside the period is excluded.
+
+NEEDS_YOU_CONTRACT
+------------------
+Reuses the canonical Dashboard briefing NEEDS_YOU items verbatim (max 5) with
+location, area (canonical owner), what/why and the existing action URL. Test
+`attention sections reuse the canonical dashboard brief` asserts titles and URLs
+are identical to the brief.
+
+READY_FOR_YOU_CONTRACT
 ----------------------
-Table `manager_run_components` (per run + component): manager_run_id, tenant_id,
-location_id (nullable), component_key, status (COMPLETED | SKIPPED | WARNING |
-FAILED), due_reason, skip_reason, started_at, completed_at, ai_calls,
-provider_calls, work_items_created, human_attention_state, error_code,
-dedupe_key (unique). Raw provider/internal wording only ever lands in
-`error_code`, never in customer text.
+Same canonical source, kept strictly separate from needs-you: prepared reply
+drafts, prepared posts, prepared profile suggestions (max 5) with their existing
+action URLs. The executive summary reports them as "N items are ready for you".
 
-Before any expensive work the component answers "is this actually due?" using
-source-change timestamps (new reviews / new analyses / new snapshots), latest
-evidence, fingerprints (Review Training 30-day freshness, Content Ideas context
-fingerprint), the latest successful execution
-(manager_run_components.completed_at), the existing scheduler state and explicit
-correctness predicates. Proven by test: no new reviews -> no review AI; unchanged
-training fingerprint -> no training AI; local visibility inside its weekly window
--> no provider refresh; unchanged content context -> no regeneration because the
-calendar changed; current profile facts -> profile refresh skipped. The real
-tenant dry run reports WOULD_USE_AI=no for every currently-due component.
-
-DUPLICATED_SCHEDULES
---------------------
-0 (zero). Exactly one new schedule entry was registered.
-
-COMPONENT            | EXISTING_TRIGGER                                                    | STEP42_BEHAVIOR                                                              | DUPLICATED_SCHEDULE
-reviews              | greplio:monitor-daily 02:00 + pingback + portfolio ingest_sync       | consume only; skip_reason=existing_schedule_owns:greplio:monitor-daily       | no
-review_replies       | sync-time + Reviews UI (no schedule)                                | GAP-FILL: queue canonical GenerateReviewReplyDraftJob when a review has none | no
-customer_issues      | AnalyzeCustomerIssueJob on sync (no schedule)                        | GAP-FILL: CustomerIssueMaterializer::materializeTenant (0 AI)                 | no
-reportable_reviews   | sync-time analysis (no schedule)                                     | GAP-FILL: ReportableReviewCaseService::materializeTenant (0 AI)               | no
-review_growth        | greplio:review-growth-and-issues:refresh 04:30 (gated) + portfolio    | consume only when gate on; otherwise feature_gate_disabled                    | no
-review_training      | none                                                                 | OWNS the offline refresh: ReviewTrainingService::generate when stale         | no
-profile_health       | greplio:google-profile-health:queue-stale 04:25                      | consume only (predicate verify + stale plan queue stay with the specialist)   | no
-local_seo_health     | greplio:sync-location-seo-data 03:00 (+events/suggestions)            | consume only                                                                 | no
-local_visibility     | greplio:local-visibility:weekly (gated)                              | consume only; provider work stays with the weekly job                        | no
-content_ideas        | greplio:content-ideas:queue-stale 04:15                              | consume only                                                                 | no
-google_posts         | greplio:content-manager:automate (gated)                             | consume only; no publishing authority                                        | no
-reports              | greplio:send-weekly-reports + customer-success 07:30                 | consume only                                                                 | no
-
-FAILURE_ISOLATION_CONTRACT
---------------------------
-Every component runs inside its own try/catch. A due-check failure or an
-execution failure records a component row (FAILED with error_code, or WARNING
-with error_code=component_execution_failed) and the loop continues. Overall run:
-COMPLETED, COMPLETED_WITH_WARNINGS (any warning/failure), or FAILED (run-level
-exception or every executed component failed). All-tenant execution wraps each
-tenant in try/catch and chunks tenants (chunkById 50).
-Test: a throwing Content Ideas pool still leaves review-reply preparation,
-Customer Issues and every other independent component working; run status is
-COMPLETED_WITH_WARNINGS.
-
-IDEMPOTENCY_LOCK_CONTRACT
--------------------------
-Tenant-level overlap protection: Cache::lock('greplio-manager-run:tenant:{id}',
-900) plus a guard on an existing RUNNING row younger than 30 minutes ->
-status OVERLAP_SKIPPED. Component rows are unique per (run, component). Work-log
-rows have a unique dedupe_key (tenant + activity + location + day/window). Digest
-rows have a unique (tenant, period_key, material_fingerprint). Running twice (and
-three times) creates no duplicate drafts, content, training, customer actions,
-manager activity or notifications — proven by test (DUPLICATE_WORK_ITEMS = 0,
-DUPLICATE_DIGESTS = 0).
-
-WORK_LOG_CONTRACT
+WATCHING_CONTRACT
 -----------------
-Table `manager_activity_entries`: tenant_id, location_id (nullable),
-canonical_manager, activity_type, occurred_at, source_reference,
-display_summary, human_attention_required, safe_internal_work, manager_run_id,
-dedupe_key (unique). Every entry maps to real persisted evidence (a review draft
-queued, a materialized issue, counted persisted reviews/ideas/suggestions, ...).
-No unsupported impact claims exist — summaries are only "Analyzed N new reviews",
-"Prepared N review reply drafts", "Updated N recurring customer problem(s)",
-"Found N possible reportable review(s)", "Checked profile health across N
-locations", "Prepared N content opportunities", "Refreshed review training for
-<location>". Never "improved SEO", "boosted reputation", "increased revenue" or
-"saved N hours".
+Reuses the canonical brief 'watching' items (max 4) and renders the section only
+when they exist. Monitoring-only portfolios produce no attention/noise in the
+review, and the sparse test asserts the section is absent when nothing is watched.
 
-HUMAN_ATTENTION_CONTRACT
-------------------------
-No competing priority system: Step 42 reads the canonical
-DashboardOrchestrationService::brief() and reuses its four states verbatim
-(ManagerAttentionState == DashboardOrchestrationService STATE_* constants,
-asserted by test). NEEDS_YOU = owner judgment / serious customer problem /
-possible report case / missing business information; READY_FOR_YOU = prepared
-draft or action; MONITORING (watching) = evidence, no action warranted; HANDLED =
-safe internal work finished. Each component's human_attention_state is derived
-from the canonical owner's items only.
-
-DASHBOARD_ACTIVITY_INTEGRATION
-------------------------------
-The frozen "What Greplio handled | What changed" section now renders the factual
-work log beneath the existing rows (heading unchanged) plus a "View activity"
-link. brief() gained an additive `manager_activity` key (time, location, manager,
-summary, state, url); work-log rows are deduplicated by summary and material work
-is listed before routine "checked ..." observations. Detail page:
-App\Filament\Dashboard\Pages\ManagerActivity at
-/dashboard/{tenant}/manager-activity with Today / 7 days / 30 days period and
-Location filters; it is NOT in the sidebar (shouldRegisterNavigation=false). No
-job ids, provider names, model names, fingerprints, queue names or stack traces
-are rendered, and rendering performs zero AI/provider calls.
-
-DASHBOARD_HIERARCHY_CHANGED
----------------------------
-no — the documented sections and their order are unchanged; only the data behind
-"What Greplio handled" / "What changed" was extended, inside the existing
-section. Browser QA asserted the order on the real tenant: Needs your attention
--> Ready for you -> Portfolio snapshot -> Local SEO health -> Performance over
-time -> What Greplio handled -> What changed -> Watching -> Latest report.
-
-REPORTS_ACTIVITY_INTEGRATION
+LOCATION_COMPARISON_CONTRACT
 ----------------------------
-Reports were NOT redesigned. The work log is a separate factual model, so newly
-generated reports can consume it later; Step 42 does not touch report generation.
+One informational row per active location: rating, total reviews, new reviews in
+period, open customer issues, open profile issues, needs-attention count and ready
+count — merged from the canonical packet location rows + latest profile snapshots
++ the canonical brief. No winner, ranking or score is produced; the view states
+that explicitly. Test `location comparison uses canonical per location facts`.
 
-HISTORICAL_REPORTS_MUTATED
+FOCUS_NEXT_CONTRACT
+-------------------
+Deterministic, max 3 items taken from the canonical NEEDS_YOU then READY_FOR_YOU
+items (each pointing at its existing canonical action URL). When nothing is
+actionable, the only fallback uses a location's own canonical open-problem count —
+never generic advice. Test `focus next points at canonical actions only` asserts
+every focus item exists in the canonical brief.
+
+REPORT_HISTORY_INTEGRATION
 --------------------------
-0. Test: a persisted WeeklyReport's metrics/facts/summary_text/updated_at are
-unchanged after a manager run.
+No new sidebar item and no parallel archive: the review is a `weekly_reports` row,
+so Report History lists it automatically with period, scope, generated date,
+status and the existing Open action. The Report type filter gained a "Business
+review" option; the type badge shows "Business review" and creator "Automatic".
+Opening it renders the dedicated executive layout (one wrapper view dispatches
+stored report → executive layout vs the frozen Step 33B layout). Test
+`report history integration exposes the business review` asserts the badge and
+that the real route path returns the executive sections (Executive summary,
+Portfolio snapshot, Location comparison, Focus next).
 
-NOTIFICATION_DIGEST_CONTRACT
-----------------------------
-Audited first: the repository already owns a deterministic digest path
-(GreplioCustomerSummaryService weekly/first-month brief: period identity +
-material fingerprint + GreplioAlertService alert_key dedupe +
-AlertNotificationDispatcherService routing). Step 42 adds only a small
-deterministic manager digest that reuses that exact alert/notification stack — no
-second mail or notification system, and no AI. GreplioManagerDigestService
-composes "Greplio checked N locations / Needs your attention / Ready for you /
-Handled" from the canonical brief counters plus the work log, persists
-`manager_digests` (tenant, period_key='manager-window:7d',
-material_fingerprint, counts, body) and creates the alert keyed
-'manager-digest:{tenant}:{period}:{fingerprint}'. Digest delivery is skipped for
-demo tenants and honours the existing preference/routing rules.
-
-NOTIFICATION_NOISE_SUPPRESSION
-------------------------------
-Monitoring-only / handled-only runs produce no digest and no interruptive daily
-"Greplio checked everything; nothing happened" notification — the "checked ..."
-facts appear only inside the dashboard activity list. Specialist notifications
-still own their own events.
-
-DUPLICATE_DIGESTS
------------------
-0. The same tenant + window + unchanged material item set yields the same digest
-row and the same alert_key, so no equivalent digest is produced again. Test
-asserts one digest and one alert after three consecutive runs. 30-day QA
-simulation: DIGESTS_CREATED=9, DUPLICATE_DIGESTS=0.
-
-SEVEN_DAY_ABSENCE_RESULT
-------------------------
-Controlled DEV simulation (2 locations, no browser/page visit ever; the queue
-worker is modelled so the async draft job completes between simulated days):
-
-DAY=1 NEW_EVIDENCE=2_new_reviews COMPONENTS_DUE=3 COMPONENTS_SKIPPED=11 SAFE_WORK_PREPARED=2 NEEDS_YOU=0 READY_FOR_YOU=0 HANDLED=8 AI_CALLS=2 PROVIDER_CALLS=0 NOTIFICATIONS=0 EXTERNAL_WRITES=0
-DAY=2 NEW_EVIDENCE=none COMPONENTS_DUE=1 COMPONENTS_SKIPPED=12 SAFE_WORK_PREPARED=0 NEEDS_YOU=1 READY_FOR_YOU=1 HANDLED=6 AI_CALLS=0 PROVIDER_CALLS=0 NOTIFICATIONS=1 EXTERNAL_WRITES=0
-DAY=3 NEW_EVIDENCE=1_new_review+recurring_customer_issue COMPONENTS_DUE=4 COMPONENTS_SKIPPED=10 SAFE_WORK_PREPARED=2 NEEDS_YOU=1 READY_FOR_YOU=1 HANDLED=9 AI_CALLS=1 PROVIDER_CALLS=0 NOTIFICATIONS=1 EXTERNAL_WRITES=0
-DAY=4 NEW_EVIDENCE=none COMPONENTS_DUE=1 COMPONENTS_SKIPPED=12 SAFE_WORK_PREPARED=0 NEEDS_YOU=2 READY_FOR_YOU=1 HANDLED=6 AI_CALLS=0 PROVIDER_CALLS=0 NOTIFICATIONS=1 EXTERNAL_WRITES=0
-DAY=5 NEW_EVIDENCE=profile_change COMPONENTS_DUE=2 COMPONENTS_SKIPPED=12 SAFE_WORK_PREPARED=0 NEEDS_YOU=3 READY_FOR_YOU=1 HANDLED=7 AI_CALLS=0 PROVIDER_CALLS=0 NOTIFICATIONS=1 EXTERNAL_WRITES=0
-DAY=6 NEW_EVIDENCE=content_opportunity+review_growth_opportunity COMPONENTS_DUE=3 COMPONENTS_SKIPPED=12 SAFE_WORK_PREPARED=0 NEEDS_YOU=3 READY_FOR_YOU=1 HANDLED=9 AI_CALLS=0 PROVIDER_CALLS=0 NOTIFICATIONS=1 EXTERNAL_WRITES=0
-DAY=7 NEW_EVIDENCE=none COMPONENTS_DUE=2 COMPONENTS_SKIPPED=12 SAFE_WORK_PREPARED=0 NEEDS_YOU=3 READY_FOR_YOU=1 HANDLED=9 AI_CALLS=0 PROVIDER_CALLS=0 NOTIFICATIONS=0 EXTERNAL_WRITES=0
-
-NOTIFICATIONS above = logical digests composed that day (no channel delivery: the
-QA run stubs the canonical notification boundary). Useful work (reply drafts,
-grouped customer problem) happened without any browser login; quiet days produced
-no work and no expense; duplicate manager activity = 0; external writes = 0.
-
-THIRTY_DAY_ABSENCE_RESULT
--------------------------
-Controlled 30-day sparse-change scenario (1 location; changes only on days
-1/8/15/22/29):
-
-TOTAL_MANAGER_RUNS=30
-TOTAL_COMPONENTS_DUE=5
-TOTAL_COMPONENTS_SKIPPED=355
-AI_CALLS=5
-PROVIDER_CALLS=0
-AI_CALLS_AVOIDED_BY_FRESHNESS=115
-PROVIDER_CALLS_AVOIDED_BY_FRESHNESS=30
-TRAINING_CACHE_REUSES=30
-CONTENT_FRESHNESS_REUSES=10
-WORK_ITEMS_CREATED=5
-DUPLICATE_WORK_ITEMS=0
-DIGESTS_CREATED=9
-DUPLICATE_DIGESTS=0
-EXTERNAL_WRITES=0
-
-Definitions: AI_CALLS_AVOIDED_BY_FRESHNESS = skipped executions of the
-AI-dependent components (review_replies, customer_issues, reportable_reviews,
-review_training); PROVIDER_CALLS_AVOIDED_BY_FRESHNESS = skipped executions of the
-provider-dependent Local Visibility component; TRAINING_CACHE_REUSES =
-review_training skips with skip_reason=review_training_fresh;
-CONTENT_FRESHNESS_REUSES = content_ideas skips with
-skip_reason=content_source_unchanged. Identical work was NOT regenerated every
-day and no new external write authority was invented. These are QA simulation
-numbers, not production averages.
-
-REAL_TENANT_DRY_RUN_BY_LOCATION
--------------------------------
-`php artisan greplio:manager-run --tenant=49d2c5a6-157a-406a-a547-84cc376fd2c8 --dry-run`
-is read-only: the real tenant received 0 manager_runs / 0 components / 0 activity
-/ 0 digests. Tenant result: COMPLETED, 5 locations, 12 components, due=7,
-skipped=5, AI=0, provider=0, needs_you=9, ready_for_you=8.
-
-LOCATION | DUE_COMPONENTS | SKIPPED_COMPONENTS | WHY | WOULD_USE_AI | WOULD_USE_PROVIDER | WOULD_PREPARE | CURRENT_HUMAN_ATTENTION
-Berăria Veche | customer_issues, reportable_reviews | reviews (0 new in 7d), review_replies, review_training, review_growth, profile_health, local_seo_health, local_visibility, content_ideas, google_posts, reports | 0 new reviews; 4 open profile problems; training fresh (2026-09-25); no visibility measurement | no | no | nothing for this location right now | profile problems (needs_you, Profile Health owner)
-Dental Clinic Demo Postify | customer_issues, reportable_reviews | reviews, review_replies, review_training, review_growth, profile_health, local_seo_health, local_visibility, content_ideas, google_posts, reports | 0 new reviews; 4 open profile problems; training fresh; no visibility measurement | no | no | nothing | profile problems (needs_you)
-La Umbreluțe | customer_issues, reportable_reviews | reviews, review_replies, review_training, review_growth, profile_health, local_seo_health, local_visibility, content_ideas, google_posts, reports | 0 new reviews; 5 open profile problems; training fresh | no | no | nothing | profile problems (needs_you)
-RoofTop at Exchange Place | reviews, customer_issues, reportable_reviews, local_visibility | review_replies, review_training, review_growth, profile_health, local_seo_health, content_ideas, google_posts, reports | 11 new reviews in 7d; 2 open profile problems; training fresh; visibility measured 2026-08-31 (older than the weekly window) | no — Step 42 only consumes canonical results | yes for Local Visibility, but the existing weekly job owns it, so Step 42 makes no call | consume the new review evidence | reply drafts ready_for_you (canonical)
-Rooftop Bars NYC | reviews, customer_issues, reportable_reviews | review_replies, review_training, review_growth, profile_health, local_seo_health, local_visibility, content_ideas, google_posts, reports | 1 new review in 7d; 3 open profile problems; training fresh | no | no | consume the new review evidence | profile problems (needs_you)
-
-Tenant-scoped components (Customer Issues / Reportable Reviews / Review
-Training / growth / posts / reports) are tenant-scoped in their canonical
-managers, so they are reported once for the tenant rather than faked per
-location. Nothing was made artificially due.
-
-AI_CALLS
---------
-Real tenant dry run: 0. QA 7-day simulation: 3 (reply-draft jobs queued only on
-the two days with new reviews). QA 30-day simulation: 5 (one per change day). No
-AI call happens without a due reason.
-
-PROVIDER_CALLS
---------------
-0 in the dry run, 0 in both simulations, 0 during browser rendering. Step 42
-calls no provider at all; provider-dependent components are consumed.
-
-AI_CALLS_AVOIDED_BY_FRESHNESS
------------------------------
-115 skipped AI-dependent component executions across the 30-day simulation
-(definition above).
-
-PROVIDER_CALLS_AVOIDED_BY_FRESHNESS
+DASHBOARD_LATEST_REPORT_INTEGRATION
 -----------------------------------
-30 skipped Local Visibility executions across the 30-day simulation (freshness
-window respected; the weekly schedule stays authoritative).
+The frozen dashboard hierarchy is unchanged. The "Latest report" block now prefers
+the newest current 30-day Executive Business Review (falling back to any executive
+review, then to the previous weekly/monthly behaviour) and renders
+"Latest business review · August 2026 · 5 locations · Last 30 days" with an Open
+review link straight to the stored review. Test
+`dashboard latest report prefers the business review`.
 
-DUPLICATE_WORK_ITEMS
---------------------
-0 (30-day simulation and the activity-dedupe test).
+REAL_TENANT_30_DAY_REVIEW
+-------------------------
+Generated and read back for tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8
+(tomtoe6600@gmail.com) with `--no-notify` (QA): 2 persisted reviews (30d + 7d),
+0 executive-review alerts, 0 provider refresh, 0 AI calls. Evidence print:
 
-EXTERNAL_WRITES
----------------
-0. Step 42 adds no external write authority.
+PERIOD            2026-08-01..2026-08-31 (August 2026), window=30d, report_id=252,
+                  material_fingerprint 4db16372cd2fc9a7…
+LOCATIONS         5 total / 5 monitored
+PORTFOLIO_SNAPSHOT average_rating=4.29, total_reviews=7,114, new_reviews_period=75,
+                  locations_monitored=5, open_customer_issues=73, profile_issues=18,
+                  needs_you=9, ready_for_you=8, pending_reply_drafts=115, reportable_reviews=10
+CHANGES (3)       New reviews monitored: 75 (previous window 94) — source: synced review
+                  activity (reviews.reviewed_at)
+                  Official Google review count changed · Berăria Veche: 3,207 (previous 3,204)
+                  · RoofTop at Exchange Place: 3,666 (previous 3,661) — source: latest two
+                  Google profile snapshots
+GREPLIO_HANDLED   0 (manager_activity_entries for this closed period — Step 42 only
+                  exists from 2026-09-26 and the real tenant has had no manager runs; the
+                  section is therefore omitted instead of padded. The DEV fixture below
+                  proves the populated path with real Step 42 activity.)
+NEEDS_YOU (5)     Dental Clinic Demo Postify · Google Profile Health · "Improve your
+                  business information" → Review and update (url present)
+                  La Umbreluțe · Google Profile Health · "Add your phone number and website"
+                  → Fix in Google (url present)
+                  RoofTop at Exchange Place · Customer Issues · "8 customer problems"
+                  → Open issue (url present)
+                  Rooftop Bars NYC · Google Profile Health · "Add your phone number and
+                  website" → Fix in Google (url present)
+                  Berăria Veche · Google connection · "Connect Google to publish 67
+                  prepared items" → Connect Google (url present)
+READY_FOR_YOU (5) Berăria Veche · Google Profile Health · 1 profile suggestion · Reviews ·
+                  66 replies ready · Google Posts · 1 post ready; Dental Clinic Demo
+                  Postify · 1 reply ready; La Umbreluțe · 14 replies ready (all with urls)
+WATCHING          0 (canonical brief reported no watching items for this portfolio)
+FOCUS_NEXT (3)    1) Improve your business information @ Dental Clinic Demo Postify
+                  2) Add your phone number and website @ La Umbreluțe
+                  3) 8 customer problems @ RoofTop at Exchange Place
+LOCATION_COMPARISON (5 rows, informational): Rooftop Bars NYC 4.5/200 reviews/5 new/4 issues/
+                  3 profile/2 needs/2 ready; Berăria Veche 4.5/3,207/19/5/4/1/3;
+                  La Umbreluțe 3.8/41/1/3/5/2/1; RoofTop at Exchange Place 4.1/3,666/49/66/2/2/1;
+                  Dental Clinic Demo Postify —/—/1/0/4/2/1 (no official snapshot → shown as —)
+Every item lists its source; nothing was invented and no provider refresh was
+performed for the report.
 
-EXTERNAL_WRITE_AUDIT
---------------------
-WRITE_CLASS                 | EXISTING_PERMISSION | STEP42_PERMISSION | ACTUAL_QA_WRITES
-Google review reply publish | existing approval + publish gate (ReviewReplyPublishPreparationService / GreplioExternalWriteGate) | none | 0
-Google Post publish         | existing GoogleContentManagerAutomationGate + publish gate | none | 0
-Facebook publish            | not implemented in Greplio's current scope | none | 0
-Google profile edit         | existing profile action capability (human action) | none | 0
-Google review reporting     | manual only (no automated submission) | none | 0
-Review Request send         | existing campaign gates + global external write gate | none | 0
-Review Reminder enabling    | existing customer/admin setting | none | 0
-Staff assignment            | existing team assignment UI | none | 0
-Billing / subscription      | existing billing flows | none | 0
-Notification channels       | existing preference/routing stack | none (reuses it) | 0
-Global kill switch: services.greplio.external_writes.enabled=false in DEV for all QA.
-
-AUTONOMOUS_MANAGER_SCHEDULER
-----------------------------
-routes/console.php:
-  Schedule::command('greplio:manager-run --all-tenants')->dailyAt('06:45')->withoutOverlapping(120);
-`php artisan schedule:list` shows exactly one entry:
-  45  6  *  * *  php artisan greplio:manager-run --all-tenants
-No per-tenant cron entries; all-tenant execution chunks tenants by id (50) and
-skips tenants with no active location.
-
-SCHEDULER_CADENCE
------------------
-Daily at 06:45, after the daily sync/profile/SEO/Content-Ideas window. Daily
-means "check what is due" — not "run every manager".
-OVERLAP_PROTECTION: schedule-level withoutOverlapping(120) + tenant-level
-Cache::lock(900) + RUNNING-row guard (30 min).
+SPARSE_DATA_RESULT
+------------------
+New DEV fixture tenant "Step 43 Sparse Fixture (DEV fixture)" with ONE location and
+no persisted evidence (no snapshots, no reviews, no issues, no activity, no
+ready items):
+  • Executive summary: "This period across 1 location · 0 new reviews were
+    monitored · Greplio recorded no background management actions in this
+    period." — no rating sentence at all (no fake zero).
+  • Portfolio snapshot: rating and total reviews shown as absent; 0 open issues.
+  • What changed: only the "New reviews monitored 0 (previous 0)" row — a real
+    comparison, not a fabricated delta.
+  • What Greplio handled / Needs your attention / Ready for you / Watching /
+    Focus next sections are omitted (nothing supported).
+  • Location comparison still shows the single location's canonical row.
+Test `sparse data shows only supported sections` + browser screenshot 15b.
 
 AI_CALLS_ON_RENDER
 ------------------
-0. GreplioAiRouter::shouldNotReceive('run') while the dashboard renders; the
-activity page and the work-log read are database reads only.
+0. GreplioAiRouter::shouldNotReceive('run') while the Reports overview, the report
+history and the stored executive review render (test
+`render and generation make no ai or provider calls`). The browser QA flow
+recorded zero requests to any AI host across 16 page loads.
 
 PROVIDER_CALLS_ON_RENDER
 ------------------------
-0 (Http::preventStrayRequests in tests; the browser QA flow recorded zero
-requests to any AI/provider host across 15 page loads).
-
-REAL_REVIEW_REQUESTS_SENT
--------------------------
-0
+0 (Http::preventStrayRequests in tests; changing the last snapshot row count before
+and after generation proves no profile/review refresh was triggered). The browser
+QA flow recorded zero requests to any provider host.
 
 REAL_EMAIL_NOTIFICATIONS_SENT
 -----------------------------
-0 (MAIL_MAILER=array + Queue::fake in QA; the QA digest boundary is stubbed; DEV
-external writes are globally disabled)
-
-REAL_SMS_NOTIFICATIONS_SENT
----------------------------
-0
-
-REAL_MOBILE_NOTIFICATIONS_SENT
-------------------------------
-0
-
-REAL_IN_APP_NOTIFICATIONS_SENT
-------------------------------
-0 (the DEV fixture tenant is is_demo=true, so its 2 digests were persisted but no
-alert or delivery was created: manager-digest alerts = 0, deliveries = 0)
+0 (MAIL_MAILER=array + Queue::fake during QA; all real-tenant QA generation used
+`--no-notify`; DEV external writes are globally disabled). REAL_SMS = 0,
+REAL_MOBILE_PUSH = 0, REAL_IN_APP = 0 — no alert/delivery row was created for any
+Step 43 review (executive-review alerts on the real tenant = 0).
 
 REAL_GOOGLE_WRITES
 ------------------
-0
-
-REAL_FACEBOOK_WRITES
---------------------
-0 (Facebook is not in Greplio's current scope)
-
-REAL_REVIEW_REPORTS_SUBMITTED
------------------------------
-0
-
-No billing change. No staff assignment change.
-
-PUBLIC DISPLAY (quality evidence)
----------------------------------
-What Greplio handled (DEV fixture, real persisted evidence):
-  Locations monitored 2
-  CHECKED AUTOMATICALLY
-  Updated 1 recurring customer problem
-  Analyzed 2 new reviews
-  Checked reports and period summaries
-  Checked Google Posts preparation
-  Checked content opportunities for 2 location(s)
-  Checked local visibility for 2 locations
-  Checked local SEO health across 2 locations
-  Checked profile health across 2 locations
-  Last 7 days. Prepared work is listed separately from completed work.  [View activity]
-Needs your attention: "Step42 QA Bistro — Wait time ... Customer Issues";
-"Connect Google to publish 1 prepared item · Google connection".
-Ready for you: "Step42 QA Cafe — 1 reply is ready to review · Reviews".
-Activity detail: 14 factual rows across two simulated days with Today / 7 days /
-30 days + Location filters and no forbidden wording.
+0. REAL_FACEBOOK_WRITES = 0, REAL_REVIEW_REQUESTS_SENT = 0. No billing or staff
+changes. No provider refresh was issued for a report.
 
 DESKTOP_QA
 ----------
-PASS — `bin/greplio-browser-qa --flow=manager-activity` (1440x1000).
-Screenshots: 01 mature dashboard, 02 what Greplio handled (+ section close-up),
-03 activity detail, 04 autonomous NEEDS_YOU, 05 autonomous READY_FOR_YOU,
-06 monitoring-only/no-noise, 07 7-day activity, 08 30-day activity, 11 reports
-unchanged. HORIZONTAL_OVERFLOW=0, TEXT_CLIPPING=0, CONSOLE_ERRORS=0, AI/PROVIDER
-REQUESTS=0, DUPLICATE_ACTIONS_VISIBLE=0, DECORATIVE_AI_CLAIMS=0.
+PASS — `bin/greplio-browser-qa --flow=executive-review` (1440x1000).
+Screenshots: 01 executive review (real tenant), 02 executive summary, 03 portfolio
+snapshot, 04 what changed, 05 what Greplio handled (dense fixture, populated),
+06 needs your attention, 07 ready for you, 08 location comparison, 09 focus next,
+10 Report History ("Business review" rows), 11 dashboard Latest report,
+12 printable preview, 15 sparse-data review. HORIZONTAL_OVERFLOW = 0,
+TEXT_CLIPPING = 0, CONSOLE_ERRORS = 0, AI/PROVIDER REQUESTS = 0, forbidden internal
+wording = 0, unsupported attribution phrases = 0.
 
 TABLET_QA
 ---------
-PASS — 834x1112 (10 tablet dashboard, 10b tablet activity). 0 overflow,
-0 clipping, 0 console errors.
+PASS — 834x1112 (14 tablet review). 0 overflow, 0 clipping, 0 console errors.
 
 MOBILE_QA
 ---------
-PASS — 390x844 (09 mobile dashboard, 09b mobile activity). 0 overflow,
+PASS — 390x844 (13 mobile review, 13b mobile Report History). 0 overflow,
 0 clipping, 0 console errors.
+
+PRINTABLE / PDF
+---------------
+The existing PDF pipeline (dompdf, HQ report download + email action) now renders
+the executive layout for business reviews: `greplio.hq-reports.executive-business-review-pdf`
+(dated executive summary, portfolio grid, what changed, handled, attention, ready,
+location comparison, focus next ≈ 2–4 pages). Generated bytes 882,121
+(screenshots/step43/12-executive-review-preview.pdf); test
+`printable pdf contains the executive sections` renders it in-process. Email
+compatibility is preserved by reusing the same PDF bytes path — no new delivery
+stack.
 
 TESTS
 -----
-tests/Feature/ManagerCadenceStep42Test.php (22 tests) +
-tests/Feature/ManagerAbsenceSimulationStep42Test.php (2 tests) = 24 passed
-(151 assertions). Coverage: tenant isolation; inactive tenant skip; due component
-executes; freshness skip; canonical Customer Issue manager reuse; safe
-preparation only; component failure isolation; overall warning state; run and
-activity persistence; activity dedupe; tenant run lock; overlapping invocation
-protection; dry run writes nothing with 0 AI/provider/notifications; AI and
-provider only when due; Local Visibility freshness window; no login/browser
-dependency (CLI); human-attention reuse of the canonical states; digest
-suppression; digest dedupe; dashboard render with 0 AI/provider calls; historical
-reports immutable; all-tenant chunked/isolated execution; all-tenant dry run
-writes nothing; safe structured counters; 7-day and 30-day absence simulations.
-Regression sweep: Dashboard (Step36a, smoke) + Activation Step 41 + Customer
-Issues (26B, 38A) + Reportable Reviews + Content Ideas 34B + Profile Health 28B =
-119 passed (529 assertions). Local SEO 36b + Local Visibility 31C + Google Posts
-+ Reviews UI foundation + Review Growth 8A + notification preference/inbox = 192
-assertions. tests/Feature/FilamentReviewUiFoundationTest.php has 2 failures that
-are BYTE-IDENTICAL at HEAD without this change (verified in a clean `git
-worktree` at 0a2a9883), i.e. pre-existing baseline, unrelated to Step 42.
+tests/Feature/ExecutiveBusinessReviewStep43Test.php — 16 tests, 97 assertions
+(all passing): period identity (closed previous month + closed previous
+Mon–Sun week); tenant isolation and facts scope; canonical metric reuse; canonical
+attention reuse; manager activity aggregation; location comparison; historical
+snapshot immutability; material fingerprint stability/change; no unsupported
+historical delta; sparse-data behaviour; focus-next canonical actions; Report
+History integration (route-level); dashboard latest-report integration; zero
+AI/provider on render + zero provider refresh on generation; dry-run writes
+nothing; printable PDF.
+Regression suites: Reports (Step33A, Step33B, HqReportExport — updated assertion
+to the Step 43 wrapper, HqReportLocationScope, WeeklyReportService,
+WeeklyReportScheduledCommand, WeeklyReportDeliveryChannels, MonthlyValueReview
+Step23A, ReportAutomation Step24H.4.1) = 102 passed; Dashboard (Step36a, smoke,
+performance) + Customer Issues (26B, 38A) + Reportable Reviews + Review Growth +
+Profile Health 28B + Local SEO 36b + Local Visibility 31C + Activation Step 41 =
+262 tests (1 failure, below) ; Manager Activity Step 42 (ManagerCadenceStep42Test +
+ManagerAbsenceSimulationStep42Test) = 24 passed (151 assertions).
+Baseline (NOT caused by Step 43, proven identical at HEAD in a clean `git
+worktree`): tests/Feature/DashboardLocationPerformanceTableTest.php:2068
+("Setup progress" retired copy) and tests/Feature/FilamentReviewUiFoundationTest
+(2 pre-existing failures recorded in the Step 41/42 handoffs).
 
 PINT
 ----
-vendor/bin/pint --format agent <touched paths> -> fixed only formatting in the
-two new test files; no other file changed.
+vendor/bin/pint --format agent <touched paths> -> passed (no formatting changes
+required on the final run).
 
 PHPSTAN
 -------
-vendor/bin/phpstan analyse (level 3) on every touched path -> [OK] No errors.
+vendor/bin/phpstan analyse (level 3) on every touched path -> only 2 pre-existing
+baseline errors remain (`WeeklyReportResource.php:67` and
+`ListWeeklyReports.php:118`, the documented `Model::$id` pattern in files this step
+did not modify); verified identical at HEAD in a clean worktree. No new errors from
+Step 43 code.
 
 HORIZON_STATUS
 --------------
-Horizon is running (`php artisan horizon:status` -> "Horizon is running.").
-Step 42 added/changed NO queued job classes: it only dispatches existing jobs
-(GenerateReviewReplyDraftJob and the existing specialist jobs). The new daily
-entry is a scheduled Artisan command executed in-process by the scheduler, which
-reads the deployed code directly, so a Horizon worker restart is unnecessary to
-pick up Step 42.
-
-PERFORMANCE (controlled)
-------------------------
-TENANT_LOCATIONS | DB_QUERIES | COMPONENT_COUNT | RUN_DURATION
-5 (real tenant, dry run)  | 492 | 12 | ~1185 ms
-2 (DEV fixture, real run) | 179 | 12 | ~320 ms
-Scaling risk documented separately: the run composes the canonical dashboard
-brief plus one canonical read per component, so query count grows with location
-count (per-location manager reads). No mature manager was rewritten for
-theoretical optimisation; a future improvement is memoising the per-run manager
-reads.
-
-COST / EFFICIENCY (controlled QA)
----------------------------------
-review_replies  : runs=7 (7-day sim) | skips=4 | AI=3 | provider=0 | cache_reuses=0 | no reported cost available
-review_training : runs=30            | skips=30 | AI=0 | provider=0 | cache_reuses=30 (freshness) | no reported cost
-content_ideas   : runs=30            | skips=10+ | AI=0 | provider=0 | freshness_reuses=10 | no reported cost
-local_visibility: runs=30            | skips=30 | AI=0 | provider=0 | provider_calls_avoided=30 | no reported cost
-The decisive proof is that expensive work was skipped because freshness said it
-was unnecessary; no monetary cost is invented.
+Horizon is running. Step 43 added no queued job class: the new daily entry is a
+scheduled Artisan command executed in-process by the scheduler, and the report
+generation/rendering is synchronous and reads persisted rows only — no worker
+restart required.
 
 FORENSIC_ARTIFACT
 -----------------
 Produced by the canonical bundler:
-  php artisan greplio:review-bundle --base=0a2a9883
-       --label=step42-autonomous-manager --tenant=2 --expires=48
-The ZIP contains this report (REPORT.md), git/diff.patch, git/changed-files.txt,
-and 27 copied changed files (Session/tests evidence in git/diff.patch).
-Because the §36 folder list is a logical index, here is the exact mapping:
-  existing-autonomy-audit/  EXISTING_AUTONOMY_AUDIT + DUPLICATED_SCHEDULES sections of this report
-                            (audit taken from the real triggers in routes/console.php)
-  orchestrator/             app/Services/Greplio/Manager/GreplioAutonomousManager.php,
-                            GreplioManagerComponentCatalog.php, ManagerComponentDefinition.php,
-                            ManagerRunContext.php, GreplioManagerWorkLog.php, GreplioManagerDigestService.php,
-                            app/Console/Commands/GreplioManagerRunCommand.php
-  due-contract/             ManagerDueDecision.php + COMPONENT_DUE_CONTRACT section
-  run-model/                database/migrations/2026_09_26_120000_create_manager_orchestration_tables.php,
-                            app/Models/ManagerRun.php, ManagerRunComponent.php
-  work-log/                 app/Models/ManagerActivityEntry.php + WORK_LOG_CONTRACT section
-  notification-digest/      app/Models/ManagerDigest.php + NOTIFICATION_DIGEST_CONTRACT section
-  seven-day-simulation/     SEVEN_DAY_ABSENCE_RESULT section + tests/Feature/ManagerAbsenceSimulationStep42Test.php
-  thirty-day-simulation/    THIRTY_DAY_ABSENCE_RESULT section + the same test file
-  real-tenant-dry-run/      REAL_TENANT_DRY_RUN_BY_LOCATION section (read-only; real tenant rows created = 0)
-  cost-evidence/            COST / EFFICIENCY (controlled QA) section
-  dashboard-integration/    app/Services/Greplio/Dashboard/DashboardOrchestrationService.php (manager_activity),
-                            resources/views/filament/dashboard/widgets/greplio-home-value.blade.php,
-                            app/Filament/Dashboard/Pages/ManagerActivity.php + its blade
-  reports-integration/      REPORTS_ACTIVITY_INTEGRATION + HISTORICAL_REPORTS_MUTATED sections
-  screenshots/              .browser-qa/screenshots/step42/ (15 PNGs + report.json; .browser-qa is
-                            gitignored so the PNGs are not inside the ZIP, exactly as in Step 41)
-  tests/                    tests/Feature/ManagerCadenceStep42Test.php,
-                            tests/Feature/ManagerAbsenceSimulationStep42Test.php,
-                            tests/browser-qa/step42-manager-qa.mjs
+  php artisan greplio:review-bundle --base=29893306
+       --label=step43-executive-review --tenant=2 --expires=48
+The ZIP contains this report, git/diff.patch, git/changed-files.txt and the copied
+changed files. Logical §24 folder map:
+  current-report-audit/          CURRENT_REPORT_AUDIT section
+  executive-review/              app/Services/Greplio/Reports/GreplioExecutiveBusinessReviewService.php,
+                                 app/Console/Commands/GreplioExecutiveReviewGenerateCommand.php,
+                                 resources/views/greplio/reports/executive-business-review.blade.php,
+                                 resources/views/greplio/reports/stored-report.blade.php
+  fact-contract/                 FACT_TRUTH_CONTRACT section
+  period-comparison/             PERIOD_IDENTITY_CONTRACT + WHAT_CHANGED_CONTRACT +
+                                 ReportPeriodCanonicalizer/ReportPeriodType changes
+  manager-activity-aggregation/  GREPLIO_HANDLED_CONTRACT + fixture evidence print
+  location-comparison/           LOCATION_COMPARISON_CONTRACT + REAL_TENANT rows
+  focus-next/                    FOCUS_NEXT_CONTRACT
+  real-tenant-review/            REAL_TENANT_30_DAY_REVIEW section
+  sparse-data/                   SPARSE_DATA_RESULT section + screenshot 15b
+  screenshots/                   .browser-qa/screenshots/step43/ (18 PNGs, report.json,
+                                 12-executive-review-preview.pdf; .browser-qa is gitignored
+                                 so the PNGs/PDF are not inside the ZIP, as in Steps 41/42)
+  tests/                         tests/Feature/ExecutiveBusinessReviewStep43Test.php,
+                                 tests/browser-qa/step43-executive-review-qa.mjs,
+                                 tests/Feature/HqReportExportTest.php (assertion update)
 
 ARTIFACT_URL
 ------------
-https://dev.greplio.com/rb/rb-step42-autonomous-manager-05dfcd50-HbQ7OhDA.zip
-(bundle report viewer: https://dev.greplio.com/rb/rb-step42-autonomous-manager-05dfcd50-HbQ7OhDA.txt)
+https://dev.greplio.com/rb/rb-step43-executive-review-1c15a2dc-ousq8t24.zip
+(bundle report viewer: https://dev.greplio.com/rb/rb-step43-executive-review-1c15a2dc-ousq8t24.txt)
 
 SHA256
 ------
-b8ff58493ce697652d8eaee237cfb3b11faacd98e63bce67444dd5bb2470a4d4
+b9dac56ccc31e12b728ec44b01b377a880736212d8954d07538c0897aed49f22
 (sha256 of the downloaded artifact ZIP; review.txt is the same report with these
 artifact lines filled in)
 
@@ -539,16 +387,17 @@ printed, committed or screenshotted; no .env value is included.
 
 FINAL_STATUS
 ------------
-PASS — one small orchestration layer above the canonical managers: a single
-daily "check what is due" cadence, per-run and per-component operational
-evidence, a customer-safe factual work log, canonical human-attention reuse,
-digest dedupe and noise suppression, zero duplicated schedules, zero new
-external write authority, and unattended useful work proven by 7-day and 30-day
-absence simulations plus a real-tenant read-only dry run. Dashboard hierarchy
-unchanged.
+PASS — one deterministic Executive Business Review contract layered over existing
+canonical truth: closed-period identity with immutable history, canonical
+portfolio/attention/metric reuse, Step 42 activity aggregation, location
+comparison, canonical focus-next actions, Report History + dashboard latest-report
+integration, a concise printable PDF through the existing pipeline, graceful
+sparse-data behaviour, and zero AI/provider calls on render or generation. All
+acceptance labels in the Step 43 handoff list are reported above; the only failing
+tests are documented pre-existing baselines.
 
 NEXT
 ----
-STOP for human product review. Do not automatically start Step 43.
+STOP for human product review.
 
 REVIEW_URL=https://dev.greplio.com/review/latest.txt
