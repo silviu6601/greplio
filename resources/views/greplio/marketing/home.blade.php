@@ -15,7 +15,7 @@
                 {{ __('Greplio watches your Google reviews and profile across every location, prepares the work that needs doing, and keeps your team moving — even when nobody logs in.') }}
             </p>
             <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-                <x-button-link.primary elementType="a" href="{{ route('pricing') }}">{{ __('See the paid pilot — $999/month') }}</x-button-link.primary>
+                <x-button-link.primary elementType="a" href="{{ route('pricing') }}">{{ __('See the paid pilot — $1,000/month') }}</x-button-link.primary>
                 <x-button-link.primary-outline elementType="a" href="{{ route('register') }}" class="bg-transparent text-primary-50 border-primary-50">{{ __('Create an account') }}</x-button-link.primary-outline>
             </div>
             <p class="mt-4 text-sm text-primary-200">{{ __('One workspace · up to 5 locations · concierge onboarding · cancel anytime') }}</p>
@@ -78,7 +78,7 @@
                 ['Do you publish replies automatically?', 'No. Greplio prepares drafts; a human reviews and approves them before anything is published.'],
                 ['Do you write fake reviews or offer incentives?', 'Never. Greplio helps you ask real customers honestly and blocks incentive or gating language.'],
                 ['What do I need to connect?', 'Your Google Business Profile locations. Monitoring starts from public Google data; publishing needs you to connect the location.'],
-                ['How much does it cost?', 'The paid pilot is $999 per month for one workspace with up to five locations and concierge onboarding.'],
+                ['How much does it cost?', 'The paid pilot is $1,000 per month for one workspace with up to five locations and concierge onboarding.'],
                 ['Does it keep working when I do not log in?', 'Yes. Monitoring and safe preparation run on a daily cadence and every action is recorded in your activity log.'],
             ] as [$question, $answer])
                 <details class="rounded-lg border border-gray-200 dark:border-white/10 p-4">
@@ -92,7 +92,7 @@
     <section class="bg-primary-500 text-primary-50">
         <div class="mx-auto max-w-4xl px-4 py-14 text-center">
             <h2 class="text-3xl font-bold">{{ __('Start with the paid pilot') }}</h2>
-            <p class="mt-3">{{ __('$999/month · one workspace · up to 5 locations · concierge onboarding') }}</p>
+            <p class="mt-3">{{ __('$1,000/month · one workspace · up to 5 locations · concierge onboarding') }}</p>
             <x-button-link.secondary elementType="a" href="{{ route('pricing') }}" class="mt-6">{{ __('See what is included') }}</x-button-link.secondary>
         </div>
     </section>

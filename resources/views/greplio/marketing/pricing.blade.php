@@ -21,7 +21,7 @@
             <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
                 <div>
                     <h2 class="text-2xl font-bold">{{ __('Paid pilot') }}</h2>
-                    <p class="mt-1 text-gray-600 dark:text-gray-300">{{ __('$999 / month') }}</p>
+                    <p class="mt-1 text-gray-600 dark:text-gray-300">{{ __('$1,000 / month') }}</p>
                 </div>
                 <x-button-link.primary elementType="a" href="{{ route('checkout.subscription', ['planSlug' => 'greplio-starter-monthly']) }}">{{ __('Start the pilot — secure checkout') }}</x-button-link.primary>
             </div>

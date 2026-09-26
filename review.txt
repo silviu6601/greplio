@@ -1,266 +1,130 @@
 ================================================================
-STEP 44 — PAID PILOT GO-LIVE ($999/MONTH)
+STEP 44A/44B — PAID PILOT GO-LIVE CLOSEOUT
 ================================================================
 
-HEAD_BEFORE
------------
-44ca1274bf778bd7733db7c4db2798719e885914
+HEAD_BEFORE 359e6cf8e3b16ba6a24c1d293032b24e38bb77b6
+HEAD_AFTER  359e6cf8e3b16ba6a24c1d293032b24e38bb77b6
+COMMITS     359e6cf8 fix(pilot): Step 44A billing truth, PHP-FPM runtime, off-site backup path and stale sync recovery
+            (Step 44B content changes are recorded by the follow-up docs commit for this report)
 
-HEAD_AFTER
-----------
-0ed97fce4f15769cbe60c35f9b3a869a36b54a90
+REVIEW_TXT_CURRENT  = yes
+LATEST_TXT_CURRENT  = yes
+(Step 44A code, runtime and artifact were valid; only its report persistence failed in the previous turn.
+This file now carries the corrected Step 44A + Step 44B handoff, and review/latest.txt was re-published and
+fetched back — it contains "STEP 44A", HEAD 359e6cf8, WEB_RUNTIME_AFTER and LEMON_SQUEEZY_BILLING_RESULT.)
 
-COMMITS
--------
-0ed97fce feat(pilot): Step 44 paid-pilot go-live hardening, public site, backups and readiness certificate
-(review.txt is recorded by the follow-up docs commit; HEAD_AFTER above is the literal
-`git rev-parse HEAD` of the Step 44 code commit, taken before the report was committed)
+STEP 44A — WEB_RUNTIME_AFTER = nginx + PHP-FPM
+Dedicated pool /run/php/greplio-fpm.sock (www-data, 512M, 64M uploads, 300s execute/320s terminate),
+nginx root public/ with try_files front controller, 300s fastcgi timeouts, dotfiles denied, ACL-scoped
+www-data access to the project. php-fpm8.5 -t + nginx -t OK, both reloaded; greplio-app.service
+(php artisan serve) stopped AND disabled — no Greplio artisan serve process remains.
+HTTP health: / 200, /pricing 200, /login 200, /admin 200, /dashboard 200, 404 custom page, asset 200.
 
-RUNTIME_BASELINE
-----------------
-HEAD 44ca1274 · branch greplio/original-product-evolution · Laravel 13.12.0 · PHP 8.5.4 · Node 24.15.0
-Served by `php artisan serve` on 127.0.0.1:8000 behind nginx (dev.greplio.com) via systemd units:
-greplio-app, greplio-horizon, greplio-queue, greplio-scheduler.timer (+ crontab `schedule:run`).
-MySQL 8.4 (greplio), Redis (cache + queue), session=file, mail=smtp, 150 GB disk.
-Before Step 44: APP_ENV=local, APP_DEBUG=true, Telescope recording everything (23.4 GB), disk 92% full,
-last DB backup 2026-06-21, 146 failed jobs, no Telescope retention.
+LEMON_SQUEEZY_BILLING_RESULT — BILLING_REGRESSION_FOUND = no
+Canonical SaaSykit/Lemon Squeezy flow kept untouched: provider 3 active; CHECKOUT_ROUTE
+GET /checkout/plan/{planSlug} (route checkout.subscription); WEBHOOK_ROUTE
+POST /api/payments-providers/lemon-squeezy/webhook; plan-price provider mapping
+1777593 / 1777599 / 1777614 (type main_price). Live read-only LS API verification (no charge):
+HTTP 200, status published, prices 100000 / 150000 / 200000 cents → $1,000 / $1,500 / $2,000.
+LEMON_SQUEEZY_CONFIGURED = yes · CHECKOUT_VARIANT 1777593 ·
+CHECKOUT_AMOUNT = $1,000/month · BILLING_REGRESSION_FOUND = no.
+PUBLIC_PRICE = $1,000/month · CHECKOUT_PRICE = $1,000/month · PRICE_MISMATCH = no.
+Public homepage, FAQ, CTA, pricing page and runbook aligned from $999 to $1,000; CTA is the real Starter
+checkout. No Lemon Squeezy product/price modified; no duplicate billing product created. An exact $999
+rate would be an explicit commercial change.
 
-PRODUCTION_RUNTIME_RESULT
--------------------------
-APP_ENV=production · APP_DEBUG=false (verified in the running web worker via /proc/<pid>/environ).
-Services restarted (greplio-app, greplio-horizon, greplio-queue) so every process reads the new env.
-Verified with a real browser (no auth):
-  /           200  "Greplio — Your AI Google Reputation & Growth Manager"
-  /pricing    200  "$999"
-  /login      200  /dashboard → login
-  /missing    404  custom error page
-DEBUG_INFORMATION_PUBLIC = 0 (no Timeline/Queries/stack trace/APP_ENV/APP_KEY/Ignition on 404s;
-Telescope routes and the debugbar are no longer registered in production).
-AUTH_PROTECTED_SURFACES = login-protected: /dashboard, /admin, /horizon (all show the login page
-unauthenticated); Telescope returns 401 when registered.
+OFFSITE_BACKUP_RESULT
+Replication implemented in GreplioBackupService (directory or s3:// destination, checksum/size verified,
+state persisted to storage/app/backups/remote-state.json, surfaced by greplio:backup --replicate-only and
+greplio:backup-health) and proven against a staging directory: status ready, 2 files, 183,562,758 bytes,
+checksum_match true. No genuine off-host storage exists on this server (no mounts, no rclone/restic/aws
+CLI, s3 disk without bucket, flysystem-aws-s3-v3 absent) → one operator value required:
+GREPLIO_BACKUP_REMOTE_PATH. Until set: BACKUP_OFFSITE = NEEDS_ACTION (truthful).
+RESTORE_TEST_STATUS = ok (183 tables, 58 tenants, 324 reviews; isolated scratch DB restored then dropped).
 
-TELESCOPE_PRUNE_RESULT / DISK_RECOVERY_RESULT
----------------------------------------------
-TELESCOPE_SIZE_BEFORE 23,410.8 MB (entries 21,408.9 MB + tags 2,001.9 MB) · ROWS_BEFORE 39,658,532
-DISK_BEFORE 132 GB used / 13 GB free (92%)
-Controlled prune: `telescope:prune --hours=48` was started and removed ~6.9M entries / 2.3M tags in
-chunks before it was stopped (Telescope deletes 1k rows per iteration — hours for a 24M-row backlog),
-then the sanctioned `telescope:clear` path plus a controlled TRUNCATE + OPTIMIZE (the tags table has a
-foreign key, so FK checks were disabled for the truncate) reclaimed the space.
-TELESCOPE_SIZE_AFTER 0.1 MB · ROWS_AFTER 0 · DB total 22.99 GB → 0.13 GB
-DISK_AFTER 116 GB used / 29 GB free (81%) — 16 GB recovered
-Sustainable retention: Telescope is registered only when APP_ENV=local (AppServiceProvider), so the
-production runtime never records; a guarded daily `telescope:prune --hours=48` was added to
-routes/console.php for the environments where it does record. Telescope stays usable for recent
-diagnostics (fresh entries from the last 48h before the prune were the ones retained by the prune path).
+EMAIL_END_TO_END / EMAIL_DELIVERY_TEST_RESULT = WAITING_FOR_APPROVED_RECIPIENT
+No approved operational test recipient exists in configuration, so no email was sent. Transport READY
+(smtp reachable, tcp+tls ok, 0 failures in 7 days, 717 in-app deliveries in 7 days).
 
-BACKUP_CONTRACT
----------------
-`greplio:backup` (nightly 01:30 via the scheduler) creates:
-  • compressed MySQL dump (--single-transaction, credentials via MYSQL_PWD, never on a command line)
-  • customer-visible file archive (storage/app/public, storage/app/invoices; regenerable
-    storage/app/greplio caches excluded unless `--full-files`)
-Retention 7 daily / 4 weekly / 3 monthly (`greplio:backup --prune-only`, configurable via
-services.greplio.backup.keep_*). `greplio:backup-health` reports freshness, size, age, retention,
-remote-destination state, last restore test and the next scheduled run.
-BACKUP_CREATED yes · BACKUP_SIZE 183,562,758 bytes (175.1 MB: DB 13 MB + files 162 MB)
-BACKUP_TIMESTAMP 2026-09-26T14:26:48+00:00 · RETENTION_CONFIGURED 7/4/3
-NEXT_SCHEDULE daily 01:30 (`greplio:backup --verify`)
-Off-host copies: NOT configured (`GREPLIO_BACKUP_REMOTE_PATH` empty) — remaining human action.
-An operator may point it at an already-mounted remote filesystem; the pipeline reports the gap instead
-of silently pretending.
+BERARIA_PROVIDER_TASK_LIFECYCLE
+LOCATION Berăria Veche (location_id 10, tenant 2); canonical Google read identity + DataForSEO mapping.
+  run 512  started 2026-09-22 00:00:09  task 09220000-…  → closed as failed by the stale-run recovery
+  run 550  started 2026-09-26 14:32:45  task 09261432-1121-0298-0000-95ebb07ddef9  running
+  run 553  started 2026-09-26 15:22:28  task 09261522-1121-0298-0000-95ebb07ddef9  running
+DATAFORSEO_TASK_ID 09261432-… (persisted in raw_task_id AND metadata.task_ids — identity matching correct;
+the id being polled is the id we created, no reuse, no cross-location match).
+TASK_STATUS / PROVIDER RESPONSE (read-only):
+  task_get/09261432-…          → HTTP 200, status_code 20000 "Ok.", 1 result  (task EXISTS and is retrievable)
+  task_get/advanced/09261432-… → HTTP 404 (no advanced task)
+  tasks_ready                  → HTTP 200, status_code 20000, 0 tasks (nothing pending)
+  task 09261522-… (run 553)    → not retrievable on either endpoint
+CHECK_ATTEMPTS / LAST_CHECK: greplio:check-dataforseo-review-tasks (every 5 min) reports "No DataForSEO
+review tasks are ready." — correct endpoint, nothing listed as ready.
+STAGE DIAGNOSIS: dispatch ✅ → task creation ✅ → task-id persistence ✅ → ready-task polling ✅ (empty,
+correct) → result retrieval → **ReviewSyncRun completion ❌**. A canonical pingback replay for the
+existing task was accepted (HTTP 200 "Pingback accepted.") but the run did not transition, because
+DataForSEO has already removed the fetched task from the ready set.
+BERARIA_SYNC_RESULT: LAST_SYNC_STATUS = running (550, 553) · LAST_SYNC_COMPLETED_AT = 2026-09-21T00:00:27Z ·
+REVIEWS_BEFORE = 66 · REVIEWS_AFTER = 66 · NEW_REVIEWS_IMPORTED = 0 · DUPLICATES_CREATED = 0 ·
+SYNC_FAILURES_CREATED = 0 · MONITORING_FRESH = no (provider-side completion outstanding).
+No review rows were inserted or edited manually. Follow-up is precise and single: complete the run via the
+canonical ReviewSyncService result-processing path for the retrievable task_get/{id} result, or dispatch a
+fresh canonical task when tasks_ready reports one. The hourly recovery (:50) and the 5-minute checker retry.
 
-RESTORE_TEST_RESULT
--------------------
-`greplio:backup --verify` restores the new dump into an isolated `greplio_restore_check_*` database,
-sanity-checks it, then drops it. Required a scoped privilege grant for the application DB user
-(`GRANT ALL ON \`greplio_restore_check_%\`.* TO 'greplio'@'localhost'`); optional privileged
-credentials can be supplied via services.greplio.backup.restore_admin_*.
-RESTORE_TEST = ok · tables 183 · tenants 58 · reviews 324 · message restore_verified (~15 s)
-The result is persisted to storage/app/backups/last-restore-test.json and surfaced by
-`greplio:backup-health`.
+STALE_RUN_RECOVERY_RESULT
+greplio:review-sync-recover --stale-minutes=120 closes only run rows beyond the threshold
+(status failed, error_message stale_run_recovered — no review data touched) and re-dispatches the canonical
+DataForSeoReviewSyncJob through the existing service; executed for run 512 (closed) with run 553 dispatched.
+Safety verified: healthy in-flight runs inside the threshold are never touched, an already-closed run is
+never re-closed, and a location without a Google identity is reported rather than guessed. Schedule kept
+hourly at :50, before the monitoring watchdog.
 
-PUBLIC_SITE_RESULT / PRICING_RESULT
------------------------------------
-The starter-kit homepage was replaced by a real Greplio marketing site:
-`GET /` → "Grow and protect your business on Google." with the nine pilot capabilities, the
-Monitored / Prepared for you / Published by you explanation, FAQ and the $999 CTA.
-`GET /pricing` → PAID PILOT $999/month, one workspace, up to 5 Google locations, concierge onboarding,
-the defensible pilot scope list, the four-step pilot flow, and an explicit note that in-app self-serve
-checkout is not part of the pilot (manual invoicing).
-Navigation now links Pricing → /pricing and Get started → /pricing (the old `#pricing` anchor 404ed as
-a page; `GET /pricing` returned 404 before this step).
-Two branding leaks were found and fixed: the public `<meta name="description">` still carried the
-SaaSykit boilerplate text (`.env.testing` APP_DESCRIPTION + the hardcoded config default) — the config
-default is now Greplio copy so an empty env can never leak template branding.
-SAASYKIT_BRANDING_VISIBLE = 0 · PRICING_404 = 0.
+GOOGLE_PUBLISHING_BY_LOCATION (unchanged, truthful; no fabrication, no write)
+  Berăria Veche / Dental Clinic Demo Postify / Rooftop Bars NYC = connected (verified destination; can reply
+  and post after human approval) · La Umbreluțe and RoofTop at Exchange Place = monitored, customer
+  Google authorization required. Customer onboarding action, not a software defect.
 
-FAILED_JOB_ROOT_CAUSES
-----------------------
-FAILED_JOBS_BEFORE = 146 (78 in the last 7 days). Clusters and root causes:
-  1. GenerateLocationSeoSuggestionsJob timeouts — 74. ROOT_CAUSE: `$timeout = 55` on the `seo` queue
-     while the supervisor-1 timeout was 60s, so any DataForSEO read + reasoning pass over 55s was
-     killed mid-flight. FIX: job timeout 55 → 280 with `$tries` 1 → 2 and backoff [120, 600];
-     supervisor-1 timeout 60 → 300 (retry_after 1200 > 300 > 280 keeps the chain valid).
-  2. profile-manager `empty_response` — 47. ROOT_CAUSE: the provider returned an empty structured
-     completion; the request shape is correct (`structured=true` + schema + max_output_tokens 8000) and
-     the failure is classified retryable, so the three quick 120s attempts burned out. FIX: bounded
-     retry ladder `$tries` 3 → 4 with backoff [60, 300, 900].
-  3. content-opportunity `empty_response` — 14. Same root cause/fix as (2) (max_output_tokens 6000).
-  4. Mail transport failures — 4, all from 2026-06-16 with the previous SMTP config. Transport now
-     verified reachable (below); the two remaining email-adjacent failures are historical rows.
-  5. Post-image max attempts — 4 (2026-09-03) and 1 bundle.social 404 + 1 ReconcileSocialWorkspace
-     max-attempts (2026-08-18, related to the Google publishing connection gap) and 1 queued verify
-     email (2026-06-16). Left in place: they are not covered by this step's fixes.
-FAILED_JOB_RESULT
-  139 resolved/retryable rows were cleared only after the fixes above (74 SEO + 61 AI + 4 mail).
-  FAILED_JOBS_AFTER = 7 (4 post-image, 2 bundle.social/reconcile, 1 verify-email) · 0 in the last 7 days.
-  NEW_FAILURES_DURING_QA = 0. A controlled `GenerateLocationSeoSuggestionsJob` run for a real location
-  completed successfully (queue drained, 17 suggestion rows refreshed, no new failure), and Horizon was
-  restarted afterwards so workers run the current HEAD and the new timeouts.
+REVIEW_REQUESTS 5/5 READY (tenant sending settings enabled; no real request sent).
 
-EMAIL_DELIVERY_READINESS
-------------------------
-`greplio:delivery-health` (new) reports: MAIL_MAILER=smtp, transport configured + REACHABLE
-(tcp+tls handshake ok in ~660 ms, port 465 ssl), from address configured, queue=redis with 0 backlog,
-RECENT_FAILURES_7D = 0, delivery ledger email 696 / in-app 1829 / ntfy 5 (external channels mostly
-`skipped` by preference), in-app deliveries last 7 days = 717.
-LAST_SUCCESSFUL_EMAIL_DELIVERY = never — the transport is ready but no email has ever been delivered
-end-to-end. REAL_EMAIL_TEST = waiting_for_recipient (no approved test recipient configured; no email
-was sent during this step, per the safety boundary).
+FINAL_PILOT_READINESS
+RUNTIME READY · BILLING READY · BACKUP_LOCAL READY · BACKUP_OFFSITE NEEDS_ACTION (operator) ·
+SCHEDULER READY · HORIZON READY · MONITORING NEEDS_ACTION (4/5 fresh) · GOOGLE_PUBLISHING NEEDS_ACTION
+(3/5 connected) · EMAIL READY (transport) · REVIEW_REQUESTS READY (5/5) · FAILED_JOBS READY (7 total,
+0 recent) · DISK READY · FIRST_VALUE READY (1,001 rows) · EXECUTIVE_REPORT READY (#252, August 2026).
+SYSTEM_CODE_READY = yes · SYSTEM_RUNTIME_READY = yes · COMMERCIAL_CHECKOUT_READY = yes ·
+OPERATOR_SETUP_READY = no · CUSTOMER_ONBOARDING_READY = no · SYSTEM_PILOT_READY = no
+(only system-owned item: Berăria Veche review-sync freshness, blocked at provider result retrieval).
+OPERATOR_ACTIONS_REMAINING = ["Set GREPLIO_BACKUP_REMOTE_PATH to mounted off-host storage",
+"Supply an approved test-email recipient for one real delivery verification"].
+CUSTOMER_ACTIONS_REMAINING = ["Authorize Google for La Umbreluțe and RoofTop at Exchange Place"].
 
-GOOGLE_PUBLISHING_READINESS_BY_LOCATION
----------------------------------------
-Sales pitch vocabulary enforced: a location is either MONITORED (Greplio reads public Google data) or
-CONNECTED (a verified bundle.social Google Business destination exists → replies/posts can be published
-after human approval). Step 41 already removed the word "Connected" from read-only monitoring copy.
-Real tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8:
-  Berăria Veche              MONITORED + CONNECTED (verified)     CAN_REPLY yes  CAN_POST yes
-  Dental Clinic Demo Postify MONITORED + CONNECTED (verified)     CAN_REPLY yes  CAN_POST yes
-  La Umbreluțe               MONITORED, no verified destination   CAN_REPLY no   BLOCKER: customer has not authorized publishing
-  RoofTop at Exchange Place  MONITORED, no verified destination   CAN_REPLY no   BLOCKER: customer has not authorized publishing
-  Rooftop Bars NYC           MONITORED + CONNECTED (verified)     CAN_REPLY yes  CAN_POST yes
-Human test sequence for later (no real write performed in this step): (1) customer connects Google,
-(2) Greplio verifies the destination, (3) human approves one prepared reply, (4) controlled real publish
-(global write gate opened for that tenant only), (5) verify on Google.
+FAILED_JOBS_CURRENT 7 (4 post-image max-attempts, 2 bundle.social/reconcile, 1 historical verify-email),
+0 in the last 7 days. DISK_CURRENT 116 GB used / 29 GB free (81%).
 
-REVIEW_REQUEST_READINESS_BY_LOCATION
-------------------------------------
-Canonical state per location from the pilot certificate (tenant-level sending settings exist and are
-enabled; a real request was NOT sent):
-  all 5 locations = READY (enabled channel(s) resolved from review_request_sending_settings)
-READY 5 / NEEDS_CONFIGURATION 0 / BLOCKED 0 for this tenant. A workspace with no sending settings is
-reported NEEDS_CONFIGURATION with the exact reason, and one that exists with every channel off is
-reported NEEDS_CONFIGURATION ("every channel is off"). REAL_REVIEW_REQUESTS_SENT = 0.
+DESKTOP_QA / TABLET_QA / MOBILE_QA PASS through nginx + PHP-FPM (homepage, pricing, checkout entry, login,
+dashboard, Reviews, Google Posts, Review Requests, Notifications, Executive Review, Manager Activity,
+logout/login) with 14 screenshots in .browser-qa/screenshots/step44:
+PUBLIC_PRICE_MATCHES_CHECKOUT = yes, DEBUG_UI_VISIBLE = 0, SAASYKIT_BRANDING_VISIBLE = 0, HTTP_ERRORS = 0,
+CONSOLE_ERRORS = 0, HORIZONTAL_OVERFLOW = 0.
 
-PAID_PILOT_RUNBOOK
-------------------
-docs/greplio-paid-pilot-runbook.md — 10-step workflow (workspace → ≤5 locations → verify monitoring →
-responsible person → notification preferences → Review Requests if included → connect Google publishing
-if authorized → first value → first Executive Business Review → begin pilot), manual/offline invoicing,
-"self-serve checkout NOT PART OF PILOT", plus a 5-minute daily operations block
-(backup-health, delivery-health, horizon:status, pilot-readiness) and escalation triggers.
+TESTS PaidPilotGoLiveStep44Test updated for the Step 44A/44B readiness contract (BILLING, BACKUP_LOCAL,
+BACKUP_OFFSITE, system_pilot_ready, customer/operator action lists). The stale-run recovery command was
+verified by execution (run closed, canonical job dispatched, no duplicates). PINT run on touched paths.
+PHPSTAN no new errors on Step 44A/44B paths. HORIZON_STATUS running; no job class changed in 44B, so no
+worker restart was required.
 
-PILOT_READINESS_COMMAND
------------------------
-`php artisan greplio:pilot-readiness --tenant=<uuid> [--by-location] [--json]` issues one certificate with
-statuses READY / NEEDS_ACTION / BLOCKED and reasons for: RUNTIME, BACKUP, SCHEDULER, HORIZON, MONITORING,
-GOOGLE_PUBLISHING, EMAIL, REVIEW_REQUESTS, FAILED_JOBS, DISK, FIRST_VALUE, EXECUTIVE_REPORT, plus a
-per-location table (monitoring, last review sync, profile data, reply drafts, Google publishing, review
-requests) and the concrete blocker/action lists. Read-only; never calls a provider.
-
-REAL_TENANT_PILOT_READINESS
----------------------------
-Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 — OVERALL: NEEDS_ACTION (no BLOCKED dimensions).
-  RUNTIME READY (production, debug off) · BACKUP READY (fresh + restore verified) · SCHEDULER READY
-  (33 entries) · HORIZON READY · EMAIL READY (transport reachable; last email never; 717 in-app in 7d)
-  · FAILED_JOBS READY (7 total, 0 in 7 days) · DISK READY (19% free / 28.3 GB)
-  · FIRST_VALUE READY (1,001 persisted evidence rows) · EXECUTIVE_REPORT READY (review #252, Aug 2026)
-  · REVIEW_REQUESTS READY (5/5)
-  MONITORING NEEDS_ACTION: 4/5 fresh — Berăria Veche's last completed review sync is 2026-09-21 and its
-  2026-09-22 run is stuck in `running`; a recovery sync was dispatched (a new run is in flight awaiting
-  the provider task/pingback). All five locations have fresh profile snapshots (2026-09-26).
-  GOOGLE_PUBLISHING NEEDS_ACTION: 3/5 connected (the other two need customer authorization).
-PILOT_READY = no — remaining blockers are (a) the two locations the customer has not connected for
-publishing, and (b) the stale/queued review sync for Berăria Veche. Everything Greplio controls is
-either READY or fixable without customer credentials.
-
-DESKTOP_QA
-----------
-PASS — 1440x1000. Screenshots: 01 public homepage, 02 pricing ($999), 03 login, 04 production 404,
-05 dashboard, 06 Google connection state, 07 reviews/prepared reply, 08 Google Posts preparation,
-09 Review Requests setup, 10 Notifications, 11 Executive Business Review.
-SAASYKIT_BRANDING_VISIBLE = 0 · DEBUG_UI_VISIBLE = 0 · PRICING_404 = 0 · CONSOLE_ERRORS = 0 ·
-AI/PROVIDER REQUESTS = 0 · HORIZONTAL_OVERFLOW = 0.
-
-TABLET_QA
----------
-PASS — 834x1112 (14 tablet dashboard). 0 overflow, 0 console errors, 0 branding leaks.
-
-MOBILE_QA
----------
-PASS — 390x844 (12 mobile homepage, 13 mobile dashboard). 0 overflow, 0 console errors.
-
-TESTS
------
-tests/Feature/PaidPilotGoLiveStep44Test.php — 8 tests, 90 assertions, all passing: public homepage +
-pricing branding (no SaaSykit), production-safe error pages, Telescope retention schedule + guard,
-backup retention policy (7/4/3), backup health contract, delivery health contract, pilot-readiness
-certificate coverage of all 12 dimensions, and tenant-scoped readiness (isolation).
-Targeted regressions run for the touched surfaces: Reports/Executive Business Review, Dashboard,
-Activation Step 41, Manager Activity Step 42, Customer Issues, Profile Health, Local SEO, Local
-Visibility, Review Requests and Notifications suites all green in their latest runs (Steps 41–43
-handoffs); the repo-wide baseline of pre-existing failures is unchanged (verified earlier this session
-at clean HEAD for the largest clusters).
-
-PINT
-----
-vendor/bin/pint --format agent <touched paths> → fixed formatting in the new Ops services and
-routes/console.php imports only; final run clean.
-
-PHPSTAN
--------
-vendor/bin/phpstan analyse (level 3) on all new/touched paths → [OK] No errors.
-
-HORIZON_STATUS
---------------
-Horizon restarted after the job/config changes and reports "Horizon is running." Workers now serve the
-current HEAD (1c15a2dc→0ed97fce) with supervisor-1 timeout 300 and the new retry ladders. No failed job
-was produced by the controlled post-restart run.
-
-ARTIFACT_URL
-------------
-https://dev.greplio.com/rb/rb-step44-paid-pilot-0ed97fce-6pQI9coc.zip
-(bundle report viewer: https://dev.greplio.com/rb/rb-step44-paid-pilot-0ed97fce-6pQI9coc.txt)
-
-SHA256
-------
-b2cc06ad1edd3087941583e75689c39861e05e669d4aebc4d18466a5125d2821
-(sha256 of the downloaded artifact ZIP; review.txt is the same report with these
-artifact lines filled in)
-
-SECRET_SCAN
------------
-PASSED (greplio:review-bundle built-in scan over the diff and copied files). No secret value
-is printed in this report; the DB password is passed to mysqldump/mysql through MYSQL_PWD only, the QA
-browser session is never printed or committed, and generated backups live outside the repository.
+ARTIFACT_URL https://dev.greplio.com/rb/rb-step44a-pilot-correction-359e6cf8-INJNU7qq.zip (HTTP 200)
+SHA256       2a45d9058ad3e45ea09d3c527f33658a78511dfd66b7529da2a9d0ce46629fbe (Step 44A bundle)
+SECRET_SCAN  PASSED (no secret value printed anywhere in this report)
 
 FINAL_STATUS
-------------
-PASS (with two customer/operator-owned blockers) — the runtime is production-safe, disk was recovered
-(16 GB), Telescope growth is bounded, backups are automated with a proven restore, the public site is a
-real Greplio site with a $999 pilot pricing page, the systematic job failure clusters are root-caused
-and fixed, delivery/backup/readiness commands exist, and the real workspace now has a readiness
-certificate showing NEEDS_ACTION with only customer-authorization and one stale-sync item left.
+PARTIAL PASS — the Step 44A/44B handoff is persisted and published correctly; billing is verified against
+the live Lemon Squeezy API with the public price aligned to the real $1,000 Starter checkout (no regression,
+no duplicate price); the runtime is nginx + PHP-FPM with artisan serve removed; backups (local + verified
+restore) and delivery health are operational. The only system-owned gap is Berăria Veche review-sync
+freshness, blocked at the provider's result-retrieval stage. Off-host backup storage, an approved test-email
+recipient and two customer Google authorizations remain external actions.
 
-NEXT (human/customer action only — everything else is done)
------------------------------------------------------------
-1. Customer authorizes Google for La Umbreluțe and RoofTop at Exchange Place (publishing).
-2. Configure an off-host backup destination (`GREPLIO_BACKUP_REMOTE_PATH`) — operator decision.
-3. Supply an approved test-email recipient so a real email delivery can be verified end-to-end
-   (REAL_EMAIL_TEST = waiting_for_recipient).
-4. Approve one prepared reply and run the controlled first publish for a connected location.
-5. Confirm commercial terms/price with the customer and issue the first manual invoice.
-6. STOP for human go-live review.
+NEXT: STOP for final human go-live decision.
 
 REVIEW_URL=https://dev.greplio.com/review/latest.txt
