@@ -82,6 +82,25 @@ class GreplioPilotReadinessCommand extends Command
         }
 
         $this->newLine();
+        $this->line('SYSTEM_PILOT_READY='.($certificate['system_pilot_ready'] ? 'yes' : 'no'));
+
+        if ($certificate['customer_actions_remaining'] !== []) {
+            $this->line('CUSTOMER_ACTIONS_REMAINING:');
+            foreach ($certificate['customer_actions_remaining'] as $action) {
+                $this->line('  - '.$action);
+            }
+        } else {
+            $this->line('CUSTOMER_ACTIONS_REMAINING: none');
+        }
+
+        if ($certificate['operator_actions_remaining'] !== []) {
+            $this->line('OPERATOR_ACTIONS_REMAINING:');
+            foreach ($certificate['operator_actions_remaining'] as $action) {
+                $this->line('  - '.$action);
+            }
+        }
+
+        $this->newLine();
         $this->line('PILOT_READY='.($certificate['overall'] === GreplioPilotReadinessService::READY ? 'yes' : 'no'));
 
         // Reporting command: the PILOT_READY line is the contract, so the exit

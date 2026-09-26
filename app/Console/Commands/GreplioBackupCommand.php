@@ -20,12 +20,28 @@ class GreplioBackupCommand extends Command
         {--no-files : Skip the application/customer file archive}
         {--full-files : Include the regenerable storage/app/greplio cache in the file archive}
         {--verify-only : Re-verify the newest existing dump without creating a new backup}
+        {--replicate-only : Copy the newest local backup to the configured off-host destination}
         {--prune-only : Apply retention to existing backups without creating a new one}';
 
     protected $description = 'Create a Greplio pilot backup (database + customer files), verify it and apply retention';
 
     public function handle(GreplioBackupService $backups): int
     {
+        if ((bool) $this->option('replicate-only')) {
+            $remote = $backups->replicate();
+            $this->line(sprintf(
+                'OFFSITE_BACKUP status=%s destination=%s files=%d bytes=%d checksum_match=%s detail=%s',
+                $remote['status'],
+                $remote['destination'] ?? 'none',
+                $remote['files'],
+                $remote['bytes'],
+                $remote['checksum_match'] === null ? 'n/a' : ($remote['checksum_match'] ? 'yes' : 'no'),
+                $remote['detail'],
+            ));
+
+            return $remote['status'] === 'ready' ? self::SUCCESS : self::FAILURE;
+        }
+
         if ((bool) $this->option('verify-only')) {
             $health = $backups->health();
             $latest = $health['latest_at'] !== null ? $backups->newestDumpPath() : null;
@@ -92,6 +108,7 @@ class GreplioBackupCommand extends Command
 
         $retention = $backups->pruneRetention();
         $health = $backups->health();
+        $remote = $backups->replicate();
 
         $this->line(sprintf(
             'BACKUP_RETENTION kept=%d deleted=%d total=%d fresh=%s age_hours=%s',
@@ -104,6 +121,14 @@ class GreplioBackupCommand extends Command
 
         if (! $health['remote_destination_configured']) {
             $this->warn('BACKUP_REMOTE_DESTINATION=not_configured (backups are on-host only; set services.greplio.backup.remote_path to enable off-host copies)');
+        } else {
+            $this->line(sprintf(
+                'OFFSITE_BACKUP status=%s destination=%s bytes=%d checksum_match=%s',
+                $remote['status'],
+                $remote['destination'] ?? 'none',
+                $remote['bytes'],
+                $remote['checksum_match'] === null ? 'n/a' : ($remote['checksum_match'] ? 'yes' : 'no'),
+            ));
         }
 
         $this->line('BACKUP_NEXT_SCHEDULE='.Carbon::now()->copy()->addDay()->setTime(1, 30)->toIso8601String());

@@ -278,3 +278,14 @@ Schedule::command('telescope:prune --hours=48')
 Schedule::command('greplio:backup --verify')
     ->dailyAt('01:30')
     ->withoutOverlapping(180);
+
+/*
+ * Step 44A — self-healing for killed review syncs.
+ *
+ * Runs hourly, before the monitoring watchdog, so a sync that was killed
+ * mid-flight (worker timeout / deploy) can never leave a location permanently
+ * unmonitored: the stale run row is closed and the canonical sync re-dispatched.
+ */
+Schedule::command('greplio:review-sync-recover --stale-minutes=120')
+    ->hourlyAt(50)
+    ->withoutOverlapping(30);

@@ -48,6 +48,7 @@ use App\Http\Controllers\ProductCheckoutController;
 use App\Http\Controllers\RoadmapController;
 use App\Http\Controllers\SubscriptionCheckoutController;
 use App\Http\Controllers\SubscriptionController;
+use App\Models\Plan;
 use App\Services\PlanService;
 use App\Services\SessionService;
 use App\Services\TenantCreationService;
@@ -80,7 +81,21 @@ Route::get('/', function () {
  * Step 44 — real public pricing page for the paid pilot (manual invoicing).
  */
 Route::get('/pricing', function () {
-    return view('greplio.marketing.pricing');
+    /*
+     * Step 44A — the pilot price line is read from the canonical plan catalogue
+     * (Lemon Squeezy is the billing source of truth), never hardcoded here.
+     */
+    $price = Plan::query()
+        ->where('slug', 'greplio-starter-monthly')
+        ->with('prices')
+        ->first()
+        ?->prices
+        ?->first()
+        ?->price;
+
+    return view('greplio.marketing.pricing', [
+        'starterPrice' => is_numeric($price) ? '$'.number_format(((int) $price) / 100, 0) : null,
+    ]);
 })->name('pricing')->middleware('sitemapped');
 
 Route::get('/review/latest.txt', function () {

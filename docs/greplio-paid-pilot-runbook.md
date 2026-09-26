@@ -1,6 +1,7 @@
-# Greplio paid pilot — internal runbook ($999 / month)
+# Greplio paid pilot — internal runbook (paid pilot, Lemon Squeezy checkout)
 
-Manual/offline invoicing. In-app self-serve checkout (Lemon Squeezy) is **NOT PART OF PILOT**.
+Billing is the existing canonical SaaSykit flow: pricing → Lemon Squeezy checkout → webhook →
+subscription → entitlements. Do not create duplicate products or prices.
 
 ## 0. Before you start
 
@@ -66,7 +67,9 @@ Read it with the customer: what changed, what Greplio handled, what needs them, 
 
 ## 10. Begin the paid pilot
 
-1. Invoice manually for $999 (first month), repeat monthly.
+1. Send the customer `/pricing` and have them complete the Lemon Squeezy checkout (Greplio Starter).
+   Lemon Squeezy creates the subscription, transaction and invoice automatically.
+2. Confirm the subscription is active (Admin → Subscriptions) and entitlements resolve (Admin → Plans).
 2. Weekly: confirm monitoring health + failed-job count.
 3. Monthly: generate the Executive Business Review and review it with the customer.
 

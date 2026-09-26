@@ -8,6 +8,8 @@ use App\Models\BusinessProfileSnapshot;
 use App\Models\GreplioAlert;
 use App\Models\Location;
 use App\Models\LocationSocialDestination;
+use App\Models\PaymentProvider;
+use App\Models\Plan;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRequestSendingSetting;
@@ -61,38 +63,43 @@ class GreplioPilotReadinessService
         $monitoringReady = collect($locations)->where('monitoring', true)->count();
 
         $sections = [
-            'RUNTIME' => $this->runtime(),
-            'BACKUP' => $this->backup(),
-            'SCHEDULER' => $this->scheduler(),
-            'HORIZON' => $this->horizon(),
-            'MONITORING' => $monitoringReady > 0 && $monitoringReady === count($locations)
+            'RUNTIME' => $this->runtime() + ['owner' => 'system'],
+            'BILLING' => $this->billing() + ['owner' => 'system'],
+            'BACKUP_LOCAL' => $this->backup() + ['owner' => 'system'],
+            'BACKUP_OFFSITE' => $this->offsiteBackup() + ['owner' => 'operator'],
+            'SCHEDULER' => $this->scheduler() + ['owner' => 'system'],
+            'HORIZON' => $this->horizon() + ['owner' => 'system'],
+            'MONITORING' => ($monitoringReady > 0 && $monitoringReady === count($locations)
                 ? $this->ready(sprintf('%d/%d locations have fresh review + profile data', $monitoringReady, count($locations)))
-                : $this->needsAction(sprintf('%d/%d locations have fresh review + profile data', $monitoringReady, count($locations))),
-            'GOOGLE_PUBLISHING' => $publishingReady > 0
+                : $this->needsAction(sprintf('%d/%d locations have fresh review + profile data', $monitoringReady, count($locations)))) + ['owner' => 'system'],
+            'GOOGLE_PUBLISHING' => ($publishingReady > 0
                 ? ($publishingReady === count($locations)
                     ? $this->ready(sprintf('%d/%d locations are connected for publishing', $publishingReady, count($locations)))
                     : $this->needsAction(sprintf('%d/%d locations are connected for publishing; the rest stay monitored-only', $publishingReady, count($locations))))
-                : $this->blocked('No location is connected for publishing; Greplio can monitor and prepare but not publish for this customer yet'),
-            'EMAIL' => $this->email(),
-            'REVIEW_REQUESTS' => $reviewRequestReady > 0
+                : $this->blocked('No location is connected for publishing; Greplio can monitor and prepare but not publish for this customer yet')) + ['owner' => 'customer'],
+            'EMAIL' => $this->email() + ['owner' => 'system'],
+            'REVIEW_REQUESTS' => ($reviewRequestReady > 0
                 ? ($reviewRequestReady === count($locations)
                     ? $this->ready(sprintf('%d/%d locations are ready to send review requests', $reviewRequestReady, count($locations)))
                     : $this->needsAction(sprintf('%d/%d locations are ready to send review requests', $reviewRequestReady, count($locations))))
-                : $this->needsAction('No location has review-request sending configured yet'),
-            'FAILED_JOBS' => $failed['recent'] > 0
+                : $this->needsAction('No location has review-request sending configured yet')) + ['owner' => 'system'],
+            'FAILED_JOBS' => ($failed['recent'] > 0
                 ? $this->needsAction(sprintf('%d failed job(s) total, %d in the last 7 days', $failed['total'], $failed['recent']))
-                : $this->ready(sprintf('%d failed job(s) total, none in the last 7 days', $failed['total'])),
-            'DISK' => $disk['free_percent'] >= 15
+                : $this->ready(sprintf('%d failed job(s) total, none in the last 7 days', $failed['total']))) + ['owner' => 'system'],
+            'DISK' => ($disk['free_percent'] >= 15
                 ? $this->ready(sprintf('%d%% free (%s)', $disk['free_percent'], $this->humanBytes($disk['free_bytes'])))
-                : $this->blocked(sprintf('only %d%% free (%s free)', $disk['free_percent'], $this->humanBytes($disk['free_bytes']))),
-            'FIRST_VALUE' => $this->firstValue($tenant, $locations),
-            'EXECUTIVE_REPORT' => $executive instanceof WeeklyReport
+                : $this->blocked(sprintf('only %d%% free (%s free)', $disk['free_percent'], $this->humanBytes($disk['free_bytes'])))) + ['owner' => 'system'],
+            'FIRST_VALUE' => $this->firstValue($tenant, $locations) + ['owner' => 'system'],
+            'EXECUTIVE_REPORT' => ($executive instanceof WeeklyReport
                 ? $this->ready('Executive Business Review #'.$executive->id.' covers '.$executive->period_start.' – '.$executive->period_end)
-                : $this->needsAction('No Executive Business Review generated yet'),
+                : $this->needsAction('No Executive Business Review generated yet')) + ['owner' => 'system'],
         ];
 
         $blocked = collect($sections)->where('status', self::BLOCKED);
         $needs = collect($sections)->where('status', self::NEEDS_ACTION);
+        $systemIssues = collect($sections)->filter(fn (array $row): bool => ($row['owner'] ?? 'system') === 'system' && $row['status'] !== self::READY);
+        $customerIssues = collect($sections)->filter(fn (array $row): bool => ($row['owner'] ?? 'system') === 'customer' && $row['status'] !== self::READY);
+        $operatorIssues = collect($sections)->filter(fn (array $row): bool => ($row['owner'] ?? 'system') === 'operator' && $row['status'] !== self::READY);
 
         return [
             'tenant_id' => (int) $tenant->id,
@@ -100,10 +107,13 @@ class GreplioPilotReadinessService
             'tenant_name' => (string) $tenant->name,
             'generated_at' => now()->toIso8601String(),
             'overall' => $blocked->isNotEmpty() ? self::BLOCKED : ($needs->isNotEmpty() ? self::NEEDS_ACTION : self::READY),
+            'system_pilot_ready' => $systemIssues->isEmpty(),
             'sections' => $sections,
             'locations' => $locations,
             'blockers' => $blocked->map(fn (array $row, string $key): string => $key.': '.$row['reason'])->values()->all(),
             'actions_required' => $needs->map(fn (array $row, string $key): string => $key.': '.$row['reason'])->values()->all(),
+            'customer_actions_remaining' => $customerIssues->map(fn (array $row, string $key): string => $key.': '.$row['reason'])->values()->all(),
+            'operator_actions_remaining' => $operatorIssues->map(fn (array $row, string $key): string => $key.': '.$row['reason'])->values()->all(),
             'diagnostics' => [
                 'scheduler_commands' => $this->schedulerCommandCount(),
                 'notification_preferences' => AlertNotificationPreference::query()->where('tenant_id', $tenant->id)->count(),
@@ -183,6 +193,64 @@ class GreplioPilotReadinessService
         }
 
         return $this->blocked(sprintf('APP_ENV=%s, APP_DEBUG=%s — customer-facing runtime is not production-safe', $env, $debug ? 'true' : 'false'));
+    }
+
+    /**
+     * Step 44A — billing truth: LemonSqueezy is the canonical provider and the
+     * catalogue must expose a price-level provider mapping per plan.
+     *
+     * @return array{status: string, reason: string}
+     */
+    private function billing(): array
+    {
+        $provider = PaymentProvider::query()->where('slug', 'lemon-squeezy')->first();
+        $configured = $provider !== null && (bool) $provider->is_active && filled(config('services.lemon-squeezy.api_key'));
+
+        $plans = Plan::query()->where('is_active', true)->with('prices')->get();
+        $mapped = $plans->filter(fn ($plan): bool => $plan->prices->contains(
+            fn ($price): bool => $price->planPricePaymentProviderData()
+                ->where('payment_provider_id', $provider?->id)
+                ->whereNotNull('payment_provider_price_id')
+                ->exists(),
+        ));
+
+        if (! $configured) {
+            return $this->needsAction('Lemon Squeezy provider is not active/configured');
+        }
+
+        if ($plans->isEmpty() || $mapped->count() !== $plans->count()) {
+            return $this->needsAction(sprintf('%d/%d active plans have a Lemon Squeezy price mapping', $mapped->count(), $plans->count()));
+        }
+
+        $prices = $plans->map(fn ($plan): string => $plan->name.' $'.number_format(((int) $plan->prices->first()->price) / 100, 0))->implode(', ');
+
+        return $this->ready('Lemon Squeezy checkout active; canonical prices: '.$prices);
+    }
+
+    /**
+     * Step 44A — the second copy of the backup.
+     *
+     * @return array{status: string, reason: string}
+     */
+    private function offsiteBackup(): array
+    {
+        $health = $this->backups->health();
+        $remote = $health['remote'];
+
+        if (! $remote['configured']) {
+            return $this->needsAction('off-host destination not configured — set GREPLIO_BACKUP_REMOTE_PATH to a mounted off-host directory (or an s3://bucket/prefix with the s3 driver installed)');
+        }
+
+        if ($health['remote_destination_configured'] && ($remote['status'] ?? null) === 'ready') {
+            return $this->ready(sprintf(
+                'off-host copy verified at %s (%s, checksum %s)',
+                (string) $remote['destination'],
+                $remote['bytes'] !== null ? $this->humanBytes((int) $remote['bytes']) : 'size n/a',
+                $remote['checksum_match'] === true ? 'match' : 'size-only',
+            ));
+        }
+
+        return $this->needsAction('off-host copy status: '.($remote['status'] ?? 'never_run').' — '.($remote['detail'] ?? 'no detail'));
     }
 
     /**

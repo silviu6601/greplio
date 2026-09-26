@@ -6,6 +6,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Storage;
+use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use RuntimeException;
 
 /**
@@ -144,7 +146,8 @@ class GreplioBackupService
         $ageHours = $latest !== null
             ? (int) CarbonImmutable::parse((string) $latest['at'])->diffInHours(CarbonImmutable::now())
             : null;
-        $remote = (string) config('services.greplio.backup.remote_path', '');
+        $remote = $this->remoteDestination();
+        $remoteState = $this->remoteState();
 
         return [
             'directory' => $this->directory(),
@@ -154,7 +157,16 @@ class GreplioBackupService
             'age_hours' => $ageHours,
             'fresh' => $ageHours !== null && $ageHours <= self::HEALTHY_MAX_AGE_HOURS,
             'retention' => $this->retentionPlan(),
-            'remote_destination_configured' => trim($remote) !== '',
+            'remote_destination_configured' => $remote !== '',
+            'remote' => [
+                'configured' => $remote !== '',
+                'destination' => $remote !== '' ? $remote : null,
+                'status' => $remoteState['status'] ?? 'never_run',
+                'last_at' => $remoteState['recorded_at'] ?? null,
+                'bytes' => $remoteState['bytes'] ?? null,
+                'checksum_match' => $remoteState['checksum_match'] ?? null,
+                'detail' => $remoteState['detail'] ?? null,
+            ],
             'last_restore_test' => $this->readLastRestoreReport(),
             'next_schedule' => 'daily 01:30 (greplio:backup --verify)',
         ];
@@ -214,6 +226,197 @@ class GreplioBackupService
             $this->directory().'/last-restore-test.json',
             json_encode($report + ['tested_at' => CarbonImmutable::now()->toIso8601String()], JSON_PRETTY_PRINT) ?: '{}',
         );
+    }
+
+    /**
+     * Step 44A — replicate the newest local backup off-host.
+     *
+     * Destinations: a mounted directory path, or an `s3://bucket/prefix` URI
+     * served by the application's configured `s3` disk. The copy is verified
+     * (sha256 for directory destinations, size for S3) before being recorded as
+     * off-host ready, so off-host success is never claimed without evidence.
+     *
+     * @return array{status: string, destination: string|null, files: int, bytes: int, checksum_match: bool|null, detail: string}
+     */
+    public function replicate(?string $destination = null): array
+    {
+        $destination = trim($destination ?? (string) config('services.greplio.backup.remote_path', ''));
+
+        if ($destination === '') {
+            return $this->recordRemoteState([
+                'status' => 'not_configured',
+                'destination' => null,
+                'files' => 0,
+                'bytes' => 0,
+                'checksum_match' => null,
+                'detail' => 'GREPLIO_BACKUP_REMOTE_PATH is empty — no off-host destination configured',
+            ]);
+        }
+
+        $latest = $this->backupsNewestFirst()[0] ?? null;
+        $paths = $latest !== null
+            ? array_values(array_filter([$latest['database'] ?? null, $latest['files'] ?? null], fn (mixed $path): bool => is_string($path) && File::exists($path)))
+            : [];
+
+        if ($paths === []) {
+            return $this->recordRemoteState([
+                'status' => 'no_local_backup',
+                'destination' => $destination,
+                'files' => 0,
+                'bytes' => 0,
+                'checksum_match' => null,
+                'detail' => 'no readable local backup set to replicate',
+            ]);
+        }
+
+        return str_starts_with($destination, 's3://')
+            ? $this->replicateToS3($destination, $paths)
+            : $this->replicateToDirectory($destination, $paths);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function remoteState(): ?array
+    {
+        $path = $this->directory().'/remote-state.json';
+        if (! File::exists($path)) {
+            return null;
+        }
+
+        $decoded = json_decode((string) File::get($path), true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    public function remoteDestination(): string
+    {
+        return trim((string) config('services.greplio.backup.remote_path', ''));
+    }
+
+    public function remoteReady(): bool
+    {
+        $state = $this->remoteState();
+
+        return $this->remoteDestination() !== ''
+            && is_array($state)
+            && ($state['status'] ?? null) === 'ready';
+    }
+
+    /**
+     * @param  array<int, string>  $paths
+     * @return array{status: string, destination: string|null, files: int, bytes: int, checksum_match: bool|null, detail: string}
+     */
+    private function replicateToDirectory(string $destination, array $paths): array
+    {
+        if (! File::isDirectory($destination)) {
+            return $this->recordRemoteState([
+                'status' => 'destination_unavailable',
+                'destination' => $destination,
+                'files' => 0,
+                'bytes' => 0,
+                'checksum_match' => null,
+                'detail' => 'destination directory is not mounted or does not exist',
+            ]);
+        }
+
+        $bytes = 0;
+        $checksumOk = true;
+
+        foreach ($paths as $path) {
+            $target = rtrim($destination, '/').'/'.basename($path);
+            if (! @copy($path, $target)) {
+                return $this->recordRemoteState([
+                    'status' => 'copy_failed',
+                    'destination' => $destination,
+                    'files' => 0,
+                    'bytes' => 0,
+                    'checksum_match' => null,
+                    'detail' => 'could not copy '.basename($path).' to the destination',
+                ]);
+            }
+
+            $bytes += (int) filesize($target);
+            $checksumOk = $checksumOk && hash_file('sha256', $path) === hash_file('sha256', $target);
+        }
+
+        return $this->recordRemoteState([
+            'status' => $checksumOk ? 'ready' : 'checksum_mismatch',
+            'destination' => $destination,
+            'files' => count($paths),
+            'bytes' => $bytes,
+            'checksum_match' => $checksumOk,
+            'detail' => $checksumOk ? 'off-host copy verified (sha256 match)' : 'off-host copy checksum mismatch',
+        ]);
+    }
+
+    /**
+     * @param  array<int, string>  $paths
+     * @return array{status: string, destination: string|null, files: int, bytes: int, checksum_match: bool|null, detail: string}
+     */
+    private function replicateToS3(string $destination, array $paths): array
+    {
+        if (! class_exists(AwsS3V3Adapter::class)) {
+            return $this->recordRemoteState([
+                'status' => 'driver_missing',
+                'destination' => $destination,
+                'files' => 0,
+                'bytes' => 0,
+                'checksum_match' => null,
+                'detail' => 's3 filesystem driver (league/flysystem-aws-s3-v3) is not installed',
+            ]);
+        }
+
+        try {
+            $bucket = (string) parse_url($destination, PHP_URL_HOST);
+            $prefix = trim((string) parse_url($destination, PHP_URL_PATH), '/');
+            $disk = Storage::disk('s3');
+            $bytes = 0;
+
+            foreach ($paths as $path) {
+                $key = ($prefix !== '' ? $prefix.'/' : '').basename($path);
+                if (! $disk->put($key, File::get($path))) {
+                    throw new RuntimeException('upload_failed:'.basename($path));
+                }
+                if (! $disk->exists($key) || (int) $disk->size($key) !== (int) File::size($path)) {
+                    throw new RuntimeException('remote_size_mismatch:'.basename($path));
+                }
+                $bytes += (int) File::size($path);
+            }
+        } catch (\Throwable $exception) {
+            return $this->recordRemoteState([
+                'status' => 'upload_failed',
+                'destination' => $destination,
+                'files' => 0,
+                'bytes' => 0,
+                'checksum_match' => null,
+                'detail' => 'off-host upload failed: '.mb_substr($exception->getMessage(), 0, 160),
+            ]);
+        }
+
+        return $this->recordRemoteState([
+            'status' => 'ready',
+            'destination' => $destination,
+            'files' => count($paths),
+            'bytes' => $bytes,
+            'checksum_match' => true,
+            'detail' => 'uploaded and size-verified on the s3 destination (bucket '.$bucket.')',
+        ]);
+    }
+
+    /**
+     * @param  array{status: string, destination: string|null, files: int, bytes: int, checksum_match: bool|null, detail: string}  $state
+     * @return array{status: string, destination: string|null, files: int, bytes: int, checksum_match: bool|null, detail: string}
+     */
+    private function recordRemoteState(array $state): array
+    {
+        File::ensureDirectoryExists($this->directory());
+        File::put(
+            $this->directory().'/remote-state.json',
+            json_encode($state + ['recorded_at' => CarbonImmutable::now()->toIso8601String()], JSON_PRETTY_PRINT) ?: '{}',
+        );
+
+        return $state;
     }
 
     public function newestDumpPath(): ?string

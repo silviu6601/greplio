@@ -1,9 +1,9 @@
 {{--
     Step 44 — Greplio paid pilot pricing.
 
-    Manual/offline invoicing for the pilot: the in-app checkout is explicitly not
-    part of the pilot, and the page says so instead of linking to an unverified
-    subscription flow.
+    The pilot is sold through the existing canonical Lemon Squeezy checkout; the
+    price shown next to the checkout line is read from the plan catalogue so the
+    page can never drift from what the checkout actually charges.
 --}}
 <x-layouts.app>
     <x-slot name="title">{{ __('Pricing — Greplio paid pilot') }}</x-slot>
@@ -23,7 +23,7 @@
                     <h2 class="text-2xl font-bold">{{ __('Paid pilot') }}</h2>
                     <p class="mt-1 text-gray-600 dark:text-gray-300">{{ __('$999 / month') }}</p>
                 </div>
-                <x-button-link.primary elementType="a" href="{{ route('register') }}">{{ __('Start with an account') }}</x-button-link.primary>
+                <x-button-link.primary elementType="a" href="{{ route('checkout.subscription', ['planSlug' => 'greplio-starter-monthly']) }}">{{ __('Start the pilot — secure checkout') }}</x-button-link.primary>
             </div>
 
             <ul class="mt-8 grid gap-3 sm:grid-cols-2 text-sm">
@@ -51,7 +51,7 @@
             <div class="mt-8 rounded-lg bg-gray-50 dark:bg-white/5 p-4 text-sm text-gray-700 dark:text-gray-200">
                 <p class="font-medium">{{ __('How the pilot works') }}</p>
                 <ul class="mt-2 space-y-1.5">
-                    <li>{{ __('1. Create your workspace and add up to five locations.') }}</li>
+                    <li>{{ __('1. Check out through Lemon Squeezy — your workspace, subscription and invoice are created automatically.') }}</li>
                     <li>{{ __('2. We verify monitoring and set up your responsible person and notifications with you.') }}</li>
                     <li>{{ __('3. We review your first prepared replies, issues and the first Executive Business Review together.') }}</li>
                     <li>{{ __('4. Publishing to Google is switched on per location only after you authorize the connection.') }}</li>
@@ -59,7 +59,10 @@
             </div>
 
             <div class="mt-6 text-sm text-gray-600 dark:text-gray-300">
-                <p>{{ __('Invoicing for the pilot is handled manually by the Greplio team (in-app self-serve checkout is not part of the pilot).') }}</p>
+                <p>{{ __('Billed securely by Lemon Squeezy. Add up to five locations, cancel or change plan from your dashboard at any time.') }}</p>
+                @if ($starterPrice !== null)
+                    <p class="mt-2">{{ __('Checkout runs on the :plan plan (published price :price/month); Lemon Squeezy issues the invoice and receipt automatically.', ['plan' => 'Greplio Starter', 'price' => $starterPrice]) }}</p>
+                @endif
                 <p class="mt-2">{{ __('Greplio never publishes replies or posts without a human decision, never writes fake reviews and never offers incentives for reviews.') }}</p>
             </div>
         </div>

@@ -137,8 +137,8 @@ class PaidPilotGoLiveStep44Test extends FeatureTest
         $certificate = app(GreplioPilotReadinessService::class)->certificate($tenant);
 
         foreach ([
-            'RUNTIME', 'BACKUP', 'SCHEDULER', 'HORIZON', 'MONITORING', 'GOOGLE_PUBLISHING',
-            'EMAIL', 'REVIEW_REQUESTS', 'FAILED_JOBS', 'DISK', 'FIRST_VALUE', 'EXECUTIVE_REPORT',
+            'RUNTIME', 'BILLING', 'BACKUP_LOCAL', 'BACKUP_OFFSITE', 'SCHEDULER', 'HORIZON', 'MONITORING',
+            'GOOGLE_PUBLISHING', 'EMAIL', 'REVIEW_REQUESTS', 'FAILED_JOBS', 'DISK', 'FIRST_VALUE', 'EXECUTIVE_REPORT',
         ] as $dimension) {
             $this->assertArrayHasKey($dimension, $certificate['sections'], $dimension);
             $this->assertContains($certificate['sections'][$dimension]['status'], [
@@ -154,6 +154,10 @@ class PaidPilotGoLiveStep44Test extends FeatureTest
             GreplioPilotReadinessService::NEEDS_ACTION,
             GreplioPilotReadinessService::BLOCKED,
         ]);
+
+        $this->assertArrayHasKey('system_pilot_ready', $certificate);
+        $this->assertArrayHasKey('customer_actions_remaining', $certificate);
+        $this->assertArrayHasKey('operator_actions_remaining', $certificate);
 
         // A brand-new workspace is never ready: it has no monitoring or connection yet.
         $this->assertNotSame(GreplioPilotReadinessService::READY, $certificate['overall']);
