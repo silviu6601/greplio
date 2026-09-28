@@ -1,149 +1,178 @@
 ================================================================
-STEP 45B — CLOSE THE REMAINING TEST-SUITE DRIFT
+STEP 46 — PRODUCTION STABILITY CLOSEOUT
 ================================================================
 
-HEAD_BEFORE 04ebd2f3402a648705fcfd63dd638535618bb378
-HEAD_AFTER  3153661f41ddbe60b567742873396203ffd58cbe
-COMMITS     3153661f test(45b): close the remaining test-suite drift
+HEAD_BEFORE 5a503c2ae5ff7a45a58efbcc49ea041349c4ddb1
+HEAD_AFTER  29b7ce15dd233f34c18186fd2cc0074ad7b417dc
+COMMITS     29b7ce15 fix(ai): stop empty_response content/profile failures and recover disk
 
-1. BASELINE
+1. DISK
 --------------------------------------------------------------
-Local full-suite run at HEAD 04ebd2f3 (isolated test DB):
-TOTAL_TESTS 4,797  PASSED 4,639  FAILED 155  RISKY 1  SKIPPED 2
-FAILED_ASSERTIONS 155  AFFECTED_TEST_CLASSES ~72  TOTAL_ASSERTIONS 21,990
-This local baseline is CONTAMINATED and is therefore not authoritative:
-  (a) it ran while this task was already editing test files, and
-  (b) other parallel sessions in the environment were running the suite against
-      the shared DB (migrate:fresh collisions), which added ntfy/twilio/backup
-      style false failures that do not reproduce in isolation.
-The authoritative baseline remains the Step 45 clean run: 140 failed / 69
-classes (179 -> 140 after Step 45). Every Step 45 remaining failure was closed.
+DISK_GROWTH_ROOT_CAUSE
+  MySQL binary logs. The DB server logged row-based binlogs with a 30-day
+  retention (binlog_expire_logs_seconds=2592000) and accumulated 452 files /
+  43.8 GB. Write churn averages ~1.5 GB/day across the shared MySQL instance
+  (Greplio + other local projects + heavy test/benchmark churn), with a 14.3 GB
+  spike on 2026-09-26. That is the ~20 GB growth since the healthy Step 44B
+  baseline. Total disk was 150 GB.
 
-2. CLUSTER TARGETS (FAILURES_BEFORE -> AFTER)
+DISK_BEFORE   136 GB used / 7.9 GB free / 95%
+SPACE_RECOVERED ~27 GB
+DISK_AFTER    109 GB used / 34.4 GB free / 76%  (target <=80% met)
+
+What was cleaned (safe, purpose known, no customer/business data touched):
+  - PURGE BINARY LOGS BEFORE NOW()-2d  -> 452 -> 173 files (43.8 -> 16.8 GB).
+    Safe: standalone MySQL, no replica, no binlog-dump client; backups are full
+    dumps under /root/backups, not PITR.
+  - No replica/PITR dependency; the most recent valid backups were retained.
+
+RETENTION_PREVENTION
+  - binlog_expire_logs_seconds 2592000 -> 172800 (30d -> 2d) via SET PERSIST
+    (survives restart). Standard MySQL mechanism.
+  - Application log channel switched from an unbounded single file to the
+    Laravel "daily" channel with 14-day retention (config/logging.php).
+  - Pilot readiness now names the largest disk consumer on the DISK row:
+    "23% free (34.4 GB) · largest: database binary logs / data (/var/lib/mysql, 30.5 GB)".
+
+2. CONTENT-OPPORTUNITY FAILURES
 --------------------------------------------------------------
-  Reportability Resource/Queue     12 -> 0   STALE_PRODUCT_EXPECTATION + RETIRED_UI
-  Dashboard legacy cluster         25 -> 0   RETIRED_FEATURE_OR_UI
-  Onboarding / Activation          11 -> 0   RETIRED_FEATURE_OR_UI
-  Local Visibility page             4 -> 0   STALE_PRODUCT_EXPECTATION
-  Team routine                      4 -> 0   STALE_FIXTURE / RETIRED_UI
-  Review Request link resolver      3 -> 0   STALE_PRODUCT_EXPECTATION
-  AI router                         1 -> 0   OVER_SPECIFIED_IMPLEMENTATION
-  Remaining ~50 classes                 -> 0  mixed, per class
-  Suite-order / time flakes             -> 0  (see section 6)
-  Risky test                        1 -> 0
-  Skipped tests                     2 -> 2  (both intentional)
+FAILED_JOB_CLASS   AnalyzeContentOpportunitiesJob (queue content-intelligence)
+                   AnalyzeGoogleProfileManagerJob (queue profile-intelligence)
+                   + EvaluateLocalVisibilityActionJob / RunLocalVisibilitySnapshotForLocationJob
+TOTAL_FAILURES     144 rows = 95 profile + 38 content + 11 default (local-visibility WIP)
+FIRST_FAILURE_AT   2026-09-27 00:30:58
+LAST_FAILURE_AT    2026-09-28 08:50:57
+TENANTS_AFFECTED   44 (content) / 53 (profile) in production attempts
+LOCATIONS_AFFECTED 52 (content) / 64 (profile)
+ATTEMPTS_PER_JOB   $tries=4, backoff ladder [60,300,900]s, ShouldBeUnique (uniqueFor 3600s)
+COMMON_ERROR       "AI provider response did not match the requested schema." (dominant),
+                   plus "returned no valid JSON object" / "returned an empty response"
+                   and a transient DeepSeek "insufficient_balance" burst (58 calls at 08:27:56)
+COMMON_PROVIDER    deepseek
+COMMON_MODEL       deepseek-v4-pro
 
-3. CURRENT PRODUCT CORE CONTRACTS ENFORCED
+3. DEEPSEEK RESPONSE DIAGNOSIS (controlled live call, no secrets)
 --------------------------------------------------------------
-  Reportable Reviews: STRONG_MATCH -> Worth reporting, POSSIBLE_MATCH ->
-  Possible report, no plausible policy match -> hidden; the owner decides,
-  Google decides, and a rejected/removed lifecycle is tracked. Review
-  reportability cases are the canonical Step 39A human-decision queue.
-  Dashboard: Manager briefing / Needs your attention / Ready for you / Portfolio
-  snapshot / Local SEO health / Performance over time / What Greplio handled /
-  What changed / Watching / Latest report. Overview is retired (redirects).
-  Activation: NO_LOCATIONS -> LOCATIONS_NEED_MONITORING -> SYNCING ->
-  READY_FOR_FIRST_VALUE -> ACTIVE. Mature tenants never see onboarding.
-  Local Visibility: near/area measured views, word trends, right slide-over,
-  no internal origin codes.
-  Review Requests: canonical location/business review link (Place ID direct
-  link preferred; email opt-out link rendered by the email layout).
-  AI router: configured provider overrides + shipped capability defaults give
-  the final supported capability set (DeepSeek structured = json_object + local
-  schema validation).
+Task content_opportunity, structured=true, reasoning_effort=low, protocol=responses.
+  HTTP_STATUS          200
+  RAW_BODY_PRESENT     yes (29497 bytes)
+  TEXT_OUTPUT_PRESENT  yes (truncated, 2854 chars)
+  JSON_PRESENT         no (cut off mid-object)
+  SCHEMA_VALID         no
+  FINISH_REASON        incomplete:max_output_tokens (provider_status "incomplete")
+  PROVIDER_ERROR       none
+  TIMEOUT              no
+  RATE_LIMIT           no
+  EMPTY_AT_PROVIDER    no
+  EMPTY_AFTER_NORMALIZATION no
+  EMPTY_AFTER_VALIDATION    YES — two independent causes:
+    1. reasoning tokens (5,383) exhausted the 6,000 output budget -> truncated JSON;
+    2. the model wrapped its answer: {"content_opportunity":{"ideas":[...]}} because
+       the schema instruction asked for a JSON object "named content_opportunity".
+  Both were surfaced to the job as failure_reason "empty_response".
 
-4. WHAT CHANGED
+CONTENT_FAILURE_ROOT_CAUSE
+  Request-format/response-normalization defect on the non-native json_schema path
+  (wrapper-cue wording + one missing unwrap), compounded by too little output
+  budget for a reasoning model. Not a provider outage.
+
+CONTENT_FIX_CONTRACT
+  - Schema instruction now asks for exactly one JSON object, no wrapper key.
+  - Provider unwraps a single named envelope before schema validation (only when
+    the single inner value actually matches the schema — genuinely wrong payloads
+    still fail).
+  - content_opportunity max_output_tokens 6000 -> 12000 (reasoning headroom;
+    matches the other reasoning-heavy manager tasks).
+  Verified live: the same pilot location now returns status=ok, 3 grounded ideas,
+  provider completed, not truncated (output 3496 / reasoning 2563).
+
+FAILURE_STORM_GUARD
+  - A recent truthful FAILED analysis for the SAME unchanged source fingerprint
+    is no longer re-dispatched every scheduler run (6h cooldown,
+    services.greplio.content_ideas_failure_cooldown_hours). A changed source
+    retries immediately; the cooldown expires so the work is retried later.
+  - Existing ShouldBeUnique + bounded $tries=4 + backoff remain.
+
+4. FAILED-JOB RECOVERY
 --------------------------------------------------------------
-  TEST_FILES_UPDATED        65
-  TESTS_UPDATED             ~95 methods refreshed to the current contract
-  TESTS_RETIRED             35 methods (25 Step 24A dashboard + 10 pre-Step-41
-                            onboarding) — each with replacement coverage in
-                            DashboardStep36a/36b1/36b2 + ActivationStep41
-  TESTS_ADDED               0 new methods (2 shared fixtures added to FeatureTest)
-  SEMANTIC_ASSERTIONS_ADDED ~140 (canonical state/ownership/uncertainty)
-  EXACT_COPY_ASSERTIONS_REMOVED ~80 (historical prose / retired markers)
-  REAL_PRODUCT_REGRESSIONS_FOUND 0 hidden by test changes
-  REAL_PRODUCT_REGRESSIONS_FIXED 1 robustness fix (see section 6)
+FAILED_JOBS_BEFORE  144
+  RETRY_SAFE       133 (content + profile) — re-run via the canonical schedulers
+                   (greplio:content-ideas:queue-stale, greplio:google-profile-health:queue-stale)
+  OBSOLETE          11 (local-visibility WIP jobs that exceeded max attempts)
+  DUPLICATES        collapsed by ShouldBeUnique
+  RETRIED           5 content + 49 profile stale locations dispatched
+  OBSOLETE_CLEARED  11
+  DUPLICATES_CLEARED pending duplicates deduped by ShouldBeUnique
+  STILL_FAILED      0
+FAILED_JOBS_AFTER   0
+NEW_FAILED_JOBS     0 (observed across the whole soak)
 
-5. SUITE-ORDER, TIME AND FIXTURE LEAKS
+5. REAL CONTENT RECOVERY (tenant 49d2c5a6…, by location)
 --------------------------------------------------------------
-  Root causes traced and fixed in the tests/fixture, plus one production
-  robustness fix:
-  - GoogleProfileFactsBuilder::build ordered snapshots by synced_at only; two
-    same-second snapshots resolved arbitrarily, so a stale profile could be read
-    as the current facts. Now tie-breaks with latest('id') (production fix).
-  - LocationSeoSnapshotFactory randomly produced total_photos=4 and posts_count=0
-    which injected extra Profile Health issues and made counts order/time flaky.
-    Floors are now >=5 photos and >=1 post; tests that need the signal set it.
-  - Two helpers inserted location_social_destinations.social_destination_id with
-    the connection id (FK collision once ids diverged) -> now the SocialDestination id.
-  - StaffScheduleNotificationEnforcementTest compared windows against the wall
-    clock; time is pinned to a deterministic Monday 08:30 UTC.
-  - GreplioQueueJobSafetyTest enabled the review-request send path explicitly.
-  Duplicate-email / shared-DB collisions (TeamKissStep37C) and global-count
-  assertions (PerformanceMatrixStep36b4, DashboardVisualStep36b1, MetricService)
-  are now scoped or unique.
+LOCATION  SOURCE_CONTEXT            IDEAS_BEFORE  IDEAS_AFTER  STATE
+loc 9     fingerprint 9f45e937…     2             2            refreshed (1 post_next + 1 good_idea)
+loc 10    fingerprint a38797ce…     1             1            refreshed (1 post_next)
+loc 11    grounded context          0             0            monitoring
+loc 12    fingerprint 7a328782…     2             2            refreshed (1 post_next + 1 good_idea)
+loc 30    grounded context          0             0            monitoring
+Confirm: customer-visible output remains Ready for you / Worth preparing /
+Monitoring and is grounded in the stored source fingerprint; rendering performs
+no AI/provider call.
 
-6. SKIPPED (unchanged, both justified)
+6. PRODUCTION SOAK
 --------------------------------------------------------------
-  ReviewReplyDraftServiceTest:901 — "English is always the default reply
-  language" (retired failure mode). STILL_VALID yes.
-  LocationProfileFieldPresenceTest:128 — needs full app context; covered by
-  integration tests. STILL_VALID yes.
+  HORIZON_RUNNING             yes (running on HEAD 29b7ce15)
+  QUEUE_BACKLOG               0 (content-intelligence + profile-intelligence)
+  NEW_FAILED_JOBS             0
+  CONTENT_OPPORTUNITY_FAILURES 0 (all re-runs DONE)
+  AI_CALLS                    successful production profile-manager + content calls
+  SUCCESSFUL_CONTENT_RUNS     yes (content jobs DONE; ideas persisted)
 
-7. FINAL COMPLETE SUITE (clean process, isolated DB, frozen tree, HEAD 3153661f)
+7. PILOT READINESS
 --------------------------------------------------------------
-  TOTAL_TESTS 4,759   PASSED 4,757   FAILED 0   SKIPPED 2   RISKY 0
-  FAILED_ASSERTIONS 0     AFFECTED_TEST_CLASSES 0
-  TOTAL_ASSERTIONS 22,473
-  DURATION 1,657.93s
+  SYSTEM_PILOT_READY = yes
+  MONITORING = READY (5/5 fresh)     DISK = READY (23% free)     FAILED_JOBS = READY (0)
+  BILLING = READY   HORIZON = READY   SCHEDULER = READY   REVIEW_REQUESTS = READY
+  FIRST_VALUE = READY   EXECUTIVE_REPORT = READY   EMAIL = READY   BACKUP_LOCAL = READY
+  OVERALL = NEEDS_ACTION only for external actions kept separate below.
 
-8. PAID-PILOT REGRESSION
+  OPERATOR_ACTIONS_REMAINING
+    - BACKUP_OFFSITE: off-host destination not configured (set GREPLIO_BACKUP_REMOTE_PATH).
+  CUSTOMER_ACTIONS_REMAINING
+    - GOOGLE_PUBLISHING: 3/5 locations connected for publishing; the rest stay monitored-only.
+
+8. TESTS (+ QUALITY + RUNTIME)
 --------------------------------------------------------------
-  greplio:pilot-readiness --tenant=49d2c5a6-... --by-location:
-    MONITORING = 5/5 fresh, BILLING = READY (Starter $1,000 / Growth $1,500 /
-    Scale $2,000), SCHEDULER = READY, HORIZON = READY, REVIEW_REQUESTS = 5/5,
-    FIRST_VALUE = READY, EXECUTIVE_REPORT = READY.
-    SYSTEM_PILOT_READY = no — two environmental blockers unrelated to Step 45B:
-      DISK BLOCKED (host disk 95% full; 7.8 GB free) and
-      FAILED_JOBS 144 (all App\Jobs\Greplio\AnalyzeContentOpportunitiesJob,
-      "content_opportunity_retryable: empty_response" from the DeepSeek
-      provider; first appears 2026-09-27, before this task began. No test in this
-      task touches the real provider or the production queue.)
-    OPERATOR/CUSTOMER actions remain: BACKUP_OFFSITE off-host destination;
-    Google publishing authorization for La Umbreluțe and RoofTop at Exchange Place.
-  Focused paid-pilot suites (169 tests, 883 assertions): PaidPilotGoLiveStep44,
-  ReviewSyncImportDurabilityStep44C, DataForSEO review/profile sync, Activation,
-  Dashboard, Executive Business Review, Autonomous Manager, billing readiness,
-  Review Requests, Notifications — ALL PASS.
+  Focused regression tests added/updated:
+    - GreplioAiResponsesShapeTest: envelope unwrap, no-wrapper instruction,
+      truncated-output failure, genuinely-wrong payload still rejected.
+    - ContentOpportunityStabilityStep46Test (new): budget headroom, unchanged-source
+      failure is not re-dispatched, changed source retries, cooldown expiry.
+  Focused suites (content opportunity, Content Ideas, GreplioAiRouter, AI provider,
+  Autonomous Manager, PaidPilotGoLiveStep44): 177 passed (971 assertions).
+  FULL_SUITE (isolated DB, clean process) 4765 passed / 0 failed / 0 risky /
+  2 intentional skips / 22,488 assertions / 1567.24s.
+  PINT passed on touched files. PHPSTAN: my changed files clean; the only 3
+  errors reported are pre-existing, untouched billing-closure type notes in
+  GreplioPilotReadinessService (lines 205-227).
+  HORIZON_STATUS running; Horizon + queue worker restarted after the final code
+  and verified on HEAD 29b7ce15.
 
-9. QUALITY
+9. FORENSIC ARTIFACT
 --------------------------------------------------------------
-  PINT     vendor/bin/pint --format agent on every touched PHP file -> passed.
-  PHPSTAN  vendor/bin/phpstan analyse on the changed production file -> no errors.
-  HORIZON  running. No queue/job change was needed for any test fix, so no worker
-           restart was required (the only production change is a query tie-break).
+  ARTIFACT_URL https://dev.greplio.com/rb/step46-forensic.zip
+  SHA256      b8308f93ba59488bb4087d9254d4bdfe4d490274ceee5ea4f5b6c371481d4e8d
+  SECRET_SCAN CLEAN (0 findings across the whole artifact).
+  Folders: baseline/ disk/ content-failures/ deepseek-diagnosis/ fix/ recovery/
+  content-verification/ final-suite/ pilot-readiness/.
 
-10. FORENSIC ARTIFACT
+10. FINAL STATUS
 --------------------------------------------------------------
-  ARTIFACT_URL https://dev.greplio.com/rb/step45b-forensic.zip
-  SHA256      96e0267e500ad2585c7ab23cb5af89f67b1406f92bb81ecf99f70ba6262c8f23
-  SECRET_SCAN CLEAN (0 findings; keys/tokens/private-keys/bearer patterns over
-              the whole artifact and this report).
-  Folders: baseline/ failure-inventory/ dashboard/ activation/ reportability/
-  local-visibility/ team/ review-requests/ ai-router/ remaining-classes/
-  suite-order/ risky-skipped/ real-regressions/ final-suite/ pilot-readiness/.
+  PASS. SYSTEM_PILOT_READY = yes. The host disk is healthy (76% used, was 95%),
+  the 144 failed jobs are resolved (0 remaining, 0 new), and content/profile
+  intelligence now completes on the live pilot. Only the external off-host
+  backup destination and the two customer Google-publishing authorizations
+  remain, tracked separately.
 
-11. FINAL STATUS
---------------------------------------------------------------
-  PASS on the primary acceptance: the test suite is a trustworthy baseline —
-  0 failed tests, 0 failed assertions, 0 affected classes, 0 risky tests, 2
-  documented skips. A future red test now means current Greplio behavior may
-  actually be broken, not that a test still describes an old version.
-  One verification item is environmental, not code: SYSTEM_PILOT_READY is no
-  because the host disk is 95% full and content-intelligence jobs are failing on
-  empty AI responses. Both predate this task and were not introduced by it.
-
-NEXT: STOP. Freeze Step 45. Do not start another feature epic without customer
-evidence. Operator follow-ups: free host disk space and investigate the
-content-intelligence empty-response failures.
+NEXT: FREEZE production-stability work. Proceed to first paid customer
+onboarding. Do not start another feature epic.
