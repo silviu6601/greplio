@@ -229,6 +229,7 @@ class GreplioDeepSeekProviderConfigurationTest extends FeatureTest
                                 'review_highlights' => ['great coffee'],
                                 'business_facts_used' => ['Berăria Veche'],
                                 'local_relevance_used' => ['Iași'],
+                                'sensitive' => false,
                                 'reply' => 'Thank you for the kind words about the coffee — we would love to welcome you back.',
                             ], JSON_UNESCAPED_UNICODE),
                         ]],

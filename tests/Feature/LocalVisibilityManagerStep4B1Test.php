@@ -418,12 +418,14 @@ class LocalVisibilityManagerStep4B1Test extends FeatureTest
 
         $html = (string) $this->get(LocalVisibility::getUrl([], true, 'dashboard', tenant: $tenant))->getContent();
 
-        $this->assertStringContainsString('Local Visibility Manager', $html);
-        $this->assertStringContainsString('What I found', $html);
-        $this->assertStringContainsString('What I recommend', $html);
-        $this->assertStringContainsString('Near your location', $html);
-        $this->assertStringContainsString('Market reference', $html);
-        $this->assertStringContainsString('#31', $html);
+        // Step 31B.2 — the page is the portfolio view; the manager detail lives
+        // in the "Review details" slide-over. The two geographic views are named
+        // in customer language, never internal origin roles.
+        $this->assertStringContainsString('Rooftop At Exchange Place', $html);
+        $this->assertStringContainsString('Near your business', $html);
+        $this->assertStringContainsString('Across your area', $html);
+        $this->assertStringNotContainsString('Local Visibility Manager', $html);
+        $this->assertStringNotContainsString('near_premises', $html);
         Http::assertNothingSent();
     }
 

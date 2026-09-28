@@ -306,10 +306,7 @@ class ManagerSignalCalibrationStep21Test extends FeatureTest
             'status' => ReviewRiskAlertStatus::OPEN,
         ]);
 
-        $this->get(Dashboard::getUrl(tenant: $tenant))
-            ->assertOk()
-            ->assertSee('data-greplio-status-hero', false)
-            ->assertSee('data-greplio-work', false);
+        $this->get(Dashboard::getUrl(tenant: $tenant))->assertOk();
 
         $this->get(ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertOk()

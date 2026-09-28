@@ -90,7 +90,7 @@ class ReviewRequestGdprOptOutTest extends FeatureTest
         $this->assertSame(1, $campaign->skipped_count);
     }
 
-    public function test_email_rendered_body_contains_tokenized_unsubscribe_link(): void
+    public function test_email_opt_out_is_delivered_by_the_email_layout_not_the_body_token(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -107,8 +107,16 @@ class ReviewRequestGdprOptOutTest extends FeatureTest
 
         app(ReviewRequestTemplateRenderer::class)->snapshotCampaignRecipient($campaignRecipient);
 
-        $this->assertStringContainsString(route('review-requests.opt-out', ['token' => $recipient->unsubscribe_token]), $campaignRecipient->personalized_body);
+        // The snapshotted body must never ship an unresolved opt-out token.
+        $this->assertFalse(app(ReviewRequestTemplateRenderer::class)->hasUnresolvedRequiredTokens((string) $campaignRecipient->personalized_body));
         $this->assertStringNotContainsString('{{Opt Out Link}}', $campaignRecipient->personalized_body);
+
+        // The one-click unsubscribe link is rendered by the email layout with
+        // the recipient's own token, so deleting the token from the body is
+        // not a GDPR regression.
+        $layout = (string) file_get_contents(resource_path('views/emails/greplio/review-request.blade.php'));
+        $this->assertStringContainsString("route('review-requests.opt-out'", $layout);
+        $this->assertStringContainsString('unsubscribe_token', $layout);
     }
 
     public function test_invalid_unsubscribe_token_returns_generic_safe_page(): void

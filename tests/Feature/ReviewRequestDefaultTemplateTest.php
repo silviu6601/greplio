@@ -12,7 +12,7 @@ use App\Services\Greplio\ReviewRequestTemplateRenderer;
 
 class ReviewRequestDefaultTemplateTest extends FeatureTest
 {
-    public function test_default_email_template_includes_greeting_review_link_signoff_and_visible_opt_out_token(): void
+    public function test_default_email_template_includes_greeting_review_link_and_signoff(): void
     {
         $template = collect(app(ReviewRequestDefaultTemplateService::class)->templates())
             ->firstWhere('key', 'default_email');
@@ -21,7 +21,12 @@ class ReviewRequestDefaultTemplateTest extends FeatureTest
         $this->assertStringContainsString('Hi {{First Name}},', $template['body']);
         $this->assertStringContainsString("\n\n{{Review Link}}\n\n", $template['body']);
         $this->assertStringContainsString("Best regards,\n{{Location Name}} Team", $template['body']);
-        $this->assertStringContainsString('{{Opt Out Link}}', $template['body']);
+        /*
+         * The email opt-out is delivered by the customer email layout (a real
+         * unsubscribe link), not by a raw token in the template body — that
+         * contract is covered by ReviewRequestGdprOptOutTest.
+         */
+        $this->assertStringNotContainsString('{{Opt Out Link}}', $template['body']);
         $this->assertTrue(app(ReviewRequestComplianceValidator::class)->validateTemplate($template['body'], $template['subject'], null, ReviewRequestChannel::EMAIL)['valid']);
     }
 
@@ -47,7 +52,12 @@ class ReviewRequestDefaultTemplateTest extends FeatureTest
             $this->assertStringNotContainsString('patient', mb_strtolower($template['body']));
             $this->assertStringNotContainsString('case', mb_strtolower($template['body']));
             $this->assertStringNotContainsString('5-star', mb_strtolower($template['body']));
-            $this->assertTrue(str_contains($template['body'], '{{Opt Out Link}}') || str_contains($template['body'], 'Reply STOP to opt out.'));
+
+            if ($template['channel'] === ReviewRequestChannel::SMS) {
+                // SMS opt-out stays visible in the body; email opt-out is
+                // rendered by the email layout instead.
+                $this->assertStringContainsString('Reply STOP to opt out.', $template['body']);
+            }
         }
     }
 

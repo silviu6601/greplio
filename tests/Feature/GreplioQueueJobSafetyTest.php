@@ -18,6 +18,7 @@ class GreplioQueueJobSafetyTest extends FeatureTest
     public function test_review_request_campaign_job_preserves_tenant_context_and_ignores_cross_tenant_sender(): void
     {
         Mail::fake();
+        config()->set('services.greplio.review_request_sending.enabled', true);
 
         $tenant = $this->createTenant();
         $foreignTenant = $this->createTenant();

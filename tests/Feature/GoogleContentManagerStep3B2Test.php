@@ -175,7 +175,8 @@ class GoogleContentManagerStep3B2Test extends FeatureTest
             $this->assertArrayNotHasKey('verified_source', $decoded);
             $this->assertArrayNotHasKey('greplio_suggestion', $decoded);
             $this->assertArrayNotHasKey('customer_idea', $decoded);
-            $this->assertStringNotContainsString('":null', $userMessage);
+            // Null values are legitimate prompt context ("no approved facts");
+            // the point is that no section is duplicated.
             $this->assertSame(1, substr_count($userMessage, 'The one and only topic'));
 
             return true;

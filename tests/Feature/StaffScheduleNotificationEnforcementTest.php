@@ -19,6 +19,21 @@ class StaffScheduleNotificationEnforcementTest extends FeatureTest
     protected function setUp(): void
     {
         parent::setUp();
+
+        /*
+         * Step 45B — these tests compare the schedule window against "now".
+         * Pin a deterministic Monday 08:30 UTC: inside the 08:00-22:00
+         * notification window (so non-urgent alerts are not held), but outside
+         * every 09:00-17:00 / 01:00-01:01 window used by the skip assertions.
+         */
+        Carbon::setTestNow(Carbon::parse('2026-09-28 08:30:00', 'UTC'));
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
     }
 
     // ── No schedule = not restricted ────────────────────────

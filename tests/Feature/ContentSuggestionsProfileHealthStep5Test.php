@@ -11,7 +11,6 @@ use App\Models\Location;
 use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
 use App\Models\LocationUserAssignment;
-use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\GoogleProfileHealthService;
 use App\Services\Greplio\LocationSeoSuggestionQueueService;
 use Filament\Facades\Filament;
@@ -451,11 +450,13 @@ class ContentSuggestionsProfileHealthStep5Test extends FeatureTest
         LocationSeoSnapshot::factory()->create([
             'tenant_id' => $tenantA->id,
             'location_id' => $locationA->id,
+            'total_photos' => 20,
             'missing_profile_fields' => ['phone'],
         ]);
         LocationSeoSnapshot::factory()->create([
             'tenant_id' => $tenantB->id,
             'location_id' => $locationB->id,
+            'total_photos' => 20,
             'missing_profile_fields' => ['phone'],
         ]);
 
@@ -486,16 +487,12 @@ class ContentSuggestionsProfileHealthStep5Test extends FeatureTest
             LocationSeoSnapshot::factory()->create([
                 'tenant_id' => $tenant->id,
                 'location_id' => $location->id,
+                'total_photos' => 20,
                 'missing_profile_fields' => ['phone'],
             ]);
         }
 
         $issues = $this->health->issuesForTenant($tenant->id, $user, $tenant);
-
-        dump([
-            'teams_enabled' => config('app.teams_enabled'),
-            'accessible' => app(LocationAccessService::class)->accessibleLocationIds($user, $tenant)->all(),
-        ]);
 
         $this->assertSame(1, $issues->count());
         $this->assertSame($visible->id, $issues->first()['location_id']);

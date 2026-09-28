@@ -59,7 +59,7 @@ class TeamKissStep37CTest extends FeatureTest
     {
         [$tenant, $admin, $location] = $this->fixture();
         $other = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Second Site']);
-        $member = $this->createUser($tenant, attributes: ['email' => 'owner@example.test']);
+        $member = $this->createUser($tenant, attributes: ['email' => 'workload-member-'.$tenant->id.'@example.test']);
 
         $this->profileTask($tenant, $location, 'missing_website');
         $this->profileTask($tenant, $other, 'missing_website');

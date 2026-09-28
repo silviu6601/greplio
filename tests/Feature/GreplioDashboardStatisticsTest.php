@@ -145,7 +145,7 @@ class GreplioDashboardStatisticsTest extends FeatureTest
     public function test_dashboard_shows_a_compact_snapshot_with_details_behind_one_action(): void
     {
         [$tenant, $user, $locationA, $locationB] = $this->fixture();
-        $this->markTenantLive($tenant);
+        $this->activateTenantForDashboard($tenant, $locationA);
         $this->act($tenant, $user);
 
         Http::fake();

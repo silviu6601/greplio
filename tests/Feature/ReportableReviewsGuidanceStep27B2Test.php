@@ -109,7 +109,7 @@ class ReportableReviewsGuidanceStep27B2Test extends FeatureTest
             ]);
     }
 
-    public function test_drawer_hides_the_reporting_steps_when_more_evidence_is_needed(): void
+    public function test_more_evidence_cases_are_hidden_from_the_reportable_queue(): void
     {
         [$tenant, $user] = $this->actor();
         $location = $this->location($tenant);
@@ -117,21 +117,21 @@ class ReportableReviewsGuidanceStep27B2Test extends FeatureTest
         $review = $this->review($tenant, $location, 'Something happened but it is hard to tell what.', 2);
         $this->analysis($tenant, $location, $review, 'NOT_ENOUGH_EVIDENCE', null,
             'The review does not show a clear policy problem yet.', []);
-        app(ReportableReviewCaseService::class)->materializeTenant($tenant->id);
+        $cases = app(ReportableReviewCaseService::class);
+        $cases->materializeTenant($tenant->id);
 
         $case = ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->firstOrFail();
 
-        $this->actingAs($user);
-        $this->setDashboardTenant($tenant);
-
-        Livewire::test(ListReviewReportabilityAnalyses::class)
-            ->mountTableAction('reviewCase', $case)
-            ->assertMountedActionModalSee(['More evidence needed'])
-            ->assertMountedActionModalDontSee([
-                'How to report this review',
-                'What happens next',
-                'Submit the report in Google.',
-            ]);
+        /*
+         * Step 39A — only a credible (STRONG_CASE) or possible (POSSIBLE_CASE)
+         * case is a visible reportable case; "more evidence needed" is hidden
+         * and reporting guidance is irrelevant for it.
+         */
+        $visible = $cases->scopeVisibleCases(ReviewReportabilityAnalysis::query()->whereKey($case->id))->exists();
+        $this->assertFalse($visible);
+        $this->assertFalse(ReportabilityReportingGuide::reportingIsRelevant('more_evidence'));
+        $this->assertTrue(ReportabilityReportingGuide::reportingIsRelevant('strong'));
+        $this->assertTrue(ReportabilityReportingGuide::reportingIsRelevant('possible'));
     }
 
     public function test_drawer_keeps_the_outcome_guidance_but_hides_the_steps_once_reported(): void

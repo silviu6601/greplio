@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Models\Location;
 use App\Models\LocationUserAssignment;
@@ -34,11 +35,10 @@ class LocationScorecardDashboardTest extends FeatureTest
         $this->assertCount(3, $scorecards);
         $this->assertContains('At Risk', collect($scorecards)->pluck('health_label')->all());
 
+        // Step 24H.3 — Overview is retired and its route redirects to the
+        // Dashboard; the scorecard data contract is asserted above.
         $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))
-            ->assertSuccessful()
-            ->assertSee('data-location-scorecards-overview', false)
-            ->assertSee('Location scorecards')
-            ->assertSee('Open location');
+            ->assertRedirect(Dashboard::getUrl(tenant: $tenant));
     }
 
     public function test_overview_widget_only_uses_assigned_locations_for_manager(): void
@@ -65,9 +65,7 @@ class LocationScorecardDashboardTest extends FeatureTest
 
         $this->assertSame(['Assigned Alpha'], collect($scorecards)->pluck('location_name')->all());
         $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))
-            ->assertSuccessful()
-            ->assertSee('Assigned Alpha')
-            ->assertDontSee('Hidden Beta');
+            ->assertRedirect(Dashboard::getUrl(tenant: $tenant));
     }
 
     private function makeLocationAtRisk(Location $location): Review

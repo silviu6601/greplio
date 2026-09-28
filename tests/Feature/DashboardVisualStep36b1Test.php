@@ -46,8 +46,8 @@ class DashboardVisualStep36b1Test extends FeatureTest
 
     public function test_dashboard_no_longer_registers_the_activation_widget_or_analytics(): void
     {
-        [$tenant, $user] = $this->fixture();
-        $this->markTenantLive($tenant);
+        [$tenant, $user, $location] = $this->fixture();
+        $this->activateTenantForDashboard($tenant, $location);
         $this->act($tenant, $user);
 
         $widgets = array_map(
@@ -152,14 +152,14 @@ class DashboardVisualStep36b1Test extends FeatureTest
             $mock->shouldNotReceive('run');
         });
 
-        $snapshots = BusinessProfileSnapshot::query()->count();
+        $snapshots = BusinessProfileSnapshot::query()->where('tenant_id', $tenant->id)->count();
 
         Livewire::test(Dashboard::class)->assertOk();
         Livewire::test(GoogleProfileHealth::class)->assertOk();
         $this->get(LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))->assertSuccessful();
 
         Http::assertNothingSent();
-        $this->assertSame($snapshots, BusinessProfileSnapshot::query()->count());
+        $this->assertSame($snapshots, BusinessProfileSnapshot::query()->where('tenant_id', $tenant->id)->count());
     }
 
     /**

@@ -232,8 +232,8 @@ class GreplioDemoSeederTest extends FeatureTest
         return [
             WeeklyReportResource::class => [
                 'group' => 'Reports',
-                'label' => 'HQ Reports',
-                'plural' => 'HQ Reports',
+                'label' => 'Report History',
+                'plural' => 'Report History',
             ],
             GreplioAlertResource::class => [
                 'group' => 'Activity',

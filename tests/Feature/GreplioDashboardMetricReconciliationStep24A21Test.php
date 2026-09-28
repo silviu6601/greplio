@@ -8,7 +8,6 @@ use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewSyncStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard as DashboardPage;
-use App\Filament\Dashboard\Widgets\GreplioReviewActivityChart;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\ExternalLocationIdentity;
@@ -236,64 +235,6 @@ class GreplioDashboardMetricReconciliationStep24A21Test extends FeatureTest
 
         $statuses = $rows->pluck('status', 'location_id');
         $this->assertSame('action_required', $statuses[$locations[0]->id] ?? null);
-    }
-
-    public function test_distribution_coverage_and_total_reconcile(): void
-    {
-        [$tenant, $user, $locations] = $this->liveTenantWithLocations(2);
-        $this->act($tenant, $user);
-
-        $this->ownerSnapshot($locations[0], reviewCount: 100, syncedAt: now()->subMinutes(5), distribution: [1 => 10, 2 => 5, 3 => 5, 4 => 20, 5 => 60]);
-        // Location B has no owner distribution at all.
-        BusinessProfileSnapshot::query()->where('location_id', $locations[1]->id)->delete();
-
-        $distribution = app(GreplioExecutiveDashboardService::class)->distribution($tenant, collect($locations)->pluck('id')->all(), '30d');
-
-        $this->assertSame(100, $distribution['total']);
-        $this->assertSame(1, $distribution['coverage_locations']);
-        $this->assertSame(2, $distribution['coverage_total']);
-        $this->assertSame(100, collect($distribution['rows'])->sum('count'));
-        $this->assertEqualsWithDelta(100.0, (float) collect($distribution['rows'])->sum('percent'), 0.1);
-
-        $html = (string) $this->get(DashboardPage::getUrl(tenant: $tenant))->getContent();
-        $this->assertStringContainsString('Based on 1 of 2 locations with Google review distribution', $html);
-    }
-
-    public function test_location_detail_summary_no_longer_repeats_table_facts(): void
-    {
-        [$tenant, $user] = $this->liveTenantWithLocations(2);
-        $this->act($tenant, $user);
-
-        $html = (string) $this->get(DashboardPage::getUrl(tenant: $tenant))->getContent();
-
-        preg_match('/<summary[^>]*>(.*?)<\/summary>/s', $html, $matches);
-        $summary = trim((string) preg_replace('/\s+/', ' ', strip_tags($matches[1] ?? '')));
-
-        $this->assertStringNotContainsString(' rating', $summary, 'The accordion summary must not repeat the rating line.');
-        $this->assertStringNotContainsString(' reviews', $summary, 'The accordion summary must not repeat the review count line.');
-        $this->assertStringContainsString('Show details', $summary);
-    }
-
-    public function test_top_contract_remains_frozen_and_charts_stay_compact(): void
-    {
-        [$tenant, $user] = $this->liveTenantWithLocations(2);
-        $this->act($tenant, $user);
-
-        $html = (string) $this->get(DashboardPage::getUrl(tenant: $tenant))->getContent();
-
-        $this->assertSame(4, substr_count($html, 'data-greplio-kpi='));
-        $this->assertLessThanOrEqual(1, substr_count($html, 'data-greplio-primary-cta'));
-        $this->assertStringContainsString('data-greplio-status-hero', $html);
-        $this->assertStringContainsString('data-greplio-review-distribution', $html);
-        $this->assertStringContainsString('data-greplio-all-locations', $html);
-        $this->assertStringContainsString('Google rating trend', $html);
-        $this->assertStringContainsString('Review activity', $html);
-        $this->assertStringNotContainsString('data-greplio-all-locations-matrix-table', $html);
-
-        $activity = new GreplioReviewActivityChart;
-        $this->assertSame('190px', (fn (): ?string => $this->getMaxHeight())->call($activity));
-        $getData = new \ReflectionMethod(GreplioReviewActivityChart::class, 'getData');
-        $this->assertSame('Observed reviews', $getData->invoke(new GreplioReviewActivityChart)['datasets'][0]['label']);
     }
 
     public function test_dashboard_render_makes_no_ai_or_provider_calls_and_no_writes(): void

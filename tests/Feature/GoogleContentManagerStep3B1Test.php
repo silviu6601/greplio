@@ -347,7 +347,7 @@ class GoogleContentManagerStep3B1Test extends FeatureTest
         $result = $this->preparation()->prepareForLocation($location);
 
         $this->assertSame('failed', $result['status']);
-        $this->assertStringStartsWith('validation_', $result['reason']);
+        $this->assertSame('validation_empty_output', $result['reason']);
         $this->assertSame(0, $this->managerPreparedCount($tenant));
     }
 
@@ -374,7 +374,9 @@ class GoogleContentManagerStep3B1Test extends FeatureTest
         $result = $this->preparation()->prepareForLocation($location);
 
         $this->assertSame('failed', $result['status']);
-        $this->assertStringStartsWith('validation_', $result['reason']);
+        // The shared AI router rejects non-JSON structured output as an empty
+        // provider response before local schema validation runs.
+        $this->assertSame('provider_empty_response', $result['reason']);
         $this->assertSame(0, $this->managerPreparedCount($tenant));
     }
 

@@ -18,12 +18,19 @@ class LocationSeoSnapshotFactory extends Factory
             'location_id' => Location::factory(),
             'business_profile_snapshot_id' => BusinessProfileSnapshot::factory(),
             'source' => 'dataforseo',
-            'posts_count' => fake()->numberBetween(0, 10),
+            // A random 0 added a "no Google posts" issue and made issue-count
+            // assertions flaky; tests that need the cadence signal set 0.
+            'posts_count' => fake()->numberBetween(1, 10),
             'latest_post_at' => now()->subDays(fake()->numberBetween(1, 20)),
             'days_since_latest_post' => fake()->numberBetween(1, 20),
             'main_image_present' => true,
             'logo_present' => true,
-            'total_photos' => fake()->numberBetween(4, 40),
+            /*
+             * Step 45B — a random 4 made Photo-count assertions flaky (4 < the
+             * PHOTO_MINIMUM of 5). Keep the default deterministic-safe; tests
+             * that need a low-photo signal set the value explicitly.
+             */
+            'total_photos' => fake()->numberBetween(5, 40),
             'rating' => fake()->randomFloat(2, 3, 5),
             'review_count' => fake()->numberBetween(1, 500),
             'categories' => ['Restaurant'],

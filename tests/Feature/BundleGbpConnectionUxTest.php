@@ -42,11 +42,10 @@ class BundleGbpConnectionUxTest extends FeatureTest
         $tableSource = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
 
         $this->assertStringContainsString("TextColumn::make('google_business_connection')", $tableSource);
-        $this->assertStringContainsString("->label(__('Google Business'))", $tableSource);
+        $this->assertStringContainsString("->label(__('Google connection'))", $tableSource);
         $this->assertStringContainsString("__('Connected')", $tableSource);
-        $this->assertStringContainsString("__('Setup required')", $tableSource);
-        $this->assertStringContainsString("__('Needs verification')", $tableSource);
-        $this->assertStringContainsString('This location is connected to Google Business through Bundle.social.', $tableSource);
+        $this->assertStringContainsString("__('Not connected for publishing')", $tableSource);
+        $this->assertStringContainsString('Connected. Greplio can post updates and publish approved review replies for this location.', $tableSource);
         $this->assertStringContainsString('Connect this location’s Google Business Profile through Bundle.social before Greplio can post updates or publish review replies.', $tableSource);
         $this->assertStringContainsString('Greplio found a possible Bundle.social connection, but it could not verify this exact location.', $tableSource);
     }
@@ -72,7 +71,7 @@ class BundleGbpConnectionUxTest extends FeatureTest
 
         Livewire::test(ListLocations::class)
             ->assertSee('Connected')
-            ->assertSee('Setup required');
+            ->assertSee('Not connected for publishing');
     }
 
     public function test_locations_table_does_not_show_connected_for_stale_fake_bundle_identifiers(): void
@@ -86,7 +85,7 @@ class BundleGbpConnectionUxTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(ListLocations::class)
-            ->assertSee('Setup required')
+            ->assertSee('Not connected for publishing')
             ->assertDontSee('Connected');
     }
 

@@ -145,13 +145,19 @@ class GreplioTeamReviewRoutineStep24H4Test extends FeatureTest
         ]);
 
         $dayColumn = strtolower(now('UTC')->format('l')).'_enabled';
+        $startColumn = str_replace('_enabled', '_start_time', $dayColumn);
+        $endColumn = str_replace('_enabled', '_end_time', $dayColumn);
 
+        // The current Working Hours truth requires a complete window for an
+        // enabled day (incomplete legacy schedules are invalid).
         StaffWorkingSchedule::query()->create([
             'tenant_id' => $tenant->id,
             'user_id' => $user->id,
             'timezone' => 'UTC',
             'enabled' => true,
             $dayColumn => $worksToday,
+            $startColumn => '09:00',
+            $endColumn => '17:00',
         ]);
 
         TeamReviewRoutine::query()->create([

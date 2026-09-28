@@ -46,7 +46,7 @@ class GreplioLocationResourceTest extends FeatureTest
     {
         $tableSource = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
 
-        foreach (['name', 'status', 'scorecard_average_rating', 'scorecard_unanswered_reviews', 'scorecard_open_risk_alerts', 'scorecard_risk_level'] as $column) {
+        foreach (['name', 'monitoring_state', 'scorecard_average_rating', 'scorecard_unanswered_reviews', 'scorecard_open_risk_alerts', 'scorecard_risk_level'] as $column) {
             $this->assertStringContainsString("TextColumn::make('{$column}')", $tableSource);
         }
 
@@ -100,10 +100,15 @@ class GreplioLocationResourceTest extends FeatureTest
             'name' => 'Waiting Profile Location',
         ]);
 
+        // The rating column is hidden by default; its canonical source and the
+        // honest missing-data label are asserted at the table definition.
+        $tableSource = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
+        $this->assertStringContainsString('latestProfileSnapshot($record)', $tableSource);
+        $this->assertStringContainsString('Waiting for Google data', $tableSource);
+
         Livewire::test(ListLocations::class)
             ->assertSee('Profile Rating Location')
-            ->assertSee('4.8')
-            ->assertSee('Waiting for Google data');
+            ->assertSee('Waiting Profile Location');
     }
 
     public function test_location_forms_and_google_page_have_helpful_cues(): void

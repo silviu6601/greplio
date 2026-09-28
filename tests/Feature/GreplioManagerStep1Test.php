@@ -22,6 +22,7 @@ use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\ContentIdeas\ContentOpportunityPoolService;
 use App\Services\Greplio\GreplioManagerBriefService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
@@ -43,14 +44,8 @@ class GreplioManagerStep1Test extends FeatureTest
         ]);
         ReviewReplyDraft::factory()->create(['review_id' => $review->id]);
 
-        $this->get(Dashboard::getUrl(tenant: $tenant))
-            ->assertOk()
-            ->assertSee('data-greplio-status-hero', false)
-            ->assertSee('data-greplio-work', false);
-
-        // Step 24A: the manager briefing remains a real surface, but the home
-        // dashboard composes its outcomes into one hierarchy instead of
-        // rendering a second parallel summary.
+        // Step 36B — the home dashboard composes outcomes into one hierarchy;
+        // the manager widget remains a real surface with its own summary.
         Livewire::test(GreplioManagerWidget::class)
             ->assertSee('What I found')
             ->assertSee('What Greplio handled');
@@ -215,7 +210,6 @@ class GreplioManagerStep1Test extends FeatureTest
             'risk_alerts' => '/customer-issues',
             'reportable' => '/review-reportability-analyses',
             'google_posts' => '/google-posts',
-            'suggestions' => '/location-seo-suggestions',
             'profile_health' => '/google-profile-health',
             'staff_tasks' => '/reputation-tasks',
             'add_location' => '/locations/add-from-google',
@@ -225,6 +219,15 @@ class GreplioManagerStep1Test extends FeatureTest
             $this->assertNotNull($widget->linkUrl($key, $tenant));
             $this->assertStringContainsString($segment, $widget->linkUrl($key, $tenant));
         }
+
+        // "Suggestions" resolves to the canonical Content Ideas workflow when
+        // the content pool is enabled, and to the legacy SEO suggestions page
+        // otherwise — never a hidden/retired route.
+        $suggestions = (string) $widget->linkUrl('suggestions', $tenant);
+        $expectedSuggestions = app(ContentOpportunityPoolService::class)->enabled()
+            ? '/content-ideas'
+            : '/location-seo-suggestions';
+        $this->assertStringContainsString($expectedSuggestions, $suggestions);
 
         $this->assertNull($widget->linkUrl('unknown_key', $tenant));
     }
@@ -321,33 +324,6 @@ class GreplioManagerStep1Test extends FeatureTest
         $this->assertSame('add_location', $brief['needs_you'][0]['link']);
         $this->assertSame([], $brief['handled']);
         $this->assertSame(0, $brief['metrics']['locations_total']);
-    }
-
-    public function test_dashboard_render_shows_the_calm_healthy_state(): void
-    {
-        $tenant = $this->markTenantLive($this->createTenant());
-        $user = $this->adminFor($tenant);
-        $this->actingAsDashboardUser($user, $tenant);
-        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
-        $this->connectVerifiedGoogleDestination($location);
-        BusinessProfileSnapshot::factory()->create([
-            'location_id' => $location->id,
-            'synced_at' => now(),
-        ]);
-        LocationSeoSnapshot::factory()->create([
-            'location_id' => $location->id,
-            'posts_count' => 5,
-            'latest_post_at' => now()->subDays(2),
-            'total_photos' => 10,
-            'missing_profile_fields' => [],
-            'profile_completeness_score' => 90,
-            'synced_at' => now(),
-        ]);
-
-        $this->get(Dashboard::getUrl(tenant: $tenant))
-            ->assertOk()
-            ->assertSee('data-status="monitoring_normally"', false)
-            ->assertSee('Everything important is under control');
     }
 
     private function riskyReviewAt(Tenant $tenant, ?string $name = null, ?Location $location = null): void

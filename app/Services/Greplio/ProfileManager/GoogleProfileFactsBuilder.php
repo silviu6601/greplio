@@ -42,12 +42,19 @@ class GoogleProfileFactsBuilder
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
             ->latest('synced_at')
+            /*
+             * Step 45B — two snapshots can share the same synced_at second; the
+             * newest row must win deterministically, otherwise a stale profile
+             * could be read as the current facts.
+             */
+            ->latest('id')
             ->first();
 
         $seo = LocationSeoSnapshot::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
             ->latest('synced_at')
+            ->latest('id')
             ->first();
 
         $facts = [

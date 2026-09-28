@@ -101,12 +101,19 @@ class ReviewReportabilityAnalysisTest extends FeatureTest
         $surchargeAnalysis = app(ReviewReportabilityService::class)->analyzeReview($surcharge, true, 'openai');
         $ticketAnalysis = app(ReviewReportabilityService::class)->analyzeReview($ticketDispute, true, 'openai');
 
-        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $surchargeAnalysis->status);
+        /*
+         * Step 45B — a gate-rejected AI suggestion is neutralised (category and
+         * report note cleared) but surfaced to a human instead of being silently
+         * marked "not reportable": the owner decides.
+         */
+        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $surchargeAnalysis->status);
         $this->assertNull($surchargeAnalysis->validGoogleReportCategory());
         $this->assertNull($surchargeAnalysis->suggested_report_note);
+        $this->assertFalse($surchargeAnalysis->canCopyReportNote());
         $this->assertTrue($surchargeAnalysis->metadata['category_gate_rejected']);
         $this->assertSame(GoogleReviewReportCategory::PERSONAL_INFORMATION, $surchargeAnalysis->metadata['rejected_category']);
 
+        // A direct customer dispute with no policy category is not reportable.
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $ticketAnalysis->status);
         $this->assertNull($ticketAnalysis->validGoogleReportCategory());
         $this->assertNull($ticketAnalysis->suggested_report_note);
@@ -114,7 +121,7 @@ class ReviewReportabilityAnalysisTest extends FeatureTest
         $this->assertSame('Respond normally or dismiss from reportability review', $ticketAnalysis->metadata['recommended_action']);
         $this->assertSame(ReviewReportSuccessChance::VERY_LOW, $ticketAnalysis->metadata['report_success_chance']);
         $this->assertNotEmpty($ticketAnalysis->metadata['owner_internal_note']);
-        $this->assertSame(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION, $ticketAnalysis->metadata['rejected_category']);
+        $this->assertNotEmpty($ticketAnalysis->metadata['reportability_guardrail_reason']);
     }
 
     public function test_brand_voice_threshold_defaults_to_three_and_honors_tenant_and_location_overrides(): void
@@ -207,8 +214,10 @@ class ReviewReportabilityAnalysisTest extends FeatureTest
             $this->assertNull($analysis->validGoogleReportCategory());
             $this->assertNull($analysis->suggested_report_note);
             $this->assertFalse($analysis->canCopyReportNote());
-            $this->assertSame(ReviewReportSuccessChance::NONE, $analysis->metadata['report_success_chance']);
-            $this->assertSame('Rating-only review; no visible Google policy evidence.', $analysis->firstCustomerEvidenceSnippet());
+            // The customer never sees "None"; a rating-only review floors at the
+            // honest Very low tier.
+            $this->assertSame(ReviewReportSuccessChance::VERY_LOW, $analysis->metadata['report_success_chance']);
+            $this->assertSame('Rating-only review; no visible text showing a Google policy violation.', $analysis->firstCustomerEvidenceSnippet());
         }
     }
 
@@ -257,9 +266,9 @@ class ReviewReportabilityAnalysisTest extends FeatureTest
         $review = Review::factory()->create(['rating' => 5, 'review_text' => 'Wrong business.']);
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($review, true, 'openai');
 
-        $this->assertSame('gpt-5.6-terra', $analysis->metadata['model']);
-        $this->assertSame('low', $analysis->metadata['reasoning_effort']);
-        $this->assertNull($analysis->metadata['max_output_tokens']);
+        $this->assertSame('gpt-5.6-terra', $analysis->metadata['ai_model']);
+        $this->assertSame('low', $analysis->metadata['ai_reasoning_effort']);
+        $this->assertNull($analysis->metadata['ai_max_output_tokens']);
         Http::assertSent(function (Request $request): bool {
             return $request->data()['model'] === 'gpt-5.6-terra'
                 && data_get($request->data(), 'reasoning.effort') === 'low'

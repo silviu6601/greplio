@@ -38,6 +38,22 @@ use Mockery\MockInterface;
  */
 class PerformanceMatrixStep36b4Test extends FeatureTest
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Freeze time so the widget (which resolves periods from the clock) and
+        // the service (driven by the explicit {$this->now()}) agree.
+        CarbonImmutable::setTestNow($this->now());
+    }
+
+    protected function tearDown(): void
+    {
+        CarbonImmutable::setTestNow();
+
+        parent::tearDown();
+    }
+
     private function now(): CarbonImmutable
     {
         return CarbonImmutable::parse('2026-09-25 12:00:00');
@@ -292,8 +308,12 @@ class PerformanceMatrixStep36b4Test extends FeatureTest
         $board = app(CustomerIssueProblemBoard::class);
         $expected = $board->counts($tenant);
 
-        // 7 raw customer_issues rows, but only 2 canonical problems.
-        $this->assertSame(7, CustomerIssue::query()->count());
+        // 7 raw customer_issues rows, but only 2 canonical problems. The count
+        // is scoped to this test's locations (FeatureTest shares one database
+        // across the process).
+        $this->assertSame(7, CustomerIssue::query()
+            ->whereIn('location_id', [$location->id, $locationB->id])
+            ->count());
         $this->assertSame(1, $expected['needs_attention']);
         $this->assertSame(1, $expected['watching']);
 

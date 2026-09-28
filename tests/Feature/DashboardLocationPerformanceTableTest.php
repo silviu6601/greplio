@@ -2056,6 +2056,8 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
         ExternalLocationIdentity::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
+        Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
+        $this->markTenantLive($tenant);
         IndustryOnboardingSetting::factory()->create(['tenant_id' => $tenant->id]);
         BrandVoiceSetting::factory()->create(['tenant_id' => $tenant->id]);
         ReviewRequestAsset::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
@@ -2064,9 +2066,12 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $html = $this->get(DashboardPage::getUrl(tenant: $tenant))->getContent();
 
+        // An active tenant lands on the manager briefing, never the setup path
+        // or the standalone activation card.
         $this->assertStringNotContainsString('Setup path', $html);
         $this->assertStringNotContainsString('Setup progress', $html);
-        $this->assertStringContainsString('Your Google reputation at a glance.', $html);
+        $this->assertStringNotContainsString('data-greplio-activation-home', $html);
+        $this->assertStringContainsString('Your Greplio manager briefing.', $html);
     }
 
     public function test_incomplete_setup_shows_compact_guidance(): void

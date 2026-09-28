@@ -115,11 +115,14 @@ class GreplioAiRouterTest extends FeatureTest
     }
 
     /**
-     * Step 45 — the structured-request contract moved out of the prose-parsing
-     * test above (a structured request can no longer return prose). This keeps
-     * full coverage of the schema request shape and the validated result.
+     * Step 45 / Step 45B — the structured-request contract moved out of the
+     * prose-parsing test above (a structured request can no longer return
+     * prose). The capability-aware data format is authoritative: DeepSeek does
+     * not support native json_schema, so the request asks for a JSON object and
+     * carries the schema contract in the instructions, then validates the
+     * response locally against the same schema.
      */
-    public function test_structured_request_sends_the_schema_format_and_validates_the_result(): void
+    public function test_structured_request_uses_the_provider_data_format_and_validates_the_result(): void
     {
         Http::fake([
             'https://deepseek.test/responses' => Http::response([
@@ -152,9 +155,17 @@ class GreplioAiRouterTest extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $payload = $request->data();
 
-            return data_get($payload, 'text.format.type') === 'json_schema'
-                && data_get($payload, 'text.format.name') === 'google_post'
-                && data_get($payload, 'text.format.strict') === true;
+            // DeepSeek is configured (and shipped) without native json_schema:
+            // the Responses request uses the JSON-object data format and moves
+            // the schema contract into the instructions.
+            $instruction = collect($payload['input'] ?? [])
+                ->pluck('content')
+                ->implode(' ');
+
+            return data_get($payload, 'text.format.type') === 'json_object'
+                && ! isset($payload['text']['format']['name'])
+                && ! isset($payload['text']['format']['strict'])
+                && str_contains($instruction, 'post_text');
         });
     }
 

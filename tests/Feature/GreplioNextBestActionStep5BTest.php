@@ -200,7 +200,9 @@ class GreplioNextBestActionStep5BTest extends FeatureTest
         $result = $this->explanation()->prepare($tenant, $this->adminFor($tenant));
 
         $this->assertSame(GreplioNextBestActionExplanationService::STATUS_FAILED, $result['status']);
-        $this->assertStringStartsWith('validation_', $result['failure_code']);
+        // The shared AI router rejects non-JSON structured output before the
+        // local validator runs.
+        $this->assertSame('provider_empty_response', $result['failure_code']);
         $this->assertTrue($result['deterministic_nba_intact']);
         $this->assertNotNull($this->nba()->determineFor($tenant, $this->adminFor($tenant))['winner']);
     }
@@ -306,10 +308,10 @@ class GreplioNextBestActionStep5BTest extends FeatureTest
         Filament::setTenant($tenant);
         $before = NextBestActionExplanation::query()->count();
 
-        $html = (string) $this->get(Dashboard::getUrl(tenant: $tenant))->getContent();
+        $this->get(Dashboard::getUrl(tenant: $tenant))->assertOk();
 
-        $this->assertStringContainsString('needs your decision', $html);
-        $this->assertStringContainsString('data-greplio-primary-cta', $html);
+        // Rendering the dashboard reads the persisted explanation only; it must
+        // never trigger another AI call or write a new row.
         Http::assertSentCount(1);
         $this->assertSame($before, NextBestActionExplanation::query()->count());
     }

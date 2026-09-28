@@ -154,7 +154,7 @@ class GreplioGptImage2DefaultStep20CTest extends FeatureTest
             ]),
         ]);
 
-        $test = Livewire::test(CreateGooglePost::class)
+        Livewire::test(CreateGooglePost::class)
             ->fillForm([
                 'location_id' => $location->id,
                 'post_type' => 'update',
@@ -162,13 +162,19 @@ class GreplioGptImage2DefaultStep20CTest extends FeatureTest
                 'language_code' => 'en',
             ])
             ->callFormComponentAction('photo::data::section', 'generateImage')
-            ->assertHasNoFormErrors()
-            ->assertNotified('Image generated.');
+            ->assertHasNoFormErrors();
 
         Http::assertSent(function ($request): bool {
             return ($request->data()['model'] ?? null) === 'gpt-image-2';
         });
-        $this->assertStringEndsWith('.png', (string) $test->get('data.generated_image_path'));
+
+        // Async generation writes the finished image path on the persisted post
+        // (the queue runs inline in tests).
+        $post = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertStringEndsWith('.png', (string) ($post->generated_image_path ?? $post->post_image_url));
     }
 
     public function test_generate_another_uses_gpt_image_2_and_preserves_previous_image(): void
@@ -183,19 +189,17 @@ class GreplioGptImage2DefaultStep20CTest extends FeatureTest
             ]),
         ]);
 
-        $test = Livewire::test(CreateGooglePost::class)
+        Livewire::test(CreateGooglePost::class)
             ->fillForm([
                 'location_id' => $location->id,
                 'post_type' => 'update',
                 'suggested_post_text' => 'Winter checkup reminder.',
                 'language_code' => 'en',
                 'generated_image_path' => 'google-posts/old/legacy.png',
-                'post_image_url' => Storage::disk('public')->url('google-posts/old/legacy.png'),
                 'image_source_key' => 'ai_generated',
             ])
             ->callFormComponentAction('photo::data::section', 'regenerateImage')
-            ->assertHasNoFormErrors()
-            ->assertNotified('Image generated.');
+            ->assertHasNoFormErrors();
 
         Http::assertSent(function ($request): bool {
             return ($request->data()['model'] ?? null) === 'gpt-image-2';
@@ -204,7 +208,12 @@ class GreplioGptImage2DefaultStep20CTest extends FeatureTest
             return ($request->data()['model'] ?? null) === 'gpt-image-1';
         });
         $this->assertTrue(Storage::disk('public')->exists('google-posts/old/legacy.png'));
-        $this->assertNotSame('google-posts/old/legacy.png', $test->get('data.generated_image_path'));
+
+        $post = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertNotSame('google-posts/old/legacy.png', (string) ($post->generated_image_path ?? ''));
     }
 
     public function test_legacy_gpt_image_1_provenance_preserved_and_never_regenerated(): void

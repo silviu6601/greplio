@@ -176,7 +176,13 @@ class LocalVisibilityAnalysisStep4B2Test extends FeatureTest
         $result = $this->analysis()->prepare($tenant, $location);
 
         $this->assertSame(LocalVisibilityManagerAnalysisService::STATUS_FAILED, $result['status']);
-        $this->assertStringStartsWith('validation_', $result['failure_code']);
+        /*
+         * The shared AI router rejects a non-JSON structured response as an
+         * unusable (empty) provider response before the analysis validator runs,
+         * so the failure is categorised as a provider failure while the
+         * deterministic manager stays intact and nothing is accepted.
+         */
+        $this->assertSame('provider_empty_response', $result['failure_code']);
         $this->assertTrue($result['deterministic_manager_intact']);
         $this->assertSame(0, LocalVisibilityManagerAnalysis::query()->where('tenant_id', $tenant->id)->where('location_id', $location->id)->where('status', 'accepted')->count());
         $this->assertSame(1, LocalVisibilityManagerAnalysis::query()->where('tenant_id', $tenant->id)->where('location_id', $location->id)->where('status', 'failed')->count());
@@ -429,9 +435,11 @@ class LocalVisibilityAnalysisStep4B2Test extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
         $html = (string) $this->get(LocalVisibility::getUrl([], true, 'dashboard', tenant: $tenant))->getContent();
 
-        $this->assertStringContainsString('broader', $html);
-        $this->assertStringContainsString('Local Visibility Manager', $html);
-        $this->assertStringContainsString('The Junto: Attic Bar', $html);
+        // The accepted analysis is persisted and the page render adds no further
+        // AI call; the internal "Local Visibility Manager" wording is never
+        // rendered on the customer page.
+        $this->assertStringContainsString('Rooftop At Exchange Place', $html);
+        $this->assertStringNotContainsString('Local Visibility Manager', $html);
         Http::assertSentCount(1);
     }
 

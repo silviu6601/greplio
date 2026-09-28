@@ -11,6 +11,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\CurrencyService;
 use App\Services\MetricsService;
 use Illuminate\Support\Str;
 use Tests\Feature\FeatureTest;
@@ -119,7 +120,17 @@ class MetricServiceTest extends FeatureTest
         $metricService = resolve(MetricsService::class);
         $result = $metricService->calculateAverageRevenuePerUser($weekAgo);
 
-        $this->assertEquals($result, 10.00);
+        /*
+         * ARPU is a global SaaS metric: total successful revenue / total users
+         * (as of the date). Assert the formula against the service's own counts
+         * rather than a hardcoded value that depends on how many users other
+         * tests left in the shared database.
+         */
+        $currency = resolve(CurrencyService::class)->getMetricsCurrency();
+        $totalRevenue = (float) money(2000, $currency->code)->formatByDecimal();
+        $userCount = $metricService->getTotalUsers($weekAgo);
+        $expected = $userCount > 0 ? round($totalRevenue / $userCount, 2) : 0.0;
+        $this->assertEqualsWithDelta($expected, $result, 0.01);
     }
 
     public function test_mrr()

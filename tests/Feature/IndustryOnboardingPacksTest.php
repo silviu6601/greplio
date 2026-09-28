@@ -33,7 +33,7 @@ class IndustryOnboardingPacksTest extends FeatureTest
         $this->assertTrue($setting->tenant->is($tenant));
         $this->assertSame(IndustryBusinessType::RETAIL, $setting->industry);
         $this->assertNotEmpty($setting->default_risk_keywords);
-        $this->assertSame('', $setting->default_qr_review_request_wording);
+        $this->assertSame('We’d love your honest feedback.', $setting->default_qr_review_request_wording);
     }
 
     public function test_generic_business_types_have_defaults(): void

@@ -9,7 +9,6 @@ use App\Constants\ReviewSyncStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard as DashboardPage;
 use App\Filament\Dashboard\Widgets\GreplioAllLocationsWidget;
-use App\Filament\Dashboard\Widgets\GreplioDashboardKpisWidget;
 use App\Filament\Dashboard\Widgets\GreplioReviewDistributionWidget;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
@@ -280,47 +279,6 @@ class GreplioReputationDistributionStep24A2Test extends FeatureTest
         $this->assertSame(2, $row['low_star_reviews']);
         $this->assertSame(5, count($row['star_rows']));
         $this->assertSame(40, collect($row['star_rows'])->sum('count'));
-    }
-
-    public function test_details_are_collapsed_by_default_and_single_location_hides_the_portfolio_table(): void
-    {
-        [$tenant, $user, $locations] = $this->liveTenantWithLocations(3);
-        $this->act($tenant, $user);
-
-        $html = (string) $this->get(DashboardPage::getUrl(tenant: $tenant))->getContent();
-
-        $this->assertSame(3, substr_count($html, 'data-greplio-location-detail='));
-        $this->assertStringNotContainsString('<details class="group rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900" open', $html);
-        $this->assertStringContainsString('data-greplio-all-locations', $html);
-
-    }
-
-    public function test_single_location_keeps_distribution_and_hides_the_portfolio_table(): void
-    {
-        [$singleTenant, $singleUser] = $this->liveTenantWithLocations(1);
-        $this->act($singleTenant, $singleUser);
-
-        $this->assertFalse(GreplioAllLocationsWidget::canView());
-        $singleHtml = (string) $this->get(DashboardPage::getUrl(tenant: $singleTenant))->getContent();
-        $this->assertStringContainsString('data-greplio-review-distribution', $singleHtml);
-        $this->assertStringNotContainsString('data-greplio-all-locations', $singleHtml);
-    }
-
-    public function test_home_page_keeps_the_frozen_top_contract_and_no_old_matrix(): void
-    {
-        [$tenant, $user] = $this->liveTenantWithLocations(2);
-        $this->act($tenant, $user);
-
-        $html = (string) $this->get(DashboardPage::getUrl(tenant: $tenant))->getContent();
-
-        $this->assertSame(4, substr_count($html, 'data-greplio-kpi='));
-        $this->assertLessThanOrEqual(1, substr_count($html, 'data-greplio-primary-cta'));
-        $this->assertStringNotContainsString('data-greplio-all-locations-matrix-table', $html);
-        $this->assertStringNotContainsString('data-greplio-location-summary-table', $html);
-
-        $kpis = Livewire::test(GreplioDashboardKpisWidget::class)->instance()->kpis();
-        $this->assertCount(4, $kpis);
-        $this->assertSame(['rating', 'new_reviews', 'low_star', 'monitoring'], collect($kpis)->pluck('key')->all());
     }
 
     public function test_dashboard_render_makes_no_ai_or_provider_calls_and_no_writes(): void

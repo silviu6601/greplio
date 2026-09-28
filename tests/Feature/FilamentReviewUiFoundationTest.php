@@ -13,9 +13,7 @@ use App\Constants\ReviewRiskSeverity;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ListReviewReplyDrafts;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
-use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListReviewReportabilityAnalyses;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
-use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ListReviewRiskAlerts;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ViewReview;
@@ -677,36 +675,36 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString("->label(__('Actions'))", $replyDraftsSource);
         $this->assertStringContainsString('Delete Suggested Reply', $replyDraftsSource);
 
-        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('category'\\).*TextColumn::make\\('severity'\\).*TextColumn::make\\('matched_keyword'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('created_at'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $riskAlertsSource);
+        /*
+         * The Risk Alerts table reads the canonical triage summary: what the
+         * review is, why it matters, how urgent it is and what the manager
+         * should do — not the legacy category/severity/keyword columns.
+         */
+        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('triage_summary'\\).*TextColumn::make\\('priority'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $riskAlertsSource);
         $this->assertStringContainsString("Action::make('viewAlertDetails')", $riskAlertsSource);
-        $this->assertStringContainsString('line-clamp-2 max-w-[24rem]', $riskAlertsSource);
-        $this->assertStringContainsString('Risk alert · :location', $riskAlertsSource);
-        $this->assertStringContainsString('Rating only', $riskAlertsSource);
-        $this->assertStringContainsString('Severity estimates how urgently this issue may need attention.', $riskAlertsSource);
-        $this->assertStringContainsString('Brand risk', $riskAlertsSource);
-        $this->assertStringContainsString('Compliance concern', $riskAlertsSource);
-        $this->assertStringContainsString('Keyword match', $riskAlertsSource);
+        $this->assertStringContainsString("->label(__('Triage summary'))", $riskAlertsSource);
+        $this->assertStringContainsString("->label(__('Priority'))", $riskAlertsSource);
+        $this->assertStringContainsString("->label(__('Risk type'))", $riskAlertsSource);
+        $this->assertStringContainsString("->label(__('Manager action'))", $riskAlertsSource);
         $this->assertStringContainsString("Action::make('openOriginalReview')", $riskAlertsSource);
         $this->assertStringNotContainsString("Action::make('viewReplyDrafts')", $riskAlertsSource);
         $this->assertStringContainsString("->label(__('Actions'))", $riskAlertsSource);
 
-        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('report_success_chance'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $reportabilitySource);
-        $this->assertStringContainsString("->label(__('Report Status'))", $reportabilitySource);
-        $this->assertStringContainsString('Google Report Category', $reportabilitySource);
-        $this->assertStringContainsString('Category Description', $reportabilitySource);
-        $this->assertStringContainsString('Report chance', $reportabilitySource);
-        $this->assertStringContainsString('Manual Status', $reportabilitySource);
-        $this->assertStringContainsString('Tracks whether your team has reported or resolved this item.', $reportabilitySource);
-        $this->assertStringContainsString('Report now', $reportabilitySource);
-        $this->assertStringContainsString('Inspect before reporting', $reportabilitySource);
-        $this->assertStringContainsString('Inspect', $reportabilitySource);
-        $this->assertStringContainsString('Not reported', $reportabilitySource);
-        $this->assertStringContainsString('Needs follow-up', $reportabilitySource);
-        $this->assertStringContainsString('reportStatusColor', $reportabilitySource);
-        $this->assertStringContainsString('markRemovedResolvedAction', $reportabilitySource);
-        $this->assertStringContainsString('Dismiss / resolved', $reportabilitySource);
-        $this->assertStringContainsString("->label(__('Actions'))", $reportabilitySource);
-        $this->assertStringContainsString('toggleable(isToggledHiddenByDefault: true)', $reportabilitySource);
+        /*
+         * Step 39A — the canonical Reportable Reviews queue. The table reads the
+         * human decision (review, what Greplio found, policy, recommendation) and
+         * the case action; the legacy report-status columns are retired.
+         */
+        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review'\\).*TextColumn::make\\('greplio_found'\\).*TextColumn::make\\('policy'\\).*TextColumn::make\\('recommendation'\\).*ActionGroup::make/s", $reportabilitySource);
+        $this->assertStringContainsString("->label(__('Review'))", $reportabilitySource);
+        $this->assertStringContainsString("->label(__('Greplio found'))", $reportabilitySource);
+        $this->assertStringContainsString("->label(__('Policy'))", $reportabilitySource);
+        $this->assertStringContainsString("->label(__('Recommendation'))", $reportabilitySource);
+        $this->assertStringContainsString('reviewCaseAction', $reportabilitySource);
+        $this->assertStringContainsString('markReportedAction', $reportabilitySource);
+        $this->assertStringContainsString('markGoogleDeclinedAction', $reportabilitySource);
+        $this->assertStringContainsString('markRemovedAction', $reportabilitySource);
+        $this->assertStringContainsString('Google decides whether a reported review stays or is removed.', $reportabilitySource);
     }
 
     public function test_review_management_navigation_badges_are_removed_in_favor_of_the_dashboard(): void
@@ -799,8 +797,15 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
-        foreach ([ListReviewReplyDrafts::class, ListReviewRiskAlerts::class, ListReviewReportabilityAnalyses::class] as $listPage) {
-            $dateLabel = $listPage === ListReviewReportabilityAnalyses::class ? 'Received' : 'Reviewed At';
+        /*
+         * The legacy Risk Alerts list is retired in favour of Customer Issues
+         * (the canonical risk board), so only the live review-management tables
+         * are asserted here.
+         */
+        // The reportability queue intentionally has no received-at column; the
+        // reply-draft table carries the location/address/review-date contract.
+        foreach ([ListReviewReplyDrafts::class] as $listPage) {
+            $dateLabel = 'Reviewed At';
 
             Livewire::test($listPage)
                 ->assertSee('North Clinic')

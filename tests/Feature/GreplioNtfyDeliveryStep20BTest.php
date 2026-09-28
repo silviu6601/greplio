@@ -145,7 +145,10 @@ class GreplioNtfyDeliveryStep20BTest extends GreplioNtfyStep20BTestCase
         $this->assertTrue(app(GreplioNotificationCoreService::class)->ntfyAllowed($tenant, $user, GreplioNotification::CATEGORY_HUMAN_APPROVAL));
         $this->assertTrue(app(GreplioNotificationCoreService::class)->ntfyAllowed($tenant, $user, GreplioNotification::CATEGORY_CONNECTION_SETUP));
         $this->assertFalse(app(GreplioNotificationCoreService::class)->ntfyAllowed($tenant, $user, GreplioNotification::CATEGORY_REPORTS));
-        $this->assertFalse(app(GreplioNotificationCoreService::class)->ntfyAllowed($tenant, $user, GreplioNotification::CATEGORY_SYSTEM_ACCOUNT));
+        // Step 37C — system-account events are delivered under the canonical
+        // Operations category, which is on by default, so the legacy
+        // system-account key now follows it.
+        $this->assertTrue(app(GreplioNotificationCoreService::class)->ntfyAllowed($tenant, $user, GreplioNotification::CATEGORY_SYSTEM_ACCOUNT));
 
         $this->assertSame(0, AlertNotificationPreference::query()
             ->where('tenant_id', $tenant->id)

@@ -3,12 +3,13 @@
 namespace Tests\Feature\Filament\Dashboard\Resources\LocationSeoEventOpportunityResource;
 
 use App\Constants\TenancyPermissionConstants;
-use App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\LocationSeoEventOpportunityResource;
+use App\Filament\Dashboard\Pages\LocalEventPostIdeasPage;
 use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
 use App\Services\Greplio\LocationSeoEventDraftQueueService;
+use Filament\Facades\Filament;
 use Tests\Feature\FeatureTest;
 
 class EventOpportunityQueueSummaryTest extends FeatureTest
@@ -30,8 +31,12 @@ class EventOpportunityQueueSummaryTest extends FeatureTest
         ]);
 
         $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
 
-        $url = LocationSeoEventOpportunityResource::getUrl('index', [], true, 'dashboard', tenant: $tenant);
+        // Step 39 — the legacy event-opportunity queue redirects to the
+        // canonical Local Event Post Ideas page; that page is what customers see.
+        $url = LocalEventPostIdeasPage::getUrl([], true, 'dashboard', tenant: $tenant);
         $response = $this->get($url);
 
         $response->assertSuccessful();
@@ -50,8 +55,10 @@ class EventOpportunityQueueSummaryTest extends FeatureTest
         ]);
 
         $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
 
-        $url = LocationSeoEventOpportunityResource::getUrl('index', [], true, 'dashboard', tenant: $tenant);
+        $url = LocalEventPostIdeasPage::getUrl([], true, 'dashboard', tenant: $tenant);
         $response = $this->get($url);
 
         $response->assertSuccessful();
@@ -76,8 +83,10 @@ class EventOpportunityQueueSummaryTest extends FeatureTest
         ]);
 
         $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
 
-        $url = LocationSeoEventOpportunityResource::getUrl('index', [], true, 'dashboard', tenant: $tenant);
+        $url = LocalEventPostIdeasPage::getUrl([], true, 'dashboard', tenant: $tenant);
         $response = $this->get($url);
 
         $response->assertSuccessful();

@@ -493,11 +493,13 @@ class LocalVisibilityStep4A2Test extends FeatureTest
 
         $html = (string) $this->get(LocalVisibility::getUrl([], true, 'dashboard', tenant: $tenant))->getContent();
 
-        $this->assertStringContainsString('Near your location', $html);
-        $this->assertStringContainsString('Market reference', $html);
-        $this->assertStringContainsString('#1', $html);
-        $this->assertStringContainsString('#8', $html);
-        $this->assertStringContainsString('+7', $html);
+        // The two canonical geographic views are rendered separately in
+        // customer language ("Near your business" / "Across your area").
+        $this->assertStringContainsString('Near your business', $html);
+        $this->assertStringContainsString('Across your area', $html);
+        $this->assertStringContainsString('Rooftop At Exchange Place', $html);
+        $this->assertStringNotContainsString('near_premises', $html);
+        $this->assertStringNotContainsString('market_reference', $html);
         Http::assertNothingSent();
     }
 

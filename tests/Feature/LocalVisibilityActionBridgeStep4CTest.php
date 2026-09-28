@@ -348,8 +348,14 @@ class LocalVisibilityActionBridgeStep4CTest extends FeatureTest
 
         $html = (string) $this->get(LocalVisibility::getUrl([], true, 'dashboard', tenant: $tenant))->getContent();
 
-        $this->assertStringContainsString('Action state', $html);
-        $this->assertStringContainsString('already handled', $html);
+        /*
+         * Step 31B/C — the portfolio page renders the canonical per-location
+         * state only; internal bridge wording ("Action state", "already
+         * handled") belongs to the service, never the customer page.
+         */
+        $this->assertStringContainsString('Rooftop At Exchange Place', $html);
+        $this->assertStringNotContainsString('Action state', $html);
+        $this->assertStringNotContainsString('already handled', $html);
         $this->assertSame($before, LocationSeoSuggestion::query()->where('tenant_id', $tenant->id)->where('location_id', $location->id)->count());
         Http::assertNothingSent();
     }

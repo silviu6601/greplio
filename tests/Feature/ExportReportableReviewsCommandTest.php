@@ -48,7 +48,8 @@ class ExportReportableReviewsCommandTest extends FeatureTest
             $contents = File::get($file);
             $this->assertStringContainsString('Cafenea Ștefan', $contents);
             $this->assertStringContainsString('google_report_category', $contents);
-            $this->assertStringContainsString('report_success_chance', $contents);
+            $this->assertStringContainsString('report_chance_score', $contents);
+            $this->assertStringContainsString('report_chance_label', $contents);
             $this->assertStringContainsString('evidence', $contents);
             $this->assertStringContainsString('category_gate_rejected', $contents);
             $this->assertStringContainsString('rejected_category_reason', $contents);
@@ -64,8 +65,20 @@ class ExportReportableReviewsCommandTest extends FeatureTest
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
 
         foreach ([ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, ReviewReportabilityStatus::NOT_REPORTABLE] as $status) {
-            $review = Review::factory()->create(['location_id' => $location->id]);
-            ReviewReportabilityAnalysis::factory()->create(['review_id' => $review->id, 'status' => $status]);
+            // The limit/status path still applies the tenant rating threshold,
+            // so the fixtures must be inside the default threshold.
+            $review = Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+            ]);
+            ReviewReportabilityAnalysis::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'review_id' => $review->id,
+                'rating' => 1,
+                'status' => $status,
+            ]);
         }
 
         $this->artisan('greplio:export-reportable-reviews', [

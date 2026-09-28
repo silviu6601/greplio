@@ -12,7 +12,7 @@ use App\Services\Greplio\ReviewRequestReviewLinkResolver;
 
 class ReviewRequestReviewLinkResolverTest extends FeatureTest
 {
-    public function test_place_id_generates_sign_in_may_be_required_write_review_url(): void
+    public function test_place_id_generates_a_direct_write_review_url(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -28,8 +28,8 @@ class ReviewRequestReviewLinkResolverTest extends FeatureTest
 
         $this->assertSame('https://search.google.com/local/writereview?placeid=ChIJDirectReviewPlace', $resolved['url']);
         $this->assertSame('identity_place_id', $resolved['source']);
-        $this->assertSame('Google review link — sign-in may be required', $resolved['source_label']);
-        $this->assertFalse($resolved['is_direct_review_link']);
+        $this->assertSame('Auto-populated from Google Place ID. You can overwrite it.', $resolved['source_label']);
+        $this->assertTrue($resolved['is_direct_review_link']);
     }
 
     public function test_cid_fallback_generates_maps_url(): void
@@ -48,7 +48,7 @@ class ReviewRequestReviewLinkResolverTest extends FeatureTest
 
         $this->assertSame('https://maps.google.com/?cid=743735424535568046', $resolved['url']);
         $this->assertSame('identity_cid', $resolved['source']);
-        $this->assertSame('Google Maps listing link', $resolved['source_label']);
+        $this->assertSame('Auto-populated from Google CID. Please verify it opens the review form. You can overwrite it.', $resolved['source_label']);
         $this->assertFalse($resolved['is_direct_review_link']);
     }
 
@@ -103,7 +103,7 @@ class ReviewRequestReviewLinkResolverTest extends FeatureTest
         $this->assertSame('asset', $campaign->review_url_source);
     }
 
-    public function test_cid_is_preferred_over_place_id_generated_fallback(): void
+    public function test_place_id_is_preferred_over_cid_for_a_direct_review_link(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -123,9 +123,10 @@ class ReviewRequestReviewLinkResolverTest extends FeatureTest
 
         $resolved = app(ReviewRequestReviewLinkResolver::class)->resolveForLocation($location);
 
-        $this->assertSame('https://maps.google.com/?cid=743735424535568046', $resolved['url']);
-        $this->assertSame('identity_cid', $resolved['source']);
-        $this->assertSame('Google Maps listing link', $resolved['source_label']);
+        $this->assertSame('https://search.google.com/local/writereview?placeid=ChIJCampaignDirectPlace', $resolved['url']);
+        $this->assertSame('identity_place_id', $resolved['source']);
+        $this->assertSame('Auto-populated from Google Place ID. You can overwrite it.', $resolved['source_label']);
+        $this->assertTrue($resolved['is_direct_review_link']);
     }
 
     public function test_existing_campaign_snapshot_is_not_changed_automatically(): void

@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Constants\GoogleReviewReportCategory;
+use App\Constants\ReportabilityAction;
+use App\Constants\ReportabilityPolicyCategory;
+use App\Constants\ReportabilityVerdict;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
 use App\Constants\ReviewReportSuccessChance;
@@ -10,69 +13,83 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListReviewReportabilityAnalyses;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
-use App\Models\AiReplySetting;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReportabilityAnalysis;
-use App\Services\Greplio\GoogleReviewPolicySourceService;
+use App\Services\Greplio\Reportability\ReportableReviewCaseService;
 use App\Services\Greplio\ReviewReportabilityService;
+use App\Support\Greplio\Reportability\ReportabilityReportingGuide;
 use Filament\Facades\Filament;
-use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use ReflectionClass;
 
+/**
+ * Step 45B — the Reportable Reviews queue is the canonical human-decision
+ * workflow (Step 27B / Step 39A).
+ *
+ * Product contract: a canonical STRONG_CASE is worth reporting, a POSSIBLE_CASE
+ * is a possible report, and anything without a plausible policy match stays
+ * hidden. The owner decides whether to submit; Google makes the final decision.
+ */
 class ReviewReportabilityResourceTest extends FeatureTest
 {
-    public function test_reportability_resource_declares_required_filters_actions_and_manual_steps(): void
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        /*
+         * The canonical Reportable Reviews engine is the shipped production
+         * contract (GREPLIO_REPORTABILITY_CANONICAL_ENABLED=true in .env). The
+         * queue, the actionable count and the case view all read it.
+         */
+        config()->set('services.greplio.reportability_canonical_enabled', true);
+    }
+
+    public function test_reportability_resource_declares_the_current_columns_filters_actions_and_tabs(): void
     {
         $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
         $listSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewReportabilityAnalyses/Pages/ListReviewReportabilityAnalyses.php'));
 
         foreach ([
-            'Reportable Reviews',
-            "SelectFilter::make('rating')",
-            "SelectFilter::make('status')",
-            "SelectFilter::make('recommended_policy_category')",
-            "SelectFilter::make('confidence_level')",
+            "TextColumn::make('review')",
+            "TextColumn::make('greplio_found')",
+            "TextColumn::make('policy')",
+            "TextColumn::make('recommendation')",
+            'ReviewManagementLocationColumn',
+            "->label(__('Review'))",
+            "->label(__('Greplio found'))",
+            "->label(__('Policy'))",
+            "->label(__('Recommendation'))",
             "SelectFilter::make('location_id')",
-            "TernaryFilter::make('manually_reported_at')",
-            "Filter::make('created_at')",
-            "Action::make('viewReportabilityDetails')",
-            'openOriginalReviewAction',
-            "Action::make('copySuggestedReportNote')",
-            "Action::make('markManuallyReported')",
-            'refreshPolicyCacheAction',
-            'markNotReportableAction',
-            "Action::make('updateReportStatus')",
-            "BulkAction::make('analyzeSelected')",
-            "BulkAction::make('reanalyzeSelected')",
-            "BulkAction::make('markManuallyReported')",
-            "BulkAction::make('updateReportStatus')",
-            "BulkAction::make('exportCsv')",
-            "BulkAction::make('deleteAnalyses')",
-            "Action::make('deleteAnalysis')",
+            "->recordAction('reviewCase')",
+            'reviewCaseAction',
+            'openInGoogleAction',
+            'markReportedAction',
+            'replyHandoffAction',
+            'markNoActionResult',
+            'markGoogleDeclinedAction',
+            'markRemovedAction',
+            'reopenCaseAction',
+            'recheckAction',
+            'actionableCount',
             'getNavigationBadge',
-            "->recordAction('viewReportabilityDetails')",
         ] as $expected) {
             $this->assertStringContainsString($expected, $source);
         }
 
         foreach ([
             'Needs review',
-            'Report candidates',
-            'Report now',
-            'Inspect before reporting',
-            'Inspect',
-            'Reported manually',
-            'Resolved / dismissed',
+            'Reported',
+            'Closed',
+            'All cases',
             'Tab::make',
-            'All locations',
+            'Reportable Reviews',
         ] as $expected) {
-            $this->assertStringContainsString($expected, $listSource);
+            $this->assertStringContainsString($expected, $listSource.$source);
         }
     }
 
-    public function test_reportable_reviews_navigation_badge_counts_items_needing_action(): void
+    public function test_actionable_count_tracks_visible_canonical_cases_and_badge_is_not_rendered(): void
     {
         $tenant = $this->createTenant();
         $otherTenant = $this->createTenant();
@@ -83,305 +100,171 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
-        // Should be counted: hearsay review triggers Try reporting
-        $this->reportabilityAnalysis($tenant, [
-            'review_text' => 'My wife went there and she told me the staff was incredibly rude to her.',
-            'report_status' => ReviewReportStatus::NOT_REPORTED,
-        ]);
-        // Should be counted: gate-passed triggers Try reporting
-        $this->reportabilityAnalysis($tenant, [
-            'review_text' => 'Gate passed but low confidence.',
-            'report_status' => ReviewReportStatus::NOT_REPORTED,
-            'metadata' => ['category_gate_passed' => true],
-        ]);
-        // Should NOT be counted: removed status
-        $this->reportabilityAnalysis($tenant, [
-            'review_text' => 'My wife went there and she told me the staff was incredibly rude.',
-            'report_status' => ReviewReportStatus::REMOVED,
-        ]);
-        // Should NOT be counted: manually reported
-        $this->reportabilityAnalysis($tenant, [
-            'review_text' => 'My wife went there.',
+        // Counted: a strong and a possible canonical case that still need the owner.
+        $this->canonicalCase($tenant, ReportabilityVerdict::STRONG_CASE);
+        $this->canonicalCase($tenant, ReportabilityVerdict::POSSIBLE_CASE);
+
+        // Hidden: no plausible policy match.
+        $this->canonicalCase($tenant, ReportabilityVerdict::NOT_REPORTABLE);
+
+        // Hidden: already handled by a human.
+        $this->canonicalCase($tenant, ReportabilityVerdict::STRONG_CASE, [
             'report_status' => ReviewReportStatus::REPORTED_MANUALLY,
-        ]);
-        // Should NOT be counted: normal complaint → Reply publicly
-        $this->reportabilityAnalysis($tenant, [
-            'review_text' => 'The food was cold and the service was terrible.',
-            'report_status' => ReviewReportStatus::NOT_REPORTED,
-        ]);
-        // Other tenant — should NOT be counted
-        $this->reportabilityAnalysis($otherTenant, [
-            'review_text' => 'My wife went there.',
-            'report_status' => ReviewReportStatus::NOT_REPORTED,
+            'manually_reported_at' => now(),
         ]);
 
-        // Step 24A.1 — the actionable count stays a product fact; it is no
-        // longer rendered as a competing sidebar badge.
+        // Other tenant — never counted.
+        $this->canonicalCase($otherTenant, ReportabilityVerdict::STRONG_CASE);
+
         $this->assertSame(2, ReviewReportabilityAnalysisResource::actionableCount());
         $this->assertNull(ReviewReportabilityAnalysisResource::getNavigationBadge());
     }
 
-    public function test_mark_reported_manually_action_updates_status_and_affects_badge(): void
+    public function test_mark_reported_action_updates_status_and_removes_the_case_from_the_count(): void
     {
-        $tenant = $this->createTenant();
-        $user = $this->createUser($tenant, [
-            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
-            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
-        ]);
-        $this->actingAs($user);
-        $this->setDashboardTenant($tenant);
-
-        // Create a Try reporting row (has beard count)
-        $analysis = $this->reportabilityAnalysis($tenant, [
-            'review_text' => 'My wife went there and she told me the staff was incredibly rude to her.',
-            'report_status' => ReviewReportStatus::NOT_REPORTED,
-        ]);
-
-        // The actionable count includes this row (Try reporting).
-        $this->assertSame(1, ReviewReportabilityAnalysisResource::actionableCount());
-
-        // Action source must reference the mark manually reported action
-        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
-        $this->assertStringContainsString("Action::make('markManuallyReported')", $source);
-
-        // Simulate the action via the service directly (avoids Livewire complexity)
-        $service = app(ReviewReportabilityService::class);
-        $service->markManuallyReported($analysis, $user);
-
-        $analysis->refresh();
-        $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
-        $this->assertNotNull($analysis->manually_reported_at);
-        $this->assertSame($user->id, $analysis->manually_reported_by);
-
-        // The actionable count no longer includes this row (already handled).
-        $this->assertSame(0, ReviewReportabilityAnalysisResource::actionableCount());
-        $this->assertNull(ReviewReportabilityAnalysisResource::getNavigationBadge());
-    }
-
-    public function test_mark_reported_manually_action_hidden_when_already_handled(): void
-    {
-        $tenant = $this->createTenant();
-        $user = $this->createUser($tenant, [
-            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
-            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
-        ]);
-        $this->actingAs($user);
-        $this->setDashboardTenant($tenant);
-
-        // The action source must filter by status (not by chance)
-        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
-        $this->assertStringContainsString('REPORTED_MANUALLY', $source);
-        $this->assertStringContainsString('ReviewReportStatus::REMOVED', $source);
-        $this->assertStringContainsString('ReviewReportStatus::NO_ACTION', $source);
-    }
-
-    public function test_reportable_reviews_table_defaults_tooltips_row_click_and_short_actions_are_configured(): void
-    {
-        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
-        $columnsSource = explode('->filters([', explode('->columns([', $source)[1])[0];
-
-        $this->assertMatchesRegularExpression(
-            "/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('evidence_snippets'\\).*TextColumn::make\\('report_success_chance'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s",
-            $source,
-        );
-
-        foreach ([
-            "->label(__('Review'))",
-            "->label(__('Report Status'))",
-            "->label(__('Google Report Category'))",
-            "->label(__('Manual Status'))",
-            "->label(__('Evidence'))",
-            'ReviewManagementLocationColumn',
-            "TextColumn::make('review.reviewed_at')",
-            "->label(__('Received'))",
-            'No written review',
-            "->recordAction('viewReportabilityDetails')",
-            "->label(__('View analysis'))",
-            "->label(__('Re-check with current Google categories'))",
-            "->label(__('Refresh Google policy cache'))",
-            "->label(__('Open Original Review'))",
-            "->label(__('Copy Report Note'))",
-            "->label(__('Report chance'))",
-            'Report chance is an estimate',
-            "->label(__('Mark reported manually'))",
-            "->label(__('Mark not reportable'))",
-            "->label(__('Dismiss / resolved'))",
-            "->label(__('Update Status'))",
-            "->label(__('Delete'))",
-            "auth()->user()?->can('delete', \$record)",
-            "->color('danger')",
-            'GoogleReviewReportCategory::options()',
-            'recommended_google_reason',
-            '->toggleable(isToggledHiddenByDefault: true)',
-        ] as $expected) {
-            $this->assertStringContainsString($expected, $source);
-        }
-
-        $this->assertStringNotContainsString("->label(__('Category'))", $columnsSource);
-
-        foreach ([
-            "->label(__('Manual Report Status'))",
-            "->label(__('Copy Suggested Report Note'))",
-            "->label(__('Copy Suggested Public Response'))",
-            "->label(__('Mark Removed / Resolved'))",
-            "->label(__('Delete analysis'))",
-        ] as $unexpected) {
-            $this->assertStringNotContainsString($unexpected, $source);
-        }
-    }
-
-    public function test_reportable_reviews_header_is_compact_and_uses_brand_voice_threshold_with_fallback_policy_source(): void
-    {
-        Cache::forget('greplio.google_review_policy_sources.v1');
-
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
             TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
         ]);
-        AiReplySetting::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => null,
-            'require_approval_for_rating_lte' => 4,
-        ]);
-
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
-        Livewire::test(ListReviewReportabilityAnalyses::class)
-            ->assertSee('Default queue: ≤ 4 stars')
-            ->assertSee('How this works')
-            ->assertSee('Google removes reviews only when they violate policy. Negative, harsh, or disputed reviews are not always removable.')
-            ->assertSeeHtml('<details class="group text-sm">')
-            ->assertSee('Important note')
-            ->assertSee('Greplio estimates whether a review may match Google')
-            ->assertSee('makes the final decision')
-            ->assertSee('does not guarantee removal')
-            ->assertDontSeeHtml('<details open')
-            ->assertSee('analyzed')
-            ->assertSee('possible')
-            ->assertSee('unlikely')
-            ->assertSee('Greplio uses your Brand Voice approval threshold')
-            ->assertSee('No strong candidates right now.');
+        $case = $this->canonicalCase($tenant, ReportabilityVerdict::STRONG_CASE);
+
+        $this->assertSame(1, ReviewReportabilityAnalysisResource::actionableCount());
+
+        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
+        $this->assertStringContainsString('markReported', $source);
+
+        app(ReviewReportabilityService::class)->markManuallyReported($case, $user);
+
+        $case->refresh();
+        $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $case->report_status);
+        $this->assertNotNull($case->manually_reported_at);
+        $this->assertSame($user->id, $case->manually_reported_by);
+
+        $this->assertSame(0, ReviewReportabilityAnalysisResource::actionableCount());
+        $this->assertNull(ReviewReportabilityAnalysisResource::getNavigationBadge());
     }
 
-    public function test_reportable_reviews_header_shows_live_cached_policy_source_compactly(): void
-    {
-        Cache::forget('greplio.google_review_policy_sources.v1');
-        Cache::forever('greplio.google_review_policy_sources.v1', collect(app(GoogleReviewPolicySourceService::class)->sources())
-            ->map(fn (array $source): array => array_merge($source, [
-                'last_checked_at' => now()->toISOString(),
-                'metadata' => ['source' => 'official_google_fetch'],
-            ]))
-            ->all());
-
-        $tenant = $this->createTenant();
-        $user = $this->createUser($tenant, [
-            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
-            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
-        ]);
-
-        $this->actingAs($user);
-        $this->setDashboardTenant($tenant);
-
-        Livewire::test(ListReviewReportabilityAnalyses::class)
-            ->assertSee('Default queue: ≤ 3 stars')
-            ->assertSee('Important note')
-            ->assertSee('Google makes the final decision')
-            ->assertSee('analyzed')
-            ->assertSee('possible')
-            ->assertSee('unlikely')
-            ->assertSee('Greplio uses your Brand Voice approval threshold');
-    }
-
-    public function test_reportable_reviews_table_uses_report_chance_and_missing_category_labels(): void
-    {
-        Cache::forget('greplio.google_review_policy_sources.v1');
-
-        $tenant = $this->createTenant();
-        $user = $this->createUser($tenant, [
-            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
-            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
-        ]);
-        $this->reportabilityAnalysis($tenant, [
-            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-            'recommended_policy_category' => null,
-        ]);
-
-        $this->actingAs($user);
-        $this->setDashboardTenant($tenant);
-
-        Livewire::test(ListReviewReportabilityAnalyses::class)
-            ->assertSee('None')
-            ->assertSee('No matching category')
-            ->assertSee('No matching Google report category');
-    }
-
-    public function test_original_review_link_uses_safe_url_service_and_resource_excludes_raw_payloads_profiles_and_prompts(): void
+    public function test_report_case_actions_are_gated_on_report_status(): void
     {
         $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
 
-        $this->assertStringContainsString('ReviewOriginalUrlService::class', $source);
-        $this->assertStringContainsString('safeUrlForReview', $source);
+        // The reported/closed actions are visible until the row already has the
+        // matching status, so a human can always move a case forward.
+        $this->assertStringContainsString('REPORTED_MANUALLY', $source);
+        $this->assertStringContainsString('ReviewReportStatus::REMOVED', $source);
+        $this->assertStringContainsString('ReviewReportStatus::REJECTED_BY_GOOGLE', $source);
+        $this->assertStringContainsString('ReviewReportStatus::NO_ACTION', $source);
+    }
+
+    public function test_table_uses_the_current_columns_and_short_actions(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
+
+        foreach ([
+            "->label(__('Review'))",
+            "->label(__('Greplio found'))",
+            "->label(__('Policy'))",
+            "->label(__('Recommendation'))",
+            'ReviewManagementLocationColumn',
+            "->recordAction('reviewCase')",
+            "->label(__('Open in Google to report'))",
+            "->label(__('Mark as reported'))",
+            "->label(__('Dismiss'))",
+            "->label(__('Google removed it'))",
+            "->label(__('Google did not remove it'))",
+            'Google decides whether a reported review stays or is removed.',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $source);
+        }
+
+        foreach ([
+            "->label(__('Manual Status'))",
+            "->label(__('Manual Report Status'))",
+            "->label(__('Copy Suggested Report Note'))",
+            "->label(__('Mark Removed / Resolved'))",
+            "->label(__('Delete analysis'))",
+            'Report chance is an estimate, not a guarantee.',
+        ] as $unexpected) {
+            $this->assertStringNotContainsString($unexpected, $source);
+        }
+    }
+
+    public function test_reportable_reviews_page_renders_the_current_subheading_and_inline_help(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(ListReviewReportabilityAnalyses::class)
+            ->assertOk()
+            ->assertSee('Reportable Reviews')
+            ->assertSee('Reviews that may conflict with current Google review policies')
+            ->assertSee('How it works?')
+            ->assertSee('How Google review reporting works')
+            ->assertSee('Google only removes reviews that violate its policies');
+    }
+
+    public function test_external_link_uses_the_persisted_report_url_and_resource_never_renders_raw_data(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
+
+        $this->assertStringContainsString('reportUrl', $source);
+        $this->assertStringContainsString('$record->report_url', $source);
+
+        // No provider payload, reviewer profile data or model prompt ever reaches
+        // the customer surface.
         $this->assertStringNotContainsString('raw_payload', $source);
         $this->assertStringNotContainsString('reviewer_profile_url', $source);
         $this->assertStringNotContainsString('reviewer_profile_image_url', $source);
+        $this->assertStringNotContainsString('vnext_provider', $source);
+        $this->assertStringNotContainsString('vnext_model', $source);
         $this->assertStringNotContainsString('prompt', $source);
     }
 
-    public function test_details_modal_renders_structured_tables_copy_targets_steps_and_disclaimer_callout(): void
+    public function test_case_view_renders_the_current_structured_sections_and_footer_actions(): void
     {
         $resourceSource = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
-        $viewSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/details.blade.php'));
 
         foreach ([
-            "view('filament.dashboard.review-reportability.details'",
-            'reviewSummaryRows',
-            'recommendationRows',
-            'evidenceRows',
-            'modalWidth',
+            'reviewCaseAction',
+            'caseSchema',
+            'slideOver',
             'extraModalFooterActions',
-            'openOriginalReviewFromDetails',
-            'markManuallyReportedFromDetails',
-            'markNotReportableFromDetails',
-            'updateReportStatusFromDetails',
-            'reanalyzeFromDetails',
-            'Estimated score',
-            'Guidance',
-            'greplio-report-note-',
-            'Suggested reply',
+            "Section::make(__('Customer review'))",
+            "Section::make(__('Why Greplio flagged it'))",
+            "Section::make(__('Google policy'))",
+            "Section::make(__('Evidence'))",
+            "Section::make(__('Greplio recommends'))",
+            "Section::make(__('How to report this review'))",
+            "Section::make(__('Report status'))",
+            'openInGoogleFromCase',
+            'markReportedFromCase',
+            'replyFromCase',
+            'openOriginalFromCase',
+            'viewCustomerIssueFromCase',
+            'markDeclinedFromCase',
+            'markRemovedFromCase',
+            'dismissFromCase',
+            'reopenFromCase',
+            'recheckFromCase',
+            'Google decides whether a reported review stays or is removed.',
+            'Greplio cannot submit a report to Google for you.',
         ] as $expected) {
             $this->assertStringContainsString($expected, $resourceSource);
         }
 
-        foreach ([
-            'Review',
-            'Google policy analysis',
-            'Evidence',
-            'Google report category',
-            '<table',
-            'augmentedReportNote',
-            'Suggested Manual Report Note',
-            'Business workflow',
-            'Disclaimer',
-            'navigator.clipboard.writeText',
-            "document.execCommand('copy')",
-            'Text selected. Press Ctrl+C / Cmd+C.',
-            '<ol',
-            '<li>{{ $step }}</li>',
-        ] as $expected) {
-            $this->assertStringContainsString($expected, $viewSource);
-        }
-
         $this->assertStringNotContainsString("implode(' | '", $resourceSource);
-        $this->assertStringNotContainsString('ProviderRawPayload', $viewSource);
-        $this->assertStringNotContainsString('reviewer_profile_url', $viewSource);
-        $this->assertStringNotContainsString('reviewer_profile_image_url', $viewSource);
-        $this->assertStringNotContainsString('api_key', $viewSource);
-        $this->assertStringNotContainsString('fake_engagement_or_spam', $resourceSource.$viewSource);
-        $this->assertStringNotContainsString('dangerous_or_illegal_content', $resourceSource.$viewSource);
-        $this->assertStringNotContainsString('Related risk alerts', $resourceSource.$viewSource);
+        $this->assertStringNotContainsString('reviewer_profile_url', $resourceSource);
+        $this->assertStringNotContainsString('raw_payload', $resourceSource);
     }
 
     public function test_reviews_resource_keeps_reportability_filter_but_not_reportability_row_actions(): void
@@ -408,7 +291,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringNotContainsString('accounts.locations.reviews', $resourceSource.$reviewResourceSource);
     }
 
-    public function test_report_chance_requires_valid_category_and_evidence(): void
+    public function test_report_chance_requires_valid_category_evidence_and_note(): void
     {
         $tenant = $this->createTenant();
 
@@ -419,7 +302,9 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'suggested_report_note' => null,
             'metadata' => ['category_gate_passed' => false],
         ]);
-        $this->assertSame(ReviewReportSuccessChance::NONE, $noCategoryNoEvidence->reportSuccessChance());
+        // No plausible policy match: the customer never sees "None"; the chance
+        // floors at the honest Very low tier.
+        $this->assertSame(ReviewReportSuccessChance::VERY_LOW, $noCategoryNoEvidence->reportSuccessChance());
 
         $valid = $this->reportabilityAnalysis($tenant, [
             'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
@@ -437,7 +322,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'suggested_report_note' => 'A note.',
             'metadata' => ['category_gate_passed' => true],
         ]);
-        $this->assertSame(ReviewReportSuccessChance::NONE, $missingEvidence->reportSuccessChance());
+        $this->assertSame(ReviewReportSuccessChance::VERY_LOW, $missingEvidence->reportSuccessChance());
 
         $missingNote = $this->reportabilityAnalysis($tenant, [
             'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
@@ -446,44 +331,55 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'suggested_report_note' => null,
             'metadata' => ['category_gate_passed' => true],
         ]);
-        $this->assertSame(ReviewReportSuccessChance::NONE, $missingNote->reportSuccessChance());
+        $this->assertSame(ReviewReportSuccessChance::VERY_LOW, $missingNote->reportSuccessChance());
     }
 
-    public function test_report_chance_tooltip_is_estimate_not_guarantee(): void
+    public function test_reporting_is_a_human_decision_with_explicit_uncertainty(): void
     {
-        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
-        $headerSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/header.blade.php'));
+        $resourceSource = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
 
-        $this->assertStringContainsString('Report chance is an estimate, not a guarantee.', $source);
+        $this->assertStringContainsString('Google decides whether a reported review stays or is removed.', $resourceSource);
+        $this->assertStringContainsString('Greplio cannot submit a report to Google for you.', $resourceSource);
+
+        // The educational section carries the same truth statement.
+        $this->assertStringContainsString('not automatically reportable', ReportabilityReportingGuide::truthStatement());
+        $this->assertNotEmpty(ReportabilityReportingGuide::steps());
+
+        $headerSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/header.blade.php'));
         $this->assertStringContainsString('Google makes the final decision', $headerSource);
-        $this->assertStringContainsString('Reporting a review does not guarantee removal', $headerSource);
+        $this->assertStringContainsString('does not guarantee removal', $headerSource);
     }
 
     public function test_no_guaranteed_removal_wording_appears(): void
     {
         $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
-        $viewSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/details.blade.php'));
         $headerSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/header.blade.php'));
 
-        $allSources = $source.$viewSource.$headerSource;
+        $allSources = $source.$headerSource;
 
         $this->assertStringNotContainsString('guaranteed removal', $allSources);
         $this->assertStringNotContainsString('Guaranteed removal', $allSources);
     }
 
-    public function test_copy_report_note_hidden_when_chance_is_none(): void
+    public function test_copy_report_note_requires_category_and_gate_pass(): void
     {
         $tenant = $this->createTenant();
 
-        $none = $this->reportabilityAnalysis($tenant, [
+        $notReportable = $this->reportabilityAnalysis($tenant, [
             'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
             'recommended_policy_category' => null,
             'suggested_report_note' => 'Some note',
             'metadata' => ['category_gate_passed' => false],
         ]);
-        $this->assertFalse($none->canCopyReportNote());
-        $this->assertSame(ReviewReportSuccessChance::NONE, $none->reportSuccessChance());
-        $this->assertNull($none->augmentedReportNote());
+
+        $this->assertFalse($notReportable->canCopyReportNote());
+        $this->assertSame(ReviewReportSuccessChance::VERY_LOW, $notReportable->reportSuccessChance());
+
+        // The cautious note is still produced, but it is explicitly flagged as a
+        // low-confidence candidate so a manager is never misled.
+        $note = $notReportable->augmentedReportNote();
+        $this->assertNotNull($note);
+        $this->assertStringContainsString('low-confidence report candidate', (string) $note);
     }
 
     public function test_report_note_includes_cautious_final_decision_wording(): void
@@ -523,6 +419,44 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringContainsString('Google makes the final removal decision.', (string) $note);
         $this->assertStringContainsString('low-confidence report candidate', (string) $note);
         $this->assertStringContainsString('Google may decline removal', (string) $note);
+    }
+
+    /**
+     * Create a canonical vNext reportability case (the shipped contract).
+     */
+    private function canonicalCase($tenant, string $verdict, array $overrides = []): ReviewReportabilityAnalysis
+    {
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'formatted_address' => '100 Policy St, Austin, TX 78701',
+        ]);
+
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_text' => 'Off-topic promotional content unrelated to this business.',
+            'rating' => 1,
+        ]);
+
+        $visible = in_array($verdict, ReportableReviewCaseService::VISIBLE_VERDICTS, true);
+
+        return ReviewReportabilityAnalysis::factory()->create(array_merge([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'decision_engine' => 'vnext',
+            'vnext_state' => ReportableReviewCaseService::STATE_READY,
+            'vnext_verdict' => $verdict,
+            'vnext_policy_category' => $visible ? ReportabilityPolicyCategory::OFF_TOPIC : null,
+            'vnext_recommended_action' => $verdict === ReportabilityVerdict::STRONG_CASE
+                ? ReportabilityAction::REPORT
+                : ReportabilityAction::REVIEW_EVIDENCE,
+            'vnext_plain_reason' => 'The review text is unrelated to this business.',
+            'vnext_customer_guidance' => 'Open the review in Google and report it under the closest policy reason.',
+            'vnext_evidence_from_review' => ['Off-topic promotional text.'],
+            'vnext_missing_evidence' => [],
+            'report_status' => ReviewReportStatus::NOT_REPORTED,
+        ], $overrides));
     }
 
     private function reportabilityAnalysis($tenant, array $overrides = []): ReviewReportabilityAnalysis

@@ -72,7 +72,11 @@ class GreplioLocationActivationStep24H1Test extends FeatureTest
 
         $this->assertSame([$manager->id], $people->pluck('id')->all());
 
-        $assignment = LocationUserAssignment::query()->firstOrFail();
+        $assignment = LocationUserAssignment::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->where('user_id', $manager->id)
+            ->firstOrFail();
         $this->assertTrue((bool) $assignment->receives_alerts);
         $this->assertFalse((bool) $assignment->receives_tasks);
         $this->assertTrue((bool) $assignment->receives_reports);
@@ -330,7 +334,7 @@ class GreplioLocationActivationStep24H1Test extends FeatureTest
             'status' => 'connected',
             'last_reconciled_at' => now(),
         ]);
-        SocialDestination::query()->create([
+        $destination = SocialDestination::query()->create([
             'tenant_id' => $location->tenant_id,
             'social_connection_id' => $connection->id,
             'provider' => 'GOOGLE_BUSINESS',
@@ -347,7 +351,7 @@ class GreplioLocationActivationStep24H1Test extends FeatureTest
             'location_id' => $location->id,
             'social_workspace_id' => $workspace->id,
             'social_connection_id' => $connection->id,
-            'social_destination_id' => $connection->id,
+            'social_destination_id' => $destination->id,
             'provider' => 'GOOGLE_BUSINESS',
             'provider_channel_id' => 'accounts/1/locations/'.$location->id,
             'role' => 'primary',

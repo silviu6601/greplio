@@ -39,8 +39,8 @@ class DashboardUxStep36b2Test extends FeatureTest
 
     public function test_dashboard_subtitle_is_the_manager_briefing_not_the_stale_reputation_copy(): void
     {
-        [$tenant, $user] = $this->fixture();
-        $this->markTenantLive($tenant);
+        [$tenant, $user, $location] = $this->fixture();
+        $this->activateTenantForDashboard($tenant, $location);
         $this->act($tenant, $user);
 
         Livewire::test(Dashboard::class)

@@ -101,7 +101,10 @@ class LocalVisibilityFoundationStep4A1Test extends FeatureTest
         $result = app(LocalVisibilityScanService::class)->scan($tenant, $location);
 
         $this->assertSame('blocked', $result['status']);
-        $this->assertSame('missing_coordinates', $result['reason']);
+        // Step 31B.1 — the location-truth gate runs first: a location with no
+        // usable geography is an insufficient location context, and no provider
+        // call is spent guessing where it is.
+        $this->assertSame('location_context_INSUFFICIENT', $result['reason']);
         $this->assertSame(0, $result['provider_requests']);
         Http::assertNothingSent();
     }

@@ -15,6 +15,7 @@ use App\Constants\SocialWorkspaceStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Models\CustomerIssue;
 use App\Models\Location;
 use App\Models\LocationSocialDestination;
 use App\Models\LocationUserAssignment;
@@ -251,6 +252,17 @@ class ReviewsAiRepliesPhase1Test extends FeatureTest
 
         $this->assertSame('blocked', ReviewResource::customerState($review->refresh()));
         $this->assertSame('Review issue', ReviewResource::primaryActionLabel($review->refresh()));
+
+        /*
+         * Step 26B.1 — Customer Issues own the workflow, so the legacy Risk
+         * Alert hand-off is hidden until the review actually produced a
+         * Customer Issue. Create that canonical issue and assert the hand-off.
+         */
+        CustomerIssue::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+        ]);
 
         Livewire::test(ListReviews::class)
             ->assertTableActionVisible('reviewIssue', $review->refresh())

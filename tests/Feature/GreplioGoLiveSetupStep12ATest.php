@@ -566,7 +566,7 @@ class GreplioGoLiveSetupStep12ATest extends FeatureTest
             'status' => 'connected',
             'last_reconciled_at' => now(),
         ]);
-        SocialDestination::query()->create([
+        $destination = SocialDestination::query()->create([
             'tenant_id' => $location->tenant_id,
             'social_connection_id' => $connection->id,
             'provider' => 'GOOGLE_BUSINESS',
@@ -583,7 +583,7 @@ class GreplioGoLiveSetupStep12ATest extends FeatureTest
             'location_id' => $location->id,
             'social_workspace_id' => $workspace->id,
             'social_connection_id' => $connection->id,
-            'social_destination_id' => $connection->id,
+            'social_destination_id' => $destination->id,
             'provider' => 'GOOGLE_BUSINESS',
             'provider_channel_id' => 'accounts/1/locations/'.$location->id,
             'role' => 'primary',

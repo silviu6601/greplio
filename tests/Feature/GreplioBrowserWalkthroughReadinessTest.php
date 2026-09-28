@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
-use App\Filament\Dashboard\Pages\Overview;
+use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\AlertNotificationDeliveryResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
@@ -31,7 +31,7 @@ class GreplioBrowserWalkthroughReadinessTest extends FeatureTest
         $this->actingAsDashboardUser($admin, $tenant);
 
         foreach ([
-            Overview::getUrl([], true, 'dashboard', tenant: $tenant),
+            Dashboard::getUrl(tenant: $tenant),
             LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             ReviewRequestCampaignResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
@@ -97,7 +97,7 @@ class GreplioBrowserWalkthroughReadinessTest extends FeatureTest
         $this->actingAsDashboardUser($admin, $tenant);
 
         foreach ([
-            Overview::getUrl([], true, 'dashboard', tenant: $tenant),
+            Dashboard::getUrl(tenant: $tenant),
             LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             ReviewRequestCampaignResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             ReputationTaskResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),

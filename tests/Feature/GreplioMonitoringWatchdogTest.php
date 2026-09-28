@@ -171,8 +171,9 @@ class GreplioMonitoringWatchdogTest extends FeatureTest
     {
         $scheduleSource = file_get_contents(base_path('routes/console.php'));
 
-        $this->assertStringContainsString("Schedule::command('greplio:monitoring-watchdog", $scheduleSource);
-        $this->assertStringContainsString('--max-age-hours=30', $scheduleSource);
+        $this->assertStringContainsString("Schedule::command('greplio:advanced-monitoring-watchdog", $scheduleSource);
+        $this->assertStringContainsString('--max-review-age-hours=30', $scheduleSource);
+        $this->assertStringContainsString('--max-profile-age-hours=30', $scheduleSource);
         $this->assertStringContainsString('--cooldown-hours=6', $scheduleSource);
         $this->assertStringContainsString('hourly()', $scheduleSource);
         $this->assertStringContainsString('withoutOverlapping()', $scheduleSource);

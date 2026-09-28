@@ -41,7 +41,9 @@ class ReviewReportabilityTabsTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(ListReviewReportabilityAnalyses::class))->getFileName());
 
         $subheading = $this->extractMethod($source, 'getSubheading');
-        $this->assertStringContainsString('getInlineHelpLink', $subheading);
+        // The inline help is rendered through the shared HasPageHelp trait; the
+        // page appends it with subheadingWithHelp() (which wraps getInlineHelpLink).
+        $this->assertStringContainsString('subheadingWithHelp', $subheading);
     }
 
     public function test_reportability_header_actions_do_not_contain_help_action(): void
@@ -53,7 +55,14 @@ class ReviewReportabilityTabsTest extends FeatureTest
             $this->assertStringNotContainsString('getHowItWorksHeaderAction', $headerActions);
             $this->assertStringNotContainsString('getHowItWorksHiddenAction', $headerActions);
             $this->assertStringNotContainsString('howItWorksAction', $headerActions);
+
+            return;
         }
+
+        // The page has no header actions at all: help is inline in the
+        // subheading, so no legacy "How it works" header action can exist.
+        $this->assertStringNotContainsString('getHowItWorksHeaderAction', $source);
+        $this->assertStringNotContainsString('getHowItWorksHiddenAction', $source);
     }
 
     public function test_no_help_action_in_any_dashboard_tabs(): void

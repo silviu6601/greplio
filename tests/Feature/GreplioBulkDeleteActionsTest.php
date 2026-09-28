@@ -28,6 +28,12 @@ class GreplioBulkDeleteActionsTest extends FeatureTest
             $this->assertStringContainsString($expectedCopy, $source, $path);
         }
 
+        // Step 39A — the canonical Reportable Reviews queue is a human decision
+        // workflow: its model is not deletable and it declares no bulk actions.
+        $reportability = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewReportabilityAnalyses/ReviewReportabilityAnalysisResource.php'));
+        $this->assertStringNotContainsString('BulkActionGroup::make', $reportability);
+        $this->assertStringNotContainsString('DeleteBulkAction::make', $reportability);
+
         Http::assertNothingSent();
     }
 
@@ -88,7 +94,6 @@ class GreplioBulkDeleteActionsTest extends FeatureTest
             app_path('Filament/Dashboard/Resources/Reviews/ReviewResource.php') => 'DeleteBulkAction::make',
             app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/ReviewRiskAlertResource.php') => 'DeleteBulkAction::make',
             app_path('Filament/Dashboard/Resources/ReviewReplyDrafts/ReviewReplyDraftResource.php') => 'DeleteBulkAction::make',
-            app_path('Filament/Dashboard/Resources/ReviewReportabilityAnalyses/ReviewReportabilityAnalysisResource.php') => 'Delete selected records?',
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/ReviewRequestAssetResource.php') => 'DeleteBulkAction::make',
             app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/ReviewRequestCampaignResource.php') => 'deleteSelectedCampaigns',
             app_path('Filament/Dashboard/Resources/LocationSeoSuggestions/LocationSeoSuggestionResource.php') => 'Delete selected records?',

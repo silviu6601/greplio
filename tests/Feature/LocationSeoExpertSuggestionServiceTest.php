@@ -105,7 +105,8 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
 
         $generator = app(OpenAiLocationSeoGenerator::class);
 
-        $this->assertSame(25, $generator->timeout());
+        // The queue-safe cap for the location SEO generator is 45s.
+        $this->assertSame(45, $generator->timeout());
         $this->assertSame(5, $generator->connectTimeout());
         $this->assertSame(1, $generator->retries());
         $this->assertSame(8000, $generator->maxOutputTokens());

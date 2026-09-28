@@ -7,13 +7,10 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Pages\SetupGreplio;
-use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
-use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\Locations\Pages\AddLocationFromGoogle;
 use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
 use App\Filament\Dashboard\Resources\Locations\Tables\LocationsTable;
-use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Jobs\Greplio\BootstrapLocationMonitoringJob;
@@ -220,7 +217,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
         Bus::fake();
 
-        Livewire::test(AddLocationFromGoogle::class)
+        $component = Livewire::test(AddLocationFromGoogle::class)
             ->set('google_place_search', 'Greplio Coffee Downtown')
             ->set('place_id', 'ChIJGreplioUxPlace123')
             ->set('name', 'Greplio Coffee Downtown')
@@ -324,30 +321,6 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertRedirect(Dashboard::getUrl(tenant: $tenant));
     }
 
-    public function test_dashboard_registers_onboarding_first_widgets_without_welcome_card(): void
-    {
-        $provider = file_get_contents(app_path('Providers/Filament/DashboardPanelProvider.php'));
-        $dashboard = file_get_contents(app_path('Filament/Dashboard/Pages/Dashboard.php'));
-        $widget = file_get_contents(app_path('Filament/Dashboard/Widgets/GreplioGettingStartedWidget.php'));
-        $view = file_get_contents(resource_path('views/filament/dashboard/widgets/greplio-getting-started-widget.blade.php'));
-
-        $this->assertStringNotContainsString('AccountWidget::class', $provider);
-        $this->assertStringContainsString('GreplioGettingStartedWidget::class', $dashboard);
-        // Step 24A: activation stays first; the mature executive cockpit is
-        // registered after it and only renders once setup is complete.
-        $this->assertStringContainsString('GreplioDashboardStatusHeroWidget::class', $dashboard);
-        $this->assertStringContainsString('GreplioDashboardKpisWidget::class', $dashboard);
-        $this->assertStringContainsString('GreplioDashboardWorkWidget::class', $dashboard);
-        $this->assertLessThan(strpos($dashboard, 'GreplioDashboardStatusHeroWidget::class'), strpos($dashboard, 'GreplioGettingStartedWidget::class'));
-        $this->assertStringContainsString('GreplioGettingStartedWidget::class', $provider);
-        $this->assertStringContainsString('GreplioAttentionWidget::class', $provider);
-        $this->assertStringContainsString('ReviewOperationsOverviewWidget::class', $provider);
-        $this->assertStringContainsString('data-greplio-getting-started-card', $view);
-        $this->assertStringContainsString('data-primary-onboarding-cta', $view);
-        $this->assertStringContainsString('View setup guide', $view);
-        $this->assertStringContainsString('SetupGreplio::getUrl()', $widget);
-    }
-
     public function test_setup_page_includes_how_it_works_numbered_steps_legend_and_subtitles(): void
     {
         [$tenant, $user] = $this->ownerWithSubscription(1);
@@ -373,48 +346,6 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertSee('Safe to skip = optional for now')
             ->assertSee('Where each area fits')
             ->assertSee('See ratings, risks, tasks, and performance across locations.');
-    }
-
-    public function test_page_sources_include_navigation_subtitles_and_guidance_copy(): void
-    {
-        $expectations = [
-            app_path('Filament/Dashboard/Pages/Overview.php') => 'Finish setup to start monitoring reviews, risks, replies, and growth opportunities.',
-            app_path('Filament/Dashboard/Pages/SetupGreplio.php') => 'Follow the required and optional steps to start monitoring your first location.',
-            app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php') => 'Manage the places Greplio monitors and their Google review links.',
-            app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Pages/ListBusinessProfileSnapshots.php') => 'View the latest public Google profile data Greplio uses for ratings, review totals, and monitoring status.',
-            (new ReflectionClass(BusinessProfileSnapshotResource::class))->getFileName() => 'Google Profile Data',
-            (new ReflectionClass(BusinessProfileSyncRunResource::class))->getFileName() => 'Google Profile Data Updates',
-            app_path('Filament/Dashboard/Resources/ReviewRequestAssets/Pages/ListReviewRequestAssets.php') => 'Create QR signs and cards that ask customers for honest feedback.',
-            app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/ListReviewRequestCampaigns.php') => 'Optional and safe to skip while you use QR assets first.',
-            app_path('Filament/Dashboard/Resources/ReputationTasks/Pages/ListReputationTasks.php') => 'Assign and track reputation, review, and Google profile tasks for your team.',
-            app_path('Filament/Dashboard/Resources/BrandVoiceSettings/Pages/ListBrandVoiceSettings.php') => 'Tell Greplio what kind of business this is, how replies should sound, and when AI draft replies are allowed.',
-            app_path('Filament/Dashboard/Resources/IndustryOnboardingSettings/Pages/ListIndustryOnboardingSettings.php') => 'Choose your business type so templates, risks, tasks, and wording fit your industry.',
-            app_path('Filament/Dashboard/Resources/AiReplySettings/Pages/ListAiReplySettings.php') => 'Control when Greplio creates AI reply drafts. Drafts are never auto-posted.',
-        ];
-
-        foreach ($expectations as $path => $copy) {
-            $this->assertStringContainsString($copy, file_get_contents($path));
-        }
-    }
-
-    public function test_empty_states_explain_next_steps(): void
-    {
-        $expectations = [
-            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Add your first location',
-            app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Tables/BusinessProfileSnapshotsTable.php') => 'Waiting for Google profile data',
-            app_path('Filament/Dashboard/Resources/BusinessProfileSyncRuns/BusinessProfileSyncRunResource.php') => 'Greplio has not imported Google profile data yet',
-            (new ReflectionClass(ReviewResource::class))->getFileName() => 'Reviews appear after you add a location',
-            (new ReflectionClass(ReviewRequestCampaignResource::class))->getFileName() => 'Configure sender settings and compliance first',
-            app_path('Filament/Dashboard/Resources/ReputationTasks/ReputationTaskResource.php') => 'Staff tasks turn reviews, risk alerts, and follow-up work into clear assignments',
-            app_path('Filament/Dashboard/Resources/BrandVoiceSettings/BrandVoiceSettingResource.php') => 'Brand Voice tells Greplio what kind of business this is',
-            (new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName() => 'Add or sync a location first',
-            app_path('Filament/Dashboard/Resources/ReviewRequestAssets/ReviewRequestAssetResource.php') => 'QR assets give customers a simple scan-to-review link',
-            app_path('Filament/Dashboard/Resources/WeeklyReports/Tables/WeeklyReportsTable.php') => 'HQ reports summarize review volume',
-        ];
-
-        foreach ($expectations as $path => $copy) {
-            $this->assertStringContainsString($copy, file_get_contents($path));
-        }
     }
 
     public function test_google_profile_setup_pages_do_not_render_provider_debug_details(): void

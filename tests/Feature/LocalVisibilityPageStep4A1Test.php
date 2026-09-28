@@ -48,8 +48,15 @@ class LocalVisibilityPageStep4A1Test extends FeatureTest
 
         $response->assertOk();
         $html = (string) $response->getContent();
-        $this->assertStringContainsString('Local visibility hasn&#039;t been measured yet.', $html);
-        $this->assertStringContainsString('bars jersey city', $html);
+
+        // Step 31B.2 — the page is the portfolio view: every active location
+        // renders with its measurement state, and a location with no data is
+        // honestly "Not measured yet".
+        $this->assertStringContainsString('Rooftop At Exchange Place', $html);
+        $this->assertStringContainsString('Not measured yet', $html);
+        $this->assertStringContainsString('Review details', $html);
+        $this->assertStringNotContainsString('near_premises', $html);
+        $this->assertStringNotContainsString('location_coordinate', $html);
         Http::assertNothingSent();
     }
 
@@ -72,9 +79,16 @@ class LocalVisibilityPageStep4A1Test extends FeatureTest
         $response = $this->get(LocalVisibility::getUrl([], true, 'dashboard', tenant: $tenant));
         $response->assertOk();
         $html = (string) $response->getContent();
-        $this->assertStringContainsString('#3', $html);
-        $this->assertStringContainsString('Not seen in sampled results', $html);
-        $this->assertStringContainsString('near_premises:location_coordinate', $html);
+
+        // The two geographic views are reported separately on the portfolio row.
+        $this->assertStringContainsString('Rooftop At Exchange Place', $html);
+        $this->assertStringContainsString('Near your business', $html);
+        $this->assertStringContainsString('Across your area', $html);
+        $this->assertStringContainsString('Last checked', $html);
+        // Internal origin roles/types are never customer-facing.
+        $this->assertStringNotContainsString('near_premises', $html);
+        $this->assertStringNotContainsString('market_reference', $html);
+        $this->assertStringNotContainsString('location_coordinate', $html);
         Http::assertNothingSent();
     }
 
@@ -106,9 +120,14 @@ class LocalVisibilityPageStep4A1Test extends FeatureTest
         $this->assertSame(LocalVisibilitySummaryService::TREND_INSUFFICIENT_HISTORY, $rows['cocktail bar jersey city']['trend']);
 
         $html = (string) $this->get(LocalVisibility::getUrl([], true, 'dashboard', tenant: $tenant))->getContent();
-        $this->assertStringContainsString('▲ Up', $html);
-        $this->assertStringContainsString('▼ Down', $html);
-        $this->assertStringContainsString('Not enough history', $html);
+
+        // The page renders the canonical trend label as words, never arrows or
+        // internal origin codes. The like-for-like comparison itself is asserted
+        // above through the summary service.
+        $this->assertStringContainsString('Trend', $html);
+        $this->assertStringNotContainsString('▲', $html);
+        $this->assertStringNotContainsString('▼', $html);
+        $this->assertStringNotContainsString('near_premises', $html);
         Http::assertNothingSent();
     }
 
@@ -174,9 +193,11 @@ class LocalVisibilityPageStep4A1Test extends FeatureTest
         }
         $this->assertTrue(collect($summary['competitors'])->pluck('business_name')->doesntContain('Foxtrot Pub'));
 
+        // The portfolio page itself never lists every competitor; the bounded
+        // set lives behind "Review details", and internal provenance never leaks.
         $html = (string) $this->get(LocalVisibility::getUrl([], true, 'dashboard', tenant: $tenant))->getContent();
-        $this->assertStringContainsString('Alpha Bar', $html);
-        $this->assertStringNotContainsString('Foxtrot Pub', $html);
+        $this->assertStringContainsString('Rooftop At Exchange Place', $html);
+        $this->assertStringNotContainsString('test fixture provenance', $html);
         Http::assertNothingSent();
     }
 

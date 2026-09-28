@@ -16,34 +16,24 @@ class ReportableReviewResourceTest extends FeatureTest
     {
         $resourceSource = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
         $listSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewReportabilityAnalyses/Pages/ListReviewReportabilityAnalyses.php'));
-        $headerSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/header.blade.php'));
-        $viewSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/details.blade.php'));
-        $analyzerSource = file_get_contents(app_path('Services/Greplio/ReviewReportability/DeterministicReviewReportabilityAnalyzer.php'));
 
         foreach ([
             'Reportable Reviews',
-            'Find reviews that may match Google’s report categories.',
-            'Policy source:',
-            'Live cached',
-            'Fallback pack',
-            'Refresh Google policy cache',
+            'Reviews that may conflict with current Google review policies',
         ] as $expected) {
-            $this->assertStringContainsString($expected, $listSource.$resourceSource.$headerSource);
+            $this->assertStringContainsString($expected, $listSource.$resourceSource);
         }
 
+        // The current canonical case view carries the policy workflow and the
+        // honest uncertainty wording.
         foreach ([
-            "TextColumn::make('evidence_snippets')",
-            "->label(__('Received'))",
-            "->label(__('Re-check with current Google categories'))",
-            "->label(__('Google Report Category'))",
-            'Category description',
-            "->label(__('Mark not reportable'))",
-            '$record->validGoogleReportCategory() !== null',
-            'ReviewReportabilityStatus::POSSIBLY_REPORTABLE',
-            'policy_summary_categories',
-            'Google decides',
+            'reviewCaseAction',
+            'caseSchema',
+            'ReportabilityReportingGuide',
+            'Google decides whether a reported review stays or is removed.',
+            'Greplio cannot submit a report to Google for you.',
         ] as $expected) {
-            $this->assertStringContainsString($expected, $resourceSource.$viewSource.$analyzerSource);
+            $this->assertStringContainsString($expected, $resourceSource);
         }
 
         foreach ([
@@ -55,7 +45,7 @@ class ReportableReviewResourceTest extends FeatureTest
             'fake_engagement_or_spam',
             'dangerous_or_illegal_content',
         ] as $forbidden) {
-            $this->assertStringNotContainsString($forbidden, $resourceSource.$viewSource);
+            $this->assertStringNotContainsString($forbidden, $resourceSource);
         }
     }
 

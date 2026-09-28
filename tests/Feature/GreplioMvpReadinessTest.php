@@ -6,6 +6,7 @@ use App\Constants\AlertNotificationChannel;
 use App\Constants\AlertNotificationDeliveryStatus;
 use App\Constants\GreplioAlertType;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
 use App\Models\AlertNotificationDelivery;
@@ -97,9 +98,9 @@ class GreplioMvpReadinessTest extends FeatureTest
 
         foreach ([$admin, $manager] as $user) {
             $this->actingAsDashboardUser($user, $tenant);
-            $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))
-                ->assertSuccessful()
-                ->assertSee('Location scorecards');
+            // Overview is retired (its route redirects); the dashboard must
+            // render for both the admin and the location-scoped manager.
+            $this->get(Dashboard::getUrl(tenant: $tenant))->assertSuccessful();
         }
     }
 

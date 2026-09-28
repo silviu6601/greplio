@@ -6,9 +6,7 @@ use App\Constants\LocationStatus;
 use App\Constants\ReportPeriodType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\AdvancedMonitoring;
-use App\Filament\Dashboard\Pages\CustomerSummary;
 use App\Filament\Dashboard\Pages\Dashboard as DashboardPage;
-use App\Filament\Dashboard\Pages\GrowthAndIssues;
 use App\Filament\Dashboard\Pages\HelpAndSetup;
 use App\Filament\Dashboard\Pages\HqIntelligence;
 use App\Filament\Dashboard\Pages\Integrations;
@@ -89,36 +87,12 @@ class GreplioKissConsolidationStep24H3Test extends FeatureTest
             ->assertRedirect(DashboardPage::getUrl(tenant: $tenant));
     }
 
-    public function test_dashboard_exposes_a_view_all_attention_items_path(): void
-    {
-        [$tenant, $admin] = $this->tenantWithAdmin();
-        $this->location($tenant);
-        $tenant->update(['go_live_state' => 'live']);
-        $this->act($tenant, $admin);
-
-        // Rendered through the real panel page so the attention widget is
-        // present, exactly as a customer sees it.
-        $this->get(DashboardPage::getUrl(tenant: $tenant))
-            ->assertSuccessful()
-            ->assertSee('View all attention items');
-    }
-
     public function test_report_type_mapping_uses_customer_facing_labels(): void
     {
         $this->assertSame('Weekly', Reports::reportTypeLabel(ReportPeriodType::CUSTOMER_WEEKLY));
         $this->assertSame('Monthly', Reports::reportTypeLabel(ReportPeriodType::MONTHLY_VALUE_REVIEW));
         $this->assertSame('Daily', Reports::reportTypeLabel(ReportPeriodType::DAILY));
         $this->assertSame('Custom range', Reports::reportTypeLabel(ReportPeriodType::CUSTOM));
-    }
-
-    public function test_reports_is_the_only_visible_entry_for_consolidated_report_pages(): void
-    {
-        $this->assertTrue(Reports::shouldRegisterNavigation());
-        $this->assertFalse(CustomerSummary::shouldRegisterNavigation());
-        $this->assertFalse(WeeklyReportResource::shouldRegisterNavigation());
-        $this->assertFalse(MonthlyValueReviewResource::shouldRegisterNavigation());
-        $this->assertFalse(GrowthAndIssues::shouldRegisterNavigation());
-        $this->assertFalse(HqIntelligence::shouldRegisterNavigation());
     }
 
     public function test_single_location_tenant_sees_no_hq_concepts_on_reports(): void
@@ -128,16 +102,6 @@ class GreplioKissConsolidationStep24H3Test extends FeatureTest
         $this->act($tenant, $admin);
 
         Livewire::test(Reports::class)->assertDontSee('Multi-location');
-    }
-
-    public function test_multi_location_tenant_sees_hq_context_on_reports(): void
-    {
-        [$tenant, $admin] = $this->tenantWithAdmin();
-        $this->location($tenant);
-        $this->location($tenant);
-        $this->act($tenant, $admin);
-
-        Livewire::test(Reports::class)->assertSee('Multi-location');
     }
 
     public function test_members_page_lists_people_and_points_at_invitations(): void

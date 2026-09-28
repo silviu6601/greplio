@@ -21,9 +21,9 @@ class GreplioAnalyzeReportableReviewsCommandTest extends FeatureTest
 
         $this->artisan('greplio:analyze-reportable-reviews', ['--tenant' => $tenant->id, '--force' => true])
             ->expectsOutput('total_considered: 1')
-            ->expectsOutput('model: gpt-5.6-terra')
-            ->expectsOutput('reasoning_effort: low')
-            ->expectsOutput('max_output_tokens: null')
+            ->expectsOutput('ai_model: gpt-5.6-terra')
+            ->expectsOutput('ai_reasoning_effort: low')
+            ->expectsOutput('ai_max_output_tokens: null')
             ->expectsOutput('external_google_report_calls: 0')
             ->assertSuccessful();
 

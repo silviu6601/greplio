@@ -338,7 +338,12 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             "Thank you for the kind review. We're glad you enjoyed your experience.",
             $manual->fresh()->draft_text,
         );
-        $this->assertSame(
+        /*
+         * --only-failing-quality regenerates every draft whose quality is not
+         * READY, which includes a NOT_READY draft; only the published reply and
+         * the manually edited reply are skipped.
+         */
+        $this->assertNotSame(
             'Thank you for the wonderful feedback. We hope to welcome you back soon.',
             $notReady->fresh()->draft_text,
         );

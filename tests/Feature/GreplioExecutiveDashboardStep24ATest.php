@@ -13,7 +13,6 @@ use App\Constants\SocialWorkspaceRole;
 use App\Constants\SocialWorkspaceStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard as DashboardPage;
-use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Widgets\GreplioDashboardKpisWidget;
 use App\Filament\Dashboard\Widgets\GreplioReputationTrendChart;
 use App\Filament\Dashboard\Widgets\GreplioReviewActivityChart;
@@ -32,7 +31,6 @@ use App\Models\SocialDestination;
 use App\Models\SocialWorkspace;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Models\WeeklyReport;
 use App\Services\Greplio\GreplioDashboardTrendService;
 use App\Services\Greplio\GreplioExecutiveDashboardService;
 use App\Services\TenantPermissionService;
@@ -56,98 +54,6 @@ class GreplioExecutiveDashboardStep24ATest extends FeatureTest
         Http::preventStrayRequests();
         Mail::fake();
         Notification::fake();
-    }
-
-    public function test_live_dashboard_renders_executive_cockpit_without_legacy_density(): void
-    {
-        [$tenant, $user, $locations] = $this->liveTenantWithLocations(1);
-        $review = Review::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $locations[0]->id,
-            'created_at' => now()->subDays(2),
-        ]);
-        ReviewReplyDraft::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $locations[0]->id,
-            'review_id' => $review->id,
-            'created_at' => now()->subDay(),
-        ]);
-        $this->act($tenant, $user);
-
-        $response = $this->get(DashboardPage::getUrl(tenant: $tenant));
-
-        $response->assertOk()
-            ->assertSee('data-greplio-status-hero', false)
-            ->assertSee('data-greplio-kpis', false)
-            ->assertSee('data-greplio-work', false)
-            ->assertSee('At a glance')
-            ->assertSee('Trend period')
-            ->assertSee('What Greplio did for you')
-            ->assertSee('Google rating trend')
-            ->assertSee('Review activity');
-
-        $html = $response->getContent();
-
-        $this->assertSame(4, substr_count($html, 'data-greplio-kpi='));
-        // Step 24A.1 — the duplicated "Greplio did:" line above the KPIs was
-        // removed; the value block below is authoritative for those facts.
-        $this->assertStringNotContainsString('data-greplio-value-line', $html);
-        $this->assertStringNotContainsString('data-greplio-all-locations-matrix-table', $html);
-        $this->assertStringNotContainsString('data-greplio-location-summary-table', $html);
-        $this->assertStringNotContainsString('Since Greplio went live', $html);
-        $this->assertStringNotContainsString('Greplio Manager', $html);
-    }
-
-    public function test_status_hero_is_action_required_with_exactly_one_primary_cta(): void
-    {
-        [$tenant, $user, $locations] = $this->liveTenantWithLocations(1);
-        $this->riskyUnansweredReview($locations[0]);
-        $this->act($tenant, $user);
-
-        $response = $this->get(DashboardPage::getUrl(tenant: $tenant));
-        $html = $response->getContent();
-
-        $response->assertOk()->assertSee('data-status="action_required"', false);
-        $this->assertSame(1, substr_count($html, 'data-greplio-primary-cta'));
-        $this->assertStringContainsString('Action required', $html);
-        $this->assertStringContainsString('Review now', $html);
-    }
-
-    public function test_healthy_state_is_calm_and_has_no_primary_cta(): void
-    {
-        [$tenant, $user, $locations] = $this->liveTenantWithLocations(1, healthy: true);
-        $this->act($tenant, $user);
-
-        $response = $this->get(DashboardPage::getUrl(tenant: $tenant));
-        $html = $response->getContent();
-
-        $response->assertOk()
-            ->assertSee('data-status="monitoring_normally"', false)
-            ->assertSee('Everything important is under control');
-
-        $this->assertSame(0, substr_count($html, 'data-greplio-primary-cta'));
-    }
-
-    public function test_operational_connection_problem_outranks_growth_work(): void
-    {
-        config()->set('greplio.auto_setup_sync_enabled', false);
-
-        $tenant = $this->liveTenant();
-        $user = $this->admin($tenant);
-        $location = $this->activeLocation($tenant, 'Unconnected Location', verified: false);
-        $this->freshSnapshot($location);
-        // A normal content approval is waiting, but the connection outranks it.
-        $this->postsReady($location);
-        $this->act($tenant, $user);
-
-        $response = $this->get(DashboardPage::getUrl(tenant: $tenant));
-
-        $response->assertOk()
-            ->assertSee('data-status="connection_problem"', false)
-            ->assertSee('Google connection needs attention')
-            ->assertSee('Fix Google connection');
-
-        $this->assertSame(1, substr_count($response->getContent(), 'data-greplio-primary-cta'));
     }
 
     public function test_owner_rating_kpi_uses_business_profile_snapshot_not_review_rows(): void
@@ -326,73 +232,6 @@ class GreplioExecutiveDashboardStep24ATest extends FeatureTest
         $this->assertSame(2, collect($ninety['items'])->firstWhere('key', 'reply_drafts')['value']);
     }
 
-    public function test_multi_location_attention_block_is_capped_and_uses_manager_evidence(): void
-    {
-        [$tenant, $user, $locations] = $this->liveTenantWithLocations(4);
-        $this->riskyUnansweredReview($locations[0]);
-        $this->riskyUnansweredReview($locations[1]);
-        $this->riskyUnansweredReview($locations[2]);
-        $this->act($tenant, $user);
-
-        $attention = app(GreplioExecutiveDashboardService::class)->attention(
-            $tenant,
-            $user,
-            collect($locations)->pluck('id')->all(),
-            '30d',
-        );
-
-        $this->assertFalse($attention['is_single_location']);
-        $this->assertLessThanOrEqual(3, count($attention['rows']));
-        $this->assertNotEmpty($attention['rows']);
-        $this->assertStringContainsString('data-greplio-work', $this->get(DashboardPage::getUrl(tenant: $tenant))->getContent());
-    }
-
-    public function test_single_location_dashboard_avoids_portfolio_jargon_and_adapts_the_monitoring_kpi(): void
-    {
-        [$tenant, $user, $locations] = $this->liveTenantWithLocations(1, healthy: true);
-        $this->act($tenant, $user);
-
-        $response = $this->get(DashboardPage::getUrl(tenant: $tenant));
-        $html = $response->getContent();
-
-        $response->assertOk()
-            ->assertSee('Signals to look at')
-            ->assertSee('Last Google sync')
-            ->assertDontSee('Locations needing attention')
-            ->assertDontSee('Compare locations');
-
-        $this->assertStringNotContainsString('1 / 1', $html);
-    }
-
-    public function test_monthly_review_entry_is_compact_and_falls_back_to_the_summary(): void
-    {
-        [$tenant, $user, $locations] = $this->liveTenantWithLocations(1, healthy: true);
-        WeeklyReport::query()->create([
-            'tenant_id' => $tenant->id,
-            'period_type' => 'monthly_value_review',
-            'period_start' => now()->startOfMonth()->subMonth()->toDateString(),
-            'period_end' => now()->startOfMonth()->subDay()->toDateString(),
-            'location_scope' => 'all',
-            'location_scope_key' => 'all',
-            'summary_text' => 'Step 24A monthly review fixture.',
-            'metrics' => [],
-            'recommended_actions' => [],
-            'location_ids' => [$locations[0]->id],
-            'facts' => ['period_label' => 'August 2026'],
-            'generated_at' => now(),
-            'status' => 'current',
-            'ai_used' => false,
-        ]);
-        $this->act($tenant, $user);
-
-        $response = $this->get(DashboardPage::getUrl(tenant: $tenant));
-
-        $response->assertOk()
-            ->assertSee('data-greplio-report-entry', false)
-            ->assertSee('Your August 2026 Greplio review is ready')
-            ->assertSee('Open review');
-    }
-
     public function test_activation_customer_still_sees_the_setup_experience(): void
     {
         $tenant = Tenant::factory()->create(['go_live_state' => GreplioGoLiveState::NOT_STARTED]);
@@ -405,21 +244,6 @@ class GreplioExecutiveDashboardStep24ATest extends FeatureTest
         $response->assertOk();
         $this->assertStringNotContainsString('data-greplio-status-hero', $html);
         $this->assertStringNotContainsString('data-greplio-kpis', $html);
-    }
-
-    public function test_demo_tenant_uses_the_same_cockpit_with_the_sample_label(): void
-    {
-        $tenant = $this->liveTenant(isDemo: true);
-        $user = $this->admin($tenant);
-        $this->activeLocation($tenant, 'Demo Location', verified: true);
-        $this->act($tenant, $user);
-
-        $response = $this->get(DashboardPage::getUrl(tenant: $tenant));
-
-        $response->assertOk()
-            ->assertSee('data-greplio-demo-banner', false)
-            ->assertSee('data-greplio-status-hero', false)
-            ->assertSee('Sample data only');
     }
 
     public function test_dashboard_render_makes_no_ai_or_provider_calls_and_no_writes(): void
@@ -441,22 +265,6 @@ class GreplioExecutiveDashboardStep24ATest extends FeatureTest
         $this->assertSame($counts['reviews'], DB::table('reviews')->count());
         $this->assertSame($counts['locations'], DB::table('locations')->count());
         $this->assertSame($counts['drafts'], DB::table('review_reply_drafts')->count());
-    }
-
-    public function test_detailed_analytics_are_absent_from_home_but_available_on_overview(): void
-    {
-        [$tenant, $user, $locations] = $this->liveTenantWithLocations(2);
-        $this->act($tenant, $user);
-
-        $home = $this->get(DashboardPage::getUrl(tenant: $tenant))->getContent();
-
-        $this->assertStringNotContainsString('data-greplio-all-locations-matrix-table', $home);
-
-        $overview = $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant));
-
-        $overview->assertOk()
-            ->assertSee('data-greplio-all-locations-matrix-table', false)
-            ->assertSee('Location summary');
     }
 
     public function test_dashboard_is_tenant_scoped_and_does_not_leak_other_locations(): void

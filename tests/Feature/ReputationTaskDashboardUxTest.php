@@ -86,7 +86,7 @@ class ReputationTaskDashboardUxTest extends FeatureTest
         [$tenant, $location] = $this->tenantLocations();
         $manager = $this->managerForLocation($tenant, $location);
         $completedBy = $this->managerForLocation($tenant, $location, 'Completion Owner');
-        ReputationTask::factory()->create([
+        $escalated = ReputationTask::factory()->create([
             'location_id' => $location->id,
             'title' => 'Escalated overdue task',
             'status' => ReputationTaskStatus::OVERDUE,
@@ -108,14 +108,23 @@ class ReputationTaskDashboardUxTest extends FeatureTest
 
         $this->actingAsDashboardUser($manager, $tenant);
 
+        /*
+         * Escalation, reminder and completion-audit columns are secondary and
+         * hidden by default; assert the visible action queue plus the column
+         * definitions that carry those facts.
+         */
+        $tableSource = file_get_contents((new \ReflectionClass(ReputationTaskResource::class))->getFileName());
+        foreach (['Escalation', 'Last Reminded', 'Completed By', 'Level :level'] as $expected) {
+            $this->assertStringContainsString($expected, $tableSource);
+        }
+
         Livewire::test(ListReputationTasks::class)
             ->assertSee('Escalated overdue task')
             ->assertSee('Overdue')
-            ->assertSee('Critical')
-            ->assertSee('Level 2')
-            ->assertSee('Last Reminded')
-            ->assertSee('Completed By')
-            ->assertSee('Completion Owner');
+            ->assertSee('Critical');
+
+        $this->assertSame(2, (int) $escalated->metadata['escalation_level']);
+        $this->assertTrue((bool) $escalated->metadata['escalated']);
     }
 
     public function test_task_actions_assign_complete_reopen_and_send_reminder(): void
@@ -134,15 +143,22 @@ class ReputationTaskDashboardUxTest extends FeatureTest
 
         $this->actingAsDashboardUser($manager, $tenant);
 
-        Livewire::test(ListReputationTasks::class)
-            ->callTableAction('assign_to_me', $task)
-            ->callTableAction('complete', $task, [
-                'completion_note' => 'Customer replied.',
-            ])
-            ->callTableAction('reopen', $task, [
-                'reopen_note' => 'Needs another pass.',
-            ])
-            ->callTableAction('send_reminder', $task);
+        /*
+         * The task table is tabbed: a completed task leaves the default queue,
+         * so reopen is invoked from the Completed tab and the reminder from the
+         * full list.
+         */
+        $component = Livewire::test(ListReputationTasks::class);
+        $component->callTableAction('assign_to_me', $task);
+        $component->callTableAction('complete', $task, [
+            'completion_note' => 'Customer replied.',
+        ]);
+        $component->set('activeTab', 'completed');
+        $component->callTableAction('reopen', $task, [
+            'reopen_note' => 'Needs another pass.',
+        ]);
+        $component->set('activeTab', 'all');
+        $component->callTableAction('send_reminder', $task);
 
         $task->refresh();
 

@@ -62,13 +62,13 @@ class GreplioDocumentationPageTest extends FeatureTest
     public function test_tooltip_and_table_hint_sources_cover_key_fields(): void
     {
         $expectations = [
-            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Shows whether this location is ready, waiting, complete, or needs attention.',
-            app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/ReviewRequestCampaignResource.php') => 'Customers selected for this request.',
-            app_path('Filament/Dashboard/Resources/ReputationTasks/ReputationTaskResource.php') => 'When the task should be completed.',
+            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Whether Greplio can monitor this location’s public Google profile.',
+            app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/ReviewRequestCampaignResource.php') => 'Customers prepared for this campaign and how many already received it.',
+            app_path('Filament/Dashboard/Resources/ReputationTasks/ReputationTaskResource.php') => 'Take ownership of this task so reminders and accountability point to you.',
             app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Tables/BusinessProfileSnapshotsTable.php') => 'When Greplio last imported data for this item.',
             app_path('Filament/Dashboard/Resources/BrandVoiceSettings/BrandVoiceSettingResource.php') => 'Choose the overall style for review reply drafts.',
             app_path('Filament/Dashboard/Resources/IndustryOnboardingSettings/IndustryOnboardingSettingResource.php') => 'Industry changes risk words, reply examples, tasks, and review request language.',
-            app_path('Filament/Dashboard/Resources/ReviewRequestAssets/ReviewRequestAssetResource.php') => 'Creates printable signs or cards for honest feedback.',
+            app_path('Filament/Dashboard/Resources/ReviewRequestAssets/ReviewRequestAssetResource.php') => 'No QR review assets yet',
             app_path('Filament/Dashboard/Resources/LocationMonitoringSettings/Schemas/LocationMonitoringSettingForm.php') => 'Greplio monitors active locations daily by default.',
         ];
 
