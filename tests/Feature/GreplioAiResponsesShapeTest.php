@@ -175,6 +175,103 @@ class GreplioAiResponsesShapeTest extends FeatureTest
         $this->assertSame('ab', $result->content);
     }
 
+    /*
+     * Step 46 — the DeepSeek (no native json_schema) path.
+     */
+
+    public function test_single_named_envelope_is_unwrapped_before_schema_validation(): void
+    {
+        Http::fake([
+            'https://deepseek.test/responses' => Http::response([
+                'status' => 'completed',
+                'output' => [[
+                    'type' => 'message',
+                    'content' => [['type' => 'output_text', 'text' => '{"google_post_copy":{"post_text":"Hello."}}']],
+                ]],
+            ]),
+        ]);
+
+        $result = $this->routerRun('{"google_post_copy":{"post_text":"Hello."}}');
+
+        $this->assertSame(['post_text' => 'Hello.'], $result->structured);
+        Http::assertSentCount(1);
+    }
+
+    public function test_schema_instruction_requests_one_object_without_a_wrapper_key(): void
+    {
+        Http::fake([
+            'https://deepseek.test/responses' => Http::response([
+                'status' => 'completed',
+                'output' => [[
+                    'type' => 'message',
+                    'content' => [['type' => 'output_text', 'text' => '{"post_text":"Hello."}']],
+                ]],
+            ]),
+        ]);
+
+        $this->routerRun('{"post_text":"Hello."}');
+
+        Http::assertSent(function (Request $request): bool {
+            $instruction = collect($request->data()['input'] ?? [])->pluck('content')->implode(' ');
+
+            return str_contains($instruction, 'no wrapper key')
+                && str_contains($instruction, '"post_text"')
+                && ! str_contains($instruction, 'object named');
+        });
+    }
+
+    public function test_truncated_structured_output_fails_safely_as_empty_response(): void
+    {
+        Http::fake([
+            'https://deepseek.test/responses' => Http::response([
+                'status' => 'incomplete',
+                'incomplete_details' => ['reason' => 'max_output_tokens'],
+                'output' => [[
+                    'type' => 'message',
+                    'content' => [['type' => 'output_text', 'text' => '{"post_text": "cut off he']],
+                ]],
+                'usage' => [
+                    'output_tokens' => 12000,
+                    'output_tokens_details' => ['reasoning_tokens' => 11000],
+                ],
+            ]),
+        ]);
+
+        try {
+            $this->routerRun('{"post_text": "cut off he');
+
+            $this->fail('Expected empty response exception for a truncated object.');
+        } catch (GreplioAiException $exception) {
+            $this->assertSame(GreplioAiException::CATEGORY_EMPTY_RESPONSE, $exception->errorCategory);
+        }
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_a_genuinely_wrong_payload_is_not_unwrapped_or_accepted(): void
+    {
+        Http::fake([
+            'https://deepseek.test/responses' => Http::response([
+                'status' => 'completed',
+                'output' => [[
+                    'type' => 'message',
+                    'content' => [['type' => 'output_text', 'text' => '{"something_else":{"note":"not the schema"}}']],
+                ]],
+            ]),
+        ]);
+
+        try {
+            $this->routerRun('{"something_else":{"note":"not the schema"}}');
+
+            $this->fail('Expected schema mismatch exception.');
+        } catch (GreplioAiException $exception) {
+            $this->assertSame(GreplioAiException::CATEGORY_EMPTY_RESPONSE, $exception->errorCategory);
+            $this->assertStringContainsString('did not match', $exception->getMessage());
+        }
+
+        Http::assertSentCount(1);
+    }
+
     public function test_permanent_4xx_does_not_retry(): void
     {
         Http::fake([

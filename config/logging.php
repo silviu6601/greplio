@@ -54,7 +54,11 @@ return [
     'channels' => [
         'stack' => [
             'driver' => 'stack',
-            'channels' => ['single'],
+            /*
+             * Step 46 — rotate the application log (14-day retention) instead of
+             * one unbounded file, as part of sustainable disk hygiene.
+             */
+            'channels' => ['daily'],
             'ignore_exceptions' => false,
         ],
 

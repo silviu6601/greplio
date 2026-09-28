@@ -242,6 +242,12 @@ return [
          * stored Content Ideas are never deleted.
          */
         'content_ideas_enabled' => env('GREPLIO_CONTENT_IDEAS_ENABLED', true),
+        /*
+         * Step 46 — failure-storm guard. After a truthful failed analysis for an
+         * UNCHANGED source fingerprint, do not let the scheduler re-dispatch the
+         * same work every run; wait this long before trying again.
+         */
+        'content_ideas_failure_cooldown_hours' => (int) env('GREPLIO_CONTENT_IDEAS_FAILURE_COOLDOWN_HOURS', 6),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
         'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
         'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),
@@ -791,7 +797,14 @@ return [
                  * from the AI manager (DEV: deepseek / deepseek-v4-pro).
                  */
                 'content_opportunity' => [
-                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_CONTENT_OPPORTUNITY_MAX_OUTPUT_TOKENS', 6000),
+                    /*
+                     * Step 46 — DeepSeek reasoning tokens count inside
+                     * output_tokens and the live pilot observed ~5.4k reasoning
+                     * tokens before the visible JSON, so 6000 truncated the
+                     * answer (provider incomplete / max_output_tokens). 12000
+                     * matches the other reasoning-heavy manager tasks.
+                     */
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_CONTENT_OPPORTUNITY_MAX_OUTPUT_TOKENS', 12000),
                     'reasoning_effort' => env('GREPLIO_AI_MANAGER_CONTENT_OPPORTUNITY_REASONING_EFFORT', 'low'),
                 ],
                 /*

@@ -88,8 +88,11 @@ class TeamKissStep37CTest extends FeatureTest
         $assignees = array_map(fn (array $row): string => $row['assigned_to'], $rows);
         sort($assignees);
 
+        $expectedAssignees = [$member->name, 'Unassigned', 'Unassigned'];
+        sort($expectedAssignees);
+
         $this->assertSame(
-            [$member->name, 'Unassigned', 'Unassigned'],
+            $expectedAssignees,
             $assignees,
         );
     }

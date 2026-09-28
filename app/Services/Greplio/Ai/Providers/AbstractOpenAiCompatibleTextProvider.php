@@ -445,6 +445,20 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
 
         $schema = $options['schema'] ?? null;
 
+        /*
+         * Step 46 — providers without native json_schema sometimes wrap the
+         * payload in a single named envelope ({"content_opportunity": {...}})
+         * even though the schema is the inner object. Unwrap one such envelope
+         * before validating so a correctly-grounded answer is not discarded.
+         */
+        if (is_array($schema) && ! $this->matchesSchema($decoded, $schema)) {
+            $unwrapped = $this->unwrapSingleEnvelope($decoded, $schema);
+
+            if ($unwrapped !== null) {
+                $decoded = $unwrapped;
+            }
+        }
+
         if (is_array($schema) && ! $this->matchesSchema($decoded, $schema)) {
             throw new GreplioAiException(
                 GreplioAiException::CATEGORY_EMPTY_RESPONSE,
@@ -453,6 +467,35 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
         }
 
         return $decoded;
+    }
+
+    /**
+     * Step 46 — if the decoded payload is a single-key envelope whose value is
+     * the object the schema actually describes, return that inner object.
+     * Bounded to one level so unrelated payloads are never reshaped.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>|null
+     */
+    private function unwrapSingleEnvelope(array $decoded, array $schema): ?array
+    {
+        if (($schema['type'] ?? null) !== 'object') {
+            return null;
+        }
+
+        $keys = array_keys($decoded);
+
+        if (count($keys) !== 1 || array_is_list($decoded)) {
+            return null;
+        }
+
+        $inner = $decoded[$keys[0]] ?? null;
+
+        if (is_array($inner) && ! array_is_list($inner) && $this->matchesSchema($inner, $schema)) {
+            return $inner;
+        }
+
+        return null;
     }
 
     /**
@@ -515,8 +558,14 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
      */
     private function withSchemaInstruction(array $messages, string $schemaName, array $schema): array
     {
-        $instruction = 'Respond with a single JSON object named "'.$schemaName.'" only. '
-            .'No prose, no markdown. It must validate against this JSON Schema: '
+        /*
+         * Step 46 — the previous wording ("a JSON object named X") made the
+         * model wrap its answer in a {"X": {...}} envelope, which then failed
+         * schema validation and was misclassified as empty_response. Ask for
+         * the schema object directly, with no wrapper key.
+         */
+        $instruction = 'Respond with exactly one JSON object (no wrapper key, no prose, no markdown) '
+            .'that validates against this '.$schemaName.' JSON Schema: '
             .json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         foreach ($messages as $index => $message) {

@@ -87,8 +87,8 @@ class GreplioPilotReadinessService
                 ? $this->needsAction(sprintf('%d failed job(s) total, %d in the last 7 days', $failed['total'], $failed['recent']))
                 : $this->ready(sprintf('%d failed job(s) total, none in the last 7 days', $failed['total']))) + ['owner' => 'system'],
             'DISK' => ($disk['free_percent'] >= 15
-                ? $this->ready(sprintf('%d%% free (%s)', $disk['free_percent'], $this->humanBytes($disk['free_bytes'])))
-                : $this->blocked(sprintf('only %d%% free (%s free)', $disk['free_percent'], $this->humanBytes($disk['free_bytes'])))) + ['owner' => 'system'],
+                ? $this->ready(sprintf('%d%% free (%s)%s', $disk['free_percent'], $this->humanBytes($disk['free_bytes']), $this->largestDiskConsumerNote()))
+                : $this->blocked(sprintf('only %d%% free (%s free)%s', $disk['free_percent'], $this->humanBytes($disk['free_bytes']), $this->largestDiskConsumerNote()))) + ['owner' => 'system'],
             'FIRST_VALUE' => $this->firstValue($tenant, $locations) + ['owner' => 'system'],
             'EXECUTIVE_REPORT' => ($executive instanceof WeeklyReport
                 ? $this->ready('Executive Business Review #'.$executive->id.' covers '.$executive->period_start.' – '.$executive->period_end)
@@ -373,6 +373,50 @@ class GreplioPilotReadinessService
             'total_bytes' => $total,
             'free_percent' => $total > 0 ? (int) round(($free / $total) * 100) : 0,
         ];
+    }
+
+    /**
+     * Step 46 — name the largest known disk consumer so the DISK row always
+     * explains what actually grew (database binary logs, backups, logs, app
+     * storage) instead of only reporting a percentage. Best-effort and bounded.
+     */
+    private function largestDiskConsumerNote(): string
+    {
+        $candidates = [
+            '/var/lib/mysql' => __('database binary logs / data'),
+            '/root/backups' => __('local backups'),
+            '/var/log' => __('system logs'),
+            storage_path() => __('app storage / logs'),
+        ];
+
+        $largestPath = null;
+        $largestBytes = 0;
+        $largestLabel = null;
+
+        foreach ($candidates as $path => $label) {
+            if (! is_dir($path)) {
+                continue;
+            }
+
+            try {
+                $result = Process::timeout(15)->run(['du', '-xsk', (string) $path]);
+                $bytes = (int) explode("\t", trim($result->output()))[0] * 1024;
+            } catch (Throwable) {
+                continue;
+            }
+
+            if ($bytes > $largestBytes) {
+                $largestBytes = $bytes;
+                $largestPath = (string) $path;
+                $largestLabel = (string) $label;
+            }
+        }
+
+        if ($largestPath === null) {
+            return '';
+        }
+
+        return sprintf(' · largest: %s (%s, %s)', $largestLabel, $largestPath, $this->humanBytes($largestBytes));
     }
 
     private function schedulerCommandCount(): int

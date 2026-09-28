@@ -76,9 +76,31 @@ class ContentOpportunityPoolService
         if ($ideas->isEmpty()) {
             $state = ContentIdeaRefreshState::query()->where('location_id', $location->id)->first();
 
-            return $state !== null
-                && $state->status === ContentIdeaRefreshState::STATUS_MONITORING
-                && $state->context_fingerprint === $fingerprint;
+            if ($state === null) {
+                return false;
+            }
+
+            if ($state->status === ContentIdeaRefreshState::STATUS_MONITORING
+                && $state->context_fingerprint === $fingerprint) {
+                return true;
+            }
+
+            /*
+             * Step 46 — failure-storm guard. A recent truthful FAILED analysis
+             * for the SAME unchanged source fingerprint is not "due" yet: the
+             * scheduler must not re-dispatch the same work every run while the
+             * provider is degraded. An unchanged context is retried after the
+             * cooldown, or immediately when the source context actually changes.
+             */
+            if ($state->status === ContentIdeaRefreshState::STATUS_FAILED
+                && $state->context_fingerprint === $fingerprint
+                && $state->decided_at !== null) {
+                $cooldownHours = max(1, (int) config('services.greplio.content_ideas_failure_cooldown_hours', 6));
+
+                return $state->decided_at->gt(now()->subHours($cooldownHours));
+            }
+
+            return false;
         }
 
         return $ideas->every(fn (ContentIdea $idea): bool => $idea->prompt_version === ContentOpportunityIntelligenceEngine::PROMPT_VERSION
