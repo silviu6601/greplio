@@ -101,4 +101,22 @@ class MarketingAdminAccessTest extends MarketingTestCase
 
         $this->assertContains('Marketing', $labels);
     }
+
+    public function test_marketing_forensic_archive_is_read_only_and_admin_only(): void
+    {
+        $this->artisan('greplio:marketing:forensic-archive')->assertSuccessful();
+
+        $this->actingAs($this->createAdminUser());
+        $this->get('/admin/marketing/forensic-archive')->assertSuccessful();
+
+        $tenant = $this->createTenant();
+        $owner = $this->createUser($tenant, [], ['is_admin' => false]);
+        $this->actingAs($owner);
+
+        try {
+            $this->get('/admin/marketing/forensic-archive')->assertForbidden();
+        } catch (HttpExceptionInterface $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+    }
 }

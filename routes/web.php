@@ -59,6 +59,7 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -1359,6 +1360,22 @@ Route::post('/webhooks/twilio/review-requests/stop', ReviewRequestTwilioStopWebh
 Route::post('/webhooks/bundle-social', MarketingBundleSocialWebhookController::class)
     ->withoutMiddleware([VerifyCsrfToken::class])
     ->name('webhooks.bundle-social');
+
+/*
+ * Single allow-listed download of the newest Greplio marketing forensic ZIP.
+ * No path or file parameter is accepted; platform admin only.
+ */
+Route::get('/admin/marketing/forensic-archive', function () {
+    abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+    $files = collect(File::glob(storage_path('app/private/greplio/marketing-forensics/*/*.zip')))
+        ->sort()
+        ->values();
+
+    abort_if($files->isEmpty(), 404);
+
+    return response()->download($files->last());
+})->middleware('auth')->name('admin.marketing.forensic-archive');
 
 Route::get('/dashboard', function (UserDashboardService $dashboardService) {
     return redirect($dashboardService->getUserDashboardUrl(Auth::user()));
