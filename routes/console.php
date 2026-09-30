@@ -289,3 +289,27 @@ Schedule::command('greplio:backup --verify')
 Schedule::command('greplio:review-sync-recover --stale-minutes=120')
     ->hourlyAt(50)
     ->withoutOverlapping(30);
+
+/*
+ * Greplio corporate marketing.
+ *
+ * The planner is a lightweight due check only: it never calls an AI provider,
+ * it just decides whether a slot is due and dispatches a job for Horizon.
+ */
+Schedule::command('greplio:marketing:plan')
+    ->hourlyAt(5)
+    ->withoutOverlapping(20);
+
+/*
+ * Bounded analytics refresh. bundle.social deletes analytics after 30 days,
+ * so a daily pass over recent published posts is enough and respects rate
+ * limits.
+ */
+Schedule::command('greplio:marketing:sync-analytics')
+    ->dailyAt('03:20')
+    ->withoutOverlapping(30);
+
+/* Keep the connected-account mirror (and remote post state) fresh. */
+Schedule::command('greplio:marketing:sync-social')
+    ->everySixHours()
+    ->withoutOverlapping(15);

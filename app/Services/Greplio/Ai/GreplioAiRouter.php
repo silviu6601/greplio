@@ -37,7 +37,16 @@ class GreplioAiRouter
             throw GreplioAiException::unsupportedTask($task);
         }
 
-        $provider = $this->resolveProvider($task);
+        /*
+         * Explicit provider override for callers whose provider selection is
+         * owned outside the ai_manager task map (e.g. Greplio corporate
+         * marketing reads services.greplio.marketing.text.*). The default
+         * per-task/global resolution is unchanged.
+         */
+        $provider = is_string($options['provider'] ?? null) && filled($options['provider'])
+            ? (string) $options['provider']
+            : $this->resolveProvider($task);
+
         $adapter = $this->resolveAdapter($provider);
 
         $taskConfig = config("services.greplio.ai_manager.tasks.{$task}", []);

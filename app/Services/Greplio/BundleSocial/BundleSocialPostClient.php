@@ -51,6 +51,122 @@ class BundleSocialPostClient
     }
 
     /**
+     * Look up a post using Greplio's own stable referenceKey. Used to
+     * reconcile a create that timed out before a response was read.
+     *
+     * @return array<string, mixed>
+     */
+    public function getPostByReferenceKey(string $referenceKey): array
+    {
+        return $this->request('get', 'post/reference-key/'.rawurlencode($referenceKey));
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function updatePost(string $postId, array $payload): array
+    {
+        return $this->request('patch', 'post/'.rawurlencode($postId), $payload);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function deletePost(string $postId): array
+    {
+        return $this->request('delete', 'post/'.rawurlencode($postId));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function retryPost(string $postId): array
+    {
+        return $this->request('post', 'post/'.rawurlencode($postId).'/retry');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getPostAnalytics(string $postId, ?string $platformType = null): array
+    {
+        $query = ['postId' => $postId];
+
+        if (filled($platformType)) {
+            $query['platformType'] = $platformType;
+        }
+
+        return $this->request('get', 'analytics/post', $query);
+    }
+
+    /**
+     * GET /api/v1/ reports API + per-platform health.
+     *
+     * @return array<string, mixed>
+     */
+    public function getHealth(): array
+    {
+        return $this->request('get', '');
+    }
+
+    /**
+     * Connected social accounts for a team (the team payload carries them).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getTeamSocialAccounts(string $teamId): array
+    {
+        $team = $this->getTeam($teamId);
+        $accounts = data_get($team, 'socialAccounts') ?? data_get($team, 'team.socialAccounts') ?? [];
+
+        if (! is_array($accounts)) {
+            return [];
+        }
+
+        return array_values(array_filter($accounts, 'is_array'));
+    }
+
+    /**
+     * Hosted connect flow: POST /api/v1/social-account/create-portal-link.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function createPortalLink(array $payload): array
+    {
+        return $this->request('post', 'social-account/create-portal-link', $payload);
+    }
+
+    /**
+     * Marketing publication is a separate external-write workflow from the
+     * Google Business post/reply workflows.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function createMarketingPost(array $payload): array
+    {
+        app(GreplioExternalWriteGate::class)
+            ->assertGloballyEnabled(GreplioExternalWriteGate::WORKFLOW_MARKETING_POST);
+
+        return $this->request('post', 'post', $payload);
+    }
+
+    /**
+     * First comment (e.g. Instagram/Facebook hashtags). Per the scheduler
+     * guide this must be created via the Comments API after the post exists,
+     * not inside the post payload.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function createComment(array $payload): array
+    {
+        return $this->request('post', 'comment', $payload);
+    }
+
+    /**
      * Upload a local image to the Bundle team media library.
      *
      * Authoritative reference: https://info.bundle.social/guides/building-scheduler
@@ -182,9 +298,12 @@ class BundleSocialPostClient
                 ->connectTimeout(5);
 
             /** @var Response $response */
-            $response = $method === 'get'
-                ? $request->get($this->url($path), $payload)
-                : $request->post($this->url($path), $payload);
+            $response = match ($method) {
+                'get' => $request->get($this->url($path), $payload),
+                'patch' => $request->patch($this->url($path), $payload),
+                'delete' => $request->delete($this->url($path), $payload),
+                default => $request->post($this->url($path), $payload),
+            };
         } catch (Throwable $exception) {
             $this->logRequest($method, $path, $startedAt, false, null, $exception->getMessage());
 

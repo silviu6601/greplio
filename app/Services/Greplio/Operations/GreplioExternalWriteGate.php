@@ -32,6 +32,9 @@ final class GreplioExternalWriteGate
 
     public const WORKFLOW_REVIEW_REQUEST = 'review_request_send';
 
+    /** Greplio corporate marketing publication through bundle.social. */
+    public const WORKFLOW_MARKETING_POST = 'marketing_post_publish';
+
     public function __construct(
         private readonly SocialAuditLogger $auditLogger,
     ) {}

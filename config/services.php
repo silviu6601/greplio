@@ -145,6 +145,13 @@ return [
         'base_url' => env('BUNDLE_SOCIAL_BASE_URL', 'https://api.bundle.social'),
         'api_key' => env('BUNDLE_SOCIAL_API_KEY'),
         'webhook_signing_secret' => env('BUNDLE_SOCIAL_WEBHOOK_SIGNING_SECRET'),
+        /*
+         * Greplio corporate marketing uses its own bundle.social team. The
+         * customer-facing Google Business connection keeps using the
+         * per-workspace team resolution in SocialWorkspaceResolver.
+         */
+        'marketing_team_id' => env('BUNDLE_SOCIAL_TEAM_ID'),
+        'marketing_webhook_secret' => env('BUNDLE_SOCIAL_WEBHOOK_SECRET', env('BUNDLE_SOCIAL_WEBHOOK_SIGNING_SECRET')),
         'enabled' => env('BUNDLE_SOCIAL_ENABLED', false),
         'redirect_url' => env('BUNDLE_SOCIAL_REDIRECT_URL'),
         'client_mode' => env('BUNDLE_SOCIAL_CLIENT_MODE', 'auto'),
@@ -869,6 +876,33 @@ return [
                     'input_price_per_1m' => env('GREPLIO_AI_MANAGER_REPORT_EXECUTIVE_INPUT_PRICE_PER_1M'),
                     'output_price_per_1m' => env('GREPLIO_AI_MANAGER_REPORT_EXECUTIVE_OUTPUT_PRICE_PER_1M'),
                 ],
+                /*
+                 * Greplio corporate marketing (platform-owned). Provider/model
+                 * stay configurable via services.greplio.marketing.text.*; only
+                 * the output budgets live here. DeepSeek counts reasoning
+                 * tokens inside output_tokens, so the budgets are generous
+                 * enough that visible JSON is always produced.
+                 */
+                'marketing_social' => [
+                    'max_output_tokens' => env('GREPLIO_MARKETING_SOCIAL_MAX_OUTPUT_TOKENS', 6000),
+                    'reasoning_effort' => env('GREPLIO_MARKETING_SOCIAL_REASONING_EFFORT', 'low'),
+                ],
+                'marketing_blog' => [
+                    'max_output_tokens' => env('GREPLIO_MARKETING_BLOG_MAX_OUTPUT_TOKENS', 12000),
+                    'reasoning_effort' => env('GREPLIO_MARKETING_BLOG_REASONING_EFFORT', 'low'),
+                ],
+                'marketing_rewrite' => [
+                    'max_output_tokens' => env('GREPLIO_MARKETING_REWRITE_MAX_OUTPUT_TOKENS', 3000),
+                    'reasoning_effort' => env('GREPLIO_MARKETING_REWRITE_REASONING_EFFORT', 'low'),
+                ],
+                'marketing_topic_generation' => [
+                    'max_output_tokens' => env('GREPLIO_MARKETING_TOPIC_MAX_OUTPUT_TOKENS', 3000),
+                    'reasoning_effort' => env('GREPLIO_MARKETING_TOPIC_REASONING_EFFORT', 'low'),
+                ],
+                'marketing_claim_validation' => [
+                    'max_output_tokens' => env('GREPLIO_MARKETING_CLAIM_VALIDATION_MAX_OUTPUT_TOKENS', 3000),
+                    'reasoning_effort' => env('GREPLIO_MARKETING_CLAIM_VALIDATION_REASONING_EFFORT', 'low'),
+                ],
             ],
             'providers' => [
                 'deepseek' => [
@@ -983,6 +1017,57 @@ return [
                         'source_type' => 'customer_experience_research',
                     ],
                 ],
+            ],
+        ],
+        /*
+         * Greplio corporate marketing (platform-owned, NOT tenant data).
+         *
+         * This system promotes Greplio itself from the super-admin panel. It
+         * deliberately reuses the shared GreplioAiRouter providers
+         * (services.greplio.ai_manager.providers.*) for text and the existing
+         * OpenAI image configuration for imagery; only the marketing task
+         * budgets, cadence and safety ceilings live here.
+         */
+        'marketing' => [
+            'timezone' => (string) env('GREPLIO_MARKETING_TIMEZONE', config('app.timezone', 'UTC')),
+            'text' => [
+                // Blank = inherit the shared AI manager provider.
+                'provider' => env('GREPLIO_MARKETING_TEXT_PROVIDER'),
+                // Blank = inherit the selected provider's configured model.
+                'model' => env('GREPLIO_MARKETING_TEXT_MODEL'),
+                // Blank = no fallback (a configured provider failure fails visibly).
+                'fallback_provider' => env('GREPLIO_MARKETING_TEXT_FALLBACK_PROVIDER'),
+                'fallback_model' => env('GREPLIO_MARKETING_TEXT_FALLBACK_MODEL'),
+            ],
+            'image' => [
+                'provider' => (string) env('GREPLIO_MARKETING_IMAGE_PROVIDER', 'openai'),
+                // Blank = reuse services.greplio.google_post_image_model.
+                'model' => env('GREPLIO_MARKETING_IMAGE_MODEL'),
+                'size' => (string) env('GREPLIO_MARKETING_IMAGE_SIZE', '1024x1024'),
+                'quality' => (string) env('GREPLIO_MARKETING_IMAGE_QUALITY', 'medium'),
+                'output_format' => (string) env('GREPLIO_MARKETING_IMAGE_OUTPUT_FORMAT', 'png'),
+            ],
+            /*
+             * Daily safety ceilings. These are guard rails, not the intended
+             * cadence: the marketing planner never generates more than the
+             * automation frequency allows.
+             */
+            'daily_limits' => [
+                'social' => max(0, (int) env('GREPLIO_MARKETING_DAILY_SOCIAL_LIMIT', 5)),
+                'blog' => max(0, (int) env('GREPLIO_MARKETING_DAILY_BLOG_LIMIT', 2)),
+                'image' => max(0, (int) env('GREPLIO_MARKETING_DAILY_IMAGE_LIMIT', 10)),
+            ],
+            /*
+             * Anti-repetition window: the generator is shown the most recent
+             * hooks/topics and a deterministic normalized similarity check
+             * rejects near-duplicates before autonomous publishing.
+             */
+            'recent_social_posts' => max(1, (int) env('GREPLIO_MARKETING_RECENT_SOCIAL_POSTS', 20)),
+            'recent_blog_titles' => max(1, (int) env('GREPLIO_MARKETING_RECENT_BLOG_TITLES', 10)),
+            'duplicate_similarity_threshold' => (float) env('GREPLIO_MARKETING_DUPLICATE_SIMILARITY_THRESHOLD', 0.7),
+            'utm' => [
+                'medium' => (string) env('GREPLIO_MARKETING_UTM_MEDIUM', 'social'),
+                'campaign' => (string) env('GREPLIO_MARKETING_UTM_CAMPAIGN', 'greplio-marketing'),
             ],
         ],
         'ntfy' => [

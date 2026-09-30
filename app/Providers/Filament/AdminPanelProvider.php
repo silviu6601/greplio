@@ -99,6 +99,10 @@ class AdminPanelProvider extends PanelProvider
                     ->label(fn () => (__('Roadmap')))
                     ->icon('heroicon-s-bug-ant')
                     ->collapsed(),
+                NavigationGroup::make()
+                    ->label(fn () => __('Marketing'))
+                    ->icon('heroicon-s-megaphone')
+                    ->collapsed(),
             ])
             ->plugins([
                 BreezyCore::make()

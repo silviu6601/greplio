@@ -9,6 +9,7 @@ use App\Http\Controllers\Greplio\DashboardArchiveDownloadController;
 use App\Http\Controllers\Greplio\GoogleProfileManagerArchiveDownloadController;
 use App\Http\Controllers\Greplio\LocalVisibilityActionManagerArchiveDownloadController;
 use App\Http\Controllers\Greplio\LocalVisibilityArchiveDownloadController;
+use App\Http\Controllers\Greplio\MarketingBundleSocialWebhookController;
 use App\Http\Controllers\Greplio\NtfyMobileAppController;
 use App\Http\Controllers\Greplio\ReportabilityArchiveDownloadController;
 use App\Http\Controllers\Greplio\ReportsArchiveDownloadController;
@@ -1350,6 +1351,14 @@ Route::get('/r/t/{token}', ReviewRequestTrackedLinkController::class)
 Route::post('/webhooks/twilio/review-requests/stop', ReviewRequestTwilioStopWebhookController::class)
     ->withoutMiddleware([VerifyCsrfToken::class])
     ->name('webhooks.twilio.review-requests.stop');
+
+/*
+ * Greplio corporate marketing webhook (bundle.social, org-level).
+ * Signature-verified with BUNDLE_SOCIAL_WEBHOOK_SECRET.
+ */
+Route::post('/webhooks/bundle-social', MarketingBundleSocialWebhookController::class)
+    ->withoutMiddleware([VerifyCsrfToken::class])
+    ->name('webhooks.bundle-social');
 
 Route::get('/dashboard', function (UserDashboardService $dashboardService) {
     return redirect($dashboardService->getUserDashboardUrl(Auth::user()));

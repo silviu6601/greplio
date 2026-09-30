@@ -67,6 +67,38 @@ class GreplioAiTask
     public const PRIMARY_POST_THEME = 'primary_post_theme';
 
     /**
+     * Greplio corporate marketing task family.
+     *
+     * Unlike tenant tasks, these generate content that promotes Greplio
+     * itself. They share the same router/providers and structured-output
+     * contract; provider and model are resolved from
+     * services.greplio.marketing.text.* instead of services.greplio.ai_manager.
+     */
+    public const MARKETING_SOCIAL = 'marketing_social';
+
+    public const MARKETING_BLOG = 'marketing_blog';
+
+    public const MARKETING_REWRITE = 'marketing_rewrite';
+
+    public const MARKETING_TOPIC_GENERATION = 'marketing_topic_generation';
+
+    public const MARKETING_CLAIM_VALIDATION = 'marketing_claim_validation';
+
+    /**
+     * @return array<int, string>
+     */
+    public static function marketing(): array
+    {
+        return [
+            self::MARKETING_SOCIAL,
+            self::MARKETING_BLOG,
+            self::MARKETING_REWRITE,
+            self::MARKETING_TOPIC_GENERATION,
+            self::MARKETING_CLAIM_VALIDATION,
+        ];
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function supported(): array
@@ -92,6 +124,7 @@ class GreplioAiTask
             self::SANITIZED_VISUAL_MEANING,
             self::POST_THEME,
             self::PRIMARY_POST_THEME,
+            ...self::marketing(),
         ];
     }
 }
