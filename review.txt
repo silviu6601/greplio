@@ -1,178 +1,506 @@
-================================================================
-STEP 46 — PRODUCTION STABILITY CLOSEOUT
-================================================================
+================================================================================
+GREPLIO - AUTONOMOUS AI MARKETING PLATFORM V1 - FINAL REVIEW
+================================================================================
+REPORT_DATE       2026-09-30
+SCOPE             Build an internal AI marketing system in the Greplio
+                  super-admin that promotes GREPLIO itself (not a customer
+                  feature). No customer tenant data used as marketing source.
+                  No public post was published during this task.
 
-HEAD_BEFORE 5a503c2ae5ff7a45a58efbcc49ea041349c4ddb1
-HEAD_AFTER  29b7ce15dd233f34c18186fd2cc0074ad7b417dc
-COMMITS     29b7ce15 fix(ai): stop empty_response content/profile failures and recover disk
+--------------------------------------------------------------------------------
+PREFLIGHT
+--------------------------------------------------------------------------------
+HEAD_BEFORE       1540d323a53dbb6ec3209ca9b422651c558f324c
+HEAD_AFTER        (see COMMITS - final commit recorded at the end of this file)
+BRANCH            greplio/original-product-evolution
+ORIGIN_DEVELOP    `git rev-parse origin/develop` -> fatal: unknown revision.
+                  This repository has no `develop` branch; the remote default
+                  branch is `origin/main`. `origin/main` was used as the
+                  reference point.
+WORKTREE_STATUS   DIRTY BEFORE START (preserved, untouched):
+                  - modified: GreplioLocalVisibility* commands/job/model,
+                    review.txt, storage/logs/*, 8 LocalVisibility/related tests
+                  - untracked: LocalVisibility action pipeline + migration,
+                    docs/greplio-original-product-documentation.md,
+                    pre-redesign-history.txt, public/rb/, storage/logs/*
+                  None of the above were staged or modified by this task except
+                  review.txt (this handoff).
+STASHES           2 pre-existing stashes (untouched).
 
-1. DISK
---------------------------------------------------------------
-DISK_GROWTH_ROOT_CAUSE
-  MySQL binary logs. The DB server logged row-based binlogs with a 30-day
-  retention (binlog_expire_logs_seconds=2592000) and accumulated 452 files /
-  43.8 GB. Write churn averages ~1.5 GB/day across the shared MySQL instance
-  (Greplio + other local projects + heavy test/benchmark churn), with a 14.3 GB
-  spike on 2026-09-26. That is the ~20 GB growth since the healthy Step 44B
-  baseline. Total disk was 150 GB.
+COMMITS
+  46b0426b  feat(marketing): add Greplio autonomous marketing platform
+  bd9a3294  test(marketing): qualify Greplio autonomous marketing workflows
+  9b000582  docs(marketing): document Greplio marketing automation
+  3e442cc2  test(marketing): add super-admin browser audit for marketing surfaces
+  dcef8fed  test(marketing): make the blog-due automation assertion order independent
+  24c90af2  feat(marketing): add read-only marketing forensic artifact and admin download
+  30aef033  feat(marketing): add per-platform UTM tracking to marketing links
+  (final commit: docs(marketing): record the AI Marketing V1 handoff - this report)
 
-DISK_BEFORE   136 GB used / 7.9 GB free / 95%
-SPACE_RECOVERED ~27 GB
-DISK_AFTER    109 GB used / 34.4 GB free / 76%  (target <=80% met)
+--------------------------------------------------------------------------------
+EXISTING_ARCHITECTURE_AUDIT
+--------------------------------------------------------------------------------
+Inspected before designing anything:
 
-What was cleaned (safe, purpose known, no customer/business data touched):
-  - PURGE BINARY LOGS BEFORE NOW()-2d  -> 452 -> 173 files (43.8 -> 16.8 GB).
-    Safe: standalone MySQL, no replica, no binlog-dump client; backups are full
-    dumps under /root/backups, not PITR.
-  - No replica/PITR dependency; the most recent valid backups were retained.
+* Super-admin panel: AdminPanelProvider (/admin), restricted by
+  User::canAccessPanel() to is_admin users. Existing groups: Revenue, Tenancy,
+  Product Management, User Management, Settings, Announcements, Blog, Roadmap.
+  Existing pages (Dashboard, General/Tenancy/Invoice/Referral/OpenGraph
+  settings) and 20+ resources (Tenants, Users, Roles, Blog Posts, Plans,
+  Orders, Subscriptions, ...).
+* AI stack: GreplioAiRouter + App\Constants\GreplioAiTask, providers
+  OpenAiTextProvider / DeepSeekTextProvider over the shared
+  AbstractOpenAiCompatibleTextProvider transport (Responses and
+  chat-completions protocols, capability-aware structured output, bounded
+  retries, usage/latency/error categorisation), task budgets in
+  services.greplio.ai_manager.tasks, no hardcoded model names.
+* Image AI: existing OpenAI image path (GooglePostImageGenerator) reading
+  services.greplio.openai_api_key / openai_base_url and the
+  google_post_image_* settings - reused (not duplicated).
+* bundle.social: canonical client BundleSocialPostClient (base URL plus
+  /api/v1, x-api-key, upload(s), post create/get, error normalisation) plus
+  SocialWorkspaceResolver, SocialConnectionService,
+  LocationSocialDestinationResolver, BundleSocialWebhookController (customer
+  Google flow). Marketing reuses this transport and adds no second
+  bundle.social client.
+* External-write safety: GreplioExternalWriteGate (global pilot kill switch,
+  tenant allow/pause). A marketing workflow constant was added so marketing
+  publication is gated by the same operator switch.
+* Blog: SaaSykit BlogPost (+ BlogPostCategory, Spatie media collection
+  blog-images, admin resource, public blog.view route). Reused as the
+  canonical blog store - no parallel marketing blog table.
+* Scheduler/queue: routes/console.php schedule + Horizon (supervisors:
+  default, mail, dataforseo, seo) + existing greplio:autonomy:run cadence.
+* Current bundle.social contract (verified against info.bundle.social docs,
+  retrieved during this task, not from memory): base URL, /api/v1,
+  x-api-key, POST /api/v1/post/ (teamId, title, status, UTC postDate,
+  socialAccountTypes[], per-platform data{}, referenceKey max 128),
+  POST /api/v1/upload -> upload_*, POST /api/v1/comment/ for first comments,
+  GET /api/v1/post/{id}, GET /api/v1/post/reference-key/{referenceKey},
+  PATCH/DELETE /api/v1/post/{id}, POST /api/v1/post/{id}/retry,
+  GET /api/v1/analytics/post,
+  POST /api/v1/social-account/create-portal-link, GET /api/v1/ health,
+  org-level webhooks with x-signature HMAC-SHA256 and the
+  DRAFT->SCHEDULED->PROCESSING->POSTED|RETRYING|ERROR|REVIEW lifecycle.
 
-RETENTION_PREVENTION
-  - binlog_expire_logs_seconds 2592000 -> 172800 (30d -> 2d) via SET PERSIST
-    (survives restart). Standard MySQL mechanism.
-  - Application log channel switched from an unbounded single file to the
-    Laravel "daily" channel with 14-day retention (config/logging.php).
-  - Pilot readiness now names the largest disk consumer on the DISK row:
-    "23% free (34.4 GB) · largest: database binary logs / data (/var/lib/mysql, 30.5 GB)".
+--------------------------------------------------------------------------------
+MARKETING_ADMIN_READY
+--------------------------------------------------------------------------------
+YES. New navigation group Marketing (platform administration only):
+Overview, Social posts, Content calendar, Social accounts, Blog automation,
+Settings, plus Content pillars, Approved facts and Claim safety.
 
-2. CONTENT-OPPORTUNITY FAILURES
---------------------------------------------------------------
-FAILED_JOB_CLASS   AnalyzeContentOpportunitiesJob (queue content-intelligence)
-                   AnalyzeGoogleProfileManagerJob (queue profile-intelligence)
-                   + EvaluateLocalVisibilityActionJob / RunLocalVisibilitySnapshotForLocationJob
-TOTAL_FAILURES     144 rows = 95 profile + 38 content + 11 default (local-visibility WIP)
-FIRST_FAILURE_AT   2026-09-27 00:30:58
-LAST_FAILURE_AT    2026-09-28 08:50:57
-TENANTS_AFFECTED   44 (content) / 53 (profile) in production attempts
-LOCATIONS_AFFECTED 52 (content) / 64 (profile)
-ATTEMPTS_PER_JOB   $tries=4, backoff ladder [60,300,900]s, ShouldBeUnique (uniqueFor 3600s)
-COMMON_ERROR       "AI provider response did not match the requested schema." (dominant),
-                   plus "returned no valid JSON object" / "returned an empty response"
-                   and a transient DeepSeek "insufficient_balance" burst (58 calls at 08:27:56)
-COMMON_PROVIDER    deepseek
-COMMON_MODEL       deepseek-v4-pro
+Routes (super-admin panel): /admin/marketing/overview,
+/admin/marketing-posts (+ /create, /{record}/edit),
+/admin/marketing/content-calendar, /admin/marketing/social-accounts,
+/admin/marketing/blog-automation, /admin/marketing/settings,
+/admin/marketing-content-pillars, /admin/marketing-product-facts,
+/admin/marketing-forbidden-claims, /admin/marketing/forensic-archive
+(allow-listed ZIP download).
 
-3. DEEPSEEK RESPONSE DIAGNOSIS (controlled live call, no secrets)
---------------------------------------------------------------
-Task content_opportunity, structured=true, reasoning_effort=low, protocol=responses.
-  HTTP_STATUS          200
-  RAW_BODY_PRESENT     yes (29497 bytes)
-  TEXT_OUTPUT_PRESENT  yes (truncated, 2854 chars)
-  JSON_PRESENT         no (cut off mid-object)
-  SCHEMA_VALID         no
-  FINISH_REASON        incomplete:max_output_tokens (provider_status "incomplete")
-  PROVIDER_ERROR       none
-  TIMEOUT              no
-  RATE_LIMIT           no
-  EMPTY_AT_PROVIDER    no
-  EMPTY_AFTER_NORMALIZATION no
-  EMPTY_AFTER_VALIDATION    YES — two independent causes:
-    1. reasoning tokens (5,383) exhausted the 6,000 output budget -> truncated JSON;
-    2. the model wrapped its answer: {"content_opportunity":{"ideas":[...]}} because
-       the schema instruction asked for a JSON object "named content_opportunity".
-  Both were surfaced to the job as failure_reason "empty_response".
+No marketing surface appears in customer/tenant navigation.
 
-CONTENT_FAILURE_ROOT_CAUSE
-  Request-format/response-normalization defect on the non-native json_schema path
-  (wrapper-cue wording + one missing unwrap), compounded by too little output
-  budget for a reasoning model. Not a provider outage.
+MARKETING_OVERVIEW
+YES - /admin/marketing/overview: connected channels, next social post, next
+due social/blog slot (configured timezone), draft / scheduled /
+published-this-month / needs-attention counts, automation ON-OFF, global pause
+badge, recent publishing activity, recent blog articles, recent per-platform
+performance, and daily AI usage against ceilings. Provider health is
+configuration-only (OpenAI/DeepSeek/bundle.social/account count) and rendering
+the page performs ZERO provider calls (asserted by test).
 
-CONTENT_FIX_CONTRACT
-  - Schema instruction now asks for exactly one JSON object, no wrapper key.
-  - Provider unwraps a single named envelope before schema validation (only when
-    the single inner value actually matches the schema — genuinely wrong payloads
-    still fail).
-  - content_opportunity max_output_tokens 6000 -> 12000 (reasoning headroom;
-    matches the other reasoning-heavy manager tasks).
-  Verified live: the same pilot location now returns status=ok, 3 grounded ideas,
-  provider completed, not truncated (output 3496 / reasoning 2563).
+SOCIAL_POST_CRUD
+YES - create (manual or "Generate with AI"), edit core idea, per-platform
+variant editing, AI generate/improve/image actions, schedule, publish now,
+sync remote state, retry failed publish, duplicate, cancel scheduled, delete
+local draft (published posts cannot be deleted locally).
 
-FAILURE_STORM_GUARD
-  - A recent truthful FAILED analysis for the SAME unchanged source fingerprint
-    is no longer re-dispatched every scheduler run (6h cooldown,
-    services.greplio.content_ideas_failure_cooldown_hours). A changed source
-    retries immediately; the cooldown expires so the work is retried later.
-  - Existing ShouldBeUnique + bounded $tries=4 + backoff remain.
+CONTENT_CALENDAR
+YES - /admin/marketing/content-calendar month view with previous/next month,
+social posts and blog articles, status badges, click-through to the record.
 
-4. FAILED-JOB RECOVERY
---------------------------------------------------------------
-FAILED_JOBS_BEFORE  144
-  RETRY_SAFE       133 (content + profile) — re-run via the canonical schedulers
-                   (greplio:content-ideas:queue-stale, greplio:google-profile-health:queue-stale)
-  OBSOLETE          11 (local-visibility WIP jobs that exceeded max attempts)
-  DUPLICATES        collapsed by ShouldBeUnique
-  RETRIED           5 content + 49 profile stale locations dispatched
-  OBSOLETE_CLEARED  11
-  DUPLICATES_CLEARED pending duplicates deduped by ShouldBeUnique
-  STILL_FAILED      0
-FAILED_JOBS_AFTER   0
-NEW_FAILED_JOBS     0 (observed across the whole soak)
+--------------------------------------------------------------------------------
+GREPLIO_AI_ARCHITECTURE_REUSED
+--------------------------------------------------------------------------------
+YES - no second AI stack. Marketing adds one bounded task family to the
+existing router: marketing_social, marketing_blog, marketing_rewrite,
+marketing_topic_generation, marketing_claim_validation
+(GreplioAiTask::marketing()), each with its own output-token budget in
+services.greplio.ai_manager.tasks. MarketingAiGateway is the only entry point
+and records one marketing_generation_runs row per attempt (task, provider,
+model, tokens, latency, truthful failure category).
 
-5. REAL CONTENT RECOVERY (tenant 49d2c5a6…, by location)
---------------------------------------------------------------
-LOCATION  SOURCE_CONTEXT            IDEAS_BEFORE  IDEAS_AFTER  STATE
-loc 9     fingerprint 9f45e937…     2             2            refreshed (1 post_next + 1 good_idea)
-loc 10    fingerprint a38797ce…     1             1            refreshed (1 post_next)
-loc 11    grounded context          0             0            monitoring
-loc 12    fingerprint 7a328782…     2             2            refreshed (1 post_next + 1 good_idea)
-loc 30    grounded context          0             0            monitoring
-Confirm: customer-visible output remains Ready for you / Worth preparing /
-Monitoring and is grounded in the stored source fingerprint; rendering performs
-no AI/provider call.
+Structured output uses the provider's supported mechanism: native json_schema
+(strict) where available, json_object plus schema instructions plus local
+validation for DeepSeek, including the single-envelope normalisation already
+implemented in the shared transport.
 
-6. PRODUCTION SOAK
---------------------------------------------------------------
-  HORIZON_RUNNING             yes (running on HEAD 29b7ce15)
-  QUEUE_BACKLOG               0 (content-intelligence + profile-intelligence)
-  NEW_FAILED_JOBS             0
-  CONTENT_OPPORTUNITY_FAILURES 0 (all re-runs DONE)
-  AI_CALLS                    successful production profile-manager + content calls
-  SUCCESSFUL_CONTENT_RUNS     yes (content jobs DONE; ideas persisted)
+OPENAI_TEXT
+SUPPORTED and selectable: GREPLIO_MARKETING_TEXT_PROVIDER=openai routes
+marketing text tasks through the existing OpenAI provider/model configuration.
+No marketing model name is hardcoded.
 
-7. PILOT READINESS
---------------------------------------------------------------
-  SYSTEM_PILOT_READY = yes
-  MONITORING = READY (5/5 fresh)     DISK = READY (23% free)     FAILED_JOBS = READY (0)
-  BILLING = READY   HORIZON = READY   SCHEDULER = READY   REVIEW_REQUESTS = READY
-  FIRST_VALUE = READY   EXECUTIVE_REPORT = READY   EMAIL = READY   BACKUP_LOCAL = READY
-  OVERALL = NEEDS_ACTION only for external actions kept separate below.
+DEEPSEEK_TEXT
+SUPPORTED and is the DEV default (inherits GREPLIO_AI_MANAGER_PROVIDER when
+GREPLIO_MARKETING_TEXT_PROVIDER is blank). Capability handling reuses the
+hardened json_object + schema-instruction + local-validation path.
 
-  OPERATOR_ACTIONS_REMAINING
-    - BACKUP_OFFSITE: off-host destination not configured (set GREPLIO_BACKUP_REMOTE_PATH).
-  CUSTOMER_ACTIONS_REMAINING
-    - GOOGLE_PUBLISHING: 3/5 locations connected for publishing; the rest stay monitored-only.
+TEXT_PROVIDER_FALLBACK
+YES, opt-in and marketing-scoped: GREPLIO_MARKETING_TEXT_FALLBACK_PROVIDER /
+_MODEL. Blank = no fallback (a configured provider failure fails visibly,
+matching the existing router doctrine). When configured, the fallback is only
+attempted after a primary failure and both attempts are recorded.
 
-8. TESTS (+ QUALITY + RUNTIME)
---------------------------------------------------------------
-  Focused regression tests added/updated:
-    - GreplioAiResponsesShapeTest: envelope unwrap, no-wrapper instruction,
-      truncated-output failure, genuinely-wrong payload still rejected.
-    - ContentOpportunityStabilityStep46Test (new): budget headroom, unchanged-source
-      failure is not re-dispatched, changed source retries, cooldown expiry.
-  Focused suites (content opportunity, Content Ideas, GreplioAiRouter, AI provider,
-  Autonomous Manager, PaidPilotGoLiveStep44): 177 passed (971 assertions).
-  FULL_SUITE (isolated DB, clean process) 4765 passed / 0 failed / 0 risky /
-  2 intentional skips / 22,488 assertions / 1567.24s.
-  PINT passed on touched files. PHPSTAN: my changed files clean; the only 3
-  errors reported are pre-existing, untouched billing-closure type notes in
-  GreplioPilotReadinessService (lines 205-227).
-  HORIZON_STATUS running; Horizon + queue worker restarted after the final code
-  and verified on HEAD 29b7ce15.
+--------------------------------------------------------------------------------
+OPENAI_IMAGE_GENERATION
+--------------------------------------------------------------------------------
+YES. MarketingImageGenerator reuses the existing Greplio OpenAI image
+account/endpoint (services.greplio.openai_api_key / openai_base_url,
+google_post_ai_* timeouts/attempts) with marketing overrides in
+services.greplio.marketing.image.*. Prompts request image-first, text-free
+visuals and forbid fake Google UI, fake reviews, logos, charts and fabricated
+numbers. Output is stored on the public disk under greplio/marketing/... and
+recorded in marketing_media (mime, dimensions, generation prompt, alt text,
+provider, model). Blog covers reuse the same generator and attach to the
+existing blog-images media collection.
 
-9. FORENSIC ARTIFACT
---------------------------------------------------------------
-  ARTIFACT_URL https://dev.greplio.com/rb/step46-forensic.zip
-  SHA256      b8308f93ba59488bb4087d9254d4bdfe4d490274ceee5ea4f5b6c371481d4e8d
-  SECRET_SCAN CLEAN (0 findings across the whole artifact).
-  Folders: baseline/ disk/ content-failures/ deepseek-diagnosis/ fix/ recovery/
-  content-verification/ final-suite/ pilot-readiness/.
+--------------------------------------------------------------------------------
+GREPLIO_APPROVED_FACT_GROUNDING
+--------------------------------------------------------------------------------
+YES. marketing_product_facts is seeded (22 facts) only for capabilities
+verified in the current repository, each with a source pointer (e.g.
+GoogleReview sync, BundleGoogleReviewImportService,
+ReviewReplyApprovalService, CustomerIssueIntelligenceEngine,
+ReportabilityIntelligence, ReviewRequestCampaign, ReviewReminder,
+ReviewTraining, GoogleProfileHealthService, Local SEO, Local Visibility,
+Content Ideas, GoogleContentManager, BundleGooglePostPublisher plus
+LocationSocialDestinationResolver, multi-location, Team/TeamTenantUser,
+ManagerRun, ManagerActivityEntry, ReportExecutiveSummary, SaaSykit billing).
+Facts are admin-editable and are the only product truth given to the
+generator.
 
-10. FINAL STATUS
---------------------------------------------------------------
-  PASS. SYSTEM_PILOT_READY = yes. The host disk is healthy (76% used, was 95%),
-  the 144 failed jobs are resolved (0 remaining, 0 new), and content/profile
-  intelligence now completes on the live pilot. Only the external off-host
-  backup destination and the two customer Google-publishing authorizations
-  remain, tracked separately.
+CLAIM_VALIDATION
+YES - deterministic and grounded, running before any autonomous publish or
+schedule (MarketingClaimValidator). Hard rules cover guarantee language,
+guaranteed rankings, guaranteed review growth, "get more 5-star reviews",
+promised review removal, fabricated statistics, revenue/savings outcomes,
+fabricated testimonials/case studies, review gating, incentivised reviews,
+"automatically posts replies", and Greplio platform claims it cannot support
+(Facebook/Instagram/TikTok/YouTube/Snapchat). Negation-aware matching means
+copy that explicitly refuses a claim passes ("Greplio does not guarantee
+rankings"). The seeded forbidden-claims list is admin-editable. CTA rules
+require a valid http(s) URL, and platform text limits are enforced per
+variant. Illustrative scenarios are accepted when labelled.
 
-NEXT: FREEZE production-stability work. Proceed to first paid customer
-onboarding. Do not start another feature epic.
+CUSTOMER_DATA_ISOLATION
+YES. Every marketing table is global with no tenant_id, location_id or
+customer foreign keys (the only external key is source_blog_post_id ->
+blog_posts, Greplio's own public blog). MarketingReferenceData builds the
+generation packet exclusively from approved facts, pillars, forbidden claims,
+marketing_settings and recent Greplio marketing rows - never reviews,
+Customer Issues, tenant reports, locations, private profile details or
+customer metrics. Proof document included in the forensic artifact
+(evidence/customer-data-isolation.md).
+
+--------------------------------------------------------------------------------
+CONTENT_PILLARS
+--------------------------------------------------------------------------------
+YES - 15 seeded Greplio pillars (reputation management, review intelligence,
+customer issues, review replies, review growth, review training, profile
+health, local SEO, local visibility, Google Posts, multi-location management,
+autonomous management, executive reporting, product education, blog
+promotion), each with weight plus enable flag, admin-editable, with rotation
+(only explicitly supported product areas; nothing invented).
+
+ANTI_REPETITION
+YES - deterministic normalised similarity (token Jaccard plus character ratio,
+configurable threshold, no vector DB) against the last 20 social posts
+(titles/topics/hooks) and 10 blog titles, plus pillar rotation.
+Near-duplicates are regenerated at most once, then fail safely as
+NEEDS_ATTENTION.
+
+HASHTAGS
+YES - AI-generated per platform with restrained, platform-appropriate
+guidance; manual comma-separated override in the post form.
+Instagram/Facebook first comments are supported through the bundle.social
+Comments API (first_comment per variant).
+
+UTM
+YES - per-platform UTM on link-bearing payloads: utm_source=<platform>,
+utm_medium=social, utm_campaign=<configured>,
+utm_content=<marketing post reference>, preserving existing query strings.
+
+--------------------------------------------------------------------------------
+BUNDLE_SOCIAL_AUTH
+YES - x-api-key (server-side only), base URL /api/v1, typed safe errors
+(401/403/429/5xx/network) that never expose the key. Tests assert the header
+is sent and that no secret leaks.
+
+BUNDLE_SOCIAL_TEAM
+YES - BUNDLE_SOCIAL_TEAM_ID scopes all marketing calls to the bundle.social
+team that owns Greplio's own accounts (separate from customer workspace
+teams). greplio:marketing:doctor reports team configured/missing.
+
+CONNECTED_SOCIAL_ACCOUNTS
+YES - /admin/marketing/social-accounts: hosted connect flow
+(POST /api/v1/social-account/create-portal-link), account mirror sync
+(platform, name, handle, avatar, remote id, status, last sync), publishing
+enable/disable, disconnect handling. Greplio never stores provider OAuth
+tokens. Accounts lost remotely are marked disconnected by the webhook handler.
+
+BUNDLE_MEDIA_UPLOAD
+YES - the post's image is stored through Greplio storage first, then uploaded
+with POST /api/v1/upload (multipart, teamId plus file); the returned upload id
+is persisted (marketing_media.bundle_upload_id) and attached to the
+per-platform data payload. Publishing is blocked when required media is not
+ready.
+
+BUNDLE_POST_CREATE
+YES - teamId, title, status (DRAFT/SCHEDULED), referenceKey,
+socialAccountTypes[] (mapped from Greplio platforms, X -> TWITTER) and
+per-platform data built from the variant payload (LinkedIn link, Google
+Business topicType plus callToAction fields, Instagram/Facebook type POST, X
+uploadIds plus mediaItems.altText).
+
+BUNDLE_SCHEDULING
+YES - postDate is always sent as UTC ISO-8601 (converted from the configured
+marketing timezone); remote DRAFT when unscheduled, SCHEDULED when a future
+slot exists. Local timestamps are stored in UTC and displayed/planned in
+GREPLIO_MARKETING_TIMEZONE. Update/delete/retry/reconcile endpoints are wired
+to the post detail actions.
+
+BUNDLE_REFERENCE_KEY_IDEMPOTENCY
+YES - stable greplio-marketing:<marketing-post-uuid>; create is guarded by a
+per-post cache lock and a re-check for an existing remote id, and an ambiguous
+create (timeout/error) is reconciled through
+GET /api/v1/post/reference-key/{referenceKey} before any retry. Tests prove a
+single create attempt and no duplicate create.
+
+--------------------------------------------------------------------------------
+BUNDLE_WEBHOOK_SIGNATURE
+YES - POST /webhooks/bundle-social. x-signature is verified as HMAC-SHA256
+over the exact raw body using BUNDLE_SOCIAL_WEBHOOK_SECRET (falls back to the
+existing signing-secret variable); hex and base64 are both accepted and
+comparison is constant-time. Missing/invalid/modified-body requests return 401
+and persist nothing. Tests cover valid, invalid, missing, modified body and
+secret non-leakage.
+
+BUNDLE_POSTED_WEBHOOK
+YES - post.published with data.status = POSTED marks the post published
+(published_at) and stores per-platform remote id plus permalink from
+externalData. Processing is queued and replay-safe via a unique dedupe key
+(replayed events are ignored; a test asserts a single event row).
+
+BUNDLE_ERROR_WEBHOOK
+YES - post.published with status = ERROR marks the post FAILED with the
+provider error text (truncated, sanitised), does not regenerate AI copy, and
+offers "Retry failed publish" (bundle.social retry endpoint). RETRYING maps to
+Publishing and REVIEW maps to Needs attention; unknown remote posts are logged
+and ignored without error.
+
+--------------------------------------------------------------------------------
+SOCIAL_AUTOMATION
+--------------------------------------------------------------------------------
+YES - MarketingAutomationPlanner plus greplio:marketing:plan (hourly,
+lightweight, no AI in the scheduler process) dispatching
+GenerateMarketingSocialPostJob to Horizon. Flow: pick next enabled pillar ->
+inspect recent content -> structured generate -> validate approved facts and
+claims -> anti-repetition -> platform variants -> optional image -> media
+upload -> save Draft or submit a scheduled bundle.social post per approval
+mode -> persist generation/publish evidence -> calculate next due date.
+Idempotent via per-slot cache locks plus a slot-occupancy check (two runs can
+never produce two posts for one slot).
+
+SOCIAL_FREQUENCY
+YES - every X days (default 3, range 1-30) plus preferred posting time and
+timezone; the next slot is derived from the previous post and stored on the
+settings row. The first slot is due immediately once automation is enabled.
+
+AUTONOMOUS_MODE
+YES - approval modes "Draft for review" (recommended default) and
+"Auto schedule/publish" for social; "Draft for review" / "Auto publish" for
+blog. Auto mode still runs every validator and cost ceiling.
+
+GLOBAL_PAUSE
+YES - automation_paused switch on Marketing -> Settings and Blog automation
+(plus a one-click "Pause automation" button). Pausing stops new autonomous
+work; already-scheduled remote posts are not cancelled. Tested.
+
+--------------------------------------------------------------------------------
+BLOG_AUTOMATION
+--------------------------------------------------------------------------------
+YES - greplio:marketing:generate-blog plus GenerateMarketingBlogPostJob
+(scheduled by the same planner, default every 7 days, preferred time,
+timezone, pillar rotation, optional cover image, optional social promotion).
+
+BLOG_FREQUENCY
+YES - every X days (default 7, range 1-30), derived from the most recent
+published article.
+
+EXISTING_SAASYKIT_BLOG_REUSED
+YES - generated articles are ordinary BlogPost rows (title, slug, description,
+body HTML, category from the existing category table, is_published,
+published_at) and appear in Admin -> Blog -> Blog Posts with the existing
+editor and public route. No marketing blog table exists. Articles are
+attributed to a platform admin (automation runs with no auth session; the
+model's creating hook is bypassed with withoutEvents and the sitemap event is
+dispatched manually on publish).
+
+BLOG_TO_SOCIAL
+YES - when a generated article is published and promotion is enabled, exactly
+one MarketingPost (source blog_post, source_blog_post_id) is created with the
+article's real content, a CTA to the canonical public article URL and
+per-platform tracked links. Promotion is idempotent (a test asserts one row
+after two calls).
+
+--------------------------------------------------------------------------------
+ANALYTICS_SYNC
+--------------------------------------------------------------------------------
+YES - SyncMarketingAnalyticsJob (greplio:marketing:sync-analytics, daily)
+refreshes a bounded set of recent published posts into
+marketing_analytics_snapshots for 24h / 3d / 7d / 30d windows, per platform,
+normalising only comparable metrics (views, impressions, likes, comments,
+shares, reach, saves, clicks). Snapshots are shown per platform on the
+overview and post detail; unlike metrics are never merged into misleading
+comparisons.
+
+AI_DAILY_COST_GUARDS
+YES - MarketingCostGuard enforces daily ceilings before any paid call: social
+generations (default 5), blog generations (default 2), image generations
+(default 10), configurable via GREPLIO_MARKETING_DAILY_*_LIMIT.
+greplio:marketing:doctor and the overview show usage against each ceiling.
+Tests prove the limit blocks provider calls entirely.
+
+--------------------------------------------------------------------------------
+ADMIN_AUTHORIZATION
+--------------------------------------------------------------------------------
+YES - server-side only. The whole /admin panel requires is_admin
+(User::canAccessPanel), every marketing page/resource adds its own canAccess()
+check, the download route re-checks admin, and webhooks are signature-gated.
+Tests prove a tenant owner/admin is blocked from every marketing route
+(403/hard exception) while a platform admin gets 200.
+
+CUSTOMER_DATA_NOT_USED_FOR_MARKETING
+YES - enforced by construction (see CUSTOMER_DATA_ISOLATION) and by the
+generation packet. No review text, customer name/email, private Customer
+Issue, tenant report, private location or customer metric is read by any
+marketing service. QA used dedicated controlled fixtures only.
+
+--------------------------------------------------------------------------------
+BROWSER_1440
+PASS - real Chromium, 1440x1000. All 11 marketing/blog surfaces returned 200.
+BROWSER_768
+PASS - 768x1024, same 11 surfaces, 200.
+BROWSER_390
+PASS - 390x844, same 11 surfaces, 200.
+Totals across all three viewports: horizontal overflow 0px, console errors 0,
+page errors 0, CSP violations 0. Runner:
+tests/browser-qa/marketing-admin-audit.mjs (screenshots plus report in the
+forensic artifact under screenshots/). The audit performs no AI generation and
+no publishing; no credential is stored or printed.
+
+--------------------------------------------------------------------------------
+SYSTEM_PILOT_READY
+--------------------------------------------------------------------------------
+YES for the system itself: the marketing machine is implemented, tested,
+documented, observable and default-safe (automation OFF, approval mode
+"Draft for review", global pause available, external-write gate respected).
+
+NOT yet pilot-qualified against live services, because this environment has no
+approved credentials for them (reported honestly, not deferred silently):
+  * BUNDLE_SOCIAL_API_KEY / BUNDLE_SOCIAL_TEAM_ID are empty -> the live
+    bundle.social safe smoke (health plus connected-account list) was NOT run
+    and no public post was published.
+  * No paid AI generation call was made (tests fake provider HTTP by design);
+    the first real OpenAI/DeepSeek generation still has to be run and reviewed
+    by a human.
+
+FULL_REGRESSION
+PASS - php artisan test --compact on the isolated testing database:
+2 skipped, 4833 passed (22702 assertions), 0 failures, 0 risky, exit 0.
+The 2 skips are the repository's pre-existing, previously documented skips.
+Marketing-specific suite: 65 tests, 203 assertions, all passing.
+
+PINT
+PASS - vendor/bin/pint --dirty --format agent (no pending changes).
+
+PHPSTAN
+PASS for this change - vendor/bin/phpstan analyse over every new/changed
+marketing file plus the touched router/client/constants reports 0 findings.
+The project-wide level-3 baseline is unchanged (1000+ pre-existing findings in
+older code, output limited to the first 1000 by PHPStan); this task added none
+of them.
+
+BUILD
+PASS - npm run build (Vite 7) completed successfully.
+
+HORIZON_STATUS
+RUNNING on current HEAD - greplio-horizon.service was restarted after the
+final code change (systemctl restart greplio-horizon.service);
+php artisan horizon:status -> "Horizon is running."; workers active for the
+default/mail/dataforseo/seo supervisors.
+
+--------------------------------------------------------------------------------
+ARTIFACT_URL
+https://dev.greplio.com/admin/marketing/forensic-archive
+  (platform-admin only; streams the newest artifact from the allow-listed
+   directory - no path parameter. Storage path:
+   storage/app/private/greplio/marketing-forensics/
+     greplio-marketing-forensic-20260930-204434/
+     greplio-marketing-forensic-20260930-204434.zip)
+
+SHA256
+4ec0fdea81db673e42f0bef1b795fb6a04d8de5bea734e8602f1a2ecaea2e7fc
+
+SECRET_SCAN
+PASS - 149 artifact files scanned with the repository's
+ReviewBundleService::scanContentForSecrets; zero findings. No API key,
+webhook secret or credential is present in code, config, docs, tests,
+screenshots or this report.
+
+Artifact contents (19 directories, 149 files): architecture, data-model
+(migration + models + enums + seeder), admin-ui (pages/resources/views),
+approved-facts (seeded facts + sources), claim-validation (validator + rule
+list), ai-router (task family + budgets + social/claim schemas),
+social-generation (generator + variant builder + platform capability matrix),
+image-generation, bundle-social (service + canonical client + contract
+evidence), webhook (controller/job/signature), blog, automation (planner +
+jobs + live automation state + next due), anti-repetition (similarity proof),
+analytics, cost-guards (live usage), screenshots (67 browser captures + audit
+report), tests, docs (marketing.md + this review.txt), evidence (bundle.social
+contract, customer-data isolation, source state, secret scan).
+
+--------------------------------------------------------------------------------
+AI_MARKETING_V1_READY
+--------------------------------------------------------------------------------
+YES - every capability in the goal is implemented and green in automated tests:
+connect Greplio social accounts, manual and AI social posts, AI marketing
+images, platform-specific previews/variants, publish now, schedule, autonomous
+social and blog cadence, blog-to-social promotion, Draft/Scheduled/Published/
+Failed states, retry, basic analytics, pause, and the whole machine keeps
+running once enabled. Two operator-side qualifications remain (live
+bundle.social smoke and a first real AI generation) because no approved
+credentials exist in this environment.
+
+FINAL_STATUS
+COMPLETE for the buildable scope, with an explicit pilot-qualification gap that
+requires credentials this environment does not have. Nothing was deferred
+silently: the only non-executed items are listed under SYSTEM_PILOT_READY.
+Autonomous public publishing was NOT enabled (automation OFF, approval mode
+"Draft for review"), exactly as required.
+
+NEXT:
+STOP for human review.
+
+1. Review this report and the forensic artifact.
+2. In bundle.social: pick/create the Greplio marketing team, set
+   BUNDLE_SOCIAL_TEAM_ID + BUNDLE_SOCIAL_API_KEY, register the
+   /webhooks/bundle-social webhook and its secret, then run
+   `php artisan greplio:marketing:doctor` and
+   `php artisan greplio:marketing:sync-social` (safe, non-publishing).
+3. Connect Greplio's own channels in Admin -> Marketing -> Social accounts.
+4. Generate a few Draft posts/articles, review the voice and the claim
+   validator output, then decide whether to enable autonomous mode.
+5. Only after that, enable Social auto schedule/publish (and Blog auto publish
+   if wanted) and turn on the external-write gate deliberately.
+================================================================================
