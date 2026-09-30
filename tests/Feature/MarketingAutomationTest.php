@@ -149,7 +149,12 @@ class MarketingAutomationTest extends MarketingTestCase
             'blog_social_promotion' => true,
         ]);
 
-        BlogPost::query()->latest('id')->limit(1)->get()->each(function (BlogPost $post): void {
+        /*
+         * The planner bases the next blog slot on the MOST RECENT published
+         * article, so every published article from other tests must be moved
+         * into the past for this slot to be genuinely due.
+         */
+        BlogPost::query()->whereNotNull('published_at')->get()->each(function (BlogPost $post): void {
             $post->forceFill(['published_at' => now()->subDays(3)])->saveQuietly();
         });
 
