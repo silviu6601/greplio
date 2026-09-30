@@ -61,6 +61,11 @@ class MarketingBundleSocialTest extends MarketingTestCase
 
         $post = $this->readyPost();
         $post->forceFill(['scheduled_at' => now()->addDay()])->save();
+        app(MarketingPlatformVariantBuilder::class)->sync($post->refresh(), [
+            'LINKEDIN' => ['text' => 'Greplio helps multi-location teams spot recurring customer problems across locations.'],
+        ]);
+
+        $post = $post->refresh();
 
         $result = app(MarketingBundleSocialService::class)->submit($post);
 
@@ -75,7 +80,9 @@ class MarketingBundleSocialTest extends MarketingTestCase
                 && $request['status'] === 'SCHEDULED'
                 && str_starts_with((string) $request['referenceKey'], 'greplio-marketing:')
                 && str_ends_with((string) $request['postDate'], 'Z')
-                && isset($request['data']['LINKEDIN']['text']);
+                && isset($request['data']['LINKEDIN']['text'])
+                && str_contains((string) $request['data']['LINKEDIN']['link'], 'utm_source=linkedin')
+                && str_contains((string) $request['data']['LINKEDIN']['link'], 'utm_medium=social');
         });
 
         $this->assertSame('post_1', $post->refresh()->bundle_post_id);

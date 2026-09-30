@@ -14,6 +14,8 @@ use App\Models\MarketingPostVariant;
  */
 class MarketingPlatformVariantBuilder
 {
+    public function __construct(private readonly MarketingUtmBuilder $utm) {}
+
     /**
      * @param  array<string, array<string, mixed>>  $variants  keyed by MarketingPlatform value
      */
@@ -61,11 +63,12 @@ class MarketingPlatformVariantBuilder
     {
         $text = (string) ($copy['text'] ?? $post->core_copy ?? '');
         $ctaUrl = $this->nullableString($post->cta_url) ?? $this->nullableString($copy['url'] ?? null);
+        $trackedUrl = $ctaUrl !== null ? $this->utm->forPlatform($ctaUrl, $platform, $post) : null;
 
         return match ($platform) {
             MarketingPlatform::LINKEDIN => array_filter([
                 'text' => $text,
-                'link' => $ctaUrl,
+                'link' => $trackedUrl,
             ], static fn ($value): bool => $value !== null),
             MarketingPlatform::FACEBOOK, MarketingPlatform::INSTAGRAM => [
                 'type' => 'POST',
@@ -74,13 +77,13 @@ class MarketingPlatformVariantBuilder
             MarketingPlatform::PINTEREST => array_filter([
                 'text' => (string) ($copy['title'] ?? $post->internal_title),
                 'description' => $text,
-                'link' => $ctaUrl,
+                'link' => $trackedUrl,
             ], static fn ($value): bool => filled($value)),
             MarketingPlatform::GOOGLE_BUSINESS => array_filter([
                 'topicType' => 'STANDARD',
                 'text' => $text,
-                'callToActionType' => $ctaUrl !== null ? 'LEARN_MORE' : null,
-                'callToActionUrl' => $ctaUrl,
+                'callToActionType' => $trackedUrl !== null ? 'LEARN_MORE' : null,
+                'callToActionUrl' => $trackedUrl,
             ], static fn ($value): bool => $value !== null),
             MarketingPlatform::REDDIT => [
                 // A subreddit must be chosen manually; proactive Reddit
