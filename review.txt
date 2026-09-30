@@ -11,7 +11,10 @@ SCOPE             Build an internal AI marketing system in the Greplio
 PREFLIGHT
 --------------------------------------------------------------------------------
 HEAD_BEFORE       1540d323a53dbb6ec3209ca9b422651c558f324c
-HEAD_AFTER        (see COMMITS - final commit recorded at the end of this file)
+HEAD_AFTER        f3e0684d08a32d82ce445f60bd5b889a4c53ea8d
+                  (the commit that introduced this report; the only change after
+                   it is this same documentation file, and the live HEAD is also
+                   stamped into https://dev.greplio.com/review/latest.txt)
 BRANCH            greplio/original-product-evolution
 ORIGIN_DEVELOP    `git rev-parse origin/develop` -> fatal: unknown revision.
                   This repository has no `develop` branch; the remote default
