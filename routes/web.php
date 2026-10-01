@@ -55,6 +55,7 @@ use App\Services\SessionService;
 use App\Services\TenantCreationService;
 use App\Services\UserDashboardService;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ValidateSignature;
@@ -1358,7 +1359,7 @@ Route::post('/webhooks/twilio/review-requests/stop', ReviewRequestTwilioStopWebh
  * Signature-verified with BUNDLE_SOCIAL_WEBHOOK_SECRET.
  */
 Route::post('/webhooks/bundle-social', MarketingBundleSocialWebhookController::class)
-    ->withoutMiddleware([VerifyCsrfToken::class])
+    ->withoutMiddleware([VerifyCsrfToken::class, PreventRequestForgery::class])
     ->name('webhooks.bundle-social');
 
 /*

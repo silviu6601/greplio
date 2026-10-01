@@ -6,6 +6,7 @@ use App\Constants\MarketingPostStatus;
 use App\Models\MarketingPost;
 use App\Models\MarketingPostVariant;
 use App\Models\MarketingPublishEvent;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Testing\TestResponse;
 
 class MarketingWebhookTest extends MarketingTestCase
@@ -213,5 +214,23 @@ class MarketingWebhookTest extends MarketingTestCase
 
         $this->assertStringNotContainsString(self::SECRET, $response->getContent() ?: '');
         $this->assertStringNotContainsString(self::SECRET, (string) json_encode(MarketingPost::query()->pluck('failure_reason')->all()));
+    }
+
+    /**
+     * Regression: the framework web group applies PreventRequestForgery (the
+     * base class), so excluding only VerifyCsrfToken (a subclass) left the
+     * live endpoint returning HTTP 419 instead of signature-verified 401/200.
+     */
+    public function test_route_excludes_the_csrf_middleware_the_app_actually_applies(): void
+    {
+        $router = app('router');
+
+        $route = collect($router->getRoutes())->first(
+            static fn ($route): bool => $route->uri() === 'webhooks/bundle-social',
+        );
+
+        $this->assertNotNull($route);
+        $this->assertContains(PreventRequestForgery::class, $router->getMiddlewareGroups()['web']);
+        $this->assertNotContains(PreventRequestForgery::class, $router->gatherRouteMiddleware($route));
     }
 }
