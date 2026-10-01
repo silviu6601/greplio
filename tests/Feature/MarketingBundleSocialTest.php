@@ -89,6 +89,34 @@ class MarketingBundleSocialTest extends MarketingTestCase
         $this->assertSame(MarketingPostStatus::SCHEDULED->value, $post->status);
     }
 
+    /**
+     * Regression: bundle.social validates postDate on every create, including
+     * DRAFT. An empty postDate is rejected with "Invalid date, or outside the
+     * 2000-2100 range", so a draft must carry a real UTC timestamp.
+     */
+    public function test_draft_create_sends_a_valid_utc_post_date(): void
+    {
+        Http::fake([
+            'https://bundle.test/api/v1/post' => Http::response(['id' => 'post_draft', 'status' => 'DRAFT']),
+        ]);
+
+        $post = $this->readyPost();
+
+        $result = app(MarketingBundleSocialService::class)->submit($post);
+
+        $this->assertTrue($result['ok'], (string) $result['error']);
+
+        Http::assertSent(function (Request $request): bool {
+            $postDate = (string) $request['postDate'];
+
+            return $request->url() === 'https://bundle.test/api/v1/post'
+                && $request['status'] === 'DRAFT'
+                && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/', $postDate) === 1;
+        });
+
+        $this->assertSame('DRAFT', $post->refresh()->bundle_status);
+    }
+
     public function test_reference_key_is_stable_and_prevents_duplicate_creates(): void
     {
         Http::fake([

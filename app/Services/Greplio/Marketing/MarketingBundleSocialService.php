@@ -333,9 +333,15 @@ class MarketingBundleSocialService
             'data' => $data,
         ];
 
+        /*
+         * bundle.social validates postDate on every create, including a DRAFT:
+         * an empty value fails with "Invalid date, or outside the 2000-2100
+         * range". Drafts therefore carry the current UTC time; only `status`
+         * decides whether the post is scheduled.
+         */
         $payload['postDate'] = $isScheduled
             ? $scheduledAt->toIso8601ZuluString('millisecond')
-            : '';
+            : now()->utc()->toIso8601ZuluString('millisecond');
 
         return $payload;
     }
@@ -421,7 +427,8 @@ class MarketingBundleSocialService
                     'internalPostId' => $remoteId,
                     'title' => 'First comment',
                     'status' => $post->scheduled_at !== null ? 'SCHEDULED' : 'DRAFT',
-                    'postDate' => $this->scheduledAtUtc($post)?->toIso8601ZuluString('millisecond') ?? '',
+                    'postDate' => $this->scheduledAtUtc($post)?->toIso8601ZuluString('millisecond')
+                        ?? now()->utc()->toIso8601ZuluString('millisecond'),
                     'socialAccountTypes' => [$platform->bundlePlatform()],
                     'data' => [
                         $platform->bundlePlatform() => ['text' => (string) $variant->first_comment],
