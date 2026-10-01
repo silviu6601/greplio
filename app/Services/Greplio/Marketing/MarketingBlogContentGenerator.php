@@ -93,13 +93,35 @@ class MarketingBlogContentGenerator
         }
 
         $claimResult = $this->claimValidator->validate(
-            (string) $structured['title']."\n".(string) $structured['excerpt']."\n".strip_tags((string) $structured['body']),
+            $this->claimText($structured),
         );
 
         if (! $claimResult['ok']) {
             Log::warning('greplio.marketing.blog_claim_rejected', ['rules' => $claimResult['hard_failures']]);
 
-            return $this->failure('claim_rejected', $claimResult['hard_failures']);
+            $repaired = $this->repair($structured, $claimResult['hard_failures'], $packet);
+
+            if ($repaired === null) {
+                return $this->failure('claim_repair_failed', $claimResult['hard_failures']);
+            }
+
+            $errors = $this->validateStructure($repaired);
+
+            if ($errors !== []) {
+                return $this->failure('invalid_schema', $errors);
+            }
+
+            $structured = $repaired;
+
+            $repairedClaimResult = $this->claimValidator->validate(
+                $this->claimText($structured),
+            );
+
+            if (! $repairedClaimResult['ok']) {
+                Log::warning('greplio.marketing.blog_claim_repair_rejected', ['rules' => $repairedClaimResult['hard_failures']]);
+
+                return $this->failure('claim_rejected', $repairedClaimResult['hard_failures']);
+            }
         }
 
         $repetition = $this->antiRepetition->check(
@@ -127,6 +149,34 @@ class MarketingBlogContentGenerator
     /**
      * @param  array<string, mixed>  $structured
      */
+    /**
+     * Everything a reader will see, so the CTA is claim-checked too.
+     *
+     * @param  array<string, mixed>  $structured
+     */
+    private function claimText(array $structured): string
+    {
+        return (string) $structured['title']."\n"
+            .(string) $structured['excerpt']."\n"
+            .(string) ($structured['cta'] ?? '')."\n"
+            .strip_tags((string) $structured['body']);
+    }
+
+    /**
+     * The SaaSykit blog table has no CTA column, so the generated CTA is kept
+     * as the closing paragraph unless the article already carries it.
+     */
+    private function bodyWithCta(string $body, string $cta): string
+    {
+        $cta = trim($cta);
+
+        if ($cta === '' || str_contains(mb_strtolower($body), mb_strtolower($cta))) {
+            return $body;
+        }
+
+        return $body.'<p>'.e($cta).'</p>';
+    }
+
     private function createBlogPost(
         array $structured,
         bool $publish,
@@ -137,6 +187,7 @@ class MarketingBlogContentGenerator
         ?int $outputTokens,
     ): BlogPost {
         $category = $this->resolveCategory((string) ($structured['category'] ?? ''));
+        $body = $this->bodyWithCta((string) $structured['body'], (string) ($structured['cta'] ?? ''));
 
         $blogPost = BlogPost::withoutEvents(static fn (): BlogPost => BlogPost::create([
             /*
@@ -150,7 +201,7 @@ class MarketingBlogContentGenerator
             'title' => Str::limit((string) $structured['title'], 255, ''),
             'slug' => (string) $structured['slug'],
             'description' => Str::limit((string) $structured['excerpt'], 1000, ''),
-            'body' => (string) $structured['body'],
+            'body' => $body,
             'is_published' => $publish,
             'published_at' => $publish ? now() : null,
             'blog_post_category_id' => $category?->getKey(),
@@ -340,6 +391,47 @@ class MarketingBlogContentGenerator
     }
 
     /**
+     * One bounded compliance repair for structurally valid blog content whose
+     * claims were rejected. The provider call is recorded like any other try.
+     *
+     * @param  array<string, mixed>  $structured
+     * @param  array<int, string>  $violations
+     * @param  array<string, mixed>  $packet
+     * @return array<string, mixed>|null
+     */
+    private function repair(array $structured, array $violations, array $packet): ?array
+    {
+        $response = $this->gateway->generate(
+            GreplioAiTask::MARKETING_BLOG,
+            [
+                'messages' => [
+                    ['role' => 'system', 'content' => self::repairSystemPrompt()],
+                    ['role' => 'user', 'content' => (string) json_encode([
+                        'violations' => array_values($violations),
+                        'instruction' => 'Remove or rewrite only the unsupported claims listed in violations. Keep the topic, headings, structure and CTA that are already compliant.',
+                        'approved_product_facts' => $packet['facts'],
+                        'content_to_repair' => $structured,
+                    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                ],
+            ],
+            [
+                'structured' => true,
+                'schema_name' => 'greplio_marketing_blog',
+                'schema' => self::responseSchema(),
+                'max_output_tokens' => (int) config('services.greplio.ai_manager.tasks.marketing_blog.max_output_tokens', 12000),
+            ],
+        );
+
+        if (! $response['ok'] || $response['result'] === null) {
+            return null;
+        }
+
+        $result = $response['result'];
+
+        return is_array($result->structured) ? $result->structured : $this->decode($result->content);
+    }
+
+    /**
      * @param  array<string, mixed>  $structured
      * @return array<int, string>
      */
@@ -393,17 +485,28 @@ class MarketingBlogContentGenerator
 
     public static function systemPrompt(): string
     {
-        return implode("\n", [
+        return implode("\n", array_merge([
             'You write durable, genuinely useful articles for the Greplio blog.',
             'Greplio is an AI Google reputation and growth manager for multi-location businesses.',
             'Target roughly 80% practical education and 20% Greplio relevance. Do not repeat "Greplio can..." in every paragraph.',
             'Answer a real business question, use useful headings, practical examples and end with one relevant CTA.',
-            'Never invent studies, statistics, legal conclusions, customer outcomes, rankings, review growth, revenue results or savings.',
-            'Only use the approved product facts supplied. Never imply Greplio publishes review replies automatically.',
+            'Never invent studies, statistics, legal conclusions or customer outcomes.',
+            'Only use the approved product facts supplied.',
             "Never imply Greplio connects Facebook, Instagram, TikTok, YouTube or Snapchat for customers; Greplio's customer social scope is Google Business Profile.",
             'Body must be semantic HTML using <p>, <h2>, <h3>, <ul>/<li> only. No inline styles, no invented sources.',
             'Return one JSON object that matches the supplied schema exactly.',
-        ]);
+        ], MarketingContentGuardrails::promptLines()));
+    }
+
+    public static function repairSystemPrompt(): string
+    {
+        return implode("\n", array_merge([
+            'You repair a Greplio blog article that failed compliance review.',
+            'Return the SAME JSON object with the same topic, headings and structure, but remove or rewrite only the claims listed in "violations".',
+            'Preserve everything already compliant. Do not add new claims, studies, statistics or outcomes.',
+            'Body must stay semantic HTML using <p>, <h2>, <h3>, <ul>/<li> only.',
+            'Return one JSON object that matches the supplied schema exactly.',
+        ], MarketingContentGuardrails::promptLines()));
     }
 
     /**

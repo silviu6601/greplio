@@ -13,6 +13,7 @@ use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestLeadExportService;
 use App\Services\Greplio\ReviewRequestOptOutService;
 use App\Services\Greplio\ReviewRequestTemplateRenderer;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
@@ -220,5 +221,23 @@ class ReviewRequestGdprOptOutTest extends FeatureTest
         $this->assertStringContainsString('included@example.com', $csv);
         $this->assertStringNotContainsString('other@example.com', $csv);
         $this->assertStringContainsString('selected_for_campaign', $csv);
+    }
+
+    /**
+     * Regression: the framework web group applies PreventRequestForgery, so
+     * excluding only VerifyCsrfToken left the live STOP webhook returning
+     * HTTP 419 before Twilio signature verification ever ran.
+     */
+    public function test_stop_webhook_route_is_not_behind_the_framework_csrf_middleware(): void
+    {
+        $router = app('router');
+
+        $route = collect($router->getRoutes())->first(
+            static fn ($route): bool => $route->uri() === 'webhooks/twilio/review-requests/stop',
+        );
+
+        $this->assertNotNull($route);
+        $this->assertContains(PreventRequestForgery::class, $router->getMiddlewareGroups()['web']);
+        $this->assertNotContains(PreventRequestForgery::class, $router->gatherRouteMiddleware($route));
     }
 }

@@ -160,4 +160,145 @@ class MarketingSocialGenerationTest extends MarketingTestCase
 
         $this->assertSame($before, MarketingContentPillar::query()->count());
     }
+
+    public function test_post_is_not_flagged_as_a_duplicate_of_its_own_topic(): void
+    {
+        $title = 'Consistent location details across a multi-location Google presence';
+
+        $this->fakeDeepSeekStructured($this->socialPayload([
+            'internal_title' => $title,
+            'variants' => [
+                [
+                    'platform' => 'LINKEDIN',
+                    'text' => 'Consistent location details across a multi-location Google presence.',
+                    'title' => '',
+                    'description' => '',
+                    'first_comment' => '',
+                ],
+                [
+                    'platform' => 'FACEBOOK',
+                    'text' => 'Keep location details consistent across every profile.',
+                    'title' => '',
+                    'description' => '',
+                    'first_comment' => '',
+                ],
+            ],
+        ]));
+
+        $post = $this->marketingPost([
+            'internal_title' => $title,
+            'topic' => $title,
+            'target_platforms' => ['LINKEDIN', 'FACEBOOK'],
+        ]);
+
+        $result = app(MarketingSocialContentGenerator::class)->generate($post);
+
+        $this->assertTrue($result['ok'], (string) $result['error']);
+        $this->assertSame(MarketingPostStatus::READY->value, $post->refresh()->status);
+    }
+
+    public function test_a_different_recent_post_with_the_same_topic_is_still_a_duplicate(): void
+    {
+        $this->fakeDeepSeekStructured($this->socialPayload(['internal_title' => 'Same topic as an earlier draft']));
+
+        $this->marketingPost([
+            'internal_title' => 'Same topic as an earlier draft',
+            'topic' => 'Same topic as an earlier draft',
+        ]);
+
+        $post = $this->marketingPost([
+            'internal_title' => 'A brand new topic',
+            'topic' => 'A brand new topic',
+        ]);
+
+        $result = app(MarketingSocialContentGenerator::class)->generate($post);
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('duplicate_topic', $result['error']);
+    }
+
+    public function test_claim_rejection_triggers_one_bounded_repair_pass(): void
+    {
+        $attempts = 0;
+
+        Http::fake([
+            'https://deepseek.test/responses' => function () use (&$attempts) {
+                $attempts++;
+
+                $payload = $attempts === 1
+                    ? $this->socialPayload([
+                        'variants' => [
+                            [
+                                'platform' => 'LINKEDIN',
+                                'text' => 'Greplio automatically posts review replies for every location.',
+                                'title' => '',
+                                'description' => '',
+                                'first_comment' => '',
+                            ],
+                            [
+                                'platform' => 'FACEBOOK',
+                                'text' => 'Review monitoring should surface patterns, not noise.',
+                                'title' => '',
+                                'description' => '',
+                                'first_comment' => '',
+                            ],
+                        ],
+                    ])
+                    : $this->socialPayload([
+                        'internal_title' => 'Repaired multi-location copy for a distinct qualification topic',
+                    ]);
+
+                return Http::response([
+                    'id' => 'resp_marketing_repair_'.$attempts,
+                    'status' => 'completed',
+                    'output' => [[
+                        'type' => 'message',
+                        'content' => [['type' => 'output_text', 'text' => (string) json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]],
+                    ]],
+                    'usage' => ['input_tokens' => 100, 'output_tokens' => 200],
+                ]);
+            },
+        ]);
+
+        $post = $this->marketingPost(['target_platforms' => ['LINKEDIN', 'FACEBOOK']]);
+
+        $result = app(MarketingSocialContentGenerator::class)->generate($post);
+
+        $this->assertTrue($result['ok'], (string) $result['error']);
+        $this->assertSame(2, $attempts);
+        $this->assertSame(2, MarketingGenerationRun::query()->where('task', GreplioAiTask::MARKETING_SOCIAL)->count());
+        $this->assertStringNotContainsString('automatically posts review replies', (string) $post->refresh()->core_copy);
+    }
+
+    public function test_repair_is_bounded_to_one_pass(): void
+    {
+        $attempts = 0;
+
+        Http::fake([
+            'https://deepseek.test/responses' => function () use (&$attempts) {
+                $attempts++;
+
+                return Http::response([
+                    'id' => 'resp_marketing_bad_'.$attempts,
+                    'status' => 'completed',
+                    'output' => [[
+                        'type' => 'message',
+                        'content' => [['type' => 'output_text', 'text' => (string) json_encode($this->socialPayload([
+                            'hook' => 'Greplio automatically posts review replies for every location.',
+                        ]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]],
+                    ]],
+                    'usage' => ['input_tokens' => 100, 'output_tokens' => 200],
+                ]);
+            },
+        ]);
+
+        $post = $this->marketingPost(['target_platforms' => ['LINKEDIN', 'FACEBOOK']]);
+
+        $result = app(MarketingSocialContentGenerator::class)->generate($post);
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('claim_rejected', $result['error']);
+        $this->assertSame(2, $attempts);
+        $this->assertSame(MarketingPostStatus::NEEDS_ATTENTION->value, $post->refresh()->status);
+    }
 }

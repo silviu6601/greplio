@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Constants\GreplioAiTask;
 use App\Models\BlogPost;
+use App\Models\MarketingGenerationRun;
 use App\Models\MarketingPost;
 use App\Services\Greplio\Marketing\MarketingBlogContentGenerator;
 use Illuminate\Support\Facades\Http;
@@ -49,6 +51,9 @@ class MarketingBlogAutomationTest extends MarketingTestCase
         $this->assertSame('healthy-google-business-profile', $post->slug);
         $this->assertNotNull($post->blog_post_category_id);
         $this->assertStringContainsString('<h2>', (string) $post->body);
+        // The SaaSykit blog table has no CTA column, so the generated CTA is
+        // persisted as the closing paragraph of the article.
+        $this->assertStringContainsString('See how Greplio works', (string) $post->body);
 
         // The article is visible through the canonical admin Blog resource.
         $this->assertDatabaseHas('blog_posts', [
@@ -179,5 +184,52 @@ class MarketingBlogAutomationTest extends MarketingTestCase
             'blog_cover_image' => false,
             'social_enabled_platforms' => ['LINKEDIN'],
         ])->save();
+    }
+
+    public function test_blog_claim_rejection_triggers_one_bounded_repair_pass(): void
+    {
+        $this->createAdminUser();
+
+        $attempts = 0;
+
+        Http::fake([
+            'https://deepseek.test/responses' => function () use (&$attempts) {
+                $attempts++;
+
+                $payload = $attempts === 1
+                    ? $this->blogPayload([
+                        'title' => 'How Greplio guarantees higher Google rankings',
+                        'slug' => 'guaranteed-higher-rankings',
+                        'body' => '<h2>Guaranteed results</h2><p>'.str_repeat('Greplio guarantees higher Google rankings for every location. ', 12).'</p>',
+                    ])
+                    : $this->blogPayload([
+                        'title' => 'How multi-location teams keep Google profiles healthy',
+                        'slug' => 'keep-google-profiles-healthy',
+                    ]);
+
+                return Http::response([
+                    'id' => 'resp_marketing_blog_repair_'.$attempts,
+                    'status' => 'completed',
+                    'output' => [[
+                        'type' => 'message',
+                        'content' => [['type' => 'output_text', 'text' => (string) json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]],
+                    ]],
+                    'usage' => ['input_tokens' => 100, 'output_tokens' => 200],
+                ]);
+            },
+        ]);
+
+        $before = BlogPost::query()->count();
+
+        $result = app(MarketingBlogContentGenerator::class)->generate([
+            'generate_cover_image' => false,
+            'approval_mode' => 'draft_for_review',
+        ]);
+
+        $this->assertTrue($result['ok'], (string) $result['error']);
+        $this->assertSame(2, $attempts);
+        $this->assertFalse((bool) $result['blog_post']->is_published);
+        $this->assertSame($before + 1, BlogPost::query()->count());
+        $this->assertSame(2, MarketingGenerationRun::query()->where('task', GreplioAiTask::MARKETING_BLOG)->count());
     }
 }

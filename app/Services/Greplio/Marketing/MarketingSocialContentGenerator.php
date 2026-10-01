@@ -35,7 +35,7 @@ class MarketingSocialContentGenerator
     public function generate(MarketingPost $post, array $options = []): array
     {
         $pillarKey = (string) ($options['pillar_key'] ?? $post->pillar?->key ?? '');
-        $packet = $this->reference->packet($pillarKey);
+        $packet = $this->reference->packet($pillarKey, $post);
 
         if (! $this->costGuard->allow(GreplioAiTask::MARKETING_SOCIAL)) {
             return $this->failure($post, 'daily_limit_reached', ['daily_limit_reached']);
@@ -43,6 +43,7 @@ class MarketingSocialContentGenerator
 
         $maxAttempts = 1 + max(0, (int) ($options['max_regenerations'] ?? 1));
         $violations = [];
+        $repairUsed = false;
 
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             $response = $this->gateway->generate(
@@ -105,7 +106,40 @@ class MarketingSocialContentGenerator
                     'rules' => $claimResult['hard_failures'],
                 ]);
 
-                return $this->failure($post, 'claim_rejected', $claimResult['hard_failures']);
+                /*
+                 * Bounded compliance repair: one extra provider call that keeps
+                 * the topic and structure and removes only the flagged claims.
+                 * Validation is re-run on the repaired content; a second
+                 * rejection fails the post exactly as before.
+                 */
+                if ($repairUsed) {
+                    return $this->failure($post, 'claim_rejected', $claimResult['hard_failures']);
+                }
+
+                $repairUsed = true;
+                $repaired = $this->repair($post, $structured, $claimResult['hard_failures'], $packet);
+
+                if ($repaired === null) {
+                    return $this->failure($post, 'claim_repair_failed', $claimResult['hard_failures']);
+                }
+
+                $structured = $repaired;
+                $schemaErrors = $this->validateStructure($structured);
+
+                if ($schemaErrors !== []) {
+                    return $this->failure($post, 'invalid_schema', $schemaErrors);
+                }
+
+                $claimResult = $this->claimValidator->validate($this->flatten($structured));
+
+                if (! $claimResult['ok']) {
+                    Log::warning('greplio.marketing.claim_repair_rejected', [
+                        'marketing_post_uuid' => $post->uuid,
+                        'rules' => $claimResult['hard_failures'],
+                    ]);
+
+                    return $this->failure($post, 'claim_rejected', $claimResult['hard_failures']);
+                }
             }
 
             $repetition = $this->antiRepetition->check(
@@ -129,6 +163,48 @@ class MarketingSocialContentGenerator
         }
 
         return $this->failure($post, $violations[0] ?? 'generation_failed', $violations);
+    }
+
+    /**
+     * One bounded compliance repair for structurally valid content whose claims
+     * were rejected. The provider call is recorded like any other attempt.
+     *
+     * @param  array<string, mixed>  $structured
+     * @param  array<int, string>  $violations
+     * @param  array<string, mixed>  $packet
+     * @return array<string, mixed>|null
+     */
+    private function repair(MarketingPost $post, array $structured, array $violations, array $packet): ?array
+    {
+        $response = $this->gateway->generate(
+            GreplioAiTask::MARKETING_SOCIAL,
+            [
+                'messages' => [
+                    ['role' => 'system', 'content' => self::repairSystemPrompt()],
+                    ['role' => 'user', 'content' => (string) json_encode([
+                        'violations' => array_values($violations),
+                        'instruction' => 'Remove or rewrite only the unsupported claims listed in violations. Keep the topic, pillar, platforms, structure and CTA that are already compliant.',
+                        'approved_product_facts' => $packet['facts'],
+                        'content_to_repair' => $structured,
+                    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                ],
+            ],
+            [
+                'structured' => true,
+                'schema_name' => 'greplio_marketing_social',
+                'schema' => $this->responseSchema($post->targetPlatformValues()),
+                'max_output_tokens' => (int) config('services.greplio.ai_manager.tasks.marketing_social.max_output_tokens', 6000),
+            ],
+            $post,
+        );
+
+        if (! $response['ok'] || $response['result'] === null) {
+            return null;
+        }
+
+        $result = $response['result'];
+
+        return is_array($result->structured) ? $result->structured : $this->decode($result->content);
     }
 
     /**
@@ -411,17 +487,26 @@ class MarketingSocialContentGenerator
 
     public static function systemPrompt(): string
     {
-        return implode("\n", [
+        return implode("\n", array_merge([
             'You are the Greplio corporate marketing copywriter.',
             'Greplio is an AI Google reputation and growth manager for multi-location businesses.',
             'Write clear, credible, practical, professional, human content. No AI hype.',
             'Never invent statistics, studies, customer testimonials, case studies or outcomes.',
-            'Never promise rankings, review growth, review removal, revenue or savings.',
-            'Only use the approved product facts supplied. Never imply Greplio publishes review replies automatically: AI replies are drafts a human approves.',
+            'Only use the approved product facts supplied.',
             "Never imply Greplio connects Facebook, Instagram, TikTok, YouTube or Snapchat for customers; Greplio's customer social scope is Google Business Profile.",
             'Illustrative scenarios are allowed only when explicitly labelled "Illustrative example".',
             'Return one JSON object that matches the supplied schema exactly.',
-        ]);
+        ], MarketingContentGuardrails::promptLines()));
+    }
+
+    public static function repairSystemPrompt(): string
+    {
+        return implode("\n", array_merge([
+            'You repair Greplio corporate marketing copy that failed compliance review.',
+            'Return the SAME JSON object with the same topic, pillar, platforms and structure, but remove or rewrite only the claims listed in "violations".',
+            'Preserve everything already compliant. Do not add new claims, statistics, outcomes or products.',
+            'Return one JSON object that matches the supplied schema exactly.',
+        ], MarketingContentGuardrails::promptLines()));
     }
 
     public static function rewriteSystemPrompt(): string

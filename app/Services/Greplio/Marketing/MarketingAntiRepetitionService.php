@@ -18,17 +18,19 @@ class MarketingAntiRepetitionService
     /**
      * @return array{hooks: array<int, string>, titles: array<int, string>, topics: array<int, string>, blog_titles: array<int, string>}
      */
-    public function recentWindow(): array
+    public function recentWindow(?MarketingPost $excludePost = null, ?BlogPost $excludeBlogPost = null): array
     {
         $postLimit = (int) config('services.greplio.marketing.recent_social_posts', 20);
         $blogLimit = (int) config('services.greplio.marketing.recent_blog_titles', 10);
 
         $posts = MarketingPost::query()
+            ->when($excludePost !== null, static fn ($query) => $query->whereKeyNot($excludePost->getKey()))
             ->orderByDesc('id')
             ->limit($postLimit)
             ->get(['internal_title', 'topic', 'core_copy']);
 
         $blogTitles = BlogPost::query()
+            ->when($excludeBlogPost !== null, static fn ($query) => $query->whereKeyNot($excludeBlogPost->getKey()))
             ->orderByDesc('id')
             ->limit($blogLimit)
             ->pluck('title')

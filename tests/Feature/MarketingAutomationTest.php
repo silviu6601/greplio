@@ -12,6 +12,7 @@ use App\Models\MarketingPost;
 use App\Services\Greplio\Marketing\MarketingAutomationPlanner;
 use App\Services\Greplio\Marketing\MarketingBlogContentGenerator;
 use App\Services\Greplio\Marketing\MarketingImageGenerator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -74,21 +75,42 @@ class MarketingAutomationTest extends MarketingTestCase
 
     public function test_social_existing_slot_prevents_duplicate_autonomous_posts(): void
     {
-        $this->configureAutomation(['social_automation_enabled' => true, 'social_preferred_time' => '10:00']);
-        $settings = $this->marketingSettings();
+        Bus::fake();
+        Carbon::setTestNow(Carbon::parse('2026-10-01 11:00:00', 'UTC'));
 
-        MarketingPost::query()->create([
-            'internal_title' => 'Manually planned post',
-            'status' => MarketingPostStatus::SCHEDULED->value,
-            'source' => 'manual',
-            'target_platforms' => ['LINKEDIN'],
-            'scheduled_at' => now()->addMinutes(30),
-        ]);
+        try {
+            $this->configureAutomation([
+                'social_automation_enabled' => true,
+                'social_preferred_time' => '10:00',
+                'social_frequency_days' => 1,
+                'timezone' => 'UTC',
+            ]);
+            $settings = $this->marketingSettings();
 
-        $planner = app(MarketingAutomationPlanner::class);
-        $due = $planner->socialDueAt($settings->refresh());
+            // A manual post already sits inside the slot window the planner
+            // would fill (due = 2026-10-01 10:00, window +/- 24h).
+            MarketingPost::query()->create([
+                'internal_title' => 'Manually planned post',
+                'status' => MarketingPostStatus::SCHEDULED->value,
+                'source' => 'manual',
+                'target_platforms' => ['LINKEDIN'],
+                'scheduled_at' => Carbon::parse('2026-09-30 10:00:00', 'UTC'),
+            ]);
 
-        $this->assertTrue($planner->slotOccupied($due));
+            $planner = app(MarketingAutomationPlanner::class);
+            $due = $planner->socialDueAt($settings->refresh());
+
+            $this->assertSame('2026-10-01 10:00:00', $due->toDateTimeString());
+            $this->assertTrue($planner->slotOccupied($due));
+
+            $result = $planner->plan()['social'];
+
+            $this->assertSame('slot_occupied', $result['status']);
+            $this->assertFalse($result['dispatched']);
+            Bus::assertNotDispatched(GenerateMarketingSocialPostJob::class);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_planner_lock_prevents_two_simultaneous_slot_runs(): void

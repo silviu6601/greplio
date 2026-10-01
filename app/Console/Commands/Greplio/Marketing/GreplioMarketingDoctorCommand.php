@@ -32,7 +32,7 @@ class GreplioMarketingDoctorCommand extends Command
             ['Fallback provider', $fallback === '' ? 'none' : $fallback.' — '.($this->providerConfigured($fallback) ? 'configured ✓' : 'NOT configured')],
             ['Image provider', $imageProvider.' — '.($this->providerConfigured('openai') ? 'configured ✓' : 'NOT configured')],
             ['bundle.social API key', filled(config('services.bundle_social.api_key')) ? 'configured ✓' : 'NOT configured'],
-            ['bundle.social team', $bundle->teamId() !== null ? 'configured ✓' : 'NOT configured'],
+            ['bundle.social team', $bundle->teamId() !== null ? 'configured ✓' : 'HUMAN SELECTION REQUIRED'],
             ['bundle.social webhook secret', filled(config('services.bundle_social.marketing_webhook_secret')) ? 'configured ✓' : 'NOT configured'],
             ['Connected accounts', (string) MarketingSocialAccount::query()->publishing()->count()],
             ['Social automation', $settings->social_automation_enabled ? 'ON' : 'OFF'],
@@ -53,6 +53,11 @@ class GreplioMarketingDoctorCommand extends Command
             $usage['blog_used'], $usage['blog_limit'],
             $usage['image_used'], $usage['image_limit'],
         ));
+
+        if ($bundle->teamId() === null) {
+            $this->newLine();
+            $this->line('bundle.social team: human selection required. Create or pick the dedicated Greplio marketing team, set BUNDLE_SOCIAL_TEAM_ID, set BUNDLE_SOCIAL_WEBHOOK_SECRET, register /webhooks/bundle-social, then connect the Greplio-owned accounts.');
+        }
 
         return self::SUCCESS;
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio\Marketing;
 
+use App\Models\BlogPost;
 use App\Models\MarketingContentPillar;
 use App\Models\MarketingForbiddenClaim;
 use App\Models\MarketingPost;
@@ -22,8 +23,11 @@ class MarketingReferenceData
     /**
      * @return array{settings: MarketingSetting, facts: array<int, string>, forbidden: array<int, string>, pillars: array<int, array<string, mixed>>, recent: array<string, mixed>}
      */
-    public function packet(?string $pillarKey = null): array
-    {
+    public function packet(
+        ?string $pillarKey = null,
+        ?MarketingPost $excludePost = null,
+        ?BlogPost $excludeBlogPost = null,
+    ): array {
         $settings = MarketingSetting::current();
 
         return [
@@ -31,7 +35,7 @@ class MarketingReferenceData
             'facts' => $this->facts(),
             'forbidden' => $this->forbiddenClaims(),
             'pillars' => $this->pillars(),
-            'recent' => $this->antiRepetition->recentWindow(),
+            'recent' => $this->antiRepetition->recentWindow($excludePost, $excludeBlogPost),
             'requested_pillar' => $pillarKey,
         ];
     }

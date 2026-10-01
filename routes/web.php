@@ -1351,7 +1351,7 @@ Route::get('/r/t/{token}', ReviewRequestTrackedLinkController::class)
     ->name('review-request-campaign.tracked-link');
 
 Route::post('/webhooks/twilio/review-requests/stop', ReviewRequestTwilioStopWebhookController::class)
-    ->withoutMiddleware([VerifyCsrfToken::class])
+    ->withoutMiddleware([VerifyCsrfToken::class, PreventRequestForgery::class])
     ->name('webhooks.twilio.review-requests.stop');
 
 /*
