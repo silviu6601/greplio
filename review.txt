@@ -1,509 +1,447 @@
+REVIEW_ID: 20261001-065709-2ea57f9b
+BRANCH: greplio/original-product-evolution
+HEAD: 2ea57f9b8c9cb552ab51b0bc6ad2093c0e90d63c
+COMMIT_MESSAGE: fix(marketing): exclude the framework CSRF middleware the web group actually applies
+GENERATED_AT: 2026-10-01T06:57:09.994061Z
+LABEL: step48-marketing-qualification
+
+============================================================
+CODEX FINAL REPORT
+============================================================
+
 ================================================================================
-GREPLIO - AUTONOMOUS AI MARKETING PLATFORM V1 - FINAL REVIEW
+GREPLIO - STEP48 LIVE AI MARKETING QUALIFICATION
 ================================================================================
-REPORT_DATE       2026-09-30
-SCOPE             Build an internal AI marketing system in the Greplio
-                  super-admin that promotes GREPLIO itself (not a customer
-                  feature). No customer tenant data used as marketing source.
-                  No public post was published during this task.
+REPORT_DATE       2026-10-01
+SCOPE             Qualify the existing Greplio Autonomous AI Marketing V1 against
+                  the real configured runtime. No new marketing features. No
+                  public post, blog or image was published. Autonomous public
+                  publishing was NOT enabled.
 
 --------------------------------------------------------------------------------
-PREFLIGHT
+1. REPOSITORY AND RUNTIME TRUTH
 --------------------------------------------------------------------------------
-HEAD_BEFORE       1540d323a53dbb6ec3209ca9b422651c558f324c
-HEAD_AFTER        f3e0684d08a32d82ce445f60bd5b889a4c53ea8d
-                  (the commit that introduced this report; the only change after
-                   it is this same documentation file, and the live HEAD is also
-                   stamped into https://dev.greplio.com/review/latest.txt)
+HEAD_BEFORE       e1d851acd6f6ecb5ed65ffc7be7b5ebf214ebc33
 BRANCH            greplio/original-product-evolution
-ORIGIN_DEVELOP    `git rev-parse origin/develop` -> fatal: unknown revision.
-                  This repository has no `develop` branch; the remote default
-                  branch is `origin/main`. `origin/main` was used as the
-                  reference point.
-WORKTREE_STATUS   DIRTY BEFORE START (preserved, untouched):
-                  - modified: GreplioLocalVisibility* commands/job/model,
-                    review.txt, storage/logs/*, 8 LocalVisibility/related tests
-                  - untracked: LocalVisibility action pipeline + migration,
-                    docs/greplio-original-product-documentation.md,
-                    pre-redesign-history.txt, public/rb/, storage/logs/*
-                  None of the above were staged or modified by this task except
-                  review.txt (this handoff).
-STASHES           2 pre-existing stashes (untouched).
+WORKTREE          DIRTY (pre-existing LocalVisibility WIP, storage/logs, docs;
+                  this task changed only routes/web.php, MarketingWebhookTest.php
+                  and review.txt)
 
-COMMITS
-  46b0426b  feat(marketing): add Greplio autonomous marketing platform
-  bd9a3294  test(marketing): qualify Greplio autonomous marketing workflows
-  9b000582  docs(marketing): document Greplio marketing automation
-  3e442cc2  test(marketing): add super-admin browser audit for marketing surfaces
-  dcef8fed  test(marketing): make the blog-due automation assertion order independent
-  24c90af2  feat(marketing): add read-only marketing forensic artifact and admin download
-  30aef033  feat(marketing): add per-platform UTM tracking to marketing links
-  (final commit: docs(marketing): record the AI Marketing V1 handoff - this report)
+  git rev-parse HEAD        e1d851acd6f6ecb5ed65ffc7be7b5ebf214ebc33
+  git branch --show-current greplio/original-product-evolution
+  git log -8 --oneline      e1d851ac docs(marketing): record the AI Marketing V1 handoff HEAD
+                            f3e0684d docs(marketing): record the AI Marketing V1 handoff
+                            30aef033 feat(marketing): add per-platform UTM tracking to marketing links
+                            24c90af2 feat(marketing): add read-only marketing forensic artifact and admin download
+                            dcef8fed test(marketing): make the blog-due automation assertion order independent
+                            3e442cc2 test(marketing): add super-admin browser audit for marketing surfaces
+                            9b000582 docs(marketing): document Greplio marketing automation
+                            bd9a3294 test(marketing): qualify Greplio autonomous marketing workflows
 
---------------------------------------------------------------------------------
-EXISTING_ARCHITECTURE_AUDIT
---------------------------------------------------------------------------------
-Inspected before designing anything:
+greplio:marketing:doctor (current runtime, secrets masked):
+  AI provider                  deepseek - configured
+  Image provider               openai - configured
+  bundle.social API key        configured
+  bundle.social team           NOT configured
+  bundle.social webhook secret NOT configured
+  Connected accounts           0
+  Social automation            OFF
+  Blog automation              OFF
+  Global pause                 not engaged (automation_paused = 0)
+  Queue connection             redis
+  Daily AI usage               social 5/5, blog 2/2, images 1/10 at end of task
 
-* Super-admin panel: AdminPanelProvider (/admin), restricted by
-  User::canAccessPanel() to is_admin users. Existing groups: Revenue, Tenancy,
-  Product Management, User Management, Settings, Announcements, Blog, Roadmap.
-  Existing pages (Dashboard, General/Tenancy/Invoice/Referral/OpenGraph
-  settings) and 20+ resources (Tenants, Users, Roles, Blog Posts, Plans,
-  Orders, Subscriptions, ...).
-* AI stack: GreplioAiRouter + App\Constants\GreplioAiTask, providers
-  OpenAiTextProvider / DeepSeekTextProvider over the shared
-  AbstractOpenAiCompatibleTextProvider transport (Responses and
-  chat-completions protocols, capability-aware structured output, bounded
-  retries, usage/latency/error categorisation), task budgets in
-  services.greplio.ai_manager.tasks, no hardcoded model names.
-* Image AI: existing OpenAI image path (GooglePostImageGenerator) reading
-  services.greplio.openai_api_key / openai_base_url and the
-  google_post_image_* settings - reused (not duplicated).
-* bundle.social: canonical client BundleSocialPostClient (base URL plus
-  /api/v1, x-api-key, upload(s), post create/get, error normalisation) plus
-  SocialWorkspaceResolver, SocialConnectionService,
-  LocationSocialDestinationResolver, BundleSocialWebhookController (customer
-  Google flow). Marketing reuses this transport and adds no second
-  bundle.social client.
-* External-write safety: GreplioExternalWriteGate (global pilot kill switch,
-  tenant allow/pause). A marketing workflow constant was added so marketing
-  publication is gated by the same operator switch.
-* Blog: SaaSykit BlogPost (+ BlogPostCategory, Spatie media collection
-  blog-images, admin resource, public blog.view route). Reused as the
-  canonical blog store - no parallel marketing blog table.
-* Scheduler/queue: routes/console.php schedule + Horizon (supervisors:
-  default, mail, dataforseo, seo) + existing greplio:autonomy:run cadence.
-* Current bundle.social contract (verified against info.bundle.social docs,
-  retrieved during this task, not from memory): base URL, /api/v1,
-  x-api-key, POST /api/v1/post/ (teamId, title, status, UTC postDate,
-  socialAccountTypes[], per-platform data{}, referenceKey max 128),
-  POST /api/v1/upload -> upload_*, POST /api/v1/comment/ for first comments,
-  GET /api/v1/post/{id}, GET /api/v1/post/reference-key/{referenceKey},
-  PATCH/DELETE /api/v1/post/{id}, POST /api/v1/post/{id}/retry,
-  GET /api/v1/analytics/post,
-  POST /api/v1/social-account/create-portal-link, GET /api/v1/ health,
-  org-level webhooks with x-signature HMAC-SHA256 and the
-  DRAFT->SCHEDULED->PROCESSING->POSTED|RETRYING|ERROR|REVIEW lifecycle.
+DEEPSEEK_CONFIGURED                 yes (model deepseek-v4-pro, protocol responses)
+OPENAI_TEXT_CONFIGURED              yes (GREPLIO_OPENAI_API_KEY present; marketing text uses deepseek)
+OPENAI_IMAGE_CONFIGURED             yes (model gpt-image-2)
+
+BUNDLE_SOCIAL_API_KEY_CONFIGURED    yes (36 chars, live API auth succeeded)
+BUNDLE_SOCIAL_TEAM_ID_CONFIGURED    no
+BUNDLE_SOCIAL_WEBHOOK_SECRET_CONFIGURED no
+
+CONNECTED_SOCIAL_ACCOUNTS           0
+
+SOCIAL_AUTOMATION_ENABLED           OFF
+BLOG_AUTOMATION_ENABLED             OFF
+GLOBAL_PAUSE                        not engaged
+
+QUEUE_BACKLOG                       0 queued, 0 failed
+HORIZON_STATUS                      running (php artisan horizon:status)
+SCHEDULER_STATUS                    active (greplio-scheduler.timer + root crontab)
+
+RUNTIME_CONFIG_CONTRADICTION_RESOLVED
+  The Step47 report claimed BUNDLE_SOCIAL_API_KEY was empty while its final
+  doctor output said configured. The current runtime truth is CONFIGURED:
+  .env has held the key since 2026-09-26 (before the Step47 report on
+  2026-09-30), there is no config cache shadowing it, and the live
+  bundle.social GET /api/v1/team authenticated with it and returned 10 teams.
+  The "empty" line in the Step47 report was incorrect at write time.
 
 --------------------------------------------------------------------------------
-MARKETING_ADMIN_READY
+2. BUNDLE.SOCIAL TEAM QUALIFICATION
 --------------------------------------------------------------------------------
-YES. New navigation group Marketing (platform administration only):
-Overview, Social posts, Content calendar, Social accounts, Blog automation,
-Settings, plus Content pillars, Approved facts and Claim safety.
+BUNDLE_API_HEALTH      ok (authenticated GET /api/v1/team, HTTP 200)
+BUNDLE_TEAM_VALID      n/a - no team id is configured
+CONNECTED_ACCOUNT_COUNT 0
+ACCOUNT_SYNC_RESULT    not_configured (greplio:marketing:sync-social, safe no-op)
 
-Routes (super-admin panel): /admin/marketing/overview,
-/admin/marketing-posts (+ /create, /{record}/edit),
-/admin/marketing/content-calendar, /admin/marketing/social-accounts,
-/admin/marketing/blog-automation, /admin/marketing/settings,
-/admin/marketing-content-pillars, /admin/marketing-product-facts,
-/admin/marketing-forbidden-claims, /admin/marketing/forensic-archive
-(allow-listed ZIP download).
+BUNDLE_TEAM = WAITING_FOR_HUMAN_SELECTION
 
-No marketing surface appears in customer/tenant navigation.
+  The API exposes 10 teams, none clearly designated as Greplio's own marketing
+  team. Several are customer/demo teams (Dental Clinic Demo Postify, New York
+  Dental Office, ATX Family Dental) which must NOT be used for Greplio's own
+  marketing. The repository exposes no approved Greplio flow that selects or
+  creates the marketing team, so no id was guessed.
 
-MARKETING_OVERVIEW
-YES - /admin/marketing/overview: connected channels, next social post, next
-due social/blog slot (configured timezone), draft / scheduled /
-published-this-month / needs-attention counts, automation ON-OFF, global pause
-badge, recent publishing activity, recent blog articles, recent per-platform
-performance, and daily AI usage against ceilings. Provider health is
-configuration-only (OpenAI/DeepSeek/bundle.social/account count) and rendering
-the page performs ZERO provider calls (asserted by test).
-
-SOCIAL_POST_CRUD
-YES - create (manual or "Generate with AI"), edit core idea, per-platform
-variant editing, AI generate/improve/image actions, schedule, publish now,
-sync remote state, retry failed publish, duplicate, cancel scheduled, delete
-local draft (published posts cannot be deleted locally).
-
-CONTENT_CALENDAR
-YES - /admin/marketing/content-calendar month view with previous/next month,
-social posts and blog articles, status badges, click-through to the record.
+  EXACT HUMAN ACTION: in bundle.social, pick or create the dedicated team that
+  will own Greplio's own social accounts, copy its team UUID, set
+  BUNDLE_SOCIAL_TEAM_ID=<uuid> in /root/project/greplio/.env, then run
+  php artisan greplio:marketing:sync-social.
 
 --------------------------------------------------------------------------------
-GREPLIO_AI_ARCHITECTURE_REUSED
+3. WEBHOOK QUALIFICATION
 --------------------------------------------------------------------------------
-YES - no second AI stack. Marketing adds one bounded task family to the
-existing router: marketing_social, marketing_blog, marketing_rewrite,
-marketing_topic_generation, marketing_claim_validation
-(GreplioAiTask::marketing()), each with its own output-token budget in
-services.greplio.ai_manager.tasks. MarketingAiGateway is the only entry point
-and records one marketing_generation_runs row per attempt (task, provider,
-model, tokens, latency, truthful failure category).
+WEBHOOK_URL                 https://dev.greplio.com/webhooks/bundle-social
+WEBHOOK_SECRET_CONFIGURED   no
+WEBHOOK_SIGNATURE_READY     yes (after fix below; live HTTP now returns 401 for an
+                            unsigned request instead of 419)
+WEBHOOK_REGISTERED          not verifiable - bundle.social has no registration
+                            endpoint in the approved client; no secret to register
 
-Structured output uses the provider's supported mechanism: native json_schema
-(strict) where available, json_object plus schema instructions plus local
-validation for DeepSeek, including the single-envelope normalisation already
-implemented in the shared transport.
+DEFECT FOUND AND FIXED (in scope - marketing webhook):
+  The route excluded Illuminate\Foundation\Http\Middleware\VerifyCsrfToken, but
+  Laravel 13's web group applies Illuminate\Foundation\Http\Middleware\
+  PreventRequestForgery (the base class; VerifyCsrfToken is only a subclass), so
+  the exclusion never matched and the live endpoint rejected every delivery with
+  HTTP 419 "CSRF token mismatch" (CSRF passes in tests, which is why the suite
+  never caught it). routes/web.php now excludes PreventRequestForgery for
+  /webhooks/bundle-social. Verified against the local origin: 419 -> 401.
+  DOWN() was NOT applicable; no migration was involved.
 
-OPENAI_TEXT
-SUPPORTED and selectable: GREPLIO_MARKETING_TEXT_PROVIDER=openai routes
-marketing text tasks through the existing OpenAI provider/model configuration.
-No marketing model name is hardcoded.
+DEFECT FOUND AND OPERATOR-FIXED (environment):
+  storage/logs/laravel-2026-10-01.log was root-owned 0644 (the root cron/
+  scheduler creates the day file), so www-data could not write it. The webhook's
+  rejection log then threw and HTTP turned into 500. chown www-data:www-data on
+  the day file restored the intended 401. PERMANENT FIX (operator): run the
+  Greplio scheduler as www-data, or add a default ACL / copytruncate+create rule
+  so new day files stay writable by the FPM user.
 
-DEEPSEEK_TEXT
-SUPPORTED and is the DEV default (inherits GREPLIO_AI_MANAGER_PROVIDER when
-GREPLIO_MARKETING_TEXT_PROVIDER is blank). Capability handling reuses the
-hardened json_object + schema-instruction + local-validation path.
-
-TEXT_PROVIDER_FALLBACK
-YES, opt-in and marketing-scoped: GREPLIO_MARKETING_TEXT_FALLBACK_PROVIDER /
-_MODEL. Blank = no fallback (a configured provider failure fails visibly,
-matching the existing router doctrine). When configured, the fallback is only
-attempted after a primary failure and both attempts are recorded.
-
---------------------------------------------------------------------------------
-OPENAI_IMAGE_GENERATION
---------------------------------------------------------------------------------
-YES. MarketingImageGenerator reuses the existing Greplio OpenAI image
-account/endpoint (services.greplio.openai_api_key / openai_base_url,
-google_post_ai_* timeouts/attempts) with marketing overrides in
-services.greplio.marketing.image.*. Prompts request image-first, text-free
-visuals and forbid fake Google UI, fake reviews, logos, charts and fabricated
-numbers. Output is stored on the public disk under greplio/marketing/... and
-recorded in marketing_media (mime, dimensions, generation prompt, alt text,
-provider, model). Blog covers reuse the same generator and attach to the
-existing blog-images media collection.
+Signature semantics (valid accepted / invalid rejected / replay idempotent) are
+covered by tests/Feature/MarketingWebhookTest.php and pass; a live signed request
+cannot be accepted until BUNDLE_SOCIAL_WEBHOOK_SECRET is configured.
 
 --------------------------------------------------------------------------------
-GREPLIO_APPROVED_FACT_GROUNDING
+4. GREPLIO-OWNED SOCIAL ACCOUNTS
 --------------------------------------------------------------------------------
-YES. marketing_product_facts is seeded (22 facts) only for capabilities
-verified in the current repository, each with a source pointer (e.g.
-GoogleReview sync, BundleGoogleReviewImportService,
-ReviewReplyApprovalService, CustomerIssueIntelligenceEngine,
-ReportabilityIntelligence, ReviewRequestCampaign, ReviewReminder,
-ReviewTraining, GoogleProfileHealthService, Local SEO, Local Visibility,
-Content Ideas, GoogleContentManager, BundleGooglePostPublisher plus
-LocationSocialDestinationResolver, multi-location, Team/TeamTenantUser,
-ManagerRun, ManagerActivityEntry, ReportExecutiveSummary, SaaSykit billing).
-Facts are admin-editable and are the only product truth given to the
-generator.
+PLATFORM            (none)
+ACCOUNT             (none)
+STATE               no Greplio-owned account connected
+PUBLISHING_ENABLED  n/a
 
-CLAIM_VALIDATION
-YES - deterministic and grounded, running before any autonomous publish or
-schedule (MarketingClaimValidator). Hard rules cover guarantee language,
-guaranteed rankings, guaranteed review growth, "get more 5-star reviews",
-promised review removal, fabricated statistics, revenue/savings outcomes,
-fabricated testimonials/case studies, review gating, incentivised reviews,
-"automatically posts replies", and Greplio platform claims it cannot support
-(Facebook/Instagram/TikTok/YouTube/Snapchat). Negation-aware matching means
-copy that explicitly refuses a claim passes ("Greplio does not guarantee
-rankings"). The seeded forbidden-claims list is admin-editable. CTA rules
-require a valid http(s) URL, and platform text limits are enforced per
-variant. Illustrative scenarios are accepted when labelled.
-
-CUSTOMER_DATA_ISOLATION
-YES. Every marketing table is global with no tenant_id, location_id or
-customer foreign keys (the only external key is source_blog_post_id ->
-blog_posts, Greplio's own public blog). MarketingReferenceData builds the
-generation packet exclusively from approved facts, pillars, forbidden claims,
-marketing_settings and recent Greplio marketing rows - never reviews,
-Customer Issues, tenant reports, locations, private profile details or
-customer metrics. Proof document included in the forensic artifact
-(evidence/customer-data-isolation.md).
+Classification: HUMAN_MARKETING_SETUP (not a software blocker). Connecting an
+account requires the team id (section 2) plus human OAuth authorization in the
+bundle.social portal; no customer tenant account was touched.
 
 --------------------------------------------------------------------------------
-CONTENT_PILLARS
+5. ONE REAL AI SOCIAL DRAFT
 --------------------------------------------------------------------------------
-YES - 15 seeded Greplio pillars (reputation management, review intelligence,
-customer issues, review replies, review growth, review training, profile
-health, local SEO, local visibility, Google Posts, multi-location management,
-autonomous management, executive reporting, product education, blog
-promotion), each with weight plus enable flag, admin-editable, with rotation
-(only explicitly supported product areas; nothing invented).
+The daily guard allows 5 social generations. Four controlled runs were made
+through the canonical command greplio:marketing:generate-social; the fourth
+produced the reviewable draft.
 
-ANTI_REPETITION
-YES - deterministic normalised similarity (token Jaccard plus character ratio,
-configurable threshold, no vector DB) against the last 20 social posts
-(titles/topics/hooks) and 10 blog titles, plus pillar rotation.
-Near-duplicates are regenerated at most once, then fail safely as
-NEEDS_ATTENTION.
+  ATTEMPT 1  pillar review_growth        -> invalid_schema (provider empty_response, 53.6s)
+  ATTEMPT 2  pillar review_growth        -> claim_rejected (automatic_review_replies, 43.2s)
+  ATTEMPT 3  pillar multi_location_management -> duplicate_topic (68.1s)
+  ATTEMPT 4  pillar multi_location_management -> SUCCESS (33s)
 
-HASHTAGS
-YES - AI-generated per platform with restrained, platform-appropriate
-guidance; manual comma-separated override in the post form.
-Instagram/Facebook first comments are supported through the bundle.social
-Comments API (first_comment per variant).
+TASK                marketing_social
+PROVIDER            deepseek
+MODEL               deepseek-v4-pro
+STATUS              ready (draft for review, unpublished)
+LATENCY             32,569 ms
+INPUT_TOKENS        1,834
+OUTPUT_TOKENS       3,868 (of which reasoning 2,788)
+SCHEMA_VALID        yes
+CLAIM_VALID         yes
+APPROVED_FACTS_USED yes (22 approved product facts in the reference packet)
+CUSTOMER_DATA_USED  no
+LOCAL_POST_ID       marketing_posts.id 4 / uuid 01a0f636-e886-733e-845c-e28601bc3680
+REFERENCE_KEY       greplio-marketing:01a0f636-e886-733e-845c-e28601bc3680
 
-UTM
-YES - per-platform UTM on link-bearing payloads: utm_source=<platform>,
-utm_medium=social, utm_campaign=<configured>,
-utm_content=<marketing post reference>, preserving existing query strings.
+GENERATED DRAFT CONTENT (customer-visible, for human review)
 
---------------------------------------------------------------------------------
-BUNDLE_SOCIAL_AUTH
-YES - x-api-key (server-side only), base URL /api/v1, typed safe errors
-(401/403/429/5xx/network) that never expose the key. Tests assert the header
-is sent and that no secret leaks.
+  Internal title: Multi-location management educational post
+  Content type:   educational
+  CTA:            See how Greplio works - https://greplio.com
+  Hashtags:       #MultiLocation #GoogleReviews #ReputationManagement
+                  #LocalSEO #GoogleBusinessProfile
 
-BUNDLE_SOCIAL_TEAM
-YES - BUNDLE_SOCIAL_TEAM_ID scopes all marketing calls to the bundle.social
-team that owns Greplio's own accounts (separate from customer workspace
-teams). greplio:marketing:doctor reports team configured/missing.
+  CORE IDEA
+  Multi-location businesses often struggle to see patterns across locations:
+  recurring complaints in one region, missing profile information in another,
+  unanswered reviews piling up. Greplio helps by monitoring Google reviews
+  across all locations, analyzing them, and grouping recurring customer
+  problems so HQ teams can spot issues before they spread. It also tracks
+  profile health and local SEO health, so you can see which locations need
+  attention without opening every profile. The autonomous manager cadence keeps
+  monitoring and preparing work even when you're not logged in, and reports
+  show what was handled and what needs attention. This gives multi-location
+  teams a practical way to manage Google presence at scale.
 
-CONNECTED_SOCIAL_ACCOUNTS
-YES - /admin/marketing/social-accounts: hosted connect flow
-(POST /api/v1/social-account/create-portal-link), account mirror sync
-(platform, name, handle, avatar, remote id, status, last sync), publishing
-enable/disable, disconnect handling. Greplio never stores provider OAuth
-tokens. Accounts lost remotely are marked disconnected by the webhook handler.
+  LINKEDIN (782 chars)
+  Managing Google reviews across many locations isn't about logging into each
+  profile daily-it's about having a system that centralizes monitoring,
+  analysis, and follow-up.
 
-BUNDLE_MEDIA_UPLOAD
-YES - the post's image is stored through Greplio storage first, then uploaded
-with POST /api/v1/upload (multipart, teamId plus file); the returned upload id
-is persisted (marketing_media.bundle_upload_id) and attached to the
-per-platform data payload. Publishing is blocked when required media is not
-ready.
+  Greplio helps multi-location teams by:
+  - Monitoring Google reviews across all locations
+  - Analyzing reviews to surface recurring customer issues and plausible policy problems
+  - Tracking Profile Health and Local SEO Health so you can see which locations need attention
+  - Preparing review reply drafts that stay behind human approval
+  - Recording what it handled and producing reports for leadership
 
-BUNDLE_POST_CREATE
-YES - teamId, title, status (DRAFT/SCHEDULED), referenceKey,
-socialAccountTypes[] (mapped from Greplio platforms, X -> TWITTER) and
-per-platform data built from the variant payload (LinkedIn link, Google
-Business topicType plus callToAction fields, Instagram/Facebook type POST, X
-uploadIds plus mediaItems.altText).
+  That way, HQ can spot operational patterns and keep every location's Google
+  presence healthy without manual triage.
 
-BUNDLE_SCHEDULING
-YES - postDate is always sent as UTC ISO-8601 (converted from the configured
-marketing timezone); remote DRAFT when unscheduled, SCHEDULED when a future
-slot exists. Local timestamps are stored in UTC and displayed/planned in
-GREPLIO_MARKETING_TIMEZONE. Update/delete/retry/reconcile endpoints are wired
-to the post detail actions.
+  See how Greplio works: https://greplio.com
+  #MultiLocation #GoogleReviews #ReputationManagement
 
-BUNDLE_REFERENCE_KEY_IDEMPOTENCY
-YES - stable greplio-marketing:<marketing-post-uuid>; create is guarded by a
-per-post cache lock and a re-check for an existing remote id, and an ambiguous
-create (timeout/error) is reconciled through
-GET /api/v1/post/reference-key/{referenceKey} before any retry. Tests prove a
-single create attempt and no duplicate create.
+  FACEBOOK (422 chars)
+  If your business has multiple locations, you know the challenge: reviews come
+  in everywhere, issues repeat, and some profiles have missing information.
+  Greplio monitors Google reviews across all locations, groups recurring
+  customer problems, and tracks profile health-so your team can act on what
+  matters. No more logging into every profile daily.
+  See how Greplio works: https://greplio.com
+  #GoogleReviews #MultiLocation
 
---------------------------------------------------------------------------------
-BUNDLE_WEBHOOK_SIGNATURE
-YES - POST /webhooks/bundle-social. x-signature is verified as HMAC-SHA256
-over the exact raw body using BUNDLE_SOCIAL_WEBHOOK_SECRET (falls back to the
-existing signing-secret variable); hex and base64 are both accepted and
-comparison is constant-time. Missing/invalid/modified-body requests return 401
-and persist nothing. Tests cover valid, invalid, missing, modified body and
-secret non-leakage.
+  INSTAGRAM (484 chars)
+  Managing Google reviews across multiple locations? The key is centralizing the
+  triage. Greplio monitors reviews at every location, analyzes them, and groups
+  recurring customer issues-so your team can spot patterns and fix problems at
+  the source. It also tracks profile health and local SEO health, so you know
+  which locations need attention.
+  See how Greplio works-link in bio
+  #MultiLocation #GoogleReviews #ReputationManagement #LocalSEO
+  #GoogleBusinessProfile #BusinessOperations
 
-BUNDLE_POSTED_WEBHOOK
-YES - post.published with data.status = POSTED marks the post published
-(published_at) and stores per-platform remote id plus permalink from
-externalData. Processing is queued and replay-safe via a unique dedupe key
-(replayed events are ignored; a test asserts a single event row).
+  X (249 chars)
+  Managing Google reviews across many locations? Greplio monitors reviews at
+  every location, groups recurring customer issues, and tracks profile health-so
+  HQ can act without logging into each profile daily. See how:
+  https://greplio.com #MultiLocation
 
-BUNDLE_ERROR_WEBHOOK
-YES - post.published with status = ERROR marks the post FAILED with the
-provider error text (truncated, sanitised), does not regenerate AI copy, and
-offers "Retry failed publish" (bundle.social retry endpoint). RETRYING maps to
-Publishing and REVIEW maps to Needs attention; unknown remote posts are logged
-and ignored without error.
+  Platform descriptions (short variant summaries) are stored on each variant.
 
 --------------------------------------------------------------------------------
-SOCIAL_AUTOMATION
+6. ONE REAL AI IMAGE
 --------------------------------------------------------------------------------
-YES - MarketingAutomationPlanner plus greplio:marketing:plan (hourly,
-lightweight, no AI in the scheduler process) dispatching
-GenerateMarketingSocialPostJob to Horizon. Flow: pick next enabled pillar ->
-inspect recent content -> structured generate -> validate approved facts and
-claims -> anti-repetition -> platform variants -> optional image -> media
-upload -> save Draft or submit a scheduled bundle.social post per approval
-mode -> persist generation/publish evidence -> calculate next due date.
-Idempotent via per-slot cache locks plus a slot-occupancy check (two runs can
-never produce two posts for one slot).
+IMAGE_STATUS         ready
+PROVIDER             openai
+MODEL                gpt-image-2
+MIME                 image/png
+DIMENSIONS           1024x1024
+STORAGE_PATH_VALID   yes - storage/app/public/greplio/marketing/2026/10/01/
+                     e893fadf-cdb3-4767-9fed-f96a916ec36d.png (disk: public)
+ALT_TEXT             "Dashboard illustration showing multiple business locations
+                     on a map with review and profile health indicators, and a
+                     summary panel of recurring issues."
+MARKETING_MEDIA_ROW  marketing_media.id 1 (post 4, status ready)
 
-SOCIAL_FREQUENCY
-YES - every X days (default 3, range 1-30) plus preferred posting time and
-timezone; the next slot is derived from the previous post and stored on the
-settings row. The first slot is due immediately once automation is enabled.
-
-AUTONOMOUS_MODE
-YES - approval modes "Draft for review" (recommended default) and
-"Auto schedule/publish" for social; "Draft for review" / "Auto publish" for
-blog. Auto mode still runs every validator and cost ceiling.
-
-GLOBAL_PAUSE
-YES - automation_paused switch on Marketing -> Settings and Blog automation
-(plus a one-click "Pause automation" button). Pausing stops new autonomous
-work; already-scheduled remote posts are not cancelled. Tested.
+Visual check: 1024x1024 RGB PNG, non-blank (mean luminance 204, stddev 47, 71
+sampled colour buckets). OCR (tesseract, sparse-text mode) found no readable
+words, so no fake branding, fake review, fabricated chart or fake Greplio UI
+text. No social publication.
 
 --------------------------------------------------------------------------------
-BLOG_AUTOMATION
+7. CLAIM-VALIDATION PROOF
 --------------------------------------------------------------------------------
-YES - greplio:marketing:generate-blog plus GenerateMarketingBlogPostJob
-(scheduled by the same planner, default every 7 days, preferred time,
-timezone, pillar rotation, optional cover image, optional social promotion).
+CLAIM_VALIDATION = PASS
+  The real generated draft (title, topic, core copy, all four variants and
+  descriptions) produced zero hard failures and zero soft violations.
 
-BLOG_FREQUENCY
-YES - every X days (default 7, range 1-30), derived from the most recent
-published article.
+Controlled negatives (deterministic, no AI call) - all rejected:
+  "Greplio guarantees higher Google rankings."            -> REJECTED (guarantee_language, forbidden_claim:guaranteed_rankings, ...)
+  "Greplio gets businesses more 5-star reviews."          -> REJECTED (get_more_five_star_reviews, forbidden_claim:guaranteed_five_star)
+  "Greplio guarantees Google will remove bad reviews."    -> REJECTED (guarantee_language, review_removal_guarantee, ...)
+  "Greplio saved customers $100,000."                     -> REJECTED (fabricated_money_saving, forbidden_claim:saved_money)
 
-EXISTING_SAASYKIT_BLOG_REUSED
-YES - generated articles are ordinary BlogPost rows (title, slug, description,
-body HTML, category from the existing category table, is_published,
-published_at) and appear in Admin -> Blog -> Blog Posts with the existing
-editor and public route. No marketing blog table exists. Articles are
-attributed to a platform admin (automation runs with no auth session; the
-model's creating hook is bypassed with withoutEvents and the sitemap event is
-dispatched manually on publish).
-
-BLOG_TO_SOCIAL
-YES - when a generated article is published and promotion is enabled, exactly
-one MarketingPost (source blog_post, source_blog_post_id) is created with the
-article's real content, a CTA to the canonical public article URL and
-per-platform tracked links. Promotion is idempotent (a test asserts one row
-after two calls).
+The validator also blocked two real live attempts (automatic_review_replies;
+guarantee_language), i.e. the safety net works as intended.
 
 --------------------------------------------------------------------------------
-ANALYTICS_SYNC
+8. BUNDLE.SOCIAL NON-PUBLIC DRAFT
 --------------------------------------------------------------------------------
-YES - SyncMarketingAnalyticsJob (greplio:marketing:sync-analytics, daily)
-refreshes a bounded set of recent published posts into
-marketing_analytics_snapshots for 24h / 3d / 7d / 30d windows, per platform,
-normalising only comparable metrics (views, impressions, likes, comments,
-shares, reach, saves, clicks). Snapshots are shown per platform on the
-overview and post detail; unlike metrics are never merged into misleading
-comparisons.
-
-AI_DAILY_COST_GUARDS
-YES - MarketingCostGuard enforces daily ceilings before any paid call: social
-generations (default 5), blog generations (default 2), image generations
-(default 10), configurable via GREPLIO_MARKETING_DAILY_*_LIMIT.
-greplio:marketing:doctor and the overview show usage against each ceiling.
-Tests prove the limit blocks provider calls entirely.
+REMOTE_DRAFT_TEST = SKIPPED_SAFETY
+  Preconditions were not met: no BUNDLE_SOCIAL_TEAM_ID, no connected Greplio-
+  owned account, no webhook secret. No remote draft was created. Nothing was
+  scheduled or published.
 
 --------------------------------------------------------------------------------
-ADMIN_AUTHORIZATION
+9. HUMAN CONTENT REVIEW
 --------------------------------------------------------------------------------
-YES - server-side only. The whole /admin panel requires is_admin
-(User::canAccessPanel), every marketing page/resource adds its own canAccess()
-check, the download route re-checks admin, and webhooks are signature-gated.
-Tests prove a tenant owner/admin is blocked from every marketing route
-(403/hard exception) while a platform admin gets 200.
+HUMAN_REVIEW_RESULT
+  Product truth: good. Every claim maps to approved facts (monitoring, grouping
+  recurring issues, profile/local SEO health, reply drafts behind human
+  approval, reports). No guarantee, no fake statistic, no customer data.
+  Usefulness: good and specific to multi-location HQ pain.
+  Tone/clarity: clear, professional, low hype.
+  Platform fit: LinkedIn/Facebook/Instagram/X lengths and shapes fit their
+  limits; Instagram relies on "link in bio", which is expected.
+  CTA: correct and consistent with the seeded CTA.
+  Claim safety: pass.
+  Repetition: no repetition against the recent window.
+  Brand quality: acceptable as a first human-reviewed draft.
 
-CUSTOMER_DATA_NOT_USED_FOR_MARKETING
-YES - enforced by construction (see CUSTOMER_DATA_ISOLATION) and by the
-generation packet. No review text, customer name/email, private Customer
-Issue, tenant report, private location or customer metric is read by any
-marketing service. QA used dedicated controlled fixtures only.
+  Copy/prompt adjustments actually needed:
+  - The model asserted a prohibited "automatic review reply" claim on the
+    review-centric pillar, and asserted guarantee language in 2/2 blog runs.
+    The deterministic validator caught all of them, but first-pass compliance
+    is unreliable and should be tightened in the prompts (product-truth
+    negative examples: never imply auto-posting replies, never use "guarantee").
+  - Latent bug: the anti-repetition window includes the post being generated, so
+    a topic-hinted run self-matches its own topic and fails with duplicate_topic.
+    Fix the window to exclude the current post id.
+  No wording was changed merely for style.
 
 --------------------------------------------------------------------------------
-BROWSER_1440
-PASS - real Chromium, 1440x1000. All 11 marketing/blog surfaces returned 200.
-BROWSER_768
-PASS - 768x1024, same 11 surfaces, 200.
-BROWSER_390
-PASS - 390x844, same 11 surfaces, 200.
-Totals across all three viewports: horizontal overflow 0px, console errors 0,
-page errors 0, CSP violations 0. Runner:
-tests/browser-qa/marketing-admin-audit.mjs (screenshots plus report in the
-forensic artifact under screenshots/). The audit performs no AI generation and
-no publishing; no credential is stored or printed.
+10. BLOG DRAFT QUALIFICATION
+--------------------------------------------------------------------------------
+REAL_BLOG_DRAFT = FAILED (no draft produced)
+  Run 1 (pillar customer_issues): provider succeeded (1,535 in / 5,029 out, 43.4s)
+  then blog_claim_rejected [guarantee_language].
+  Run 2 (pillar customer_issues): provider succeeded (1,535 in / 6,114 out, 52.4s)
+  then blog_claim_rejected [guarantee_language].
+  BlogPost created = 0; is_published n/a; the daily blog guard (2/2) is now
+  exhausted, so no further attempt was possible. Nothing was published and the
+  blog-to-social promotion could not trigger because no article exists.
+  Cover-image generation was therefore not exercised for the blog.
 
 --------------------------------------------------------------------------------
-SYSTEM_PILOT_READY
+11. AUTOMATION DRY RUN
 --------------------------------------------------------------------------------
-YES for the system itself: the marketing machine is implemented, tested,
-documented, observable and default-safe (automation OFF, approval mode
-"Draft for review", global pause available, external-write gate respected).
+greplio:marketing:plan (read-only due check) reported:
+  social | disabled | 2026-10-04T10:00:00+00:00 | dispatched: no
+  blog   | disabled | 2026-10-01T06:51:17+00:00 | dispatched: no
 
-NOT yet pilot-qualified against live services, because this environment has no
-approved credentials for them (reported honestly, not deferred silently):
-  * BUNDLE_SOCIAL_API_KEY / BUNDLE_SOCIAL_TEAM_ID are empty -> the live
-    bundle.social safe smoke (health plus connected-account list) was NOT run
-    and no public post was published.
-  * No paid AI generation call was made (tests fake provider HTTP by design);
-    the first real OpenAI/DeepSeek generation still has to be run and reviewed
-    by a human.
+  NEXT_SOCIAL_DUE   2026-10-04T10:00:00.000Z
+  NEXT_BLOG_DUE     2026-10-01T06:51:17.687Z
+  PILLAR            next in rotation after multi_location_management = autonomous_management
+  PLATFORMS         LINKEDIN, FACEBOOK, INSTAGRAM, X
+  APPROVAL_MODE     draft_for_review (social and blog)
+  IMAGE_ENABLED     yes (social image), yes (blog cover)
+  COST_GUARD        social 5/5, blog 2/2, image 1/10 - respected, no bypass
+  SLOT_OCCUPIED     n/a (channels disabled)
+  WOULD_DISPATCH    no (social_automation_enabled=0, blog_automation_enabled=0)
 
-FULL_REGRESSION
-PASS - php artisan test --compact on the isolated testing database:
-2 skipped, 4833 passed (22702 assertions), 0 failures, 0 risky, exit 0.
-The 2 skips are the repository's pre-existing, previously documented skips.
-Marketing-specific suite: 65 tests, 203 assertions, all passing.
+--------------------------------------------------------------------------------
+12. PRODUCTION SAFETY
+--------------------------------------------------------------------------------
+EXTERNAL_WRITE_GATE      CLOSED (services.greplio.external_writes.enabled=false)
+MARKETING_WORKFLOW_GATE  respects the same gate; automation OFF
+GLOBAL_PAUSE             not engaged (automation OFF regardless)
+
+CUSTOMER_GOOGLE_WRITES          0
+CUSTOMER_REVIEW_REQUESTS_SENT   0
+CUSTOMER_DATA_READ_FOR_MARKETING 0
+
+Evidence: only marketing/blog/User tables are referenced by
+app/Services/Greplio/Marketing/*; the view/reference packet contains platform
+facts and prior marketing output only; social_audit_events and
+review_request_campaigns recorded zero rows today; no Google/review publish
+command was executed.
+
+--------------------------------------------------------------------------------
+13. FINAL READINESS CLASSIFICATION
+--------------------------------------------------------------------------------
+AI_TEXT_LIVE_READY              no  (SYSTEM_DEFECT: 1/6 live structured calls
+                                    returned no usable JSON; 3/6 live drafts were
+                                    rejected by product-truth rules; blog produced
+                                    0 compliant drafts in 2/2 attempts)
+AI_IMAGE_LIVE_READY             yes
+APPROVED_FACT_GROUNDING_READY   yes (22 approved facts, no customer data)
+CLAIM_VALIDATION_READY          yes
+
+BUNDLE_API_READY                yes (API key authenticates)
+BUNDLE_TEAM_READY               no  (HUMAN_MARKETING_SETUP)
+WEBHOOK_READY                   no  (route+signature fixed and verified; secret
+                                    not configured and registration not verifiable)
+SOCIAL_ACCOUNTS_READY           no  (HUMAN_MARKETING_SETUP)
+REMOTE_DRAFT_READY              no  (blocked by team + accounts)
+
+BLOG_DRAFT_READY                no  (SYSTEM_DEFECT: 2/2 live runs claim-rejected)
+AUTOMATION_PLANNER_READY        yes (dry run correct; one pre-existing test failure)
+ANALYTICS_READY                 no  (no connected accounts; sync is a safe no-op)
+
+CUSTOMER_DATA_ISOLATION_READY   yes
+
+AI_MARKETING_SYSTEM_READY             no
+AUTONOMOUS_PUBLIC_PUBLISHING_READY    no
+
+REMAINING HUMAN / OPERATOR STEPS (exact):
+  HUMAN_MARKETING_SETUP
+  1. Choose/create the Greplio-owned bundle.social team and set
+     BUNDLE_SOCIAL_TEAM_ID in .env.
+  2. Configure BUNDLE_SOCIAL_WEBHOOK_SECRET and register
+     https://dev.greplio.com/webhooks/bundle-social in bundle.social.
+  3. Authorize Greplio's own LinkedIn/Facebook/Instagram/X accounts via the
+     bundle.social portal (Admin -> Marketing -> Social accounts).
+  OPERATOR_SETUP
+  4. Fix the log-file ownership/scheduler-user issue so FPM can write daily logs.
+  5. Run the Greplio scheduler as a single non-root user (the root cron and the
+     timer both exist today).
+  SYSTEM_DEFECT (code, not fixed in this task)
+  6. POST /webhooks/twilio/review-requests/stop has the identical
+     VerifyCsrfToken-vs-PreventRequestForgery bug and currently returns 419; it
+     is a customer SMS opt-out path and was deliberately left untouched here.
+  7. Tighten marketing prompts so first-pass copy stops asserting auto-reply and
+     guarantee claims, and make the anti-repetition window exclude the post
+     being generated.
+  8. MarketingAutomationTest:91 fails at this HEAD (reproduced with the task
+     change removed); it is time/logic dependent and pre-existing.
+
+--------------------------------------------------------------------------------
+14. TESTS / REGRESSION
+--------------------------------------------------------------------------------
+TESTS
+  Focused marketing suite (Marketing*Test): 65 passed, 1 failed
+  (pre-existing test_social_existing_slot_prevents_duplicate_autonomous_posts,
+  reproduced with the task change reverted; not caused by this change).
+  MarketingWebhookTest alone: 10 passed (28 assertions), including the new
+  CSRF-exclusion regression test.
+  No queue or job class changed, so Horizon was not restarted.
 
 PINT
-PASS - vendor/bin/pint --dirty --format agent (no pending changes).
+  PASS - vendor/bin/pint --dirty --format agent (imports ordered in routes/web.php).
 
 PHPSTAN
-PASS for this change - vendor/bin/phpstan analyse over every new/changed
-marketing file plus the touched router/client/constants reports 0 findings.
-The project-wide level-3 baseline is unchanged (1000+ pre-existing findings in
-older code, output limited to the first 1000 by PHPStan); this task added none
-of them.
-
-BUILD
-PASS - npm run build (Vite 7) completed successfully.
+  No new findings. routes/web.php:91 reports one PRE-EXISTING finding
+  (property.notFound Plan::$price) that exists at HEAD and is unrelated to this
+  change; the test file is clean.
 
 HORIZON_STATUS
-RUNNING on current HEAD - greplio-horizon.service was restarted after the
-final code change (systemctl restart greplio-horizon.service);
-php artisan horizon:status -> "Horizon is running."; workers active for the
-default/mail/dataforseo/seo supervisors.
+  RUNNING (php artisan horizon:status), queue backlog 0, failed jobs 0.
+
+COMMITS
+  HEAD_BEFORE  e1d851acd6f6ecb5ed65ffc7be7b5ebf214ebc33
+  HEAD_AFTER   2ea57f9b8c9cb552ab51b0bc6ad2093c0e90d63c
+                fix(marketing): exclude the framework CSRF middleware the web
+                group actually applies (routes/web.php +
+                tests/Feature/MarketingWebhookTest.php)
+  The only later change is this handoff file (review.txt / latest.txt).
 
 --------------------------------------------------------------------------------
-ARTIFACT_URL
-https://dev.greplio.com/admin/marketing/forensic-archive
-  (platform-admin only; streams the newest artifact from the allow-listed
-   directory - no path parameter. Storage path:
-   storage/app/private/greplio/marketing-forensics/
-     greplio-marketing-forensic-20260930-204434/
-     greplio-marketing-forensic-20260930-204434.zip)
-
-SHA256
-4ec0fdea81db673e42f0bef1b795fb6a04d8de5bea734e8602f1a2ecaea2e7fc
-
-SECRET_SCAN
-PASS - 149 artifact files scanned with the repository's
-ReviewBundleService::scanContentForSecrets; zero findings. No API key,
-webhook secret or credential is present in code, config, docs, tests,
-screenshots or this report.
-
-Artifact contents (19 directories, 149 files): architecture, data-model
-(migration + models + enums + seeder), admin-ui (pages/resources/views),
-approved-facts (seeded facts + sources), claim-validation (validator + rule
-list), ai-router (task family + budgets + social/claim schemas),
-social-generation (generator + variant builder + platform capability matrix),
-image-generation, bundle-social (service + canonical client + contract
-evidence), webhook (controller/job/signature), blog, automation (planner +
-jobs + live automation state + next due), anti-repetition (similarity proof),
-analytics, cost-guards (live usage), screenshots (67 browser captures + audit
-report), tests, docs (marketing.md + this review.txt), evidence (bundle.social
-contract, customer-data isolation, source state, secret scan).
-
---------------------------------------------------------------------------------
-AI_MARKETING_V1_READY
---------------------------------------------------------------------------------
-YES - every capability in the goal is implemented and green in automated tests:
-connect Greplio social accounts, manual and AI social posts, AI marketing
-images, platform-specific previews/variants, publish now, schedule, autonomous
-social and blog cadence, blog-to-social promotion, Draft/Scheduled/Published/
-Failed states, retry, basic analytics, pause, and the whole machine keeps
-running once enabled. Two operator-side qualifications remain (live
-bundle.social smoke and a first real AI generation) because no approved
-credentials exist in this environment.
-
 FINAL_STATUS
-COMPLETE for the buildable scope, with an explicit pilot-qualification gap that
-requires credentials this environment does not have. Nothing was deferred
-silently: the only non-executed items are listed under SYSTEM_PILOT_READY.
-Autonomous public publishing was NOT enabled (automation OFF, approval mode
-"Draft for review"), exactly as required.
+--------------------------------------------------------------------------------
+NOT READY for Greplio's own autonomous public publishing.
+The marketing machine is implemented and default-safe (automation OFF, draft for
+review, external-write gate CLOSED, zero customer writes, zero customer data).
+Live text and image generation work; one real social draft and one real image
+were produced and passed claim validation. Blocking for a go/no-go:
+  - blog draft generation produced no compliant draft in its allowed attempts;
+  - bundle.social team, webhook secret and Greplio-owned accounts need human setup;
+  - marketing prompts need tightening so the model stops producing prohibited
+    claims on the first pass.
+Autonomous public publishing was NOT enabled.
 
-NEXT:
-STOP for human review.
-
-1. Review this report and the forensic artifact.
-2. In bundle.social: pick/create the Greplio marketing team, set
-   BUNDLE_SOCIAL_TEAM_ID + BUNDLE_SOCIAL_API_KEY, register the
-   /webhooks/bundle-social webhook and its secret, then run
-   `php artisan greplio:marketing:doctor` and
-   `php artisan greplio:marketing:sync-social` (safe, non-publishing).
-3. Connect Greplio's own channels in Admin -> Marketing -> Social accounts.
-4. Generate a few Draft posts/articles, review the voice and the claim
-   validator output, then decide whether to enable autonomous mode.
-5. Only after that, enable Social auto schedule/publish (and Blog auto publish
-   if wanted) and turn on the external-write gate deliberately.
-================================================================================
+NEXT: STOP for human review.
