@@ -1,351 +1,261 @@
-REVIEW_ID: 20261001-094926-7ac563d7
+REVIEW_ID: 20261001-102119-a2ac738b
 BRANCH: greplio/original-product-evolution
-HEAD: 7ac563d7654f25f51d4204aba2f4915e1c4bb1f3
-COMMIT_MESSAGE: fix(marketing): truth guardrails, bounded claim repair, CSRF route and runtime ownership
-GENERATED_AT: 2026-10-01T09:49:26.493221Z
-LABEL: step48a-marketing-reliability
+HEAD: a2ac738bdb5ab7243c571a7a4d017c797588e780
+COMMIT_MESSAGE: docs(marketing): record the Step 48A marketing reliability handoff
+GENERATED_AT: 2026-10-01T10:21:19.070972Z
+LABEL: step48b-bundle-social-qualification
 
 ============================================================
 CODEX FINAL REPORT
 ============================================================
 
 ================================================================================
-GREPLIO - STEP48A MARKETING RELIABILITY + LIVE SETUP READINESS
+GREPLIO - STEP48B LIVE BUNDLE.SOCIAL QUALIFICATION
 ================================================================================
 REPORT_DATE       2026-10-01
-SCOPE             Code and runtime work before enabling Greplio's own autonomous
-                  marketing: prompt truth guardrails, one bounded claim repair,
-                  anti-repetition self-match fix, Twilio STOP CSRF fix, scheduler
-                  and log ownership normalization, deterministic automation test.
-                  Autonomous public publishing was NOT enabled.
+SCOPE             Qualify the built marketing system against the Greplio-owned
+                  bundle.social team, webhook and connected accounts.
+                  No features added. No public publishing.
+
+FINAL_STATUS      INCOMPLETE - WAITING_FOR_HUMAN_SELECTION
+                  The bundle.social human setup this step depends on has NOT been
+                  performed: BUNDLE_SOCIAL_TEAM_ID is empty, no webhook secret is
+                  configured and no Greplio-owned account is connected. Every
+                  section that requires a real team/account (remote draft,
+                  idempotency, reconciliation, account sync, registration) could
+                  not run. Nothing was guessed and nothing remote was created.
 
 --------------------------------------------------------------------------------
-1. REPOSITORY STATE
+1. REPOSITORY AND RUNTIME TRUTH
 --------------------------------------------------------------------------------
-HEAD_BEFORE   91a6a58ec3aee1ca173dca06a3b05db1bac41f61
+HEAD_BEFORE   a2ac738bdb5ab7243c571a7a4d017c797588e780
 BRANCH        greplio/original-product-evolution
 WORKTREE      DIRTY before start (pre-existing LocalVisibility WIP, storage/logs,
-              docs). Preserved untouched; only marketing/routing/test files and
-              review.txt were changed by this step.
+              docs) - preserved untouched; this step changed nothing in the
+              codebase.
 
-COMMITS
-  HEAD_AFTER  7ac563d7654f25f51d4204aba2f4915e1c4bb1f3
-              fix(marketing): truth guardrails, bounded claim repair, CSRF route
-              and runtime ownership
-              (11 files: guardrails, social/blog generators, reference data,
-              anti-repetition, doctor command, routes/web.php and 4 tests)
-  The only later change is this handoff file (review.txt / latest.txt).
+BUNDLE_SOCIAL_API_KEY_CONFIGURED        yes (live authentication OK)
+BUNDLE_SOCIAL_TEAM_ID_CONFIGURED        NO
+BUNDLE_SOCIAL_WEBHOOK_SECRET_CONFIGURED NO
+CONNECTED_SOCIAL_ACCOUNTS               0
 
---------------------------------------------------------------------------------
-2. PROMPT TRUTH CONTRACT
---------------------------------------------------------------------------------
-New shared class: app/Services/Greplio/Marketing/MarketingContentGuardrails.php
-  - 10 lines / 1,287 chars / 180 words (not a large prompt).
-  - NEVER SAY OR IMPLY block (auto-published replies, auto-replies to customers,
-    guaranteed rankings/review growth/review removal/business outcomes/SEO
-    visibility, "more 5-star reviews").
-  - Explicit: do not use the word "guarantee"/"guaranteed" at all.
-  - Canonical wording for review replies, review growth, ranking/local SEO and
-    reportable reviews.
-  - 3 concise GOOD/BAD examples.
+SOCIAL_AUTOMATION                       OFF
+BLOG_AUTOMATION                         OFF
+GLOBAL_PAUSE                            not engaged (automation OFF regardless)
 
-Applied to: social system prompt (1,935 chars), blog system prompt (2,103 chars),
-social repair prompt (1,667 chars) and blog repair prompt. The deterministic
-claim validator was not weakened.
+greplio:marketing:doctor:
+  AI provider                  deepseek - configured
+  Image provider               openai - configured
+  bundle.social API key        configured
+  bundle.social team           HUMAN SELECTION REQUIRED
+  bundle.social webhook secret NOT configured
+  Connected accounts           0
+  Social automation            OFF
+  Blog automation              OFF
+  Global pause                 not engaged
+  Queue connection             redis
+  Scheduler entries            0 queued job(s)
 
---------------------------------------------------------------------------------
-3. CLAIM REPAIR CONTRACT
---------------------------------------------------------------------------------
-CLAIM_REPAIR_CONTRACT
-  initial generation -> deterministic claim validation
-    pass   -> continue to anti-repetition and persistence
-    fail   -> ONE bounded repair call, then re-validate
-              pass -> continue
-              fail -> post fails exactly as before (no further repair)
-  Repair input: original structured content, exact violation codes, approved
-  product facts, instruction to keep topic/pillar/platforms/structure and remove
-  only the flagged claims.
-  Both provider calls are recorded in marketing_generation_runs (verified: the
-  rejected local_seo attempt produced runs 9 and 10 for the same post id).
-  No infinite loop: maximum 1 initial + 1 repair (plus the pre-existing bounded
-  schema/duplicate retry inside the same attempt loop).
-
-Live evidence the validator strength is unchanged: the local_seo attempt was
-repaired and still rejected (guarantee_language) -> status needs_attention, no
-variants, nothing published.
+Config truth: /root/project/greplio/.env (unchanged since 2026-09-26) contains
+BUNDLE_SOCIAL_API_KEY but no BUNDLE_SOCIAL_TEAM_ID and no
+BUNDLE_SOCIAL_WEBHOOK_SECRET. There is no bootstrap/cache/config.php, so no cache
+is hiding a value.
 
 --------------------------------------------------------------------------------
-4. ANTI-REPETITION SELF-MATCH
+2. DEDICATED GREPLIO TEAM VERIFICATION
 --------------------------------------------------------------------------------
-ANTI_REPETITION_SELF_MATCH = fixed
-  MarketingAntiRepetitionService::recentWindow() now accepts the current
-  MarketingPost / BlogPost and excludes it (whereKeyNot); MarketingReferenceData
-  ::packet() passes it through and MarketingSocialContentGenerator uses
-  packet($pillarKey, $post).
+BUNDLE_TEAM_RESULT = WAITING_FOR_HUMAN_SELECTION
+  TEAM_ID_VALID  n/a - no team id is configured
+  TEAM_NAME      n/a
+  TEAM_STATUS    n/a
 
-Proof (automated):
-  - current post topic equals itself          -> no self-match, generation succeeds
-  - different recent post, same topic         -> duplicate detected, still rejected
-  - regenerate/rewrite of the current draft   -> the draft is not compared to itself
+  The bundle.social API authenticated successfully (GET /api/v1/team returns the
+  organisation's teams), but no team id is configured in Greplio, and the API
+  listing still contains no team that is clearly the dedicated Greplio marketing
+  team (the existing "Greplio - ..." entries are customer/demo/probe teams from
+  the earlier architecture work). Per the task, no team id was guessed and no
+  customer/demo team was selected or listed in detail.
 
---------------------------------------------------------------------------------
-5. STRUCTURED-OUTPUT RELIABILITY
---------------------------------------------------------------------------------
-MARKETING_STRUCTURED_OUTPUT_DIAGNOSIS
-  The Step48 failing run (marketing_generation_runs id=1, deepseek, 53,610 ms,
-  failure_reason "empty_response", tokens not recorded) has NO matching
-  "greplio.ai_router.run success:false" entry in the daily log. The shared
-  provider logs every transport/HTTP failure and every blank-content failure, so
-  the exception came from AbstractOpenAiCompatibleTextProvider::structuredOrFail
-  (content present, but not a decodable JSON object / not matching the schema).
-  Classification: NORMALIZATION PROBLEM (model emitted non-JSON or
-  schema-mismatched text), not a transport failure and not a provider-empty body.
-  Same pattern observed earlier the same day for the content_opportunity task
-  (http_status 200, provider_status "completed", empty_response).
-  The hardened router behaviour (single JSON schema instruction, envelope
-  unwrapping, lenient generator-side decode fallback) is already in use; no new
-  parser was added.
-
-MARKETING_OUTPUT_BUDGET
-  Unchanged: marketing_social 6,000 output tokens, marketing_blog 12,000.
-  Evidence: successful live calls used 3,868 / 3,906 / 4,205 output tokens
-  (reasoning 2,788 / 3,065 / 2,221) and blog runs used 5,029 / 6,114 of 12,000,
-  i.e. clear headroom; there is no truncation evidence to justify a change.
+  EXACT HUMAN ACTION:
+    In bundle.social, create or pick the dedicated Greplio marketing team, copy
+    its UUID, then set in /root/project/greplio/.env:
+      BUNDLE_SOCIAL_TEAM_ID=<uuid>
+    and re-run: php artisan greplio:marketing:doctor
 
 --------------------------------------------------------------------------------
-6. REAL SOCIAL DRAFTS (requalification)
+3. CONNECTED SOCIAL ACCOUNTS
 --------------------------------------------------------------------------------
-PILLAR review_growth
-  PROVIDER deepseek | MODEL deepseek-v4-pro
-  SCHEMA_VALID yes | INITIAL_CLAIM_VALID yes | REPAIR_USED no
-  FINAL_CLAIM_VALID yes | ANTI_REPETITION_VALID yes | CUSTOMER_DATA_USED no
-  STATUS ready (draft for review, unpublished)
-  POST 01a0f6be-1ebf-73ad-8d76-ebdb8bc9639d | 4 platform variants | 1 provider run
+php artisan greplio:marketing:sync-social -> "Account sync failed: not_configured"
+(safe no-op; the command refuses to call the API without a team id)
 
-PILLAR multi_location_management
-  PROVIDER deepseek | MODEL deepseek-v4-pro
-  SCHEMA_VALID yes | INITIAL_CLAIM_VALID yes | REPAIR_USED no
-  FINAL_CLAIM_VALID yes | ANTI_REPETITION_VALID yes | CUSTOMER_DATA_USED no
-  STATUS ready (draft for review, unpublished)
-  POST 01a0f6bf-99e5-7227-b1e4-45c8e1ac9f81 | 4 platform variants | 1 provider run
+CONNECTED_SOCIAL_ACCOUNTS = 0
 
-Second consecutive compliant Drafts on two different pillars: ACHIEVED.
-Both were re-validated with MarketingClaimValidator::validatePost() -> ok, no hard
-failures. The previously failing review_growth pillar now produces compliant copy
-on the first pass.
+  PLATFORM            (none)
+  ACCOUNT_NAME        (none)
+  REMOTE_ID           (none)
+  CONNECTED           no
+  PUBLISHING_ENABLED  n/a
 
-Also observed (evidence the bounded repair and the validator both work):
-PILLAR local_seo -> INITIAL_CLAIM_VALID no (guarantee_language), REPAIR_USED yes,
-FINAL_CLAIM_VALID no -> post 01a0f6be-a64b-728e-8b17-33b82ef64ab4 status
-needs_attention, published nothing.
+  No customer tenant social account was touched.
 
-Cost guard: today's default ceiling was already consumed by Steps 48/48A, so the
-qualification runs used an explicit per-process override
-(GREPLIO_MARKETING_DAILY_SOCIAL_LIMIT=9) — the guard itself still enforced the
-configured ceiling and .env was not modified.
+  EXACT HUMAN ACTION: after setting the team id, authorize the Greplio-owned
+  LinkedIn/Facebook/Instagram/X accounts through the bundle.social portal
+  (Admin -> Marketing -> Social accounts), then run
+  php artisan greplio:marketing:sync-social.
 
 --------------------------------------------------------------------------------
-7. REAL BLOG DRAFT
+4. WEBHOOK CONFIGURATION
 --------------------------------------------------------------------------------
-REAL_BLOG_DRAFT
-  BLOG_POST_ID 2 | PUBLISHED no (is_published = 0, published_at = null)
-  Title: "Google Business Profile Health for Multi-Location Brands: A Practical Audit Checklist"
-  Slug: google-business-profile-health-for-multi-location-brands-a-practical-audit-checklist
-  Body: 5,963 chars, 5 <h2> sections, 14 paragraphs, semantic HTML only
-  Excerpt (description): 195 chars
-  CTA: "See how Greplio helps your team monitor profile health across every location."
-  INITIAL_CLAIM_VALID yes | REPAIR_USED no | FINAL_CLAIM_VALID yes
-  No "guarantee" wording; no customer data; category assigned; 1 provider run
-  (deepseek-v4-pro, 1,875 in / 2,221 out).
-  BLOG_DRAFT_READY = yes
+WEBHOOK_URL                    https://dev.greplio.com/webhooks/bundle-social
+WEBHOOK_SECRET_CONFIGURED      NO
+SIGNATURE_VERIFICATION         active (live unsigned request -> HTTP 401
+                               "Invalid signature.")
+REGISTERED_WITH_BUNDLE_SOCIAL  NOT VERIFIABLE (no signing secret, no registration
+                               endpoint in the approved client)
 
-FIX INCLUDED IN THIS STEP: the generated CTA was previously validated as JSON but
-never persisted (blog_posts has no CTA/SEO columns and the body did not carry it).
-The CTA is now appended as the closing paragraph (escaped) and is included in the
-claim-validation text, so the CTA can no longer bypass claim checking.
+WEBHOOK_RESULT = endpoint ready, secret + registration pending
+  The receiver, route, middleware exclusions and replay-safe queueing are in place
+  and verified live and by test; only the operator-provided signing secret and the
+  registration in bundle.social are missing.
 
-Earlier draft kept for reference: blog post #1 (same topic family), unpublished,
-generated before the CTA fix.
+  EXACT HUMAN ACTION: set BUNDLE_SOCIAL_WEBHOOK_SECRET in .env (the value from
+  bundle.social for this team) and register
+  https://dev.greplio.com/webhooks/bundle-social in bundle.social.
 
 --------------------------------------------------------------------------------
-8. TWILIO STOP WEBHOOK
+5. ONE NON-PUBLIC REMOTE DRAFT
 --------------------------------------------------------------------------------
-TWILIO_STOP_WEBHOOK_RESULT = fixed and verified
-  routes/web.php excludes PreventRequestForgery (the middleware the Laravel 13
-  web group actually applies) in addition to VerifyCsrfToken for
-  POST /webhooks/twilio/review-requests/stop.
-  - Live origin probe (unsigned POST): HTTP 403 "Invalid signature." — the
-    request now reaches Twilio signature verification instead of CSRF (was 419).
-  - Invalid/missing signature -> rejected (403). Verified live.
-  - Valid signature -> accepted: unchanged controller behaviour, covered by
-    ReviewRequestGdprOptOutTest::test_sms_stop_webhook_opts_out_phone_and_future_sms_send_skips_it
-    (STOP keywords opt the phone out; non-STOP returns empty TwiML).
-  - New regression test asserts the resolved route middleware no longer contains
-    the framework CSRF middleware.
-  - STOP semantics unchanged; no real SMS was sent.
+REMOTE_DRAFT_RESULT = SKIPPED - PRECONDITIONS NOT MET
+  Required preconditions (API key + valid team id + at least one connected
+  Greplio-owned account) are not satisfied, so no bundle.social post was created.
+  LOCAL_POST_ID / REFERENCE_KEY / REMOTE_POST_ID / REMOTE_STATUS / MEDIA_UPLOAD
+  are therefore n/a. REMOTE_STATUS = DRAFT could not be proven and no remote
+  object exists. Verified: marketing_posts with a bundle_post_id = 0.
 
 --------------------------------------------------------------------------------
-9. SCHEDULER AND LOG OWNERSHIP
+6. IDEMPOTENCY
 --------------------------------------------------------------------------------
-SCHEDULER_BEFORE   TWO paths: root crontab "* * * * * cd /root/project/greplio &&
-                   php artisan schedule:run" AND systemd greplio-scheduler.timer
-                   -> greplio-scheduler.service (User=root). Both ran every minute.
-SCHEDULER_AFTER    ONE canonical path: systemd greplio-scheduler.timer only.
-                   The root crontab entry was removed (backup written to
-                   /tmp/greplio-root-cron.bak). daemon-reload applied and the
-                   service was run manually: Result=success, ExecMainStatus=0.
-SCHEDULER_USER     www-data (service User=www-data, Group=www-data)
-DUPLICATE_SCHEDULERS 0 (crontab schedule:run entries = 0; timer active)
-
-LOGGING_RUNTIME_RESULT
-  Root cause: the root scheduler/cron created storage/logs/laravel-<date>.log as
-  root:root 0644, so PHP-FPM (www-data) could not write it.
-  Fix: storage/logs now carries a default ACL (u:www-data:rwx, g:www-data:rwx,
-  mask rwx) plus an access ACL, so NEW files inherit www-data read/write whatever
-  user creates them.
-  Verification (not just today's file): a fresh root-owned probe file created in
-  storage/logs inherited "user:www-data:rwx  #effective:rw-" and
-  "group:www-data:rwx  #effective:rw-"; probe removed.
-  LOG_OWNER           new files: creating user owns them; www-data always has rw
-                      via the inherited ACL
-  LOG_WRITABLE_BY_FPM yes (laravel-<date>.log writable by www-data)
-  LOG_WRITABLE_BY_WORKERS yes (scheduler.log / scheduler-error.log writable;
-                      Horizon and queue workers run as root and also inherit rw)
-  No chmod 777 was used. Storage directories remain www-data-owned.
-
-Note: the scheduler appends to the tracked storage/logs/scheduler.log, so that
-file shows as modified in git; it is a runtime log and was not committed.
+REMOTE_IDEMPOTENCY_RESULT = NOT TESTABLE
+  REMOTE_CREATE_ATTEMPTS 0
+  REMOTE_POSTS_CREATED   0
+  DUPLICATE_REMOTE_POSTS 0
+  Idempotency of the remote create path cannot be exercised without a team and a
+  connected account; no remote state was touched.
 
 --------------------------------------------------------------------------------
-10. MARKETING AUTOMATION TEST
+7. RECONCILIATION
 --------------------------------------------------------------------------------
-MARKETING_AUTOMATION_TEST_RESULT = fixed (deterministic)
-  test_social_existing_slot_prevents_duplicate_autonomous_posts was time/logic
-  dependent: it created a post 30 minutes ahead and asserted the *derived next*
-  slot (±24h) was occupied, which is not the automation contract.
-  The test now freezes time (Carbon::setTestNow), pins timezone UTC / preferred
-  time 10:00 / frequency 1 day, places a manual post inside the real slot window,
-  asserts the planner's due is 2026-10-01 10:00, that slotOccupied() is true, that
-  plan()['social'] returns "slot_occupied", and that GenerateMarketingSocialPostJob
-  is not dispatched. Production planner behaviour was not changed.
-  Marketing*Test: all green.
+RECONCILIATION_RESULT = NOT APPLICABLE
+  LOCAL_STATUS_BEFORE  (local drafts unchanged - statuses ready/needs_attention)
+  REMOTE_STATUS        n/a (no remote post)
+  LOCAL_STATUS_AFTER   unchanged
+  The canonical sync (greplio:marketing:sync-social) ran safely and returned
+  not_configured, so local state was correctly left untouched.
 
 --------------------------------------------------------------------------------
-11. BUNDLE.SOCIAL SETUP READINESS
+8. WEBHOOK PROOF
 --------------------------------------------------------------------------------
-BUNDLE_SETUP_STATUS
-  greplio:marketing:doctor now reports "bundle.social team | HUMAN SELECTION
-  REQUIRED" plus one guidance line with the exact external steps. It still
-  authenticates against the API (10 teams visible through the API), but it does
-  NOT auto-select any team and does not print team names/ids, so no customer or
-  demo team can be mistaken for Greplio's and no customer data leaks into logs.
+REAL_WEBHOOK_ENDPOINT_REACHABLE  yes (POST https://dev.greplio.com/webhooks/
+                                 bundle-social -> 401 for an unsigned request,
+                                 which proves the route is public and the receiver
+                                 runs instead of CSRF)
+WEBHOOK_SIGNATURE_READY          yes (HMAC verification code path active)
+WEBHOOK_EVENT_PROCESSED          yes via signed fixture (MarketingWebhookTest:
+                                 valid signature updates local state and stores
+                                 per-platform results)
+WEBHOOK_REPLAY_SAFE              yes via fixture (replayed event persists exactly
+                                 one publish event)
 
-  Exact external steps remaining (human):
-  1. create or select the dedicated Greplio marketing team in bundle.social
-  2. set BUNDLE_SOCIAL_TEAM_ID
-  3. set BUNDLE_SOCIAL_WEBHOOK_SECRET
-  4. register https://dev.greplio.com/webhooks/bundle-social
-  5. connect the Greplio LinkedIn/Facebook/Instagram/X accounts
-  No public post was made.
+No public post was created to exercise the webhook. bundle.social draft/update
+events cannot be exercised because no remote draft exists.
 
 --------------------------------------------------------------------------------
-12. FINAL MARKETING DOCTOR
+9. ANALYTICS READINESS
+--------------------------------------------------------------------------------
+ANALYTICS_COMMAND_READY    yes
+ANALYTICS_NOOP_FOR_DRAFT   yes
+  php artisan greplio:marketing:sync-analytics ran safely with 0 connected
+  accounts: 0 snapshots created, 0 queued jobs, 0 failed jobs. No analytics were
+  expected for an unpublished draft, and none were invented.
+
+--------------------------------------------------------------------------------
+10. FINAL MARKETING DOCTOR
 --------------------------------------------------------------------------------
 AI_TEXT              deepseek - configured
 AI_IMAGE             openai - configured
 BUNDLE_API           configured (live authentication OK)
 BUNDLE_TEAM          HUMAN SELECTION REQUIRED
-WEBHOOK_SECRET       NOT configured
+WEBHOOK              secret NOT configured
 CONNECTED_ACCOUNTS   0
-SOCIAL_AUTOMATION    OFF
-BLOG_AUTOMATION      OFF
-GLOBAL_PAUSE         not engaged (automation OFF regardless)
 QUEUE_BACKLOG        0 queued
 FAILED_JOBS          0
+SOCIAL_AUTOMATION    OFF (unchanged)
+BLOG_AUTOMATION      OFF (unchanged)
 
 --------------------------------------------------------------------------------
-13. READINESS CLASSIFICATION
+11. FINAL READINESS
 --------------------------------------------------------------------------------
-AI_TEXT_LIVE_READY              yes (3 compliant live generations: 2 social + 1 blog)
-AI_IMAGE_LIVE_READY             yes (unchanged from Step 48)
-BLOG_DRAFT_READY                yes (BlogPost #2, unpublished, claim-valid, CTA present)
-CLAIM_VALIDATION_READY          yes (unchanged strength; caught 1 live attempt on each pass)
-ANTI_REPETITION_READY           yes (self-match fixed, duplicate detection preserved)
+AI_MARKETING_CODE_READY        yes (Step48A)
+AI_MARKETING_RUNTIME_READY     yes (Step48A)
 
-TWILIO_STOP_WEBHOOK_READY       yes (live 403 for invalid signature, semantics unchanged)
-SCHEDULER_RUNTIME_READY         yes (single systemd path, www-data, success)
-LOGGING_RUNTIME_READY           yes (default ACL proven for newly created files)
+BUNDLE_API_READY               yes (authentication works)
+BUNDLE_TEAM_READY              no  - WAITING_FOR_HUMAN_SELECTION
+WEBHOOK_READY                  no  - endpoint verified, secret/registration pending
+SOCIAL_ACCOUNTS_READY          no  - 0 connected accounts
+REMOTE_DRAFT_READY             no  - blocked by team + accounts
+REMOTE_IDEMPOTENCY_READY       no  - not testable without a remote draft
 
-BUNDLE_API_READY                yes
-BUNDLE_TEAM_READY               no  (HUMAN_MARKETING_SETUP)
-WEBHOOK_READY                   no  (code+route verified; secret/registration pending)
-SOCIAL_ACCOUNTS_READY           no  (HUMAN_MARKETING_SETUP)
-REMOTE_DRAFT_READY              no  (blocked by team + accounts)
-
-AI_MARKETING_CODE_READY               yes
-AI_MARKETING_RUNTIME_READY            yes
-AUTONOMOUS_PUBLIC_PUBLISHING_READY    no
-
-The only remaining blockers are HUMAN_MARKETING_SETUP (steps 1-5 above). No
-system defect blocks a go/no-go after that setup.
+AUTONOMOUS_PUBLIC_PUBLISHING_READY = no
+  Not because of any code or runtime defect: the remaining items are purely
+  HUMAN_MARKETING_SETUP. This step did NOT enable autonomous public publishing.
 
 --------------------------------------------------------------------------------
-14. TESTS
+12. TESTS / QUALITY
 --------------------------------------------------------------------------------
-FULL_SUITE (isolated greplio_testing database)
-  2 skipped, 4,840 passed (22,730 assertions), 0 failed, 0 risky.
-  The 2 skips are the repository's pre-existing documented skips.
+TESTS
+  Focused marketing suite (MarketingAdminAccess, MarketingAutomation,
+  MarketingBlogAutomation, MarketingBundleSocial, MarketingClaimSafety,
+  MarketingSocialGeneration, MarketingWebhook): 71 passed (228 assertions),
+  0 failed, 0 risky.
+  No production code changed in this step, so the full suite was not re-run.
 
-FOCUSED
-  Marketing*Test (AdminAccess, Automation, BlogAutomation, BundleSocial,
-  ClaimSafety, SocialGeneration, Webhook) + ReviewRequestGdprOptOutTest: all green
-  (88 passed / 257 assertions before the final additions; the final focused runs
-  in this step were green).
-
-PINT
-  PASS - vendor/bin/pint --dirty --format agent.
-
-PHPSTAN
-  No new findings on the touched paths. The single finding in routes/web.php:91
-  (Model::$price) is pre-existing at HEAD and unrelated to this change.
-
-BUILD
-  PASS - npm run build (Vite 7, built in ~6.5s; only the pre-existing chunk-size
-  advisory).
-
-HORIZON_STATUS
-  RUNNING - restarted after the generator changes so long-running workers pick up
-  the new code; php artisan horizon:status -> "Horizon is running."; 0 queued,
-  0 failed jobs.
-
-GIT DIFF CHECK
-  No whitespace errors in changed source/test files. The only diff-check noise is
-  trailing whitespace inside the tracked runtime log storage/logs/scheduler.log,
-  which is appended by the scheduler and was not committed.
+PINT    not run - no PHP changed.
+PHPSTAN not run - no PHP changed.
+HORIZON STATUS  running; queue backlog 0; failed jobs 0; no restart needed
+                (no queue/job code changed).
 
 --------------------------------------------------------------------------------
-15. SAFETY
+13. SAFETY
 --------------------------------------------------------------------------------
-PUBLIC_SOCIAL_POSTS             0
-PUBLIC_BLOG_POSTS               0 (BlogPost #1 and #2 are drafts, is_published = 0)
-CUSTOMER_GOOGLE_WRITES          0 (external write gate CLOSED; no publish command run)
-CUSTOMER_REVIEW_REQUESTS_SENT   0 (recipients' last_sent_at today = 0; no campaign created today)
-REAL_SMS_SENT                   0
-CUSTOMER_DATA_READ_FOR_MARKETING 0 (marketing services still reference only
-                                marketing/blog/user models)
-Controlled internal AI generation was used and is reported above.
+PUBLIC_SOCIAL_POSTS                 0 (marketing posts with a remote id = 0;
+                                    published posts = 0)
+PUBLIC_BLOG_POSTS                   0 (blog posts = 2, published = 0)
+CUSTOMER_SOCIAL_WRITES              0 (social_audit_events today = 0)
+CUSTOMER_GOOGLE_WRITES              0 (external write gate CLOSED; no publish
+                                    command executed)
+CUSTOMER_DATA_USED_FOR_MARKETING    0 (marketing services reference only
+                                    marketing/blog/user models)
+REVIEW_REQUESTS_SENT                0 (recipients last_sent_at today = 0)
+
+The only permitted remote object (one non-public Greplio-owned DRAFT) was NOT
+created, because the team and accounts it requires do not exist yet.
 
 --------------------------------------------------------------------------------
 FINAL_STATUS
 --------------------------------------------------------------------------------
-AI_MARKETING_CODE_READY = yes
-AI_MARKETING_RUNTIME_READY = yes
-AUTONOMOUS_PUBLIC_PUBLISHING_READY = no - HUMAN_MARKETING_SETUP only
+STEP48B = INCOMPLETE - WAITING_FOR_HUMAN_SELECTION
 
-Two compliant live social drafts and one compliant live blog draft were produced
-on the fixed pipeline; the Twilio STOP webhook no longer dies on CSRF; the
-scheduler and log ownership are normalized under a single non-root path; the
-automation test is deterministic and the full suite is green. Autonomous public
-publishing remains disabled.
+What is proven now: the bundle.social API key authenticates, the webhook endpoint
+is publicly reachable and signature-verified, the receiver is replay-safe, the
+account-sync and analytics commands fail safe without a team, and the marketing
+system remains fully disabled with zero public or customer writes.
 
-NEXT: STOP for human review.
+What is missing is exactly the human setup:
+  1. create/select the dedicated Greplio marketing team
+  2. set BUNDLE_SOCIAL_TEAM_ID
+  3. set BUNDLE_SOCIAL_WEBHOOK_SECRET
+  4. register https://dev.greplio.com/webhooks/bundle-social
+  5. connect the Greplio-owned LinkedIn/Facebook/Instagram/X accounts
+After those five steps, re-run this step to complete sections 2, 3, 5, 6, 7 and 8.
+
+NEXT: STOP for human decision.
