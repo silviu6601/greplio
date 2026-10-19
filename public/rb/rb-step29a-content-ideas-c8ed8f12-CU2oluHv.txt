@@ -1,0 +1,313 @@
+# Greplio Review Bundle: step29a-content-ideas
+
+**Created**: 2026-09-20T07:56:42.971099Z
+**Branch**: greplio/original-product-evolution
+**Base ref**: 95e671fc589a17c67660dbbb086504600e80cf9f
+**Head commit**: c8ed8f12
+
+## Codex Report
+
+GREPLIO — STEP 29A: CONTENT IDEAS VNEXT + KISS UX
+=================================================
+
+HEAD_BEFORE: 95e671fc589a17c67660dbbb086504600e80cf9f  (literal `git rev-parse HEAD` before any change)
+HEAD_AFTER:  c8ed8f12e605ee1550fc8a906945385e01d771d7
+COMMITS:     c8ed8f1 test(content-ideas): cover the remaining Step 29A QA captures
+             0563309 feat(content-ideas): complete Step 29A artifact and authenticated download
+             base: 95e671f feat(content-ideas): Step 29A canonical Content Ideas + KISS UX (already in history at session start)
+
+GOAL
+----
+Replace the fragmented Suggestions / Ideas & Sources / prepared-recommendation
+experience with one simple Content Ideas workflow that answers: WHAT should I
+post next, WHY is it worth posting, WHAT should the post cover, and CAN Greplio
+prepare it — without exposing sources, prompts, model settings or pipelines.
+
+NORTH_STAR
+----------
+A busy owner sees a small number of genuinely useful, business-grounded ideas
+and understands them immediately. Greplio does the thinking; the human keeps
+every publish decision.
+
+CURRENT_SURFACES
+----------------
+- Content Ideas (What to post next) — page/ContentIdeas.php — primary workflow.
+- Google Posts — GooglePostResource — draft/review/publish workflow (unchanged).
+- Content sources — LocationContentIdeaResource — secondary, nav-hidden, reached
+  from the Google Posts "Content sources" action.
+- Suggestions (legacy) — LocationSeoSuggestionResource — rollback only, nav hidden
+  while Content Ideas is enabled.
+- Google Content landing (legacy) — nav-hidden, now links to Content Ideas / Content sources.
+- Location Growth Plans — customer-confirmed guardrail facts, unchanged.
+- Local event opportunities / event post ideas (legacy) — event discovery feeds the packet.
+
+CURRENT_DUPLICATION
+-------------------
+- Suggestions and Content Ideas both proposed what to publish.
+- "Ideas & Sources" and "Content sources" described the same records.
+- Content Manager "prepared recommendations" and Content Ideas proposals could
+  both surface as work for the same location.
+- Google Posts "Sources" header action vs. the standalone Sources resource.
+
+MERGED_OR_RETIRED_SURFACES
+--------------------------
+- Suggestions nav retired (rollback-only behind the Content Ideas switch).
+- "Ideas & Sources" renamed "Content sources" and demoted behind Google Posts.
+- Google Content landing redirected to Content Ideas / Content sources.
+- Manager widget and Locations table deep links resolve to Content Ideas.
+- No surface was deleted; the mature generators and tables are reused.
+
+CONTENT_IDEAS_NAV
+-----------------
+Growth group, "Content Ideas", page title "What to post next", subtitle
+"Greplio finds useful topics from your business, customers, and local context
+and prepares the next post for you." with inline "How it works?" help.
+
+CONTENT_SOURCES_UX
+------------------
+"Content sources" is secondary and nav-hidden; it is reached from Google Posts
+and never competes as a primary CTA beside Content Ideas or Google Posts.
+
+VNEXT_ENGINE
+------------
+App\Services\Greplio\ContentIdeas\ContentOpportunityIntelligenceEngine
+(prompt version content-opportunity:v1, task content_opportunity) on
+GreplioAiRouter. System role: "You are Greplio's Content Strategist. Decide what
+this business should publish next... If there is no strong idea, do not invent
+one." Contract: title, why_now, content_angle, key_points (2-4),
+suggested_visual, evidence_basis, freshness (TIME_SENSITIVE|EVERGREEN),
+priority (POST_NEXT|GOOD_IDEA). The engine decides WHAT to publish and never
+writes final Facebook or Google copy.
+
+AI_PROVIDER_MODEL
+-----------------
+Provider/model come from services.greplio.ai_manager, never hardcoded.
+DEV resolved to deepseek / deepseek-v4-pro — confirmed on all 15 stored rows.
+
+CONTEXT_USED
+------------
+Compact verified packet per location (production/context-packets.json):
+business profile (verified snapshot), brand voice, customer-confirmed business
+facts, approved customer content sources, recent content history, positive review
+themes (4-5 star only), discovered local events, current date/season.
+Per location present keys:
+- Rooftop Bars NYC: business, brand_voice, approved_customer_sources, positive_review_themes, local_events, timing
+- Berăria Veche: business, brand_voice, positive_review_themes, local_events, timing
+- La Umbreluțe: business, brand_voice, positive_review_themes, local_events, timing
+- RoofTop at Exchange Place: business, brand_voice, recent_content_history, positive_review_themes, local_events, timing
+- Dental Clinic Demo Postify: business, brand_voice, recent_content_history, positive_review_themes, local_events, timing
+No raw dumps, no provider payloads, no secrets.
+
+LOCATIONS_ANALYZED: 5
+ACTIVE_IDEAS: 15
+POST_NEXT: 5
+GOOD_IDEAS: 10
+USED: 0
+DISMISSED: 0  (RETIRED: 0 · max 3 active per location, exactly 1 Post next)
+
+IDEAS_BY_LOCATION
+-----------------
+Rooftop Bars NYC
+  POST_NEXT  Sunday Rooftop Brunch Is Running: What to Know Before You Book
+  GOOD       How to Plan a Group Night Out at a NYC Rooftop Bar Without the Stress
+  GOOD       What It's Really Like at a NYC Rooftop Bar: View, Vibe, and What to Expect
+Berăria Veche
+  POST_NEXT  New to Berăria Veche in Iași? Start with the hot platter guests keep mentioning
+  GOOD       Why Berăria Veche feels like a tucked-away find in Iași
+  GOOD       What a crowded weeknight is actually like at Berăria Veche
+La Umbreluțe
+  POST_NEXT  A first look at La Umbreluțe: what guests notice on Bulevardul Dacia
+  GOOD       What makes a bar feel welcoming? A few things La Umbreluțe already does
+  GOOD       Autumn rhythms in Iași: a calm corner on Bulevardul Dacia
+RoofTop at Exchange Place
+  POST_NEXT  Why early fall is the best time for skyline cocktails at RoofTop at Exchange Place
+  GOOD       First time at RoofTop? Here's what guests keep ordering
+  GOOD       Why Jersey City residents don't have to cross the river for a night out
+Dental Clinic Demo Postify
+  POST_NEXT  A kind note from a recent patient – thank you, Iași
+  GOOD       September in Iași: a practical time for a dental check-up
+  GOOD       Our clinic location: Strada Neculau 2, Iași
+
+GENERIC_IDEAS: 0
+SEMANTIC_DUPLICATES: 0  (ContentIdeaRepetitionGuard similarity >= 0.6, exact + semantic + history)
+UNSUPPORTED_FACTS: 0  (rule-based scan of all 15 active ideas; see below)
+INVENTED_EVENTS: 0
+INVENTED_OFFERS: 0
+REPEATED_RECENT_TOPICS: 0 (active ideas vs recent posts and used/dismissed/retired history)
+
+Quality notes
+-------------
+- One rule finding was reviewed and cleared: a group-night-out coverage bullet
+  ("arrive before peak hours to reduce the chance of a long wait") mirrors a real
+  review theme. It is patient/customer education, not complaint marketing, so the
+  rule now checks the idea pitch (title/why/angle) rather than the coverage
+  bullets; the final scan is 0 unsupported findings.
+- Dental Clinic ideas stay on patient education, practical reminders and the
+  verified clinic address: no invented dentists, treatments, prices or offers.
+
+PREPARED_POST_LINKAGE
+---------------------
+content_ideas.prepared_as_post_id -> the existing Google Posts draft. When linked,
+the row shows "Draft ready" and the primary action becomes "Review draft"; the
+same opportunity never appears as a second, unrelated task. Saving the draft from
+the idea marks the idea Used (history preserved to prevent repetition).
+Live production data currently has 0 prepared links, so every active idea shows
+"Not yet" -> "Prepare post" (0 duplicate customer work).
+
+GOOGLE_POSTS_HANDOFF
+--------------------
+"Prepare post" opens the existing Google Posts composer with the location and
+topic prefilled (?content_idea_id=...). Google Post generation was NOT changed.
+
+FACEBOOK_BOUNDARY
+-----------------
+No Facebook code, copy prompts, destinations or workflows were touched. Content
+Ideas produces a platform-neutral brief; Facebook and Google writers stay separate.
+
+DEFAULT_COLUMNS
+---------------
+Location · What to post · Why now · Ready · Action
+
+STATUS_TABS
+-----------
+Post next (default) · More ideas · Used · Dismissed — counts come from the same
+scoped query as the table, so a tab can never disagree with its rows.
+
+SLIDE_OVER_STRUCTURE
+--------------------
+WHAT TO POST (title) · WHY THIS IDEA · WHAT THE POST SHOULD COVER (2-4 bullets) ·
+SUGGESTED VISUAL · BASED ON (plain-language provenance) · PRIMARY: Prepare post /
+Review draft · SECONDARY: Use later · Dismiss (or Bring back when dismissed).
+Empty sections are not rendered.
+
+NO_PROVIDER_CALLS_ON_RENDER
+---------------------------
+Verified: analysis is async only (AnalyzeContentOpportunitiesJob on
+redis-intelligence / content-intelligence; weekly-bucketed fingerprint so
+unchanged inputs never re-bill; empty pool refreshes; a provider failure keeps the
+last good ideas). The browser audit recorded 0 provider requests across page
+render, drawers, search, filter, tabs and responsive passes.
+
+HORIZON_RESTARTED: yes — greplio-horizon.service restarted 2026-09-20 10:55 EEST.
+HORIZON_CURRENT_HEAD: yes — supervisor-intelligence (queue set
+review-intelligence,profile-intelligence,content-intelligence) started 10:55:07
+against worktree HEAD c8ed8f1.
+
+DESKTOP_QA: 1440x1000. Content Ideas table, first-row slide-over, table search
+(Dental Clinic Demo Postify -> 1/1 Post next row), location filter, Used tab (0
+rows), Dismissed tab (0 rows), Dental Clinic drawer, bar (Berăria Veche) drawer.
+Artifacts: .browser-qa/screenshots/content-ideas-20260920T075352Z/
+TABLET_QA: 834x1112 full page, no horizontal overflow.
+MOBILE_QA: 390x844 full page, no horizontal overflow.
+Browser flow: bin/greplio-browser-qa --flow=content-ideas — 28/28 checks,
+0 console errors, 0 network issues, 0 real AI calls, 0 Google writes.
+Honest caveat: the PNGs were captured as evidence but could not be opened as
+images in this session; the verdict rests on the encoded browser assertions
+(page title/subtitle/language, columns, tabs vs DB counts, drawer sections,
+search/filter results, no tech terms, overflow, provider/console silence).
+Human visual review of the screenshots remains part of the requested review stop.
+
+REAL_FACEBOOK_WRITES: 0
+REAL_GOOGLE_WRITES: 0
+
+TESTS: 16 focused Step 29A tests / 123 assertions green (engine contract,
+bounded active set, refresh-in-place, retire, used/dismissed lifecycle, semantic
+repetition guard, provider failure preservation, fingerprint gate, real route +
+tenant scoping, handoff, rollback switch, tab counts, artifact contents,
+authenticated download authorization). Regression: 113 tests / 567 assertions
+green (navigation smoke, Google Posts, Google Content Step 1+2).
+PINT: passed on all touched files.
+PHPSTAN: no errors on the new production files; the two pre-existing findings in
+the older parts of the test file are unchanged baseline.
+
+ARTIFACT
+--------
+greplio-content-ideas-step29a.zip — 19,743 bytes
+SHA256 d2df3e28ac1621834ca560b2d9f83b6fe74e14a6a65174881802e4c454615a56
+Contents: audit.json, prompt.json, README.md, source-manifest.json,
+secret-scan.json (PASS), production/{ideas,metrics,context-packets,
+recent-content-comparison,duplicate-analysis,unsupported-fact-checks,ui-browser-qa}.json
+DOWNLOAD_URL (authenticated, tenant admin/owner only, allow-listed path):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/content-ideas-archive
+Live check: unauthenticated -> 302 /login; authenticated QA session -> 200,
+application/zip, attachment greplio-content-ideas-step29a.zip, PK signature,
+byte count equal to the local artifact.
+SECRET_SCAN: PASS (no credentials, keys or tokens; no .env values).
+
+FINAL_STATUS
+------------
+PASS — one canonical Content Ideas workflow answers "what should I post next?"
+with a small, grounded, human-controlled set of ideas and a one-click handoff
+into the existing Google Posts draft workflow. Step 29A forensic artifact and
+its authenticated download are now complete.
+
+NEXT
+----
+STOP for human review of the real Content Ideas experience (including the
+captured screenshots) before changing Facebook or Google post generation.
+
+
+## What Changed
+
+- Files changed: 6
+- Files copied to bundle: 6
+
+## Files Changed
+
+```
+app/Console/Commands/GreplioContentIdeasArchiveCommand.php
+app/Http/Controllers/Greplio/ContentIdeasArchiveDownloadController.php
+routes/web.php
+tests/Feature/ContentIdeasStep29ATest.php
+tests/browser-qa/content-ideas-audit.mjs
+tests/browser-qa/runner.mjs
+```
+
+## Recent Commits
+
+```
+c8ed8f12 test(content-ideas): cover the remaining Step 29A QA captures
+05633092 feat(content-ideas): complete Step 29A artifact and authenticated download
+
+```
+
+## Diff Stat
+
+```
+ .../Commands/GreplioContentIdeasArchiveCommand.php | 546 ++++++++++++++++++++-
+ .../ContentIdeasArchiveDownloadController.php      |  61 +++
+ routes/web.php                                     |   9 +
+ tests/Feature/ContentIdeasStep29ATest.php          | 111 +++++
+ tests/browser-qa/content-ideas-audit.mjs           | 150 +++++-
+ tests/browser-qa/runner.mjs                        |   4 +
+ 6 files changed, 871 insertions(+), 10 deletions(-)
+
+```
+
+## Tests Result
+
+```
+
+  ................
+
+  Tests:    16 passed (123 assertions)
+  Duration: 47.78s
+
+
+```
+
+## Pint Result
+
+```
+{"tool":"pint","result":"passed"}
+```
+
+## Google Write Safety
+
+CLEAN — no automated publish/write/update APIs in bundle.
+
+## ZIP Bundle: [Download](https://dev.greplio.com/rb/rb-step29a-content-ideas-c8ed8f12-CU2oluHv.zip)
+
+## Remaining Issues
+
+See Codex report above.

@@ -277,7 +277,7 @@ class LocalVisibilityStep31C1Test extends FeatureTest
          */
         $this->assertNull($row['business_action']);
         $this->assertSame(GreplioLocalVisibilityCustomerStatus::MONITORING, $row['customer_status']);
-        $this->assertSame('Nothing to change yet', $row['primary_customer_message']);
+        $this->assertSame('Nothing to change right now', $row['primary_customer_message']);
         $this->assertContains(
             GreplioLocalVisibilitySystemAction::ADD_MISSING_AREA_MEASUREMENT,
             array_column($row['system_work'], 'action'),
@@ -302,7 +302,7 @@ class LocalVisibilityStep31C1Test extends FeatureTest
         $this->assertSame(GreplioLocalVisibilityDecision::NO_ACTION_MONITOR, $row['business_decision']);
         $this->assertNull($row['business_action']);
         $this->assertSame(GreplioLocalVisibilityCustomerStatus::MONITORING, $row['customer_status']);
-        $this->assertSame('Nothing to change yet', $row['primary_customer_message']);
+        $this->assertSame('Nothing to change right now', $row['primary_customer_message']);
         $this->assertSame(GreplioLocalVisibilityActionKind::MONITORING, $row['next_step']['kind']);
         $this->assertNull($row['next_step']['url']);
     }
@@ -373,9 +373,9 @@ class LocalVisibilityStep31C1Test extends FeatureTest
         $modal = $drawer->getMountedActionModalHtml();
 
         $this->assertStringNotContainsString('dental dental', $modal);
-        $this->assertStringContainsString('Nothing to do right now', $modal);
+        $this->assertStringContainsString('Nothing to change yet', $modal);
         $this->assertStringContainsString('A broader search comparison is not available yet', $modal);
-        $drawer->assertMountedActionModalSee('Greplio replaced an invalid search and will measure the new one next week.');
+        $drawer->assertMountedActionModalSee('Greplio is gathering the measurements it needs automatically.');
     }
 
     // ── helpers ──────────────────────────────────────────────

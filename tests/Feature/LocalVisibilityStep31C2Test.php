@@ -67,7 +67,7 @@ class LocalVisibilityStep31C2Test extends FeatureTest
         $this->assertSame(LocalVisibilityActionRelevanceGate::TARGET_PROFILE_HEALTH_ISSUE, $row['action_relevance']['target_type']);
         $this->assertSame('issue_is_not_a_visibility_remedy', $row['action_relevance']['action_relevance_reason']);
         $this->assertSame(GreplioLocalVisibilityCustomerStatus::MONITORING, $row['customer_status']);
-        $this->assertSame('Nothing to change yet', $row['primary_customer_message']);
+        $this->assertSame('Nothing to change right now', $row['primary_customer_message']);
         $this->assertNull($row['next_step']['url']);
     }
 
@@ -115,7 +115,7 @@ class LocalVisibilityStep31C2Test extends FeatureTest
         $this->assertNotNull($row['business_action']);
         $this->assertSame('SUPPORTED', $row['business_action']['action_relevance_status']);
         $this->assertSame(LocalVisibilityActionRelevanceGate::TARGET_PROFILE_HEALTH_ISSUE, $row['business_action']['target_type']);
-        $this->assertSame((int) $issue->id, $row['business_action']['target_id']);
+        $this->assertSame((string) $issue->id, (string) $row['business_action']['target_id']);
         $this->assertNotSame('', (string) $row['business_action']['playbook_basis']);
         $this->assertNotSame([], (array) $row['business_action']['action_evidence_refs']);
         $this->assertSame('Add a phone number', $row['primary_customer_message']);
@@ -143,7 +143,7 @@ class LocalVisibilityStep31C2Test extends FeatureTest
         $this->assertNotNull($row['business_action']);
         $this->assertSame('SUPPORTED', $row['business_action']['action_relevance_status']);
         $this->assertSame(LocalVisibilityActionRelevanceGate::TARGET_REVIEW_REQUEST_CAMPAIGN, $row['business_action']['target_type']);
-        $this->assertSame((int) $campaign->id, $row['business_action']['target_id']);
+        $this->assertSame((string) $campaign->id, (string) $row['business_action']['target_id']);
         $this->assertSame(GreplioLocalVisibilityCustomerStatus::ACTION_READY, $row['customer_status']);
         $this->assertNotNull($row['next_step']['url']);
     }
@@ -262,7 +262,7 @@ class LocalVisibilityStep31C2Test extends FeatureTest
 
         $this->assertNull($row['business_action']);
         $this->assertSame(GreplioLocalVisibilityCustomerStatus::MONITORING, $row['customer_status']);
-        $this->assertSame('Nothing to change yet', $row['primary_customer_message']);
+        $this->assertSame('Nothing to change right now', $row['primary_customer_message']);
         $this->assertNull($row['next_step']['url']);
         $this->assertNotNull($row['secondary_greplio_status']);
     }

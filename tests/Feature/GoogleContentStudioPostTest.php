@@ -179,7 +179,11 @@ class GoogleContentStudioPostTest extends FeatureTest
     public function test_media_is_uploaded_before_post_with_authoritative_payload(): void
     {
         $tenant = $this->createTenant();
-        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        /*
+         * languageCode is derived from the location country, and the factory
+         * randomizes country: pin it so the 'en' payload is deterministic.
+         */
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'US']);
         $this->verifiedBinding($location);
         $post = $this->makePost($location);
 

@@ -1,0 +1,374 @@
+GREPLIO PRE-REDESIGN HISTORY
+
+Investigation type: read-only Git history forensics.
+
+Repository was not modified except for this report file. No checkout, reset,
+cherry-pick, merge, commit, or stash was performed during the investigation.
+
+---
+
+CURRENT REPOSITORY STATE
+
+pwd: /root/project/greplio
+git status --short:
+  M storage/logs/laravel.log
+  M storage/logs/scheduler.log
+  ?? storage/logs/greplio-dataforseo-2026-08-25.log
+git branch --show-current: greplio/original-product-restored
+git rev-parse HEAD: 81fdf153c832f149d24a6c436de33ab2f65357bc
+
+The restored branch points to original code at 51135bfc plus one documentation
+commit (original-review.txt). Dirty log files were left untouched.
+
+---
+
+BRANCH MAP
+
+Local branches with HEADs:
+
+greplio/archive-v2-redesign-2026-08-25    001f20e3 docs: greplio v2 big bang reset 1 handoff
+greplio/original-product-restored       81fdf153 docs: original greplio product restoration inventory
+greplio/fix-review-request-non-livewire-csv-upload  001f20e3 docs: greplio v2 big bang reset 1 handoff
+main                                    34e12179 Fix OpenAI structured output for location SEO
+greplio/architecture-analysis           5849e465 Merge pull request #214
+greplio/dataforseo-review-provider      1c0579ea Add queued DataForSEO review sync
+greplio/full-mvp-regression-audit       3a4bb886 Fix Greplio MVP regression issues
+greplio/locations-foundation            cac84b6b Add Greplio location foundation
+greplio/professional-review-request-campaign-flow  1f60a0dc Rebuild review request campaign builder
+greplio/project-status-docs             6ff407c0 Document Greplio current implementation state
+greplio/review-request-campaigns        175151ac Fix review request dashboard visibility
+greplio/review-request-csv-readiness-compliance-hardening  4e7ed44e Fix review request CSV import readiness
+greplio/review-request-readiness-and-review-link-fixes     48ee46ed Fix review request readiness
+greplio/review-requests-bugfix-unsubscribe-leads  bb84edb4 Fix review request leads settings
+greplio/review-requests-production-polish       d2a06961 Polish review request campaign UX
+greplio/review-sync-foundation          48769576 Add Greplio review sync foundation
+greplio/simplify-review-request-ui      65ef9af7 Simplify review request campaign UI
+greplio/stabilize-current-working-tree  632fc566 Rename frontend package to Greplio
+
+Many additional backup/* branches exist and are listed by `git branch -vv`.
+They preserve earlier pre-redesign feature snapshots and are not modified.
+
+---
+
+CHRONOLOGICAL PRODUCT TIMELINE (high-level)
+
+2026-06-03  Locations/review-sync/QR/reply foundations begin.
+2026-06-04  Google profile sync, notifications, HQ reports foundations.
+2026-06-05  Risk alert workflow.
+2026-06-07  Safe SEO-aware AI reply drafts; reportability polish.
+2026-06-08  Reportable reviews, email/SMS campaigns, CSV, SEO suggestions,
+            growth plans, HQ report export.
+2026-07-30  QR review asset scan tracking.
+2026-08-05  SEO suggestion action queue quality.
+2026-08-07  Local event post ideas and event posts rebuilt.
+2026-08-10  Growth plan UX polish.
+2026-08-16  Bundle.social publishing architecture and social workspace.
+2026-08-18  Bundle Google connection reconciliation fixes.
+2026-08-19  Safe automatic Google review replies; approval workflow; Google
+            Business connection UX polish.
+2026-08-19 51135bfc = last commit before product audit/rework begins.
+2026-08-20 86092678 = product reality and UX audit (direction change begins).
+2026-08-20 13ffc458 = first actual product-redesign code (Today command center).
+2026-08-20..21  Review workspace, five-workspace navigation, Growth, Results.
+2026-08-22  Provider verification, temporal safety, auto-reply rating floor.
+2026-08-24  Bundle moderation mapping, canonical review state, unified inbox.
+2026-08-25  Reviews list/workspace, Location Health, Growth, Big Bang shell.
+
+---
+
+FIRST TRUE REDESIGN COMMIT
+
+Direction-changing boundary: 86092678 "Add Greplio product reality and UX audit"
+(2026-08-20). It introduced the product audit that launched the rework.
+
+First actual product-redesign code commit: 13ffc458 "Implement Greplio Today
+command center" (2026-08-20). It replaced the original Dashboard experience
+with the new command-center direction.
+
+Classification of boundary commits:
+
+86092678  PRODUCT REWORK / REDESIGN (audit/decision)
+4870bf5e  PRODUCT REWORK / REDESIGN (north star rules)
+3ca6e30c  PRODUCT REWORK / REDESIGN (Epic 0 contract/gate)
+16439c69  TEST / HARDENING
+13ffc458  PRODUCT REWORK / REDESIGN (first code)
+
+---
+
+LAST COMMIT BEFORE REDESIGN
+
+51135bfc "Simplify Google Business connection UX" (2026-08-19)
+
+This is the last commit reachable on the original development line before the
+audit/rework boundary. It contains the full original-direction product,
+including Bundle publishing, safe auto-reply, QR tracking, review requests,
+reportability, risk, SEO/events, tasks, notifications, and reports.
+
+---
+
+COMMIT TRANSITION TABLE
+
+10 commits before 51135bfc:
+
+SHA         DATE       MESSAGE                                                    MAIN AREAS                          CLASSIFICATION
+23ea346d    2026-08-19 Add Bundle Google review reply action                       Reviews, Bundle publisher           ORIGINAL FEATURE DEVELOPMENT
+cbd3b787    2026-08-18 Fix Bundle Google Business connection reconciliation       Connection service, Connect page    BUG FIX
+6b861562    2026-08-19 Fix Bundle review reply location scoping                   Reviews, publisher, identifiers     BUG FIX
+4d33071a    2026-08-19 Improve Google Business connection UX                     Locations/Connect page              ORIGINAL FEATURE DEVELOPMENT
+105e31da    2026-08-19 Add safe automatic Google review replies                   Automation command/eligibility      ORIGINAL FEATURE DEVELOPMENT
+bbb0146d    2026-08-19 Implement full review reply automation workflow            Approvals, automation               ORIGINAL FEATURE DEVELOPMENT
+a3027718    2026-08-19 Add configurable star approvals and magic-link guards      Approvals/settings                  ORIGINAL FEATURE DEVELOPMENT
+713ac9a1    2026-08-19 Make auto safe reply stars configurable                    Settings/eligibility                ORIGINAL FEATURE DEVELOPMENT
+0a8da361    2026-08-19 Default review reply automation stars to all ratings       Settings/eligibility                ORIGINAL FEATURE DEVELOPMENT
+51135bfc    2026-08-19 Simplify Google Business connection UX                     Locations/Connect page, Reviews     ORIGINAL FEATURE DEVELOPMENT
+
+15 commits after the first redesign code (13ffc458):
+
+SHA         DATE       MESSAGE                                                    MAIN AREAS                          CLASSIFICATION
+13ffc458    2026-08-20 Implement Greplio Today command center                     Dashboard, Today service            PRODUCT REWORK / REDESIGN
+17c03a95    2026-08-20 Unify Greplio review workspace                             Reviews, risk/reportability links   PRODUCT REWORK / REDESIGN
+a9e8b928    2026-08-21 Simplify Greplio navigation to five customer workspaces    Panel provider, resources           PRODUCT REWORK / REDESIGN
+8c40e81b    2026-08-21 Turn Growth into a prioritized action workspace            Growth service/page                 PRODUCT REWORK / REDESIGN
+63fde423    2026-08-21 Build Results executive value ledger                       Results widget/service               PRODUCT REWORK / REDESIGN
+d633c542    2026-08-22 Add safe provider verification and execution contract      Provider verification               PROVIDER / INFRASTRUCTURE
+7dfbbe3e    2026-08-22 Close provider verification readiness gaps                 Provider verification               TEST / HARDENING
+d49bb9fb    2026-08-22 Close automation temporal safety gaps                      Automation                          BUG FIX
+f36d43aa    2026-08-22 Enforce hard auto-reply rating floor                       Automation                          BUG FIX
+0891d997    2026-08-24 Implement deterministic read-only Bundle auth verification  Provider verification               PROVIDER / INFRASTRUCTURE
+cb267be5    2026-08-24 Map Bundle review moderation / confirmed-only ledger       Publisher/moderation                PROVIDER / INFRASTRUCTURE
+00196a2e    2026-08-24 Add first-customer launch scenario coverage                Tests                               TEST / HARDENING
+155d052a    2026-08-24 Document original feature parity                           Docs                                DOCUMENTATION ONLY
+8dcd609a    2026-08-24 Document reputation autopilot design                       Docs                                DOCUMENTATION ONLY
+535a8675    2026-08-24 Add canonical review customer state service                ReviewCustomerState                 PRODUCT REWORK / REDESIGN
+
+---
+
+CANDIDATE RESTORE POINTS
+
+CANDIDATE A — 51135bfc
+DATE: 2026-08-19
+MESSAGE: Simplify Google Business connection UX
+WHY: Exact last commit before the product audit/rework began.
+FEATURES: Full original product, including Bundle publishing, safe auto-reply,
+QR tracking, campaigns/email/SMS/CSV, risk/reportability, SEO/events, reports.
+DOES NOT CONTAIN: Any command-center/Today/Growth/Results redesign.
+REDESIGN WORK: None.
+
+CANDIDATE B — 105e31da
+DATE: 2026-08-19
+MESSAGE: Add safe automatic Google review replies
+WHY: Original-direction automation milestone immediately before connection UX
+polish.
+FEATURES: Safe auto-reply infrastructure.
+DOES NOT CONTAIN: Later connection UX polish in 51135b.
+REDESIGN WORK: None.
+
+CANDIDATE C — bbb0146d
+DATE: 2026-08-19
+MESSAGE: Implement full review reply automation workflow
+WHY: Original-direction approval/automation milestone.
+FEATURES: Approval workflow, magic links, automation eligibility.
+DOES NOT CONTAIN: Latest connection UX/safe auto-reply stars polish.
+REDESIGN WORK: None.
+
+CANDIDATE D — 4d33071a
+DATE: 2026-08-19
+MESSAGE: Improve Google Business connection UX
+WHY: Original-direction connection UX before later simplification.
+FEATURES: Connect page/location UX improvements.
+DOES NOT CONTAIN: Safe auto-reply + automation workflow.
+REDESIGN WORK: None.
+
+Recommended: Candidate A (51135bfc).
+
+---
+
+FEATURE TIMELINE
+
+Locations
+FIRST IMPORTANT COMMIT: cac84b6b (2026-06-03)
+IMPORTANT LATER FIXES: 4d33071a, 51135bfc connection UX
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Review sync
+FIRST IMPORTANT COMMIT: 48769576 / 1c0579ea (2026-06-03)
+IMPORTANT LATER FIXES: 36e32107, bfaf316a
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+AI replies
+FIRST IMPORTANT COMMIT: 0b9ec290 / a3fb0e97 (2026-06-03)
+IMPORTANT LATER FIXES: 5a94fc89, multilingual/reply quality commits
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Risk Alerts
+FIRST IMPORTANT COMMIT: d6fa3c2d (2026-06-05)
+IMPORTANT LATER FIXES: triage UX commits
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Reportable Reviews
+FIRST IMPORTANT COMMIT: 656a8843 (2026-06-08)
+IMPORTANT LATER FIXES: 0b89fc64, 021d971e
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Review Request Campaigns
+FIRST IMPORTANT COMMIT: 4584695d (2026-06-08)
+IMPORTANT LATER FIXES: 65ef9af7, 175151ac, production polish
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Email review requests
+FIRST IMPORTANT COMMIT: 4584695d (2026-06-08)
+IMPORTANT LATER FIXES: readiness/credential fixes
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+SMS review requests
+FIRST IMPORTANT COMMIT: 4584695d (2026-06-08)
+IMPORTANT LATER FIXES: STOP/opt-out fixes
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+CSV import
+FIRST IMPORTANT COMMIT: 4584695d (2026-06-08)
+IMPORTANT LATER FIXES: 4e7ed44e compliance/readiness
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+QR review assets
+FIRST IMPORTANT COMMIT: 1a73d1cc (2026-06-03)
+IMPORTANT LATER FIXES: 7a332bcd scan tracking
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+QR scan tracking
+FIRST IMPORTANT COMMIT: 7a332bcd (2026-07-30)
+IMPORTANT LATER FIXES: dashboard period scan fixes
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Google/profile sync
+FIRST IMPORTANT COMMIT: 2f67ab0b (2026-06-04)
+IMPORTANT LATER FIXES: 36a073a4, profile polish
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+SEO/profile suggestions
+FIRST IMPORTANT COMMIT: 19400ef3 (2026-06-08)
+IMPORTANT LATER FIXES: 4c0da819 action queue, quality commits
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Local event discovery
+FIRST IMPORTANT COMMIT: 20ae9de6 / dafa3395 (2026-08-07)
+IMPORTANT LATER FIXES: event post rebuild commits
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Google post preparation
+FIRST IMPORTANT COMMIT: 20ae9de6 / fbbcfc58 (2026-08-07)
+IMPORTANT LATER FIXES: event post quality/regenerate/dismiss
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Growth Plans
+FIRST IMPORTANT COMMIT: 19400ef3 (2026-06-08)
+IMPORTANT LATER FIXES: 61f1a1bd, 74595d94
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Tasks
+FIRST IMPORTANT COMMIT: 3bb1151a (2026-06-03)
+IMPORTANT LATER FIXES: escalation routing, dashboard UX
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Notifications
+FIRST IMPORTANT COMMIT: b9cae29e / c9a1a10e (2026-06-04)
+IMPORTANT LATER FIXES: routing/preference/schedule fixes
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Weekly/HQ reports
+FIRST IMPORTANT COMMIT: 590bc01e (2026-06-04)
+IMPORTANT LATER FIXES: report export/email views
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Bundle.social connection/publishing
+FIRST IMPORTANT COMMIT: 7e7bae7f (2026-08-16)
+IMPORTANT LATER FIXES: cbd3b787, 23ea346d
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+Safe auto-reply infrastructure
+FIRST IMPORTANT COMMIT: 105e31da (2026-08-19)
+IMPORTANT LATER FIXES: bbb0146d, a3027718, 713ac9a1, 0a8da361
+PRESENT AT 51135b: YES
+PRESENT BEFORE REDESIGN BOUNDARY: YES
+
+---
+
+51135b VS TRUE PRE-REDESIGN VERSION
+
+True pre-redesign version: 51135bfc (same commit).
+
+51135b is the last commit before the audit/rework boundary. No customer-facing
+original-direction feature work exists between 51135b and the first redesign
+code commit 13ffc458.
+
+Nothing valuable would be lost by using 51135b as the starting version; it
+already contains QR tracking, working Email/SMS campaigns, CSV, provider
+integration, reply quality, reportability, Growth functionality, notifications,
+reports, and Google publishing architecture.
+
+---
+
+VALUABLE POST-51135b PRE-REDESIGN WORK
+
+NONE.
+
+Between 51135b and 13ffc458 the only commits were:
+86092678 audit doc
+4870bf5e north star rules
+3ca6e30c Epic 0 baseline docs/gate
+16439c69 test stabilization
+
+No original-direction product features were added in that window.
+
+---
+
+REDESIGN COMMITS THAT SHOULD STAY ARCHIVED
+
+The following commits represent the redesign direction and are preserved on
+greplio/archive-v2-redesign-2026-08-25 (HEAD 001f20e3):
+
+13ffc458 Today command center
+17c03a95 Review workspace
+a9e8b928 Five-workspace navigation
+8c40e81b Growth workspace
+63fde423 Results ledger
+d633c542..f36d43aa provider safety/automation hardening
+0891d997..cb267be5 Bundle verification/moderation
+535a8675..29823275 canonical review state/unified inbox
+e6cbdf42..fc25c42f reviews/locations/growth simplifications
+db984f8a..001f20e3 Big Bang shell and handoff
+
+These remain archived and can be inspected or cherry-picked later if desired.
+
+---
+
+RECOMMENDED STARTING VERSION
+
+51135bfcbc08bee1217cbd8e4b2b9e5bee4480d9
+
+WHY
+
+It is the exact last commit before the product audit/rework boundary, contains
+the complete original-direction product (including QR tracking, Email/SMS/CSV
+review requests, provider integration, auto-reply safety, risk/reportability,
+SEO/events, tasks, notifications, and reports), and has no redesign code.

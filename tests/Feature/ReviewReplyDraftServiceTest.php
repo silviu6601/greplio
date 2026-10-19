@@ -316,8 +316,9 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        // Language-resilient assertion: check for rating number or thank-you
-        $this->assertMatchesRegularExpression('/thank|4.star|stele|customer support/i', strtolower($draft->draft_text));
+        // Language-resilient assertion: every four-star variant thanks the
+        // reviewer or names the rating, so accept both wordings.
+        $this->assertMatchesRegularExpression('/thank|grateful|4.star|four.star|stele|customer support/i', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('sorry', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
     }

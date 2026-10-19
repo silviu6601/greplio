@@ -77,7 +77,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', function () {
-    return view('greplio.marketing.home');
+    return view('home');
 })->name('home')->middleware('sitemapped');
 
 /*

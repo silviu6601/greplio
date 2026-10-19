@@ -7,7 +7,6 @@ use App\Jobs\Greplio\RunLocalVisibilitySnapshotForLocationJob;
 use App\Models\Location;
 use App\Models\Tenant;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Queue;
 
 /**
  * Step 4A.2 — conservative weekly dual-origin local visibility dispatcher.
@@ -52,7 +51,7 @@ class GreplioLocalVisibilityWeeklyCommand extends Command
                 ->pluck('id');
 
             foreach ($locations as $locationId) {
-                Queue::push(new RunLocalVisibilitySnapshotForLocationJob((int) $tenantId, (int) $locationId));
+                RunLocalVisibilitySnapshotForLocationJob::dispatch((int) $tenantId, (int) $locationId);
                 $dispatched++;
             }
         }

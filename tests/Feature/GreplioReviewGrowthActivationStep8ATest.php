@@ -702,8 +702,17 @@ class GreplioReviewGrowthActivationStep8ATest extends FeatureTest
         $this->assertSame(40, strlen($token));
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9]+$/', $token);
         $this->assertStringNotContainsString('pii@example.com', $token);
-        $this->assertStringNotContainsString((string) $campaign->id, $token);
-        $this->assertStringNotContainsString((string) $location->id, $token);
+        /*
+         * The token is Str::random(40): opaque, never a derived/encoded
+         * identifier. A random string can coincidentally contain a short
+         * numeric id, so assert the token is not built from the id (whole
+         * value, prefix or suffix) instead of a coincidental substring.
+         */
+        foreach ([$campaign->id, $location->id] as $id) {
+            $this->assertNotSame((string) $id, $token);
+            $this->assertStringStartsNotWith((string) $id, $token);
+            $this->assertStringEndsNotWith((string) $id, $token);
+        }
     }
 
     public function test_click_recorded_and_redirects_to_canonical_review_url(): void

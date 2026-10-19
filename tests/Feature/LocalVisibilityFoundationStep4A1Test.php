@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\LocationStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Jobs\Greplio\EvaluateLocalVisibilityActionJob;
 use App\Jobs\Greplio\RunLocalVisibilitySnapshotForLocationJob;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\ExternalLocationIdentity;
@@ -22,6 +23,8 @@ use App\Services\Greplio\LocalVisibility\LocalVisibilityScanService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilitySummaryService;
 use App\Services\Greplio\LocalVisibility\LocationVisibilityTermService;
 use App\Services\TenantPermissionService;
+use Illuminate\Bus\UniqueLock;
+use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -252,6 +255,66 @@ class LocalVisibilityFoundationStep4A1Test extends FeatureTest
         $this->assertNotSame($job->uniqueId(), $other->uniqueId());
         $this->assertStringContainsString((string) $tenant->id, $job->uniqueId());
         $this->assertStringContainsString((string) $location->id, $job->uniqueId());
+    }
+
+    public function test_snapshot_job_hands_off_to_the_unique_action_pipeline(): void
+    {
+        config()->set('services.greplio.local_visibility.enabled', true);
+        Http::fake([
+            self::MAPS_ENDPOINT => Http::response($this->mapsResponse([
+                $this->mapsItem(1, 'Rooftop At Exchange Place', $this->placeId()),
+            ])),
+        ]);
+        Queue::fake();
+
+        $tenant = $this->createTenant();
+        $location = $this->visibilityLocation($tenant);
+        $this->profileSnapshot($location);
+
+        (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(
+            app(LocalVisibilityScanService::class),
+            app(LocalVisibilityMarketReferenceService::class),
+            app(LocalVisibilityManagerDecisionService::class),
+            app(LocalVisibilityManagerAnalysisService::class),
+            app(LocalVisibilityActionBridgeService::class),
+        );
+
+        Queue::assertPushed(fn (EvaluateLocalVisibilityActionJob $job): bool => $job->tenantId === (int) $tenant->id
+            && $job->locationId === (int) $location->id);
+    }
+
+    public function test_a_pending_pipeline_run_suppresses_the_duplicate_dispatch(): void
+    {
+        config()->set('services.greplio.local_visibility.enabled', true);
+        Http::fake([
+            self::MAPS_ENDPOINT => Http::response($this->mapsResponse([
+                $this->mapsItem(1, 'Rooftop At Exchange Place', $this->placeId()),
+            ])),
+        ]);
+        Queue::fake();
+
+        $tenant = $this->createTenant();
+        $location = $this->visibilityLocation($tenant);
+        $this->profileSnapshot($location);
+
+        /* Simulate an in-flight pipeline evaluation: the unique lock is held. */
+        $pipeline = new EvaluateLocalVisibilityActionJob((int) $tenant->id, (int) $location->id);
+        $lock = new UniqueLock(app(Cache::class));
+        $this->assertTrue($lock->acquire($pipeline));
+
+        try {
+            (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(
+                app(LocalVisibilityScanService::class),
+                app(LocalVisibilityMarketReferenceService::class),
+                app(LocalVisibilityManagerDecisionService::class),
+                app(LocalVisibilityManagerAnalysisService::class),
+                app(LocalVisibilityActionBridgeService::class),
+            );
+
+            Queue::assertNotPushed(EvaluateLocalVisibilityActionJob::class);
+        } finally {
+            $lock->release($pipeline);
+        }
     }
 
     public function test_job_gate_disabled_does_nothing(): void

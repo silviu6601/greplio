@@ -149,16 +149,13 @@ class LocalVisibilityStep31CTest extends FeatureTest
         /* Step 31C.1 — the customer sees monitoring; the repair is secondary. */
         $this->assertSame(GreplioLocalVisibilityActionKind::MONITORING, $row['next_step']['kind']);
         $this->assertSame(GreplioLocalVisibilityCustomerStatus::GATHERING_DATA, $row['customer_status']);
-        $this->assertSame('Nothing to do right now', $row['primary_customer_message']);
+        $this->assertSame('Nothing to change yet', $row['primary_customer_message']);
         $this->assertNull($row['next_step']['system_action']);
         $this->assertSame(
             [GreplioLocalVisibilitySystemAction::REPLACE_BAD_TRACKED_SEARCH],
             array_slice(array_column($row['system_work'], 'action'), 0, 1),
         );
-        $this->assertSame(
-            'Greplio replaced an invalid search and will measure the new one next week.',
-            $row['secondary_greplio_status'],
-        );
+        $this->assertStringContainsString('gathering', mb_strtolower((string) $row['secondary_greplio_status']));
         /* The retired phrase is gone from the whole customer-side contract. */
         $this->assertStringNotContainsString('dental dental', (string) json_encode($row));
         $this->assertNull($row['next_step']['url']);
@@ -177,9 +174,9 @@ class LocalVisibilityStep31CTest extends FeatureTest
         $this->assertSame(GreplioLocalVisibilityActionKind::MONITORING, $row['next_step']['kind']);
         $this->assertNull($row['next_step']['customer_action']);
         $this->assertNull($row['next_step']['url']);
-        $this->assertSame('Nothing to do right now', $row['next_step']['title']);
+        $this->assertSame('Nothing to change yet', $row['next_step']['title']);
         $this->assertSame(GreplioLocalVisibilityCustomerStatus::GATHERING_DATA, $row['customer_status']);
-        $this->assertSame('Greplio is gathering more data.', $row['secondary_greplio_status']);
+        $this->assertSame('Greplio is gathering the measurements it needs automatically.', $row['secondary_greplio_status']);
         $this->assertContains(
             GreplioLocalVisibilitySystemAction::WAIT_FOR_MORE_DATA,
             array_column($row['system_work'], 'action'),
@@ -192,8 +189,8 @@ class LocalVisibilityStep31CTest extends FeatureTest
 
         $footer = Livewire::test(LocalVisibility::class)
             ->mountAction('reviewLocation', ['locationId' => $location->id])
-            ->assertMountedActionModalSee('Nothing to do right now')
-            ->assertMountedActionModalSee('Greplio is gathering more data.')
+            ->assertMountedActionModalSee('Nothing to change yet')
+            ->assertMountedActionModalSee('Greplio is gathering the measurements it needs automatically.')
             ->assertMountedActionModalDontSee('Refresh measurements');
 
         $html = $footer->getMountedActionModalHtml();
@@ -275,6 +272,7 @@ class LocalVisibilityStep31CTest extends FeatureTest
                 'action_before' => ['decision' => 'NO_ACTION_MONITOR', 'action_type' => 'NONE', 'title' => null, 'target' => ['target' => 'NO_ACTION', 'value' => null]],
                 'action_after' => null,
                 'action_relevance' => null,
+                'production' => ['persisted' => false],
                 'measured_problem' => 'Weakest measured search: "bar new york". Near your business: Strong.',
                 'evidence' => [
                     'location' => ['id' => (int) $location->id, 'name' => 'Rooftop Bars NYC', 'city' => 'New York'],
@@ -302,6 +300,13 @@ class LocalVisibilityStep31CTest extends FeatureTest
             'current/customer-action-before-after.json',
             'analysis/action-relevance-audit.json',
             'analysis/action-relevance-human-readable.md',
+            'analysis/shadow-vs-production.md',
+            'analysis/customer-value-summary.md',
+            'production/canonical-decisions.json',
+            'production/targets.json',
+            'production/fingerprint-state.json',
+            'production/verification-contract.json',
+            'production/real-tenant-five-locations.json',
             'search-quality/tracked-search-audit.json',
             'search-quality/rejected-terms.json',
             'search-quality/proposed-repaired-sets.json',

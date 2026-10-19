@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Services\Greplio\Forensics\LocalVisibilityStep31cArtifact;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityActionManager;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityActionManagerEvidence;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityCustomerDecisionService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityGrowthPlaybook;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityPortfolioService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilitySearchQuality;
@@ -128,6 +129,8 @@ class GreplioLocalVisibilityStep31cCommand extends Command
                 'action_after' => $row['business_action'] ?? null,
                 'action_relevance' => $row['action_relevance'] ?? null,
                 'measured_problem' => $this->measuredProblemSummary($row),
+                /* Step 31D — the persisted production decision for this location. */
+                'production' => $this->productionState($location),
                 /* Raw audit only: the AI evidence packet never carries a retired phrase. */
                 'search_quality_audit' => [
                     'limit' => (int) $audit['limit'],
@@ -245,6 +248,54 @@ class GreplioLocalVisibilityStep31cCommand extends Command
             'usage' => null,
             'errors' => [],
             'raw_output' => null,
+        ];
+    }
+
+    /**
+     * Step 31D — the persisted production state for one location.
+     *
+     * @return array<string, mixed>
+     */
+    private function productionState(Location $location): array
+    {
+        $service = app(LocalVisibilityCustomerDecisionService::class);
+        $stored = $service->stored($location);
+        $current = $service->current($location);
+
+        if ($stored === null) {
+            return ['persisted' => false];
+        }
+
+        return [
+            'persisted' => true,
+            'current' => $current !== null,
+            'context_fingerprint' => (string) $stored->context_fingerprint,
+            'decision' => $stored->decision,
+            'customer_status' => $stored->customer_status,
+            'customer_title' => $stored->customer_title,
+            'customer_reason' => $stored->customer_reason,
+            'secondary_greplio_status' => $stored->secondary_greplio_status,
+            'candidate_action_type' => $stored->candidate_action_type,
+            'authorized_action_type' => $stored->authorized_action_type,
+            'action_relevance_status' => $stored->action_relevance_status,
+            'action_relevance_reason' => $stored->action_relevance_reason,
+            'action_evidence_refs' => (array) $stored->action_evidence_refs,
+            'playbook_basis' => $stored->playbook_basis,
+            'target_type' => $stored->target_type,
+            'target_id' => $stored->target_id,
+            'cta_url' => $stored->cta_url,
+            'verification_plan' => (array) $stored->verification_plan,
+            'baseline_snapshot' => (array) $stored->baseline_snapshot,
+            'lifecycle_state' => $stored->lifecycle_state,
+            'superseded_at' => $stored->superseded_at?->toIso8601String(),
+            'action_completed_at' => $stored->action_completed_at?->toIso8601String(),
+            'verification_started_at' => $stored->verification_started_at?->toIso8601String(),
+            'verification_result' => (array) $stored->verification_result,
+            'provider' => $stored->provider,
+            'model' => $stored->model,
+            'prompt_version' => $stored->prompt_version,
+            'playbook_version' => $stored->playbook_version,
+            'generated_at' => $stored->generated_at?->toIso8601String(),
         ];
     }
 

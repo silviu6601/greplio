@@ -98,6 +98,15 @@ class RunLocalVisibilitySnapshotForLocationJob implements ShouldBeUnique, Should
             $marketResult = $this->marketScan($scanService, $marketReferenceService, $tenant, $location);
             $this->runBackgroundChain($tenant, $location, $decisionService, $analysisService, $actionBridge);
 
+            /*
+             * Step 31D — the production action pipeline runs after the
+             * measurements, as its own bounded job: eligible context →
+             * intelligence refresh when the fingerprint changed → Action
+             * Manager → relevance gate → persisted customer decision →
+             * verification. Unchanged context costs 0 paid calls.
+             */
+            EvaluateLocalVisibilityActionJob::dispatch((int) $tenant->id, (int) $location->id);
+
             Log::info('greplio.local_visibility.location_job_completed', [
                 'tenant_id' => $tenant->id,
                 'location_id' => $location->id,

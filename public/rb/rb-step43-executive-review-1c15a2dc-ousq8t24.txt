@@ -1,0 +1,544 @@
+# Greplio Review Bundle: step43-executive-review
+
+**Created**: 2026-09-26T12:30:42.748238Z
+**Branch**: greplio/original-product-evolution
+**Base ref**: 29893306
+**Head commit**: 1c15a2dc
+
+## Codex Report
+
+================================================================
+STEP 43 — EXECUTIVE VALUE PROOF + MONTHLY BUSINESS REVIEW
+================================================================
+
+HEAD_BEFORE
+-----------
+2989330660cb61a8de49e80d7049f1028eb523a5  (literal `git rev-parse HEAD` before the step)
+
+HEAD_AFTER
+----------
+1c15a2dce83e02adc740efc91129da6f20a1f188  (literal `git rev-parse HEAD` after the step)
+
+COMMITS
+-------
+1c15a2dc feat(reports): Step 43 executive business review, period identity and executive output
+(this report itself is recorded by the follow-up docs commit, exactly like the
+Step 41/42 handoffs: HEAD_AFTER above is the literal `git rev-parse HEAD` of the
+Step 43 code commit, taken before the report was committed)
+
+CURRENT_REPORT_AUDIT
+--------------------
+Audited BEFORE writing any code.
+
+CURRENT_REPORT_STRUCTURE
+  One persisted table (`weekly_reports`, model App\Models\WeeklyReport) holds every
+  report family: scheduled `weekly` (Mon–Sun), `monthly`, ad-hoc `custom`/`daily`,
+  customer-success `customer_weekly`, `first_month` and the Step 23A
+  `monthly_value_review`. Surfaces: Reports page (Filament Page, generate/schedules),
+  Report History (WeeklyReportResource → ListWeeklyReports + WeeklyReportsTable),
+  report detail (ViewWeeklyReport → WeeklyReportInfolist → ViewEntry →
+  greplio.reports.executive-report), printable PDF (greplio.hq-reports.pdf through
+  dompdf), email (HQ report mail action, same PDF bytes).
+CURRENT_REPORT_FACTS
+  Step 33A/33B truth packet (ReportTruthPacketBuilder + ReportExecutiveReportService):
+  reviews (period + previous period), profile facts (latest two Google snapshots),
+  greplio_work, outcomes, needs_you, per-location rows, customer problems, next steps
+  — every number resolves to a persisted row, no AI numbers.
+CURRENT_PERIOD_COMPARISON
+  ReportPeriodCanonicalizer defines canonical week/month windows, family/origin and
+  `isCanonicalPeriod`; the packet computes previous windows; comparisons are only
+  emitted when a real previous value exists (rating/review-count change lists).
+CURRENT_ACTIVITY_USAGE
+  Before Step 43 the dashboard used Step 42 `manager_activity_entries` in "What
+  Greplio handled", but NO report consumed them, and there was no 7-day executive
+  surface, no portfolio snapshot block, no location comparison and no "focus next".
+CURRENT_EXECUTIVE_GAPS
+  (1) the monthly value review is a value/renewal proof, not an owner-facing
+  business review with handled/attention/comparison sections; (2) no 7-day
+  executive window; (3) attention/ready/watching were dashboard-only; (4) no
+  deterministic executive summary line set; (5) no Report History entry that says
+  "Business review"; (6) dashboard "Latest report" ignored business reviews.
+Step 43 closes those gaps by EXTENDING this architecture (same table, same
+canonicalizer, same detail/PDF/email pipeline) — no parallel reporting system.
+
+EXECUTIVE_REVIEW_CONTRACT
+-------------------------
+One service: App\Services\Greplio\Reports\GreplioExecutiveBusinessReviewService
+(contract 'greplio-executive-business-review:step43:v1'), plus one command
+(greplio:executive-review:generate) and one scheduled cadence.
+Answers, in this order: portfolio snapshot (current) → what changed (period) →
+what Greplio handled (period activity) → needs your attention → ready for you →
+watching → location comparison → focus next, with a compact deterministic
+executive summary. Inputs are persisted canonical sources only:
+  • portfolio snapshot ← GreplioDashboardMetricsService (canonical weighted average
+    rating / official review total / open customer issues / pending drafts / reportables)
+  • period facts ← ReportTruthPacketBuilder (greplio-report-truth-packet:v1)
+  • handled ← Step 42 manager_activity_entries
+  • attention ← DashboardOrchestrationService::brief (canonical owner + state)
+Windows: 30 days = the closed previous calendar month (primary); 7 days = the
+closed previous Monday–Sunday week. Zero AI; zero provider refresh; the service is
+deterministic and reuses existing canonical definitions instead of inventing them.
+
+PERIOD_IDENTITY_CONTRACT
+------------------------
+Identity = (tenant_id, period_type='executive_business_review', period_start,
+period_end, location_scope_key='all') with `lifecycle_window` 30d/7d and
+`material_fingerprint`. Both windows are CLOSED periods, so a generated review is
+final. `generate()` looks up the row for the exact period and returns it untouched
+(status `unchanged`) — new evidence never rewrites a finalized review. Test:
+`generated review is immutable historical evidence` (same row id, same
+fingerprint, same facts after new evidence arrives). `--force` exists as an
+operator repair path only and is never used by the schedule.
+
+FACT_TRUTH_CONTRACT
+-------------------
+Every section declares its class and source:
+  CURRENT FACT      portfolio snapshot / location comparison (canonical metrics + latest Google snapshot)
+  PERIOD CHANGE     what changed (period counts, previous-period comparisons, two-snapshot rating/count movement)
+  GREPLIO ACTIVITY  what Greplio handled (manager_activity_entries, one row per factual action)
+  HUMAN ACTION      needs you / ready for you / focus next (canonical brief items with their existing action URLs)
+No delta is manufactured: a previous value is only shown when a real prior
+snapshot or the canonical previous window exists; otherwise the row shows the
+current state and "No prior value". Without a canonical official profile
+measurement the review shows NO rating and NO review total (never a fabricated
+zero). Causal claims are explicitly refused — the review states that Greplio does
+not claim to have created reviews, increased revenue or improved rankings.
+
+PORTFOLIO_SNAPSHOT
+------------------
+Canonical, current: average rating (weighted by official review count), total
+official reviews, new reviews in period, locations monitored, open customer
+issues, open profile issues, needs-you count, ready-for-you count (plus pending
+reply drafts and reportable reviews in the stored facts). Test
+`portfolio snapshot reuses the canonical metrics service` asserts equality with
+GreplioDashboardMetricsService; no competing metric definitions were created.
+
+WHAT_CHANGED_CONTRACT
+---------------------
+Each item carries WHAT_CHANGED, LOCATION, CURRENT_STATE, PREVIOUS_STATE (or "No
+prior value"), PERIOD and SOURCE. Emitted from persisted evidence only: new reviews
+monitored (period vs canonical previous window), official rating change (two real
+snapshots), official review-count change, customer problems opened/resolved in the
+period, profile problems verified fixed, and canonical outcome observations.
+Zero-value rows are omitted rather than padded. Test
+`no unsupported historical delta is manufactured` proves a single snapshot yields
+no rating/review-count delta claim.
+
+GREPLIO_HANDLED_CONTRACT
+------------------------
+Aggregates Step 42 `manager_activity_entries` for the period (tenant-scoped rows
+with location_id null are included — the canonical manager works portfolio-wide),
+grouped by activity type with counts, latest timestamp, a representative factual
+summary and per-location totals. Nothing is claimed that was not recorded. Test
+`manager activity is aggregated into what greplio handled` asserts totals,
+locations, samples and the summary line; activity outside the period is excluded.
+
+NEEDS_YOU_CONTRACT
+------------------
+Reuses the canonical Dashboard briefing NEEDS_YOU items verbatim (max 5) with
+location, area (canonical owner), what/why and the existing action URL. Test
+`attention sections reuse the canonical dashboard brief` asserts titles and URLs
+are identical to the brief.
+
+READY_FOR_YOU_CONTRACT
+----------------------
+Same canonical source, kept strictly separate from needs-you: prepared reply
+drafts, prepared posts, prepared profile suggestions (max 5) with their existing
+action URLs. The executive summary reports them as "N items are ready for you".
+
+WATCHING_CONTRACT
+-----------------
+Reuses the canonical brief 'watching' items (max 4) and renders the section only
+when they exist. Monitoring-only portfolios produce no attention/noise in the
+review, and the sparse test asserts the section is absent when nothing is watched.
+
+LOCATION_COMPARISON_CONTRACT
+----------------------------
+One informational row per active location: rating, total reviews, new reviews in
+period, open customer issues, open profile issues, needs-attention count and ready
+count — merged from the canonical packet location rows + latest profile snapshots
++ the canonical brief. No winner, ranking or score is produced; the view states
+that explicitly. Test `location comparison uses canonical per location facts`.
+
+FOCUS_NEXT_CONTRACT
+-------------------
+Deterministic, max 3 items taken from the canonical NEEDS_YOU then READY_FOR_YOU
+items (each pointing at its existing canonical action URL). When nothing is
+actionable, the only fallback uses a location's own canonical open-problem count —
+never generic advice. Test `focus next points at canonical actions only` asserts
+every focus item exists in the canonical brief.
+
+REPORT_HISTORY_INTEGRATION
+--------------------------
+No new sidebar item and no parallel archive: the review is a `weekly_reports` row,
+so Report History lists it automatically with period, scope, generated date,
+status and the existing Open action. The Report type filter gained a "Business
+review" option; the type badge shows "Business review" and creator "Automatic".
+Opening it renders the dedicated executive layout (one wrapper view dispatches
+stored report → executive layout vs the frozen Step 33B layout). Test
+`report history integration exposes the business review` asserts the badge and
+that the real route path returns the executive sections (Executive summary,
+Portfolio snapshot, Location comparison, Focus next).
+
+DASHBOARD_LATEST_REPORT_INTEGRATION
+-----------------------------------
+The frozen dashboard hierarchy is unchanged. The "Latest report" block now prefers
+the newest current 30-day Executive Business Review (falling back to any executive
+review, then to the previous weekly/monthly behaviour) and renders
+"Latest business review · August 2026 · 5 locations · Last 30 days" with an Open
+review link straight to the stored review. Test
+`dashboard latest report prefers the business review`.
+
+REAL_TENANT_30_DAY_REVIEW
+-------------------------
+Generated and read back for tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8
+(tomtoe6600@gmail.com) with `--no-notify` (QA): 2 persisted reviews (30d + 7d),
+0 executive-review alerts, 0 provider refresh, 0 AI calls. Evidence print:
+
+PERIOD            2026-08-01..2026-08-31 (August 2026), window=30d, report_id=252,
+                  material_fingerprint 4db16372cd2fc9a7…
+LOCATIONS         5 total / 5 monitored
+PORTFOLIO_SNAPSHOT average_rating=4.29, total_reviews=7,114, new_reviews_period=75,
+                  locations_monitored=5, open_customer_issues=73, profile_issues=18,
+                  needs_you=9, ready_for_you=8, pending_reply_drafts=115, reportable_reviews=10
+CHANGES (3)       New reviews monitored: 75 (previous window 94) — source: synced review
+                  activity (reviews.reviewed_at)
+                  Official Google review count changed · Berăria Veche: 3,207 (previous 3,204)
+                  · RoofTop at Exchange Place: 3,666 (previous 3,661) — source: latest two
+                  Google profile snapshots
+GREPLIO_HANDLED   0 (manager_activity_entries for this closed period — Step 42 only
+                  exists from 2026-09-26 and the real tenant has had no manager runs; the
+                  section is therefore omitted instead of padded. The DEV fixture below
+                  proves the populated path with real Step 42 activity.)
+NEEDS_YOU (5)     Dental Clinic Demo Postify · Google Profile Health · "Improve your
+                  business information" → Review and update (url present)
+                  La Umbreluțe · Google Profile Health · "Add your phone number and website"
+                  → Fix in Google (url present)
+                  RoofTop at Exchange Place · Customer Issues · "8 customer problems"
+                  → Open issue (url present)
+                  Rooftop Bars NYC · Google Profile Health · "Add your phone number and
+                  website" → Fix in Google (url present)
+                  Berăria Veche · Google connection · "Connect Google to publish 67
+                  prepared items" → Connect Google (url present)
+READY_FOR_YOU (5) Berăria Veche · Google Profile Health · 1 profile suggestion · Reviews ·
+                  66 replies ready · Google Posts · 1 post ready; Dental Clinic Demo
+                  Postify · 1 reply ready; La Umbreluțe · 14 replies ready (all with urls)
+WATCHING          0 (canonical brief reported no watching items for this portfolio)
+FOCUS_NEXT (3)    1) Improve your business information @ Dental Clinic Demo Postify
+                  2) Add your phone number and website @ La Umbreluțe
+                  3) 8 customer problems @ RoofTop at Exchange Place
+LOCATION_COMPARISON (5 rows, informational): Rooftop Bars NYC 4.5/200 reviews/5 new/4 issues/
+                  3 profile/2 needs/2 ready; Berăria Veche 4.5/3,207/19/5/4/1/3;
+                  La Umbreluțe 3.8/41/1/3/5/2/1; RoofTop at Exchange Place 4.1/3,666/49/66/2/2/1;
+                  Dental Clinic Demo Postify —/—/1/0/4/2/1 (no official snapshot → shown as —)
+Every item lists its source; nothing was invented and no provider refresh was
+performed for the report.
+
+SPARSE_DATA_RESULT
+------------------
+New DEV fixture tenant "Step 43 Sparse Fixture (DEV fixture)" with ONE location and
+no persisted evidence (no snapshots, no reviews, no issues, no activity, no
+ready items):
+  • Executive summary: "This period across 1 location · 0 new reviews were
+    monitored · Greplio recorded no background management actions in this
+    period." — no rating sentence at all (no fake zero).
+  • Portfolio snapshot: rating and total reviews shown as absent; 0 open issues.
+  • What changed: only the "New reviews monitored 0 (previous 0)" row — a real
+    comparison, not a fabricated delta.
+  • What Greplio handled / Needs your attention / Ready for you / Watching /
+    Focus next sections are omitted (nothing supported).
+  • Location comparison still shows the single location's canonical row.
+Test `sparse data shows only supported sections` + browser screenshot 15b.
+
+AI_CALLS_ON_RENDER
+------------------
+0. GreplioAiRouter::shouldNotReceive('run') while the Reports overview, the report
+history and the stored executive review render (test
+`render and generation make no ai or provider calls`). The browser QA flow
+recorded zero requests to any AI host across 16 page loads.
+
+PROVIDER_CALLS_ON_RENDER
+------------------------
+0 (Http::preventStrayRequests in tests; changing the last snapshot row count before
+and after generation proves no profile/review refresh was triggered). The browser
+QA flow recorded zero requests to any provider host.
+
+REAL_EMAIL_NOTIFICATIONS_SENT
+-----------------------------
+0 (MAIL_MAILER=array + Queue::fake during QA; all real-tenant QA generation used
+`--no-notify`; DEV external writes are globally disabled). REAL_SMS = 0,
+REAL_MOBILE_PUSH = 0, REAL_IN_APP = 0 — no alert/delivery row was created for any
+Step 43 review (executive-review alerts on the real tenant = 0).
+
+REAL_GOOGLE_WRITES
+------------------
+0. REAL_FACEBOOK_WRITES = 0, REAL_REVIEW_REQUESTS_SENT = 0. No billing or staff
+changes. No provider refresh was issued for a report.
+
+DESKTOP_QA
+----------
+PASS — `bin/greplio-browser-qa --flow=executive-review` (1440x1000).
+Screenshots: 01 executive review (real tenant), 02 executive summary, 03 portfolio
+snapshot, 04 what changed, 05 what Greplio handled (dense fixture, populated),
+06 needs your attention, 07 ready for you, 08 location comparison, 09 focus next,
+10 Report History ("Business review" rows), 11 dashboard Latest report,
+12 printable preview, 15 sparse-data review. HORIZONTAL_OVERFLOW = 0,
+TEXT_CLIPPING = 0, CONSOLE_ERRORS = 0, AI/PROVIDER REQUESTS = 0, forbidden internal
+wording = 0, unsupported attribution phrases = 0.
+
+TABLET_QA
+---------
+PASS — 834x1112 (14 tablet review). 0 overflow, 0 clipping, 0 console errors.
+
+MOBILE_QA
+---------
+PASS — 390x844 (13 mobile review, 13b mobile Report History). 0 overflow,
+0 clipping, 0 console errors.
+
+PRINTABLE / PDF
+---------------
+The existing PDF pipeline (dompdf, HQ report download + email action) now renders
+the executive layout for business reviews: `greplio.hq-reports.executive-business-review-pdf`
+(dated executive summary, portfolio grid, what changed, handled, attention, ready,
+location comparison, focus next ≈ 2–4 pages). Generated bytes 882,121
+(screenshots/step43/12-executive-review-preview.pdf); test
+`printable pdf contains the executive sections` renders it in-process. Email
+compatibility is preserved by reusing the same PDF bytes path — no new delivery
+stack.
+
+TESTS
+-----
+tests/Feature/ExecutiveBusinessReviewStep43Test.php — 16 tests, 97 assertions
+(all passing): period identity (closed previous month + closed previous
+Mon–Sun week); tenant isolation and facts scope; canonical metric reuse; canonical
+attention reuse; manager activity aggregation; location comparison; historical
+snapshot immutability; material fingerprint stability/change; no unsupported
+historical delta; sparse-data behaviour; focus-next canonical actions; Report
+History integration (route-level); dashboard latest-report integration; zero
+AI/provider on render + zero provider refresh on generation; dry-run writes
+nothing; printable PDF.
+Regression suites: Reports (Step33A, Step33B, HqReportExport — updated assertion
+to the Step 43 wrapper, HqReportLocationScope, WeeklyReportService,
+WeeklyReportScheduledCommand, WeeklyReportDeliveryChannels, MonthlyValueReview
+Step23A, ReportAutomation Step24H.4.1) = 102 passed; Dashboard (Step36a, smoke,
+performance) + Customer Issues (26B, 38A) + Reportable Reviews + Review Growth +
+Profile Health 28B + Local SEO 36b + Local Visibility 31C + Activation Step 41 =
+262 tests (1 failure, below) ; Manager Activity Step 42 (ManagerCadenceStep42Test +
+ManagerAbsenceSimulationStep42Test) = 24 passed (151 assertions).
+Baseline (NOT caused by Step 43, proven identical at HEAD in a clean `git
+worktree`): tests/Feature/DashboardLocationPerformanceTableTest.php:2068
+("Setup progress" retired copy) and tests/Feature/FilamentReviewUiFoundationTest
+(2 pre-existing failures recorded in the Step 41/42 handoffs).
+
+PINT
+----
+vendor/bin/pint --format agent <touched paths> -> passed (no formatting changes
+required on the final run).
+
+PHPSTAN
+-------
+vendor/bin/phpstan analyse (level 3) on every touched path -> only 2 pre-existing
+baseline errors remain (`WeeklyReportResource.php:67` and
+`ListWeeklyReports.php:118`, the documented `Model::$id` pattern in files this step
+did not modify); verified identical at HEAD in a clean worktree. No new errors from
+Step 43 code.
+
+HORIZON_STATUS
+--------------
+Horizon is running. Step 43 added no queued job class: the new daily entry is a
+scheduled Artisan command executed in-process by the scheduler, and the report
+generation/rendering is synchronous and reads persisted rows only — no worker
+restart required.
+
+FORENSIC_ARTIFACT
+-----------------
+Produced by the canonical bundler:
+  php artisan greplio:review-bundle --base=29893306
+       --label=step43-executive-review --tenant=2 --expires=48
+The ZIP contains this report, git/diff.patch, git/changed-files.txt and the copied
+changed files. Logical §24 folder map:
+  current-report-audit/          CURRENT_REPORT_AUDIT section
+  executive-review/              app/Services/Greplio/Reports/GreplioExecutiveBusinessReviewService.php,
+                                 app/Console/Commands/GreplioExecutiveReviewGenerateCommand.php,
+                                 resources/views/greplio/reports/executive-business-review.blade.php,
+                                 resources/views/greplio/reports/stored-report.blade.php
+  fact-contract/                 FACT_TRUTH_CONTRACT section
+  period-comparison/             PERIOD_IDENTITY_CONTRACT + WHAT_CHANGED_CONTRACT +
+                                 ReportPeriodCanonicalizer/ReportPeriodType changes
+  manager-activity-aggregation/  GREPLIO_HANDLED_CONTRACT + fixture evidence print
+  location-comparison/           LOCATION_COMPARISON_CONTRACT + REAL_TENANT rows
+  focus-next/                    FOCUS_NEXT_CONTRACT
+  real-tenant-review/            REAL_TENANT_30_DAY_REVIEW section
+  sparse-data/                   SPARSE_DATA_RESULT section + screenshot 15b
+  screenshots/                   .browser-qa/screenshots/step43/ (18 PNGs, report.json,
+                                 12-executive-review-preview.pdf; .browser-qa is gitignored
+                                 so the PNGs/PDF are not inside the ZIP, as in Steps 41/42)
+  tests/                         tests/Feature/ExecutiveBusinessReviewStep43Test.php,
+                                 tests/browser-qa/step43-executive-review-qa.mjs,
+                                 tests/Feature/HqReportExportTest.php (assertion update)
+
+ARTIFACT_URL
+------------
+__ARTIFACT_URL__
+
+SHA256
+------
+__ARTIFACT_SHA__
+
+SECRET_SCAN
+-----------
+__SECRET_SCAN__ (greplio:review-bundle built-in scan over the diff and copied
+files). The DEV QA fixture holds no credentials; the private browser session state
+is never printed, committed or screenshotted; no .env value is included.
+
+FINAL_STATUS
+------------
+PASS — one deterministic Executive Business Review contract layered over existing
+canonical truth: closed-period identity with immutable history, canonical
+portfolio/attention/metric reuse, Step 42 activity aggregation, location
+comparison, canonical focus-next actions, Report History + dashboard latest-report
+integration, a concise printable PDF through the existing pipeline, graceful
+sparse-data behaviour, and zero AI/provider calls on render or generation. All
+acceptance labels in the Step 43 handoff list are reported above; the only failing
+tests are documented pre-existing baselines.
+
+NEXT
+----
+STOP for human product review.
+
+REVIEW_URL=https://dev.greplio.com/review/latest.txt
+
+
+## What Changed
+
+- Files changed: 18
+- Files copied to bundle: 18
+
+## Files Changed
+
+```
+app/Console/Commands/GreplioExecutiveReviewGenerateCommand.php
+app/Constants/ReportPeriodType.php
+app/Filament/Dashboard/Resources/WeeklyReports/Pages/ViewWeeklyReport.php
+app/Filament/Dashboard/Resources/WeeklyReports/Schemas/WeeklyReportInfolist.php
+app/Filament/Dashboard/Resources/WeeklyReports/Tables/WeeklyReportsTable.php
+app/Models/WeeklyReport.php
+app/Services/Greplio/Dashboard/DashboardOrchestrationService.php
+app/Services/Greplio/Reports/GreplioExecutiveBusinessReviewService.php
+app/Services/Greplio/Reports/ReportPeriodCanonicalizer.php
+app/Services/Greplio/Reports/ReportViewService.php
+resources/views/greplio/hq-reports/executive-business-review-pdf.blade.php
+resources/views/greplio/reports/executive-business-review.blade.php
+resources/views/greplio/reports/stored-report.blade.php
+routes/console.php
+tests/Feature/ExecutiveBusinessReviewStep43Test.php
+tests/Feature/HqReportExportTest.php
+tests/browser-qa/runner.mjs
+tests/browser-qa/step43-executive-review-qa.mjs
+```
+
+## Recent Commits
+
+```
+1c15a2dc feat(reports): Step 43 executive business review, period identity and executive output
+
+```
+
+## Diff Stat
+
+```
+ .../GreplioExecutiveReviewGenerateCommand.php      | 198 +++++
+ app/Constants/ReportPeriodType.php                 |   8 +
+ .../WeeklyReports/Pages/ViewWeeklyReport.php       |  34 +-
+ .../WeeklyReports/Schemas/WeeklyReportInfolist.php |   8 +-
+ .../WeeklyReports/Tables/WeeklyReportsTable.php    |   2 +
+ app/Models/WeeklyReport.php                        |   3 +
+ .../Dashboard/DashboardOrchestrationService.php    |  40 +
+ .../GreplioExecutiveBusinessReviewService.php      | 871 +++++++++++++++++++++
+ .../Greplio/Reports/ReportPeriodCanonicalizer.php  |  21 +
+ app/Services/Greplio/Reports/ReportViewService.php |  16 +
+ .../executive-business-review-pdf.blade.php        | 185 +++++
+ .../reports/executive-business-review.blade.php    | 221 ++++++
+ .../views/greplio/reports/stored-report.blade.php  |  13 +
+ routes/console.php                                 |  13 +
+ .../Feature/ExecutiveBusinessReviewStep43Test.php  | 547 +++++++++++++
+ tests/Feature/HqReportExportTest.php               |  10 +-
+ tests/browser-qa/runner.mjs                        |  14 +
+ tests/browser-qa/step43-executive-review-qa.mjs    | 284 +++++++
+ 18 files changed, 2481 insertions(+), 7 deletions(-)
+
+```
+
+## Tests Result
+
+```
+
+   PASS  Tests\Feature\ExecutiveBusinessReviewStep43Test
+  ✓ period identity uses the closed previous month and week             49.04s  
+  ✓ tenant isolation and facts scope                                     0.37s  
+  ✓ portfolio snapshot reuses the canonical metrics service              0.36s  
+  ✓ attention sections reuse the canonical dashboard brief               0.25s  
+  ✓ manager activity is aggregated into what greplio handled             0.24s  
+  ✓ location comparison uses canonical per location facts                0.32s  
+  ✓ generated review is immutable historical evidence                    0.22s  
+  ✓ material fingerprint tracks the item set not the calendar            0.46s  
+  ✓ no unsupported historical delta is manufactured                      0.20s  
+  ✓ sparse data shows only supported sections                            0.61s  
+  ✓ focus next points at canonical actions only                          0.41s  
+  ✓ report history integration exposes the business review               0.71s  
+  ✓ dashboard latest report prefers the business review                  0.59s  
+  ✓ render and generation make no ai or provider calls                   0.65s  
+  ✓ dry run command writes nothing                                       0.36s  
+  ✓ printable pdf contains the executive sections                        0.46s  
+
+  Tests:    16 passed (97 assertions)
+  Duration: 55.29s
+
+
+```
+
+## Pint Result
+
+```
+{"tool":"pint","result":"passed"}
+```
+
+## npm Build Result
+
+```
+
+> build
+> vite build
+
+vite v7.3.3 building client environment for production...
+transforming...
+/*! 🌼 daisyUI 5.5.19 */
+✓ 209 modules transformed.
+rendering chunks...
+computing gzip size...
+public/build/manifest.json                    1.08 kB │ gzip:   0.31 kB
+public/build/assets/blog-CDab0zVI.css         1.06 kB │ gzip:   0.45 kB
+public/build/assets/app-Cxlx0osu.css        224.99 kB │ gzip:  34.89 kB
+public/build/assets/theme-DiI57HQA.css      701.79 kB │ gzip:  75.62 kB
+public/build/assets/theme-BxIX2g0k.css      820.25 kB │ gzip:  93.71 kB
+public/build/assets/components-CLVWNfmZ.js    0.85 kB │ gzip:   0.41 kB
+public/build/assets/app-izXhmdCQ.js          47.68 kB │ gzip:  17.13 kB
+public/build/assets/blog-C44WEfke.js        979.25 kB │ gzip: 315.39 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.24s
+
+```
+
+## Google Write Safety
+
+CLEAN — no automated publish/write/update APIs in bundle.
+
+## ZIP Bundle: [Download](https://dev.greplio.com/rb/rb-step43-executive-review-1c15a2dc-ousq8t24.zip)
+
+## Remaining Issues
+
+See Codex report above.

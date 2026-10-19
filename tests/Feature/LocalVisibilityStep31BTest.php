@@ -110,7 +110,7 @@ class LocalVisibilityStep31BTest extends FeatureTest
          */
         $this->assertSame(GreplioLocalVisibilityActionKind::MONITORING, $row['next_step']['kind']);
         $this->assertSame(GreplioLocalVisibilityCustomerStatus::GATHERING_DATA, $row['customer_status']);
-        $this->assertSame('Nothing to do right now', $row['next_step']['title']);
+        $this->assertSame('Nothing to change yet', $row['next_step']['title']);
         $this->assertNull($row['next_step']['system_action']);
         $this->assertContains(
             GreplioLocalVisibilitySystemAction::WAIT_FOR_MORE_DATA,
