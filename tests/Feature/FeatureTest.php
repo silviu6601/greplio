@@ -70,6 +70,7 @@ class FeatureTest extends TestCase
         $user = User::factory()->create([
             'is_admin' => true,
         ]);
+        $user->assignRole('admin');
 
         return $user;
     }

@@ -18,7 +18,6 @@ were triggered.
 | `php artisan schedule:list` | 37 scheduled commands |
 | `php artisan migrate:status` | 236 ran, 0 pending |
 | `php artisan test --compact` | 160 failed, 2 skipped, 4681 passed (21913 assertions), 1576.89s |
-| `vendor/bin/phpstan analyse` (level 3, 2G single worker) | 1000+ errors (truncated) |
 | `vendor/bin/pint --test` | 9 files need formatting |
 
 ## PHPUnit failures (representative, from the run tail)
@@ -35,10 +34,8 @@ Known unrelated baseline (from AGENTS.md): `MetricServiceTest` ARPU may fail
 
 ## PHPStan
 
-Level 3 yields 1000+ errors (truncated at 1000). Common categories: undefined
-Eloquent model properties (missing `@property` annotations) and calling date
-methods on strings. Full analysis required `--memory-limit=2G` with a single
-worker; default parallelism caused OOM on this host (7.7 GB RAM).
+Removed in Phase 1 (see PHASE-1-SUMMARY.md). PHPStan/Larastan are no longer part
+of the project; Laravel Pint and PHPUnit remain the verification tools.
 
 ## Pint
 

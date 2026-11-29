@@ -2,12 +2,6 @@
 
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
-use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
-use App\Http\Controllers\Greplio\ReviewReplyApprovalMagicLinkController;
-use App\Http\Controllers\Greplio\ReviewRequestAssetScanController;
-use App\Http\Controllers\Greplio\ReviewRequestCampaignLeadImportController;
-use App\Http\Controllers\Greplio\ReviewRequestOptOutController;
-use App\Http\Controllers\Greplio\ReviewRequestTwilioStopWebhookController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentProviders\PaddleController;
@@ -20,7 +14,6 @@ use App\Services\SessionService;
 use App\Services\TenantCreationService;
 use App\Services\UserDashboardService;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -42,75 +35,9 @@ Route::get('/', function () {
     return view('home');
 })->name('home')->middleware('sitemapped');
 
-Route::get('/review/latest.txt', function () {
-    $path = storage_path('app/greplio/review/latest.txt');
-    if (! file_exists($path)) {
-        return response('No review available yet.', 200, [
-            'Content-Type' => 'text/plain; charset=utf-8',
-        ]);
-    }
-
-    return response(file_get_contents($path), 200, [
-        'Content-Type' => 'text/plain; charset=utf-8',
-        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-        'Pragma' => 'no-cache',
-        'Expires' => '0',
-    ]);
-});
-
-Route::get('/review/doc.txt', function () {
-    $path = storage_path('app/greplio/review/doc.txt');
-    if (! file_exists($path)) {
-        return response('No project documentation available yet.', 200, [
-            'Content-Type' => 'text/plain; charset=utf-8',
-        ]);
-    }
-
-    return response(file_get_contents($path), 200, [
-        'Content-Type' => 'text/plain; charset=utf-8',
-        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-        'Pragma' => 'no-cache',
-        'Expires' => '0',
-    ]);
-});
-
-Route::get('/review-requests/opt-out/{token}', ReviewRequestOptOutController::class)
-    ->name('review-requests.opt-out');
-
-Route::get('/review-reply-approvals/{approval}', [ReviewReplyApprovalMagicLinkController::class, 'show'])
-    ->middleware('signed')
-    ->name('review-reply-approvals.magic');
-
-Route::post('/review-reply-approvals/{approval}/approve', [ReviewReplyApprovalMagicLinkController::class, 'approve'])
-    ->middleware('signed')
-    ->name('review-reply-approvals.magic.approve');
-
-Route::post('/review-reply-approvals/{approval}/reject', [ReviewReplyApprovalMagicLinkController::class, 'reject'])
-    ->middleware('signed')
-    ->name('review-reply-approvals.magic.reject');
-
-Route::get('/review-reply-approvals/{approval}/result', [ReviewReplyApprovalMagicLinkController::class, 'result'])
-    ->middleware('signed')
-    ->name('review-reply-approvals.magic.result');
-
-Route::get('/r/{publicKey}', ReviewRequestAssetScanController::class)
-    ->name('review-request-asset.scan');
-
-Route::post('/webhooks/twilio/review-requests/stop', ReviewRequestTwilioStopWebhookController::class)
-    ->withoutMiddleware([VerifyCsrfToken::class])
-    ->name('webhooks.twilio.review-requests.stop');
-
 Route::get('/dashboard', function (UserDashboardService $dashboardService) {
     return redirect($dashboardService->getUserDashboardUrl(Auth::user()));
 })->name('dashboard')->middleware('auth');
-
-Route::post('/dashboard/{tenant:uuid}/review-request-campaigns/{campaign}/import-leads', ReviewRequestCampaignLeadImportController::class)
-    ->middleware('auth')
-    ->name('dashboard.review-request-campaigns.import-leads');
-
-Route::get('/dashboard/{tenant:uuid}/advanced-monitoring/json/{type}/{record}', AdvancedMonitoringJsonController::class)
-    ->middleware('auth')
-    ->name('dashboard.advanced-monitoring.json');
 
 Auth::routes();
 

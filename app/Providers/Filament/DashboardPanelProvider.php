@@ -8,10 +8,6 @@ use App\Filament\Dashboard\Pages\CreateWorkspace;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\TenantSettings;
 use App\Filament\Dashboard\Pages\TwoFactorAuth\TwoFactorAuth;
-use App\Filament\Dashboard\Widgets\GreplioAttentionWidget;
-use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
-use App\Filament\Dashboard\Widgets\ReviewOperationsOverviewWidget;
-use App\Filament\Dashboard\Widgets\SocialCoverageWidget;
 use App\Http\Middleware\UpdateUserLastSeenAt;
 use App\Livewire\AddressForm;
 use App\Models\Tenant;
@@ -88,12 +84,7 @@ class DashboardPanelProvider extends PanelProvider
             ->favicon(asset('images/favicon.ico'))
             ->viteTheme('resources/css/filament/dashboard/theme.css')
             ->discoverWidgets(in: app_path('Filament/Dashboard/Widgets'), for: 'App\\Filament\\Dashboard\\Widgets')
-            ->widgets([
-                GreplioGettingStartedWidget::class,
-                GreplioAttentionWidget::class,
-                ReviewOperationsOverviewWidget::class,
-                SocialCoverageWidget::class,
-            ])
+            ->widgets([])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -110,16 +101,6 @@ class DashboardPanelProvider extends PanelProvider
                 return view('components.layouts.partials.analytics');
             })
             ->navigationGroups([
-                NavigationGroup::make()
-                    ->label(__('Reputation Overview')),
-                NavigationGroup::make()
-                    ->label(__('Review Management')),
-                NavigationGroup::make()
-                    ->label(__('Locations')),
-                NavigationGroup::make()
-                    ->label(__('Growth Assets')),
-                NavigationGroup::make()
-                    ->label(__('Operations')),
                 NavigationGroup::make()
                     ->label(__('Team Management'))
                     ->collapsed(),

@@ -1,6 +1,5 @@
 <?php
 
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -17,54 +16,6 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('app:generate-sitemap')->everyOddHour();
 
 Schedule::command('app:metrics-beat')->dailyAt('00:01');
-
-if (config('services.greplio.daily_review_sync_enabled', true) || config('services.greplio.daily_business_profile_sync_enabled', true)) {
-    Schedule::command('greplio:monitor-daily')
-        ->dailyAt((string) config('services.greplio.daily_sync_time', '02:00'))
-        ->withoutOverlapping();
-}
-
-if (config('services.greplio.location_seo_daily_enabled', true)) {
-    $locationSeoDailyTime = (string) config('services.greplio.location_seo_daily_time', '03:00');
-
-    Schedule::command('greplio:sync-location-seo-data --all-tenants')
-        ->dailyAt($locationSeoDailyTime)
-        ->withoutOverlapping();
-
-    if (config('services.greplio.location_seo_event_intelligence_enabled', true)) {
-        Schedule::command('greplio:discover-location-seo-events --all-tenants')
-            ->dailyAt(CarbonImmutable::parse($locationSeoDailyTime)->addMinutes(20)->format('H:i'))
-            ->withoutOverlapping();
-    }
-
-    Schedule::command('greplio:generate-location-seo-suggestions --all-tenants')
-        ->dailyAt(CarbonImmutable::parse($locationSeoDailyTime)->addMinutes(40)->format('H:i'))
-        ->withoutOverlapping();
-}
-
-Schedule::command('greplio:check-dataforseo-review-tasks')
-    ->everyFiveMinutes()
-    ->withoutOverlapping();
-
-Schedule::command('greplio:check-dataforseo-business-profile-tasks')
-    ->everyFiveMinutes()
-    ->withoutOverlapping();
-
-Schedule::command('greplio:send-scheduled-review-request-campaigns')
-    ->everyMinute()
-    ->withoutOverlapping();
-
-Schedule::command('greplio:send-overdue-task-reminders')
-    ->hourly()
-    ->withoutOverlapping();
-
-Schedule::command('greplio:advanced-monitoring-watchdog --max-review-age-hours=30 --max-profile-age-hours=30 --max-live-check-age-hours=30 --max-policy-cache-age-hours=168 --cooldown-hours=6')
-    ->hourly()
-    ->withoutOverlapping();
-
-Schedule::command('greplio:send-weekly-reports')
-    ->weeklyOn(1, '08:00')
-    ->withoutOverlapping();
 
 Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');
 

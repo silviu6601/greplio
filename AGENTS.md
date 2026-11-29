@@ -95,7 +95,6 @@ SaaSykit Tenancy is built with the TALL stack (Tailwind CSS, Alpine.js, Laravel,
 ### Testing & Quality
 - `vendor/bin/phpunit` - Run PHPUnit tests
 - `vendor/bin/phpunit --filter=TestName` - Run specific test
-- `vendor/bin/phpstan analyse` - Run static analysis (level 3)
 - `vendor/bin/pint` - Run Laravel Pint code formatter
 
 ### Deployment
@@ -148,7 +147,7 @@ SaaSykit Tenancy is built with the TALL stack (Tailwind CSS, Alpine.js, Laravel,
 - **SMS**: Twilio integration
 - **Media**: Spatie Media Library + Intervention Image
 - **Permissions**: Spatie Permission package (roles & permissions)
-- **Testing**: PHPUnit, Static Analysis (PHPStan/Larastan level 3)
+- **Testing**: PHPUnit
 - **Code Quality**: Laravel Pint (PSR-12 formatting)
 - **Debugging**: Laravel Telescope (dev), Laravel Debugbar (dev)
 - **Deployment**: Deployer (automated deployment)
@@ -281,7 +280,6 @@ This application is a Laravel application and its main Laravel ecosystems packag
 - laravel/sanctum (SANCTUM) - v4
 - laravel/socialite (SOCIALITE) - v5
 - livewire/livewire (LIVEWIRE) - v4
-- larastan/larastan (LARASTAN) - v3
 - laravel/boost (BOOST) - v2
 - laravel/mcp (MCP) - v0
 - laravel/pint (PINT) - v1

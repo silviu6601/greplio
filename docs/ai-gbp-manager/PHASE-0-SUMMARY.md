@@ -33,7 +33,7 @@ was deleted, no production data was touched, and no live provider calls were mad
 - Database: `greplio` 194 tables; `greplio_testing_lv` 130 tables.
   Row counts: tenants 58, users 21, locations 64, reviews 442, social connections 14.
 - Tests: 160 failed, 2 skipped, 4681 passed (21913 assertions), 1576.89s.
-- PHPStan level 3: 1000+ errors (truncated; requires >=2G single worker on this box).
+- PHPStan level 3: 1000+ errors (truncated) — removed in Phase 1.
 - Pint: 9 files require formatting.
 
 ## Test account

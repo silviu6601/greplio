@@ -74,21 +74,6 @@ class Tenant extends Model
         return $this->hasMany(Location::class);
     }
 
-    public function locationUserAssignments(): HasMany
-    {
-        return $this->hasMany(LocationUserAssignment::class);
-    }
-
-    public function locationTeamAssignments(): HasMany
-    {
-        return $this->hasMany(LocationTeamAssignment::class);
-    }
-
-    public function externalLocationIdentities(): HasMany
-    {
-        return $this->hasMany(ExternalLocationIdentity::class);
-    }
-
     public function reviewSyncRuns(): HasMany
     {
         return $this->hasMany(ReviewSyncRun::class);

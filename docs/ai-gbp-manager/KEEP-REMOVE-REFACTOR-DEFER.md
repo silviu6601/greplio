@@ -15,7 +15,7 @@ items are re-verify candidates.
 - Existing tenant/location records and provider identities (data preserved,
   not code).
 - Useful testing and deployment infrastructure: `phpunit.xml`, Playwright
-  browser QA helper, Pint/PHPStan configs.
+  browser QA helper and Pint config.
 
 Source roots: `app/Http/Controllers/Auth`, `app/Filament/Admin/Resources/*`
 (SaaSykit-owned), `app/Filament/Dashboard/Resources/*` (billing/team/account),

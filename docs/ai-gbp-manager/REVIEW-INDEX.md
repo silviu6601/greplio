@@ -3,6 +3,7 @@
 Direct paths to all Phase 0 evidence under `docs/ai-gbp-manager/`.
 
 - PHASE-0-SUMMARY.md
+- PHASE-1-SUMMARY.md
 - CURRENT-STATE.md
 - BACKUP-VERIFICATION.md
 - SECURITY-AUDIT.md
@@ -19,6 +20,7 @@ Direct paths to all Phase 0 evidence under `docs/ai-gbp-manager/`.
 - DECISIONS.md
 - RISKS-AND-BLOCKERS.md
 - integrations/README.md
+- screenshots/ (login, registration, welcome, admin at 390px and 1440px)
 
 Specifications already present on the branch: PHASE-0-AUDIT.md, ADMIN-AI-BRAIN.md,
 TENANCY-NOTIFICATIONS-MOBILE.md, UI-UX-PRINCIPLES.md.
@@ -34,7 +36,8 @@ Backup artifacts (outside Git): `/root/backups/greplio-phase0-2026-11-29/`
 
 ## Git references
 
-- `refactor/ai-gbp-manager` — commit `be107fde` (audit evidence + docs).
+- `refactor/ai-gbp-manager` — Phase 0 at `be107fde`/`d4fff56b`; Phase 1 clean
+  restart is pushed on this branch (see commit log).
 - `backup/pre-ai-manager-local-evolution-2026-11-30` — the latest local
   implementation (`greplio/original-product-evolution`, `e4e1985d`), preserved.
 - `backup/pre-ai-manager-2026-11-29`, `backup/pre-ai-manager-main-2026-11-29`,

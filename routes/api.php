@@ -1,8 +1,5 @@
 <?php
 
-use App\Http\Controllers\Greplio\BundleSocialWebhookController;
-use App\Http\Controllers\Greplio\DataForSeoBusinessProfilePingbackController;
-use App\Http\Controllers\Greplio\DataForSeoReviewPingbackController;
 use App\Http\Controllers\PaymentProviders\CreemController;
 use App\Http\Controllers\PaymentProviders\LemonSqueezyController;
 use App\Http\Controllers\PaymentProviders\PaddleController;
@@ -45,12 +42,3 @@ Route::post('/payments-providers/polar/webhook', [
     PolarController::class,
     'handleWebhook',
 ])->name('payments-providers.polar.webhook');
-
-Route::match(['get', 'post'], '/greplio/dataforseo/reviews/pingback', DataForSeoReviewPingbackController::class)
-    ->name('greplio.dataforseo.reviews.pingback');
-
-Route::match(['get', 'post'], '/greplio/dataforseo/business-profiles/pingback', DataForSeoBusinessProfilePingbackController::class)
-    ->name('greplio.dataforseo.business-profiles.pingback');
-
-Route::post('/greplio/bundle-social/webhook', BundleSocialWebhookController::class)
-    ->name('greplio.bundle-social.webhook');

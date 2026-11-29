@@ -11,6 +11,8 @@
 .env
 .env.backup
 .env.production
+.env.save
+docs/old greplio env/
 .phpunit.result.cache
 Homestead.json
 Homestead.yaml
@@ -23,6 +25,7 @@ yarn-error.log
 /.vscode
 .DS_Store
 .env.playwright
+.browser-qa/
 /test-results/
 /playwright-report/
 /storage/app/greplio/exports/playwright-results/

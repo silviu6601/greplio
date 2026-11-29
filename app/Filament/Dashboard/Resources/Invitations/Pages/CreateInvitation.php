@@ -4,7 +4,6 @@ namespace App\Filament\Dashboard\Resources\Invitations\Pages;
 
 use App\Filament\Dashboard\Resources\Invitations\InvitationResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
-use App\Services\Greplio\PendingInvitationLocationAssignmentService;
 use App\Services\TenantService;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
@@ -22,7 +21,7 @@ class CreateInvitation extends CreateRecord
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Invite a team member, choose their workspace role, and optionally limit access to specific locations.'));
+        return $this->subheadingWithHelp(__('Invite a team member and choose their workspace role.'));
     }
 
     protected function handleRecordCreation(array $data): Model
@@ -49,8 +48,6 @@ class CreateInvitation extends CreateRecord
                 'role',
                 'team_id',
             ])->all());
-
-            app(PendingInvitationLocationAssignmentService::class)->storeForInvitation($invitation, $data, auth()->user());
 
             /** @var TenantService $tenantService */
             $tenantService = app(TenantService::class);
