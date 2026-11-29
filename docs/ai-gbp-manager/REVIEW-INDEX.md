@@ -33,11 +33,13 @@ Backup artifacts (outside Git): `/root/backups/greplio-phase0-2026-11-29/`
 
 - `docs/ai-gbp-manager/phase0-verification-2026-11-30.zip` — sanitized, contains
   only the markdown evidence (22 files, no secrets).
+- `docs/ai-gbp-manager/phase1-verification-2026-11-30.zip` — sanitized Phase 1
+  evidence (markdown + screenshots, no secrets).
 
 ## Git references
 
 - `refactor/ai-gbp-manager` — Phase 0 at `be107fde`/`d4fff56b`; Phase 1 clean
-  restart is pushed on this branch (see commit log).
+  restart at `46584fe3`.
 - `backup/pre-ai-manager-local-evolution-2026-11-30` — the latest local
   implementation (`greplio/original-product-evolution`, `e4e1985d`), preserved.
 - `backup/pre-ai-manager-2026-11-29`, `backup/pre-ai-manager-main-2026-11-29`,
