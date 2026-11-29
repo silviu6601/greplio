@@ -26,3 +26,16 @@ TENANCY-NOTIFICATIONS-MOBILE.md, UI-UX-PRINCIPLES.md.
 Backup artifacts (outside Git): `/root/backups/greplio-phase0-2026-11-29/`
 (encrypted archive `greplio-phase0-2026-11-29.tar.gz.gpg`, `sha256sums.txt`,
 `archive.sha256`, passphrase file). Never commit or archive these.
+
+## Verification archive
+
+- `docs/ai-gbp-manager/phase0-verification-2026-11-30.zip` — sanitized, contains
+  only the markdown evidence (22 files, no secrets).
+
+## Git references
+
+- `refactor/ai-gbp-manager` — commit `be107fde` (audit evidence + docs).
+- `backup/pre-ai-manager-local-evolution-2026-11-30` — the latest local
+  implementation (`greplio/original-product-evolution`, `e4e1985d`), preserved.
+- `backup/pre-ai-manager-2026-11-29`, `backup/pre-ai-manager-main-2026-11-29`,
+  `backup/pre-ai-manager-latest-2026-11-29` — pre-existing GitHub snapshots.
