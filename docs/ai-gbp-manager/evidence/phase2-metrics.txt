@@ -1,0 +1,11 @@
+Phase 1 -> Phase 2 measurements
+
+Metric                     Phase 1    Phase 2
+Application PHP files      481        488
+Application lines          35760      36386
+Routes                     204        207
+Migrations                 91         92
+Test files                 78         79
+Tests                      415        423
+Dev database tables        75         75
+Scheduled commands         5          5

@@ -1,0 +1,63 @@
+Snapshot before the Phase 2 verification commit
+
+git status --short
+ M AGENTS.md
+ M CLAUDE.md
+ M app/Filament/Dashboard/Pages/Dashboard.php
+ M app/Models/Location.php
+ M config/services.php
+ M database/seeders/AiBrainSeeder.php
+ M docs/ai-gbp-manager/AI-BRAIN-FOUNDATION.md
+ M docs/ai-gbp-manager/REVIEW-INDEX.md
+ M resources/views/filament/dashboard/pages/welcome.blade.php
+ M routes/web.php
+ M tests/Feature/AiBrainTest.php
+ M tests/Feature/WelcomeOnboardingTest.php
+?? app/Constants/GoogleConnectionStatus.php
+?? app/Filament/Dashboard/Pages/Onboarding/
+?? app/Http/Controllers/GoogleBusinessCallbackController.php
+?? app/Services/GoogleBusiness/
+?? database/migrations/2026_11_30_101449_add_google_business_connection_to_locations.php
+?? docs/ai-gbp-manager/PHASE-2-SUMMARY.md
+?? docs/ai-gbp-manager/PHASE-2-VERIFICATION.md
+?? docs/ai-gbp-manager/evidence/phase2-browser-audit.json
+?? docs/ai-gbp-manager/evidence/phase2-bundle-social-contract.md
+?? docs/ai-gbp-manager/evidence/phase2-changed-files.txt
+?? docs/ai-gbp-manager/evidence/phase2-metrics.txt
+?? docs/ai-gbp-manager/evidence/phase2-runtime.txt
+?? docs/ai-gbp-manager/evidence/phase2-secret-scan.txt
+?? docs/ai-gbp-manager/evidence/phase2-tests.txt
+?? docs/ai-gbp-manager/phase2-verification-2026-11-30.sha256
+?? docs/ai-gbp-manager/phase2-verification-2026-11-30.zip
+?? docs/ai-gbp-manager/screenshots/phase2-desktop-1440-add-location.png
+?? docs/ai-gbp-manager/screenshots/phase2-desktop-1440-ai-brain.png
+?? docs/ai-gbp-manager/screenshots/phase2-desktop-1440-connect-google.png
+?? docs/ai-gbp-manager/screenshots/phase2-desktop-1440-login.png
+?? docs/ai-gbp-manager/screenshots/phase2-desktop-1440-register.png
+?? docs/ai-gbp-manager/screenshots/phase2-desktop-1440-welcome.png
+?? docs/ai-gbp-manager/screenshots/phase2-mobile-390-add-location.png
+?? docs/ai-gbp-manager/screenshots/phase2-mobile-390-ai-brain.png
+?? docs/ai-gbp-manager/screenshots/phase2-mobile-390-connect-google.png
+?? docs/ai-gbp-manager/screenshots/phase2-mobile-390-login.png
+?? docs/ai-gbp-manager/screenshots/phase2-mobile-390-register.png
+?? docs/ai-gbp-manager/screenshots/phase2-mobile-390-welcome.png
+?? resources/views/filament/dashboard/pages/onboarding/
+?? tests/Feature/GoogleBusinessOnboardingTest.php
+?? tests/browser-qa/phase2-onboarding-audit.mjs
+
+git diff --stat
+ AGENTS.md                                          | 16 +++++++-
+ CLAUDE.md                                          | 10 +++++
+ app/Filament/Dashboard/Pages/Dashboard.php         | 18 +++++----
+ app/Models/Location.php                            | 27 +++++++++++++
+ config/services.php                                | 12 ++++++
+ database/seeders/AiBrainSeeder.php                 |  1 +
+ docs/ai-gbp-manager/AI-BRAIN-FOUNDATION.md         |  8 +++-
+ docs/ai-gbp-manager/REVIEW-INDEX.md                | 29 +++++++++++++-
+ .../filament/dashboard/pages/welcome.blade.php     | 45 ++++++++++++++--------
+ routes/web.php                                     |  5 +++
+ tests/Feature/AiBrainTest.php                      |  5 ++-
+ tests/Feature/WelcomeOnboardingTest.php            | 11 ++++--
+ 12 files changed, 156 insertions(+), 31 deletions(-)
+
+git diff --cached --stat

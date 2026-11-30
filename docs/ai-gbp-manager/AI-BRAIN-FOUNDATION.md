@@ -8,15 +8,19 @@ production AI-powered business feature is added.
 
 ## What exists
 
-- `ai_brain_features` — one row per intelligence module (12 seeded modules:
+- `ai_brain_features` — one row per intelligence module (13 seeded modules:
   review replies, profile optimisation, local search, competitors, content,
   visuals, review growth, reputation, policy guard, reporting, onboarding and
-  deferred messaging/integrations).
+  communication & engagement, plus deferred messaging/integrations).
 - `ai_brain_prompts` — versioned application-owned prompt registry
   (`feature_id`, `key`, `version`, `title`, `body`, `is_active`). It is empty
   because Phase 1 ships no AI prompts.
 - Admin → AI Brain (`/admin/ai-brain`, super-admin only) lists modules, status,
   prompt counts and the current "no prompts" state.
+- Communication & Engagement Intelligence covers first-person manager voice,
+  personalisation, engagement, notification fatigue, clarity, brand consistency,
+  localisation and usability, referencing the canonical
+  `COMMUNICATION-PRINCIPLES.md`.
 
 ## Rule for the next phases
 

@@ -1,0 +1,20 @@
+Phase 2 runtime evidence (2026-11-30)
+
+Routes: 207
+Scheduled commands: 5 (SaaSykit only)
+Active dev database: greplio_clean
+Dev tables: 75
+Preserved test user: tomtoe6600@gmail.com
+Preserved user tenants: 1
+Preserved user locations: 0
+Horizon: running (queue: default)
+Greplio Redis queues: empty
+greplio-ntfy.service: disabled
+greplio-queue.service: disabled
+greplio-scheduler.timer: active
+Temporary Phase 2 QA users/workspaces: cleaned up
+
+bundle.social endpoints used (verified against current official docs):
+POST /api/v1/team/
+POST /api/v1/social-account/create-portal-link/
+GET  /api/v1/social-account/by-type?teamId&type=GOOGLE_BUSINESS

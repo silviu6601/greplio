@@ -1,0 +1,135 @@
+{
+  "consoleErrors": [],
+  "pageErrors": [],
+  "pages": [
+    {
+      "name": "login",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/login",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-mobile-390-login.png"
+    },
+    {
+      "name": "register",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/register",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-mobile-390-register.png"
+    },
+    {
+      "name": "welcome",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-mobile-390-welcome.png"
+    },
+    {
+      "name": "add-location",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/onboarding/location",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-mobile-390-add-location.png"
+    },
+    {
+      "name": "connect-google",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/dashboard/63ffa8db-72fc-4914-bec8-7621551b69f2/onboarding/google/2",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-mobile-390-connect-google.png"
+    },
+    {
+      "name": "ai-brain",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/admin/ai-brain",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-mobile-390-ai-brain.png"
+    },
+    {
+      "name": "login",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/login",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-desktop-1440-login.png"
+    },
+    {
+      "name": "register",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/register",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-desktop-1440-register.png"
+    },
+    {
+      "name": "welcome",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-desktop-1440-welcome.png"
+    },
+    {
+      "name": "add-location",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/onboarding/location",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-desktop-1440-add-location.png"
+    },
+    {
+      "name": "connect-google",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/dashboard/63ffa8db-72fc-4914-bec8-7621551b69f2/onboarding/google/2",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-desktop-1440-connect-google.png"
+    },
+    {
+      "name": "ai-brain",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/admin/ai-brain",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-desktop-1440-ai-brain.png"
+    }
+  ],
+  "issues": [],
+  "generatedAt": "2026-11-30T10:22:26.975Z",
+  "baseUrl": "https://dev.greplio.com",
+  "summary": {
+    "pages": 12,
+    "maxOverflow": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0
+  }
+}
