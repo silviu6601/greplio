@@ -1,87 +1,112 @@
-Snapshot before design consistency commit
-
-git status --short
- M AGENTS.md
- M CLAUDE.md
  M app/Providers/Filament/AdminPanelProvider.php
  M app/Providers/Filament/DashboardPanelProvider.php
  M config/app.php
- M database/seeders/AiBrainSeeder.php
- M docs/ai-gbp-manager/AI-BRAIN-FOUNDATION.md
+ M docs/ai-gbp-manager/DESIGN-SYSTEM.md
  M docs/ai-gbp-manager/PHASE-2-SUMMARY.md
  M docs/ai-gbp-manager/PHASE-2-VERIFICATION.md
  M docs/ai-gbp-manager/REVIEW-INDEX.md
- M docs/ai-gbp-manager/evidence/phase2-tests.txt
- M resources/css/filament/admin/theme.css
- M resources/css/filament/dashboard/theme.css
+ M docs/ai-gbp-manager/UI-UX-PRINCIPLES.md
+ M docs/ai-gbp-manager/evidence/design-changed-files.txt
+ M docs/ai-gbp-manager/evidence/design-consistency-audit.json
+ M docs/ai-gbp-manager/evidence/design-metrics.txt
+ M docs/ai-gbp-manager/evidence/design-runtime.txt
+ M docs/ai-gbp-manager/evidence/design-secret-scan.txt
+ M docs/ai-gbp-manager/evidence/design-tests.txt
+ M docs/ai-gbp-manager/phase2-verification-2026-11-30.sha256
+ M docs/ai-gbp-manager/phase2-verification-2026-11-30.zip
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-add-location.png
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-ai-brain.png
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-connect-google.png
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-customer-dashboard.png
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-login.png
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-register.png
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-welcome.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-320-add-location.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-320-connect-google.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-320-customer-dashboard.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-320-login.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-320-register.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-320-welcome.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-390-add-location.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-390-connect-google.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-390-customer-dashboard.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-390-login.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-390-register.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-390-welcome.png
+ M docs/ai-gbp-manager/screenshots/design-tablet-768-add-location.png
+ M docs/ai-gbp-manager/screenshots/design-tablet-768-connect-google.png
+ M docs/ai-gbp-manager/screenshots/design-tablet-768-customer-dashboard.png
+ M docs/ai-gbp-manager/screenshots/design-tablet-768-login.png
+ M docs/ai-gbp-manager/screenshots/design-tablet-768-register.png
+ M docs/ai-gbp-manager/screenshots/design-tablet-768-welcome.png
+ M public/images/logo-dark.png
+ M resources/css/colors.css
+ M resources/css/greplio-ui.css
+ M resources/css/styles.css
+ M resources/views/auth/partials/traditional-login-form.blade.php
+ M resources/views/auth/partials/traditional-registration-form.blade.php
+ M resources/views/auth/passwords/confirm.blade.php
+ M resources/views/blog/all.blade.php
+ M resources/views/blog/category.blade.php
+ M resources/views/blog/view.blade.php
+ M resources/views/checkout/convert-local-subscription-thank-you.blade.php
+ M resources/views/checkout/convert-local-subscription.blade.php
+ M resources/views/checkout/local-subscription-thank-you.blade.php
+ M resources/views/checkout/local-subscription.blade.php
+ M resources/views/checkout/product-thank-you.blade.php
+ M resources/views/checkout/product.blade.php
+ M resources/views/checkout/subscription-thank-you.blade.php
+ M resources/views/checkout/subscription.blade.php
  M resources/views/coming-soon/horizontal.blade.php
  M resources/views/coming-soon/vertical.blade.php
- M resources/views/filament/admin/pages/ai-brain.blade.php
- M resources/views/filament/dashboard/pages/onboarding/add-location.blade.php
- M resources/views/filament/dashboard/pages/onboarding/connect-google-business.blade.php
- M resources/views/filament/dashboard/pages/welcome.blade.php
+ M resources/views/components/button-link/default.blade.php
+ M resources/views/components/button-link/glowing-outline/index.blade.php
+ M resources/views/components/button-link/glowing/primary.blade.php
+ M resources/views/components/button-link/primary-outline.blade.php
+ M resources/views/components/button-link/primary.blade.php
+ M resources/views/components/button-link/secondary.blade.php
+ M resources/views/components/effect/gradient.blade.php
+ M resources/views/components/filament/plans/one.blade.php
+ M resources/views/components/layouts/app/footer.blade.php
+ M resources/views/components/layouts/app/header.blade.php
+ M resources/views/components/layouts/app/user-menu.blade.php
+ M resources/views/components/layouts/email.blade.php
+ M resources/views/components/layouts/focus.blade.php
+ M resources/views/components/nav/index.blade.php
+ M resources/views/components/nav/item.blade.php
+ M resources/views/components/plans/all.blade.php
+ M resources/views/components/plans/one.blade.php
+ M resources/views/components/products/all.blade.php
+ M resources/views/components/products/one.blade.php
+ M resources/views/components/roadmap/item.blade.php
+ M resources/views/components/roadmap/upvote-box.blade.php
+ M resources/views/components/user-ratings/index.blade.php
  M resources/views/filament/dashboard/support/inline-help-trigger.blade.php
- M resources/views/pages/terms-of-service.blade.php
- M tests/Feature/AiBrainTest.php
-?? docs/ai-gbp-manager/DESIGN-SYSTEM.md
-?? docs/ai-gbp-manager/evidence/design-changed-files.txt
-?? docs/ai-gbp-manager/evidence/design-consistency-audit.json
-?? docs/ai-gbp-manager/evidence/design-metrics.txt
-?? docs/ai-gbp-manager/evidence/design-runtime.txt
-?? docs/ai-gbp-manager/evidence/design-tests.txt
-?? docs/ai-gbp-manager/screenshots/design-desktop-1440-add-location.png
-?? docs/ai-gbp-manager/screenshots/design-desktop-1440-ai-brain.png
-?? docs/ai-gbp-manager/screenshots/design-desktop-1440-connect-google.png
-?? docs/ai-gbp-manager/screenshots/design-desktop-1440-customer-dashboard.png
-?? docs/ai-gbp-manager/screenshots/design-desktop-1440-login.png
-?? docs/ai-gbp-manager/screenshots/design-desktop-1440-register.png
-?? docs/ai-gbp-manager/screenshots/design-desktop-1440-welcome.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-320-add-location.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-320-ai-brain.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-320-connect-google.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-320-customer-dashboard.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-320-login.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-320-register.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-320-welcome.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-390-add-location.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-390-ai-brain.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-390-connect-google.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-390-customer-dashboard.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-390-login.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-390-register.png
-?? docs/ai-gbp-manager/screenshots/design-mobile-390-welcome.png
-?? docs/ai-gbp-manager/screenshots/design-tablet-768-add-location.png
-?? docs/ai-gbp-manager/screenshots/design-tablet-768-ai-brain.png
-?? docs/ai-gbp-manager/screenshots/design-tablet-768-connect-google.png
-?? docs/ai-gbp-manager/screenshots/design-tablet-768-customer-dashboard.png
-?? docs/ai-gbp-manager/screenshots/design-tablet-768-login.png
-?? docs/ai-gbp-manager/screenshots/design-tablet-768-register.png
-?? docs/ai-gbp-manager/screenshots/design-tablet-768-welcome.png
-?? resources/css/greplio-ui.css
-?? tests/Feature/DesignSystemTest.php
-?? tests/browser-qa/design-consistency-audit.mjs
-
-git diff --stat
- AGENTS.md                                          | 11 +++++++
- CLAUDE.md                                          |  9 ++++++
- app/Providers/Filament/AdminPanelProvider.php      |  2 +-
- app/Providers/Filament/DashboardPanelProvider.php  |  2 +-
- config/app.php                                     |  7 ++++-
- database/seeders/AiBrainSeeder.php                 |  1 +
- docs/ai-gbp-manager/AI-BRAIN-FOUNDATION.md         | 11 +++++--
- docs/ai-gbp-manager/PHASE-2-SUMMARY.md             | 24 +++++++++++----
- docs/ai-gbp-manager/PHASE-2-VERIFICATION.md        | 26 ++++++++++++++--
- docs/ai-gbp-manager/REVIEW-INDEX.md                |  7 +++++
- docs/ai-gbp-manager/evidence/phase2-tests.txt      |  4 +--
- resources/css/filament/admin/theme.css             |  1 +
- resources/css/filament/dashboard/theme.css         |  1 +
- resources/views/coming-soon/horizontal.blade.php   | 12 ++++----
- resources/views/coming-soon/vertical.blade.php     |  6 ++--
- .../views/filament/admin/pages/ai-brain.blade.php  |  8 ++---
- .../pages/onboarding/add-location.blade.php        | 16 +++++-----
- .../onboarding/connect-google-business.blade.php   | 23 +++++++-------
- .../filament/dashboard/pages/welcome.blade.php     | 22 +++++++------
- .../support/inline-help-trigger.blade.php          |  4 +--
- resources/views/pages/terms-of-service.blade.php   | 36 +++++++++++-----------
- tests/Feature/AiBrainTest.php                      |  5 +--
- 22 files changed, 157 insertions(+), 81 deletions(-)
+ M resources/views/filament/dashboard/widgets/referral-link-widget.blade.php
+ M resources/views/home.blade.php
+ M resources/views/livewire/auth/login/email-form.blade.php
+ M resources/views/livewire/auth/register/registration-form.blade.php
+ M resources/views/livewire/checkout/partials/one-time-password.blade.php
+ M resources/views/livewire/checkout/partials/payment.blade.php
+ M resources/views/livewire/checkout/partials/plan-details.blade.php
+ M resources/views/livewire/checkout/partials/product-details.blade.php
+ M resources/views/livewire/checkout/partials/traditional-login-or-register.blade.php
+ M resources/views/livewire/checkout/product-totals.blade.php
+ M resources/views/livewire/checkout/subscription-totals.blade.php
+ M resources/views/livewire/roadmap/all.blade.php
+ M resources/views/livewire/roadmap/view.blade.php
+ M resources/views/livewire/verify/sms-verification.blade.php
+ M resources/views/subscription/change-thank-you.blade.php
+ M resources/views/subscription/change.blade.php
+ M resources/views/verify/sms-verification-success.blade.php
+ M tests/Feature/DesignSystemTest.php
+ M tests/browser-qa/design-consistency-audit.mjs
+?? docs/ai-gbp-manager/PHASE-2C-VERIFICATION.md
+?? docs/ai-gbp-manager/screenshots/design-desktop-1440-ai-brain-dark.png
+?? docs/ai-gbp-manager/screenshots/design-desktop-1440-home.png
+?? docs/ai-gbp-manager/screenshots/design-desktop-1440-welcome-dark.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-320-home.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-390-ai-brain-dark.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-390-home.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-390-welcome-dark.png
+?? docs/ai-gbp-manager/screenshots/design-tablet-768-home.png

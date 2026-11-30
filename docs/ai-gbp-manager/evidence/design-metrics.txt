@@ -1,23 +1,29 @@
-Design consistency audit (real Chromium)
+Phase 2C turquoise design consistency audit (real Chromium)
 
 Viewports: 320, 390, 768, 1440 CSS px
-Page views: 28
-Real interactions: 16
+Page views: 36
+Real interactions: 26
 Horizontal overflow: 0
 Console errors: 0
 Page errors: 0
 CSP violations: 0
 Unnamed interactive elements: 0
 Primary action touch target: 44px
+Primary background: rgb(0, 201, 181) / #00C9B5
+Primary button text: rgb(0, 48, 45) / #00302D
 Contrast:
 - h1: 19.06:1
 - body: 16.97:1
-- primary button: 6.5:1
+- primary button: 6.86:1
+Keyboard focus: :focus-visible true, solid 2px outline
 
 Interactions verified:
+- public home, login and registration rendering
 - welcome primary action navigation
-- keyboard reachability + visible focus
+- keyboard reachability + visible solid focus
+- primary hover state
 - add-location blank-submit validation
 - add-location valid submit
 - connect screen "Not now" navigation
+- light/dark theme switch at 390 and 1440
 (Provider connect action is covered by Http::fake feature tests, not a live click.)

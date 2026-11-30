@@ -8,7 +8,7 @@ Date: 2026-11-30. Branch `refactor/ai-gbp-manager`.
 php artisan test --compact
 ```
 
-Result: **427 passed, 0 failed, 0 risky** (1,072 assertions, 48.26s).
+Result: **431 passed, 0 failed, 0 risky** (1,330 assertions, 39.96s).
 
 New coverage:
 
@@ -20,8 +20,9 @@ New coverage:
   creation and creator assignment; per-location team creation (idempotent);
   hosted portal payload; callback reconciliation; channel selection; safe
   no-configuration state; cross-tenant denial.
-- `tests/Feature/DesignSystemTest.php` — shared panel palette, no hardcoded
-  feature colours, semantic roles and welcome typography.
+- `tests/Feature/DesignSystemTest.php` — exact shared turquoise palette, CSS
+  mirroring, AA contrast, dark-on-primary buttons, removal of legacy purple
+  branding, semantic roles and welcome typography.
 
 All provider interactions are faked with `Http::fake`; no external call is made.
 
@@ -45,12 +46,15 @@ Result: **12 views, 0 horizontal overflow, 0 console errors, 0 page errors,
 
 Runner: `tests/browser-qa/design-consistency-audit.mjs`.
 
-- 28 page views at 320, 390, 768 and 1440 CSS px: login, registration, welcome,
-  add-location, Google connection, preserved-customer dashboard and AI Brain.
-- 16 real interactions: welcome primary action, keyboard reachability/visible
-  focus, blank-submit validation, valid add-location submit and connect-screen
-  “Not now” navigation.
-- Measured contrast: h1 19.06:1, body 16.97:1, primary button 6.5:1.
+- 36 page views at 320, 390, 768 and 1440 CSS px: public home, login,
+  registration, welcome, add-location, Google connection, preserved-customer
+  dashboard and AI Brain, plus 390/1440 dark-mode welcome and admin views.
+- 26 real interactions: welcome primary action, keyboard reachability and
+  solid visible focus, hover state, blank-submit validation, valid add-location
+  submit, connect-screen “Not now” navigation and dark-mode switching.
+- Rendered primary background: `rgb(0, 201, 181)` (`#00C9B5`); text:
+  `rgb(0, 48, 45)`. Measured h1 contrast 19.06:1, body 16.97:1, primary button
+  6.86:1.
 - Primary action touch target: 44px; zero unnamed interactive elements.
 - 0 horizontal overflow, 0 console errors, 0 page errors, 0 CSP violations.
 - Provider connection is verified by faked HTTP feature tests and was not clicked
@@ -86,9 +90,11 @@ Evidence:
 
 - Active dev schema `greplio_clean`: 75 tables.
 - New forward migration adds Google connection fields to `locations`.
-- Preserved test user remains at 1 workspace / 0 locations and sees the new
-  welcome screen.
-- Temporary Phase 2 QA users/workspaces used for screenshots were deleted.
+- Preserved test user is at 1 workspace / 0 locations and sees the new welcome
+  screen; four unconnected QA locations from earlier browser passes were removed
+  from `greplio_clean` and the password hash was verified unchanged.
+- Temporary Phase 2 QA users/workspaces/locations used for screenshots were
+  deleted.
 
 ## Security checks
 

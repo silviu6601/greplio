@@ -5,9 +5,16 @@ Date: 2026-11-30. Implements the mandatory rules in
 
 ## Canonical tokens
 
-- Brand primary: `config('app.brand_color')` = `#6f27e5`, mirrored by
-  `resources/css/colors.css`. Admin, customer dashboard and public site use this
-  same palette (`Color::hex(config('app.brand_color'))` on Filament panels).
+- Brand primary: `#00C9B5` turquoise. The exact 50–950 palette lives in
+  `config('app.brand_palette')` and is mirrored by `resources/css/colors.css`.
+  Admin, customer dashboard and public site consume the same values, so Filament
+  does not regenerate a different shade from the base colour.
+- Primary buttons use `#00C9B5` with dark `primary-950` text in both light and
+  dark modes. Hover uses `primary-400`; the rendered button contrast is 6.86:1.
+- Primary links use `primary-700` on light surfaces and `primary-300` on dark
+  surfaces. The light-surface link contrast is 5.11:1.
+- Selected navigation, focus rings, icons and active controls use the same
+  turquoise ramp. The old purple palette and purple logo artwork are removed.
 - Neutrals and semantic success/warning/danger/info colours come from Filament.
   Feature templates must not use hardcoded hex colours.
 - Typography, control sizing, borders, shadows, radii and focus rings come from
@@ -45,16 +52,20 @@ component library or page-specific CSS is allowed.
 
 ## Verification
 
-`DesignSystemTest` enforces the shared panel palette, forbids hardcoded hex
-colours in Filament views, and protects the semantic roles. The browser audit
-(`tests/browser-qa/design-consistency-audit.mjs`) verifies 320/390/768/1440,
-keyboard reachability, visible focus, accessible names, contrast, 44px primary
-touch targets, welcome copy, add-location validation/submit and connect-screen
-navigation.
+`DesignSystemTest` enforces the exact shared panel and CSS palette, checks AA
+contrast for primary buttons and links, requires dark primary-button text in
+both theme modes, removes legacy purple tokens, and protects the semantic roles.
+The browser audit (`tests/browser-qa/design-consistency-audit.mjs`) verifies
+320/390/768/1440, light/dark rendering, hover and focus states, keyboard
+reachability, accessible names, contrast, 44px primary touch targets, welcome
+copy, add-location validation/submit and connect-screen navigation.
 
-Latest result: 28 page views, 16 real interactions, 0 overflow, 0 console/page
-errors, 0 CSP violations; measured contrast: h1 19.06:1, body 16.97:1, primary
-button 6.5:1; primary touch target 44px.
+Latest turquoise-brand result: 36 page views and 26 real interactions at
+320/390/768/1440, including 390/1440 dark-mode welcome and admin views.
+Primary controls render as `rgb(0, 201, 181)` with `rgb(0, 48, 45)` text at
+6.86:1; keyboard focus renders a 2px solid `primary-950` outline. There was no
+horizontal overflow, console/page error, CSP violation or unnamed control.
+See `evidence/design-consistency-audit.json`.
 
 ## Known gaps
 

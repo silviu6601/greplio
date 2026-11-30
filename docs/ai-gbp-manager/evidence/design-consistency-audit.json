@@ -3,6 +3,16 @@
   "pageErrors": [],
   "pages": [
     {
+      "name": "home",
+      "viewport": "mobile-320",
+      "url": "https://dev.greplio.com",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-home.png"
+    },
+    {
       "name": "login",
       "viewport": "mobile-320",
       "url": "https://dev.greplio.com/login",
@@ -25,7 +35,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/eb6ec118-7555-480c-a434-68c726bf6ff8/dashboard",
+      "url": "https://dev.greplio.com/dashboard/8f3ae823-0972-34e2-ae32-edf9be8f0c15/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -35,7 +45,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/eb6ec118-7555-480c-a434-68c726bf6ff8/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/8f3ae823-0972-34e2-ae32-edf9be8f0c15/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -45,7 +55,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/onboarding/google/10",
+      "url": "https://dev.greplio.com/dashboard/62068227-967a-3b78-a563-0c5494a9c80e/onboarding/google/16",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -73,6 +83,16 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-ai-brain.png"
     },
     {
+      "name": "home",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-home.png"
+    },
+    {
       "name": "login",
       "viewport": "mobile-390",
       "url": "https://dev.greplio.com/login",
@@ -95,7 +115,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/716d0a43-f00b-48d5-9ad0-a1688f79a7c1/dashboard",
+      "url": "https://dev.greplio.com/dashboard/561b2330-64c8-3906-861c-55eb505a1e4a/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -103,9 +123,19 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-welcome.png"
     },
     {
+      "name": "welcome-dark",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/dashboard/561b2330-64c8-3906-861c-55eb505a1e4a/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-welcome-dark.png"
+    },
+    {
       "name": "add-location",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/716d0a43-f00b-48d5-9ad0-a1688f79a7c1/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/561b2330-64c8-3906-861c-55eb505a1e4a/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -115,7 +145,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/onboarding/google/10",
+      "url": "https://dev.greplio.com/dashboard/62068227-967a-3b78-a563-0c5494a9c80e/onboarding/google/16",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -143,6 +173,26 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-ai-brain.png"
     },
     {
+      "name": "ai-brain-dark",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/admin/ai-brain",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-ai-brain-dark.png"
+    },
+    {
+      "name": "home",
+      "viewport": "tablet-768",
+      "url": "https://dev.greplio.com",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-home.png"
+    },
+    {
       "name": "login",
       "viewport": "tablet-768",
       "url": "https://dev.greplio.com/login",
@@ -165,7 +215,7 @@
     {
       "name": "welcome",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/599af206-d8e9-488a-afb3-3cfc48e29793/dashboard",
+      "url": "https://dev.greplio.com/dashboard/675ee8b3-a219-30f5-b482-6347a8e9449f/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -175,7 +225,7 @@
     {
       "name": "add-location",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/599af206-d8e9-488a-afb3-3cfc48e29793/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/675ee8b3-a219-30f5-b482-6347a8e9449f/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -185,7 +235,7 @@
     {
       "name": "connect-google",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/onboarding/google/10",
+      "url": "https://dev.greplio.com/dashboard/62068227-967a-3b78-a563-0c5494a9c80e/onboarding/google/16",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -195,7 +245,7 @@
     {
       "name": "customer-dashboard",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/dashboard",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -211,6 +261,16 @@
       "csp": [],
       "errors": 0,
       "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-ai-brain.png"
+    },
+    {
+      "name": "home",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-home.png"
     },
     {
       "name": "login",
@@ -235,7 +295,7 @@
     {
       "name": "welcome",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/7059ff67-77ba-4ee0-a1d9-f34c65337d83/dashboard",
+      "url": "https://dev.greplio.com/dashboard/034c4e0e-af2b-3457-b183-21ee5d7db125/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -243,9 +303,19 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-welcome.png"
     },
     {
+      "name": "welcome-dark",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/dashboard/034c4e0e-af2b-3457-b183-21ee5d7db125/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-welcome-dark.png"
+    },
+    {
       "name": "add-location",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/7059ff67-77ba-4ee0-a1d9-f34c65337d83/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/034c4e0e-af2b-3457-b183-21ee5d7db125/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -255,7 +325,7 @@
     {
       "name": "connect-google",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/onboarding/google/10",
+      "url": "https://dev.greplio.com/dashboard/62068227-967a-3b78-a563-0c5494a9c80e/onboarding/google/16",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -265,7 +335,7 @@
     {
       "name": "customer-dashboard",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/dashboard",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -281,45 +351,99 @@
       "csp": [],
       "errors": 0,
       "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-ai-brain.png"
+    },
+    {
+      "name": "ai-brain-dark",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/admin/ai-brain",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-ai-brain-dark.png"
     }
   ],
   "accessibility": [
     {
       "viewport": "mobile-320",
+      "mode": "light",
+      "isDark": false,
       "h1Count": 1,
       "bodyContrast": 16.973898642198108,
       "h1Contrast": 19.061142529601344,
-      "primaryContrast": 6.5034371541535005,
+      "primaryContrast": 6.861148886148798,
+      "primaryBackground": "rgb(0, 201, 181)",
+      "primaryText": "rgb(0, 48, 45)",
       "primaryHeight": 44,
       "unnamedInteractive": 0,
       "interacts": 1
     },
     {
       "viewport": "mobile-390",
+      "mode": "light",
+      "isDark": false,
       "h1Count": 1,
       "bodyContrast": 16.973898642198108,
       "h1Contrast": 19.061142529601344,
-      "primaryContrast": 6.5034371541535005,
+      "primaryContrast": 6.861148886148798,
+      "primaryBackground": "rgb(0, 201, 181)",
+      "primaryText": "rgb(0, 48, 45)",
+      "primaryHeight": 44,
+      "unnamedInteractive": 0,
+      "interacts": 1
+    },
+    {
+      "viewport": "mobile-390",
+      "mode": "dark",
+      "isDark": true,
+      "h1Count": 1,
+      "bodyContrast": 18.10042426312613,
+      "h1Contrast": 19.895357656776593,
+      "primaryContrast": 6.861148886148798,
+      "primaryBackground": "rgb(0, 201, 181)",
+      "primaryText": "rgb(0, 48, 45)",
       "primaryHeight": 44,
       "unnamedInteractive": 0,
       "interacts": 1
     },
     {
       "viewport": "tablet-768",
+      "mode": "light",
+      "isDark": false,
       "h1Count": 1,
       "bodyContrast": 16.973898642198108,
       "h1Contrast": 19.061142529601344,
-      "primaryContrast": 6.5034371541535005,
+      "primaryContrast": 6.861148886148798,
+      "primaryBackground": "rgb(0, 201, 181)",
+      "primaryText": "rgb(0, 48, 45)",
       "primaryHeight": 44,
       "unnamedInteractive": 0,
       "interacts": 1
     },
     {
       "viewport": "desktop-1440",
+      "mode": "light",
+      "isDark": false,
       "h1Count": 1,
       "bodyContrast": 16.973898642198108,
       "h1Contrast": 19.061142529601344,
-      "primaryContrast": 6.5034371541535005,
+      "primaryContrast": 6.861148886148798,
+      "primaryBackground": "rgb(0, 201, 181)",
+      "primaryText": "rgb(0, 48, 45)",
+      "primaryHeight": 44,
+      "unnamedInteractive": 0,
+      "interacts": 1
+    },
+    {
+      "viewport": "desktop-1440",
+      "mode": "dark",
+      "isDark": true,
+      "h1Count": 1,
+      "bodyContrast": 18.10042426312613,
+      "h1Contrast": 19.895357656776593,
+      "primaryContrast": 6.861148886148798,
+      "primaryBackground": "rgb(0, 201, 181)",
+      "primaryText": "rgb(0, 48, 45)",
       "primaryHeight": 44,
       "unnamedInteractive": 0,
       "interacts": 1
@@ -328,6 +452,23 @@
   "interactions": [
     {
       "viewport": "mobile-320",
+      "action": "primary action focus",
+      "result": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 48, 45)",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "background": "rgb(0, 201, 181)"
+      }
+    },
+    {
+      "viewport": "mobile-320",
+      "action": "primary action hover",
+      "result": "oklab(0.775195 -0.133696 -0.00619831)"
+    },
+    {
+      "viewport": "mobile-320",
       "action": "welcome primary action",
       "result": "add-location page"
     },
@@ -348,6 +489,23 @@
     },
     {
       "viewport": "mobile-390",
+      "action": "primary action focus",
+      "result": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 48, 45)",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "background": "rgb(0, 201, 181)"
+      }
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "primary action hover",
+      "result": "oklab(0.750212 -0.133907 -0.00563478)"
+    },
+    {
+      "viewport": "mobile-390",
       "action": "welcome primary action",
       "result": "add-location page"
     },
@@ -367,6 +525,28 @@
       "result": "dashboard"
     },
     {
+      "viewport": "mobile-390",
+      "action": "admin dark mode",
+      "result": "dark"
+    },
+    {
+      "viewport": "tablet-768",
+      "action": "primary action focus",
+      "result": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 48, 45)",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "background": "rgb(0, 201, 181)"
+      }
+    },
+    {
+      "viewport": "tablet-768",
+      "action": "primary action hover",
+      "result": "oklab(0.750212 -0.133907 -0.00563478)"
+    },
+    {
       "viewport": "tablet-768",
       "action": "welcome primary action",
       "result": "add-location page"
@@ -388,6 +568,23 @@
     },
     {
       "viewport": "desktop-1440",
+      "action": "primary action focus",
+      "result": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 48, 45)",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "background": "rgb(0, 201, 181)"
+      }
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "primary action hover",
+      "result": "oklab(0.750212 -0.133907 -0.00563478)"
+    },
+    {
+      "viewport": "desktop-1440",
       "action": "welcome primary action",
       "result": "add-location page"
     },
@@ -405,14 +602,19 @@
       "viewport": "desktop-1440",
       "action": "connect Not now",
       "result": "dashboard"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "admin dark mode",
+      "result": "dark"
     }
   ],
   "issues": [],
-  "generatedAt": "2026-11-30T10:51:17.157Z",
+  "generatedAt": "2026-11-30T11:52:27.178Z",
   "baseUrl": "https://dev.greplio.com",
   "summary": {
-    "pages": 28,
-    "interactions": 16,
+    "pages": 36,
+    "interactions": 26,
     "maxOverflow": 0,
     "consoleErrors": 0,
     "pageErrors": 0

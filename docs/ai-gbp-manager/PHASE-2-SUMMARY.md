@@ -44,14 +44,18 @@ production AI prompt exists yet.
 
 ## Shared design system
 
-`DESIGN-SYSTEM.md` records the implementation of the mandatory
-`UI-UX-PRINCIPLES.md`: one brand palette for public, customer and admin
-surfaces; semantic roles in `resources/css/greplio-ui.css`; native
-SaaSykit/Filament components; no hardcoded feature colours; and
-320/390/768/1440 verification with keyboard, focus, contrast, touch-target and
-real interaction checks. The UI/UX & Accessibility module is registered in the
-same AI Brain registry, and both `AGENTS.md` and `CLAUDE.md` reference the
-canonical UI specification in their Definition of Done.
+`DESIGN-SYSTEM.md` records the Phase 2C turquoise refresh:
+`config('app.brand_palette')` and `resources/css/colors.css` define the same
+accessible `#00C9B5` palette for public, customer and admin surfaces. Primary
+buttons use dark teal text in light and dark modes; links, focus outlines,
+selected navigation and active controls use coordinated shades. The existing
+purple logo artwork was recolored and legacy purple tokens were removed.
+Semantic roles remain centralized in `resources/css/greplio-ui.css`, using
+native SaaSykit/Filament components. Verification covers
+320/390/768/1440, light/dark rendering, hover/focus, contrast, touch targets and
+real interactions. The UI/UX & Accessibility module is registered in the same
+AI Brain registry, and both `AGENTS.md` and `CLAUDE.md` reference the canonical
+UI specification in their Definition of Done.
 
 ## Onboarding and Google Business Profile connection
 
@@ -134,3 +138,8 @@ See `PHASE-2-VERIFICATION.md` and `REVIEW-INDEX.md` for direct evidence.
   only the registry and prompt transparency foundation exist.
 - The exposed legacy `.env.save` remains in Git history; owner-led rotation and
   history remediation are still deferred.
+
+The preserved development test account now has one workspace and zero
+locations, so it presents the fresh welcome experience. Four unconnected QA
+locations from earlier browser passes were removed from the isolated
+`greplio_clean` database; the user and password hash were preserved.
