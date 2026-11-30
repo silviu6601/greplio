@@ -20,8 +20,9 @@ class AiBrainTest extends FeatureTest
             ->assertSee('Review replies')
             ->assertSee(__('No application-owned AI prompts exist yet.'));
 
-        $this->assertSame(13, AiBrainFeature::query()->count());
+        $this->assertSame(14, AiBrainFeature::query()->count());
         $this->assertDatabaseHas('ai_brain_features', ['key' => 'communication_engagement']);
+        $this->assertDatabaseHas('ai_brain_features', ['key' => 'ui_ux_accessibility']);
         $this->assertSame(1, AiBrainFeature::query()->where('status', 'deferred')->count());
     }
 
@@ -45,6 +46,6 @@ class AiBrainTest extends FeatureTest
         $this->seed(AiBrainSeeder::class);
         $this->seed(AiBrainSeeder::class);
 
-        $this->assertSame(13, AiBrainFeature::query()->count());
+        $this->assertSame(14, AiBrainFeature::query()->count());
     }
 }

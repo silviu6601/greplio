@@ -25,6 +25,7 @@ class AiBrainSeeder extends Seeder
             ['reporting', 'Reporting', 'Metric definitions, uncertainty and unsupported attribution checks.', 'planned', 100],
             ['onboarding', 'Onboarding', 'Lower-friction authorisation and safe defaults.', 'planned', 110],
             ['communication_engagement', 'Communication & engagement', 'First-person manager voice, clarity, personalisation, engagement, notification fatigue, brand consistency, localisation and usability.', 'planned', 115],
+            ['ui_ux_accessibility', 'UI/UX & accessibility', 'Shared visual system, responsive layouts, WCAG 2.2 AA, keyboard/focus, contrast, component consistency and evidence-backed usability.', 'planned', 118],
             ['messaging', 'Messaging and integrations', 'Consent, opt-outs and provider compliance for deferred SMS/email/CRM.', 'deferred', 120],
         ];
 

@@ -29,7 +29,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex((string) config('app.brand_color')),
             ])
             ->navigation()
             ->userMenuItems([

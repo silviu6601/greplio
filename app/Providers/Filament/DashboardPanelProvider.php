@@ -41,7 +41,7 @@ class DashboardPanelProvider extends PanelProvider
             ->id('dashboard')
             ->path('dashboard')
             ->colors([
-                'primary' => Color::Teal,
+                'primary' => Color::hex((string) config('app.brand_color')),
             ])
             ->maxContentWidth(Width::Full)
             ->userMenuItems([

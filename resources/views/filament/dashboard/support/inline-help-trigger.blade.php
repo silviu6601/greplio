@@ -5,12 +5,12 @@
     <button
         type="button"
         x-on:click="$dispatch('open-modal', { id: 'page-help-modal' })"
-        class="fi-link inline-flex items-center gap-1 text-sm font-medium text-custom-600 hover:underline dark:text-custom-400"
-        style="color: #2563eb; cursor: pointer; background: none; border: none; padding: 0;"
+        class="fi-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary-600 hover:text-primary-500 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:text-primary-400 dark:hover:text-primary-300 dark:focus-visible:ring-offset-gray-900"
     >
         <x-filament::icon
             icon="heroicon-o-information-circle"
             class="h-4 w-4"
+            aria-hidden="true"
         />
         {{ __('How it works?') }}
     </button>

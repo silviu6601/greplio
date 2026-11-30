@@ -1,9 +1,9 @@
 <x-filament-panels::page>
-    <div class="mx-auto w-full max-w-xl">
+    <div class="greplio-form-card">
         <x-filament::section>
-            <form wire:submit="submit" class="space-y-6">
+            <form wire:submit="submit" class="greplio-form-stack">
                 <div>
-                    <label for="location-name" class="text-sm font-medium text-gray-950 dark:text-white">
+                    <label for="location-name" class="greplio-field-label">
                         {{ __('What should I call this location?') }}
                     </label>
                     <x-filament::input.wrapper class="mt-2">
@@ -17,18 +17,18 @@
                         />
                     </x-filament::input.wrapper>
                     @error('name')
-                        <p class="mt-2 text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>
+                        <p class="greplio-field-error">{{ $message }}</p>
                     @enderror
-                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                    <p class="greplio-field-help">
                         {{ __('I will use this name in your updates and reports.') }}
                     </p>
                 </div>
 
-                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                    <x-filament::button tag="a" color="gray" :href="$this->dashboardUrl()">
+                <div class="greplio-form-actions">
+                    <x-filament::button tag="a" color="gray" class="min-h-11" :href="$this->dashboardUrl()">
                         {{ __('Not now') }}
                     </x-filament::button>
-                    <x-filament::button type="submit">
+                    <x-filament::button type="submit" class="min-h-11">
                         {{ __('Continue') }}
                     </x-filament::button>
                 </div>

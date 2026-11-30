@@ -1,0 +1,85 @@
+/*
+ * Greplio semantic UI roles.
+ *
+ * One shared visual system for customer onboarding and admin surfaces. Values
+ * are composed from the installed Filament theme tokens; features must use
+ * these roles (or native Filament components) instead of page-specific styles.
+ */
+
+@layer components {
+    .greplio-onboarding-page {
+        @apply flex min-h-[60vh] flex-col items-center justify-center px-4 py-10 text-center sm:py-16 lg:py-24;
+    }
+
+    .greplio-onboarding-card {
+        @apply mx-auto w-full max-w-2xl;
+    }
+
+    .greplio-form-card {
+        @apply mx-auto w-full max-w-xl;
+    }
+
+    .greplio-page-stack {
+        @apply mx-auto w-full max-w-2xl space-y-6;
+    }
+
+    .greplio-form-stack {
+        @apply space-y-6;
+    }
+
+    .greplio-hero-icon {
+        @apply mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 sm:mb-8 sm:h-20 sm:w-20 dark:bg-primary-500/10 dark:text-primary-400;
+    }
+
+    .greplio-display-title {
+        @apply text-3xl font-bold tracking-tight text-gray-950 sm:text-4xl dark:text-white;
+    }
+
+    .greplio-section-title {
+        @apply text-lg font-semibold text-gray-950 dark:text-white;
+    }
+
+    .greplio-page-title {
+        @apply text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl dark:text-white;
+    }
+
+    .greplio-lead {
+        @apply mx-auto mt-5 max-w-xl text-base font-medium leading-7 text-gray-900 sm:text-lg dark:text-gray-100;
+    }
+
+    .greplio-body {
+        @apply text-sm leading-6 text-gray-600 sm:text-base sm:leading-7 dark:text-gray-300;
+    }
+
+    .greplio-supporting {
+        @apply text-sm leading-6 text-gray-500 dark:text-gray-400;
+    }
+
+    .greplio-field-label {
+        @apply text-sm font-medium text-gray-950 dark:text-white;
+    }
+
+    .greplio-field-help {
+        @apply mt-2 text-sm text-gray-500 dark:text-gray-400;
+    }
+
+    .greplio-field-error {
+        @apply mt-2 text-sm text-danger-600 dark:text-danger-400;
+    }
+
+    .greplio-form-actions {
+        @apply flex flex-col-reverse gap-3 sm:flex-row sm:justify-end;
+    }
+
+    .greplio-inline-actions {
+        @apply flex flex-col gap-3 sm:flex-row;
+    }
+
+    .greplio-secondary-actions {
+        @apply mt-4;
+    }
+
+    .greplio-success-note {
+        @apply mt-4 rounded-lg bg-success-50 px-4 py-3 text-sm text-success-700 dark:bg-success-500/10 dark:text-success-400;
+    }
+}

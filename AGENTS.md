@@ -25,6 +25,17 @@ Keep token usage low.
 - Public Google posts and review replies use the customer's business voice, not
   Greplio's voice. Internal admin diagnostics remain factual.
 
+## UI design consistency
+- Every customer and admin screen must follow
+  `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md` as part of its Definition of Done.
+  The canonical specification covers typography, colour tokens, sizing,
+  spacing, components, responsive behaviour, accessibility and interaction QA.
+- Reuse SaaSykit/Filament components and the shared `resources/css/greplio-ui.css`
+  semantic roles. Do not add arbitrary colours, font sizes, spacing or
+  page-specific CSS without a documented requirement; fix shared roots instead.
+- Verify 320/390/768/1440 layouts, keyboard/focus, accessible names, contrast,
+  empty/loading/error/success states, and every visible interactive element.
+
 ## Coding rules
 - Preserve tenant scoping and permissions.
 - Do not expose provider/debug wording such as DataForSEO in normal customer UI.

@@ -1,41 +1,41 @@
 <x-filament-panels::page>
     @php($location = $this->location())
 
-    <div class="mx-auto w-full max-w-2xl space-y-6">
+    <div class="greplio-page-stack">
         <x-filament::section>
             <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-lg font-semibold text-gray-950 dark:text-white">{{ $location->name }}</h2>
+                <h2 class="greplio-section-title">{{ $location->name }}</h2>
                 <x-filament::badge :color="$location->isGoogleConnected() ? 'success' : 'gray'">
                     {{ $this->statusLabel($location) }}
                 </x-filament::badge>
             </div>
 
-            <p class="mt-3 text-sm leading-6 text-gray-600 dark:text-gray-300">
+            <p class="greplio-body mt-3">
                 {{ __("I'll use Google to find this business and keep your profile details accurate.") }}
             </p>
 
             @if ($location->isGoogleConnected())
-                <p class="mt-4 rounded-lg bg-success-50 px-4 py-3 text-sm text-success-700 dark:bg-success-500/10 dark:text-success-400">
+                <p class="greplio-success-note">
                     {{ __('I am managing :location on Google.', ['location' => $location->google_location_name ?: $location->name]) }}
                 </p>
 
                 <div class="mt-6">
-                    <x-filament::button tag="a" :href="$this->dashboardUrl()">
+                    <x-filament::button tag="a" class="min-h-11" :href="$this->dashboardUrl()">
                         {{ __('Back to my dashboard') }}
                     </x-filament::button>
                 </div>
             @else
-                <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-                    <x-filament::button wire:click="connect" icon="heroicon-o-link">
+                <div class="greplio-inline-actions mt-6">
+                    <x-filament::button wire:click="connect" icon="heroicon-o-link" class="min-h-11">
                         {{ __('Connect Google Business Profile') }}
                     </x-filament::button>
-                    <x-filament::button wire:click="checkConnection" color="gray">
+                    <x-filament::button wire:click="checkConnection" color="gray" class="min-h-11">
                         {{ __("I've finished signing in") }}
                     </x-filament::button>
                 </div>
 
-                <div class="mt-4">
-                    <x-filament::button tag="a" color="gray" :href="$this->dashboardUrl()">
+                <div class="greplio-secondary-actions">
+                    <x-filament::button tag="a" color="gray" class="min-h-11" :href="$this->dashboardUrl()">
                         {{ __('Not now') }}
                     </x-filament::button>
                 </div>
@@ -55,11 +55,12 @@
                             <div>
                                 <p class="font-medium text-gray-950 dark:text-white">{{ $channel['name'] }}</p>
                                 @if ($channel['address'])
-                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $channel['address'] }}</p>
+                                    <p class="greplio-supporting mt-1">{{ $channel['address'] }}</p>
                                 @endif
                             </div>
                             <x-filament::button
                                 size="sm"
+                                class="min-h-11"
                                 wire:click="chooseLocation('{{ $channel['id'] }}')"
                             >
                                 {{ __('Use this location') }}

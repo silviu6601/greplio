@@ -13,6 +13,15 @@ clearly AI. Never claim unverified completion or guarantee rankings, reviews or
 growth. Public Google posts and review replies use the customer's business voice.
 Reference the canonical specification; do not duplicate it.
 
+## Greplio UI design consistency
+
+Every screen must follow `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md` as part of
+its Definition of Done. Reuse SaaSykit/Filament components and the shared
+`resources/css/greplio-ui.css` roles; do not add arbitrary colours, font sizes,
+spacing or page-specific CSS without a documented requirement. Verify responsive
+layouts at 320/390/768/1440, keyboard/focus, accessible names, contrast,
+states and every visible interactive element.
+
 The Laravel Boost guidelines are specifically curated by Laravel maintainers for this application. These guidelines should be followed closely to ensure the best experience when building Laravel applications.
 
 ## Foundational Context

@@ -155,7 +155,12 @@ return [
 
     'default_currency' => 'USD',
 
-    'support_email' => 'support@saasykit.com',
+    'support_email' => env('SUPPORT_EMAIL', 'support@greplio.com'),
+
+    // Canonical brand colour shared by the public site, customer dashboard and
+    // platform admin. Mirrors resources/css/colors.css. Do not hardcode a
+    // competing primary colour in feature templates.
+    'brand_color' => '#6f27e5',
 
     'email_color_tint' => '#6f27e5',  // used to add brand color to email templates (since it's not possible to use tailwind vars in emails)
 

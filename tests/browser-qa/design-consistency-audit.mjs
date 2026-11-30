@@ -1,0 +1,299 @@
+/**
+ * Shared design-system browser audit.
+ *
+ * Verifies 320/390/768/1440 layouts, accessible names, keyboard reachability,
+ * visible focus, touch targets, contrast, one primary action, real interactions
+ * (welcome → add location → validation → connect screen, and connect "Not now"),
+ * preserved-customer dashboard consistency and the Admin AI Brain.
+ *
+ * Provider connection is not clicked (external action); its contract and
+ * tenant isolation are covered by faked HTTP feature tests.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT = path.join(ROOT, 'docs', 'ai-gbp-manager', 'screenshots');
+const EVIDENCE = path.join(ROOT, 'docs', 'ai-gbp-manager', 'evidence');
+
+function envValue(name) {
+  const file = path.join(ROOT, '.env');
+  if (!fs.existsSync(file)) return undefined;
+  const line = fs.readFileSync(file, 'utf8').split(/\r?\n/).find((entry) => entry.startsWith(`${name}=`));
+  return line ? line.slice(name.length + 1).trim() : undefined;
+}
+
+const BASE = (envValue('PLAYWRIGHT_BASE_URL') || 'https://dev.greplio.com')
+  .replace(/\/login\/?$/, '')
+  .replace(/\/$/, '');
+
+const PRESERVED = { email: envValue('PLAYWRIGHT_EMAIL'), password: envValue('PLAYWRIGHT_PASSWORD') };
+const CONNECTED = {
+  email: process.env.DESIGN_QA_CONNECTED_EMAIL,
+  password: process.env.DESIGN_QA_CONNECTED_PASSWORD,
+  tenant: process.env.DESIGN_QA_CONNECTED_TENANT,
+  location: process.env.DESIGN_QA_CONNECTED_LOCATION,
+};
+const ADMIN = { email: process.env.DESIGN_QA_ADMIN_EMAIL, password: process.env.DESIGN_QA_ADMIN_PASSWORD };
+const FRESH = JSON.parse(process.env.DESIGN_QA_FRESH_USERS || '[]');
+
+const VIEWPORTS = [
+  ['mobile-320', 320, 720],
+  ['mobile-390', 390, 844],
+  ['tablet-768', 768, 1024],
+  ['desktop-1440', 1440, 1000],
+];
+
+const required = (condition, message) => {
+  if (!condition) throw new Error(message);
+};
+
+async function login(page, email, password) {
+  await page.context().clearCookies();
+  await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForSelector('input[name="email"]', { state: 'visible', timeout: 30000 });
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.locator('form button[type="submit"]').first().click();
+  await page.waitForTimeout(3000);
+  required(!page.url().includes('/login'), 'Login did not complete.');
+}
+
+async function capture(page, name, viewport, url, report) {
+  const before = report.consoleErrors.length + report.pageErrors.length;
+  const response = await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => null);
+  await page.waitForTimeout(800);
+  const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth));
+  const csp = await page.evaluate(() => window.__cspViolations || []);
+  const status = response?.status() ?? 0;
+  const file = path.join(OUT, `design-${viewport}-${name}.png`);
+  await page.screenshot({ path: file, fullPage: false });
+  const entry = {
+    name,
+    viewport,
+    url,
+    status,
+    overflow,
+    csp,
+    errors: report.consoleErrors.length + report.pageErrors.length - before,
+    screenshot: path.relative(ROOT, file),
+  };
+  report.pages.push(entry);
+  if (status !== 200) report.issues.push(`${name}/${viewport}: HTTP ${status}`);
+  if (overflow > 0) report.issues.push(`${name}/${viewport}: overflow ${overflow}px`);
+  if (csp.length) report.issues.push(`${name}/${viewport}: CSP ${csp.length}`);
+  if (entry.errors) report.issues.push(`${name}/${viewport}: errors ${entry.errors}`);
+  return entry;
+}
+
+async function auditAccessibility(page, viewport, report) {
+  const result = await page.evaluate(() => {
+    const parseOklch = (value) => {
+      if (/\/\s*0(?:\.0+)?\s*\)/.test(value)) return null;
+      const match = value.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i);
+      if (!match) return null;
+      const [l, c, h] = match.slice(1).map(Number);
+      const rad = (h * Math.PI) / 180;
+      const a = c * Math.cos(rad);
+      const b = c * Math.sin(rad);
+      const l_ = l + 0.3963377774 * a + 0.2158037573 * b;
+      const m_ = l - 0.1055613458 * a - 0.0638541728 * b;
+      const s_ = l - 0.0894841775 * a - 1.291485548 * b;
+      const lc = l_ ** 3;
+      const mc = m_ ** 3;
+      const sc = s_ ** 3;
+      const lin = [
+        4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc,
+        -1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc,
+        -0.0041960863 * lc - 0.7034186147 * mc + 1.707614701 * sc,
+      ];
+      const rgb = lin.map((v) => {
+        const x = Math.max(0, Math.min(1, v));
+        const encoded = x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+        return Math.round(Math.max(0, Math.min(1, encoded)) * 255);
+      });
+      return rgb;
+    };
+    const parseColor = (value) => {
+      const rgb = value.match(/rgba?\(([^)]+)\)/);
+      if (rgb) {
+        const parts = rgb[1].split(',').map(Number);
+        if (parts.length > 3 && parts[3] === 0) return null;
+        return parts.slice(0, 3);
+      }
+      return parseOklch(value);
+    };
+    const luminance = ([r, g, b]) => {
+      const f = (v) => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ratio = (fg, bg) => {
+      if (!fg || !bg) return null;
+      const l1 = luminance(fg);
+      const l2 = luminance(bg);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const background = (element) => {
+      let node = element;
+      while (node) {
+        const color = parseColor(getComputedStyle(node).backgroundColor);
+        if (color) return color;
+        node = node.parentElement;
+      }
+      return [255, 255, 255];
+    };
+
+    const main = document.querySelector('main') || document.body;
+    const bodyText = [...main.querySelectorAll('p')].find((p) => (p.textContent || '').trim().length > 30);
+    const h1 = main.querySelector('h1');
+    const primary = [...main.querySelectorAll('button')].find((b) => (b.textContent || '').includes('Add your first location'));
+    const interactive = [...main.querySelectorAll('button, a')].filter((el) => el.offsetParent !== null);
+    const unnamed = interactive.filter((el) => !(el.getAttribute('aria-label') || (el.textContent || '').trim()));
+
+    return {
+      h1Count: main.querySelectorAll('h1').length,
+      bodyContrast: bodyText ? ratio(parseColor(getComputedStyle(bodyText).color), background(bodyText)) : null,
+      h1Contrast: h1 ? ratio(parseColor(getComputedStyle(h1).color), background(h1)) : null,
+      primaryContrast: primary ? ratio(parseColor(getComputedStyle(primary).color), background(primary)) : null,
+      primaryHeight: primary ? primary.getBoundingClientRect().height : null,
+      unnamedInteractive: unnamed.length,
+      interacts: interactive.length,
+    };
+  });
+
+  if (result.h1Count !== 1) report.issues.push(`welcome/${viewport}: expected one h1, found ${result.h1Count}`);
+  if (result.unnamedInteractive) report.issues.push(`welcome/${viewport}: ${result.unnamedInteractive} unnamed interactive elements`);
+  if (result.bodyContrast !== null && result.bodyContrast < 4.5) report.issues.push(`welcome/${viewport}: body contrast ${result.bodyContrast.toFixed(2)}`);
+  if (result.h1Contrast !== null && result.h1Contrast < 3) report.issues.push(`welcome/${viewport}: h1 contrast ${result.h1Contrast.toFixed(2)}`);
+  if (result.primaryContrast !== null && result.primaryContrast < 4.5) report.issues.push(`welcome/${viewport}: primary button contrast ${result.primaryContrast.toFixed(2)}`);
+  if (result.primaryHeight !== null && result.primaryHeight < 44) report.issues.push(`welcome/${viewport}: primary target ${result.primaryHeight}px`);
+
+  report.accessibility.push({ viewport, ...result });
+  return result;
+}
+
+async function main() {
+  required(PRESERVED.email && PRESERVED.password, 'Preserved customer credentials missing.');
+  required(CONNECTED.email && CONNECTED.password && CONNECTED.tenant && CONNECTED.location, 'Connected QA customer missing.');
+  required(ADMIN.email && ADMIN.password, 'Admin QA credentials missing.');
+  required(FRESH.length === VIEWPORTS.length, 'One fresh QA customer is required per viewport.');
+
+  fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(EVIDENCE, { recursive: true });
+
+  const report = { consoleErrors: [], pageErrors: [], pages: [], accessibility: [], interactions: [], issues: [] };
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  await context.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) => {
+      window.__cspViolations.push(`${event.violatedDirective}: ${event.blockedURI}`);
+    });
+  });
+  const page = await context.newPage();
+  page.on('console', (message) => {
+    if (message.type() === 'error') report.consoleErrors.push(message.text().slice(0, 300));
+  });
+  page.on('pageerror', (error) => report.pageErrors.push(String(error.message || error).slice(0, 300)));
+
+  for (const [index, [viewport, width, height]] of VIEWPORTS.entries()) {
+    const fresh = FRESH[index];
+    await page.setViewportSize({ width, height });
+
+    await page.context().clearCookies();
+    await capture(page, 'login', viewport, `${BASE}/login`, report);
+    await capture(page, 'register', viewport, `${BASE}/register`, report);
+
+    await login(page, fresh.email, fresh.password);
+    await capture(page, 'welcome', viewport, `${BASE}/dashboard/${fresh.tenant}/dashboard`, report);
+    await auditAccessibility(page, viewport, report);
+
+    // Keyboard reachability + visible focus for the primary action.
+    let focused = false;
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press('Tab');
+      const text = await page.evaluate(() => (document.activeElement?.textContent || '').trim());
+      if (text.includes('Add your first location')) {
+        focused = true;
+        break;
+      }
+    }
+    if (!focused) report.issues.push(`welcome/${viewport}: primary action not keyboard reachable`);
+    else {
+      const focus = await page.evaluate(() => {
+        const style = getComputedStyle(document.activeElement);
+        return { outline: style.outlineStyle, shadow: style.boxShadow };
+      });
+      if (focus.outline === 'none' && (focus.shadow === 'none' || !focus.shadow)) {
+        report.issues.push(`welcome/${viewport}: no visible focus indicator`);
+      }
+    }
+
+    await page.getByRole('button', { name: 'Add your first location' }).click();
+    await page.waitForURL('**/onboarding/location', { timeout: 30000 });
+    report.interactions.push({ viewport, action: 'welcome primary action', result: 'add-location page' });
+
+    await capture(page, 'add-location', viewport, page.url(), report);
+    const labelCount = await page.locator('#location-name').evaluate((el) => el.labels?.length ?? 0);
+    if (labelCount !== 1) report.issues.push(`add-location/${viewport}: input is not labelled`);
+
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.waitForTimeout(600);
+    const validation = await page.locator('.greplio-field-error').count();
+    if (validation !== 1) report.issues.push(`add-location/${viewport}: blank submit did not show one accessible error`);
+    report.interactions.push({ viewport, action: 'add-location blank submit', result: validation === 1 ? 'validation shown' : 'no validation' });
+
+    await page.locator('#location-name').fill(`Design QA ${viewport}`);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.waitForURL('**/onboarding/google/**', { timeout: 30000 });
+    report.interactions.push({ viewport, action: 'add-location valid submit', result: 'connect page' });
+
+    await login(page, CONNECTED.email, CONNECTED.password);
+    await capture(
+      page,
+      'connect-google',
+      viewport,
+      `${BASE}/dashboard/${CONNECTED.tenant}/onboarding/google/${CONNECTED.location}`,
+      report,
+    );
+    await page.locator('a').filter({ hasText: 'Not now' }).first().click();
+    await page.waitForURL(`**/dashboard/${CONNECTED.tenant}/dashboard`, { timeout: 30000 });
+    report.interactions.push({ viewport, action: 'connect Not now', result: 'dashboard' });
+
+    await login(page, PRESERVED.email, PRESERVED.password);
+    await page.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle' });
+    await capture(page, 'customer-dashboard', viewport, page.url(), report);
+
+    await login(page, ADMIN.email, ADMIN.password);
+    await capture(page, 'ai-brain', viewport, `${BASE}/admin/ai-brain`, report);
+    const brain = (await page.textContent('body')) || '';
+    required(brain.includes('Communication & engagement'), 'Communication module missing.');
+    required(brain.includes('UI/UX & accessibility'), 'UI/UX module missing.');
+  }
+
+  await browser.close();
+  report.generatedAt = new Date().toISOString();
+  report.baseUrl = BASE;
+  report.summary = {
+    pages: report.pages.length,
+    interactions: report.interactions.length,
+    maxOverflow: Math.max(0, ...report.pages.map((entry) => entry.overflow)),
+    consoleErrors: report.consoleErrors.length,
+    pageErrors: report.pageErrors.length,
+  };
+
+  const reportFile = path.join(EVIDENCE, 'design-consistency-audit.json');
+  fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
+  console.log(JSON.stringify({ report: path.relative(ROOT, reportFile), ...report.summary, issues: report.issues }, null, 2));
+  if (report.issues.length) process.exit(2);
+}
+
+main().catch((error) => {
+  console.error('DESIGN_AUDIT_FAILED:', String(error.message || error));
+  process.exit(1);
+});

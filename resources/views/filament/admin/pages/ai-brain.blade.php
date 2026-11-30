@@ -25,10 +25,10 @@
                             {{ $feature->prompts_count }} {{ __('prompt(s)') }}
                         </x-filament::badge>
                     </div>
-                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $feature->description }}</p>
+                    <p class="greplio-body mt-1">{{ $feature->description }}</p>
                 </div>
             @empty
-                <p class="py-3 text-sm text-gray-500 dark:text-gray-400">
+                <p class="greplio-supporting py-3">
                     {{ __('The feature registry has not been seeded yet.') }}
                 </p>
             @endforelse
@@ -42,12 +42,12 @@
         </x-slot>
 
         @if ($this->promptCount() === 0)
-            <p class="text-sm text-gray-500 dark:text-gray-400">
+            <p class="greplio-supporting">
                 {{ __('No application-owned AI prompts exist yet.') }}
             </p>
         @endif
 
-        <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">
+        <p class="greplio-body mt-3">
             {{ __('Research, evaluation, activation and rollback workflows arrive with the first AI-powered feature. This registry is the gate for that work.') }}
         </p>
     </x-filament::section>

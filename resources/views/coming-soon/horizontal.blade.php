@@ -7,14 +7,14 @@
             <div class="md:basis-1/2">
                 <x-pill class="text-primary-500 bg-primary-50">{{ __('Launching soon 🚀') }}</x-pill>
                 <x-heading.h1 class="mt-4 text-primary-500 font-bold">
-                    {{ __('Build ') }} <span class="">{{ __('your SaaS') }}</span>
+                    {{ __('Grow ') }} <span class="">{{ __('your business') }}</span>
                     <br class="hidden sm:block">
-                    {{ __('with SaaSykit') }}
+                    {{ __('with') }} {{ config('app.name') }}
                 </x-heading.h1>
 
 
                 <div class="mt-8">
-                    <p class="text-primary-900">{{ __('SaaSykit is built using the beautiful Laravel framework (using TALL) and offers an intuitive Filament admin panel that houses all the pre-built components like product, plans, discounts, payment providers, email providers, transactions, blog, user & role management, and much more.') }}</p>
+                    <p class="text-primary-900">{{ config('app.name') }} {{ __('is a personal, proactive AI growth manager for Google Business Profile. I help multi-location teams protect their reputation and grow with confidence.') }}</p>
                 </div>
             </div>
 
@@ -59,7 +59,7 @@
                 <x-heading.h3 class="mx-auto pt-2">
                     {{ __('Order') }}
                 </x-heading.h3>
-                <p class="mt-2">{{ __('Order your SaaSykit license.') }}</p>
+                <p class="mt-2">{{ __('We prepare your workspace.') }}</p>
             </x-section.column>
 
             <x-section.column class="flex flex-col items-center justify-center text-center">
@@ -67,7 +67,7 @@
                 <x-heading.h3 class="mx-auto pt-2">
                     {{ __('Build') }}
                 </x-heading.h3>
-                <p class="mt-2">{{ __('Build your SaaS with SaaSykit.') }}</p>
+                <p class="mt-2">{{ __('You connect your Google Business Profile.') }}</p>
             </x-section.column>
 
             <x-section.column class="flex flex-col items-center justify-center text-center">
@@ -75,7 +75,7 @@
                 <x-heading.h3 class="mx-auto pt-2">
                     {{ __('Launch') }}
                 </x-heading.h3>
-                <p class="mt-2">{{ __('Launch your SaaS and start earning.') }}</p>
+                <p class="mt-2">{{ __('I keep watching and preparing the work that matters.') }}</p>
             </x-section.column>
 
         </x-section.columns>

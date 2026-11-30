@@ -7,13 +7,13 @@
         <div class="mx-4">
             <x-pill class="text-primary-500 bg-primary-50">{{ __('Launching soon 🚀') }}</x-pill>
             <x-heading.h1 class="mt-4 text-primary-500 font-bold">
-                {{ __('Build your SaaS') }}
+                {{ __('Grow your business') }}
                 <br class="hidden sm:block">
-                {{ __('with SaaSykit') }}
+                {{ __('with') }} {{ config('app.name') }}
             </x-heading.h1>
 
             <div class="text-center mx-auto md:max-w-4xl mt-8">
-                <p class="text-primary-900 m-3">{{ __('SaaSykit is built using the beautiful Laravel framework (using TALL) and offers an intuitive Filament admin panel that houses all the pre-built components like product, plans, discounts, payment providers, email providers, transactions, blog, user & role management, and much more.') }}</p>
+                <p class="text-primary-900 m-3">{{ config('app.name') }} {{ __('is a personal, proactive AI growth manager for Google Business Profile. I help multi-location teams protect their reputation and grow with confidence.') }}</p>
             </div>
 
             <div class="card md:max-w-2xl bg-base-100 shadow-xl bg-linear-to-b from-primary-50 to-from-primary-100 my-8 mx-auto">
