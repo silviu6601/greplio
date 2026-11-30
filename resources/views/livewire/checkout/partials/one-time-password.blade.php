@@ -89,7 +89,7 @@
                     }, 2000);
                 }
             "
-            class="text-primary-700 dark:text-primary-300 text-xs cursor-pointer bg-transparent border-0 p-0 m-0 text-left underline"
+            class="text-primary-500 text-xs cursor-pointer bg-transparent border-0 p-0 m-0 text-left underline"
             :class="{ 'underline': !isResending }"
             x-text="resendText"
         ></button>

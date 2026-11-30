@@ -1,35 +1,37 @@
-# Phase 2C — Turquoise brand and design-system verification
+# Phase 2C — Scoped teal actions and design-system verification
 
 Date: 2026-11-30. Branch: `refactor/ai-gbp-manager`.
 
 ## Result
 
-The public website, authentication, customer dashboard and admin panel now use
-one exact turquoise palette derived from `#00C9B5`. The palette is maintained in
-`config('app.brand_palette')` and mirrored in `resources/css/colors.css`.
+The public website, authentication and admin panel retain the original
+SaaSykit/Filament palette, logo and gradients. The customer dashboard registers
+a native Filament primary palette derived from `#00C9B5`.
 
-Primary buttons use `#00C9B5` with dark teal `#00302D` text in both light and
-dark modes. Links use `primary-700` on light surfaces and `primary-300` on dark
-surfaces. Hover, keyboard focus, selected navigation, icons and active controls
-use coordinated shades from the same palette. Semantic success, warning,
-danger and information colours are unchanged.
-
-The existing dark logo artwork was recolored from purple to `primary-700`.
-Legacy purple gradients, utility classes and inline fallbacks were removed.
+Filament selects teal `400/300` for light-mode primary buttons and `600/500` for
+dark-mode primary buttons. Primary buttons use `#00302D` text, a lighter teal
+hover state, visible focus and native disabled opacity. Relevant dashboard
+action icons and inline actions use accessible `primary-700`/`primary-300`
+tokens. Every text-bearing button uses weight 700 through shared Filament and
+SaaSykit component styling. Semantic success, warning, danger and information
+colours are unchanged.
 
 ## Verification
 
-- PHPUnit: **431 passed, 0 failed, 0 risky**, 1,330 assertions, 39.96s.
+- PHPUnit: **474 passed, 0 failed, 0 risky**, 1,766 assertions, 56.07s.
 - Pint: passed.
 - Composer validation: passed.
 - `npm run build`: passed.
 - `git diff --check`: clean.
-- Chromium: 36 views, 26 interactions, 320/390/768/1440, with dark-mode welcome
-  and admin views at 390 and 1440.
+- Chromium: 42 views, 40 interactions, 320/390/768/1440, with light/dark
+  public, authentication, dashboard and admin views.
 - Rendered primary background: `rgb(0, 201, 181)`.
 - Rendered primary text: `rgb(0, 48, 45)`.
 - Primary button contrast: 6.86:1.
-- Keyboard focus: `:focus-visible`, solid 2px outline.
+- Keyboard focus: `:focus-visible`, solid 2px outline in light and dark modes.
+- Hover: lighter teal palette shade in light and dark modes.
+- Disabled: native 0.7 opacity.
+- Labeled buttons: font-weight 700.
 - Horizontal overflow: 0.
 - Console errors: 0.
 - Page errors: 0.

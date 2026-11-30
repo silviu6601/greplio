@@ -9,7 +9,7 @@
                 <div class="greplio-hero-icon">
                     <x-filament::icon
                         icon="heroicon-o-map-pin"
-                        class="h-8 w-8 sm:h-10 sm:w-10"
+                        class="greplio-action-icon h-8 w-8 sm:h-10 sm:w-10"
                         aria-hidden="true"
                     />
                 </div>
@@ -57,7 +57,7 @@
                     @foreach ($pendingOnboardings as $onboarding)
                         <li wire:key="pending-onboarding-{{ $onboarding->getKey() }}" class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                             <div class="flex items-center gap-3">
-                                <x-filament::icon icon="heroicon-o-arrow-path" class="h-5 w-5 text-primary-600" aria-hidden="true" />
+                                <x-filament::icon icon="heroicon-o-arrow-path" class="greplio-action-icon h-5 w-5" aria-hidden="true" />
                                 <div>
                                     <p class="text-sm font-medium text-gray-900 dark:text-white">{{ __('Google Business Profile setup') }}</p>
                                     <p class="greplio-supporting">{{ $onboarding->statusEnum()->label() }}</p>
@@ -67,7 +67,7 @@
                                 <x-filament::button
                                     wire:click="resumeOnboarding"
                                     icon="heroicon-o-arrow-path"
-                                    class="min-h-11"
+                                    class="greplio-action-button min-h-11"
                                 >
                                     {{ __('Continue setup') }}
                                 </x-filament::button>
@@ -94,7 +94,7 @@
                 @foreach ($locations as $location)
                     <li wire:key="location-{{ $location->getKey() }}" class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                         <div class="flex items-center gap-3">
-                            <x-filament::icon icon="heroicon-o-map-pin" class="h-5 w-5 text-primary-600" aria-hidden="true" />
+                            <x-filament::icon icon="heroicon-o-map-pin" class="greplio-action-icon h-5 w-5" aria-hidden="true" />
                             <div>
                                 <span class="text-sm font-medium text-gray-900 dark:text-white">{{ $location->name }}</span>
                                 @if ($location->google_location_address)
@@ -124,7 +124,7 @@
                                             wire:click="mountAction('disconnectGoogle', { locationId: {{ $location->getKey() }} })"
                                             color="gray"
                                             icon="heroicon-o-link-slash"
-                                            class="min-h-11"
+                                            class="greplio-action-button min-h-11"
                                         >
                                             {{ __('Disconnect Google') }}
                                         </x-filament::button>
@@ -133,7 +133,7 @@
                                             tag="a"
                                             color="gray"
                                             :icon="$location->bundle_team_id ? 'heroicon-o-arrow-path' : 'heroicon-o-link'"
-                                            class="min-h-11"
+                                            class="greplio-action-button min-h-11"
                                             :href="\App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
                                         >
                                             @if ($location->bundle_team_id)
@@ -150,7 +150,7 @@
                                         tag="a"
                                         color="gray"
                                         icon="heroicon-o-user-group"
-                                        class="min-h-11"
+                                        class="greplio-action-button min-h-11"
                                         :href="\App\Filament\Dashboard\Pages\ManageLocationAccess::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
                                     >
                                         {{ __('Manage access') }}

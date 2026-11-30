@@ -17,7 +17,7 @@
                     <div class="my-3 flex flex-wrap gap-2 justify-between text-sm">
                         <div>
                             @if (Route::has('password.request'))
-                                <a class="text-primary-700 dark:text-primary-300 text-xs" href="{{ route('password.request') }}">
+                                <a class="text-primary-500 text-xs" href="{{ route('password.request') }}">
                                     {{ __('Forgot Your Password?') }}
                                 </a>
                             @endif

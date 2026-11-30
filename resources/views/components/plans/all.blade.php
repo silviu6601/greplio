@@ -20,7 +20,7 @@
                     {{ ucfirst(__($intervalPlans[0]?->interval?->adverb)) }}
 
                     @if(isset($intervalSavingPercentage[$interval]) && $intervalSavingPercentage[$interval] > 0)
-                        <x-pill class="text-primary-700 dark:text-primary-300 bg-primary-50 ml-">{{ __('Save ') . $intervalSavingPercentage[$interval] }} %</x-pill>
+                        <x-pill class="text-primary-500 bg-primary-50 ml-">{{ __('Save ') . $intervalSavingPercentage[$interval] }} %</x-pill>
                     @endif
                 </x-tab-slider.tab-name>
 

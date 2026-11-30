@@ -2,76 +2,182 @@
 
 namespace Tests\Feature;
 
+use App\Providers\Filament\DashboardPanelProvider;
 use Filament\Facades\Filament;
 use Filament\Support\Colors\Color;
+use Filament\Support\View\Components\ColorMaps\ButtonComponentColorMap;
 use Illuminate\Support\Facades\File;
 
 class DesignSystemTest extends FeatureTest
 {
-    public function test_customer_and_admin_panels_share_one_brand_palette(): void
+    /** @var array<int, string> */
+    private const ORIGINAL_PRIMARY_PALETTE = [
+        50 => '#f1e9fc',
+        100 => '#d2bcf7',
+        200 => '#bd9cf3',
+        300 => '#9f6eee',
+        400 => '#8c52ea',
+        500 => '#6f27e5',
+        600 => '#6523d0',
+        700 => '#4f1ca3',
+        800 => '#3d157e',
+        900 => '#2f1060',
+        950 => '#1f0a3f',
+    ];
+
+    public function test_only_the_customer_dashboard_registers_the_teal_action_palette(): void
     {
-        $expected = config('app.brand_palette');
+        $this->assertSame(
+            Color::hex('#6f27e5'),
+            Filament::getPanel('admin')->getColors()['primary'],
+            'The admin panel must retain the original SaaSykit primary palette.',
+        );
+        $this->assertSame(
+            DashboardPanelProvider::PRIMARY_PALETTE,
+            Filament::getPanel('dashboard')->getColors()['primary'],
+            'The customer dashboard must register the scoped teal action palette.',
+        );
 
-        foreach (['admin', 'dashboard'] as $panel) {
-            $this->assertSame(
-                $expected,
-                Filament::getPanel($panel)->getColors()['primary'],
-                "{$panel} panel must use the shared Greplio brand palette.",
-            );
-        }
-
-        $this->assertSame('#00c9b5', config('app.brand_color'));
-        $this->assertSame('#00c9b5', $expected[500]);
+        $this->assertSame('#6f27e5', config('app.brand_color'));
+        $this->assertSame('#6f27e5', config('app.email_color_tint'));
     }
 
-    public function test_primary_text_and_button_colours_meet_aa_contrast(): void
+    public function test_original_primary_palette_meets_aa_contrast(): void
     {
-        $palette = config('app.brand_palette');
-
         $this->assertGreaterThanOrEqual(
             4.5,
-            Color::calculateContrastRatio($palette[950], $palette[500]),
-            'Dark text on the turquoise primary button must meet WCAG AA.',
+            Color::calculateContrastRatio('#ffffff', self::ORIGINAL_PRIMARY_PALETTE[500]),
+            'White text on the SaaSykit primary button must meet WCAG AA.',
         );
         $this->assertGreaterThanOrEqual(
             4.5,
-            Color::calculateContrastRatio($palette[700], '#ffffff'),
+            Color::calculateContrastRatio(self::ORIGINAL_PRIMARY_PALETTE[700], '#ffffff'),
             'Primary links must meet WCAG AA on light surfaces.',
         );
         $this->assertGreaterThanOrEqual(
             4.5,
-            Color::calculateContrastRatio($palette[300], '#111827'),
+            Color::calculateContrastRatio(self::ORIGINAL_PRIMARY_PALETTE[300], '#111827'),
             'Primary links must meet WCAG AA on dark surfaces.',
+        );
+
+        $this->assertGreaterThanOrEqual(
+            4.5,
+            Color::calculateContrastRatio('#00302d', '#00c9b5'),
+            'Dashboard primary button text must meet WCAG AA.',
+        );
+        $this->assertGreaterThanOrEqual(
+            4.5,
+            Color::calculateContrastRatio('#007b70', '#ffffff'),
+            'Teal action text must meet WCAG AA on light backgrounds.',
+        );
+        $this->assertGreaterThanOrEqual(
+            4.5,
+            Color::calculateContrastRatio('#5cf8e5', '#111827'),
+            'Teal action text must meet WCAG AA on dark backgrounds.',
         );
     }
 
-    public function test_shared_css_palette_matches_the_panel_palette(): void
+    public function test_original_public_and_panel_colours_come_from_the_same_palette(): void
     {
         $css = File::get(resource_path('css/colors.css'));
+        $styles = File::get(resource_path('css/styles.css'));
 
-        foreach (config('app.brand_palette') as $shade => $colour) {
+        foreach (self::ORIGINAL_PRIMARY_PALETTE as $shade => $colour) {
             $this->assertStringContainsString("--color-primary-{$shade}: {$colour};", $css);
         }
+
+        $this->assertStringContainsString('color: var(--color-primary-500);', $styles);
+        $this->assertStringNotContainsString('#00c9b5', strtolower($css));
+        $this->assertStringNotContainsString('#00302d', strtolower($css));
     }
 
-    public function test_primary_button_styles_use_dark_text_in_light_and_dark_modes(): void
+    public function test_native_filament_button_states_use_the_teal_palette(): void
     {
-        $button = File::get(resource_path('views/components/button-link/primary.blade.php'));
+        $map = ButtonComponentColorMap::make(DashboardPanelProvider::PRIMARY_PALETTE)
+            ->minContrastRatio(Color::WCAG_AA_TEXT)
+            ->lightBackground(bg: 600, hover: 500)
+            ->lightBackground(bg: 400, hover: 300, alternateHover: 500)
+            ->darkBackground(bg: 600, hover: 500, alternateHover: 700)
+            ->get();
+
+        $this->assertSame(400, $map['bg']);
+        $this->assertSame(300, $map['hover:bg']);
+        $this->assertSame(600, $map['dark:bg']);
+        $this->assertSame(500, $map['dark:hover:bg']);
+        $this->assertGreaterThanOrEqual(
+            Color::WCAG_AA_TEXT,
+            Color::calculateContrastRatio(
+                DashboardPanelProvider::PRIMARY_PALETTE[$map['text']],
+                DashboardPanelProvider::PRIMARY_PALETTE[$map['bg']],
+            ),
+        );
+        $this->assertGreaterThanOrEqual(
+            Color::WCAG_AA_TEXT,
+            Color::calculateContrastRatio(
+                DashboardPanelProvider::PRIMARY_PALETTE[$map['dark:hover:text']],
+                DashboardPanelProvider::PRIMARY_PALETTE[$map['dark:hover:bg']],
+            ),
+        );
+    }
+
+    public function test_dashboard_action_colours_use_native_primary_tokens(): void
+    {
         $panelTheme = File::get(resource_path('css/greplio-ui.css'));
 
-        $this->assertStringContainsString('text-primary-950', $button);
-        $this->assertStringContainsString('dark:text-primary-950', $button);
-        $this->assertStringContainsString('.fi-btn.fi-color-primary', $panelTheme);
-        $this->assertStringContainsString('dark:text-primary-950', $panelTheme);
+        $this->assertStringContainsString('.fi-panel-dashboard .greplio-action-icon', $panelTheme);
+        $this->assertStringContainsString('color: var(--primary-700);', $panelTheme);
+        $this->assertStringContainsString('color: var(--primary-300);', $panelTheme);
+        $this->assertStringContainsString('color: #00302d;', $panelTheme);
+        $this->assertStringNotContainsString('--greplio-action-bg', $panelTheme);
+        $this->assertStringNotContainsString('--greplio-action-bg-hover', $panelTheme);
+        $this->assertDoesNotMatchRegularExpression(
+            '/\.fi-panel-dashboard \.fi-btn\.fi-color-primary[^{}]*:hover\s*\{[^}]*background-color/s',
+            $panelTheme,
+        );
     }
 
-    public function test_legacy_purple_branding_is_absent_from_application_views(): void
+    public function test_original_saasykit_logo_and_public_button_styles_are_restored(): void
+    {
+        $this->assertSame(
+            '73042bc335ea072a461919b38093c542b25a2558f9eed762184f330d75f5ca9b',
+            hash_file('sha256', public_path('images/logo-dark.png')),
+        );
+
+        $button = File::get(resource_path('views/components/button-link/primary.blade.php'));
+        $this->assertStringContainsString('text-primary-50 bg-primary-500 hover:bg-primary-600', $button);
+        $this->assertStringContainsString('dark:bg-primary-600 dark:hover:bg-primary-700', $button);
+    }
+
+    public function test_all_button_labels_use_bold_shared_styling(): void
+    {
+        $publicButtons = File::get(resource_path('views/components/button-link/default.blade.php'));
+        $panelTheme = File::get(resource_path('css/greplio-ui.css'));
+        $baseStyles = File::get(resource_path('css/styles.css'));
+
+        $this->assertStringContainsString('button-link', $publicButtons);
+        $this->assertStringContainsString('font-bold', $publicButtons);
+        $this->assertStringNotContainsString('font-medium', $publicButtons);
+        $this->assertMatchesRegularExpression(
+            '/\.fi-panel-admin button,\s*\.fi-panel-dashboard button\s*\{\s*@apply font-bold;/s',
+            $panelTheme,
+        );
+        $this->assertMatchesRegularExpression('/button\s*\{\s*font-weight: 700;/s', $baseStyles);
+    }
+
+    public function test_custom_turquoise_and_teal_colours_are_absent_from_templates(): void
     {
         foreach (File::allFiles(resource_path('views')) as $file) {
-            $this->assertDoesNotMatchRegularExpression(
-                '/#(?:6f27e5|a855f7|a655f7)\b|deep-purple|text-fuchsia|bg-fuchsia/i',
-                File::get($file->getPathname()),
-                'Legacy purple branding found in '.$file->getRelativePathname().'.',
+            $contents = strtolower(File::get($file->getPathname()));
+
+            $this->assertStringNotContainsString(
+                '#00c9b5',
+                $contents,
+                'Custom turquoise found in '.$file->getRelativePathname().'.',
+            );
+            $this->assertStringNotContainsString(
+                '#00302d',
+                $contents,
+                'Custom teal found in '.$file->getRelativePathname().'.',
             );
         }
     }

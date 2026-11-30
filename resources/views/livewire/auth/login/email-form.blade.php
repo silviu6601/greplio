@@ -1,5 +1,5 @@
 <div>
-    <p class="text-xs mt-2 text-end">{{__('No account?')}} <a class="text-primary-700 dark:text-primary-300 font-bold" href="{{ route('register') }}">{{__('Register')}}</a></p>
+    <p class="text-xs mt-2 text-end">{{__('No account?')}} <a class="text-primary-500 font-bold" href="{{ route('register') }}">{{__('Register')}}</a></p>
 
     <form wire:submit="submitEmail" class="mt-4 space-y-6">
         <div>

@@ -1,15 +1,17 @@
 Phase 2C design-system runtime evidence (2026-11-30)
 
-Shared brand colour: config('app.brand_color') = #00C9B5
-Shared exact palette: config('app.brand_palette') (50-950); primary 500 = #00C9B5
-Panels: admin and dashboard both use config('app.brand_palette')
+Public/auth/admin: original SaaSykit/Filament palette and assets
+Customer dashboard: DashboardPanelProvider::PRIMARY_PALETTE
+Dashboard action base: #00C9B5
+Dashboard button text: #00302D
+Dashboard action text/icons: primary-700 on light, primary-300 on dark
+Filament light button state: bg 400, hover 300
+Filament dark button state: bg 600, hover 500
+Button labels: font-weight 700 through shared component rules
 Shared semantic CSS: resources/css/greplio-ui.css
 Themes: resources/css/filament/{admin,dashboard}/theme.css import it
-Primary button text: primary-950 (#00302D) in light and dark mode
-Primary links: primary-700 on light, primary-300 on dark
-Legacy purple brand tokens/artwork: absent
 Preserved test user: 1 workspace, 0 locations (password preserved)
 Design QA users/workspaces/locations remaining: 0
 CSS build: npm run build passed
 Pint: passed
-Full tests: 431 passed, 1330 assertions, 39.96s
+Full tests: 474 passed, 1766 assertions, 56.07s

@@ -34,13 +34,36 @@ use Jeffgreco13\FilamentBreezy\BreezyCore;
 
 class DashboardPanelProvider extends PanelProvider
 {
+    /**
+     * Teal action palette scoped to the customer dashboard.
+     *
+     * Filament uses 400/300 for light-mode primary buttons and 600/500 for
+     * dark-mode primary buttons. The repeated 400/600 base and lighter 300/500
+     * hover values keep both modes on the same accessible teal action family.
+     *
+     * @var array<int, string>
+     */
+    public const PRIMARY_PALETTE = [
+        50 => '#ecfffc',
+        100 => '#cffff8',
+        200 => '#9ffff0',
+        300 => '#5cf8e5',
+        400 => '#00c9b5',
+        500 => '#16e7d4',
+        600 => '#00c9b5',
+        700 => '#007b70',
+        800 => '#00615a',
+        900 => '#064b47',
+        950 => '#00302d',
+    ];
+
     public function panel(Panel $panel): Panel
     {
         return $panel
             ->id('dashboard')
             ->path('dashboard')
             ->colors([
-                'primary' => config('app.brand_palette'),
+                'primary' => self::PRIMARY_PALETTE,
             ])
             ->maxContentWidth(Width::Full)
             ->userMenuItems([

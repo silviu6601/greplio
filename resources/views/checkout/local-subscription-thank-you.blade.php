@@ -7,7 +7,7 @@
     <div class="mx-4">
         <div class="card max-w-3xl bg-base-100 shadow-xl mx-auto text-center">
             <div class="card-body">
-                @svg('party', 'w-24 h-24 mx-auto text-primary-700 dark:text-primary-300 stroke-primary-700 dark:stroke-primary-300')
+                @svg('party', 'w-24 h-24 mx-auto text-primary-500 stroke-primary-500')
                 <x-heading.h3 class="text-primary-900">
                     {{ __('We are thrilled to have you on board!') }}
                 </x-heading.h3>

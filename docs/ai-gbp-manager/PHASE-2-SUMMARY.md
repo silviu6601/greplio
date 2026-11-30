@@ -46,12 +46,12 @@ production AI prompt exists yet.
 
 ## Shared design system
 
-`DESIGN-SYSTEM.md` records the Phase 2C turquoise refresh:
-`config('app.brand_palette')` and `resources/css/colors.css` define the same
-accessible `#00C9B5` palette for public, customer and admin surfaces. Primary
-buttons use dark teal text in light and dark modes; links, focus outlines,
-selected navigation and active controls use coordinated shades. The existing
-purple logo artwork was recolored and legacy purple tokens were removed.
+`DESIGN-SYSTEM.md` records the final scoped design decision: public,
+authentication and admin retain the original SaaSykit/Filament palette, while
+the customer dashboard registers a native Filament teal action palette derived
+from `#00C9B5`. Primary buttons use dark teal text, lighter teal hover states,
+visible focus and native disabled opacity; relevant dashboard action icons use
+accessible palette shades. All text-bearing buttons use weight 700.
 Semantic roles remain centralized in `resources/css/greplio-ui.css`, using
 native SaaSykit/Filament components. Verification covers
 320/390/768/1440, light/dark rendering, hover/focus, contrast, touch targets and
@@ -143,15 +143,15 @@ The full detail and acceptance matrix are in
 | Application lines of code | 35,760 | 37,678 |
 | Migrations | 91 | 96 |
 | Test files | 78 | 84 |
-| Tests | 415 | 471 |
+| Tests | 415 | 474 |
 | Dev database tables | 75 | 76 |
 | Scheduled commands | 5 | 5 |
 
 ## Verification
 
-- `php artisan test --compact`: **471 passed, 0 failed, 0 risky** (1,502
-  assertions, 45.06s).
-- Responsive Chromium: 36 views and 30 interactions across 320/390/768/1440,
+- `php artisan test --compact`: **474 passed, 0 failed, 0 risky** (1,766
+  assertions, 56.07s).
+- Responsive Chromium: 42 views and 40 interactions across 320/390/768/1440,
   including Google-first onboarding, resume/cancel and dark modes.
 - Preserved-account Chromium: 10 views and 9 interactions covering onboarding,
   resume/cancel, management icons, removal confirmation/cancellation, disconnect

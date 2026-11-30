@@ -1,7 +1,7 @@
 <x-layouts.focus-center>
 
     <div class="text-center my-4">
-        <x-heading.h6 class="text-primary-700 dark:text-primary-300">
+        <x-heading.h6 class="text-primary-500">
             {{ __('Pay securely, cancel any time.') }}
         </x-heading.h6>
         <x-heading.h2 class="text-primary-900">
@@ -20,7 +20,7 @@
             <div class="rounded-2xl border border-neutral-300 mt-4 overflow-hidden p-6">
 
                 <div class="flex flex-row gap-3">
-                    <div class="rounded-2xl text-5xl bg-primary-50 p-2 text-center w-24 h-24 text-primary-700 dark:text-primary-300 flex items-center justify-center">
+                    <div class="rounded-2xl text-5xl bg-primary-50 p-2 text-center w-24 h-24 text-primary-500 flex items-center justify-center">
                         {{ substr($newPlan->name, 0, 1) }}
                     </div>
                     <div class="flex flex-col gap-1">
@@ -29,7 +29,7 @@
                                 {{ $newPlan->product->name }}
                             </span>
                             @if ($newPlan->has_trial)
-                                <span class="text-xs font-normal rounded-full border border-primary-500 text-primary-700 dark:text-primary-300 px-2 md:px-4 font-semibold py-1 inline-block self-center">
+                                <span class="text-xs font-normal rounded-full border border-primary-500 text-primary-500 px-2 md:px-4 font-semibold py-1 inline-block self-center">
                                     {{ $newPlan->trial_interval_count }} {{ $newPlan->trialInterval()->firstOrFail()->name }} {{ __(' free trial included') }}
                                 </span>
                             @endif
@@ -112,10 +112,10 @@
                     @if (!$isProrated)
                         <hr class="my-6 text-neutral-200">
                         <div class="flex flex-row justify-between">
-                            <div class="text-primary-700 dark:text-primary-300 text-xl font-bold">
+                            <div class="text-primary-500 text-xl font-bold">
                                 {{ __('Due now') }}
                             </div>
-                            <div class="text-primary-700 dark:text-primary-300 text-xl font-bold">
+                            <div class="text-primary-500 text-xl font-bold">
                                 @money($totals->amountDue, $totals->currencyCode)
                             </div>
                         </div>
@@ -125,7 +125,7 @@
 
                 @if ($isProrated)
                     <div role="alert" class="alert mt-4 text-sm">
-                        @svg('info', 'h-6 w-6 text-primary-700 dark:text-primary-300 mr-2')
+                        @svg('info', 'h-6 w-6 text-primary-500 mr-2')
                         <span>
                             {{ __('You will be charged a prorated amount that covers the difference between your current plan and your new plan for the remainder of the current billing period.') }}
                         </span>

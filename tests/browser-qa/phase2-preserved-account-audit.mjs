@@ -19,13 +19,17 @@ const BASE = (process.env.PLAYWRIGHT_BASE_URL || envValue('PLAYWRIGHT_BASE_URL')
   .replace(/\/$/, '');
 const MODE = process.env.PRESERVED_AUDIT_MODE || 'empty';
 const FIXTURE = JSON.parse(process.env.PRESERVED_AUDIT_FIXTURE || '{}');
+const QA_FIXTURE_FILE = process.env.DESIGN_QA_FILE;
+const QA_FIXTURES = QA_FIXTURE_FILE && fs.existsSync(QA_FIXTURE_FILE)
+  ? JSON.parse(fs.readFileSync(QA_FIXTURE_FILE, 'utf8'))
+  : {};
 const required = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 
 async function login(page) {
-  const email = envValue('PLAYWRIGHT_EMAIL');
-  const password = envValue('PLAYWRIGHT_PASSWORD');
+  const email = process.env.PRESERVED_AUDIT_EMAIL || QA_FIXTURES.preserved?.email || envValue('PLAYWRIGHT_EMAIL');
+  const password = process.env.PRESERVED_AUDIT_PASSWORD || QA_FIXTURES.preserved?.password || envValue('PLAYWRIGHT_PASSWORD');
   required(email && password, 'Preserved account credentials missing.');
 
   await page.context().clearCookies();

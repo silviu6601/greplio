@@ -66,8 +66,8 @@ Relevant role and permission caches were flushed after repair.
 
 ## Browser verification with the preserved account
 
-The exact preserved account was used. Credentials were never printed or stored
-in evidence.
+The exact preserved account was used against the deployed development host
+`https://dev.greplio.com`. Credentials were never printed or stored in evidence.
 
 - Empty-workspace audit: 6 views, 4 interactions.
 - Management audit: 4 views, 5 interactions.

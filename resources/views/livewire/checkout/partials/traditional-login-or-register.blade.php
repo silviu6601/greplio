@@ -32,7 +32,7 @@
 @if($userExists)
     @if (Route::has('password.request'))
         <div class="text-end">
-            <a class="text-primary-700 dark:text-primary-300 text-xs" href="{{ route('password.request') }}">
+            <a class="text-primary-500 text-xs" href="{{ route('password.request') }}">
                 {{ __('Forgot Your Password?') }}
             </a>
         </div>

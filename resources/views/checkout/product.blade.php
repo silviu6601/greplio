@@ -5,7 +5,7 @@
     </x-slot>
 
     <div class="text-center mx-4">
-        <x-heading.h6 class="text-primary-700 dark:text-primary-300">
+        <x-heading.h6 class="text-primary-500">
             {{ __('Pay securely.') }}
         </x-heading.h6>
         <x-heading.h2 class="text-primary-900">

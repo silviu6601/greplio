@@ -5,7 +5,7 @@
     {
       "name": "home",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com",
+      "url": "http://127.0.0.1:8127",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -15,7 +15,7 @@
     {
       "name": "login",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/login",
+      "url": "http://127.0.0.1:8127/login",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -25,7 +25,7 @@
     {
       "name": "register",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/register",
+      "url": "http://127.0.0.1:8127/register",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -35,7 +35,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/ab0ff416-bd49-39aa-86f8-562b9eec9521/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/368eb51c-a9b4-4555-acf1-9981b881c9d3/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -45,7 +45,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/ab0ff416-bd49-39aa-86f8-562b9eec9521/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/368eb51c-a9b4-4555-acf1-9981b881c9d3/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -55,7 +55,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/573ecebe-238d-3fba-879a-d46d87d5899f/onboarding/google/55",
+      "url": "http://127.0.0.1:8127/dashboard/265d8d3c-0058-45fb-ac00-9a7b525b0cb8/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -65,7 +65,7 @@
     {
       "name": "customer-dashboard",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/aada6d93-4e6d-4abd-8fab-5cd681eae9cf/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -75,7 +75,7 @@
     {
       "name": "ai-brain",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/admin/ai-brain",
+      "url": "http://127.0.0.1:8127/admin/ai-brain",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -85,7 +85,7 @@
     {
       "name": "home",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com",
+      "url": "http://127.0.0.1:8127",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -95,7 +95,7 @@
     {
       "name": "login",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/login",
+      "url": "http://127.0.0.1:8127/login",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -105,7 +105,7 @@
     {
       "name": "register",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/register",
+      "url": "http://127.0.0.1:8127/register",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -113,9 +113,39 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-register.png"
     },
     {
+      "name": "home-dark",
+      "viewport": "mobile-390",
+      "url": "http://127.0.0.1:8127",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-home-dark.png"
+    },
+    {
+      "name": "login-dark",
+      "viewport": "mobile-390",
+      "url": "http://127.0.0.1:8127/login",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-login-dark.png"
+    },
+    {
+      "name": "register-dark",
+      "viewport": "mobile-390",
+      "url": "http://127.0.0.1:8127/register",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-register-dark.png"
+    },
+    {
       "name": "welcome",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/d928f8f0-8a6d-39d2-9136-e085e7d21548/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/4510e451-0a91-40d4-970a-90033d888944/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -125,7 +155,7 @@
     {
       "name": "welcome-dark",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/d928f8f0-8a6d-39d2-9136-e085e7d21548/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/4510e451-0a91-40d4-970a-90033d888944/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -135,7 +165,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/d928f8f0-8a6d-39d2-9136-e085e7d21548/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/4510e451-0a91-40d4-970a-90033d888944/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -145,7 +175,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/573ecebe-238d-3fba-879a-d46d87d5899f/onboarding/google/55",
+      "url": "http://127.0.0.1:8127/dashboard/265d8d3c-0058-45fb-ac00-9a7b525b0cb8/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -155,7 +185,7 @@
     {
       "name": "customer-dashboard",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/aada6d93-4e6d-4abd-8fab-5cd681eae9cf/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -165,7 +195,7 @@
     {
       "name": "ai-brain",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/admin/ai-brain",
+      "url": "http://127.0.0.1:8127/admin/ai-brain",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -175,7 +205,7 @@
     {
       "name": "ai-brain-dark",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/admin/ai-brain",
+      "url": "http://127.0.0.1:8127/admin/ai-brain",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -185,7 +215,7 @@
     {
       "name": "home",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com",
+      "url": "http://127.0.0.1:8127",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -195,7 +225,7 @@
     {
       "name": "login",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/login",
+      "url": "http://127.0.0.1:8127/login",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -205,7 +235,7 @@
     {
       "name": "register",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/register",
+      "url": "http://127.0.0.1:8127/register",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -215,7 +245,7 @@
     {
       "name": "welcome",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/054168bc-981a-3d95-9359-986736189975/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/e075dc47-53b8-4ac5-96ef-f9d882a6ecfa/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -225,7 +255,7 @@
     {
       "name": "add-location",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/054168bc-981a-3d95-9359-986736189975/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/e075dc47-53b8-4ac5-96ef-f9d882a6ecfa/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -235,7 +265,7 @@
     {
       "name": "connect-google",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/573ecebe-238d-3fba-879a-d46d87d5899f/onboarding/google/55",
+      "url": "http://127.0.0.1:8127/dashboard/265d8d3c-0058-45fb-ac00-9a7b525b0cb8/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -245,7 +275,7 @@
     {
       "name": "customer-dashboard",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/aada6d93-4e6d-4abd-8fab-5cd681eae9cf/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -255,7 +285,7 @@
     {
       "name": "ai-brain",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/admin/ai-brain",
+      "url": "http://127.0.0.1:8127/admin/ai-brain",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -265,7 +295,7 @@
     {
       "name": "home",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com",
+      "url": "http://127.0.0.1:8127",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -275,7 +305,7 @@
     {
       "name": "login",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/login",
+      "url": "http://127.0.0.1:8127/login",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -285,7 +315,7 @@
     {
       "name": "register",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/register",
+      "url": "http://127.0.0.1:8127/register",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -293,9 +323,39 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-register.png"
     },
     {
+      "name": "home-dark",
+      "viewport": "desktop-1440",
+      "url": "http://127.0.0.1:8127",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-home-dark.png"
+    },
+    {
+      "name": "login-dark",
+      "viewport": "desktop-1440",
+      "url": "http://127.0.0.1:8127/login",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-login-dark.png"
+    },
+    {
+      "name": "register-dark",
+      "viewport": "desktop-1440",
+      "url": "http://127.0.0.1:8127/register",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-register-dark.png"
+    },
+    {
       "name": "welcome",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/7694a1b4-eb9d-31c7-b3e9-86e7c6dccdd9/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/195efdf6-c8ed-440d-8ff0-bc9862c8e4ef/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -305,7 +365,7 @@
     {
       "name": "welcome-dark",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/7694a1b4-eb9d-31c7-b3e9-86e7c6dccdd9/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/195efdf6-c8ed-440d-8ff0-bc9862c8e4ef/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -315,7 +375,7 @@
     {
       "name": "add-location",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/7694a1b4-eb9d-31c7-b3e9-86e7c6dccdd9/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/195efdf6-c8ed-440d-8ff0-bc9862c8e4ef/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -325,7 +385,7 @@
     {
       "name": "connect-google",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/573ecebe-238d-3fba-879a-d46d87d5899f/onboarding/google/55",
+      "url": "http://127.0.0.1:8127/dashboard/265d8d3c-0058-45fb-ac00-9a7b525b0cb8/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -335,7 +395,7 @@
     {
       "name": "customer-dashboard",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/aada6d93-4e6d-4abd-8fab-5cd681eae9cf/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -345,7 +405,7 @@
     {
       "name": "ai-brain",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/admin/ai-brain",
+      "url": "http://127.0.0.1:8127/admin/ai-brain",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -355,7 +415,7 @@
     {
       "name": "ai-brain-dark",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/admin/ai-brain",
+      "url": "http://127.0.0.1:8127/admin/ai-brain",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -375,6 +435,8 @@
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
       "primaryHeight": 44,
+      "actionTextColor": null,
+      "actionIconColor": "rgb(0, 123, 112)",
       "unnamedInteractive": 0,
       "interacts": 1
     },
@@ -389,6 +451,8 @@
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
       "primaryHeight": 44,
+      "actionTextColor": null,
+      "actionIconColor": "rgb(0, 123, 112)",
       "unnamedInteractive": 0,
       "interacts": 1
     },
@@ -403,6 +467,8 @@
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
       "primaryHeight": 44,
+      "actionTextColor": null,
+      "actionIconColor": "rgb(92, 248, 229)",
       "unnamedInteractive": 0,
       "interacts": 1
     },
@@ -417,6 +483,8 @@
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
       "primaryHeight": 44,
+      "actionTextColor": null,
+      "actionIconColor": "rgb(0, 123, 112)",
       "unnamedInteractive": 0,
       "interacts": 1
     },
@@ -431,6 +499,8 @@
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
       "primaryHeight": 44,
+      "actionTextColor": null,
+      "actionIconColor": "rgb(0, 123, 112)",
       "unnamedInteractive": 0,
       "interacts": 1
     },
@@ -445,27 +515,280 @@
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
       "primaryHeight": 44,
+      "actionTextColor": null,
+      "actionIconColor": "rgb(92, 248, 229)",
       "unnamedInteractive": 0,
       "interacts": 1
+    }
+  ],
+  "nativeSurfaces": [
+    {
+      "viewport": "mobile-320",
+      "scope": "home/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 11,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-320",
+      "scope": "login/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-320",
+      "scope": "register/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-320",
+      "scope": "welcome/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 1,
+      "labeledButtons": 2,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-320",
+      "scope": "ai-brain/light",
+      "primaryToken": "oklch(0.68270588235294 0.17009090909091 291.246)",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 0,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-390",
+      "scope": "home/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 11,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-390",
+      "scope": "login/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-390",
+      "scope": "register/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-390",
+      "scope": "home/dark",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 11,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-390",
+      "scope": "login/dark",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-390",
+      "scope": "register/dark",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-390",
+      "scope": "welcome/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 1,
+      "labeledButtons": 2,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-390",
+      "scope": "welcome/dark",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 1,
+      "labeledButtons": 2,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-390",
+      "scope": "ai-brain/light",
+      "primaryToken": "oklch(0.68270588235294 0.17009090909091 291.246)",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 0,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "mobile-390",
+      "scope": "ai-brain/dark",
+      "primaryToken": "oklch(0.68270588235294 0.17009090909091 291.246)",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 0,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "tablet-768",
+      "scope": "home/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 11,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "tablet-768",
+      "scope": "login/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "tablet-768",
+      "scope": "register/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "tablet-768",
+      "scope": "welcome/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 1,
+      "labeledButtons": 2,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "tablet-768",
+      "scope": "ai-brain/light",
+      "primaryToken": "oklch(0.68270588235294 0.17009090909091 291.246)",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 0,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "scope": "home/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 11,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "scope": "login/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "scope": "register/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "scope": "home/dark",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 11,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "scope": "login/dark",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "scope": "register/dark",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 1,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "scope": "welcome/light",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 1,
+      "labeledButtons": 2,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "scope": "welcome/dark",
+      "primaryToken": "#6f27e5",
+      "customTurquoiseElements": 1,
+      "labeledButtons": 2,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "scope": "ai-brain/light",
+      "primaryToken": "oklch(0.68270588235294 0.17009090909091 291.246)",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 0,
+      "nonBoldButtons": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "scope": "ai-brain/dark",
+      "primaryToken": "oklch(0.68270588235294 0.17009090909091 291.246)",
+      "customTurquoiseElements": 0,
+      "labeledButtons": 0,
+      "nonBoldButtons": 0
     }
   ],
   "interactions": [
     {
       "viewport": "mobile-320",
-      "action": "primary action focus",
+      "action": "light primary action focus",
       "result": {
         "focusVisible": true,
         "outline": "solid",
         "outlineWidth": "2px",
-        "outlineColor": "rgb(0, 48, 45)",
-        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
-        "background": "rgb(0, 201, 181)"
+        "outlineColor": "oklab(0.278625 -0.0479077 -0.00691019)",
+        "ringShadow": "0 0 0 calc(2px + 0px) color-mix(in oklab, oklch(0.835 0.146 184.284) 50%, transparent)",
+        "background": "oklch(0.75 0.134 182.414)"
       }
     },
     {
       "viewport": "mobile-320",
-      "action": "primary action hover",
-      "result": "oklab(0.750212 -0.133907 -0.00563478)"
+      "action": "light primary action hover",
+      "result": "rgb(92, 248, 229)"
+    },
+    {
+      "viewport": "mobile-320",
+      "action": "light primary action disabled",
+      "result": {
+        "opacity": "0.7",
+        "cursor": "default",
+        "fontWeight": "700"
+      }
     },
     {
       "viewport": "mobile-320",
@@ -494,20 +817,55 @@
     },
     {
       "viewport": "mobile-390",
-      "action": "primary action focus",
+      "action": "light primary action focus",
       "result": {
         "focusVisible": true,
         "outline": "solid",
         "outlineWidth": "2px",
-        "outlineColor": "rgb(0, 48, 45)",
-        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
-        "background": "rgb(0, 201, 181)"
+        "outlineColor": "oklab(0.278625 -0.0479077 -0.00691019)",
+        "ringShadow": "0 0 0 calc(2px + 0px) color-mix(in oklab, oklch(0.835 0.146 184.284) 50%, transparent)",
+        "background": "oklch(0.75 0.134 182.414)"
       }
     },
     {
       "viewport": "mobile-390",
-      "action": "primary action hover",
-      "result": "oklab(0.750212 -0.133907 -0.00563478)"
+      "action": "light primary action hover",
+      "result": "rgb(92, 248, 229)"
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "light primary action disabled",
+      "result": {
+        "opacity": "0.7",
+        "cursor": "default",
+        "fontWeight": "700"
+      }
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "dark primary action focus",
+      "result": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "oklab(0.278625 -0.0479077 -0.00691019)",
+        "ringShadow": "0 0 0 calc(2px + 0px) color-mix(in oklab, oklch(0.75 0.134 182.414) 50%, transparent)",
+        "background": "oklch(0.75 0.134 182.414)"
+      }
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "dark primary action hover",
+      "result": "rgb(18, 231, 212)"
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "dark primary action disabled",
+      "result": {
+        "opacity": "0.7",
+        "cursor": "default",
+        "fontWeight": "700"
+      }
     },
     {
       "viewport": "mobile-390",
@@ -541,20 +899,29 @@
     },
     {
       "viewport": "tablet-768",
-      "action": "primary action focus",
+      "action": "light primary action focus",
       "result": {
         "focusVisible": true,
         "outline": "solid",
         "outlineWidth": "2px",
-        "outlineColor": "rgb(0, 48, 45)",
-        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
-        "background": "rgb(0, 201, 181)"
+        "outlineColor": "oklab(0.278625 -0.0479077 -0.00691019)",
+        "ringShadow": "0 0 0 calc(2px + 0px) color-mix(in oklab, oklch(0.835 0.146 184.284) 50%, transparent)",
+        "background": "oklch(0.75 0.134 182.414)"
       }
     },
     {
       "viewport": "tablet-768",
-      "action": "primary action hover",
-      "result": "oklab(0.750212 -0.133907 -0.00563478)"
+      "action": "light primary action hover",
+      "result": "rgb(92, 248, 229)"
+    },
+    {
+      "viewport": "tablet-768",
+      "action": "light primary action disabled",
+      "result": {
+        "opacity": "0.7",
+        "cursor": "default",
+        "fontWeight": "700"
+      }
     },
     {
       "viewport": "tablet-768",
@@ -583,20 +950,55 @@
     },
     {
       "viewport": "desktop-1440",
-      "action": "primary action focus",
+      "action": "light primary action focus",
       "result": {
         "focusVisible": true,
         "outline": "solid",
         "outlineWidth": "2px",
-        "outlineColor": "rgb(0, 48, 45)",
-        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
-        "background": "rgb(0, 201, 181)"
+        "outlineColor": "oklab(0.278625 -0.0479077 -0.00691019)",
+        "ringShadow": "0 0 0 calc(2px + 0px) color-mix(in oklab, oklch(0.835 0.146 184.284) 50%, transparent)",
+        "background": "oklch(0.75 0.134 182.414)"
       }
     },
     {
       "viewport": "desktop-1440",
-      "action": "primary action hover",
-      "result": "oklab(0.750212 -0.133907 -0.00563478)"
+      "action": "light primary action hover",
+      "result": "rgb(92, 248, 229)"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "light primary action disabled",
+      "result": {
+        "opacity": "0.7",
+        "cursor": "default",
+        "fontWeight": "700"
+      }
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "dark primary action focus",
+      "result": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "oklab(0.278625 -0.0479077 -0.00691019)",
+        "ringShadow": "0 0 0 calc(2px + 0px) color-mix(in oklab, oklch(0.75 0.134 182.414) 50%, transparent)",
+        "background": "oklch(0.75 0.134 182.414)"
+      }
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "dark primary action hover",
+      "result": "rgb(18, 231, 212)"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "dark primary action disabled",
+      "result": {
+        "opacity": "0.7",
+        "cursor": "default",
+        "fontWeight": "700"
+      }
     },
     {
       "viewport": "desktop-1440",
@@ -629,12 +1031,13 @@
       "result": "dark"
     }
   ],
+  "contrastObservations": [],
   "issues": [],
-  "generatedAt": "2026-11-30T13:14:56.617Z",
-  "baseUrl": "https://dev.greplio.com",
+  "generatedAt": "2026-11-30T14:02:12.669Z",
+  "baseUrl": "http://127.0.0.1:8127",
   "summary": {
-    "pages": 36,
-    "interactions": 30,
+    "pages": 42,
+    "interactions": 40,
     "maxOverflow": 0,
     "consoleErrors": 0,
     "pageErrors": 0

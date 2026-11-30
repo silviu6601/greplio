@@ -53,7 +53,7 @@
                 <td style="width: 552px; max-width: 100%">
                     <div class="sm-my-8" style="margin-top: 48px; margin-bottom: 48px; text-align: center">
                         <a href="{{route('home')}}">
-                            <span style="font-size: 24px; font-weight: 700; color: {{ config('app.email_color_tint', '#007b70') }}; text-decoration: none;">{{ config('app.name', 'Greplio') }}</span>
+                            <span style="font-size: 24px; font-weight: 700; color: {{ config('app.email_color_tint', '#6f27e5') }}; text-decoration: none;">{{ config('app.name', 'Greplio') }}</span>
                         </a>
                     </div>
 

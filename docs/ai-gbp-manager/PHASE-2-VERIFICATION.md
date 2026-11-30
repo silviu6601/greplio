@@ -8,7 +8,7 @@ Date: 2026-11-30. Branch `refactor/ai-gbp-manager`.
 php artisan test --compact
 ```
 
-Result: **471 passed, 0 failed, 0 risky** (1,502 assertions, 45.06s).
+Result: **474 passed, 0 failed, 0 risky** (1,766 assertions, 56.07s).
 
 New coverage:
 
@@ -26,9 +26,9 @@ New coverage:
   cleanup, manager/viewer assignment and permission enforcement.
 - `tests/Feature/BundleSocialClientTest.php` — health, disconnect/delete
   contract, 404, authentication failure and timeout behavior.
-- `tests/Feature/DesignSystemTest.php` — exact shared turquoise palette, CSS
-  mirroring, AA contrast, dark-on-primary buttons, removal of legacy purple
-  branding, semantic roles and welcome typography.
+- `tests/Feature/DesignSystemTest.php` — native public/admin palette, scoped
+  dashboard teal palette, Filament button state mapping, AA contrast, bold
+  button labels, semantic roles and welcome typography.
 
 All provider interactions are faked with `Http::fake`; no external call is made.
 
@@ -52,11 +52,11 @@ Result: **12 views, 0 horizontal overflow, 0 console errors, 0 page errors,
 
 Runner: `tests/browser-qa/design-consistency-audit.mjs`.
 
-- 36 page views at 320, 390, 768 and 1440 CSS px: public home, login,
+- 42 page views at 320, 390, 768 and 1440 CSS px: public home, login,
   registration, welcome, Google-first onboarding, Google connection,
   preserved-customer dashboard and AI Brain, plus 390/1440 dark-mode views.
-- 30 real interactions: welcome primary action, no-manual-input onboarding,
-  pending resumption, confirmed cancellation, keyboard/hover states,
+- 40 real interactions: welcome primary action, no-manual-input onboarding,
+  pending resumption, confirmed cancellation, light/dark keyboard, hover and disabled states,
   connect-screen navigation and dark-mode switching.
 - Rendered primary background: `rgb(0, 201, 181)` (`#00C9B5`); text:
   `rgb(0, 48, 45)`. Measured h1 contrast 19.06:1, body 16.97:1, primary button

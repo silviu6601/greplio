@@ -5,8 +5,8 @@
 
     <div class="mx-auto md:max-w-6xl text-center mt-8">
         <div class="mx-4">
-            <x-pill class="text-primary-700 dark:text-primary-300 bg-primary-50">{{ __('Launching soon 🚀') }}</x-pill>
-            <x-heading.h1 class="mt-4 text-primary-700 dark:text-primary-300 font-bold">
+            <x-pill class="text-primary-500 bg-primary-50">{{ __('Launching soon 🚀') }}</x-pill>
+            <x-heading.h1 class="mt-4 text-primary-500 font-bold">
                 {{ __('Grow your business') }}
                 <br class="hidden sm:block">
                 {{ __('with') }} {{ config('app.name') }}

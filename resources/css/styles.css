@@ -30,6 +30,10 @@
 
 
 @layer base {
+    button {
+        font-weight: 700;
+    }
+
     /* Blog Post Styles */
     article.blog-post {
         font-weight: theme(fontWeight.light);
@@ -146,11 +150,7 @@
     }
 
     a {
-        color: var(--color-primary-700);
-    }
-
-    .dark a {
-        color: var(--color-primary-300);
+        color: var(--color-primary-500);
     }
 
     .copy-button {
@@ -173,11 +173,15 @@
         content: "";
         background: linear-gradient(
             45deg,
-            var(--color-primary-300),
-            var(--color-primary-500),
-            var(--color-primary-700),
-            var(--color-primary-500),
-            var(--color-primary-300)
+            #ff0000,
+            #ff7300,
+            #fffb00,
+            #48ff00,
+            #00ffd5,
+            #002bff,
+            #7a00ff,
+            #ff00c8,
+            #ff0000
         );
         position: absolute;
         top: -2px;

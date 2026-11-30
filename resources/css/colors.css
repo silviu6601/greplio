@@ -1,16 +1,16 @@
 @theme {
     /* Colors */
-    --color-primary-50: #ecfffc;
-    --color-primary-100: #cffff8;
-    --color-primary-200: #9ffff0;
-    --color-primary-300: #5cf8e5;
-    --color-primary-400: #16e7d4;
-    --color-primary-500: #00c9b5;
-    --color-primary-600: #00998b;
-    --color-primary-700: #007b70;
-    --color-primary-800: #00615a;
-    --color-primary-900: #064b47;
-    --color-primary-950: #00302d;
+    --color-primary-50: #f1e9fc;
+    --color-primary-100: #d2bcf7;
+    --color-primary-200: #bd9cf3;
+    --color-primary-300: #9f6eee;
+    --color-primary-400: #8c52ea;
+    --color-primary-500: #6f27e5;
+    --color-primary-600: #6523d0;
+    --color-primary-700: #4f1ca3;
+    --color-primary-800: #3d157e;
+    --color-primary-900: #2f1060;
+    --color-primary-950: #1f0a3f;
 
     --color-secondary-50: #f5fcff;
     --color-secondary-100: #dff5ff;

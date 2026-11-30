@@ -3,7 +3,7 @@
 Date: 2026-11-30. Implements the mandatory rules in
 `UI-UX-PRINCIPLES.md`. This is an implementation note, not a competing spec.
 
-## Canonical tokens — revised owner decision (implementation pending)
+## Canonical tokens — final owner decision (implemented)
 
 - Preserve original installed SaaSykit/Filament colors and assets on public website, authentication and administration; retain native customer dashboard surfaces, typography, navigation, forms and semantic states.
 - Customer dashboard and onboarding: use teal #00C9B5 for primary button fills with dark teal #00302D labels and button icons. Relevant standalone action icons and actionable/emphasized text may use a contrast-safe teal shade (e.g. darker on light backgrounds, lighter on dark backgrounds). Keep normal text, secondary controls and status/destructive colors native. Do not globally recolor the theme.
@@ -53,11 +53,15 @@ The browser audit (`tests/browser-qa/design-consistency-audit.mjs`) verifies
 reachability, accessible names, contrast, 44px primary touch targets, welcome
 copy, add-location validation/submit and connect-screen navigation.
 
-Historical global-turquoise verification (before revised owner decision): 36 page views and 30 real interactions at
-320/390/768/1440, including 390/1440 dark-mode welcome and admin views.
-Primary controls render as `rgb(0, 201, 181)` with `rgb(0, 48, 45)` text at
-6.86:1; keyboard focus renders a 2px solid `primary-950` outline. There was no
-horizontal overflow, console/page error, CSP violation or unnamed control.
+Current verification: 42 page views and 40 real interactions at
+320/390/768/1440, including light/dark public, authentication, customer and
+admin surfaces. Dashboard primary controls render as `rgb(0, 201, 181)` with
+`rgb(0, 48, 45)` text, hover to the lighter dashboard palette shade, expose a
+2px focus outline and distinguish disabled state with native 0.7 opacity in
+light and dark modes. Formatted button labels render at weight 700.
+Public/auth/admin surfaces retain the native SaaSykit palette and no custom
+teal. There was no horizontal overflow, console/page error, CSP violation or
+unnamed control.
 See `evidence/design-consistency-audit.json`.
 
 ## Known gaps

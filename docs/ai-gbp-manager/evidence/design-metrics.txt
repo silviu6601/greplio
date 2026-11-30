@@ -1,8 +1,8 @@
-Phase 2C turquoise design consistency audit (real Chromium)
+Phase 2C scoped teal design consistency audit (real Chromium)
 
 Viewports: 320, 390, 768, 1440 CSS px
-Page views: 36
-Real interactions: 30
+Page views: 42
+Real interactions: 40
 Horizontal overflow: 0
 Console errors: 0
 Page errors: 0
@@ -16,6 +16,10 @@ Contrast:
 - body: 16.97:1
 - primary button: 6.86:1
 Keyboard focus: :focus-visible true, solid 2px outline
+Light hover: rgb(92, 248, 229)
+Dark hover: rgb(18, 231, 212)
+Disabled state: native opacity 0.7
+Labeled buttons: font-weight 700
 
 Interactions verified:
 - public home, login and registration rendering

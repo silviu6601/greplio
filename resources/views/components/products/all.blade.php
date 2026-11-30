@@ -28,7 +28,7 @@
 
             <div class="text-center mx-auto">
                 <p class="mt-6">
-                    <span class="ms-1 text-primary-700 dark:text-primary-300 text-2xl font-bold">@money($price->price, $price->currency->code)</span>
+                    <span class="ms-1 text-primary-500 text-2xl font-bold">@money($price->price, $price->currency->code)</span>
                 </p>
 
                 <x-button-link.primary href="{{route('buy.product', ['productSlug' => $product->slug])}}" class="mt-6 text-lg py-4! px-6">
