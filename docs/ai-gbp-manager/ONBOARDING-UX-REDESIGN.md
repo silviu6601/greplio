@@ -122,3 +122,10 @@ The browser audit also covers 320, 390, 768 and 1440 px, short mobile height, ke
 Mocked HTTP tests cover exact `externalId` mapping, missing-target fallback, incorrect-target rejection, automatic completion, duplicates, repeated callbacks, reconnection, cancellation and provider failures.
 
 Controlled live verification covers provider authorization initiation and cleanup. A fresh Google consent and real callback return still require the approved account owner to complete Google’s consent screen.
+
+Final local/isolated results:
+
+- PHPUnit: 495 passed, 1,900 assertions.
+- Chromium: 59 views, 67 interactions, zero overflow, console errors, page errors or CSP violations.
+- Persistent primary-action checks passed before and after scrolling at 320, 390, 768 and 1440, plus a 390×500 short-height approximation.
+- Preserved-account deployed UX audit: 12 views and four viewport interaction groups, zero issues.
