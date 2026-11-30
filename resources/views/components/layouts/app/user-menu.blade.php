@@ -1,11 +1,11 @@
 @inject('tenantService', 'App\Services\TenantService')
 
-<div class="flex-none gap-2 text-primary-500">
+<div class="flex-none gap-2 text-primary-950">
     <div class="dropdown dropdown-end">
         <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
             <div class="w-8 rounded-full bg-primary-50">
                 <div class="flex flex-row justify-center items-center h-full">
-                    <div class="text-2xl font-bold text-primary-500 capitalize">
+                    <div class="text-2xl font-bold text-primary-900 capitalize">
                         {{ substr(auth()->user()->name, 0, 1) }}
                     </div>
                 </div>
@@ -20,7 +20,7 @@
                         @if (auth()->user()->isAdmin())
                             <x-link href="{{ route('filament.admin.pages.dashboard') }}" class="px-2!">
                                 <div class="flex flex-row gap-1">
-                                    @svg('dashboard', 'h-4 text-primary-500 m-1 stroke-primary-500')
+                                    @svg('dashboard', 'h-4 text-primary-700 m-1 stroke-primary-700')
                                     {{ __('Admin Panel') }}
                                 </div>
                             </x-link>
@@ -28,14 +28,14 @@
                         @if (auth()->user()->tenants()->count() > 0)
                             <x-link href="{{ route('dashboard') }}" class="px-2!">
                                 <div class="flex flex-row gap-1">
-                                    @svg('dashboard', 'h-4 text-primary-500 m-1 stroke-primary-500')
+                                    @svg('dashboard', 'h-4 text-primary-700 m-1 stroke-primary-700')
                                     {{ __('Dashboard') }}
                                 </div>
                             </x-link>
                         @endif
                         <x-link href="{{ route('invitations') }}" class="px-2!">
                             <div class="flex flex-row gap-1">
-                                @svg('invitation', 'h-4 text-primary-500 m-1 stroke-primary-500')
+                                @svg('invitation', 'h-4 text-primary-700 m-1 stroke-primary-700')
                                 <div>
                                     {{ __('My Invitations') }}
                                     @php
@@ -56,7 +56,7 @@
                     <x-link href="{{ route('logout') }}" class="px-2!"
                             onclick="event.preventDefault(); this.closest('form').submit();">
                         <div class="flex flex-row gap-1">
-                            @svg('logout', 'h-4 m-1 stroke-primary-500')
+                            @svg('logout', 'h-4 m-1 stroke-primary-700')
                             {{ __('Logout') }}
                         </div>
                     </x-link>

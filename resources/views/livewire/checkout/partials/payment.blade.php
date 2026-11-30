@@ -27,7 +27,7 @@
                     </span>
                     <input type="radio"
                            value="{{ $paymentProvider->getSlug() }}"
-                           class="radio checked:bg-white checked:text-primary-500 checked:border-primary-500"
+                           class="radio checked:bg-white checked:text-primary-700 checked:border-primary-700 dark:checked:text-primary-300 dark:checked:border-primary-300"
                            name="paymentProvider"
                            wire:model="paymentProvider"
                     />

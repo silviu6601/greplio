@@ -12,24 +12,24 @@
 
     <x-blog.post :post="$post" />
 
-    <div class="text-primary-500 text-sm text-center mx-auto mt-8">
+    <div class="text-primary-700 dark:text-primary-300 text-sm text-center mx-auto mt-8">
         {{ __('Share this post.') }}
     </div>
     <div class="flex gap-3 justify-center pt-3">
-        <x-link.social-icon name="x" title="{{ __('Twitter page') }}" link="https://x.com/intent/post?text={{ urlencode($post->title) }}&url={{ urlencode(url()->current()) }}" class="hover:text-primary-500"/>
-        <x-link.social-icon name="linkedin" title="{{ __('LinkedIn community') }}" link="https://www.linkedin.com/shareArticle?url={{ urlencode(url()->current()) }}&title={{ urlencode($post->title) }}" class="hover:text-primary-500"/>
+        <x-link.social-icon name="x" title="{{ __('Twitter page') }}" link="https://x.com/intent/post?text={{ urlencode($post->title) }}&url={{ urlencode(url()->current()) }}" class="hover:text-primary-700 dark:text-primary-300"/>
+        <x-link.social-icon name="linkedin" title="{{ __('LinkedIn community') }}" link="https://www.linkedin.com/shareArticle?url={{ urlencode(url()->current()) }}&title={{ urlencode($post->title) }}" class="hover:text-primary-700 dark:text-primary-300"/>
     </div>
 
     <div class="text-center">
         <x-section.outro>
-            <x-heading.h6 class="text-primary-50">
+            <x-heading.h6 class="text-primary-950">
                 {{ __('Stay up-to-date') }}
             </x-heading.h6>
-            <x-heading.h2 class="text-primary-50">
+            <x-heading.h2 class="text-primary-950">
                 {{ __('Subscribe to our newsletter') }}
             </x-heading.h2>
 
-            <x-input.field labelClass="text-primary-50" inputClass="bg-transparent placeholder-primary-100 text-primary-50" placeholder="{{ __('Your email address') }}" class="mx-auto mt-6" />
+            <x-input.field labelClass="text-primary-950" inputClass="bg-transparent placeholder-primary-900 text-primary-950" placeholder="{{ __('Your email address') }}" class="mx-auto mt-6" />
 
             <div class="mt-10">
                 <x-button-link.secondary href="{{route('blog')}}">
@@ -42,7 +42,7 @@
     @if (count($morePosts) > 0)
 
         <div class="text-center">
-            <x-heading.h6 class="text-primary-500">
+            <x-heading.h6 class="text-primary-700 dark:text-primary-300">
                 {{ __('Don\'t miss this') }}
             </x-heading.h6>
             <x-heading.h2>

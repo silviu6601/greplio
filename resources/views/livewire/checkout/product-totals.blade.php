@@ -2,7 +2,7 @@
     @php $isDiscountCodeAdded = !empty($addedCode); @endphp
     <div x-data="{ discountFormVisible: @js($isDiscountCodeAdded) }">
         <div class="text-end">
-            <a href="#" class="text-primary-500 text-sm mt-4 mb-2 inline-block" x-on:click.prevent=" discountFormVisible = !discountFormVisible "
+            <a href="#" class="text-primary-700 dark:text-primary-300 text-sm mt-4 mb-2 inline-block" x-on:click.prevent=" discountFormVisible = !discountFormVisible "
                x-show="!discountFormVisible">{{ __('Have a coupon code?') }}</a>
         </div>
 
@@ -11,14 +11,14 @@
 
             @if (session('success'))
                 <div class="text-xs flex flex-row gap-2 my-2">
-                    @svg('check', 'h-4 w-4 stroke-primary-500')
+                    @svg('check', 'h-4 w-4 stroke-primary-700 dark:stroke-primary-300')
                     <span>{{ session('success') }}</span>
                 </div>
             @endif
 
             @if (session('error'))
                 <div class="text-xs flex flex-row gap-2 my-2">
-                    @svg('error', 'h-4 w-4 stroke-primary-500')
+                    @svg('error', 'h-4 w-4 stroke-primary-700 dark:stroke-primary-300')
                     <span>{{ session('error') }}</span>
                 </div>
             @endif
@@ -29,7 +29,7 @@
                         {{ $addedCode }}
                     </div>
 
-                    <a wire:click.prevent="remove" class="!text-primary-500 !border-primary-500 text-xs! py-1! cursor-pointer">
+                    <a wire:click.prevent="remove" class="!text-primary-700 dark:text-primary-300 !border-primary-500 text-xs! py-1! cursor-pointer">
                         {{ __('Remove Discount') }}
                     </a>
                 </div>
@@ -41,7 +41,7 @@
 
                     <x-button-link.primary-outline wire:click.prevent="add" tabindex="0"
                                                    @keydown.enter.prevent="$wire.add()"
-                                                   class="!text-primary-500 !border-primary-500 text-xs! py-1! whitespace-nowrap">
+                                                   class="!text-primary-700 dark:text-primary-300 !border-primary-500 text-xs! py-1! whitespace-nowrap">
                         {{ __('Add Discount') }}
                     </x-button-link.primary-outline>
                 </div>
@@ -85,10 +85,10 @@
 
     <hr class="my-6 text-neutral-200">
     <div class="flex flex-row justify-between">
-        <div class="text-primary-500 text-xl font-bold">
+        <div class="text-primary-700 dark:text-primary-300 text-xl font-bold">
             {{ __('Due now') }}
         </div>
-        <div class="text-primary-500 text-xl font-bold">
+        <div class="text-primary-700 dark:text-primary-300 text-xl font-bold">
             @money($amountDue, $currencyCode)
         </div>
     </div>

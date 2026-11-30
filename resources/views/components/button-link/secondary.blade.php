@@ -1,6 +1,6 @@
 <x-button-link.default
     {{ $attributes }}
-    {{ $attributes->merge(['class' => 'text-secondary-900 bg-secondary-500 hover:bg-secondary-600 focus:ring-secondary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800'])}}
+    {{ $attributes->merge(['class' => 'text-secondary-900 bg-secondary-500 hover:bg-secondary-600 focus:ring-primary-700 dark:bg-primary-500 dark:text-primary-950 dark:hover:bg-primary-400 dark:hover:text-primary-950 dark:focus:ring-primary-300'])}}
 >
     {{ $slot }}
 </x-button-link.default>

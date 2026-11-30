@@ -2,7 +2,7 @@
     <div class="mx-4">
         <div class="card max-w-3xl bg-base-100 shadow-xl mx-auto">
             <div class="card-body">
-                @svg('info', 'w-16 h-16 mx-auto text-primary-500 stroke-primary-500')
+                @svg('info', 'w-16 h-16 mx-auto text-primary-700 dark:text-primary-300 stroke-primary-700 dark:stroke-primary-300')
 
                 <div class="text-center">
                     <x-heading.h3 class="text-primary-900">
@@ -33,7 +33,7 @@
                                 </span>
                             @enderror
                             @if ($validPhoneNumber)
-                                <a wire:click="editPhone" class="text-primary-500 hover:underline cursor-pointer text-xxs ms-2">
+                                <a wire:click="editPhone" class="text-primary-700 dark:text-primary-300 hover:underline cursor-pointer text-xxs ms-2">
                                     {{ __('Edit Phone Number') }}
                                 </a>
                             @endif

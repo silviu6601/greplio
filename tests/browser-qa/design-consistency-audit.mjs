@@ -61,6 +61,27 @@ async function login(page, email, password) {
   required(!page.url().includes('/login'), 'Login did not complete.');
 }
 
+function observePage(page, report) {
+  page.on('console', (message) => {
+    if (message.type() === 'error') report.consoleErrors.push(message.text().slice(0, 300));
+  });
+  page.on('pageerror', (error) => report.pageErrors.push(String(error.message || error).slice(0, 300)));
+}
+
+async function auditedPage(browser, width, height, report) {
+  const context = await browser.newContext({ viewport: { width, height } });
+  await context.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) => {
+      window.__cspViolations.push(`${event.violatedDirective}: ${event.blockedURI}`);
+    });
+  });
+  const page = await context.newPage();
+  observePage(page, report);
+
+  return { context, page };
+}
+
 async function capture(page, name, viewport, url, report) {
   const before = report.consoleErrors.length + report.pageErrors.length;
   const response = await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => null);
@@ -88,7 +109,7 @@ async function capture(page, name, viewport, url, report) {
   return entry;
 }
 
-async function auditAccessibility(page, viewport, report) {
+async function auditAccessibility(page, viewport, report, mode = 'light') {
   const result = await page.evaluate(() => {
     const parseOklch = (value) => {
       if (/\/\s*0(?:\.0+)?\s*\)/.test(value)) return null;
@@ -156,24 +177,30 @@ async function auditAccessibility(page, viewport, report) {
     const unnamed = interactive.filter((el) => !(el.getAttribute('aria-label') || (el.textContent || '').trim()));
 
     return {
+      isDark: document.documentElement.classList.contains('dark'),
       h1Count: main.querySelectorAll('h1').length,
       bodyContrast: bodyText ? ratio(parseColor(getComputedStyle(bodyText).color), background(bodyText)) : null,
       h1Contrast: h1 ? ratio(parseColor(getComputedStyle(h1).color), background(h1)) : null,
       primaryContrast: primary ? ratio(parseColor(getComputedStyle(primary).color), background(primary)) : null,
+      primaryBackground: primary ? getComputedStyle(primary).backgroundColor : null,
+      primaryText: primary ? getComputedStyle(primary).color : null,
       primaryHeight: primary ? primary.getBoundingClientRect().height : null,
       unnamedInteractive: unnamed.length,
       interacts: interactive.length,
     };
   });
 
-  if (result.h1Count !== 1) report.issues.push(`welcome/${viewport}: expected one h1, found ${result.h1Count}`);
-  if (result.unnamedInteractive) report.issues.push(`welcome/${viewport}: ${result.unnamedInteractive} unnamed interactive elements`);
-  if (result.bodyContrast !== null && result.bodyContrast < 4.5) report.issues.push(`welcome/${viewport}: body contrast ${result.bodyContrast.toFixed(2)}`);
-  if (result.h1Contrast !== null && result.h1Contrast < 3) report.issues.push(`welcome/${viewport}: h1 contrast ${result.h1Contrast.toFixed(2)}`);
-  if (result.primaryContrast !== null && result.primaryContrast < 4.5) report.issues.push(`welcome/${viewport}: primary button contrast ${result.primaryContrast.toFixed(2)}`);
-  if (result.primaryHeight !== null && result.primaryHeight < 44) report.issues.push(`welcome/${viewport}: primary target ${result.primaryHeight}px`);
+  const scope = `welcome/${viewport}/${mode}`;
+  if (result.h1Count !== 1) report.issues.push(`${scope}: expected one h1, found ${result.h1Count}`);
+  if (result.unnamedInteractive) report.issues.push(`${scope}: ${result.unnamedInteractive} unnamed interactive elements`);
+  if (result.bodyContrast !== null && result.bodyContrast < 4.5) report.issues.push(`${scope}: body contrast ${result.bodyContrast.toFixed(2)}`);
+  if (result.h1Contrast !== null && result.h1Contrast < 3) report.issues.push(`${scope}: h1 contrast ${result.h1Contrast.toFixed(2)}`);
+  if (result.primaryContrast !== null && result.primaryContrast < 4.5) report.issues.push(`${scope}: primary button contrast ${result.primaryContrast.toFixed(2)}`);
+  if (result.primaryBackground !== 'rgb(0, 201, 181)') report.issues.push(`${scope}: primary button background ${result.primaryBackground}`);
+  if (result.primaryHeight !== null && result.primaryHeight < 44) report.issues.push(`${scope}: primary target ${result.primaryHeight}px`);
+  if (mode === 'dark' && !result.isDark) report.issues.push(`${scope}: dark mode did not apply`);
 
-  report.accessibility.push({ viewport, ...result });
+  report.accessibility.push({ viewport, mode, ...result });
   return result;
 }
 
@@ -196,16 +223,15 @@ async function main() {
     });
   });
   const page = await context.newPage();
-  page.on('console', (message) => {
-    if (message.type() === 'error') report.consoleErrors.push(message.text().slice(0, 300));
-  });
-  page.on('pageerror', (error) => report.pageErrors.push(String(error.message || error).slice(0, 300)));
+  observePage(page, report);
 
   for (const [index, [viewport, width, height]] of VIEWPORTS.entries()) {
     const fresh = FRESH[index];
     await page.setViewportSize({ width, height });
 
     await page.context().clearCookies();
+    await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => null);
+    await capture(page, 'home', viewport, BASE, report);
     await capture(page, 'login', viewport, `${BASE}/login`, report);
     await capture(page, 'register', viewport, `${BASE}/register`, report);
 
@@ -227,11 +253,36 @@ async function main() {
     else {
       const focus = await page.evaluate(() => {
         const style = getComputedStyle(document.activeElement);
-        return { outline: style.outlineStyle, shadow: style.boxShadow };
+        return {
+          focusVisible: document.activeElement.matches(':focus-visible'),
+          outline: style.outlineStyle,
+          outlineWidth: style.outlineWidth,
+          outlineColor: style.outlineColor,
+          shadow: style.boxShadow,
+          background: style.backgroundColor,
+        };
       });
-      if (focus.outline === 'none' && (focus.shadow === 'none' || !focus.shadow)) {
+      report.interactions.push({ viewport, action: 'primary action focus', result: focus });
+      if (!focus.focusVisible || focus.outline === 'none' || parseFloat(focus.outlineWidth) < 2) {
         report.issues.push(`welcome/${viewport}: no visible focus indicator`);
       }
+    }
+
+    const primary = page.getByRole('button', { name: 'Add your first location' });
+    await primary.hover();
+    const hoverBackground = await primary.evaluate((element) => getComputedStyle(element).backgroundColor);
+    report.interactions.push({ viewport, action: 'primary action hover', result: hoverBackground });
+    if (hoverBackground === 'rgb(0, 201, 181)') {
+      report.issues.push(`welcome/${viewport}: primary hover state did not change`);
+    }
+    await page.mouse.move(0, 0);
+
+    if (['mobile-390', 'desktop-1440'].includes(viewport)) {
+      await page.evaluate(() => localStorage.setItem('filament:theme:mode', 'dark'));
+      await capture(page, 'welcome-dark', viewport, `${BASE}/dashboard/${fresh.tenant}/dashboard`, report);
+      await auditAccessibility(page, viewport, report, 'dark');
+      await page.evaluate(() => localStorage.setItem('filament:theme:mode', 'light'));
+      await page.reload({ waitUntil: 'networkidle' });
     }
 
     await page.getByRole('button', { name: 'Add your first location' }).click();
@@ -253,17 +304,20 @@ async function main() {
     await page.waitForURL('**/onboarding/google/**', { timeout: 30000 });
     report.interactions.push({ viewport, action: 'add-location valid submit', result: 'connect page' });
 
-    await login(page, CONNECTED.email, CONNECTED.password);
+    const connectedSession = await auditedPage(browser, width, height, report);
+    const connectedPage = connectedSession.page;
+    await login(connectedPage, CONNECTED.email, CONNECTED.password);
     await capture(
-      page,
+      connectedPage,
       'connect-google',
       viewport,
       `${BASE}/dashboard/${CONNECTED.tenant}/onboarding/google/${CONNECTED.location}`,
       report,
     );
-    await page.locator('a').filter({ hasText: 'Not now' }).first().click();
-    await page.waitForURL(`**/dashboard/${CONNECTED.tenant}/dashboard`, { timeout: 30000 });
+    await connectedPage.getByText('Not now', { exact: true }).click({ timeout: 15000 });
+    await connectedPage.waitForURL(`**/dashboard/${CONNECTED.tenant}/dashboard`, { timeout: 30000 });
     report.interactions.push({ viewport, action: 'connect Not now', result: 'dashboard' });
+    await connectedSession.context.close();
 
     await login(page, PRESERVED.email, PRESERVED.password);
     await page.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle' });
@@ -274,6 +328,15 @@ async function main() {
     const brain = (await page.textContent('body')) || '';
     required(brain.includes('Communication & engagement'), 'Communication module missing.');
     required(brain.includes('UI/UX & accessibility'), 'UI/UX module missing.');
+
+    if (['mobile-390', 'desktop-1440'].includes(viewport)) {
+      await page.evaluate(() => localStorage.setItem('filament:theme:mode', 'dark'));
+      await capture(page, 'ai-brain-dark', viewport, `${BASE}/admin/ai-brain`, report);
+      const adminDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+      if (!adminDark) report.issues.push(`admin/${viewport}/dark: dark mode did not apply`);
+      report.interactions.push({ viewport, action: 'admin dark mode', result: adminDark ? 'dark' : 'light' });
+      await page.evaluate(() => localStorage.setItem('filament:theme:mode', 'light'));
+    }
   }
 
   await browser.close();

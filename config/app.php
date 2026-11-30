@@ -157,12 +157,27 @@ return [
 
     'support_email' => env('SUPPORT_EMAIL', 'support@greplio.com'),
 
-    // Canonical brand colour shared by the public site, customer dashboard and
+    // Canonical brand palette shared by the public site, customer dashboard and
     // platform admin. Mirrors resources/css/colors.css. Do not hardcode a
     // competing primary colour in feature templates.
-    'brand_color' => '#6f27e5',
+    'brand_color' => '#00c9b5',
 
-    'email_color_tint' => '#6f27e5',  // used to add brand color to email templates (since it's not possible to use tailwind vars in emails)
+    'brand_palette' => [
+        50 => '#ecfffc',
+        100 => '#cffff8',
+        200 => '#9ffff0',
+        300 => '#5cf8e5',
+        400 => '#16e7d4',
+        500 => '#00c9b5',
+        600 => '#00998b',
+        700 => '#007b70',
+        800 => '#00615a',
+        900 => '#064b47',
+        950 => '#00302d',
+    ],
+
+    // Email clients need a discrete accessible text colour rather than a CSS token.
+    'email_color_tint' => '#007b70',
 
     'google_tracking_id' => env('GOOGLE_TRACKING_ID'),
     'tracking_scripts' => env('TRACKING_SCRIPTS'),

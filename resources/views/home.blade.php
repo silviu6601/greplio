@@ -6,15 +6,15 @@
     <x-section.hero class="w-full mb-8 md:mb-72">
 
         <div class="mx-auto text-center h-160 md:h-180 px-4">
-            <x-pill class="text-primary-500 bg-primary-50">{{ __('Launch your Business') }}</x-pill>
-            <x-heading.h1 class="mt-4 text-primary-50 font-bold">
+            <x-pill class="text-primary-700 dark:text-primary-300 bg-primary-50">{{ __('Launch your Business') }}</x-pill>
+            <x-heading.h1 class="mt-4 text-primary-950 font-bold">
                 {{ __('Build your SaaS') }}
                 <br class="hidden sm:block">
                 {{ __('with SaaSykit') }}
 
             </x-heading.h1>
 
-            <p class="text-primary-50 m-3">{{ __('A Laravel-based boilerplate with everything you need to build an awesome SaaS.') }}</p>
+            <p class="text-primary-950 m-3">{{ __('A Laravel-based boilerplate with everything you need to build an awesome SaaS.') }}</p>
 
             <div class="flex flex-wrap gap-4 justify-center flex-col md:flex-row mt-6">
                 <x-effect.glow></x-effect.glow>
@@ -22,7 +22,7 @@
                 <x-button-link.secondary href="#pricing" class="self-center py-3!" elementType="a">
                     {{ __('Get SaaSykit') }}
                 </x-button-link.secondary>
-                <x-button-link.primary-outline href="//demo.saasykit.com" class=" bg-transparent self-center py-3! text-white border-white" rel=”nofollow” >
+                <x-button-link.primary-outline href="//demo.saasykit.com" class="bg-transparent self-center py-3! text-primary-950 border-primary-950 dark:text-primary-950 dark:border-primary-950" rel=”nofollow”>
                     {{ __('Check The Demo') }}
                 </x-button-link.primary-outline>
 
@@ -50,7 +50,7 @@
     <x-section.columns class="max-w-none md:max-w-6xl pt-16" id="features">
         <x-section.column>
             <div x-intersect="$el.classList.add('slide-in-top')">
-                <x-heading.h6 class="text-primary-500">
+                <x-heading.h6 class="text-primary-700 dark:text-primary-300">
                     {{ __('a solid SaaS') }}
                 </x-heading.h6>
                 <x-heading.h2 class="text-primary-900">
@@ -90,7 +90,7 @@
 
         <x-section.column>
             <div x-intersect="$el.classList.add('slide-in-top')">
-                <x-heading.h6 class="text-primary-500">
+                <x-heading.h6 class="text-primary-700 dark:text-primary-300">
                     {{ __('Your Brand, Your Colors') }}
                 </x-heading.h6>
                 <x-heading.h2 class="text-primary-900">
@@ -112,7 +112,7 @@
     <x-section.columns class="max-w-none md:max-w-6xl mt-6" >
         <x-section.column>
             <div x-intersect="$el.classList.add('slide-in-top')">
-                <x-heading.h6 class="text-primary-500">
+                <x-heading.h6 class="text-primary-700 dark:text-primary-300">
                     {{ __('At your fingertips') }}
                 </x-heading.h6>
                 <x-heading.h2 class="text-primary-900">
@@ -142,7 +142,7 @@
 
         <x-section.column>
             <div x-intersect="$el.classList.add('slide-in-top')">
-                <x-heading.h6 class="text-primary-500">
+                <x-heading.h6 class="text-primary-700 dark:text-primary-300">
                     {{ __('Buttery smooth') }}
                 </x-heading.h6>
                 <x-heading.h2 class="text-primary-900">
@@ -158,7 +158,7 @@
     </x-section.columns>
 
     <div class="text-center mt-16 mx-4" id="tech-stack">
-        <x-heading.h6 class="text-primary-500">
+        <x-heading.h6 class="text-primary-700 dark:text-primary-300">
             {{ __('The best of the best') }}
         </x-heading.h6>
         <x-heading.h2 class="text-primary-900">
@@ -185,7 +185,7 @@
     {{--    ////////////--}}
 
     <div class="text-center mt-16 p-4">
-        <x-heading.h6 class="text-primary-500">
+        <x-heading.h6 class="text-primary-700 dark:text-primary-300">
             {{ __('All Inclusive') }}
         </x-heading.h6>
         <x-heading.h2 class="text-primary-900">
@@ -367,7 +367,7 @@
     <x-section.columns class="max-w-none md:max-w-6xl mt-12" >
         <x-section.column>
             <div x-intersect="$el.classList.add('slide-in-top')">
-                <x-heading.h6 class="text-primary-500">
+                <x-heading.h6 class="text-primary-700 dark:text-primary-300">
                     {{ __('Know your numbers') }}
                 </x-heading.h6>
                 <x-heading.h2 class="text-primary-900">
@@ -393,7 +393,7 @@
 
         <x-section.column>
             <div x-intersect="$el.classList.add('slide-in-top')">
-                <x-heading.h6 class="text-primary-500">
+                <x-heading.h6 class="text-primary-700 dark:text-primary-300">
                     {{ __('Connect with customers') }}
                 </x-heading.h6>
                 <x-heading.h2 class="text-primary-900">
@@ -431,7 +431,7 @@
     <x-section.columns class="max-w-none md:max-w-6xl" >
         <x-section.column>
             <div x-intersect="$el.classList.add('slide-in-top')">
-                <x-heading.h6 class="text-primary-500">
+                <x-heading.h6 class="text-primary-700 dark:text-primary-300">
                     {{ __('Content is king') }}
                 </x-heading.h6>
                 <x-heading.h2 class="text-primary-900">
@@ -460,7 +460,7 @@
 
         <x-section.column>
             <div x-intersect="$el.classList.add('slide-in-top')">
-                <x-heading.h6 class="text-primary-500">
+                <x-heading.h6 class="text-primary-700 dark:text-primary-300">
                     {{ __('Modern Authentication') }}
                 </x-heading.h6>
                 <x-heading.h2 class="text-primary-900">
@@ -490,7 +490,7 @@
 
 
     <div class="text-center mt-16" x-intersect="$el.classList.add('slide-in-top')">
-        <x-heading.h6 class="text-primary-500">
+        <x-heading.h6 class="text-primary-700 dark:text-primary-300">
             {{ __('Can\'t get more beautiful') }}
         </x-heading.h6>
         <x-heading.h2 class="text-primary-900">
@@ -506,7 +506,7 @@
 
 
     <div class="text-center mt-16" x-intersect="$el.classList.add('slide-in-top')">
-        <x-heading.h6 class="text-primary-500">
+        <x-heading.h6 class="text-primary-700 dark:text-primary-300">
             {{ __('Oh, we\'re not done yet') }}
         </x-heading.h6>
         <x-heading.h2 class="text-primary-900">
@@ -569,7 +569,7 @@
     </x-section.columns>
 
     <div class="text-center mt-24 mx-4">
-        <x-heading.h6 class="text-primary-500">
+        <x-heading.h6 class="text-primary-700 dark:text-primary-300">
             {{ __('Start to end') }}
         </x-heading.h6>
         <x-heading.h2 class="text-primary-900">
@@ -577,7 +577,7 @@
         </x-heading.h2>
     </div>
 
-    <p class="text-center p-4">{{ __('Deploy your SaaS application to your server with a single command, powered by') }} <a href="https://deployer.org/" target="_blank" class="text-primary-500 hover:underline">{{ __('PHP Deployer') }}</a>. </p>
+    <p class="text-center p-4">{{ __('Deploy your SaaS application to your server with a single command, powered by') }} <a href="https://deployer.org/" target="_blank" class="text-primary-700 dark:text-primary-300 hover:underline">{{ __('PHP Deployer') }}</a>. </p>
 
     <div class="max-w-fit mx-auto mt-6">
         <span class="border border-neutral-300 bg-neutral-100 p-6 rounded-2xl mt-4">
@@ -588,7 +588,7 @@
 
 
     <div class="text-center mt-24" x-intersect="$el.classList.add('slide-in-top')">
-        <x-heading.h6 class="text-primary-500">
+        <x-heading.h6 class="text-primary-700 dark:text-primary-300">
             {{ __('Extensive Documentation') }}
         </x-heading.h6>
         <x-heading.h2 class="text-primary-900">
@@ -608,7 +608,7 @@
     </div>
 
     <div class="mx-4 mt=16">
-        <x-heading.h6 class="text-center mt-20 text-primary-500" id="pricing">
+        <x-heading.h6 class="text-center mt-20 text-primary-700 dark:text-primary-300" id="pricing">
             {{ __('We worked for Months, So You Can Ship in Days') }}
         </x-heading.h6>
         <x-heading.h2 class="text-primary-900 text-center">
@@ -622,7 +622,7 @@
     </div>
 
     <div class="text-center mt-24 mx-4" id="faq">
-        <x-heading.h6 class="text-primary-500">
+        <x-heading.h6 class="text-primary-700 dark:text-primary-300">
             {{ __('FAQ') }}
         </x-heading.h6>
         <x-heading.h2 class="text-primary-900">
@@ -686,7 +686,7 @@
                 <x-slot name="title">{{ __('Do you offer support?') }}</x-slot>
 
                 <p>
-                    {{ __('Of course! we offer email and discord support to help you with any issues you might face or questions you have. Write us an email at') }} <a href="mailto:{{config('app.support_email')}}" class="text-primary-500 hover:underline">{{config('app.support_email')}}</a> {{ __('or join our') }} <a href="{{config('app.social_links.discord')}}">{{ __('discord server')}}</a> {{ __('to get help.')}}
+                    {{ __('Of course! we offer email and discord support to help you with any issues you might face or questions you have. Write us an email at') }} <a href="mailto:{{config('app.support_email')}}" class="text-primary-700 dark:text-primary-300 hover:underline">{{config('app.support_email')}}</a> {{ __('or join our') }} <a href="{{config('app.social_links.discord')}}">{{ __('discord server')}}</a> {{ __('to get help.')}}
                 </p>
 
             </x-accordion.item>
@@ -716,7 +716,7 @@
                 <x-slot name="title">{{'Do you offer refunds?'}}</x-slot>
 
                 <p>
-                    {{ __('Yes, we offer a 14-day money-back guarantee. If you are not satisfied with SaaSykit, you can request a refund within 14 days of your purchase. Please write us an email at') }} <a href="mailto:{{config('app.support_email')}}" class="text-primary-500 hover:underline">{{config('app.support_email')}}</a> {{ __('to request a refund.')}}
+                    {{ __('Yes, we offer a 14-day money-back guarantee. If you are not satisfied with SaaSykit, you can request a refund within 14 days of your purchase. Please write us an email at') }} <a href="mailto:{{config('app.support_email')}}" class="text-primary-700 dark:text-primary-300 hover:underline">{{config('app.support_email')}}</a> {{ __('to request a refund.')}}
                 </p>
 
             </x-accordion.item>

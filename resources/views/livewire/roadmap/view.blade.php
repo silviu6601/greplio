@@ -11,7 +11,7 @@
                     {{ $item->title }}
                 </h3>
                 <div class="flex gap-2">
-                    <span class="max-w-fit text-primary-500 text-xxs uppercase border border-primary-300 rounded-lg px-2 py-1">
+                    <span class="max-w-fit text-primary-700 dark:text-primary-300 text-xxs uppercase border border-primary-300 rounded-lg px-2 py-1">
                         {{ \App\Mapper\RoadmapMapper::mapStatusForDisplay($item->status) }}
                     </span>
                     <span class="max-w-fit text-secondary-700 text-xxs uppercase border border-secondary-700 rounded-lg px-2 py-1">

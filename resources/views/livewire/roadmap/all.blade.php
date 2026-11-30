@@ -13,7 +13,7 @@
 
         @if($items->isEmpty())
             <div class="text-center p-4 border border-gray-200 rounded-lg mt-4">
-                <p>{{ __('No features found, but you can ') }} <a href="{{route('roadmap.suggest')}}" class="text-primary-500">{{ __('suggest one!') }}</a></p>
+                <p>{{ __('No features found, but you can ') }} <a href="{{route('roadmap.suggest')}}" class="text-primary-700 dark:text-primary-300">{{ __('suggest one!') }}</a></p>
             </div>
         @endif
 

@@ -16,22 +16,22 @@
                  <div class="md:basis-3/5 flex flex-col">
                  <div class="hidden md:block">
                      <a href="{{route('home')}}">
-                         <span class="inline-block m-6 text-xl font-bold" style="color: {{ config('app.email_color_tint', '#6f27e5') }};">{{ config('app.name', 'Greplio') }}</span>
+                         <span class="inline-block m-6 text-xl font-bold" style="color: {{ config('app.email_color_tint', '#007b70') }};">{{ config('app.name', 'Greplio') }}</span>
                      </a>
                  </div>
 
                      {{$left}}
                  </div>
-                <div class="md:basis-2/5 md:min-h-screen md:bg-linear-to-r md:from-primary-400 md:to-primary-700 flex flex-col md:text-white text-primary-900 text-center md:text-left left-shadow">
+                <div class="md:basis-2/5 md:min-h-screen md:bg-linear-to-r md:from-primary-500 md:to-primary-400 flex flex-col md:text-primary-950 text-primary-900 text-center md:text-left left-shadow">
                     <div class="flex justify-between md:justify-end">
                     <div class="md:hidden">
                         <a href="{{route('home')}}">
-                            <span class="inline-block m-6 text-xl font-bold" style="color: {{ config('app.email_color_tint', '#6f27e5') }};">{{ config('app.name', 'Greplio') }}</span>
+                            <span class="inline-block m-6 text-xl font-bold" style="color: {{ config('app.email_color_tint', '#007b70') }};">{{ config('app.name', 'Greplio') }}</span>
                         </a>
                     </div>
 
-                        <div class="self-end text-primary-200 m-4 text-xs">
-                            <x-link href="{{route('home')}}" class="flex items-center text-primary-100">{{__('< back home')}}</x-link>
+                        <div class="self-end text-primary-950 m-4 text-xs">
+                            <x-link href="{{route('home')}}" class="flex items-center text-primary-950">{{__('< back home')}}</x-link>
                         </div>
                     </div>
 

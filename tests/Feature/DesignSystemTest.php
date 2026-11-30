@@ -10,13 +10,68 @@ class DesignSystemTest extends FeatureTest
 {
     public function test_customer_and_admin_panels_share_one_brand_palette(): void
     {
-        $expected = Color::hex((string) config('app.brand_color'));
+        $expected = config('app.brand_palette');
 
         foreach (['admin', 'dashboard'] as $panel) {
             $this->assertSame(
                 $expected,
                 Filament::getPanel($panel)->getColors()['primary'],
                 "{$panel} panel must use the shared Greplio brand palette.",
+            );
+        }
+
+        $this->assertSame('#00c9b5', config('app.brand_color'));
+        $this->assertSame('#00c9b5', $expected[500]);
+    }
+
+    public function test_primary_text_and_button_colours_meet_aa_contrast(): void
+    {
+        $palette = config('app.brand_palette');
+
+        $this->assertGreaterThanOrEqual(
+            4.5,
+            Color::calculateContrastRatio($palette[950], $palette[500]),
+            'Dark text on the turquoise primary button must meet WCAG AA.',
+        );
+        $this->assertGreaterThanOrEqual(
+            4.5,
+            Color::calculateContrastRatio($palette[700], '#ffffff'),
+            'Primary links must meet WCAG AA on light surfaces.',
+        );
+        $this->assertGreaterThanOrEqual(
+            4.5,
+            Color::calculateContrastRatio($palette[300], '#111827'),
+            'Primary links must meet WCAG AA on dark surfaces.',
+        );
+    }
+
+    public function test_shared_css_palette_matches_the_panel_palette(): void
+    {
+        $css = File::get(resource_path('css/colors.css'));
+
+        foreach (config('app.brand_palette') as $shade => $colour) {
+            $this->assertStringContainsString("--color-primary-{$shade}: {$colour};", $css);
+        }
+    }
+
+    public function test_primary_button_styles_use_dark_text_in_light_and_dark_modes(): void
+    {
+        $button = File::get(resource_path('views/components/button-link/primary.blade.php'));
+        $panelTheme = File::get(resource_path('css/greplio-ui.css'));
+
+        $this->assertStringContainsString('text-primary-950', $button);
+        $this->assertStringContainsString('dark:text-primary-950', $button);
+        $this->assertStringContainsString('.fi-btn.fi-color-primary', $panelTheme);
+        $this->assertStringContainsString('dark:text-primary-950', $panelTheme);
+    }
+
+    public function test_legacy_purple_branding_is_absent_from_application_views(): void
+    {
+        foreach (File::allFiles(resource_path('views')) as $file) {
+            $this->assertDoesNotMatchRegularExpression(
+                '/#(?:6f27e5|a855f7|a655f7)\b|deep-purple|text-fuchsia|bg-fuchsia/i',
+                File::get($file->getPathname()),
+                'Legacy purple branding found in '.$file->getRelativePathname().'.',
             );
         }
     }

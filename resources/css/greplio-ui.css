@@ -82,4 +82,17 @@
     .greplio-success-note {
         @apply mt-4 rounded-lg bg-success-50 px-4 py-3 text-sm text-success-700 dark:bg-success-500/10 dark:text-success-400;
     }
+
+    /*
+     * Filament picks light text for its dark-mode primary button. Greplio's
+     * turquoise is a light surface, so both modes intentionally use the darkest
+     * brand shade for readable labels and icons.
+     */
+    .fi-btn.fi-color-primary:not(.fi-outlined):not(label):not([aria-pressed]) {
+        @apply bg-primary-500 text-primary-950 hover:bg-primary-400 hover:text-primary-950 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-primary-700 dark:bg-primary-500 dark:text-primary-950 dark:hover:bg-primary-400 dark:hover:text-primary-950 dark:focus-visible:outline-primary-300;
+    }
+
+    .fi-btn.fi-color-primary:not(.fi-outlined):not(label):not([aria-pressed]) > .fi-icon {
+        @apply text-primary-950 dark:text-primary-950;
+    }
 }
