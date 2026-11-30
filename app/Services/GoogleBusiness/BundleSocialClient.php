@@ -14,6 +14,7 @@ use Throwable;
  * - POST /api/v1/team/
  * - POST /api/v1/social-account/create-portal-link
  * - GET  /api/v1/social-account/by-type?teamId&type=GOOGLE_BUSINESS
+ * - POST /api/v1/social-account/set-channel
  *
  * bundle.social owns OAuth and tokens. Greplio stores only remote ids.
  */
@@ -69,6 +70,18 @@ class BundleSocialClient
             'teamId' => $teamId,
             'type' => 'GOOGLE_BUSINESS',
         ], allowNotFound: true);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function setGoogleBusinessChannel(string $teamId, string $channelId): array
+    {
+        return $this->request('post', 'social-account/set-channel', [
+            'type' => 'GOOGLE_BUSINESS',
+            'teamId' => $teamId,
+            'channelId' => $channelId,
+        ]);
     }
 
     /**

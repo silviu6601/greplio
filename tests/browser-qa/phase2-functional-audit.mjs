@@ -54,7 +54,7 @@ async function main() {
   await capture('admin-1440');
 
   const accessRow = page.locator('li').filter({ hasText: FIXTURE.locations.manage_access });
-  await accessRow.getByRole('button', { name: /Location actions for/ }).click();
+  await accessRow.getByRole('button', { name: /Manage location/ }).click();
   await page.getByRole('menuitem', { name: 'Manage access' }).click();
   await page.waitForURL('**/access', { timeout: 30000 });
   await page.locator('#location-access-user').selectOption(String(FIXTURE.targetUserId));
@@ -73,7 +73,7 @@ async function main() {
 
   await page.goto(dashboard, { waitUntil: 'networkidle' });
   const removeRow = page.locator('li').filter({ hasText: FIXTURE.locations.remove });
-  await removeRow.getByRole('button', { name: /Location actions for/ }).click();
+  await removeRow.getByRole('button', { name: /Manage location/ }).click();
   await page.getByRole('menuitem', { name: 'Remove location' }).click();
   const removeDialog = page.locator('.fi-modal-window:visible');
   await removeDialog.waitFor({ state: 'visible' });
@@ -90,7 +90,7 @@ async function main() {
   );
   report.interactions.push({ action: 'cancel location removal', result: 'location preserved' });
 
-  await removeRow.getByRole('button', { name: /Location actions for/ }).click();
+  await removeRow.getByRole('button', { name: /Manage location/ }).click();
   await page.getByRole('menuitem', { name: 'Remove location' }).click();
   const removeConfirmDialog = page.locator('.fi-modal-window:visible');
   await removeConfirmDialog.waitFor({ state: 'visible' });
@@ -100,7 +100,7 @@ async function main() {
   report.interactions.push({ action: 'remove location confirmation', result: 'location removed' });
 
   const disconnectRow = page.locator('li').filter({ hasText: FIXTURE.locations.disconnect });
-  await disconnectRow.getByRole('button', { name: /Location actions for/ }).click();
+  await disconnectRow.getByRole('button', { name: /Manage location/ }).click();
   await page.getByRole('menuitem', { name: 'Disconnect Google' }).click();
   const disconnectDialog = page.locator('.fi-modal-window:visible');
   await disconnectDialog.waitFor({ state: 'visible' });

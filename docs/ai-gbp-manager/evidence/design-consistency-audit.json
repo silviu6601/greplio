@@ -35,7 +35,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/b1971fff-9d84-40a6-b0f2-6c14bff05aa2/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/51610649-03e4-4a26-b2cf-1465f3be66da/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -45,7 +45,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/b1971fff-9d84-40a6-b0f2-6c14bff05aa2/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/51610649-03e4-4a26-b2cf-1465f3be66da/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -55,7 +55,7 @@
     {
       "name": "business-selection",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/b1971fff-9d84-40a6-b0f2-6c14bff05aa2/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/51610649-03e4-4a26-b2cf-1465f3be66da/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -65,7 +65,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -75,7 +75,7 @@
     {
       "name": "connect-business-selection",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -85,7 +85,7 @@
     {
       "name": "locations",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -95,7 +95,7 @@
     {
       "name": "locations-actions",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -103,19 +103,9 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-locations-actions.png"
     },
     {
-      "name": "location-connected",
-      "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/connected/2",
-      "status": 200,
-      "overflow": 0,
-      "csp": [],
-      "errors": 0,
-      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-location-connected.png"
-    },
-    {
       "name": "customer-dashboard",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/fc8af5ec-8960-495e-951c-2ee9d2b332bf/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/d0176dea-b180-4d86-81f8-20d64f14659a/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -195,7 +185,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/01bfc311-178a-4f3a-baeb-5a27063cfb33/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/4745943c-1d1e-4cc3-bf84-427f9233a5a3/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -205,7 +195,7 @@
     {
       "name": "welcome-dark",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/01bfc311-178a-4f3a-baeb-5a27063cfb33/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/4745943c-1d1e-4cc3-bf84-427f9233a5a3/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -215,7 +205,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/01bfc311-178a-4f3a-baeb-5a27063cfb33/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/4745943c-1d1e-4cc3-bf84-427f9233a5a3/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -225,7 +215,7 @@
     {
       "name": "business-selection",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/01bfc311-178a-4f3a-baeb-5a27063cfb33/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/4745943c-1d1e-4cc3-bf84-427f9233a5a3/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -233,9 +223,19 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-business-selection.png"
     },
     {
+      "name": "business-selection-long",
+      "viewport": "mobile-390",
+      "url": "http://127.0.0.1:8127/dashboard/4745943c-1d1e-4cc3-bf84-427f9233a5a3/onboarding/location",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-business-selection-long.png"
+    },
+    {
       "name": "connect-google",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -245,7 +245,7 @@
     {
       "name": "connect-business-selection",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -255,7 +255,7 @@
     {
       "name": "locations",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -265,7 +265,7 @@
     {
       "name": "locations-actions",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -273,19 +273,9 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-locations-actions.png"
     },
     {
-      "name": "location-connected",
-      "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/connected/2",
-      "status": 200,
-      "overflow": 0,
-      "csp": [],
-      "errors": 0,
-      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-location-connected.png"
-    },
-    {
       "name": "customer-dashboard",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/fc8af5ec-8960-495e-951c-2ee9d2b332bf/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/d0176dea-b180-4d86-81f8-20d64f14659a/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -345,7 +335,7 @@
     {
       "name": "welcome",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/008d5de1-b5fb-4bbb-ab18-911c757481d5/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/9560754b-bd71-4c0d-a154-071a042ae926/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -355,7 +345,7 @@
     {
       "name": "add-location",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/008d5de1-b5fb-4bbb-ab18-911c757481d5/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/9560754b-bd71-4c0d-a154-071a042ae926/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -365,7 +355,7 @@
     {
       "name": "business-selection",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/008d5de1-b5fb-4bbb-ab18-911c757481d5/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/9560754b-bd71-4c0d-a154-071a042ae926/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -375,7 +365,7 @@
     {
       "name": "connect-google",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -385,7 +375,7 @@
     {
       "name": "connect-business-selection",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -395,7 +385,7 @@
     {
       "name": "locations",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -405,7 +395,7 @@
     {
       "name": "locations-actions",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -413,19 +403,9 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-locations-actions.png"
     },
     {
-      "name": "location-connected",
-      "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/connected/2",
-      "status": 200,
-      "overflow": 0,
-      "csp": [],
-      "errors": 0,
-      "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-location-connected.png"
-    },
-    {
       "name": "customer-dashboard",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/fc8af5ec-8960-495e-951c-2ee9d2b332bf/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/d0176dea-b180-4d86-81f8-20d64f14659a/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -505,7 +485,7 @@
     {
       "name": "welcome",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/57c94e43-f812-4bbf-b3d1-499a3330041d/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/1d2d585a-028a-45c3-839c-699c10b523df/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -515,7 +495,7 @@
     {
       "name": "welcome-dark",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/57c94e43-f812-4bbf-b3d1-499a3330041d/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/1d2d585a-028a-45c3-839c-699c10b523df/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -525,7 +505,7 @@
     {
       "name": "add-location",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/57c94e43-f812-4bbf-b3d1-499a3330041d/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/1d2d585a-028a-45c3-839c-699c10b523df/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -535,7 +515,7 @@
     {
       "name": "business-selection",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/57c94e43-f812-4bbf-b3d1-499a3330041d/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/1d2d585a-028a-45c3-839c-699c10b523df/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -545,7 +525,7 @@
     {
       "name": "connect-google",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -555,7 +535,7 @@
     {
       "name": "connect-business-selection",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -565,7 +545,7 @@
     {
       "name": "locations",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -575,7 +555,7 @@
     {
       "name": "locations-actions",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -583,19 +563,9 @@
       "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-locations-actions.png"
     },
     {
-      "name": "location-connected",
-      "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/53c5eaa3-1f05-4bd2-99ba-3df88c121e0d/onboarding/connected/2",
-      "status": 200,
-      "overflow": 0,
-      "csp": [],
-      "errors": 0,
-      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-location-connected.png"
-    },
-    {
       "name": "customer-dashboard",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/fc8af5ec-8960-495e-951c-2ee9d2b332bf/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/d0176dea-b180-4d86-81f8-20d64f14659a/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -1008,6 +978,38 @@
     },
     {
       "viewport": "mobile-320",
+      "action": "add-location primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
+    },
+    {
+      "viewport": "mobile-320",
+      "action": "business-selection primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
+    },
+    {
+      "viewport": "mobile-320",
       "action": "select Google business",
       "result": "keyboard radio selection enabled confirmation"
     },
@@ -1025,6 +1027,22 @@
       "viewport": "mobile-320",
       "action": "cancel onboarding",
       "result": "pending setup removed"
+    },
+    {
+      "viewport": "mobile-320",
+      "action": "connect-google primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
     },
     {
       "viewport": "mobile-320",
@@ -1105,6 +1123,54 @@
     },
     {
       "viewport": "mobile-390",
+      "action": "add-location primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "business-selection primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
+    },
+    {
+      "viewport": "mobile-390-short",
+      "action": "business-selection primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
+    },
+    {
+      "viewport": "mobile-390",
       "action": "select Google business",
       "result": "keyboard radio selection enabled confirmation"
     },
@@ -1122,6 +1188,22 @@
       "viewport": "mobile-390",
       "action": "cancel onboarding",
       "result": "pending setup removed"
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "connect-google primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
     },
     {
       "viewport": "mobile-390",
@@ -1176,6 +1258,38 @@
     },
     {
       "viewport": "tablet-768",
+      "action": "add-location primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
+    },
+    {
+      "viewport": "tablet-768",
+      "action": "business-selection primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
+    },
+    {
+      "viewport": "tablet-768",
       "action": "select Google business",
       "result": "keyboard radio selection enabled confirmation"
     },
@@ -1193,6 +1307,22 @@
       "viewport": "tablet-768",
       "action": "cancel onboarding",
       "result": "pending setup removed"
+    },
+    {
+      "viewport": "tablet-768",
+      "action": "connect-google primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
     },
     {
       "viewport": "tablet-768",
@@ -1261,7 +1391,7 @@
       "viewport": "desktop-1440",
       "action": "dark primary action disabled",
       "result": {
-        "opacity": "0.702111",
+        "opacity": "0.7",
         "cursor": "default",
         "fontWeight": "700"
       }
@@ -1270,6 +1400,38 @@
       "viewport": "desktop-1440",
       "action": "welcome primary action",
       "result": "add-location page"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "add-location primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "business-selection primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
     },
     {
       "viewport": "desktop-1440",
@@ -1290,6 +1452,22 @@
       "viewport": "desktop-1440",
       "action": "cancel onboarding",
       "result": "pending setup removed"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "connect-google primary visibility",
+      "result": {
+        "beforeScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        },
+        "afterScroll": {
+          "actionVisible": true,
+          "barVisible": true,
+          "contentClearsBar": true
+        }
+      }
     },
     {
       "viewport": "desktop-1440",
@@ -1309,11 +1487,11 @@
   ],
   "contrastObservations": [],
   "issues": [],
-  "generatedAt": "2026-11-30T14:41:07.536Z",
+  "generatedAt": "2026-11-30T16:30:46.761Z",
   "baseUrl": "http://127.0.0.1:8127",
   "summary": {
-    "pages": 62,
-    "interactions": 54,
+    "pages": 59,
+    "interactions": 67,
     "maxOverflow": 0,
     "consoleErrors": 0,
     "pageErrors": 0

@@ -25,6 +25,11 @@
 
     .greplio-focused-flow {
         @apply mx-auto w-full max-w-3xl space-y-8;
+        padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+    }
+
+    .greplio-locations-flow {
+        @apply w-full space-y-6;
     }
 
     .greplio-focused-flow .greplio-hero-icon,
@@ -34,6 +39,16 @@
 
     .greplio-flow-actions {
         @apply flex flex-col gap-3 sm:flex-row sm:items-center;
+    }
+
+    .greplio-action-bar {
+        @apply fixed inset-x-0 bottom-0 z-20 border-t border-gray-200 bg-white/95 pt-3 backdrop-blur-sm dark:border-white/10 dark:bg-gray-900/95;
+        padding-inline: 1rem;
+        padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    }
+
+    .greplio-action-bar-inner {
+        @apply mx-auto w-full max-w-3xl;
     }
 
     .greplio-form-stack {

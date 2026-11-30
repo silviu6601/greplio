@@ -164,6 +164,18 @@ class AddLocation extends Page
         }
     }
 
+    public function updatedChannels(): void
+    {
+        if (
+            filled($this->selectedChannelId)
+            && ! collect($this->channels)->contains(
+                fn (array $channel): bool => $channel['id'] === $this->selectedChannelId,
+            )
+        ) {
+            $this->selectedChannelId = '';
+        }
+    }
+
     public function isChannelAlreadyConnected(string $channelId): bool
     {
         return in_array($channelId, $this->connectedChannelIds, true);
@@ -220,9 +232,36 @@ class AddLocation extends Page
         }
 
         try {
-            $this->channels = $onboardingService->channels($onboarding, auth()->user());
+            $selection = $onboardingService->channelSelection($onboarding, auth()->user());
+            $this->channels = $selection['channels'];
             $this->onboardingStatus = $onboarding->refresh()->statusEnum()->value;
             $this->authorizationStarted = filled($onboarding->bundle_team_id);
+
+            if ($selection['selected_channel'] !== null) {
+                $location = $onboardingService->completeSelected(
+                    $onboarding,
+                    auth()->user(),
+                    $selection['selected_channel'],
+                );
+
+                session()->flash('location_connection_success', [
+                    'name' => $location->google_location_name ?: $location->name,
+                    'address' => $location->formattedGoogleAddress(),
+                ]);
+
+                $this->redirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+
+                return;
+            }
+        } catch (ModelNotFoundException) {
+            $this->redirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+
+            return;
+        } catch (ValidationException $exception) {
+            $this->inlineError = collect($exception->errors())->flatten()->first()
+                ?: __("I couldn't verify that Google business.");
+
+            return;
         } catch (BundleSocialException) {
             $this->onboardingStatus = LocationOnboardingStatus::ERROR->value;
             $this->inlineError = __("I couldn't reach Google just now. Please try again in a moment.");
@@ -296,12 +335,12 @@ class AddLocation extends Page
             return;
         }
 
-        $this->redirect(LocationConnected::getUrl(
-            ['location' => $location->getKey()],
-            true,
-            'dashboard',
-            $tenant,
-        ));
+        session()->flash('location_connection_success', [
+            'name' => $location->google_location_name ?: $location->name,
+            'address' => $location->formattedGoogleAddress(),
+        ]);
+
+        $this->redirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
     }
 
     public function cancel(LocationOnboardingService $onboardingService): void

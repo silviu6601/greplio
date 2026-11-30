@@ -23,9 +23,9 @@ class AiBrainSeeder extends Seeder
             ['reputation', 'Reputation', 'Risk handling and escalation boundaries for customer issues.', 'planned', 80],
             ['policy_guard', 'Policy guard', 'Google policy and API changes, permitted edits and approvals.', 'planned', 90],
             ['reporting', 'Reporting', 'Metric definitions, uncertainty and unsupported attribution checks.', 'planned', 100],
-            ['onboarding', 'Onboarding', 'Two-step full-page Google authorisation and verified business selection with resumable recovery, low cognitive load and safe provider reconciliation.', 'active', 110],
+            ['onboarding', 'Onboarding', 'Hosted Google authorization and channel selection with exact externalId verification, automatic completion, safe fallback selection, resumable recovery and idempotent provider reconciliation.', 'active', 110],
             ['communication_engagement', 'Communication & engagement', 'First-person manager voice, clarity, personalisation, engagement, notification fatigue, brand consistency, localisation and usability.', 'planned', 115],
-            ['ui_ux_accessibility', 'UI/UX & accessibility', 'Shared visual system, focused full-page flows, responsive layouts, WCAG 2.2 AA, keyboard/focus, contrast, component consistency and evidence-backed usability.', 'active', 118],
+            ['ui_ux_accessibility', 'UI/UX & accessibility', 'Shared visual system, focused full-page flows, persistent primary actions, responsive layouts, WCAG 2.2 AA, keyboard/focus, contrast, component consistency and evidence-backed usability.', 'active', 118],
             ['messaging', 'Messaging and integrations', 'Consent, opt-outs and provider compliance for deferred SMS/email/CRM.', 'deferred', 120],
         ];
 

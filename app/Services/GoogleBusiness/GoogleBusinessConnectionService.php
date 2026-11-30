@@ -108,7 +108,11 @@ class GoogleBusinessConnectionService
             'socialAccountTypes' => ['GOOGLE_BUSINESS'],
             'redirectUrl' => $returnUrl,
             'expiresIn' => 30,
+            'goBackButtonText' => __('Return to Greplio'),
             'hidePoweredBy' => true,
+            'hideLanguageSwitcher' => true,
+            'showModalOnConnectSuccess' => false,
+            'maxSocialAccountsConnected' => 1,
         ]);
 
         $url = (string) ($portal['url'] ?? '');
@@ -132,11 +136,21 @@ class GoogleBusinessConnectionService
         $account = $this->client->getGoogleBusinessAccount((string) $location->bundle_team_id);
 
         if ($account !== null) {
+            $externalId = filled($account['externalId'] ?? null)
+                ? (string) $account['externalId']
+                : null;
+            $connectionStatus = $location->google_connection_status;
+
+            if (
+                filled($location->google_location_id)
+                && $externalId === (string) $location->google_location_id
+            ) {
+                $connectionStatus = GoogleConnectionStatus::CONNECTED->value;
+            }
+
             $location->forceFill([
                 'google_account_id' => $account['id'] ?? null,
-                'google_connection_status' => $location->google_location_id !== null
-                    ? GoogleConnectionStatus::CONNECTED->value
-                    : GoogleConnectionStatus::CONNECTING->value,
+                'google_connection_status' => $connectionStatus,
             ])->save();
         }
 
@@ -148,13 +162,7 @@ class GoogleBusinessConnectionService
      */
     public function channels(Location $location): array
     {
-        $account = $this->googleAccount($location);
-
-        if ($account === null || ! is_array($account['channels'] ?? null)) {
-            return [];
-        }
-
-        return $this->normaliseChannels($account['channels']);
+        return $this->locationChannelSelection($location)['channels'];
     }
 
     /**
@@ -162,19 +170,41 @@ class GoogleBusinessConnectionService
      */
     public function onboardingChannels(LocationOnboarding $onboarding): array
     {
+        return $this->onboardingChannelSelection($onboarding)['channels'];
+    }
+
+    /**
+     * @return array{
+     *     external_id: ?string,
+     *     channels: array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>,
+     *     selected_channel: array{id: string, name: string, address: ?string, avatar_url: ?string}|null
+     * }
+     */
+    public function onboardingChannelSelection(LocationOnboarding $onboarding): array
+    {
         if (blank($onboarding->bundle_team_id)) {
-            return [];
+            return ['external_id' => null, 'channels' => [], 'selected_channel' => null];
         }
 
         $account = $this->client->getGoogleBusinessAccount((string) $onboarding->bundle_team_id);
 
         if ($account === null) {
-            return [];
+            return ['external_id' => null, 'channels' => [], 'selected_channel' => null];
         }
+
+        $this->assertAccountMatchesTeam($account, (string) $onboarding->bundle_team_id);
 
         $channels = is_array($account['channels'] ?? null)
             ? $this->normaliseChannels($account['channels'])
             : [];
+        $externalId = filled($account['externalId'] ?? null)
+            ? (string) $account['externalId']
+            : null;
+        $matches = array_values(array_filter(
+            $channels,
+            static fn (array $channel): bool => $externalId !== null && $channel['id'] === $externalId,
+        ));
+        $selectedChannel = count($matches) === 1 ? $matches[0] : null;
 
         $onboarding->forceFill([
             'google_account_id' => $account['id'] ?? $onboarding->google_account_id,
@@ -183,7 +213,141 @@ class GoogleBusinessConnectionService
                 : LocationOnboardingStatus::READY->value,
         ])->save();
 
-        return $channels;
+        return [
+            'external_id' => $externalId,
+            'channels' => $channels,
+            'selected_channel' => $selectedChannel,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     external_id: ?string,
+     *     channels: array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>,
+     *     selected_channel: array{id: string, name: string, address: ?string, avatar_url: ?string}|null
+     * }
+     */
+    public function locationChannelSelection(Location $location): array
+    {
+        $account = $this->googleAccount($location);
+
+        if ($account === null) {
+            return ['external_id' => null, 'channels' => [], 'selected_channel' => null];
+        }
+
+        $this->assertAccountMatchesTeam($account, (string) $location->bundle_team_id);
+
+        $channels = is_array($account['channels'] ?? null)
+            ? $this->normaliseChannels($account['channels'])
+            : [];
+        $externalId = filled($account['externalId'] ?? null)
+            ? (string) $account['externalId']
+            : null;
+        $matches = array_values(array_filter(
+            $channels,
+            static fn (array $channel): bool => $externalId !== null && $channel['id'] === $externalId,
+        ));
+        $selectedChannel = count($matches) === 1 ? $matches[0] : null;
+
+        if (
+            $selectedChannel !== null
+            && filled($location->google_location_id)
+            && ! hash_equals((string) $location->google_location_id, $selectedChannel['id'])
+        ) {
+            throw ValidationException::withMessages([
+                'location' => __('The Google business you selected does not match this Greplio location. Reconnect the original business or add a new location.'),
+            ]);
+        }
+
+        return [
+            'external_id' => $externalId,
+            'channels' => $channels,
+            'selected_channel' => $selectedChannel,
+        ];
+    }
+
+    /**
+     * @return array{id: string, name: string, address: ?string, avatar_url: ?string}
+     */
+    public function selectOnboardingChannel(LocationOnboarding $onboarding, string $channelId): array
+    {
+        if (blank($onboarding->bundle_team_id)) {
+            throw new BundleSocialException(null, 'Google connection is not ready.');
+        }
+
+        $selection = $this->onboardingChannelSelection($onboarding);
+        $channel = collect($selection['channels'])->firstWhere('id', $channelId);
+
+        if ($channel === null) {
+            throw ValidationException::withMessages([
+                'location' => __("I couldn't find that Google location. Please try again."),
+            ]);
+        }
+
+        $result = $this->client->setGoogleBusinessChannel(
+            (string) $onboarding->bundle_team_id,
+            $channelId,
+        );
+
+        $this->assertVerifiedSelection(
+            $result,
+            (string) $onboarding->bundle_team_id,
+            $channelId,
+        );
+
+        return $channel;
+    }
+
+    /**
+     * @return array{id: string, name: string, address: ?string, avatar_url: ?string}
+     */
+    public function selectLocationChannel(Location $location, string $channelId): array
+    {
+        if (blank($location->bundle_team_id)) {
+            throw new BundleSocialException(null, 'Google connection is not ready.');
+        }
+
+        $selection = $this->locationChannelSelection($location);
+        $channel = collect($selection['channels'])->firstWhere('id', $channelId);
+
+        if ($channel === null) {
+            throw ValidationException::withMessages([
+                'location' => __("I couldn't find that Google location. Please try again."),
+            ]);
+        }
+
+        if (
+            filled($location->google_location_id)
+            && ! hash_equals((string) $location->google_location_id, $channel['id'])
+        ) {
+            throw ValidationException::withMessages([
+                'location' => __('The Google business you selected does not match this Greplio location. Reconnect the original business or add a new location.'),
+            ]);
+        }
+
+        if (
+            Location::query()
+                ->where('google_location_id', $channel['id'])
+                ->whereKeyNot($location->getKey())
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'location' => __('This Google Business Profile is already connected to a Greplio location.'),
+            ]);
+        }
+
+        $result = $this->client->setGoogleBusinessChannel(
+            (string) $location->bundle_team_id,
+            $channelId,
+        );
+
+        $this->assertVerifiedSelection(
+            $result,
+            (string) $location->bundle_team_id,
+            $channelId,
+        );
+
+        return $channel;
     }
 
     /**
@@ -205,17 +369,49 @@ class GoogleBusinessConnectionService
     }
 
     /**
+     * @param  array<string, mixed>  $account
+     */
+    private function assertAccountMatchesTeam(array $account, string $teamId): void
+    {
+        if (
+            ($account['type'] ?? null) !== 'GOOGLE_BUSINESS'
+            || ! filled($account['teamId'] ?? null)
+            || ! hash_equals($teamId, (string) $account['teamId'])
+        ) {
+            throw new BundleSocialException(null, 'Google connection did not match the requested team.');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $account
+     */
+    private function assertVerifiedSelection(array $account, string $teamId, string $channelId): void
+    {
+        $this->assertAccountMatchesTeam($account, $teamId);
+
+        if (($account['externalId'] ?? null) !== $channelId) {
+            throw new BundleSocialException(null, 'Google connection did not select the requested business.');
+        }
+
+        $channels = is_array($account['channels'] ?? null)
+            ? $this->normaliseChannels($account['channels'])
+            : [];
+        $matchingChannels = array_filter(
+            $channels,
+            static fn (array $channel): bool => $channel['id'] === $channelId,
+        );
+
+        if (count($matchingChannels) !== 1) {
+            throw new BundleSocialException(null, 'Google connection did not select a unique business.');
+        }
+    }
+
+    /**
      * @return array{id: string, name: string, address: ?string, avatar_url: ?string}
      */
     public function connectLocation(Location $location, string $channelId): array
     {
-        $channel = collect($this->channels($location))->firstWhere('id', $channelId);
-
-        if ($channel === null) {
-            throw ValidationException::withMessages([
-                'location' => __("I couldn't find that Google location. Please try again."),
-            ]);
-        }
+        $channel = $this->selectLocationChannel($location, $channelId);
 
         return $this->assignChannel($location, $channel);
     }
@@ -248,6 +444,15 @@ class GoogleBusinessConnectionService
                     ]);
                 }
 
+                if (
+                    filled($lockedLocation->google_location_id)
+                    && ! hash_equals((string) $lockedLocation->google_location_id, $channel['id'])
+                ) {
+                    throw ValidationException::withMessages([
+                        'location' => __('The Google business you selected does not match this Greplio location. Reconnect the original business or add a new location.'),
+                    ]);
+                }
+
                 $lockedLocation->forceFill([
                     'google_account_id' => $accountId ?? $lockedLocation->google_account_id,
                     'google_location_id' => $channel['id'],
@@ -277,10 +482,6 @@ class GoogleBusinessConnectionService
         }
 
         $location->forceFill([
-            'google_account_id' => null,
-            'google_location_id' => null,
-            'google_location_name' => null,
-            'google_location_address' => null,
             'google_connection_status' => GoogleConnectionStatus::NOT_CONNECTED->value,
             'google_connected_at' => null,
         ])->save();

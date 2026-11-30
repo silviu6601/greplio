@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Str;
 
 class Location extends Model
 {
@@ -55,5 +56,37 @@ class Location extends Model
     {
         return $this->googleStatus() === GoogleConnectionStatus::CONNECTED
             && filled($this->google_location_id);
+    }
+
+    public function formattedGoogleAddress(): ?string
+    {
+        if (blank($this->google_location_address)) {
+            return null;
+        }
+
+        $segments = collect(explode(',', (string) $this->google_location_address))
+            ->map(static fn (string $segment): string => trim((string) preg_replace('/\s+/', ' ', $segment)))
+            ->filter()
+            ->values();
+
+        $normalised = $segments->map(static function (string $segment): string {
+            $value = Str::lower($segment);
+
+            return match ($value) {
+                'usa', 'united states', 'united states of america' => 'us',
+                default => $value,
+            };
+        });
+
+        $segments = $segments->reject(static function (string $segment, int $index) use ($normalised): bool {
+            $current = $normalised[$index];
+
+            return $normalised->slice($index + 1)->contains(
+                static fn (string $later): bool => $later === $current
+                    || Str::contains(" {$later} ", " {$current} "),
+            );
+        });
+
+        return $segments->isEmpty() ? null : $segments->implode(', ');
     }
 }

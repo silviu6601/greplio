@@ -43,7 +43,6 @@ const CONNECTED = {
   password: process.env.DESIGN_QA_CONNECTED_PASSWORD || FILE_FIXTURES.connected?.password,
   tenant: process.env.DESIGN_QA_CONNECTED_TENANT || FILE_FIXTURES.connected?.tenant,
   location: process.env.DESIGN_QA_CONNECTED_LOCATION || FILE_FIXTURES.connected?.location,
-  successLocation: process.env.DESIGN_QA_CONNECTED_SUCCESS_LOCATION || FILE_FIXTURES.connected?.successLocation,
 };
 const ADMIN = {
   email: process.env.DESIGN_QA_ADMIN_EMAIL || FILE_FIXTURES.admin?.email,
@@ -54,7 +53,7 @@ const FRESH = process.env.DESIGN_QA_FRESH_USERS
   : (FILE_FIXTURES.fresh || []);
 
 const VIEWPORTS = [
-  ['mobile-320', 320, 720],
+  ['mobile-320', 320, 568],
   ['mobile-390', 390, 844],
   ['tablet-768', 768, 1024],
   ['desktop-1440', 1440, 1000],
@@ -115,12 +114,59 @@ async function clearPendingOnboarding(page, tenant) {
 
   await page.getByRole('button', { name: 'Continue setup' }).click();
   await page.waitForURL('**/onboarding/location', { timeout: 30000 });
-  await page.getByRole('button', { name: 'Setup options' }).click();
+  await page.getByRole('button', { name: 'Manage setup' }).click();
   await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
   const dialog = page.locator('.fi-modal-window:visible');
   await dialog.waitFor({ state: 'visible' });
   await dialog.locator('button[type="submit"]').click();
   await page.waitForURL(dashboardUrl, { timeout: 30000 });
+}
+
+async function auditActionVisibility(page, selector, viewport, scope, report) {
+  const measure = () => page.evaluate((actionSelector) => {
+    const action = document.querySelector(actionSelector);
+    const bar = document.querySelector('.greplio-action-bar');
+    const flow = document.querySelector('.greplio-focused-flow');
+    const actionRect = action?.getBoundingClientRect();
+    const barRect = bar?.getBoundingClientRect();
+    const flowPaddingBottom = flow ? parseFloat(getComputedStyle(flow).paddingBottom) : 0;
+
+    return {
+      actionVisible: actionRect !== undefined
+        && actionRect.top >= 0
+        && actionRect.bottom <= window.innerHeight
+        && actionRect.width > 0
+        && actionRect.height > 0,
+      barVisible: barRect !== undefined
+        && barRect.top >= 0
+        && barRect.bottom <= window.innerHeight + 1
+        && barRect.height > 0,
+      contentClearsBar: flowPaddingBottom >= (barRect?.height ?? 0),
+    };
+  }, selector);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const beforeScroll = await measure();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(150);
+  const afterScroll = await measure();
+  await page.evaluate(() => window.scrollTo(0, 0));
+
+  if (!beforeScroll.actionVisible || !beforeScroll.barVisible) {
+    report.issues.push(`${scope}/${viewport}: primary action is not visible before scrolling`);
+  }
+  if (!afterScroll.actionVisible || !afterScroll.barVisible) {
+    report.issues.push(`${scope}/${viewport}: primary action is not visible after scrolling`);
+  }
+  if (!beforeScroll.contentClearsBar) {
+    report.issues.push(`${scope}/${viewport}: action bar can cover focused content`);
+  }
+
+  report.interactions.push({
+    viewport,
+    action: `${scope} primary visibility`,
+    result: { beforeScroll, afterScroll },
+  });
 }
 
 function observePage(page, report) {
@@ -545,6 +591,13 @@ async function main() {
     if (width >= 768 && focusLayout.flowWidth > 800) {
       report.issues.push(`add-location/${viewport}: reading width is too wide`);
     }
+    await auditActionVisibility(
+      page,
+      'button[aria-label="Connect Google"]',
+      viewport,
+      'add-location',
+      report,
+    );
 
     const channelFixture = [
       { id: 'google_main', name: 'Greplio Main Street', address: '10 Main Street', avatar_url: null },
@@ -588,6 +641,44 @@ async function main() {
       if (await addSelected.isDisabled()) {
         report.issues.push(`business-selection/${viewport}: explicit selection does not enable confirmation`);
       }
+      await auditActionVisibility(
+        page,
+        'button[aria-label="Add selected location"]',
+        viewport,
+        'business-selection',
+        report,
+      );
+      if (viewport === 'mobile-390') {
+        await page.setViewportSize({ width: 390, height: 500 });
+        await auditActionVisibility(
+          page,
+          'button[aria-label="Add selected location"]',
+          'mobile-390-short',
+          'business-selection',
+          report,
+        );
+        await page.setViewportSize({ width: 390, height: 844 });
+
+        const longChannels = Array.from({ length: 9 }, (_, index) => ({
+          id: `google_long_${index + 1}`,
+          name: `Long List Business ${index + 1}`,
+          address: `${index + 1} Long List Avenue`,
+          avatar_url: null,
+        }));
+        const longListState = await setOnboardingChannels(page, longChannels);
+        if (!longListState.ok) {
+          report.issues.push(`business-selection-long/${viewport}: ${longListState.reason}`);
+        } else {
+          required(
+            ((await page.textContent('body')) || '').includes('Search businesses'),
+            'Long business list search is missing.',
+          );
+          if (!(await addSelected.isDisabled())) {
+            report.issues.push(`business-selection-long/${viewport}: stale selection remained active`);
+          }
+          await capture(page, 'business-selection-long', viewport, page.url(), report, false);
+        }
+      }
       report.interactions.push({ viewport, action: 'select Google business', result: 'keyboard radio selection enabled confirmation' });
     }
 
@@ -601,7 +692,7 @@ async function main() {
     await page.waitForURL('**/onboarding/location', { timeout: 30000 });
     report.interactions.push({ viewport, action: 'resume onboarding', result: 'same onboarding page' });
 
-    await page.getByRole('button', { name: 'Setup options' }).click();
+    await page.getByRole('button', { name: 'Manage setup' }).click();
     await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
     const cancelDialog = page.locator('.fi-modal-window:visible');
     await cancelDialog.waitFor({ state: 'visible' });
@@ -627,6 +718,13 @@ async function main() {
     const reconnectCopy = (await connectedPage.textContent('body')) || '';
     required(reconnectCopy.includes('Connect your Google Business Profile'), 'Reconnect connect step missing.');
     required(reconnectCopy.includes('Step 1 of 2'), 'Reconnect step indicator missing.');
+    await auditActionVisibility(
+      connectedPage,
+      'button[aria-label="Connect Google"]',
+      viewport,
+      'connect-google',
+      report,
+    );
 
     const reconnectSelection = await setOnboardingChannels(connectedPage, [
       { id: 'design_google_connected', name: 'Design Connected Business', address: '42 Verified Avenue', avatar_url: null },
@@ -648,10 +746,33 @@ async function main() {
     if (await connectedPage.locator('main h1').count() !== 1) {
       report.issues.push(`locations/${viewport}: expected one page heading`);
     }
+    const locationsLayout = await connectedPage.evaluate(() => {
+      const flow = document.querySelector('main .greplio-locations-flow');
+      const businessName = [...document.querySelectorAll('main p')]
+        .find((element) => element.textContent.trim() === 'Design Connected Business');
+      return {
+        maxWidth: flow ? getComputedStyle(flow).maxWidth : null,
+        businessNameFontSize: businessName ? parseFloat(getComputedStyle(businessName).fontSize) : 0,
+        bodyText: document.querySelector('main')?.textContent || '',
+      };
+    });
+    if (locationsLayout.maxWidth !== 'none') {
+      report.issues.push(`locations/${viewport}: unexpected narrow max width ${locationsLayout.maxWidth}`);
+    }
+    if (locationsLayout.businessNameFontSize < 16) {
+      report.issues.push(`locations/${viewport}: business name text is too small`);
+    }
+    if ((locationsLayout.bodyText.match(/Springfield/g) || []).length !== 1) {
+      report.issues.push(`locations/${viewport}: address repeats locality information`);
+    }
+    required(
+      await connectedPage.getByRole('button', { name: /Manage location/ }).count(),
+      `locations/${viewport}: labelled Manage location action missing`,
+    );
 
     const connectedRow = connectedPage.locator('li').filter({ hasText: 'Design Connected Business' });
     if (await connectedRow.count()) {
-      await connectedRow.getByRole('button', { name: /Location actions for/ }).click();
+      await connectedRow.getByRole('button', { name: /Manage location/ }).click();
       await connectedPage.getByRole('menu').waitFor({ state: 'visible' });
       const menuText = (await connectedPage.getByRole('menu').textContent()) || '';
       for (const label of ['Manage access', 'Reconnect Google', 'Disconnect Google', 'Remove location']) {
@@ -673,22 +794,6 @@ async function main() {
         action: 'location contextual actions',
         result: 'authorized actions in one menu; removal confirmation canceled safely',
       });
-    }
-
-    if (CONNECTED.successLocation) {
-      await capture(
-        connectedPage,
-        'location-connected',
-        viewport,
-        `${BASE}/dashboard/${CONNECTED.tenant}/onboarding/connected/${CONNECTED.successLocation}`,
-        report,
-      );
-      if (await connectedPage.locator('main h1').count() !== 1) {
-        report.issues.push(`location-connected/${viewport}: expected one page heading`);
-      }
-      const successCopy = (await connectedPage.textContent('body')) || '';
-      required(successCopy.includes("You're connected!"), 'Connection success heading missing.');
-      required(successCopy.includes('Verified connection'), 'Verified connection status missing.');
     }
 
     report.interactions.push({ viewport, action: 'connect finish later', result: 'dashboard locations list' });

@@ -138,21 +138,59 @@ class LocationOnboardingService
     }
 
     /**
+     * @return array{
+     *     external_id: ?string,
+     *     channels: array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>,
+     *     selected_channel: array{id: string, name: string, address: ?string, avatar_url: ?string}|null
+     * }
+     */
+    public function channelSelection(LocationOnboarding $onboarding, User $user): array
+    {
+        $this->authorize($onboarding, $user);
+
+        try {
+            return $this->googleBusiness->onboardingChannelSelection($onboarding);
+        } catch (BundleSocialException $exception) {
+            $this->googleBusiness->markOnboardingError($onboarding);
+
+            throw $exception;
+        }
+    }
+
+    /**
      * @throws ValidationException
      */
     public function complete(LocationOnboarding $onboarding, User $user, string $channelId): Location
     {
         $this->authorize($onboarding, $user);
 
-        $channel = collect($this->channels($onboarding, $user))->firstWhere('id', $channelId);
-
-        if ($channel === null) {
+        if (Location::query()->where('google_location_id', $channelId)->exists()) {
             throw ValidationException::withMessages([
-                'location' => __("I couldn't find that Google location. Please try again."),
+                'location' => __('This Google Business Profile is already connected to a Greplio location.'),
             ]);
         }
 
-        $lock = Cache::lock('google-business-channel:'.$channelId, 30);
+        $channel = $this->googleBusiness->selectOnboardingChannel($onboarding, $channelId);
+
+        return $this->completeChannel($onboarding, $user, $channel);
+    }
+
+    /**
+     * @param  array{id: string, name: string, address: ?string, avatar_url: ?string}  $channel
+     */
+    public function completeSelected(LocationOnboarding $onboarding, User $user, array $channel): Location
+    {
+        $this->authorize($onboarding, $user);
+
+        return $this->completeChannel($onboarding, $user, $channel);
+    }
+
+    /**
+     * @param  array{id: string, name: string, address: ?string, avatar_url: ?string}  $channel
+     */
+    private function completeChannel(LocationOnboarding $onboarding, User $user, array $channel): Location
+    {
+        $lock = Cache::lock('google-business-channel:'.$channel['id'], 30);
 
         if (! $lock->get()) {
             throw new BundleSocialException(null, 'This Google location is already being connected.');

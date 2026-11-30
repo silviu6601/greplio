@@ -38,7 +38,9 @@ Keep token usage low.
   icon-only control needs an accessible name, keyboard access and a suitable
   tooltip where useful.
 - Verify 320/390/768/1440 layouts, keyboard/focus, accessible names, contrast,
-  empty/loading/error/success states, and every visible interactive element.
+  empty/loading/error/success states, every visible interactive element, and
+  persistent primary-action visibility in scrollable focused flows, including
+  short mobile heights and safe areas.
 
 ## Coding rules
 - Preserve tenant scoping and permissions.

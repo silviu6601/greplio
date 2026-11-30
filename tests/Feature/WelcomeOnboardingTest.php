@@ -67,7 +67,7 @@ class WelcomeOnboardingTest extends FeatureTest
 
         $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee(__('Location actions for :location', ['location' => 'Main Street']))
+            ->assertSee(__('Manage location :location', ['location' => 'Main Street']))
             ->assertSee(__('Manage access'))
             ->assertSee(__('Reconnect Google'))
             ->assertSee(__('Disconnect Google'))

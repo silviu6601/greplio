@@ -156,6 +156,18 @@ class ConnectGoogleBusiness extends Page
         }
     }
 
+    public function updatedChannels(): void
+    {
+        if (
+            filled($this->selectedChannelId)
+            && ! collect($this->channels)->contains(
+                fn (array $channel): bool => $channel['id'] === $this->selectedChannelId,
+            )
+        ) {
+            $this->selectedChannelId = '';
+        }
+    }
+
     public function isChannelAlreadyConnected(string $channelId): bool
     {
         return in_array($channelId, $this->connectedChannelIds, true);
@@ -218,8 +230,28 @@ class ConnectGoogleBusiness extends Page
         }
 
         try {
-            $this->channels = $service->channels($location);
+            $selection = $service->locationChannelSelection($location);
+            $this->channels = $selection['channels'];
             $this->authorizationStarted = filled($location->bundle_team_id);
+
+            if ($selection['selected_channel'] !== null) {
+                $service->assignChannel($location, $selection['selected_channel']);
+
+                session()->flash('location_connection_success', [
+                    'name' => $location->google_location_name ?: $location->name,
+                    'address' => $location->formattedGoogleAddress(),
+                ]);
+
+                $this->redirect(Dashboard::getUrl([], true, 'dashboard', Filament::getTenant()));
+
+                return;
+            }
+        } catch (ValidationException $exception) {
+            $service->markError($location);
+            $this->inlineError = collect($exception->errors())->flatten()->first()
+                ?: __("I couldn't verify that Google business for this location.");
+
+            return;
         } catch (BundleSocialException) {
             $service->markError($location);
             $this->inlineError = __("I couldn't reach Google just now. Please try again in a moment.");
@@ -287,12 +319,12 @@ class ConnectGoogleBusiness extends Page
             return;
         }
 
-        $this->redirect(LocationConnected::getUrl(
-            ['location' => $location->getKey()],
-            true,
-            'dashboard',
-            Filament::getTenant(),
-        ));
+        session()->flash('location_connection_success', [
+            'name' => $location->google_location_name ?: $location->name,
+            'address' => $location->formattedGoogleAddress(),
+        ]);
+
+        $this->redirect(Dashboard::getUrl([], true, 'dashboard', Filament::getTenant()));
     }
 
     public function disconnect(): void

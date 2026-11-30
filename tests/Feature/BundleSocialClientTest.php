@@ -53,6 +53,30 @@ class BundleSocialClientTest extends FeatureTest
             && $request['type'] === 'GOOGLE_BUSINESS');
     }
 
+    public function test_google_channel_selection_uses_the_documented_set_channel_contract(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://bundle.test/api/v1/social-account/set-channel' => Http::response([
+                'id' => 'account_1',
+                'type' => 'GOOGLE_BUSINESS',
+                'teamId' => 'team_1',
+                'externalId' => 'location_1',
+                'channels' => [['id' => 'location_1', 'name' => 'Main Street']],
+            ]),
+        ]);
+
+        $account = app(BundleSocialClient::class)
+            ->setGoogleBusinessChannel('team_1', 'location_1');
+
+        $this->assertSame('location_1', $account['externalId']);
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://bundle.test/api/v1/social-account/set-channel'
+            && $request['type'] === 'GOOGLE_BUSINESS'
+            && $request['teamId'] === 'team_1'
+            && $request['channelId'] === 'location_1');
+    }
+
     public function test_missing_google_account_and_team_are_treated_as_already_absent(): void
     {
         Http::preventStrayRequests();

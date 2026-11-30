@@ -27,7 +27,7 @@ registration initialization are now covered in
 | 3. Enforce manager vs viewer permissions | `LocationAccessService.php`; `Onboarding/ConnectGoogleBusiness.php`; dashboard and connection views | `LocationAccessTest::test_managers_can_change_a_location_while_viewers_cannot`; `GoogleBusinessOnboardingTest::test_viewer_cannot_connect_or_disconnect_a_location` | Managers can connect/disconnect; viewers are read-only; both checks are server-side | PASS |
 | 4. Working Remove Location with confirmation | `Dashboard.php`; `LocationManagementService.php`; dashboard view | `LocationManagementTest::test_admin_can_remove_a_local_location_through_the_dashboard_action`; `test_viewer_cannot_remove_location_or_manage_its_access`; functional browser audit | Confirmed actions remove local access and location, clean the isolated remote team when present, and preserve data on provider failure | PASS |
 | 5. Prevent duplicate Google locations/submissions | `LocationOnboardingService.php`; `GoogleBusinessConnectionService.php`; lookup-index migration | `GoogleLocationLifecycleTest::test_reopening_onboarding_resumes_the_same_pending_setup`; `test_duplicate_google_profile_is_rejected_without_creating_another_location`; `GoogleBusinessOnboardingTest::test_second_location_cannot_connect_the_same_google_profile` | One pending setup per user; one location per Google channel; repeated selection does not create a second location | PASS |
-| 6. Retrieve business information from Google | `Onboarding/AddLocation.php`; `LocationOnboardingService.php`; `GoogleBusinessConnectionService.php`; callback controller | `GoogleLocationLifecycleTest::test_google_callback_and_selection_create_the_location_from_google_data`; design browser audit | Location name/address are populated from the selected Google channel; no manual name/address form remains | PASS |
+| 6. Retrieve business information from Google | `Onboarding/AddLocation.php`; `LocationOnboardingService.php`; `GoogleBusinessConnectionService.php`; callback controller | `GoogleBusinessConnectionSelectionTest`; `GoogleLocationLifecycleTest::test_google_callback_with_verified_external_id_completes_automatically` | The provider-selected `externalId` is mapped to exactly one channel and automatically imports its name/address; fallback selection is not shown on the verified happy path | PASS |
 | 7. Cancel/resume incomplete onboarding | `AddLocation.php`; `Dashboard.php`; `LocationOnboardingService.php`; dashboard view | `GoogleLocationLifecycleTest::test_cancelling_onboarding_deletes_the_pending_remote_team_and_local_setup`; `test_cancel_keeps_the_setup_resumable_when_remote_cleanup_fails`; design browser audit | “Finish later” retains the setup; Continue resumes it; confirmed contextual Cancel removes it, or preserves it truthfully if remote cleanup fails | PASS |
 | 8. Google disconnect/reconnect | `ConnectGoogleBusiness.php`; `Dashboard.php`; `GoogleBusinessConnectionService.php`; `BundleSocialClient.php` | `GoogleLocationLifecycleTest::test_connected_location_can_disconnect_and_reconnect_with_the_same_team`; `BundleSocialClientTest::test_google_disconnect_uses_the_documented_delete_contract`; functional browser audit | Disconnect clears remote/local connection state while retaining the location and team for reconnect | PASS |
 | 9. Location manager assignment | `ManageLocationAccess.php`; location access view; `LocationAccessService.php` | `LocationManagementTest::test_admin_can_assign_and_update_manager_and_viewer_access`; `test_admin_can_remove_direct_location_access`; functional browser audit | Admins can assign, update and remove manager/viewer access using tenant members | PASS |
@@ -41,9 +41,9 @@ modals with meaningful icons and text labels.
 
 ```text
 php artisan test --compact
-487 passed, 0 failed, 0 risky
-1,864 assertions
-49.52s
+495 passed, 0 failed, 0 risky
+1,900 assertions
+56.20s
 ```
 
 Provider tests use `Http::fake`. No paid AI provider or public social publishing
@@ -53,8 +53,8 @@ call was made.
 
 Design/responsive audit:
 
-- 62 views at 320/390/768/1440 CSS px
-- 54 interactions
+- 59 views at 320/390/768/1440 CSS px
+- 67 interactions
 - Google-first onboarding, pending resumption, confirmation cancellation,
   connection screen, preserved account and admin views
 - 0 overflow, console errors, page errors or CSP violations

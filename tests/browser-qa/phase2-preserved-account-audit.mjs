@@ -83,7 +83,7 @@ async function main() {
       await page.getByRole('button', { name: 'Continue setup' }).click();
       await page.waitForURL('**/onboarding/location', { timeout: 30000 });
       await page.waitForLoadState('networkidle');
-      await page.getByRole('button', { name: 'Setup options' }).click();
+      await page.getByRole('button', { name: 'Manage setup' }).click();
       await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
       const startupDialog = page.locator('.fi-modal-window:visible');
       await startupDialog.waitFor({ state: 'visible' });
@@ -121,7 +121,7 @@ async function main() {
     await page.waitForLoadState('networkidle');
     report.interactions.push({ action: 'preserved owner resume onboarding', result: 'same setup reopened' });
 
-    await page.getByRole('button', { name: 'Setup options' }).click();
+    await page.getByRole('button', { name: 'Manage setup' }).click();
     await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
     const dialog = page.locator('.fi-modal-window:visible');
     await dialog.waitFor({ state: 'visible' });
@@ -130,7 +130,7 @@ async function main() {
     required(((await page.textContent('body')) || '').includes('Connect your Google Business Profile'), 'Canceling the confirmation closed the setup.');
     report.interactions.push({ action: 'cancel setup confirmation dismissal', result: 'setup preserved' });
 
-    await page.getByRole('button', { name: 'Setup options' }).click();
+    await page.getByRole('button', { name: 'Manage setup' }).click();
     await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
     const finalCancelDialog = page.locator('.fi-modal-window:visible');
     await finalCancelDialog.waitFor({ state: 'visible' });
@@ -152,7 +152,7 @@ async function main() {
     required(await page.getByRole('link', { name: /Connect Google/ }).count(), 'Connect Google action missing.');
 
     const connectedActionsRow = page.locator('li').filter({ hasText: FIXTURE.connected });
-    await connectedActionsRow.getByRole('button', { name: /Location actions for/ }).click();
+    await connectedActionsRow.getByRole('button', { name: /Manage location/ }).click();
     const connectedMenu = (await page.getByRole('menu').textContent()) || '';
 
     for (const label of ['Manage access', 'Reconnect Google', 'Disconnect Google', 'Remove location']) {
@@ -169,7 +169,7 @@ async function main() {
 
     await page.goto(dashboard, { waitUntil: 'networkidle' });
     const connectedRow = page.locator('li').filter({ hasText: FIXTURE.connected });
-    await connectedRow.getByRole('button', { name: /Location actions for/ }).click();
+    await connectedRow.getByRole('button', { name: /Manage location/ }).click();
     await page.getByRole('menuitem', { name: 'Disconnect Google' }).click();
     const disconnectDialog = page.locator('.fi-modal-window:visible');
     await disconnectDialog.waitFor({ state: 'visible' });
@@ -179,7 +179,7 @@ async function main() {
     report.interactions.push({ action: 'preserved owner disconnect Google', result: 'location retained as not connected' });
 
     const removeRow = page.locator('li').filter({ hasText: FIXTURE.remove });
-    await removeRow.getByRole('button', { name: /Location actions for/ }).click();
+    await removeRow.getByRole('button', { name: /Manage location/ }).click();
     await page.getByRole('menuitem', { name: 'Remove location' }).click();
     const removeDialog = page.locator('.fi-modal-window:visible');
     await removeDialog.waitFor({ state: 'visible' });
@@ -189,7 +189,7 @@ async function main() {
     required(((await page.textContent('body')) || '').includes(FIXTURE.remove), 'Canceling removal deleted the location.');
     report.interactions.push({ action: 'preserved owner cancel removal', result: 'location preserved' });
 
-    await removeRow.getByRole('button', { name: /Location actions for/ }).click();
+    await removeRow.getByRole('button', { name: /Manage location/ }).click();
     await page.getByRole('menuitem', { name: 'Remove location' }).click();
     const removeConfirmDialog = page.locator('.fi-modal-window:visible');
     await removeConfirmDialog.waitFor({ state: 'visible' });
@@ -197,7 +197,7 @@ async function main() {
     await page.waitForTimeout(800);
 
     const connectedRemoveRow = page.locator('li').filter({ hasText: FIXTURE.connected });
-    await connectedRemoveRow.getByRole('button', { name: /Location actions for/ }).click();
+    await connectedRemoveRow.getByRole('button', { name: /Manage location/ }).click();
     await page.getByRole('menuitem', { name: 'Remove location' }).click();
     const connectedRemoveDialog = page.locator('.fi-modal-window:visible');
     await connectedRemoveDialog.waitFor({ state: 'visible' });

@@ -2,6 +2,21 @@
     @php($locations = $this->locations())
     @php($pendingOnboardings = $this->pendingOnboardings())
     @php($canCreateLocation = $this->canCreateLocation())
+    @php($connectionSuccess = session('location_connection_success'))
+    @php($connectionNotice = session('location_connection_notice'))
+
+    @if (is_array($connectionSuccess))
+        <div role="status" class="mb-6 rounded-lg bg-success-50 px-4 py-3 text-success-800 dark:bg-success-500/10 dark:text-success-200">
+            <p class="font-semibold">{{ __(':location is connected.', ['location' => $connectionSuccess['name']]) }}</p>
+            @if ($connectionSuccess['address'])
+                <p class="mt-1 text-sm">{{ $connectionSuccess['address'] }}</p>
+            @endif
+        </div>
+    @elseif ($connectionNotice)
+        <div role="status" class="mb-6 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-300">
+            {{ $connectionNotice }}
+        </div>
+    @endif
 
     @if ($locations->isEmpty() && $pendingOnboardings->isEmpty())
         <div class="greplio-focused-flow">
@@ -41,7 +56,7 @@
             @endif
         </div>
     @else
-        <div class="greplio-focused-flow">
+        <div class="greplio-locations-flow">
             <header class="space-y-3">
                 <h1 class="greplio-page-title">{{ __('Your locations') }}</h1>
                 <p class="greplio-lead">
@@ -78,12 +93,14 @@
 
                                     <x-filament::dropdown placement="bottom-end">
                                         <x-slot name="trigger">
-                                            <x-filament::icon-button
+                                            <x-filament::button
                                                 color="gray"
                                                 icon="heroicon-o-ellipsis-horizontal"
-                                                :label="__('Setup options')"
-                                                tooltip="{{ __('Setup options') }}"
-                                            />
+                                                :aria-label="__('Manage setup')"
+                                                class="min-h-11"
+                                            >
+                                                {{ __('Manage setup') }}
+                                            </x-filament::button>
                                         </x-slot>
 
                                         <x-filament::dropdown.list>
@@ -130,9 +147,9 @@
                                 <div class="flex min-w-0 items-start gap-3">
                                     <x-filament::icon icon="heroicon-o-map-pin" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                                     <div class="min-w-0">
-                                        <p class="text-sm font-semibold text-gray-950 dark:text-white">{{ $location->name }}</p>
-                                        @if ($location->google_location_address)
-                                            <p class="greplio-supporting">{{ $location->google_location_address }}</p>
+                                        <p class="text-base font-semibold text-gray-950 dark:text-white">{{ $location->name }}</p>
+                                        @if ($location->formattedGoogleAddress())
+                                            <p class="greplio-supporting">{{ $location->formattedGoogleAddress() }}</p>
                                         @endif
                                         <div class="mt-2">
                                             <x-filament::badge
@@ -169,54 +186,56 @@
 
                                         @if ($this->canManageAssignments() || $this->canRemoveLocation($location) || ($this->canManageLocation($location) && $location->isGoogleConnected()))
                                             <x-filament::dropdown placement="bottom-end">
-                                            <x-slot name="trigger">
-                                                <x-filament::icon-button
-                                                    color="gray"
-                                                    icon="heroicon-o-ellipsis-horizontal"
-                                                    :label="__('Location actions for :location', ['location' => $location->name])"
-                                                    tooltip="{{ __('Location actions') }}"
-                                                />
-                                            </x-slot>
-
-                                            <x-filament::dropdown.list>
-                                                @if ($this->canManageAssignments())
-                                                    <x-filament::dropdown.list.item
-                                                        tag="a"
-                                                        icon="heroicon-o-user-group"
-                                                        :href="\App\Filament\Dashboard\Pages\ManageLocationAccess::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                                <x-slot name="trigger">
+                                                    <x-filament::button
+                                                        color="gray"
+                                                        icon="heroicon-o-ellipsis-horizontal"
+                                                        :aria-label="__('Manage location :location', ['location' => $location->name])"
+                                                        class="min-h-11"
                                                     >
-                                                        {{ __('Manage access') }}
-                                                    </x-filament::dropdown.list.item>
-                                                @endif
+                                                        {{ __('Manage location') }}
+                                                    </x-filament::button>
+                                                </x-slot>
 
-                                                @if ($this->canManageLocation($location) && $location->isGoogleConnected())
-                                                    <x-filament::dropdown.list.item
-                                                        tag="a"
-                                                        icon="heroicon-o-arrow-path"
-                                                        :href="\App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
-                                                    >
-                                                        {{ __('Reconnect Google') }}
-                                                    </x-filament::dropdown.list.item>
+                                                <x-filament::dropdown.list>
+                                                    @if ($this->canManageAssignments())
+                                                        <x-filament::dropdown.list.item
+                                                            tag="a"
+                                                            icon="heroicon-o-user-group"
+                                                            :href="\App\Filament\Dashboard\Pages\ManageLocationAccess::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                                        >
+                                                            {{ __('Manage access') }}
+                                                        </x-filament::dropdown.list.item>
+                                                    @endif
 
-                                                    <x-filament::dropdown.list.item
-                                                        color="danger"
-                                                        icon="heroicon-o-link-slash"
-                                                        wire:click="mountAction('disconnectGoogle', { locationId: {{ $location->getKey() }} })"
-                                                    >
-                                                        {{ __('Disconnect Google') }}
-                                                    </x-filament::dropdown.list.item>
-                                                @endif
+                                                    @if ($this->canManageLocation($location) && $location->isGoogleConnected())
+                                                        <x-filament::dropdown.list.item
+                                                            tag="a"
+                                                            icon="heroicon-o-arrow-path"
+                                                            :href="\App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                                        >
+                                                            {{ __('Reconnect Google') }}
+                                                        </x-filament::dropdown.list.item>
 
-                                                @if ($this->canRemoveLocation($location))
-                                                    <x-filament::dropdown.list.item
-                                                        color="danger"
-                                                        icon="heroicon-o-trash"
-                                                        wire:click="mountAction('removeLocation', { locationId: {{ $location->getKey() }} })"
-                                                    >
-                                                        {{ __('Remove location') }}
-                                                    </x-filament::dropdown.list.item>
-                                                @endif
-                                            </x-filament::dropdown.list>
+                                                        <x-filament::dropdown.list.item
+                                                            color="danger"
+                                                            icon="heroicon-o-link-slash"
+                                                            wire:click="mountAction('disconnectGoogle', { locationId: {{ $location->getKey() }} })"
+                                                        >
+                                                            {{ __('Disconnect Google') }}
+                                                        </x-filament::dropdown.list.item>
+                                                    @endif
+
+                                                    @if ($this->canRemoveLocation($location))
+                                                        <x-filament::dropdown.list.item
+                                                            color="danger"
+                                                            icon="heroicon-o-trash"
+                                                            wire:click="mountAction('removeLocation', { locationId: {{ $location->getKey() }} })"
+                                                        >
+                                                            {{ __('Remove location') }}
+                                                        </x-filament::dropdown.list.item>
+                                                    @endif
+                                                </x-filament::dropdown.list>
                                             </x-filament::dropdown>
                                         @endif
                                     </div>

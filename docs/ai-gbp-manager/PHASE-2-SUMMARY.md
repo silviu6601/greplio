@@ -68,11 +68,12 @@ The Google-first Phase 2 flow is implemented:
    Google-owned business name or address.
 2. **Connect Google** — the pending setup creates one isolated bundle.social
    team and redirects to the hosted OAuth flow scoped to `GOOGLE_BUSINESS`.
-3. **Reconcile** — the authenticated callback reads the connected Google account
-   explicitly and lists its Google Business locations.
-4. **Select** — the customer chooses a Google location. Greplio creates the
-   local location from the Google name/address, assigns the creator as location
-   manager and stores only remote ids and display metadata.
+3. **Reconcile** — the authenticated callback reads the connected Google account,
+   verifies its type/team and maps `externalId` to exactly one returned channel.
+4. **Complete automatically** — Greplio imports that verified location, assigns
+   the creator as manager and returns directly to locations with inline success.
+   A native radio fallback appears only when the provider target is missing,
+   ambiguous or mismatched.
 5. **Resume or cancel** — “Finish later” preserves the pending setup for later;
    confirmed cancellation cleans up the isolated remote team when present.
 
@@ -143,15 +144,15 @@ The full detail and acceptance matrix are in
 | Application lines of code | 35,760 | 37,678 |
 | Migrations | 91 | 96 |
 | Test files | 78 | 84 |
-| Tests | 415 | 486 |
+| Tests | 415 | 495 |
 | Dev database tables | 75 | 76 |
 | Scheduled commands | 5 | 5 |
 
 ## Verification
 
-- `php artisan test --compact`: **487 passed, 0 failed, 0 risky** (1,864
-  assertions, 49.52s).
-- Responsive Chromium: 62 views and 54 interactions across 320/390/768/1440,
+- `php artisan test --compact`: **495 passed, 0 failed, 0 risky** (1,900
+  assertions, 56.20s).
+- Responsive Chromium: 59 views and 67 interactions across 320/390/768/1440,
   including Google-first onboarding, resume/cancel and dark modes.
 - Preserved-account Chromium: 10 views and 9 interactions covering onboarding,
   resume/cancel, management icons, removal confirmation/cancellation, disconnect

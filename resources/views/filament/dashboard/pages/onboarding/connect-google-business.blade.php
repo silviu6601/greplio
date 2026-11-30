@@ -27,7 +27,7 @@
                 @if ($location->google_location_address)
                     <div class="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
                         <dt class="text-sm font-semibold text-gray-500 dark:text-gray-400">{{ __('Address') }}</dt>
-                        <dd class="text-sm text-gray-700 dark:text-gray-300">{{ $location->google_location_address }}</dd>
+                    <dd class="text-sm text-gray-700 dark:text-gray-300">{{ $location->formattedGoogleAddress() }}</dd>
                     </div>
                 @endif
 
@@ -41,35 +41,18 @@
                 </div>
             </dl>
 
-            <div class="greplio-flow-actions">
-                <x-filament::button tag="a" :href="$this->dashboardUrl()" icon="heroicon-o-map-pin" class="min-h-11 w-full sm:w-auto">
-                    {{ __('Back to your locations') }}
-                </x-filament::button>
-
-                @if ($this->canManageCurrentLocation())
-                    <x-filament::button
-                        wire:click="connect"
-                        wire:loading.attr="disabled"
-                        wire:target="connect"
-                        color="gray"
-                        icon="heroicon-o-arrow-path"
-                        class="min-h-11 w-full sm:w-auto"
-                    >
-                        {{ __('Reconnect Google') }}
-                    </x-filament::button>
-                @endif
-            </div>
-
             @if ($this->canManageCurrentLocation())
                 <div class="flex justify-end border-t border-gray-200 pt-4 dark:border-white/10">
                     <x-filament::dropdown placement="bottom-end">
                         <x-slot name="trigger">
-                            <x-filament::icon-button
+                            <x-filament::button
                                 color="gray"
                                 icon="heroicon-o-ellipsis-horizontal"
-                                :label="__('Connection actions')"
-                                tooltip="{{ __('Connection actions') }}"
-                            />
+                                :aria-label="__('Manage connection')"
+                                class="min-h-11"
+                            >
+                                {{ __('Manage connection') }}
+                            </x-filament::button>
                         </x-slot>
 
                         <x-filament::dropdown.list>
@@ -113,52 +96,11 @@
 
                 <p class="greplio-supporting">{{ __('You can add more locations later.') }}</p>
 
-                <div class="greplio-flow-actions">
-                    <x-filament::button
-                        wire:click="addSelectedLocation"
-                        wire:loading.attr="disabled"
-                        wire:target="addSelectedLocation"
-                        :disabled="blank($selectedChannelId)"
-                        icon="heroicon-o-check"
-                        class="min-h-11 w-full sm:w-auto"
-                        aria-label="{{ __('Add selected location') }}"
-                    >
-                        <span wire:loading.remove wire:target="addSelectedLocation">{{ __('Add selected location') }}</span>
-                        <span wire:loading wire:target="addSelectedLocation">{{ __("I'm connecting your selected location...") }}</span>
-                    </x-filament::button>
-
-                    <x-filament::button
-                        wire:click="useDifferentGoogleAccount"
-                        wire:loading.attr="disabled"
-                        wire:target="useDifferentGoogleAccount"
-                        color="gray"
-                        icon="heroicon-o-arrow-path"
-                        class="min-h-11 w-full sm:w-auto"
-                    >
-                        {{ __('Use a different Google account') }}
-                    </x-filament::button>
-                </div>
             @else
                 <div role="alert" class="rounded-lg bg-warning-50 px-4 py-3 text-sm text-warning-800 dark:bg-warning-500/10 dark:text-warning-300">
                     {{ __('These Google businesses are already in Greplio. You can manage them from your locations.') }}
                 </div>
 
-                <div class="greplio-flow-actions">
-                    <x-filament::button tag="a" :href="$this->dashboardUrl()" icon="heroicon-o-map-pin" class="min-h-11 w-full sm:w-auto">
-                        {{ __('Go to your locations') }}
-                    </x-filament::button>
-
-                    <x-filament::button
-                        wire:click="useDifferentGoogleAccount"
-                        wire:loading.attr="disabled"
-                        wire:target="useDifferentGoogleAccount"
-                        color="gray"
-                        icon="heroicon-o-arrow-path"
-                        class="min-h-11 w-full sm:w-auto"
-                    >
-                        {{ __('Use a different Google account') }}
-                    </x-filament::button>
-                </div>
             @endif
 
             <div class="border-t border-gray-200 pt-4 dark:border-white/10">
@@ -200,33 +142,11 @@
                 </div>
             @endunless
 
-            @if ($this->canManageCurrentLocation())
-                <div class="greplio-flow-actions">
-                    <x-filament::button
-                        wire:click="connect"
-                        wire:loading.attr="disabled"
-                        wire:target="connect"
-                        :icon="$location->bundle_team_id ? 'heroicon-o-arrow-path' : 'heroicon-o-link'"
-                        class="min-h-11 w-full sm:w-auto"
-                        aria-label="{{ __('Connect Google') }}"
-                    >
-                        <span wire:loading.remove wire:target="connect">{{ __('Connect Google') }}</span>
-                        <span wire:loading wire:target="connect">{{ __("I'm taking you to Google...") }}</span>
-                    </x-filament::button>
-
-                    <x-filament::button tag="a" :href="$this->dashboardUrl()" color="gray" class="min-h-11 w-full sm:w-auto">
-                        {{ __('Finish later') }}
-                    </x-filament::button>
-                </div>
-            @else
+            @unless ($this->canManageCurrentLocation())
                 <div role="alert" class="rounded-lg bg-warning-50 px-4 py-3 text-sm text-warning-800 dark:bg-warning-500/10 dark:text-warning-300">
                     {{ __('You can view this location, but a location manager needs to connect or change Google Business Profile.') }}
                 </div>
-
-                <x-filament::button tag="a" :href="$this->dashboardUrl()" color="gray" class="min-h-11 w-full sm:w-auto">
-                    {{ __('Back to your locations') }}
-                </x-filament::button>
-            @endif
+            @endunless
 
             @if ($authorizationStarted && $this->canManageCurrentLocation())
                 <div class="border-t border-gray-200 pt-4 dark:border-white/10">
@@ -246,5 +166,87 @@
                 </div>
             @endif
         @endif
+
+        <x-onboarding.action-bar>
+            <div class="greplio-flow-actions">
+                @if ($location->isGoogleConnected())
+                    <x-filament::button tag="a" :href="$this->dashboardUrl()" icon="heroicon-o-map-pin" class="min-h-11 w-full sm:w-auto">
+                        {{ __('Back to your locations') }}
+                    </x-filament::button>
+
+                    @if ($this->canManageCurrentLocation())
+                        <x-filament::button
+                            wire:click="connect"
+                            wire:loading.attr="disabled"
+                            wire:target="connect"
+                            color="gray"
+                            icon="heroicon-o-arrow-path"
+                            class="min-h-11 w-full sm:w-auto"
+                        >
+                            {{ __('Reconnect Google') }}
+                        </x-filament::button>
+                    @endif
+                @elseif ($this->isSelectionStep() && $this->hasSelectableChannels())
+                    <x-filament::button
+                        wire:click="addSelectedLocation"
+                        wire:loading.attr="disabled"
+                        wire:target="addSelectedLocation"
+                        :disabled="blank($selectedChannelId)"
+                        icon="heroicon-o-check"
+                        class="min-h-11 w-full sm:w-auto"
+                        aria-label="{{ __('Add selected location') }}"
+                    >
+                        <span wire:loading.remove wire:target="addSelectedLocation">{{ __('Add selected location') }}</span>
+                        <span wire:loading wire:target="addSelectedLocation">{{ __("I'm connecting your selected location...") }}</span>
+                    </x-filament::button>
+
+                    <x-filament::button
+                        wire:click="useDifferentGoogleAccount"
+                        wire:loading.attr="disabled"
+                        wire:target="useDifferentGoogleAccount"
+                        color="gray"
+                        icon="heroicon-o-arrow-path"
+                        class="min-h-11 w-full sm:w-auto"
+                    >
+                        {{ __('Use a different Google account') }}
+                    </x-filament::button>
+                @elseif ($this->isSelectionStep())
+                    <x-filament::button tag="a" :href="$this->dashboardUrl()" icon="heroicon-o-map-pin" class="min-h-11 w-full sm:w-auto">
+                        {{ __('Go to your locations') }}
+                    </x-filament::button>
+
+                    <x-filament::button
+                        wire:click="useDifferentGoogleAccount"
+                        wire:loading.attr="disabled"
+                        wire:target="useDifferentGoogleAccount"
+                        color="gray"
+                        icon="heroicon-o-arrow-path"
+                        class="min-h-11 w-full sm:w-auto"
+                    >
+                        {{ __('Use a different Google account') }}
+                    </x-filament::button>
+                @elseif ($this->canManageCurrentLocation())
+                    <x-filament::button
+                        wire:click="connect"
+                        wire:loading.attr="disabled"
+                        wire:target="connect"
+                        :icon="$location->bundle_team_id ? 'heroicon-o-arrow-path' : 'heroicon-o-link'"
+                        class="min-h-11 w-full sm:w-auto"
+                        aria-label="{{ __('Connect Google') }}"
+                    >
+                        <span wire:loading.remove wire:target="connect">{{ __('Connect Google') }}</span>
+                        <span wire:loading wire:target="connect">{{ __("I'm taking you to Google...") }}</span>
+                    </x-filament::button>
+
+                    <x-filament::button tag="a" :href="$this->dashboardUrl()" color="gray" class="min-h-11 w-full sm:w-auto">
+                        {{ __('Finish later') }}
+                    </x-filament::button>
+                @else
+                    <x-filament::button tag="a" :href="$this->dashboardUrl()" color="gray" class="min-h-11 w-full sm:w-auto">
+                        {{ __('Back to your locations') }}
+                    </x-filament::button>
+                @endif
+            </div>
+        </x-onboarding.action-bar>
     </div>
 </x-filament-panels::page>

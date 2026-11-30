@@ -1,46 +1,98 @@
-# Onboarding and location management UX redesign
+# Google onboarding simplification
 
 Date: 2026-11-30. Branch: `refactor/ai-gbp-manager`.
 
 ## Research findings
 
-Sources reviewed:
+Reviewed:
 
-- SaaSykit styling and panel theme documentation
-- Filament 5 form, action, layout and color documentation
-- bundle.social API introduction and the verified Phase 2 OpenAPI contract
-- GOV.UK Design System question pages, radios, buttons and confirmation pages
+- SaaSykit styling and panel documentation
+- Filament 5 focused layouts, form, action and component documentation
+- Current bundle.social hosted-flow, callback, channel-management, portal-link and account API documentation
+- GOV.UK question, radio, button and confirmation guidance
 - Nielsen Norman Group guidance on cognitive load and progressive disclosure
 
-The redesign applies these findings:
+Applied:
 
-- Split the task into two stages: authorization first, verified selection second.
-- Explain what Google authorization does and what happens next before redirecting.
-- Ask one question per step and do not preselect a business.
-- Use a fieldset and native radios for one-of-many selection, with hints and 44px targets.
-- Use one primary action per step. Secondary and postponement actions are neutral.
-- Reserve destructive setup cancellation for a confirmed contextual menu action.
-- Keep progress, errors and recovery in persistent page content instead of relying on toasts.
-- Use a completed-state page that confirms what happened and what the customer can do next.
-- Use progressive disclosure in the locations list: frequent next actions remain visible and infrequent management actions move into a contextual menu.
-- Use Filament's native focused simple layout during onboarding, without the unrelated customer sidebar.
+- The provider owns Google OAuth and its business-location picker.
+- Greplio must not repeat a selection already made in the hosted portal.
+- `socialAccount.externalId` is the selected publishing target and must map to exactly one entry in `socialAccount.channels`.
+- Missing, ambiguous or mismatched targets use the native radio fallback.
+- One primary action stays visible in a shared fixed bottom action area with safe-area clearance.
+- Frequent location tasks stay visible; less frequent or destructive actions use a labelled contextual menu.
 
-## Previous flow
+## Actual provider investigation
 
-- A single card contained connection instructions, status badges, connection and cancellation actions, and later the full business list.
-- Every Google business had its own primary-looking action.
-- The page showed a manual "I've finished signing in" action before authorization had started.
-- Successful selection returned to the dashboard with only a toast.
-- Location rows exposed multiple visible management buttons, including destructive actions.
+The live preserved-account response was inspected with remote IDs hashed:
 
-## Current flow
+- Account type: `GOOGLE_BUSINESS`
+- Returned team matched the isolated team stored locally.
+- `externalId` was present.
+- Two channels were returned.
+- Exactly one channel ID matched `externalId`.
+- That same channel ID matched the locally stored Google location ID.
+- `providerPageId` was empty and was not used.
+- Selection was not inferred from the business name or first array position.
 
-1. **Connect Google** — one full-page step explains authorization, consequences, next steps and disconnect support.
-2. **Select business** — the user explicitly chooses one verified Google business from a vertical radio list, then confirms.
-3. **Verified success** — Greplio displays the verified business name, address and connection status before the customer continues.
-4. **Locations** — a flat list shows status and the relevant next action. Manage access, reconnect, disconnect and remove live in one authorized contextual menu with native confirmations.
+## Step ownership
 
-## Before and after evidence
+| Step | Required owner | Customer interaction |
+| --- | --- | --- |
+| Start location setup | Greplio | Click `Add location` |
+| Create isolated team and hosted URL | Greplio | Click `Connect Google` |
+| Google login and consent | Google via bundle.social | Sign in and allow access once |
+| Business-location picker | bundle.social hosted UI | Select the business once |
+| Return to Greplio | bundle.social `redirectUrl` | No additional Greplio selection on success |
+| Account, team and selected-target verification | Greplio + bundle.social API | None |
+| Local location/access creation and inline confirmation | Greplio | None |
+
+The tenant/sidebar and unrelated dashboard UI are removed from the focused authorization step through Filament's native simple layout.
+
+Evidence:
+
+- `evidence/bundle-social-external-id-mapping.json`
+- `evidence/bundle-social-hosted-flow-contract.md`
+
+## Flow comparison
+
+Previous Greplio-specific actions:
+
+1. Add location.
+2. Connect Google.
+3. Select the same business again in Greplio.
+4. Continue through a separate success page.
+
+Current happy path:
+
+1. Add location.
+2. Connect Google.
+3. Sign in, consent and select the business once inside bundle.social.
+4. Greplio verifies the returned account/team/`externalId`, imports the exact channel and returns directly to the locations page with inline confirmation.
+
+Result: Greplio-specific actions dropped from 3 to 2, and the customer selects the business once instead of twice. A fallback Greplio selection is shown only if the provider-selected target cannot be verified.
+
+## Safety
+
+- The callback never trusts a query parameter as proof of selection.
+- Automatic completion requires the expected Google account type and exact isolated team.
+- `externalId` must uniquely match one provider channel.
+- Reconnect requires the verified channel to match the existing local Google identity.
+- Duplicate locations remain blocked transactionally.
+- Repeated callbacks do not create another location.
+- Disconnect preserves the stable Google identity for safe reconnect.
+- Canceled or incomplete authorization creates no permanent location.
+- No public Google Business Profile content is modified.
+
+## Visual behavior
+
+- Focused pages use the native Filament simple layout without the customer sidebar.
+- Primary actions are in a shared fixed bottom action area on mobile and desktop.
+- Content reserves clearance so the action area cannot cover fields, errors or long lists.
+- Locations use standard dashboard width rather than the onboarding reading width.
+- Business names are prominent and provider addresses are normalized before display.
+- Location management uses a visible labelled `Manage location` button; the menu contains rarer actions.
+
+## Evidence
 
 Before:
 
@@ -57,34 +109,16 @@ After:
 - `screenshots/design-mobile-390-add-location.png`
 - `screenshots/design-desktop-1440-business-selection.png`
 - `screenshots/design-mobile-390-business-selection.png`
-- `screenshots/design-desktop-1440-location-connected.png`
-- `screenshots/design-mobile-390-location-connected.png`
 - `screenshots/design-desktop-1440-locations.png`
 - `screenshots/design-mobile-390-locations.png`
 - `screenshots/design-desktop-1440-locations-actions.png`
 - `screenshots/design-mobile-390-locations-actions.png`
+- `screenshots/phase2-preserved-ux-*.png`
 
-The browser audit also captures 320, 768 and 1440 light/dark states.
-
-## Preserved controls
-
-- Tenant and location authorization remain server-side.
-- Google identity is verified through bundle.social reconciliation.
-- The selected Google channel supplies the location name and address.
-- Duplicate Google locations remain blocked by the service and database uniqueness rule.
-- Pending setup remains resumable; confirmed cancellation removes the local setup and isolated provider team.
-- Manager/viewer restrictions and confirmed removal/disconnect behavior are unchanged.
+The browser audit also covers 320, 390, 768 and 1440 px, short mobile height, keyboard radio selection, action visibility before and after scrolling, and light/dark surfaces.
 
 ## Verification boundary
 
-Mocked HTTP tests cover OAuth initiation, callback reconciliation, selection, duplicate rejection, account switching, cancellation, reconnect and disconnect. Real Chromium covers the complete interface flow and layout.
+Mocked HTTP tests cover exact `externalId` mapping, missing-target fallback, incorrect-target rejection, automatic completion, duplicates, repeated callbacks, reconnection, cancellation and provider failures.
 
-Live preserved-account verification:
-
-- Google authorization initiation redirected to the hosted `bundle.social` flow.
-- The pending setup was then canceled and its isolated provider team cleaned up.
-- Existing Greplio locations were retained.
-- Add location, finish later, resume, contextual cancellation, manage-access visibility, reconnect visibility, and disconnect/remove confirmation cancellation were exercised at 320, 390, 768 and 1440 CSS px.
-- No Google consent submission or public post occurred.
-
-Live Google consent and return still require the preserved account owner to choose the approved Google account. No public post or customer tenant data is used in this verification.
+Controlled live verification covers provider authorization initiation and cleanup. A fresh Google consent and real callback return still require the approved account owner to complete Google’s consent screen.

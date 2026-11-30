@@ -59,7 +59,7 @@ async function capture(page, viewport, name, report) {
 }
 
 async function openLocationMenu(page, row) {
-  await row.getByRole('button', { name: /Location actions for/ }).click();
+  await row.getByRole('button', { name: /Manage location/ }).click();
   await page.getByRole('menu').waitFor({ state: 'visible' });
 }
 
@@ -112,7 +112,7 @@ async function main() {
 
     await page.getByRole('button', { name: 'Continue setup' }).click();
     await page.waitForURL('**/onboarding/location', { timeout: 30000 });
-    await page.getByRole('button', { name: 'Setup options' }).click();
+    await page.getByRole('button', { name: 'Manage setup' }).click();
     await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
     const cancelDialog = page.locator('.fi-modal-window:visible');
     await cancelDialog.waitFor({ state: 'visible' });
@@ -120,7 +120,7 @@ async function main() {
     await cancelDialog.getByText('Cancel', { exact: true }).click();
     required(((await page.textContent('body')) || '').includes('Connect your Google Business Profile'), 'Dismissing cancel lost setup.');
 
-    await page.getByRole('button', { name: 'Setup options' }).click();
+    await page.getByRole('button', { name: 'Manage setup' }).click();
     await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
     const finalCancelDialog = page.locator('.fi-modal-window:visible');
     await finalCancelDialog.waitFor({ state: 'visible' });

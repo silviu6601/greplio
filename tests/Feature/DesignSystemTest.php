@@ -200,6 +200,8 @@ class DesignSystemTest extends FeatureTest
         foreach ([
             'greplio-focused-flow',
             'greplio-flow-actions',
+            'greplio-locations-flow',
+            'greplio-action-bar',
             'greplio-display-title',
             'greplio-lead',
             'greplio-body',
@@ -219,19 +221,23 @@ class DesignSystemTest extends FeatureTest
         $layout = File::get(resource_path('views/filament/dashboard/layouts/focused.blade.php'));
         $addLocation = File::get(resource_path('views/filament/dashboard/pages/onboarding/add-location.blade.php'));
         $connect = File::get(resource_path('views/filament/dashboard/pages/onboarding/connect-google-business.blade.php'));
-        $success = File::get(resource_path('views/filament/dashboard/pages/onboarding/location-connected.blade.php'));
         $choices = File::get(resource_path('views/components/onboarding/google-location-choices.blade.php'));
+        $actions = File::get(resource_path('views/components/onboarding/action-bar.blade.php'));
+        $panelTheme = File::get(resource_path('css/greplio-ui.css'));
 
         $this->assertStringContainsString('layout.simple', $layout);
         $this->assertStringContainsString('Width::ThreeExtraLarge', $layout);
         $this->assertStringContainsString('greplio-focused-flow', $addLocation);
         $this->assertStringContainsString('greplio-focused-flow', $connect);
-        $this->assertStringContainsString('greplio-focused-flow', $success);
         $this->assertStringNotContainsString('<x-filament::section', $addLocation);
         $this->assertStringNotContainsString('<x-filament::section', $connect);
-        $this->assertStringNotContainsString('<x-filament::section', $success);
         $this->assertStringContainsString('x-filament::input.radio', $choices);
         $this->assertStringNotContainsString('Use this location', $choices);
+        $this->assertStringContainsString('greplio-action-bar', $actions);
+        $this->assertStringContainsString('x-onboarding.action-bar', $addLocation);
+        $this->assertStringContainsString('x-onboarding.action-bar', $connect);
+        $this->assertStringContainsString('env(safe-area-inset-bottom)', $panelTheme);
+        $this->assertMatchesRegularExpression('/\.greplio-action-bar\s*\{[^}]*fixed/s', $panelTheme);
     }
 
     public function test_locations_use_one_primary_action_and_contextual_manage_menu(): void
@@ -239,6 +245,7 @@ class DesignSystemTest extends FeatureTest
         $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php'));
 
         $this->assertStringContainsString("{{ __('Add location') }}", $welcome);
+        $this->assertStringContainsString("{{ __('Manage location') }}", $welcome);
         $this->assertStringContainsString('heroicon-o-ellipsis-horizontal', $welcome);
         $this->assertStringContainsString("{{ __('Manage access') }}", $welcome);
         $this->assertStringContainsString("{{ __('Reconnect Google') }}", $welcome);

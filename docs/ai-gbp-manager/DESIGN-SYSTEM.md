@@ -53,7 +53,7 @@ The browser audit (`tests/browser-qa/design-consistency-audit.mjs`) verifies
 reachability, accessible names, contrast, 44px primary touch targets, welcome
 copy, add-location validation/submit and connect-screen navigation.
 
-Current verification: 62 page views and 54 real interactions at
+Current verification: 59 page views and 67 real interactions at
 320/390/768/1440, including light/dark public, authentication, customer and
 admin surfaces. Dashboard primary controls render as `rgb(0, 201, 181)` with
 `rgb(0, 48, 45)` text, hover/active to the lighter dashboard palette shade, expose a

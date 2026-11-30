@@ -47,7 +47,7 @@ async function cancelPendingSetup(page, dashboard) {
 
   await page.getByRole('button', { name: 'Continue setup' }).click();
   await page.waitForURL('**/onboarding/location', { timeout: 30000 });
-  await page.getByRole('button', { name: 'Setup options' }).click();
+  await page.getByRole('button', { name: 'Manage setup' }).click();
   await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
   const dialog = page.locator('.fi-modal-window:visible');
   await dialog.waitFor({ state: 'visible' });
@@ -118,7 +118,7 @@ async function main() {
   });
 
   await page.goto(onboarding, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Setup options' }).click();
+  await page.getByRole('button', { name: 'Manage setup' }).click();
   await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
   const dialog = page.locator('.fi-modal-window:visible');
   await dialog.waitFor({ state: 'visible' });

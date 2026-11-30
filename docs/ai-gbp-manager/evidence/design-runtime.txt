@@ -9,10 +9,13 @@ Filament light button state: bg 400, hover 300
 Filament dark button state: bg 600, hover 500
 Active state: coordinated teal hover shade in light/dark modes
 Button labels: font-weight 700 through shared component rules
+Provider selection: socialAccount.externalId matched one channel and local Google identity
+Fallback selection: POST social-account/set-channel followed by verified externalId check
+Focused action area: fixed bottom, safe-area aware, content clearance verified
 Shared semantic CSS: resources/css/greplio-ui.css
 Themes: resources/css/filament/{admin,dashboard}/theme.css import it
 Preserved test user: 1 workspace, 1 connected QA location (password preserved)
 Design QA users/workspaces/locations remaining: 0
 CSS build: npm run build passed
 Pint: passed
-Full tests: 487 passed, 1864 assertions, 49.52s
+Full tests: 495 passed, 1900 assertions, 56.20s

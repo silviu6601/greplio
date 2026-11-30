@@ -23,7 +23,9 @@ layouts at 320/390/768/1440, keyboard/focus, accessible names, contrast,
 states and every visible interactive element. Use meaningful, restrained native
 Heroicons with clear text labels where they improve recognition; do not decorate
 obvious controls. Icon-only controls require accessible names, keyboard access
-and a suitable tooltip where useful.
+and a suitable tooltip where useful. In scrollable focused flows, keep the main
+action persistently visible in a shared bottom action area that respects safe
+areas and does not cover content or validation errors.
 
 The Laravel Boost guidelines are specifically curated by Laravel maintainers for this application. These guidelines should be followed closely to ensure the best experience when building Laravel applications.
 

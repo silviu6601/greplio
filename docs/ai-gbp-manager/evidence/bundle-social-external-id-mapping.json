@@ -1,0 +1,33 @@
+{
+  "capturedAt": "2026-11-30T15:59:04+00:00",
+  "source": "GET /api/v1/social-account/by-type",
+  "redaction": "Remote account, team and channel IDs are represented by SHA-256 hashes.",
+  "account": {
+    "type": "GOOGLE_BUSINESS",
+    "teamIdHash": "7d5848bfd6a261dec8c332d216dea27ab760b6875b699c4c0e3031065f7cfda5",
+    "teamMatchesStoredLocationTeam": true,
+    "accountIdHash": "41c16c5b3990a29e0819d5f3097ad77427471e0a9da9fb93ae24be709aec78bd",
+    "externalIdPresent": true,
+    "externalIdHash": "c5cacb1ec09d35221701ce9bcbe1efb7b999189c989981261d280317d4078251",
+    "providerPageIdPresent": false
+  },
+  "location": {
+    "name": "Harbor & Bean Coffee Co.",
+    "storedGoogleLocationIdHash": "c5cacb1ec09d35221701ce9bcbe1efb7b999189c989981261d280317d4078251",
+    "storedStatus": "connected"
+  },
+  "channels": {
+    "count": 2,
+    "externalIdMatchingIndexes": [0],
+    "selected": {
+      "name": "Harbor & Bean Coffee Co.",
+      "address": "123 W Lake St, Chicago, IL 60601, USA, Chicago IL 60601, US",
+      "channelIdHash": "c5cacb1ec09d35221701ce9bcbe1efb7b999189c989981261d280317d4078251"
+    },
+    "other": {
+      "name": "Dental Clinic Demo Postify",
+      "channelIdHash": "a76009d78d3f1c30676c404bd0a77519323e3be8c14855374c26f095098a2bbf"
+    }
+  },
+  "conclusion": "socialAccount.externalId exactly matched one channel ID and the locally stored Google location ID. It did not match providerPageId and was not inferred from the business name."
+}

@@ -63,7 +63,7 @@ Relevant role and permission caches were flushed after repair.
 | Restricted member state | dashboard authorization | welcome/access tests | Add action hidden; assignment message shown only without permission | PASS |
 | Removal edge cases | `LocationManagementService` | focused removal suite | Provider failure preserves data; repeated removal is idempotent; other locations preserved | PASS |
 | Meaningful icons | dashboard/onboarding/access views | design-system and browser tests | Plus, link, reconnect, trash, user-group, check, warning and link-slash icons used with text labels | PASS |
-| Focused two-step onboarding | `AddLocation`; focused layout; native Google choices component | `GoogleBusinessOnboardingTest`; `GoogleLocationLifecycleTest`; design browser audit | Connect Google and select one verified business without unrelated sidebar navigation or per-business primary buttons | PASS |
+| Provider-first onboarding | `AddLocation`; callback controller; externalId reconciliation; focused layout; native fallback choices | `GoogleBusinessConnectionSelectionTest`; `GoogleLocationLifecycleTest`; design browser audit | Provider selection completes once, returns directly to locations and only falls back to Greplio selection when the target is unverifiable | PASS |
 | Contextual location management | dashboard locations list; native dropdowns and confirmations | `LocationManagementTest`; design browser audit | Manage access, reconnect, disconnect and remove actions share one authorized menu | PASS |
 
 ## Browser verification with the preserved account
@@ -79,6 +79,7 @@ The exact preserved account was used against the deployed development host
   deleted.
 - Canceling removal and disconnect preserved the connected location.
 - Live authorization initiation redirected to `bundle.social`; the pending setup was then removed and the existing location was preserved.
+- The live account response contained two channels; `externalId` uniquely matched the connected business and the locally stored Google location identity.
 - Users and Workspace Settings pages were accessible.
 - 0 horizontal overflow, console errors, page errors or CSP violations.
 
@@ -88,6 +89,8 @@ Evidence:
 - `evidence/phase2-preserved-manage-audit.json`
 - `evidence/phase2-preserved-ux-audit.json`
 - `evidence/phase2-live-google-initiation.json`
+- `evidence/bundle-social-external-id-mapping.json`
+- `evidence/bundle-social-hosted-flow-contract.md`
 - `screenshots/phase2-preserved-empty-*.png`
 - `screenshots/phase2-preserved-manage-*.png`
 - `screenshots/phase2-preserved-ux-*.png`

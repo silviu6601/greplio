@@ -8,7 +8,6 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness;
-use App\Filament\Dashboard\Pages\Onboarding\LocationConnected;
 use App\Models\Location;
 use App\Models\LocationOnboarding;
 use App\Models\Tenant;
@@ -101,6 +100,11 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/social-account/create-portal-link')
             && $request['teamId'] === 'team_connect'
             && $request['socialAccountTypes'] === ['GOOGLE_BUSINESS']
+            && $request['showModalOnConnectSuccess'] === false
+            && $request['maxSocialAccountsConnected'] === 1
+            && $request['goBackButtonText'] === 'Return to Greplio'
+            && $request['hidePoweredBy'] === true
+            && $request['hideLanguageSwitcher'] === true
             && str_contains((string) $request['redirectUrl'], '/google-callback'));
     }
 
@@ -148,6 +152,7 @@ class GoogleBusinessOnboardingTest extends FeatureTest
             'https://bundle.test/api/v1/social-account/by-type*' => Http::response([
                 'id' => 'account_1',
                 'type' => 'GOOGLE_BUSINESS',
+                'teamId' => 'team_callback',
                 'channels' => [
                     ['id' => 'google_1', 'name' => 'Main Street', 'address' => '1 Main Road'],
                 ],
@@ -182,6 +187,17 @@ class GoogleBusinessOnboardingTest extends FeatureTest
             'https://bundle.test/api/v1/social-account/by-type*' => Http::response([
                 'id' => 'account_1',
                 'type' => 'GOOGLE_BUSINESS',
+                'teamId' => 'team_choose',
+                'externalId' => 'google_1',
+                'channels' => [
+                    ['id' => 'google_1', 'name' => 'Main Street', 'address' => '1 Main Road'],
+                ],
+            ]),
+            'https://bundle.test/api/v1/social-account/set-channel' => Http::response([
+                'id' => 'account_1',
+                'type' => 'GOOGLE_BUSINESS',
+                'teamId' => 'team_choose',
+                'externalId' => 'google_1',
                 'channels' => [
                     ['id' => 'google_1', 'name' => 'Main Street', 'address' => '1 Main Road'],
                 ],
@@ -199,12 +215,7 @@ class GoogleBusinessOnboardingTest extends FeatureTest
             ->set('selectedChannelId', 'google_1')
             ->call('addSelectedLocation')
             ->assertHasNoErrors()
-            ->assertRedirect(LocationConnected::getUrl(
-                ['location' => $location->getKey()],
-                true,
-                'dashboard',
-                $tenant,
-            ));
+            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
 
         $location->refresh();
         $this->assertSame('google_1', $location->google_location_id);
@@ -213,6 +224,10 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         $this->assertSame('connected', $location->google_connection_status);
         $this->assertNotNull($location->google_connected_at);
         $this->assertTrue($location->isGoogleConnected());
+
+        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/social-account/set-channel')
+            && $request['teamId'] === 'team_choose'
+            && $request['channelId'] === 'google_1');
     }
 
     public function test_customers_without_bundle_social_configuration_get_no_provider_calls(): void
@@ -268,6 +283,8 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         Http::fake([
             'https://bundle.test/api/v1/social-account/by-type*' => Http::response([
                 'id' => 'account_second',
+                'type' => 'GOOGLE_BUSINESS',
+                'teamId' => 'team_second',
                 'channels' => [
                     ['id' => 'google_existing', 'name' => 'Duplicate profile', 'address' => '1 Same Street'],
                 ],
