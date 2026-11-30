@@ -60,7 +60,8 @@ Previous Greplio-specific actions:
 1. Add location.
 2. Connect Google.
 3. Select the same business again in Greplio.
-4. Continue through a separate success page.
+4. Confirm with `Add selected location`.
+5. Leave the separate success page with `Go to your locations`.
 
 Current happy path:
 
@@ -69,7 +70,7 @@ Current happy path:
 3. Sign in, consent and select the business once inside bundle.social.
 4. Greplio verifies the returned account/team/`externalId`, imports the exact channel and returns directly to the locations page with inline confirmation.
 
-Result: Greplio-specific actions dropped from 3 to 2, and the customer selects the business once instead of twice. A fallback Greplio selection is shown only if the provider-selected target cannot be verified.
+Result: Greplio-specific actions dropped from 5 to 2, and the customer selects the business once instead of twice. A fallback Greplio selection is shown only if the provider-selected target cannot be verified.
 
 ## Safety
 
