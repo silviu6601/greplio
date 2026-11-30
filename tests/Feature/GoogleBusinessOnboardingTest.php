@@ -105,7 +105,8 @@ class GoogleBusinessOnboardingTest extends FeatureTest
             && $request['goBackButtonText'] === 'Return to Greplio'
             && $request['hidePoweredBy'] === true
             && $request['hideLanguageSwitcher'] === true
-            && str_contains((string) $request['redirectUrl'], '/google-callback'));
+            && str_contains((string) $request['redirectUrl'], '/google-callback')
+            && str_contains((string) $request['redirectUrl'], 'attempt='));
     }
 
     public function test_team_creation_is_idempotent_per_location(): void
@@ -166,10 +167,8 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         ]);
         $user->locations()->attach($location, ['tenant_id' => $tenant->id, 'access_level' => 'manager']);
 
-        $this->get(route('onboarding.google.callback', [
-            'tenant' => $tenant->uuid,
-            'location' => $location->id,
-        ]))->assertRedirect(ConnectGoogleBusiness::getUrl(['location' => $location->id], true, 'dashboard', $tenant));
+        $this->get(app(GoogleBusinessConnectionService::class)->callbackUrl($location, $tenant))
+            ->assertRedirect(ConnectGoogleBusiness::getUrl(['location' => $location->id], true, 'dashboard', $tenant));
 
         $this->assertSame([
             ['id' => 'google_1', 'name' => 'Main Street', 'address' => '1 Main Road', 'avatar_url' => null],

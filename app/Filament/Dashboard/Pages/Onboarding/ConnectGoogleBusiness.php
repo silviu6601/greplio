@@ -202,10 +202,12 @@ class ConnectGoogleBusiness extends Page
 
         try {
             $this->inlineError = null;
-            $url = $service->connectUrl($location, route('onboarding.google.callback', [
-                'tenant' => Filament::getTenant()->uuid,
-                'location' => $location->getKey(),
-            ]));
+            $tenant = Filament::getTenant();
+            abort_if($tenant === null, 404);
+            $url = $service->connectUrl(
+                $location,
+                $service->callbackUrl($location, $tenant),
+            );
             $this->authorizationStarted = true;
         } catch (BundleSocialException) {
             $service->markError($location);

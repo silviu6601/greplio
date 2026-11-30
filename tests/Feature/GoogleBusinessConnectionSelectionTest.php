@@ -111,6 +111,64 @@ class GoogleBusinessConnectionSelectionTest extends FeatureTest
             ->onboardingChannelSelection($onboarding);
     }
 
+    public function test_provider_reconciliation_marks_a_mismatched_connected_location_as_needing_attention(): void
+    {
+        $this->configureBundleSocial();
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'bundle_team_id' => 'team_health_mismatch',
+            'google_account_id' => 'account_health_mismatch',
+            'google_location_id' => 'google_expected',
+            'google_connection_status' => 'connected',
+            'google_connected_at' => now(),
+        ]);
+
+        Http::fake([
+            'https://bundle.test/api/v1/social-account/by-type*' => Http::response([
+                'id' => 'account_health_mismatch',
+                'type' => 'GOOGLE_BUSINESS',
+                'teamId' => 'team_health_mismatch',
+                'externalId' => 'google_different',
+                'channels' => [
+                    ['id' => 'google_expected', 'name' => 'Expected Business', 'address' => null],
+                    ['id' => 'google_different', 'name' => 'Different Business', 'address' => null],
+                ],
+            ]),
+        ]);
+
+        app(GoogleBusinessConnectionService::class)->googleAccount($location);
+
+        $location->refresh();
+        $this->assertSame('error', $location->google_connection_status);
+        $this->assertFalse($location->isGoogleConnected());
+    }
+
+    public function test_provider_reconciliation_clears_a_stale_connected_state_when_the_account_is_missing(): void
+    {
+        $this->configureBundleSocial();
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'bundle_team_id' => 'team_health_missing',
+            'google_account_id' => 'account_health_missing',
+            'google_location_id' => 'google_missing',
+            'google_connection_status' => 'connected',
+            'google_connected_at' => now(),
+        ]);
+
+        Http::fake([
+            'https://bundle.test/api/v1/social-account/by-type*' => Http::response('', 404),
+        ]);
+
+        $this->assertNull(app(GoogleBusinessConnectionService::class)->googleAccount($location));
+
+        $location->refresh();
+        $this->assertNull($location->google_account_id);
+        $this->assertSame('error', $location->google_connection_status);
+        $this->assertFalse($location->isGoogleConnected());
+    }
+
     public function test_reconnect_rejects_a_different_verified_business_identity(): void
     {
         $this->configureBundleSocial();

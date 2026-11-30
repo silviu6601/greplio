@@ -6,6 +6,7 @@ use App\Constants\GoogleConnectionStatus;
 use App\Constants\LocationOnboardingStatus;
 use App\Models\Location;
 use App\Models\LocationOnboarding;
+use App\Models\Tenant;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 class GoogleBusinessConnectionService
 {
+    private const CALLBACK_ATTEMPT_LIFETIME_SECONDS = 1800;
+
     public function __construct(private readonly BundleSocialClient $client) {}
 
     public function isConfigured(): bool
@@ -89,6 +92,51 @@ class GoogleBusinessConnectionService
         return $url;
     }
 
+    public function callbackUrl(Location|LocationOnboarding $record, Tenant $tenant): string
+    {
+        $attempt = Str::random(64);
+        session()->put($this->callbackAttemptKey($record), [
+            'token_hash' => hash('sha256', $attempt),
+            'user_id' => (int) auth()->id(),
+            'created_at' => now()->timestamp,
+        ]);
+
+        return route('onboarding.google.callback', [
+            'tenant' => $tenant->uuid,
+            $record instanceof Location ? 'location' : 'onboarding' => $record->getKey(),
+            'attempt' => $attempt,
+        ]);
+    }
+
+    public function consumeCallbackAttempt(Location|LocationOnboarding $record, ?string $attempt): bool
+    {
+        $key = $this->callbackAttemptKey($record);
+        $storedAttempt = session()->get($key);
+
+        if (
+            is_array($storedAttempt)
+            && isset($storedAttempt['created_at'])
+            && now()->timestamp - (int) $storedAttempt['created_at'] > self::CALLBACK_ATTEMPT_LIFETIME_SECONDS
+        ) {
+            session()->forget($key);
+        }
+
+        if (
+            blank($attempt)
+            || ! is_array($storedAttempt)
+            || ($storedAttempt['user_id'] ?? null) !== auth()->id()
+            || ! isset($storedAttempt['token_hash'], $storedAttempt['created_at'])
+            || now()->timestamp - (int) $storedAttempt['created_at'] > self::CALLBACK_ATTEMPT_LIFETIME_SECONDS
+            || ! hash_equals((string) $storedAttempt['token_hash'], hash('sha256', (string) $attempt))
+        ) {
+            return false;
+        }
+
+        session()->forget($key);
+
+        return true;
+    }
+
     public function connectUrlForOnboarding(LocationOnboarding $onboarding, string $returnUrl): string
     {
         $teamId = $this->ensureOnboardingTeam($onboarding);
@@ -135,24 +183,43 @@ class GoogleBusinessConnectionService
 
         $account = $this->client->getGoogleBusinessAccount((string) $location->bundle_team_id);
 
-        if ($account !== null) {
-            $externalId = filled($account['externalId'] ?? null)
-                ? (string) $account['externalId']
-                : null;
-            $connectionStatus = $location->google_connection_status;
-
-            if (
-                filled($location->google_location_id)
-                && $externalId === (string) $location->google_location_id
-            ) {
-                $connectionStatus = GoogleConnectionStatus::CONNECTED->value;
-            }
-
+        if ($account === null) {
             $location->forceFill([
-                'google_account_id' => $account['id'] ?? null,
-                'google_connection_status' => $connectionStatus,
+                'google_account_id' => null,
+                'google_connection_status' => $location->googleStatus() === GoogleConnectionStatus::CONNECTED
+                    ? GoogleConnectionStatus::ERROR->value
+                    : $location->google_connection_status,
             ])->save();
+
+            return null;
         }
+
+        $this->assertAccountMatchesTeam($account, (string) $location->bundle_team_id);
+
+        $externalId = filled($account['externalId'] ?? null)
+            ? (string) $account['externalId']
+            : null;
+        $channels = is_array($account['channels'] ?? null)
+            ? $this->normaliseChannels($account['channels'])
+            : [];
+        $matchingChannelCount = collect($channels)
+            ->where('id', $externalId)
+            ->count();
+        $connectionIsHealthy = filled($location->google_location_id)
+            && $externalId === (string) $location->google_location_id
+            && $matchingChannelCount === 1;
+        $connectionStatus = $location->google_connection_status;
+
+        if ($connectionIsHealthy) {
+            $connectionStatus = GoogleConnectionStatus::CONNECTED->value;
+        } elseif ($location->googleStatus() === GoogleConnectionStatus::CONNECTED) {
+            $connectionStatus = GoogleConnectionStatus::ERROR->value;
+        }
+
+        $location->forceFill([
+            'google_account_id' => $account['id'] ?? null,
+            'google_connection_status' => $connectionStatus,
+        ])->save();
 
         return $account;
     }
@@ -512,5 +579,12 @@ class GoogleBusinessConnectionService
         $onboarding->forceFill([
             'status' => LocationOnboardingStatus::ERROR->value,
         ])->save();
+    }
+
+    private function callbackAttemptKey(Location|LocationOnboarding $record): string
+    {
+        $scope = $record instanceof Location ? 'location' : 'onboarding';
+
+        return "google_business_callback_attempt.{$scope}.{$record->getKey()}";
     }
 }

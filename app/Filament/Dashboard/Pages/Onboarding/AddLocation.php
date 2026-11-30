@@ -197,13 +197,11 @@ class AddLocation extends Page
 
         try {
             $this->inlineError = null;
+            $callbackUrl = $service->callbackUrl($onboarding, $tenant);
             $url = $onboardingService->connectUrl(
                 $onboarding,
                 auth()->user(),
-                route('onboarding.google.callback', [
-                    'tenant' => $tenant->uuid,
-                    'onboarding' => $onboarding->getKey(),
-                ]),
+                $callbackUrl,
             );
             $this->onboardingStatus = $onboarding->refresh()->statusEnum()->value;
             $this->authorizationStarted = true;

@@ -12,6 +12,7 @@ use App\Models\Location;
 use App\Models\LocationOnboarding;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\LocationAccessService;
 use Filament\Facades\Filament;
 use Illuminate\Http\Client\Request;
@@ -42,6 +43,18 @@ class GoogleLocationLifecycleTest extends FeatureTest
         config()->set('services.bundle_social.enabled', true);
         config()->set('services.bundle_social.api_key', 'test-bundle-key');
         config()->set('services.bundle_social.base_url', 'https://bundle.test');
+    }
+
+    /**
+     * @param  array<string, string>  $parameters
+     */
+    private function callbackUrl(Location|LocationOnboarding $record, Tenant $tenant, array $parameters = []): string
+    {
+        $url = app(GoogleBusinessConnectionService::class)->callbackUrl($record, $tenant);
+
+        return $parameters === []
+            ? $url
+            : $url.'&'.http_build_query($parameters, '', '&', PHP_QUERY_RFC3986);
     }
 
     public function test_reopening_onboarding_resumes_the_same_pending_setup(): void
@@ -142,10 +155,8 @@ class GoogleLocationLifecycleTest extends FeatureTest
             'status' => LocationOnboardingStatus::CONNECTING->value,
         ]);
 
-        $this->get(route('onboarding.google.callback', [
-            'tenant' => $tenant->uuid,
-            'onboarding' => $onboarding->id,
-        ]))->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
+        $this->get($this->callbackUrl($onboarding, $tenant))
+            ->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
 
         $this->assertSame(LocationOnboardingStatus::ERROR, $onboarding->refresh()->status);
 
@@ -219,7 +230,66 @@ class GoogleLocationLifecycleTest extends FeatureTest
             && $request['socialAccountTypes'] === ['GOOGLE_BUSINESS']
             && $request['showModalOnConnectSuccess'] === false
             && $request['maxSocialAccountsConnected'] === 1
-            && str_contains((string) $request['redirectUrl'], 'onboarding='.$onboarding->getKey()));
+            && str_contains((string) $request['redirectUrl'], 'onboarding='.$onboarding->getKey())
+            && str_contains((string) $request['redirectUrl'], 'attempt='));
+    }
+
+    public function test_callback_without_a_bound_attempt_is_rejected_before_provider_reconciliation(): void
+    {
+        [$tenant, $user] = $this->tenantContext();
+        $this->configureBundleSocial();
+        $this->withExceptionHandling();
+        Http::fake();
+
+        $onboarding = LocationOnboarding::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'bundle_team_id' => 'team_unbound_callback',
+            'status' => LocationOnboardingStatus::CONNECTING->value,
+        ]);
+
+        $this->get(route('onboarding.google.callback', [
+            'tenant' => $tenant->uuid,
+            'onboarding' => $onboarding->id,
+        ]))->assertForbidden();
+
+        $this->assertSame(LocationOnboardingStatus::CONNECTING, $onboarding->refresh()->status);
+        $this->assertSame(0, $tenant->locations()->count());
+        Http::assertNothingSent();
+    }
+
+    public function test_callback_attempt_is_bound_to_the_selected_location_record(): void
+    {
+        [$tenant, $user] = $this->tenantContext();
+        $this->configureBundleSocial();
+        $this->withExceptionHandling();
+        Http::fake();
+
+        $first = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'bundle_team_id' => 'team_first_attempt',
+            'google_connection_status' => 'not_connected',
+        ]);
+        $second = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'bundle_team_id' => 'team_second_attempt',
+            'google_connection_status' => 'not_connected',
+        ]);
+        app(LocationAccessService::class)->assign($user, $first, LocationAccessLevel::MANAGER);
+        app(LocationAccessService::class)->assign($user, $second, LocationAccessLevel::MANAGER);
+
+        $boundUrl = $this->callbackUrl($first, $tenant);
+        parse_str((string) parse_url($boundUrl, PHP_URL_QUERY), $query);
+
+        $this->get(route('onboarding.google.callback', [
+            'tenant' => $tenant->uuid,
+            'location' => $second->id,
+            'attempt' => $query['attempt'],
+        ]))->assertForbidden();
+
+        $this->assertSame('not_connected', $first->refresh()->google_connection_status);
+        $this->assertSame('not_connected', $second->refresh()->google_connection_status);
+        Http::assertNothingSent();
     }
 
     public function test_google_callback_with_verified_external_id_completes_automatically(): void
@@ -251,10 +321,9 @@ class GoogleLocationLifecycleTest extends FeatureTest
             'status' => LocationOnboardingStatus::CONNECTING->value,
         ]);
 
-        $response = $this->get(route('onboarding.google.callback', [
-            'tenant' => $tenant->uuid,
-            'onboarding' => $onboarding->id,
-        ]))->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+        $callbackUrl = $this->callbackUrl($onboarding, $tenant);
+        $response = $this->get($callbackUrl)
+            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
 
         $location = $tenant->locations()->firstOrFail();
         $response->assertSessionHas('location_connection_success');
@@ -276,10 +345,8 @@ class GoogleLocationLifecycleTest extends FeatureTest
         );
         $this->assertModelMissing($onboarding);
 
-        $this->get(route('onboarding.google.callback', [
-            'tenant' => $tenant->uuid,
-            'onboarding' => $onboarding->id,
-        ]))->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+        $this->get($callbackUrl)
+            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
 
         $this->assertSame(1, $tenant->locations()->count());
     }
@@ -319,10 +386,8 @@ class GoogleLocationLifecycleTest extends FeatureTest
             'status' => LocationOnboardingStatus::CONNECTING->value,
         ]);
 
-        $this->get(route('onboarding.google.callback', [
-            'tenant' => $tenant->uuid,
-            'onboarding' => $onboarding->id,
-        ]))->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
+        $this->get($this->callbackUrl($onboarding, $tenant))
+            ->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
 
         Livewire::test(AddLocation::class)
             ->assertSet('channels.0.name', 'First Business')
@@ -523,10 +588,8 @@ class GoogleLocationLifecycleTest extends FeatureTest
             ]),
         ]);
 
-        $this->get(route('onboarding.google.callback', [
-            'tenant' => $tenant->uuid,
-            'location' => $location->id,
-        ]))->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant))
+        $this->get($this->callbackUrl($location, $tenant))
+            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant))
             ->assertSessionHas('location_connection_success');
 
         $location->refresh();
@@ -562,10 +625,7 @@ class GoogleLocationLifecycleTest extends FeatureTest
             ]),
         ]);
 
-        $this->get(route('onboarding.google.callback', [
-            'tenant' => $tenant->uuid,
-            'location' => $location->id,
-        ]))->assertRedirect(ConnectGoogleBusiness::getUrl(
+        $this->get($this->callbackUrl($location, $tenant))->assertRedirect(ConnectGoogleBusiness::getUrl(
             ['location' => $location->id],
             true,
             'dashboard',
@@ -592,9 +652,7 @@ class GoogleLocationLifecycleTest extends FeatureTest
             'status' => LocationOnboardingStatus::CONNECTING->value,
         ]);
 
-        $this->get(route('onboarding.google.callback', [
-            'tenant' => $tenant->uuid,
-            'onboarding' => $onboarding->id,
+        $this->get($this->callbackUrl($onboarding, $tenant, [
             'error' => 'google-business-not-enough-permissions',
         ]))->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
 
@@ -617,11 +675,8 @@ class GoogleLocationLifecycleTest extends FeatureTest
             'status' => LocationOnboardingStatus::CONNECTING->value,
         ]);
 
-        $this->get(route('onboarding.google.callback', [
-            'tenant' => $tenant->uuid,
-            'onboarding' => $onboarding->id,
-            'error' => $error,
-        ]))->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
+        $this->get($this->callbackUrl($onboarding, $tenant, ['error' => $error]))
+            ->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
 
         $this->assertSame(LocationOnboardingStatus::ERROR, $onboarding->refresh()->status);
         $this->assertStringContainsString(

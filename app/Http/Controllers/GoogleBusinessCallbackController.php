@@ -38,6 +38,11 @@ class GoogleBusinessCallbackController extends Controller
                 return redirect()->to(Dashboard::getUrl([], true, 'dashboard', $tenant));
             }
 
+            abort_unless(
+                $service->consumeCallbackAttempt($onboarding, $request->string('attempt')->toString()),
+                403,
+            );
+
             $error = $this->callbackError($request);
 
             if ($error !== '') {
@@ -104,6 +109,17 @@ class GoogleBusinessCallbackController extends Controller
         $location = $tenant->locations()->findOrFail($request->integer('location'));
 
         abort_unless($access->canManage($user, $location), 403);
+
+        if ($location->isGoogleConnected()) {
+            session()->flash('location_connection_notice', __('This Google connection is already complete.'));
+
+            return redirect()->to(Dashboard::getUrl([], true, 'dashboard', $tenant));
+        }
+
+        abort_unless(
+            $service->consumeCallbackAttempt($location, $request->string('attempt')->toString()),
+            403,
+        );
 
         $error = $this->callbackError($request);
 
