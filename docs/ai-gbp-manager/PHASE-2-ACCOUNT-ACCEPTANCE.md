@@ -71,7 +71,7 @@ Relevant role and permission caches were flushed after repair.
 The exact preserved account was used against the deployed development host
 `https://dev.greplio.com`. Credentials were never printed or stored in evidence.
 
-- Current preserved-account UX audit: 12 views, 4 full interaction groups at 320/390/768/1440.
+- Current preserved-account UX audit: 12 views, 5 interactions at 320/390/768/1440.
 - Add Location opened the focused Google-first onboarding.
 - Finish later retained setup; Continue setup resumed it; confirmed contextual Cancel removed it.
 - Management actions rendered with icons and accessible text labels in one contextual menu.
@@ -80,6 +80,10 @@ The exact preserved account was used against the deployed development host
 - Canceling removal and disconnect preserved the connected location.
 - Live authorization initiation redirected to `bundle.social`; the pending setup was then removed and the existing location was preserved.
 - The live account response contained two channels; `externalId` uniquely matched the connected business and the locally stored Google location identity.
+- Hosted-flow returns use one-time, session-bound callback attempts; missing,
+  replayed or cross-record attempts are rejected before provider state changes.
+- Explicit reconciliation converts stale connected state to `Needs attention`
+  when the provider account is missing or no longer matches the stored identity.
 - Users and Workspace Settings pages were accessible.
 - 0 horizontal overflow, console errors, page errors or CSP violations.
 

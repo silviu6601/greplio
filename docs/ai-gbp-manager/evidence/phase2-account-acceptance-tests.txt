@@ -12,7 +12,7 @@ Commands:
 - node tests/browser-qa/onboarding-live-smoke.mjs
 
 Results:
-- PHPUnit: 496 passed, 0 failed, 0 risky; 1,907 assertions; 59.04s
+- PHPUnit: 500 passed, 0 failed, 0 risky; 1,921 assertions; 51.98s
 - Pint: passed
 - Vite production build: passed
 - Composer validation: passed
@@ -20,7 +20,7 @@ Results:
 - Functional management Chromium: 5 views, 7 interactions, 0 issues
 - Preserved-account empty: 6 views, 4 interactions, 0 issues
 - Preserved-account management: 4 views, 5 interactions, 0 issues
-- Preserved-account current UX: 12 views, 4 viewport interaction groups, 0 issues
+- Preserved-account current UX: 12 views, 5 interactions, 0 issues
 - Live Google authorization initiation: redirected to bundle.social, pending setup cleaned up
 - Preserved-account browser runs used `https://dev.greplio.com`
 

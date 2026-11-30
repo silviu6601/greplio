@@ -75,9 +75,11 @@ Result: Greplio-specific actions dropped from 5 to 2, and the customer selects t
 ## Safety
 
 - The callback never trusts a query parameter as proof of selection.
+- Each hosted-flow return uses a random, session-bound, one-time callback attempt. Missing, replayed or cross-record attempts are rejected before provider reconciliation.
 - Automatic completion requires the expected Google account type and exact isolated team.
 - `externalId` must uniquely match one provider channel.
 - Reconnect requires the verified channel to match the existing local Google identity.
+- Explicit reconciliation marks a previously connected location as needing attention when the remote account is missing or no longer uniquely matches the stored Google identity.
 - Duplicate locations remain blocked transactionally.
 - Repeated callbacks do not create another location.
 - Disconnect preserves the stable Google identity for safe reconnect.
@@ -128,7 +130,7 @@ Controlled live verification covers provider authorization initiation and cleanu
 
 Final local/isolated results:
 
-- PHPUnit: 496 passed, 1,907 assertions.
+- PHPUnit: 500 passed, 1,921 assertions.
 - Chromium: 59 views, 67 interactions, zero overflow, console errors, page errors or CSP violations.
 - Persistent primary-action checks passed before and after scrolling at 320, 390, 768 and 1440, plus a 390×500 short-height approximation.
-- Preserved-account deployed UX audit: 12 views and four viewport interaction groups, zero issues.
+- Preserved-account deployed UX audit: 12 views and five interactions, zero issues.

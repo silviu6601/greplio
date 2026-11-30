@@ -1,0 +1,42 @@
+Greplio locations UX and callback/connection-health verification
+Date: 2026-11-30
+Branch: refactor/ai-gbp-manager
+Source commit: f6223ffc
+
+Implemented:
+- Removed the redundant "Locations I manage" heading and repetitive descriptions.
+- Reduced list spacing and made business names bold at the 18px typography scale.
+- Made the connection confirmation concise, first-person and dismissible.
+- Made Manage location full-width on mobile with a settings icon and dropdown chevron.
+- Used native Filament dropdown placement, shift and teleport behavior.
+- Separated ordinary management actions from destructive actions.
+- Kept native confirmation dialogs for Google disconnect and location removal.
+- Limited Reconnect Google to incomplete or failed connections.
+- Added one-time, session-bound, user-bound, record-bound callback attempts.
+- Added explicit provider reconciliation for stale, missing or mismatched connections.
+
+Automated verification:
+- Full PHPUnit suite: 500 passed, 0 failed, 0 risky, 1,921 assertions, 51.98s.
+- Focused onboarding/location/design suite: 64 passed, 881 assertions.
+- Composer validation: passed.
+- Vite production build: passed.
+- Laravel Pint: passed.
+
+Browser verification:
+- Preserved test account on https://dev.greplio.com.
+- 320, 390, 768 and 1440 CSS-pixel views.
+- 12 page views and 5 interactions in the preserved-account current UX audit.
+- Temporary second QA location removed through the customer UI; existing connected location preserved.
+- 0 horizontal overflow, console errors, page errors or CSP violations.
+
+Controlled live provider smoke:
+- Google authorization initiation redirected to bundle.social.
+- Pending setup was canceled and cleaned up afterward.
+- Existing locations remained.
+- No Google consent was submitted.
+- No public content was published.
+
+Remaining external blocker:
+- A fresh live Google consent and callback return require the approved account owner
+  to complete Google's consent screen. Automated and isolated tests cover the
+  callback security and reconciliation paths without external provider writes.

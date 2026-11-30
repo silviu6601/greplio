@@ -111,6 +111,10 @@
       "result": "add location start, finish later, resume, cancel, contextual actions and destructive confirmations"
     },
     {
+      "action": "remove secondary QA location",
+      "result": "removed through customer UI; connected location preserved"
+    },
+    {
       "viewport": "1440",
       "result": "add location start, finish later, resume, cancel, contextual actions and destructive confirmations"
     }
@@ -118,10 +122,10 @@
   "consoleErrors": [],
   "pageErrors": [],
   "issues": [],
-  "generatedAt": "2026-11-30T16:34:49.497Z",
+  "generatedAt": "2026-11-30T16:56:00.829Z",
   "summary": {
     "pages": 12,
-    "interactions": 4,
+    "interactions": 5,
     "maxOverflow": 0,
     "consoleErrors": 0,
     "pageErrors": 0

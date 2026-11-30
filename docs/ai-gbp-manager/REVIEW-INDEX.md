@@ -78,6 +78,12 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   `evidence/bundle-social-hosted-flow-contract.md`.
 - Preserved-account permissions:
   `evidence/phase2-preserved-account-permissions.txt`.
+- Targeted locations UX evidence: 12 preserved-account views and 5 interactions
+  across 320/390/768/1440, including the full-width mobile management action,
+  native dropdown collision handling, destructive grouping, reconnect-state
+  visibility and multi-location removal through the customer UI.
+- Final targeted UX and callback/health summary:
+  `evidence/final-locations-ux-verification.txt`.
 - Account acceptance tests:
   `evidence/phase2-account-acceptance-tests.txt`.
 - Functional test/runtime evidence:
@@ -145,6 +151,9 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
 - Phase 1 verification evidence/archive: `a73ab8de`.
 - Phase 2 implementation: `b8b83d2f`.
 - Shared design-system implementation: `3f3c71f8`.
+- Targeted locations UX and connection-health UI: `0648d1de`.
+- One-time callback attempts and provider connection-health reconciliation:
+  `f6223ffc`.
 - Phase 2C scoped dashboard teal actions and bold buttons: the commit that
   contains this index.
 - Final HEAD: the commit that contains this index (see the task handoff).

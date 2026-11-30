@@ -8,7 +8,7 @@ Date: 2026-11-30. Branch `refactor/ai-gbp-manager`.
 php artisan test --compact
 ```
 
-Result: **496 passed, 0 failed, 0 risky** (1,907 assertions, 59.04s).
+Result: **500 passed, 0 failed, 0 risky** (1,921 assertions, 51.98s).
 
 New coverage:
 
@@ -20,8 +20,11 @@ New coverage:
   callback reconciliation; channel selection; duplicate Google location
   rejection; safe no-configuration state; cross-tenant and viewer denial.
 - `tests/Feature/GoogleLocationLifecycleTest.php` — Google-first data import,
-  resume/cancel, duplicate submissions, disconnect/reconnect and provider error
-  states.
+  resume/cancel, duplicate submissions, one-time callback attempts,
+  disconnect/reconnect and provider error states.
+- `tests/Feature/GoogleBusinessConnectionSelectionTest.php` — exact provider
+  identity mapping, fallback selection, duplicate protection and stale
+  connection-health reconciliation.
 - `tests/Feature/LocationManagementTest.php` — confirmed removal, remote team
   cleanup, manager/viewer assignment and permission enforcement.
 - `tests/Feature/BundleSocialClientTest.php` — health, disconnect/delete
