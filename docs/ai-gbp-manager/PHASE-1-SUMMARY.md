@@ -36,12 +36,12 @@ Measured on the active codebase and development database.
 | Jobs | 10 | 0 |
 | Filament PHP files | 318 | 166 |
 | Migrations | 164 | 91 |
-| Test files | 289 | 77 |
+| Test files | 289 | 78 |
 | Routes | 293 | 204 |
 | Scheduled commands | 15 | 5 |
 | Direct Composer dependencies | 51 | 50 (no PHPStan/Larastan) |
 | Database tables (dev) | 194 | 75 |
-| Test result | 160 failed / 4,681 passed | 412 passed / 0 failed (955 assertions, 39.37s) |
+| Test result | 160 failed / 4,681 passed | 415 passed / 0 failed (960 assertions, 36.80s) |
 
 ## Removed
 
@@ -107,11 +107,11 @@ Measured on the active codebase and development database.
 
 ## Verification
 
-- `php artisan test --compact`: **412 passed, 0 failed** (955 assertions,
-  39.37s) on the isolated `greplio_testing` schema.
+- `php artisan test --compact`: **415 passed, 0 failed** (960 assertions,
+  36.80s) on the isolated `greplio_testing` schema.
 - `vendor/bin/pint --dirty --format agent`: passed.
 - Browser audit (real Chromium, 390px and 1440px): login, registration,
-  preserved user welcome, admin and AI Brain — 10 views, 0 horizontal
+  password recovery, preserved user welcome, admin and AI Brain — 12 views, 0 horizontal
   overflow, 0 console/page errors, 0 CSP violations.
 - Screenshots and the JSON audit are in `screenshots/` and `evidence/`.
 

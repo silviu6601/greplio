@@ -1,5 +1,5 @@
 Command: php artisan test --compact
 Exit code: 0
-Result: 412 passed (955 assertions)
-Duration: 39.37s
+Result: 415 passed (960 assertions)
+Duration: 36.80s
 

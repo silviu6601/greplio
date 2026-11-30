@@ -25,7 +25,7 @@ message or post was sent.
 php artisan test --compact
 ```
 
-Result: **412 passed, 0 failed, 0 risky** (955 assertions, 39.37s).
+Result: **415 passed, 0 failed, 0 risky** (960 assertions, 36.80s).
 
 Focused new coverage:
 
@@ -35,6 +35,8 @@ Focused new coverage:
   cross-tenant rejection, admin/member visibility, outsider denial.
 - `tests/Feature/AiBrainTest.php` — registry rendering, non-admin denial,
   idempotent seeding.
+- `tests/Feature/PasswordRecoveryTest.php` — reset request page, reset-link
+  notification and a full token-based password reset.
 - Existing SaaSykit auth, registration, password recovery, tenant/permission,
   billing, admin and dashboard tests remain green.
 
@@ -68,11 +70,12 @@ Real Chromium, 390×844 and 1440×1000:
 
 - login
 - registration
+- password-recovery request
 - preserved test user welcome / initial experience
 - administration home
 - Admin AI Brain
 
-Result: 10 views, **0 horizontal overflow, 0 console errors, 0 page errors,
+Result: 12 views, **0 horizontal overflow, 0 console errors, 0 page errors,
 0 CSP violations**. The audit performs no AI generation, publishing, messaging
 or billing action. The temporary admin used for the audit was deleted
 afterwards; customer credentials are read from `.env` and never printed.
@@ -81,11 +84,13 @@ Evidence:
 
 - `screenshots/mobile-390-login.png`
 - `screenshots/mobile-390-register.png`
+- `screenshots/mobile-390-password-reset.png`
 - `screenshots/mobile-390-welcome.png`
 - `screenshots/mobile-390-admin.png`
 - `screenshots/mobile-390-ai-brain.png`
 - `screenshots/desktop-1440-login.png`
 - `screenshots/desktop-1440-register.png`
+- `screenshots/desktop-1440-password-reset.png`
 - `screenshots/desktop-1440-welcome.png`
 - `screenshots/desktop-1440-admin.png`
 - `screenshots/desktop-1440-ai-brain.png`

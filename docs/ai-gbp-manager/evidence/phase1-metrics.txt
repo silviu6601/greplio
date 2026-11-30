@@ -9,7 +9,7 @@ Console commands           87          8
 Jobs                       10          0
 Filament PHP files         318         166
 Migrations                 164         91
-Test files                 289         77
+Test files                 289         78
 Routes                     293         204
 Scheduled commands         15          5
 Direct composer packages   51          50

@@ -22,16 +22,18 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
 ## Phase 1 evidence
 
 - Tests: `PHASE-1-VERIFICATION.md` and `evidence/phase1-tests.txt`
-  (412 passed, 955 assertions, 39.37s).
+  (415 passed, 960 assertions, 36.80s).
 - Browser audit JSON: `evidence/phase1-browser-audit.json`.
 - Screenshots (390 and 1440):
   - `screenshots/mobile-390-login.png`
   - `screenshots/mobile-390-register.png`
+  - `screenshots/mobile-390-password-reset.png`
   - `screenshots/mobile-390-welcome.png`
   - `screenshots/mobile-390-admin.png`
   - `screenshots/mobile-390-ai-brain.png`
   - `screenshots/desktop-1440-login.png`
   - `screenshots/desktop-1440-register.png`
+  - `screenshots/desktop-1440-password-reset.png`
   - `screenshots/desktop-1440-welcome.png`
   - `screenshots/desktop-1440-admin.png`
   - `screenshots/desktop-1440-ai-brain.png`

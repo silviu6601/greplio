@@ -1,164 +1,33 @@
+Snapshot before final Phase 1 verification commit
+
 git status --short
- M AGENTS.md
- M app/Filament/Dashboard/Pages/Dashboard.php
- M app/Models/Invitation.php
- M app/Models/Location.php
- M app/Models/Team.php
- M app/Models/Tenant.php
- M app/Models/User.php
- M app/Providers/Filament/AdminPanelProvider.php
- M config/horizon.php
- M database/seeders/DatabaseSeeder.php
  M docs/ai-gbp-manager/PHASE-1-SUMMARY.md
+ M docs/ai-gbp-manager/PHASE-1-VERIFICATION.md
  M docs/ai-gbp-manager/REVIEW-INDEX.md
+ M docs/ai-gbp-manager/evidence/phase1-browser-audit.json
+ M docs/ai-gbp-manager/evidence/phase1-changed-files.txt
+ M docs/ai-gbp-manager/evidence/phase1-metrics.txt
+ M docs/ai-gbp-manager/evidence/phase1-tests.txt
  M docs/ai-gbp-manager/screenshots/desktop-1440-admin.png
- M docs/ai-gbp-manager/screenshots/desktop-1440-login.png
- M docs/ai-gbp-manager/screenshots/desktop-1440-register.png
  M docs/ai-gbp-manager/screenshots/desktop-1440-welcome.png
+ M docs/ai-gbp-manager/screenshots/mobile-390-admin.png
  M docs/ai-gbp-manager/screenshots/mobile-390-welcome.png
-D  docs/bundle-social-integration-plan.md
-D  docs/greplio-complete-project-documentation.md
-D  docs/greplio-current-state.md
-D  docs/greplio-dashboard-metric-dictionary.md
-D  docs/greplio-dataforseo-inventory.md
-D  docs/greplio-dataforseo-live-test-runbook.md
-D  docs/greplio-dataforseo-queue-readiness.md
-D  docs/greplio-dual-provider-onboarding-architecture.md
-D  docs/greplio-feature-map.md
-D  docs/greplio-location-based-billing-audit.md
-D  docs/greplio-location-based-pricing.md
-D  docs/greplio-mvp-readiness.md
-D  docs/greplio-mvp-release-candidate.md
-D  docs/greplio-onboarding-ux.md
-D  docs/greplio-operations-readiness.md
-D  docs/greplio-plain-english-user-guide.md
-D  docs/greplio-pr-handoff.md
-D  docs/greplio-process-management.md
-D  docs/greplio-project-map.md
-D  docs/greplio-qr-review-assets-final-visual-qa.md
-D  docs/greplio-qr-review-assets-visual-fix-report.md
-D  docs/greplio-qr-review-assets.md
-D  docs/greplio-review-management.md
-D  docs/greplio-review-reply-generation.md
-D  docs/greplio-review-reportability.md
-D  docs/greplio-risk-alert-ai-triage.md
-D  docs/greplio-staging-deploy-readiness.md
-D  docs/greplio-technical-architecture.md
-D  docs/greplio-technical-reference.md
-D  docs/greplio-tenant-roles-and-access.md
-D  docs/greplio-ui-conventions.md
-D  docs/location-seo-event-opportunities-current-implementation.md
-D  docs/location-seo-event-opportunities-v2-product-spec.md
-D  docs/location-seo-event-post-ideas-v3-product-spec.md
-D  docs/location-seo-suggestions-current-implementation.md
-D  docs/restore-points/greplio-restore-point-20260616-201124.md
-D  docs/runbooks/greplio-latest-review.md
-D  resources/views/emails/greplio/hq-report.blade.php
-D  resources/views/emails/greplio/notification.blade.php
-D  resources/views/emails/greplio/review-request-test.blade.php
-D  resources/views/emails/greplio/review-request.blade.php
- M resources/views/filament/dashboard/pages/welcome.blade.php
-A  storage/logs/.gitignore
-D  storage/logs/greplio-dataforseo-2026-07-22.log
-D  storage/logs/horizon-systemd.log
-D  storage/logs/laravel.log
-D  storage/logs/live-ai-review-management-regen-final.log
-D  storage/logs/scheduler-error.log
-D  storage/logs/scheduler.log
- M tests/Feature/WelcomeOnboardingTest.php
-D  tests/Fixtures/dataforseo/google_my_business_info_task_get_response.json
-D  tests/Fixtures/dataforseo/google_reviews_task_get_response.json
-?? app/Constants/LocationAccessLevel.php
-?? app/Filament/Admin/Pages/AiBrain.php
-?? app/Models/AiBrainFeature.php
-?? app/Models/AiBrainPrompt.php
-?? app/Services/LocationAccessService.php
-?? database/migrations/2026_11_30_091126_create_location_user_table.php
-?? database/migrations/2026_11_30_091147_create_ai_brain_tables.php
-?? database/seeders/AiBrainSeeder.php
-?? docs/ai-gbp-manager/AI-BRAIN-FOUNDATION.md
-?? docs/ai-gbp-manager/LOCATION-ACCESS.md
-?? docs/ai-gbp-manager/PHASE-1-VERIFICATION.md
-?? docs/ai-gbp-manager/evidence/
-?? docs/ai-gbp-manager/screenshots/desktop-1440-ai-brain.png
-?? docs/ai-gbp-manager/screenshots/mobile-390-admin.png
-?? docs/ai-gbp-manager/screenshots/mobile-390-ai-brain.png
-?? resources/views/filament/admin/pages/ai-brain.blade.php
-?? tests/Feature/AiBrainTest.php
-?? tests/Feature/LocationAccessTest.php
-?? tests/browser-qa/
+ M tests/browser-qa/phase1-foundation-audit.mjs
+?? docs/ai-gbp-manager/screenshots/desktop-1440-password-reset.png
+?? docs/ai-gbp-manager/screenshots/mobile-390-password-reset.png
+?? tests/Feature/PasswordRecoveryTest.php
 
 git diff --stat
- AGENTS.md                                          |  33 ++--
- app/Filament/Dashboard/Pages/Dashboard.php         |  38 +++--
- app/Models/Invitation.php                          |   6 -
- app/Models/Location.php                            |   8 +
- app/Models/Team.php                                |  22 ---
- app/Models/Tenant.php                              | 100 ------------
- app/Models/User.php                                |  20 +--
- app/Providers/Filament/AdminPanelProvider.php      |   4 +
- config/horizon.php                                 |   2 +-
- database/seeders/DatabaseSeeder.php                |   1 +
- docs/ai-gbp-manager/PHASE-1-SUMMARY.md             | 169 ++++++++++++---------
- docs/ai-gbp-manager/REVIEW-INDEX.md                | 107 ++++++++-----
- .../screenshots/desktop-1440-admin.png             | Bin 71300 -> 88246 bytes
- .../screenshots/desktop-1440-login.png             | Bin 248040 -> 270578 bytes
- .../screenshots/desktop-1440-register.png          | Bin 255675 -> 278506 bytes
- .../screenshots/desktop-1440-welcome.png           | Bin 33839 -> 33234 bytes
- .../screenshots/mobile-390-welcome.png             | Bin 23048 -> 21186 bytes
- .../filament/dashboard/pages/welcome.blade.php     |  90 +++++++----
- tests/Feature/WelcomeOnboardingTest.php            |  34 ++++-
- 19 files changed, 310 insertions(+), 324 deletions(-)
-
-git diff --cached --stat
- docs/bundle-social-integration-plan.md             | 2068 --------------------
- docs/greplio-complete-project-documentation.md     | 1222 ------------
- docs/greplio-current-state.md                      | 1467 --------------
- docs/greplio-dashboard-metric-dictionary.md        |  353 ----
- docs/greplio-dataforseo-inventory.md               |   67 -
- docs/greplio-dataforseo-live-test-runbook.md       |   69 -
- docs/greplio-dataforseo-queue-readiness.md         |   79 -
- ...replio-dual-provider-onboarding-architecture.md |  400 ----
- docs/greplio-feature-map.md                        |   42 -
- docs/greplio-location-based-billing-audit.md       |   72 -
- docs/greplio-location-based-pricing.md             |  100 -
- docs/greplio-mvp-readiness.md                      |   49 -
- docs/greplio-mvp-release-candidate.md              |   98 -
- docs/greplio-onboarding-ux.md                      |  101 -
- docs/greplio-operations-readiness.md               |   77 -
- docs/greplio-plain-english-user-guide.md           |  216 --
- docs/greplio-pr-handoff.md                         |  166 --
- docs/greplio-process-management.md                 |  100 -
- docs/greplio-project-map.md                        |   23 -
- docs/greplio-qr-review-assets-final-visual-qa.md   |  117 --
- docs/greplio-qr-review-assets-visual-fix-report.md |  136 --
- docs/greplio-qr-review-assets.md                   |  297 ---
- docs/greplio-review-management.md                  |  341 ----
- docs/greplio-review-reply-generation.md            |  881 ---------
- docs/greplio-review-reportability.md               |   54 -
- docs/greplio-risk-alert-ai-triage.md               |   45 -
- docs/greplio-staging-deploy-readiness.md           |  146 --
- docs/greplio-technical-architecture.md             |  448 -----
- docs/greplio-technical-reference.md                |  445 -----
- docs/greplio-tenant-roles-and-access.md            |  105 -
- docs/greplio-ui-conventions.md                     |   74 -
- ...o-event-opportunities-current-implementation.md |  184 --
- ...tion-seo-event-opportunities-v2-product-spec.md |  103 -
- ...ocation-seo-event-post-ideas-v3-product-spec.md |   76 -
- ...ation-seo-suggestions-current-implementation.md |  971 ---------
- .../greplio-restore-point-20260616-201124.md       |   79 -
- docs/runbooks/greplio-latest-review.md             |   51 -
- resources/views/emails/greplio/hq-report.blade.php |   10 -
- .../views/emails/greplio/notification.blade.php    |    1 -
- .../emails/greplio/review-request-test.blade.php   |   30 -
- .../views/emails/greplio/review-request.blade.php  |   62 -
- storage/logs/.gitignore                            |    2 +
- storage/logs/greplio-dataforseo-2026-07-22.log     |  104 -
- storage/logs/horizon-systemd.log                   |    8 -
- storage/logs/laravel.log                           |  370 ----
- .../logs/live-ai-review-management-regen-final.log |  637 ------
- storage/logs/scheduler-error.log                   |    0
- storage/logs/scheduler.log                         |  644 ------
- .../google_my_business_info_task_get_response.json |   69 -
- .../google_reviews_task_get_response.json          |  124 --
- 50 files changed, 2 insertions(+), 13381 deletions(-)
+ docs/ai-gbp-manager/PHASE-1-SUMMARY.md             |  10 +-
+ docs/ai-gbp-manager/PHASE-1-VERIFICATION.md        |   9 +-
+ docs/ai-gbp-manager/REVIEW-INDEX.md                |   4 +-
+ .../evidence/phase1-browser-audit.json             |  26 +++-
+ .../evidence/phase1-changed-files.txt              | 168 ++-------------------
+ docs/ai-gbp-manager/evidence/phase1-metrics.txt    |   2 +-
+ docs/ai-gbp-manager/evidence/phase1-tests.txt      |   4 +-
+ .../screenshots/desktop-1440-admin.png             | Bin 88246 -> 84571 bytes
+ .../screenshots/desktop-1440-welcome.png           | Bin 33234 -> 35753 bytes
+ .../screenshots/mobile-390-admin.png               | Bin 27365 -> 27310 bytes
+ .../screenshots/mobile-390-welcome.png             | Bin 21186 -> 21743 bytes
+ tests/browser-qa/phase1-foundation-audit.mjs       |   6 +-
+ 12 files changed, 59 insertions(+), 170 deletions(-)
