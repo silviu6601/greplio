@@ -1,0 +1,38 @@
+Preserved account permission verification (2026-11-30)
+
+Identity:
+- User record preserved
+- Password hash preserved
+- Email verified flag unchanged
+- Platform super-admin: no
+
+Workspace:
+- Workspace count: 1
+- Default workspace: yes
+- Tenant role: admin
+- Tenant permissions: 30
+
+Required capabilities:
+- create locations: yes
+- view locations: yes
+- update locations: yes
+- delete locations: yes
+- manage location identities: yes
+- manage location assignments: yes
+- invite members: yes
+- manage team: yes
+- update tenant settings: yes
+
+Database state after browser verification:
+- Locations: 0
+- Incomplete onboardings: 0
+- Temporary verification users/workspaces: 0
+
+Repair cause:
+- Preserved tenant_user pivot had 0 roles and 0 permissions.
+- Preserved tenant had created_by = null.
+- Seeded global admin tenant role and all 30 permissions were healthy.
+
+Cache actions:
+- Spatie PermissionRegistrar cache cleared.
+- TenantPermissionService in-process permission cache flushed.

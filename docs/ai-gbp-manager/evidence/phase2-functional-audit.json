@@ -2,31 +2,31 @@
   "pages": [
     {
       "name": "admin-1440",
-      "url": "http://127.0.0.1:8129/dashboard/18943e16-d77f-3825-af42-425608852e15/dashboard",
+      "url": "http://127.0.0.1:8131/dashboard/22bb0d52-bed9-354d-937f-791318a255c1/dashboard",
       "overflow": 0,
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-functional-admin-1440.png"
     },
     {
       "name": "manage-access-1440",
-      "url": "http://127.0.0.1:8129/dashboard/18943e16-d77f-3825-af42-425608852e15/locations/48/access",
+      "url": "http://127.0.0.1:8131/dashboard/22bb0d52-bed9-354d-937f-791318a255c1/locations/58/access",
       "overflow": 0,
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-functional-manage-access-1440.png"
     },
     {
       "name": "admin-after-actions-1440",
-      "url": "http://127.0.0.1:8129/dashboard/18943e16-d77f-3825-af42-425608852e15/dashboard",
+      "url": "http://127.0.0.1:8131/dashboard/22bb0d52-bed9-354d-937f-791318a255c1/dashboard",
       "overflow": 0,
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-functional-admin-after-actions-1440.png"
     },
     {
       "name": "manager-390",
-      "url": "http://127.0.0.1:8129/dashboard/18943e16-d77f-3825-af42-425608852e15/dashboard",
+      "url": "http://127.0.0.1:8131/dashboard/22bb0d52-bed9-354d-937f-791318a255c1/dashboard",
       "overflow": 0,
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-functional-manager-390.png"
     },
     {
       "name": "viewer-390",
-      "url": "http://127.0.0.1:8129/dashboard/18943e16-d77f-3825-af42-425608852e15/dashboard",
+      "url": "http://127.0.0.1:8131/dashboard/22bb0d52-bed9-354d-937f-791318a255c1/dashboard",
       "overflow": 0,
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-functional-viewer-390.png"
     }
@@ -39,6 +39,10 @@
     {
       "action": "update location access to manager",
       "result": "manager assignment saved"
+    },
+    {
+      "action": "cancel location removal",
+      "result": "location preserved"
     },
     {
       "action": "remove location confirmation",
@@ -62,7 +66,7 @@
   "issues": [],
   "summary": {
     "pages": 5,
-    "interactions": 6,
+    "interactions": 7,
     "consoleErrors": 0,
     "pageErrors": 0,
     "maxOverflow": 0

@@ -1,0 +1,65 @@
+{
+  "mode": "manage",
+  "pages": [
+    {
+      "name": "locations-1440",
+      "url": "http://127.0.0.1:8130/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-manage-locations-1440.png"
+    },
+    {
+      "name": "locations-390",
+      "url": "http://127.0.0.1:8130/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-manage-locations-390.png"
+    },
+    {
+      "name": "remove-confirmation-1440",
+      "url": "http://127.0.0.1:8130/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-manage-remove-confirmation-1440.png"
+    },
+    {
+      "name": "welcome-restored-1440",
+      "url": "http://127.0.0.1:8130/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-manage-welcome-restored-1440.png"
+    }
+  ],
+  "interactions": [
+    {
+      "action": "preserved owner management actions",
+      "result": "connect, access, remove and disconnect visible with icons"
+    },
+    {
+      "action": "workspace administration access",
+      "result": "users and settings pages accessible"
+    },
+    {
+      "action": "preserved owner disconnect Google",
+      "result": "location retained as not connected"
+    },
+    {
+      "action": "preserved owner cancel removal",
+      "result": "location preserved"
+    },
+    {
+      "action": "preserved owner remove all locations",
+      "result": "empty add-location state restored"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "issues": [],
+  "summary": {
+    "pages": 4,
+    "interactions": 5,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "maxOverflow": 0
+  }
+}

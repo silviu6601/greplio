@@ -1,0 +1,75 @@
+{
+  "mode": "empty",
+  "pages": [
+    {
+      "name": "welcome-1440",
+      "url": "http://127.0.0.1:8132/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-welcome-1440.png"
+    },
+    {
+      "name": "welcome-390",
+      "url": "http://127.0.0.1:8132/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-welcome-390.png"
+    },
+    {
+      "name": "onboarding-1440",
+      "url": "http://127.0.0.1:8132/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-onboarding-1440.png"
+    },
+    {
+      "name": "onboarding-390",
+      "url": "http://127.0.0.1:8132/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-onboarding-390.png"
+    },
+    {
+      "name": "pending-1440",
+      "url": "http://127.0.0.1:8132/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-pending-1440.png"
+    },
+    {
+      "name": "welcome-restored-1440",
+      "url": "http://127.0.0.1:8132/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-welcome-restored-1440.png"
+    }
+  ],
+  "interactions": [
+    {
+      "action": "preserved owner add location",
+      "result": "Google-first onboarding opened"
+    },
+    {
+      "action": "preserved owner resume onboarding",
+      "result": "same setup reopened"
+    },
+    {
+      "action": "cancel setup confirmation dismissal",
+      "result": "setup preserved"
+    },
+    {
+      "action": "preserved owner cancel onboarding",
+      "result": "empty welcome restored"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "issues": [],
+  "summary": {
+    "pages": 6,
+    "interactions": 4,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "maxOverflow": 0
+  }
+}

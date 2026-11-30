@@ -4,7 +4,7 @@ Application routes: 157 (excluding vendor routes)
 Scheduled commands: 5 (SaaSykit only)
 Active dev database: greplio_clean
 Dev tables: 76
-Migrations: 94
+Migrations: 96
 Preserved test user: tomtoe6600@gmail.com
 Preserved user tenants: 1
 Preserved user locations: 0

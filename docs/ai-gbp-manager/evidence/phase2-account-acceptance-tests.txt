@@ -1,0 +1,30 @@
+Phase 2 account acceptance verification (2026-11-30)
+
+Commands:
+- php artisan test --compact
+- vendor/bin/pint --dirty --format agent
+- npm run build
+- composer validate --no-check-publish
+- node tests/browser-qa/design-consistency-audit.mjs
+- node tests/browser-qa/phase2-functional-audit.mjs
+- preserved-account empty and management browser audits
+
+Results:
+- PHPUnit: 471 passed, 0 failed, 0 risky; 1,502 assertions; 45.06s
+- Pint: passed
+- Vite production build: passed
+- Composer validation: passed
+- Design/responsive Chromium: 36 views, 30 interactions, 0 issues
+- Functional management Chromium: 5 views, 7 interactions, 0 issues
+- Preserved-account empty: 6 views, 4 interactions, 0 issues
+- Preserved-account management: 4 views, 5 interactions, 0 issues
+
+Preserved-account result:
+- tenant role admin
+- 30 tenant permissions
+- default workspace
+- no platform super-admin
+- 0 locations and 0 incomplete setups after verification
+- password hash and user identity unchanged
+
+No external Google OAuth or public publishing was performed.

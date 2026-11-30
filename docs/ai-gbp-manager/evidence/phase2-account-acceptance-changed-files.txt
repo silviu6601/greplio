@@ -1,0 +1,71 @@
+ M .env.example
+ M AGENTS.md
+ M CLAUDE.md
+ M app/Filament/Dashboard/Pages/Dashboard.php
+ M app/Filament/Dashboard/Pages/Onboarding/AddLocation.php
+ M app/Filament/Dashboard/Pages/Onboarding/ConnectGoogleBusiness.php
+ M app/Listeners/User/CreateTenantIfNeeded.php
+ M app/Models/User.php
+ M app/Services/TenantCreationService.php
+ M config/app.php
+ M docs/ai-gbp-manager/DESIGN-SYSTEM.md
+ M docs/ai-gbp-manager/PHASE-2-FUNCTIONAL-VERIFICATION.md
+ M docs/ai-gbp-manager/PHASE-2-SUMMARY.md
+ M docs/ai-gbp-manager/PHASE-2-VERIFICATION.md
+ M docs/ai-gbp-manager/REVIEW-INDEX.md
+ M docs/ai-gbp-manager/evidence/design-consistency-audit.json
+ M docs/ai-gbp-manager/evidence/phase2-functional-audit.json
+ M docs/ai-gbp-manager/evidence/phase2-functional-tests.txt
+ M docs/ai-gbp-manager/evidence/phase2-runtime.txt
+ M docs/ai-gbp-manager/evidence/phase2-tests.txt
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-add-location.png
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-connect-google.png
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-customer-dashboard.png
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-welcome-dark.png
+ M docs/ai-gbp-manager/screenshots/design-desktop-1440-welcome.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-320-add-location.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-320-connect-google.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-320-customer-dashboard.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-390-add-location.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-390-connect-google.png
+ M docs/ai-gbp-manager/screenshots/design-mobile-390-customer-dashboard.png
+ M docs/ai-gbp-manager/screenshots/design-tablet-768-add-location.png
+ M docs/ai-gbp-manager/screenshots/design-tablet-768-connect-google.png
+ M docs/ai-gbp-manager/screenshots/design-tablet-768-customer-dashboard.png
+ M docs/ai-gbp-manager/screenshots/design-tablet-768-home.png
+ M docs/ai-gbp-manager/screenshots/phase2-functional-admin-1440.png
+ M docs/ai-gbp-manager/screenshots/phase2-functional-admin-after-actions-1440.png
+ M docs/ai-gbp-manager/screenshots/phase2-functional-manage-access-1440.png
+ M docs/ai-gbp-manager/screenshots/phase2-functional-manager-390.png
+ M docs/ai-gbp-manager/screenshots/phase2-functional-viewer-390.png
+ M resources/views/filament/dashboard/pages/manage-location-access.blade.php
+ M resources/views/filament/dashboard/pages/onboarding/add-location.blade.php
+ M resources/views/filament/dashboard/pages/onboarding/connect-google-business.blade.php
+ M resources/views/filament/dashboard/pages/welcome.blade.php
+ M tests/Feature/DesignSystemTest.php
+ M tests/Feature/Filament/Dashboard/Pages/CreateWorkspaceTest.php
+ M tests/Feature/GoogleLocationLifecycleTest.php
+ M tests/Feature/LocationManagementTest.php
+ M tests/Feature/Services/TenantCreationServiceTest.php
+ M tests/browser-qa/design-consistency-audit.mjs
+ M tests/browser-qa/phase2-functional-audit.mjs
+?? database/migrations/2026_11_30_125633_repair_missing_workspace_owner_roles.php
+?? database/migrations/2026_11_30_125854_repair_orphaned_single_member_workspace_roles.php
+?? docs/ai-gbp-manager/PHASE-2-ACCOUNT-ACCEPTANCE.md
+?? docs/ai-gbp-manager/evidence/phase2-account-acceptance-changed-files.txt
+?? docs/ai-gbp-manager/evidence/phase2-account-acceptance-tests.txt
+?? docs/ai-gbp-manager/evidence/phase2-preserved-account-permissions.txt
+?? docs/ai-gbp-manager/evidence/phase2-preserved-empty-audit.json
+?? docs/ai-gbp-manager/evidence/phase2-preserved-manage-audit.json
+?? docs/ai-gbp-manager/screenshots/phase2-preserved-empty-onboarding-1440.png
+?? docs/ai-gbp-manager/screenshots/phase2-preserved-empty-onboarding-390.png
+?? docs/ai-gbp-manager/screenshots/phase2-preserved-empty-pending-1440.png
+?? docs/ai-gbp-manager/screenshots/phase2-preserved-empty-welcome-1440.png
+?? docs/ai-gbp-manager/screenshots/phase2-preserved-empty-welcome-390.png
+?? docs/ai-gbp-manager/screenshots/phase2-preserved-empty-welcome-restored-1440.png
+?? docs/ai-gbp-manager/screenshots/phase2-preserved-manage-locations-1440.png
+?? docs/ai-gbp-manager/screenshots/phase2-preserved-manage-locations-390.png
+?? docs/ai-gbp-manager/screenshots/phase2-preserved-manage-remove-confirmation-1440.png
+?? docs/ai-gbp-manager/screenshots/phase2-preserved-manage-welcome-restored-1440.png
+?? tests/Feature/WorkspaceInitializationTest.php
+?? tests/browser-qa/phase2-preserved-account-audit.mjs

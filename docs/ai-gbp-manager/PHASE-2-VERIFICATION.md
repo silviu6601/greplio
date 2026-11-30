@@ -8,7 +8,7 @@ Date: 2026-11-30. Branch `refactor/ai-gbp-manager`.
 php artisan test --compact
 ```
 
-Result: **460 passed, 0 failed, 0 risky** (1,429 assertions, 50.21s).
+Result: **471 passed, 0 failed, 0 risky** (1,502 assertions, 45.06s).
 
 New coverage:
 
@@ -66,12 +66,13 @@ Runner: `tests/browser-qa/design-consistency-audit.mjs`.
 - Provider connection is verified by faked HTTP feature tests and was not clicked
   against a live provider.
 
-Functional management browser audit:
+Preserved-account browser audits:
 
-- 5 views at 1440 and 390 CSS px.
-- 6 interactions: assign viewer, update to manager, remove location,
-  disconnect Google, manager visibility and viewer visibility.
-- 0 overflow, console errors or page errors.
+- 10 views at 1440 and 390 CSS px.
+- 9 interactions: onboarding start, resume, confirmation dismissal, confirmed
+  cancellation, management icons, Google disconnect, canceled/confirmed removal
+  and final welcome restoration.
+- 0 overflow, console errors, page errors or CSP violations.
 
 Evidence: `evidence/design-consistency-audit.json`,
 `evidence/phase2-functional-audit.json`, `screenshots/design-*.png` and
@@ -102,7 +103,7 @@ Evidence:
 
 ## Database and onboarding state
 
-- Active dev schema `greplio_clean`: 76 tables and 94 migrations.
+- Active dev schema `greplio_clean`: 76 tables and 96 migrations.
 - Forward migrations add `location_onboardings` and the Google-location lookup
   index.
 - Preserved test user is at 1 workspace / 0 locations and sees the new welcome
@@ -111,6 +112,23 @@ Evidence:
 - Temporary Phase 2 QA users/workspaces/locations used for screenshots were
   deleted.
 
+### Preserved account permission correction
+
+- Root cause: the preserved workspace pivot had zero roles and
+  `tenants.created_by` was null after the legacy preservation process.
+- Seeded tenant roles were intact; global tenant `admin` had all 30 permissions.
+- Forward repair migrations restore missing owner roles without hardcoding an
+  email.
+- The account now has tenant role `admin`, 30 permissions, default-workspace
+  status, zero locations, zero pending onboarding and no platform super-admin
+  privilege.
+- Permission caches were flushed after correction.
+- Real registration and workspace creation now assign the admin creator role
+  transactionally; invited users retain their invited manager/viewer role.
+
+See `PHASE-2-ACCOUNT-ACCEPTANCE.md` for the acceptance matrix and preserved-
+account browser evidence.
+
 ## Security checks
 
 - Pages and callback enforce tenant membership, create/manage/delete permissions
@@ -118,6 +136,10 @@ Evidence:
 - Per-location bundle.social team ids are unique.
 - No OAuth token is stored in Greplio.
 - Provider errors are replaced with clear customer-safe messages.
+- Removal, cancellation and Google disconnect use native Filament confirmation
+  modals; removal explains that the public Google profile is not deleted.
+- Meaningful Heroicons are paired with text labels for add, connect, reconnect,
+  remove, access, disconnect, status and confirmation actions.
 - Render paths make no provider calls.
 - No legacy scheduled jobs, publishing clients or messaging clients are active.
 - Live bundle.social smoke performed only `GET /api/v1` and authenticated team

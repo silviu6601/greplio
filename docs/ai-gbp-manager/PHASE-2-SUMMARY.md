@@ -114,26 +114,49 @@ introduced; state is reconciled explicitly as required by the project rules.
 isolated team before a real location exists. A lookup index supports duplicate
 Google-location detection.
 
+## Test-account permissions and initialization
+
+The preserved account's workspace membership had survived the Phase 1 cleanup,
+but its `tenant_user` pivot had no role and therefore no permissions. The
+workspace's legacy `created_by` value was also null. The global tenant `admin`
+role and all 30 tenant permissions were otherwise healthy.
+
+Forward repair migrations now restore missing owner roles from either
+`created_by` or the unambiguous legacy single-member workspace shape. The
+preserved account has been corrected in `greplio_clean`: tenant-admin role,
+30 tenant permissions, default workspace, no platform super-admin privilege,
+and the original password hash unchanged.
+
+New registrations now create a default business workspace automatically and
+assign the tenant creator role inside a transaction. If role assignment fails,
+the workspace creation rolls back. Registration through a pending invitation
+skips unrelated owner-workspace creation and retains the invited role.
+
+The full detail and acceptance matrix are in
+`PHASE-2-ACCOUNT-ACCEPTANCE.md`.
+
 ## Phase 1 → Phase 2 measurements
 
 | Metric | Phase 1 | Phase 2 |
 | --- | ---: | ---: |
 | Application PHP files | 481 | 493 |
-| Application lines of code | 35,760 | 37,551 |
-| Migrations | 91 | 94 |
-| Test files | 78 | 83 |
-| Tests | 415 | 460 |
+| Application lines of code | 35,760 | 37,678 |
+| Migrations | 91 | 96 |
+| Test files | 78 | 84 |
+| Tests | 415 | 471 |
 | Dev database tables | 75 | 76 |
 | Scheduled commands | 5 | 5 |
 
 ## Verification
 
-- `php artisan test --compact`: **460 passed, 0 failed, 0 risky** (1,429
-  assertions, 50.21s).
+- `php artisan test --compact`: **471 passed, 0 failed, 0 risky** (1,502
+  assertions, 45.06s).
 - Responsive Chromium: 36 views and 30 interactions across 320/390/768/1440,
   including Google-first onboarding, resume/cancel and dark modes.
-- Functional Chromium: 5 views and 6 interactions covering assignment,
-  removal, disconnect, manager and viewer behavior.
+- Preserved-account Chromium: 10 views and 9 interactions covering onboarding,
+  resume/cancel, management icons, removal confirmation/cancellation, disconnect
+  and final welcome restoration.
+- Functional management Chromium: 5 views and 7 interactions.
 - 0 overflow, 0 console errors, 0 page errors and 0 CSP violations.
 - Exact welcome copy, one `<h1>` and one primary action are asserted in the
   browser audit.

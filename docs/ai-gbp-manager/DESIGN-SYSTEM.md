@@ -35,6 +35,11 @@ component library or page-specific CSS is allowed.
 - Persistent labels, accessible errors and essential helper text are visible.
 - Icons are decorative unless they carry meaning; icon-only controls need an
   accessible name.
+- Use meaningful, restrained native Heroicons with text labels where useful:
+  plus for add, link for connect, arrow-path for reconnect, trash for remove,
+  user-group for access, check for confirmations and link-slash for disconnect.
+  Do not decorate obvious controls or rely on an icon alone for essential
+  meaning.
 - Customer touch targets are at least 44 CSS px where practical.
 - Every visible interactive element must be exercised, including validation,
   navigation/result state and authorization. Provider writes are faked in tests.

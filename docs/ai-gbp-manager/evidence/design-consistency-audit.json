@@ -35,7 +35,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/a94e0edb-8a88-3d2a-a4d8-325909d61773/dashboard",
+      "url": "https://dev.greplio.com/dashboard/ab0ff416-bd49-39aa-86f8-562b9eec9521/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -45,7 +45,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/a94e0edb-8a88-3d2a-a4d8-325909d61773/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/ab0ff416-bd49-39aa-86f8-562b9eec9521/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -55,7 +55,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/15ace7ab-6d02-3845-934c-c9573177c81c/onboarding/google/46",
+      "url": "https://dev.greplio.com/dashboard/573ecebe-238d-3fba-879a-d46d87d5899f/onboarding/google/55",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -115,7 +115,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/d07bacb0-ab58-317b-b0e8-35fd7c335b8c/dashboard",
+      "url": "https://dev.greplio.com/dashboard/d928f8f0-8a6d-39d2-9136-e085e7d21548/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -125,7 +125,7 @@
     {
       "name": "welcome-dark",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/d07bacb0-ab58-317b-b0e8-35fd7c335b8c/dashboard",
+      "url": "https://dev.greplio.com/dashboard/d928f8f0-8a6d-39d2-9136-e085e7d21548/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -135,7 +135,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/d07bacb0-ab58-317b-b0e8-35fd7c335b8c/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/d928f8f0-8a6d-39d2-9136-e085e7d21548/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -145,7 +145,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/15ace7ab-6d02-3845-934c-c9573177c81c/onboarding/google/46",
+      "url": "https://dev.greplio.com/dashboard/573ecebe-238d-3fba-879a-d46d87d5899f/onboarding/google/55",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -215,7 +215,7 @@
     {
       "name": "welcome",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/546ecb98-38f6-30f3-b690-f6c3664cc8c1/dashboard",
+      "url": "https://dev.greplio.com/dashboard/054168bc-981a-3d95-9359-986736189975/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -225,7 +225,7 @@
     {
       "name": "add-location",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/546ecb98-38f6-30f3-b690-f6c3664cc8c1/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/054168bc-981a-3d95-9359-986736189975/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -235,7 +235,7 @@
     {
       "name": "connect-google",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/15ace7ab-6d02-3845-934c-c9573177c81c/onboarding/google/46",
+      "url": "https://dev.greplio.com/dashboard/573ecebe-238d-3fba-879a-d46d87d5899f/onboarding/google/55",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -295,7 +295,7 @@
     {
       "name": "welcome",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/128854cc-49dc-3be1-b95f-5f96907a2192/dashboard",
+      "url": "https://dev.greplio.com/dashboard/7694a1b4-eb9d-31c7-b3e9-86e7c6dccdd9/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -305,7 +305,7 @@
     {
       "name": "welcome-dark",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/128854cc-49dc-3be1-b95f-5f96907a2192/dashboard",
+      "url": "https://dev.greplio.com/dashboard/7694a1b4-eb9d-31c7-b3e9-86e7c6dccdd9/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -315,7 +315,7 @@
     {
       "name": "add-location",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/128854cc-49dc-3be1-b95f-5f96907a2192/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/7694a1b4-eb9d-31c7-b3e9-86e7c6dccdd9/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -325,7 +325,7 @@
     {
       "name": "connect-google",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/15ace7ab-6d02-3845-934c-c9573177c81c/onboarding/google/46",
+      "url": "https://dev.greplio.com/dashboard/573ecebe-238d-3fba-879a-d46d87d5899f/onboarding/google/55",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -507,7 +507,7 @@
     {
       "viewport": "mobile-390",
       "action": "primary action hover",
-      "result": "oklab(0.848806 -0.133072 -0.00785869)"
+      "result": "oklab(0.750212 -0.133907 -0.00563478)"
     },
     {
       "viewport": "mobile-390",
@@ -554,7 +554,7 @@
     {
       "viewport": "tablet-768",
       "action": "primary action hover",
-      "result": "oklab(0.775157 -0.133696 -0.00619745)"
+      "result": "oklab(0.750212 -0.133907 -0.00563478)"
     },
     {
       "viewport": "tablet-768",
@@ -630,7 +630,7 @@
     }
   ],
   "issues": [],
-  "generatedAt": "2026-11-30T12:36:24.153Z",
+  "generatedAt": "2026-11-30T13:14:56.617Z",
   "baseUrl": "https://dev.greplio.com",
   "summary": {
     "pages": 36,

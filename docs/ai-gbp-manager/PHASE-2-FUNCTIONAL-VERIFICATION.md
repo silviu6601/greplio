@@ -13,6 +13,11 @@ The accepted turquoise theme, shared design-system roles and first-person
 customer communication copy were preserved. No branding or visual redesign was
 performed.
 
+The preserved workspace owner had a legacy membership with no tenant role. The
+isolated account has been repaired, and both existing-workspace and new
+registration initialization are now covered in
+`PHASE-2-ACCOUNT-ACCEPTANCE.md`.
+
 ## Acceptance matrix
 
 | Requirement | Implementation source | Automated test reference | Actual functional result | Status |
@@ -28,13 +33,17 @@ performed.
 | 9. Location manager assignment | `ManageLocationAccess.php`; location access view; `LocationAccessService.php` | `LocationManagementTest::test_admin_can_assign_and_update_manager_and_viewer_access`; `test_admin_can_remove_direct_location_access`; functional browser audit | Admins can assign, update and remove manager/viewer access using tenant members | PASS |
 | 10. Verify bundle.social contract and live test | `BundleSocialClient.php`; `GoogleBusinessConnectionService.php`; contract evidence | `BundleSocialClientTest`; live health/team-list smoke | Current OpenAPI contract verified; non-destructive live health and authenticated team listing passed. Live Google OAuth needs human participation | BLOCKED |
 
+The preserved owner now sees the authorization-correct UI. Removal,
+disconnect, cancellation and access management use native Filament confirmation
+modals with meaningful icons and text labels.
+
 ## Automated regression
 
 ```text
 php artisan test --compact
-460 passed, 0 failed, 0 risky
-1,429 assertions
-50.21s
+471 passed, 0 failed, 0 risky
+1,502 assertions
+45.06s
 ```
 
 Provider tests use `Http::fake`. No paid AI provider or public social publishing
@@ -50,20 +59,23 @@ Design/responsive audit:
   connection screen, preserved account and admin views
 - 0 overflow, console errors, page errors or CSP violations
 
-Functional management audit:
+Preserved-account browser audits:
 
-- 5 views at 1440 and 390 CSS px
-- 6 interactions: assign viewer, update to manager, remove location with
-  confirmation, disconnect Google with confirmation, manager visibility and
-  viewer visibility
-- 0 overflow, console errors or page errors
+- 10 views at 1440 and 390 CSS px
+- 9 interactions: add-location onboarding, pending resumption, cancel-modal
+  dismissal, confirmed cancellation, management-action/icon visibility,
+  disconnect, canceled removal, confirmed removals and final welcome restoration
+- 0 overflow, console errors, page errors or CSP violations
 
 Evidence:
 
 - `evidence/design-consistency-audit.json`
 - `evidence/phase2-functional-audit.json`
+- `evidence/phase2-preserved-empty-audit.json`
+- `evidence/phase2-preserved-manage-audit.json`
 - `screenshots/design-*.png`
 - `screenshots/phase2-functional-*.png`
+- `screenshots/phase2-preserved-*.png`
 - `phase2-functional-verification-2026-11-30.zip`
 - `phase2-functional-verification-2026-11-30.sha256`
 

@@ -11,6 +11,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   evidence.
 - `PHASE-2-FUNCTIONAL-VERIFICATION.md` — requirement-by-requirement acceptance
   matrix and live OAuth handoff steps.
+- `PHASE-2-ACCOUNT-ACCEPTANCE.md` — preserved-account permission root cause,
+  correction, registration initialization and icon/removal acceptance.
 - Functional evidence archive:
   `phase2-functional-verification-2026-11-30.zip` with external SHA-256 file.
 - `PHASE-2C-VERIFICATION.md` — turquoise brand rollout, rendered contrast,
@@ -61,6 +63,13 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
 - Phase 2C turquoise verification: `PHASE-2C-VERIFICATION.md`.
 - Browser audit JSON: `evidence/phase2-browser-audit.json`.
 - Functional browser audit: `evidence/phase2-functional-audit.json`.
+- Preserved-account audits:
+  `evidence/phase2-preserved-empty-audit.json`,
+  `evidence/phase2-preserved-manage-audit.json`.
+- Preserved-account permissions:
+  `evidence/phase2-preserved-account-permissions.txt`.
+- Account acceptance tests:
+  `evidence/phase2-account-acceptance-tests.txt`.
 - Functional test/runtime evidence:
   `evidence/phase2-functional-tests.txt`,
   `evidence/phase2-live-bundle-social-smoke.txt`.
@@ -73,6 +82,11 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   `screenshots/phase2-functional-admin-after-actions-1440.png`,
   `screenshots/phase2-functional-manager-390.png`,
   `screenshots/phase2-functional-viewer-390.png`.
+- Preserved-account screenshots:
+  `screenshots/phase2-preserved-empty-*.png`,
+  `screenshots/phase2-preserved-manage-*.png`.
+- Account acceptance archive:
+  `phase2-account-acceptance-2026-11-30.zip` with external SHA-256 file.
 - Screenshots:
   - `screenshots/phase2-mobile-390-welcome.png`
   - `screenshots/phase2-mobile-390-add-location.png`
