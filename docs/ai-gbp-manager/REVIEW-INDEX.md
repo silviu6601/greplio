@@ -57,8 +57,10 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
 ## Git references
 
 - Phase 1 clean restart: `46584fe3`.
-- Phase 1 verification/evidence: see `PHASE-1-VERIFICATION.md` and the task
-  handoff for the final commit.
+- Phase 1 foundation completion (location access, AI Brain, cleanup):
+  `fa33c444`.
+- Phase 1 verification evidence/archive: `a73ab8de`.
+- Final HEAD: the commit that contains this index (see the task handoff).
 - `backup/pre-ai-manager-local-evolution-2026-11-30` — preserved legacy
   implementation.
 - `backup/pre-ai-manager-2026-11-29`, `backup/pre-ai-manager-main-2026-11-29`,
