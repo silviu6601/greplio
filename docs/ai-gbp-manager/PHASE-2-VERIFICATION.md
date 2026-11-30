@@ -8,18 +8,24 @@ Date: 2026-11-30. Branch `refactor/ai-gbp-manager`.
 php artisan test --compact
 ```
 
-Result: **431 passed, 0 failed, 0 risky** (1,330 assertions, 39.96s).
+Result: **460 passed, 0 failed, 0 risky** (1,429 assertions, 50.21s).
 
 New coverage:
 
 - `tests/Feature/WelcomeOnboardingTest.php` — exact approved welcome copy,
-  single primary action and add-location navigation.
+  visible-location scoping and server-side create permission.
 - `tests/Feature/AiBrainTest.php` — 14-module registry including
   `communication_engagement` and `ui_ux_accessibility`.
-- `tests/Feature/GoogleBusinessOnboardingTest.php` — tenant-scoped location
-  creation and creator assignment; per-location team creation (idempotent);
-  hosted portal payload; callback reconciliation; channel selection; safe
-  no-configuration state; cross-tenant denial.
+- `tests/Feature/GoogleBusinessOnboardingTest.php` — hosted portal payload;
+  callback reconciliation; channel selection; duplicate Google location
+  rejection; safe no-configuration state; cross-tenant and viewer denial.
+- `tests/Feature/GoogleLocationLifecycleTest.php` — Google-first data import,
+  resume/cancel, duplicate submissions, disconnect/reconnect and provider error
+  states.
+- `tests/Feature/LocationManagementTest.php` — confirmed removal, remote team
+  cleanup, manager/viewer assignment and permission enforcement.
+- `tests/Feature/BundleSocialClientTest.php` — health, disconnect/delete
+  contract, 404, authentication failure and timeout behavior.
 - `tests/Feature/DesignSystemTest.php` — exact shared turquoise palette, CSS
   mirroring, AA contrast, dark-on-primary buttons, removal of legacy purple
   branding, semantic roles and welcome typography.
@@ -47,11 +53,11 @@ Result: **12 views, 0 horizontal overflow, 0 console errors, 0 page errors,
 Runner: `tests/browser-qa/design-consistency-audit.mjs`.
 
 - 36 page views at 320, 390, 768 and 1440 CSS px: public home, login,
-  registration, welcome, add-location, Google connection, preserved-customer
-  dashboard and AI Brain, plus 390/1440 dark-mode welcome and admin views.
-- 26 real interactions: welcome primary action, keyboard reachability and
-  solid visible focus, hover state, blank-submit validation, valid add-location
-  submit, connect-screen “Not now” navigation and dark-mode switching.
+  registration, welcome, Google-first onboarding, Google connection,
+  preserved-customer dashboard and AI Brain, plus 390/1440 dark-mode views.
+- 30 real interactions: welcome primary action, no-manual-input onboarding,
+  pending resumption, confirmed cancellation, keyboard/hover states,
+  connect-screen navigation and dark-mode switching.
 - Rendered primary background: `rgb(0, 201, 181)` (`#00C9B5`); text:
   `rgb(0, 48, 45)`. Measured h1 contrast 19.06:1, body 16.97:1, primary button
   6.86:1.
@@ -60,8 +66,16 @@ Runner: `tests/browser-qa/design-consistency-audit.mjs`.
 - Provider connection is verified by faked HTTP feature tests and was not clicked
   against a live provider.
 
-Evidence: `evidence/design-consistency-audit.json` and
-`screenshots/design-*.png`. Implementation details: `DESIGN-SYSTEM.md`.
+Functional management browser audit:
+
+- 5 views at 1440 and 390 CSS px.
+- 6 interactions: assign viewer, update to manager, remove location,
+  disconnect Google, manager visibility and viewer visibility.
+- 0 overflow, console errors or page errors.
+
+Evidence: `evidence/design-consistency-audit.json`,
+`evidence/phase2-functional-audit.json`, `screenshots/design-*.png` and
+`screenshots/phase2-functional-*.png`.
 
 Evidence:
 
@@ -88,8 +102,9 @@ Evidence:
 
 ## Database and onboarding state
 
-- Active dev schema `greplio_clean`: 75 tables.
-- New forward migration adds Google connection fields to `locations`.
+- Active dev schema `greplio_clean`: 76 tables and 94 migrations.
+- Forward migrations add `location_onboardings` and the Google-location lookup
+  index.
 - Preserved test user is at 1 workspace / 0 locations and sees the new welcome
   screen; four unconnected QA locations from earlier browser passes were removed
   from `greplio_clean` and the password hash was verified unchanged.
@@ -98,12 +113,19 @@ Evidence:
 
 ## Security checks
 
-- Pages and callback enforce tenant membership plus location access.
+- Pages and callback enforce tenant membership, create/manage/delete permissions
+  and location access.
 - Per-location bundle.social team ids are unique.
 - No OAuth token is stored in Greplio.
 - Provider errors are replaced with clear customer-safe messages.
 - Render paths make no provider calls.
 - No legacy scheduled jobs, publishing clients or messaging clients are active.
+- Live bundle.social smoke performed only `GET /api/v1` and authenticated team
+  listing; no remote write occurred.
+
+The requirement-by-requirement matrix is in
+`PHASE-2-FUNCTIONAL-VERIFICATION.md`. Requirement 10 remains blocked for live
+Google OAuth consent, so Phase 2 is not yet marked complete.
 
 ## Verification archive
 

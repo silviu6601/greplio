@@ -35,7 +35,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/8f3ae823-0972-34e2-ae32-edf9be8f0c15/dashboard",
+      "url": "https://dev.greplio.com/dashboard/a94e0edb-8a88-3d2a-a4d8-325909d61773/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -45,7 +45,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/8f3ae823-0972-34e2-ae32-edf9be8f0c15/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/a94e0edb-8a88-3d2a-a4d8-325909d61773/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -55,7 +55,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-320",
-      "url": "https://dev.greplio.com/dashboard/62068227-967a-3b78-a563-0c5494a9c80e/onboarding/google/16",
+      "url": "https://dev.greplio.com/dashboard/15ace7ab-6d02-3845-934c-c9573177c81c/onboarding/google/46",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -115,7 +115,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/561b2330-64c8-3906-861c-55eb505a1e4a/dashboard",
+      "url": "https://dev.greplio.com/dashboard/d07bacb0-ab58-317b-b0e8-35fd7c335b8c/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -125,7 +125,7 @@
     {
       "name": "welcome-dark",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/561b2330-64c8-3906-861c-55eb505a1e4a/dashboard",
+      "url": "https://dev.greplio.com/dashboard/d07bacb0-ab58-317b-b0e8-35fd7c335b8c/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -135,7 +135,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/561b2330-64c8-3906-861c-55eb505a1e4a/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/d07bacb0-ab58-317b-b0e8-35fd7c335b8c/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -145,7 +145,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-390",
-      "url": "https://dev.greplio.com/dashboard/62068227-967a-3b78-a563-0c5494a9c80e/onboarding/google/16",
+      "url": "https://dev.greplio.com/dashboard/15ace7ab-6d02-3845-934c-c9573177c81c/onboarding/google/46",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -215,7 +215,7 @@
     {
       "name": "welcome",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/675ee8b3-a219-30f5-b482-6347a8e9449f/dashboard",
+      "url": "https://dev.greplio.com/dashboard/546ecb98-38f6-30f3-b690-f6c3664cc8c1/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -225,7 +225,7 @@
     {
       "name": "add-location",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/675ee8b3-a219-30f5-b482-6347a8e9449f/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/546ecb98-38f6-30f3-b690-f6c3664cc8c1/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -235,7 +235,7 @@
     {
       "name": "connect-google",
       "viewport": "tablet-768",
-      "url": "https://dev.greplio.com/dashboard/62068227-967a-3b78-a563-0c5494a9c80e/onboarding/google/16",
+      "url": "https://dev.greplio.com/dashboard/15ace7ab-6d02-3845-934c-c9573177c81c/onboarding/google/46",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -295,7 +295,7 @@
     {
       "name": "welcome",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/034c4e0e-af2b-3457-b183-21ee5d7db125/dashboard",
+      "url": "https://dev.greplio.com/dashboard/128854cc-49dc-3be1-b95f-5f96907a2192/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -305,7 +305,7 @@
     {
       "name": "welcome-dark",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/034c4e0e-af2b-3457-b183-21ee5d7db125/dashboard",
+      "url": "https://dev.greplio.com/dashboard/128854cc-49dc-3be1-b95f-5f96907a2192/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -315,7 +315,7 @@
     {
       "name": "add-location",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/034c4e0e-af2b-3457-b183-21ee5d7db125/onboarding/location",
+      "url": "https://dev.greplio.com/dashboard/128854cc-49dc-3be1-b95f-5f96907a2192/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -325,7 +325,7 @@
     {
       "name": "connect-google",
       "viewport": "desktop-1440",
-      "url": "https://dev.greplio.com/dashboard/62068227-967a-3b78-a563-0c5494a9c80e/onboarding/google/16",
+      "url": "https://dev.greplio.com/dashboard/15ace7ab-6d02-3845-934c-c9573177c81c/onboarding/google/46",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -465,7 +465,7 @@
     {
       "viewport": "mobile-320",
       "action": "primary action hover",
-      "result": "oklab(0.775195 -0.133696 -0.00619831)"
+      "result": "oklab(0.750212 -0.133907 -0.00563478)"
     },
     {
       "viewport": "mobile-320",
@@ -474,13 +474,18 @@
     },
     {
       "viewport": "mobile-320",
-      "action": "add-location blank submit",
-      "result": "validation shown"
+      "action": "onboarding Not now",
+      "result": "resumable pending setup"
     },
     {
       "viewport": "mobile-320",
-      "action": "add-location valid submit",
-      "result": "connect page"
+      "action": "resume onboarding",
+      "result": "same onboarding page"
+    },
+    {
+      "viewport": "mobile-320",
+      "action": "cancel onboarding",
+      "result": "pending setup removed"
     },
     {
       "viewport": "mobile-320",
@@ -502,7 +507,7 @@
     {
       "viewport": "mobile-390",
       "action": "primary action hover",
-      "result": "oklab(0.750212 -0.133907 -0.00563478)"
+      "result": "oklab(0.848806 -0.133072 -0.00785869)"
     },
     {
       "viewport": "mobile-390",
@@ -511,13 +516,18 @@
     },
     {
       "viewport": "mobile-390",
-      "action": "add-location blank submit",
-      "result": "validation shown"
+      "action": "onboarding Not now",
+      "result": "resumable pending setup"
     },
     {
       "viewport": "mobile-390",
-      "action": "add-location valid submit",
-      "result": "connect page"
+      "action": "resume onboarding",
+      "result": "same onboarding page"
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "cancel onboarding",
+      "result": "pending setup removed"
     },
     {
       "viewport": "mobile-390",
@@ -544,7 +554,7 @@
     {
       "viewport": "tablet-768",
       "action": "primary action hover",
-      "result": "oklab(0.750212 -0.133907 -0.00563478)"
+      "result": "oklab(0.775157 -0.133696 -0.00619745)"
     },
     {
       "viewport": "tablet-768",
@@ -553,13 +563,18 @@
     },
     {
       "viewport": "tablet-768",
-      "action": "add-location blank submit",
-      "result": "validation shown"
+      "action": "onboarding Not now",
+      "result": "resumable pending setup"
     },
     {
       "viewport": "tablet-768",
-      "action": "add-location valid submit",
-      "result": "connect page"
+      "action": "resume onboarding",
+      "result": "same onboarding page"
+    },
+    {
+      "viewport": "tablet-768",
+      "action": "cancel onboarding",
+      "result": "pending setup removed"
     },
     {
       "viewport": "tablet-768",
@@ -590,13 +605,18 @@
     },
     {
       "viewport": "desktop-1440",
-      "action": "add-location blank submit",
-      "result": "validation shown"
+      "action": "onboarding Not now",
+      "result": "resumable pending setup"
     },
     {
       "viewport": "desktop-1440",
-      "action": "add-location valid submit",
-      "result": "connect page"
+      "action": "resume onboarding",
+      "result": "same onboarding page"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "cancel onboarding",
+      "result": "pending setup removed"
     },
     {
       "viewport": "desktop-1440",
@@ -610,11 +630,11 @@
     }
   ],
   "issues": [],
-  "generatedAt": "2026-11-30T11:52:27.178Z",
+  "generatedAt": "2026-11-30T12:36:24.153Z",
   "baseUrl": "https://dev.greplio.com",
   "summary": {
     "pages": 36,
-    "interactions": 26,
+    "interactions": 30,
     "maxOverflow": 0,
     "consoleErrors": 0,
     "pageErrors": 0

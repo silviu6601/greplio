@@ -1,0 +1,21 @@
+Commands:
+- php artisan test --compact
+- node tests/browser-qa/design-consistency-audit.mjs
+- node tests/browser-qa/phase2-functional-audit.mjs
+- npm run build
+- vendor/bin/pint --dirty --format agent
+
+Results:
+- PHPUnit: 460 passed, 0 failed, 0 risky; 1,429 assertions; 50.21s
+- Design/responsive Chromium: 36 views, 30 interactions, 0 issues
+- Functional management Chromium: 5 views, 6 interactions, 0 issues
+- Vite production build: passed
+- Pint: passed
+
+Focused coverage:
+- LocationAccessTest
+- WelcomeOnboardingTest
+- GoogleBusinessOnboardingTest
+- GoogleLocationLifecycleTest
+- LocationManagementTest
+- BundleSocialClientTest

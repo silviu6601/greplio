@@ -1,9 +1,10 @@
-Phase 2 runtime evidence (2026-11-30)
+Phase 2 runtime evidence (2026-11-30, functional remediation)
 
-Routes: 207
+Application routes: 157 (excluding vendor routes)
 Scheduled commands: 5 (SaaSykit only)
 Active dev database: greplio_clean
-Dev tables: 75
+Dev tables: 76
+Migrations: 94
 Preserved test user: tomtoe6600@gmail.com
 Preserved user tenants: 1
 Preserved user locations: 0
@@ -12,9 +13,11 @@ Greplio Redis queues: empty
 greplio-ntfy.service: disabled
 greplio-queue.service: disabled
 greplio-scheduler.timer: active
-Temporary Phase 2 QA users/workspaces: cleaned up
+Temporary Phase 2 QA users, workspaces, onboardings and locations: cleaned up
 
 bundle.social endpoints used (verified against current official docs):
 POST /api/v1/team/
-POST /api/v1/social-account/create-portal-link/
+POST /api/v1/social-account/create-portal-link
 GET  /api/v1/social-account/by-type?teamId&type=GOOGLE_BUSINESS
+DELETE /api/v1/social-account/disconnect
+DELETE /api/v1/team/{id}

@@ -60,7 +60,7 @@ The browser audit (`tests/browser-qa/design-consistency-audit.mjs`) verifies
 reachability, accessible names, contrast, 44px primary touch targets, welcome
 copy, add-location validation/submit and connect-screen navigation.
 
-Latest turquoise-brand result: 36 page views and 26 real interactions at
+Latest turquoise-brand result: 36 page views and 30 real interactions at
 320/390/768/1440, including 390/1440 dark-mode welcome and admin views.
 Primary controls render as `rgb(0, 201, 181)` with `rgb(0, 48, 45)` text at
 6.86:1; keyboard focus renders a 2px solid `primary-950` outline. There was no

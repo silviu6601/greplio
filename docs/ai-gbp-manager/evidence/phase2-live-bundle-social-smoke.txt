@@ -1,0 +1,25 @@
+Live bundle.social non-destructive smoke (2026-11-30)
+
+Environment:
+- services.bundle_social.enabled = true
+- API key configured = yes (value not recorded)
+- Base URL = https://api.bundle.social
+
+Checks:
+- GET /api/v1
+  Result: success
+  Response keys: status, createdAt, note, platforms
+- GET /api/v1/team/?offset=0&limit=10
+  Result: authenticated success
+  Total teams: 14
+  Teams returned on first page: 10
+
+Writes:
+- Teams created: 0
+- Teams deleted: 0
+- Accounts connected/disconnected: 0
+- OAuth sessions initiated: 0
+- Posts published: 0
+
+OAuth qualification: BLOCKED pending the account owner's Google sign-in and
+consent for an approved Google Business Profile test location.

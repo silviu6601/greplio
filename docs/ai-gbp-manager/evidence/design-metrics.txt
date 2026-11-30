@@ -2,7 +2,7 @@ Phase 2C turquoise design consistency audit (real Chromium)
 
 Viewports: 320, 390, 768, 1440 CSS px
 Page views: 36
-Real interactions: 26
+Real interactions: 30
 Horizontal overflow: 0
 Console errors: 0
 Page errors: 0
@@ -22,8 +22,10 @@ Interactions verified:
 - welcome primary action navigation
 - keyboard reachability + visible solid focus
 - primary hover state
-- add-location blank-submit validation
-- add-location valid submit
+- Google-first onboarding without manual location fields
+- onboarding "Not now" retains resumable setup
+- continue setup resumes the same setup
+- confirmed cancellation removes the pending setup
 - connect screen "Not now" navigation
 - light/dark theme switch at 390 and 1440
 (Provider connect action is covered by Http::fake feature tests, not a live click.)

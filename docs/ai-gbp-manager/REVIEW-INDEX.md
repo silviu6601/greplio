@@ -9,6 +9,10 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   module and the onboarding/Google connection slice.
 - `PHASE-2-VERIFICATION.md` — Phase 2 test, browser, security and runtime
   evidence.
+- `PHASE-2-FUNCTIONAL-VERIFICATION.md` — requirement-by-requirement acceptance
+  matrix and live OAuth handoff steps.
+- Functional evidence archive:
+  `phase2-functional-verification-2026-11-30.zip` with external SHA-256 file.
 - `PHASE-2C-VERIFICATION.md` — turquoise brand rollout, rendered contrast,
   light/dark verification and preserved-account cleanup.
 - `DESIGN-SYSTEM.md` — shared brand tokens, semantic UI roles, component rules
@@ -56,8 +60,19 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
 - Verification: `PHASE-2-VERIFICATION.md`.
 - Phase 2C turquoise verification: `PHASE-2C-VERIFICATION.md`.
 - Browser audit JSON: `evidence/phase2-browser-audit.json`.
+- Functional browser audit: `evidence/phase2-functional-audit.json`.
+- Functional test/runtime evidence:
+  `evidence/phase2-functional-tests.txt`,
+  `evidence/phase2-live-bundle-social-smoke.txt`.
+- Live bundle.social smoke: `evidence/phase2-live-bundle-social-smoke.txt`.
 - Design/accessibility/interaction audit:
   `evidence/design-consistency-audit.json`.
+- Functional management screenshots:
+  `screenshots/phase2-functional-admin-1440.png`,
+  `screenshots/phase2-functional-manage-access-1440.png`,
+  `screenshots/phase2-functional-admin-after-actions-1440.png`,
+  `screenshots/phase2-functional-manager-390.png`,
+  `screenshots/phase2-functional-viewer-390.png`.
 - Screenshots:
   - `screenshots/phase2-mobile-390-welcome.png`
   - `screenshots/phase2-mobile-390-add-location.png`

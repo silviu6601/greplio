@@ -1,7 +1,9 @@
 # Phase 2 — Communication identity + onboarding and Google connection
 
-Date: 2026-11-30. Status: **implemented and verified**. No production data was
-deleted and no public post, reply, email or SMS was sent.
+Date: 2026-11-30. Status: **functional requirements 1–9 implemented and
+verified; live Google OAuth qualification remains blocked on account-owner
+participation. Phase 2 is not yet complete.** No production data was deleted
+and no public post, reply, email or SMS was sent.
 
 ## Product identity and voice
 
@@ -59,80 +61,95 @@ UI specification in their Definition of Done.
 
 ## Onboarding and Google Business Profile connection
 
-The approved Phase 2 slice is implemented:
+The Google-first Phase 2 flow is implemented:
 
-1. **Add location** — `/dashboard/{tenant}/onboarding/location` asks one
-   question ("What should I call this location?"), creates a tenant-scoped
-   location and assigns the creator as a location manager.
-2. **Connect Google** — `/dashboard/{tenant}/onboarding/google/{location}`
-   creates one isolated bundle.social team per location and redirects to the
-   hosted bundle.social OAuth flow scoped to `GOOGLE_BUSINESS`.
-3. **Reconcile** — `/dashboard/{tenant}/google-callback` verifies tenant and
-   location access, reads the connected Google account explicitly and lists its
-   Google Business locations.
-4. **Select** — the customer chooses the matching Google location; Greplio
-   stores only the remote account/location ids, name and address and marks the
-   location connected.
+1. **Add location** — `/dashboard/{tenant}/onboarding/location` creates a
+   tenant/user-scoped pending setup. It does not ask the customer to type a
+   Google-owned business name or address.
+2. **Connect Google** — the pending setup creates one isolated bundle.social
+   team and redirects to the hosted OAuth flow scoped to `GOOGLE_BUSINESS`.
+3. **Reconcile** — the authenticated callback reads the connected Google account
+   explicitly and lists its Google Business locations.
+4. **Select** — the customer chooses a Google location. Greplio creates the
+   local location from the Google name/address, assigns the creator as location
+   manager and stores only remote ids and display metadata.
+5. **Resume or cancel** — “Not now” preserves the pending setup for later;
+   confirmed cancellation cleans up the isolated remote team when present.
 
 Provider calls happen only on explicit customer actions (connect/check/select)
 or the OAuth callback — never while rendering a page. Errors use clear,
 non-technical first-person messages. Tenant and location authorization is
 checked on every page/action/callback; no OAuth token is stored by Greplio.
 
+Location create, connect/changing and assignment permissions are enforced
+server-side. Location managers can connect or disconnect their assigned
+locations; viewers are read-only. Workspace admins can assign manager/viewer
+access and remove locations through confirmed customer actions.
+
+New locations reject a Google Business Profile already connected elsewhere in
+Greplio. Pending setup creation and channel selection are lock-protected and
+idempotent.
+
 ## bundle.social contract used
 
 Verified against the current official docs (`info.bundle.social`):
 
 - `POST /api/v1/team/` — create the per-location isolated team.
-- `POST /api/v1/social-account/create-portal-link/` — hosted connect URL for
+- `POST /api/v1/social-account/create-portal-link` — hosted connect URL for
   `GOOGLE_BUSINESS`.
 - `GET /api/v1/social-account/by-type?teamId&type=GOOGLE_BUSINESS` — connected
   account and its Google location `channels`.
+- `DELETE /api/v1/social-account/disconnect` — disconnect the Google account
+  while retaining the local location and isolated team for reconnect.
+- `DELETE /api/v1/team/{id}` — clean up an intentionally cancelled/removed
+  isolated team.
 
 Authentication uses `x-api-key` server-side. No webhook dependency is
 introduced; state is reconciled explicitly as required by the project rules.
 
 ## Data model
 
-`locations` gains: `bundle_team_id` (unique), `google_account_id`,
-`google_location_id`, `google_location_name`, `google_location_address`,
-`google_connection_status`, `google_connected_at`. No new table and no
-`tenant_id` duplication beyond the existing location tenant scope.
+`locations` contains the connected remote ids and Google display metadata.
+`location_onboardings` stores a tenant/user-scoped pending Google setup and its
+isolated team before a real location exists. A lookup index supports duplicate
+Google-location detection.
 
 ## Phase 1 → Phase 2 measurements
 
 | Metric | Phase 1 | Phase 2 |
 | --- | ---: | ---: |
-| Application PHP files | 481 | 488 |
-| Application lines of code | 35,760 | 36,386 |
-| Routes | 204 | 207 |
-| Migrations | 91 | 92 |
-| Test files | 78 | 80 |
-| Tests | 415 | 427 |
-| Dev database tables | 75 | 75 |
+| Application PHP files | 481 | 493 |
+| Application lines of code | 35,760 | 37,551 |
+| Migrations | 91 | 94 |
+| Test files | 78 | 83 |
+| Tests | 415 | 460 |
+| Dev database tables | 75 | 76 |
 | Scheduled commands | 5 | 5 |
 
 ## Verification
 
-- `php artisan test --compact`: **427 passed, 0 failed, 0 risky** (1,072
-  assertions, 48.26s).
-- Real Chromium at 390px and 1440px: login, registration, updated welcome,
-  add-location, Google connection screen and Admin AI Brain — 12 views,
-  0 overflow, 0 console errors, 0 page errors, 0 CSP violations.
+- `php artisan test --compact`: **460 passed, 0 failed, 0 risky** (1,429
+  assertions, 50.21s).
+- Responsive Chromium: 36 views and 30 interactions across 320/390/768/1440,
+  including Google-first onboarding, resume/cancel and dark modes.
+- Functional Chromium: 5 views and 6 interactions covering assignment,
+  removal, disconnect, manager and viewer behavior.
+- 0 overflow, 0 console errors, 0 page errors and 0 CSP violations.
 - Exact welcome copy, one `<h1>` and one primary action are asserted in the
   browser audit.
 - Provider tests use `Http::fake`; no external OAuth, team creation or Google
   call is made by the test suite.
+- Live non-destructive bundle.social health and authenticated team listing
+  succeeded; no write or OAuth session was performed.
 
-See `PHASE-2-VERIFICATION.md` and `REVIEW-INDEX.md` for direct evidence.
+See `PHASE-2-FUNCTIONAL-VERIFICATION.md` for the requirement-by-requirement
+acceptance matrix and `REVIEW-INDEX.md` for direct evidence.
 
 ## Known limitations
 
-- Live OAuth/team creation was not executed in this environment; the contract
-  is covered by faked HTTP tests and must be smoke-tested with an approved
-  bundle.social test team before customer onboarding.
-- Disconnect/reconnect, location switching and team-to-location assignment are
-  deferred.
+- Live Google OAuth and channel selection still require an approved test account
+  owner to complete Google consent. The API contract and all surrounding flows
+  are covered by automated tests.
 - Google Business Profile review/post discovery is not part of this slice.
 - The AI Brain research/evaluation/activation pipeline remains future work;
   only the registry and prompt transparency foundation exist.

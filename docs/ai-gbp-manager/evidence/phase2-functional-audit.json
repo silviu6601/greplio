@@ -1,0 +1,70 @@
+{
+  "pages": [
+    {
+      "name": "admin-1440",
+      "url": "http://127.0.0.1:8129/dashboard/18943e16-d77f-3825-af42-425608852e15/dashboard",
+      "overflow": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-functional-admin-1440.png"
+    },
+    {
+      "name": "manage-access-1440",
+      "url": "http://127.0.0.1:8129/dashboard/18943e16-d77f-3825-af42-425608852e15/locations/48/access",
+      "overflow": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-functional-manage-access-1440.png"
+    },
+    {
+      "name": "admin-after-actions-1440",
+      "url": "http://127.0.0.1:8129/dashboard/18943e16-d77f-3825-af42-425608852e15/dashboard",
+      "overflow": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-functional-admin-after-actions-1440.png"
+    },
+    {
+      "name": "manager-390",
+      "url": "http://127.0.0.1:8129/dashboard/18943e16-d77f-3825-af42-425608852e15/dashboard",
+      "overflow": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-functional-manager-390.png"
+    },
+    {
+      "name": "viewer-390",
+      "url": "http://127.0.0.1:8129/dashboard/18943e16-d77f-3825-af42-425608852e15/dashboard",
+      "overflow": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-functional-viewer-390.png"
+    }
+  ],
+  "interactions": [
+    {
+      "action": "assign location viewer",
+      "result": "viewer visible in access list"
+    },
+    {
+      "action": "update location access to manager",
+      "result": "manager assignment saved"
+    },
+    {
+      "action": "remove location confirmation",
+      "result": "location removed"
+    },
+    {
+      "action": "disconnect Google",
+      "result": "location retained as not connected"
+    },
+    {
+      "action": "manager permission view",
+      "result": "assigned location with connection action only"
+    },
+    {
+      "action": "viewer permission view",
+      "result": "read-only assigned location"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "issues": [],
+  "summary": {
+    "pages": 5,
+    "interactions": 6,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "maxOverflow": 0
+  }
+}
