@@ -1,0 +1,87 @@
+Snapshot before design consistency commit
+
+git status --short
+ M AGENTS.md
+ M CLAUDE.md
+ M app/Providers/Filament/AdminPanelProvider.php
+ M app/Providers/Filament/DashboardPanelProvider.php
+ M config/app.php
+ M database/seeders/AiBrainSeeder.php
+ M docs/ai-gbp-manager/AI-BRAIN-FOUNDATION.md
+ M docs/ai-gbp-manager/PHASE-2-SUMMARY.md
+ M docs/ai-gbp-manager/PHASE-2-VERIFICATION.md
+ M docs/ai-gbp-manager/REVIEW-INDEX.md
+ M docs/ai-gbp-manager/evidence/phase2-tests.txt
+ M resources/css/filament/admin/theme.css
+ M resources/css/filament/dashboard/theme.css
+ M resources/views/coming-soon/horizontal.blade.php
+ M resources/views/coming-soon/vertical.blade.php
+ M resources/views/filament/admin/pages/ai-brain.blade.php
+ M resources/views/filament/dashboard/pages/onboarding/add-location.blade.php
+ M resources/views/filament/dashboard/pages/onboarding/connect-google-business.blade.php
+ M resources/views/filament/dashboard/pages/welcome.blade.php
+ M resources/views/filament/dashboard/support/inline-help-trigger.blade.php
+ M resources/views/pages/terms-of-service.blade.php
+ M tests/Feature/AiBrainTest.php
+?? docs/ai-gbp-manager/DESIGN-SYSTEM.md
+?? docs/ai-gbp-manager/evidence/design-changed-files.txt
+?? docs/ai-gbp-manager/evidence/design-consistency-audit.json
+?? docs/ai-gbp-manager/evidence/design-metrics.txt
+?? docs/ai-gbp-manager/evidence/design-runtime.txt
+?? docs/ai-gbp-manager/evidence/design-tests.txt
+?? docs/ai-gbp-manager/screenshots/design-desktop-1440-add-location.png
+?? docs/ai-gbp-manager/screenshots/design-desktop-1440-ai-brain.png
+?? docs/ai-gbp-manager/screenshots/design-desktop-1440-connect-google.png
+?? docs/ai-gbp-manager/screenshots/design-desktop-1440-customer-dashboard.png
+?? docs/ai-gbp-manager/screenshots/design-desktop-1440-login.png
+?? docs/ai-gbp-manager/screenshots/design-desktop-1440-register.png
+?? docs/ai-gbp-manager/screenshots/design-desktop-1440-welcome.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-320-add-location.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-320-ai-brain.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-320-connect-google.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-320-customer-dashboard.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-320-login.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-320-register.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-320-welcome.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-390-add-location.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-390-ai-brain.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-390-connect-google.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-390-customer-dashboard.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-390-login.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-390-register.png
+?? docs/ai-gbp-manager/screenshots/design-mobile-390-welcome.png
+?? docs/ai-gbp-manager/screenshots/design-tablet-768-add-location.png
+?? docs/ai-gbp-manager/screenshots/design-tablet-768-ai-brain.png
+?? docs/ai-gbp-manager/screenshots/design-tablet-768-connect-google.png
+?? docs/ai-gbp-manager/screenshots/design-tablet-768-customer-dashboard.png
+?? docs/ai-gbp-manager/screenshots/design-tablet-768-login.png
+?? docs/ai-gbp-manager/screenshots/design-tablet-768-register.png
+?? docs/ai-gbp-manager/screenshots/design-tablet-768-welcome.png
+?? resources/css/greplio-ui.css
+?? tests/Feature/DesignSystemTest.php
+?? tests/browser-qa/design-consistency-audit.mjs
+
+git diff --stat
+ AGENTS.md                                          | 11 +++++++
+ CLAUDE.md                                          |  9 ++++++
+ app/Providers/Filament/AdminPanelProvider.php      |  2 +-
+ app/Providers/Filament/DashboardPanelProvider.php  |  2 +-
+ config/app.php                                     |  7 ++++-
+ database/seeders/AiBrainSeeder.php                 |  1 +
+ docs/ai-gbp-manager/AI-BRAIN-FOUNDATION.md         | 11 +++++--
+ docs/ai-gbp-manager/PHASE-2-SUMMARY.md             | 24 +++++++++++----
+ docs/ai-gbp-manager/PHASE-2-VERIFICATION.md        | 26 ++++++++++++++--
+ docs/ai-gbp-manager/REVIEW-INDEX.md                |  7 +++++
+ docs/ai-gbp-manager/evidence/phase2-tests.txt      |  4 +--
+ resources/css/filament/admin/theme.css             |  1 +
+ resources/css/filament/dashboard/theme.css         |  1 +
+ resources/views/coming-soon/horizontal.blade.php   | 12 ++++----
+ resources/views/coming-soon/vertical.blade.php     |  6 ++--
+ .../views/filament/admin/pages/ai-brain.blade.php  |  8 ++---
+ .../pages/onboarding/add-location.blade.php        | 16 +++++-----
+ .../onboarding/connect-google-business.blade.php   | 23 +++++++-------
+ .../filament/dashboard/pages/welcome.blade.php     | 22 +++++++------
+ .../support/inline-help-trigger.blade.php          |  4 +--
+ resources/views/pages/terms-of-service.blade.php   | 36 +++++++++++-----------
+ tests/Feature/AiBrainTest.php                      |  5 +--
+ 22 files changed, 157 insertions(+), 81 deletions(-)

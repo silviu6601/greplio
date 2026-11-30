@@ -9,6 +9,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   module and the onboarding/Google connection slice.
 - `PHASE-2-VERIFICATION.md` — Phase 2 test, browser, security and runtime
   evidence.
+- `DESIGN-SYSTEM.md` — shared brand tokens, semantic UI roles, component rules
+  and accessibility/interaction verification.
 - `PHASE-1-SUMMARY.md` — what changed, before/after measurements, removed and
   reused inventory, known limitations and risks.
 - `PHASE-1-VERIFICATION.md` — environment, test, schedule, browser and security
@@ -51,6 +53,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
 - Onboarding/GBP connection summary: `PHASE-2-SUMMARY.md`.
 - Verification: `PHASE-2-VERIFICATION.md`.
 - Browser audit JSON: `evidence/phase2-browser-audit.json`.
+- Design/accessibility/interaction audit:
+  `evidence/design-consistency-audit.json`.
 - Screenshots:
   - `screenshots/phase2-mobile-390-welcome.png`
   - `screenshots/phase2-mobile-390-add-location.png`
@@ -64,6 +68,9 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   - `screenshots/phase2-desktop-1440-ai-brain.png`
   - `screenshots/phase2-desktop-1440-login.png`
   - `screenshots/phase2-desktop-1440-register.png`
+- Design-system screenshots: 28 files prefixed `screenshots/design-` covering
+  welcome, add-location, connect, customer dashboard and AI Brain at
+  320/390/768/1440.
 - Sanitized archive: `phase2-verification-2026-11-30.zip`.
 - Archive checksum: `phase2-verification-2026-11-30.sha256` (external file).
 
@@ -90,6 +97,7 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   `fa33c444`.
 - Phase 1 verification evidence/archive: `a73ab8de`.
 - Phase 2 implementation: `b8b83d2f`.
+- Shared design-system implementation: `3f3c71f8`.
 - Final HEAD: the commit that contains this index (see the task handoff).
 - `backup/pre-ai-manager-local-evolution-2026-11-30` — preserved legacy
   implementation.

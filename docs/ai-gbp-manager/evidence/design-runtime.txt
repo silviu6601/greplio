@@ -1,0 +1,10 @@
+Design-system runtime evidence (2026-11-30)
+
+Shared brand colour: config('app.brand_color') = #6f27e5
+Panels: admin and dashboard both use Color::hex(config('app.brand_color'))
+Shared semantic CSS: resources/css/greplio-ui.css
+Themes: resources/css/filament/{admin,dashboard}/theme.css import it
+Hardcoded hex colours in resources/views/filament: 0 (enforced by DesignSystemTest)
+CSS build: npm run build passed
+Pint: passed
+Full tests: 427 passed, 1072 assertions, 48.26s

@@ -8,10 +8,11 @@ production AI-powered business feature is added.
 
 ## What exists
 
-- `ai_brain_features` — one row per intelligence module (13 seeded modules:
+- `ai_brain_features` — one row per intelligence module (14 seeded modules:
   review replies, profile optimisation, local search, competitors, content,
-  visuals, review growth, reputation, policy guard, reporting, onboarding and
-  communication & engagement, plus deferred messaging/integrations).
+  visuals, review growth, reputation, policy guard, reporting, onboarding,
+  communication & engagement, UI/UX & accessibility, plus deferred
+  messaging/integrations).
 - `ai_brain_prompts` — versioned application-owned prompt registry
   (`feature_id`, `key`, `version`, `title`, `body`, `is_active`). It is empty
   because Phase 1 ships no AI prompts.
@@ -21,6 +22,10 @@ production AI-powered business feature is added.
   personalisation, engagement, notification fatigue, clarity, brand consistency,
   localisation and usability, referencing the canonical
   `COMMUNICATION-PRINCIPLES.md`.
+- UI/UX & Accessibility Intelligence maintains the shared SaaSykit/Filament
+  design system, responsive layouts, WCAG 2.2 AA checks, keyboard/focus,
+  contrast, component consistency and evidence-backed usability, referencing
+  `UI-UX-PRINCIPLES.md` and `DESIGN-SYSTEM.md`.
 
 ## Rule for the next phases
 

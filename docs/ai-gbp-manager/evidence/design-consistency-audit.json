@@ -1,0 +1,420 @@
+{
+  "consoleErrors": [],
+  "pageErrors": [],
+  "pages": [
+    {
+      "name": "login",
+      "viewport": "mobile-320",
+      "url": "https://dev.greplio.com/login",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-login.png"
+    },
+    {
+      "name": "register",
+      "viewport": "mobile-320",
+      "url": "https://dev.greplio.com/register",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-register.png"
+    },
+    {
+      "name": "welcome",
+      "viewport": "mobile-320",
+      "url": "https://dev.greplio.com/dashboard/eb6ec118-7555-480c-a434-68c726bf6ff8/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-welcome.png"
+    },
+    {
+      "name": "add-location",
+      "viewport": "mobile-320",
+      "url": "https://dev.greplio.com/dashboard/eb6ec118-7555-480c-a434-68c726bf6ff8/onboarding/location",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-add-location.png"
+    },
+    {
+      "name": "connect-google",
+      "viewport": "mobile-320",
+      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/onboarding/google/10",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-connect-google.png"
+    },
+    {
+      "name": "customer-dashboard",
+      "viewport": "mobile-320",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-customer-dashboard.png"
+    },
+    {
+      "name": "ai-brain",
+      "viewport": "mobile-320",
+      "url": "https://dev.greplio.com/admin/ai-brain",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-320-ai-brain.png"
+    },
+    {
+      "name": "login",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/login",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-login.png"
+    },
+    {
+      "name": "register",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/register",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-register.png"
+    },
+    {
+      "name": "welcome",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/dashboard/716d0a43-f00b-48d5-9ad0-a1688f79a7c1/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-welcome.png"
+    },
+    {
+      "name": "add-location",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/dashboard/716d0a43-f00b-48d5-9ad0-a1688f79a7c1/onboarding/location",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-add-location.png"
+    },
+    {
+      "name": "connect-google",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/onboarding/google/10",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-connect-google.png"
+    },
+    {
+      "name": "customer-dashboard",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-customer-dashboard.png"
+    },
+    {
+      "name": "ai-brain",
+      "viewport": "mobile-390",
+      "url": "https://dev.greplio.com/admin/ai-brain",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-mobile-390-ai-brain.png"
+    },
+    {
+      "name": "login",
+      "viewport": "tablet-768",
+      "url": "https://dev.greplio.com/login",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-login.png"
+    },
+    {
+      "name": "register",
+      "viewport": "tablet-768",
+      "url": "https://dev.greplio.com/register",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-register.png"
+    },
+    {
+      "name": "welcome",
+      "viewport": "tablet-768",
+      "url": "https://dev.greplio.com/dashboard/599af206-d8e9-488a-afb3-3cfc48e29793/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-welcome.png"
+    },
+    {
+      "name": "add-location",
+      "viewport": "tablet-768",
+      "url": "https://dev.greplio.com/dashboard/599af206-d8e9-488a-afb3-3cfc48e29793/onboarding/location",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-add-location.png"
+    },
+    {
+      "name": "connect-google",
+      "viewport": "tablet-768",
+      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/onboarding/google/10",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-connect-google.png"
+    },
+    {
+      "name": "customer-dashboard",
+      "viewport": "tablet-768",
+      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-customer-dashboard.png"
+    },
+    {
+      "name": "ai-brain",
+      "viewport": "tablet-768",
+      "url": "https://dev.greplio.com/admin/ai-brain",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-tablet-768-ai-brain.png"
+    },
+    {
+      "name": "login",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/login",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-login.png"
+    },
+    {
+      "name": "register",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/register",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-register.png"
+    },
+    {
+      "name": "welcome",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/dashboard/7059ff67-77ba-4ee0-a1d9-f34c65337d83/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-welcome.png"
+    },
+    {
+      "name": "add-location",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/dashboard/7059ff67-77ba-4ee0-a1d9-f34c65337d83/onboarding/location",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-add-location.png"
+    },
+    {
+      "name": "connect-google",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/onboarding/google/10",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-connect-google.png"
+    },
+    {
+      "name": "customer-dashboard",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/dashboard/c5e0a413-fc9b-46f6-8879-a195f5249301/dashboard",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-customer-dashboard.png"
+    },
+    {
+      "name": "ai-brain",
+      "viewport": "desktop-1440",
+      "url": "https://dev.greplio.com/admin/ai-brain",
+      "status": 200,
+      "overflow": 0,
+      "csp": [],
+      "errors": 0,
+      "screenshot": "docs/ai-gbp-manager/screenshots/design-desktop-1440-ai-brain.png"
+    }
+  ],
+  "accessibility": [
+    {
+      "viewport": "mobile-320",
+      "h1Count": 1,
+      "bodyContrast": 16.973898642198108,
+      "h1Contrast": 19.061142529601344,
+      "primaryContrast": 6.5034371541535005,
+      "primaryHeight": 44,
+      "unnamedInteractive": 0,
+      "interacts": 1
+    },
+    {
+      "viewport": "mobile-390",
+      "h1Count": 1,
+      "bodyContrast": 16.973898642198108,
+      "h1Contrast": 19.061142529601344,
+      "primaryContrast": 6.5034371541535005,
+      "primaryHeight": 44,
+      "unnamedInteractive": 0,
+      "interacts": 1
+    },
+    {
+      "viewport": "tablet-768",
+      "h1Count": 1,
+      "bodyContrast": 16.973898642198108,
+      "h1Contrast": 19.061142529601344,
+      "primaryContrast": 6.5034371541535005,
+      "primaryHeight": 44,
+      "unnamedInteractive": 0,
+      "interacts": 1
+    },
+    {
+      "viewport": "desktop-1440",
+      "h1Count": 1,
+      "bodyContrast": 16.973898642198108,
+      "h1Contrast": 19.061142529601344,
+      "primaryContrast": 6.5034371541535005,
+      "primaryHeight": 44,
+      "unnamedInteractive": 0,
+      "interacts": 1
+    }
+  ],
+  "interactions": [
+    {
+      "viewport": "mobile-320",
+      "action": "welcome primary action",
+      "result": "add-location page"
+    },
+    {
+      "viewport": "mobile-320",
+      "action": "add-location blank submit",
+      "result": "validation shown"
+    },
+    {
+      "viewport": "mobile-320",
+      "action": "add-location valid submit",
+      "result": "connect page"
+    },
+    {
+      "viewport": "mobile-320",
+      "action": "connect Not now",
+      "result": "dashboard"
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "welcome primary action",
+      "result": "add-location page"
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "add-location blank submit",
+      "result": "validation shown"
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "add-location valid submit",
+      "result": "connect page"
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "connect Not now",
+      "result": "dashboard"
+    },
+    {
+      "viewport": "tablet-768",
+      "action": "welcome primary action",
+      "result": "add-location page"
+    },
+    {
+      "viewport": "tablet-768",
+      "action": "add-location blank submit",
+      "result": "validation shown"
+    },
+    {
+      "viewport": "tablet-768",
+      "action": "add-location valid submit",
+      "result": "connect page"
+    },
+    {
+      "viewport": "tablet-768",
+      "action": "connect Not now",
+      "result": "dashboard"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "welcome primary action",
+      "result": "add-location page"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "add-location blank submit",
+      "result": "validation shown"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "add-location valid submit",
+      "result": "connect page"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "connect Not now",
+      "result": "dashboard"
+    }
+  ],
+  "issues": [],
+  "generatedAt": "2026-11-30T10:51:17.157Z",
+  "baseUrl": "https://dev.greplio.com",
+  "summary": {
+    "pages": 28,
+    "interactions": 16,
+    "maxOverflow": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0
+  }
+}

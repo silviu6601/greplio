@@ -38,8 +38,20 @@ manager's voice and a connection action for unconnected locations.
 registry (`communication_engagement`, planned). Its scope covers effective
 communication, personalisation, engagement, notification effectiveness and
 fatigue, clear actions, brand consistency, customer psychology/usability and
-localisation. The registry now contains 13 modules; the prompt table remains
-empty because no production AI prompt exists yet.
+localisation. UI/UX & Accessibility Intelligence is registered alongside it.
+The registry now contains 14 modules; the prompt table remains empty because no
+production AI prompt exists yet.
+
+## Shared design system
+
+`DESIGN-SYSTEM.md` records the implementation of the mandatory
+`UI-UX-PRINCIPLES.md`: one brand palette for public, customer and admin
+surfaces; semantic roles in `resources/css/greplio-ui.css`; native
+SaaSykit/Filament components; no hardcoded feature colours; and
+320/390/768/1440 verification with keyboard, focus, contrast, touch-target and
+real interaction checks. The UI/UX & Accessibility module is registered in the
+same AI Brain registry, and both `AGENTS.md` and `CLAUDE.md` reference the
+canonical UI specification in their Definition of Done.
 
 ## Onboarding and Google Business Profile connection
 
@@ -91,15 +103,15 @@ introduced; state is reconciled explicitly as required by the project rules.
 | Application lines of code | 35,760 | 36,386 |
 | Routes | 204 | 207 |
 | Migrations | 91 | 92 |
-| Test files | 78 | 79 |
-| Tests | 415 | 423 |
+| Test files | 78 | 80 |
+| Tests | 415 | 427 |
 | Dev database tables | 75 | 75 |
 | Scheduled commands | 5 | 5 |
 
 ## Verification
 
-- `php artisan test --compact`: **423 passed, 0 failed, 0 risky** (997
-  assertions, 47.21s).
+- `php artisan test --compact`: **427 passed, 0 failed, 0 risky** (1,072
+  assertions, 48.26s).
 - Real Chromium at 390px and 1440px: login, registration, updated welcome,
   add-location, Google connection screen and Admin AI Brain — 12 views,
   0 overflow, 0 console errors, 0 page errors, 0 CSP violations.
