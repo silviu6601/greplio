@@ -23,13 +23,14 @@ colours are unchanged.
 - Composer validation: passed.
 - `npm run build`: passed.
 - `git diff --check`: clean.
-- Chromium: 42 views, 40 interactions, 320/390/768/1440, with light/dark
+- Chromium: 42 views, 46 interactions, 320/390/768/1440, with light/dark
   public, authentication, dashboard and admin views.
 - Rendered primary background: `rgb(0, 201, 181)`.
 - Rendered primary text: `rgb(0, 48, 45)`.
 - Primary button contrast: 6.86:1.
 - Keyboard focus: `:focus-visible`, solid 2px outline in light and dark modes.
 - Hover: lighter teal palette shade in light and dark modes.
+- Active: same coordinated teal hover shade in light and dark modes.
 - Disabled: native 0.7 opacity.
 - Labeled buttons: font-weight 700.
 - Horizontal overflow: 0.

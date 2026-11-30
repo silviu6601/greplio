@@ -14,7 +14,7 @@ Results:
 - Pint: passed
 - Vite production build: passed
 - Composer validation: passed
-- Design/responsive Chromium: 42 views, 40 interactions, 0 issues
+- Design/responsive Chromium: 42 views, 46 interactions, 0 issues
 - Functional management Chromium: 5 views, 7 interactions, 0 issues
 - Preserved-account empty: 6 views, 4 interactions, 0 issues
 - Preserved-account management: 4 views, 5 interactions, 0 issues

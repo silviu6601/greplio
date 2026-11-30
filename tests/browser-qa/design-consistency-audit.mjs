@@ -232,6 +232,7 @@ async function auditAccessibility(page, viewport, report, mode = 'light') {
     const bodyText = [...main.querySelectorAll('p')].find((p) => (p.textContent || '').trim().length > 30);
     const h1 = main.querySelector('h1');
     const primary = [...main.querySelectorAll('button')].find((b) => (b.textContent || '').includes('Add your first location'));
+    const primaryIcon = primary?.querySelector('.fi-icon');
     const actionText = document.querySelector('.greplio-action-text');
     const actionIcon = document.querySelector('.greplio-action-icon');
     const interactive = [...main.querySelectorAll('button, a')].filter((el) => el.offsetParent !== null);
@@ -245,6 +246,7 @@ async function auditAccessibility(page, viewport, report, mode = 'light') {
       primaryContrast: primary ? ratio(parseColor(getComputedStyle(primary).color), background(primary)) : null,
       primaryBackground: primary ? cssColor(getComputedStyle(primary).backgroundColor) : null,
       primaryText: primary ? cssColor(getComputedStyle(primary).color) : null,
+      primaryIconColor: primaryIcon ? cssColor(getComputedStyle(primaryIcon).color) : null,
       primaryHeight: primary ? primary.getBoundingClientRect().height : null,
       actionTextColor: actionText ? cssColor(getComputedStyle(actionText).color) : null,
       actionIconColor: actionIcon ? cssColor(getComputedStyle(actionIcon).color) : null,
@@ -262,6 +264,7 @@ async function auditAccessibility(page, viewport, report, mode = 'light') {
   const expectedPrimary = 'rgb(0, 201, 181)';
   if (result.primaryBackground !== expectedPrimary) report.issues.push(`${scope}: primary button background ${result.primaryBackground}`);
   if (result.primaryText !== 'rgb(0, 48, 45)') report.issues.push(`${scope}: primary button text ${result.primaryText}`);
+  if (result.primaryIconColor !== result.primaryText) report.issues.push(`${scope}: primary icon ${result.primaryIconColor}`);
   if (result.primaryHeight !== null && result.primaryHeight < 44) report.issues.push(`${scope}: primary target ${result.primaryHeight}px`);
   const expectedAccentText = mode === 'dark' ? 'rgb(92, 248, 229)' : 'rgb(0, 123, 112)';
   if (result.actionTextColor !== null && result.actionTextColor !== expectedAccentText) {
@@ -326,7 +329,22 @@ async function auditPrimaryHoverAndDisabled(page, viewport, report, mode) {
   if (hoverBackground !== expectedHover) {
     report.issues.push(`${mode}/welcome/${viewport}: primary hover background ${hoverBackground}`);
   }
+
+  await page.mouse.down();
+  await page.waitForTimeout(75);
+  const activeBackground = await primary.evaluate((element) => {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.fillStyle = getComputedStyle(element).backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    return `rgb(${[...context.getImageData(0, 0, 1, 1).data].slice(0, 3).join(', ')})`;
+  });
+  report.interactions.push({ viewport, action: `${mode} primary action active`, result: activeBackground });
+  if (activeBackground !== expectedHover) {
+    report.issues.push(`${mode}/welcome/${viewport}: primary active background ${activeBackground}`);
+  }
   await page.mouse.move(0, 0);
+  await page.mouse.up();
 
   await primary.evaluate((element) => {
     element.setAttribute('disabled', 'disabled');

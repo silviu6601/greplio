@@ -53,10 +53,10 @@ The browser audit (`tests/browser-qa/design-consistency-audit.mjs`) verifies
 reachability, accessible names, contrast, 44px primary touch targets, welcome
 copy, add-location validation/submit and connect-screen navigation.
 
-Current verification: 42 page views and 40 real interactions at
+Current verification: 42 page views and 46 real interactions at
 320/390/768/1440, including light/dark public, authentication, customer and
 admin surfaces. Dashboard primary controls render as `rgb(0, 201, 181)` with
-`rgb(0, 48, 45)` text, hover to the lighter dashboard palette shade, expose a
+`rgb(0, 48, 45)` text, hover/active to the lighter dashboard palette shade, expose a
 2px focus outline and distinguish disabled state with native 0.7 opacity in
 light and dark modes. Formatted button labels render at weight 700.
 Public/auth/admin surfaces retain the native SaaSykit palette and no custom

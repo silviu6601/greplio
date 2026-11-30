@@ -434,6 +434,7 @@
       "primaryContrast": 6.861148886148798,
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
+      "primaryIconColor": "rgb(0, 48, 45)",
       "primaryHeight": 44,
       "actionTextColor": null,
       "actionIconColor": "rgb(0, 123, 112)",
@@ -450,6 +451,7 @@
       "primaryContrast": 6.861148886148798,
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
+      "primaryIconColor": "rgb(0, 48, 45)",
       "primaryHeight": 44,
       "actionTextColor": null,
       "actionIconColor": "rgb(0, 123, 112)",
@@ -466,6 +468,7 @@
       "primaryContrast": 6.861148886148798,
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
+      "primaryIconColor": "rgb(0, 48, 45)",
       "primaryHeight": 44,
       "actionTextColor": null,
       "actionIconColor": "rgb(92, 248, 229)",
@@ -482,6 +485,7 @@
       "primaryContrast": 6.861148886148798,
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
+      "primaryIconColor": "rgb(0, 48, 45)",
       "primaryHeight": 44,
       "actionTextColor": null,
       "actionIconColor": "rgb(0, 123, 112)",
@@ -498,6 +502,7 @@
       "primaryContrast": 6.861148886148798,
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
+      "primaryIconColor": "rgb(0, 48, 45)",
       "primaryHeight": 44,
       "actionTextColor": null,
       "actionIconColor": "rgb(0, 123, 112)",
@@ -514,6 +519,7 @@
       "primaryContrast": 6.861148886148798,
       "primaryBackground": "rgb(0, 201, 181)",
       "primaryText": "rgb(0, 48, 45)",
+      "primaryIconColor": "rgb(0, 48, 45)",
       "primaryHeight": 44,
       "actionTextColor": null,
       "actionIconColor": "rgb(92, 248, 229)",
@@ -783,6 +789,11 @@
     },
     {
       "viewport": "mobile-320",
+      "action": "light primary action active",
+      "result": "rgb(92, 248, 229)"
+    },
+    {
+      "viewport": "mobile-320",
       "action": "light primary action disabled",
       "result": {
         "opacity": "0.7",
@@ -834,6 +845,11 @@
     },
     {
       "viewport": "mobile-390",
+      "action": "light primary action active",
+      "result": "rgb(92, 248, 229)"
+    },
+    {
+      "viewport": "mobile-390",
       "action": "light primary action disabled",
       "result": {
         "opacity": "0.7",
@@ -856,6 +872,11 @@
     {
       "viewport": "mobile-390",
       "action": "dark primary action hover",
+      "result": "rgb(18, 231, 212)"
+    },
+    {
+      "viewport": "mobile-390",
+      "action": "dark primary action active",
       "result": "rgb(18, 231, 212)"
     },
     {
@@ -916,6 +937,11 @@
     },
     {
       "viewport": "tablet-768",
+      "action": "light primary action active",
+      "result": "rgb(92, 248, 229)"
+    },
+    {
+      "viewport": "tablet-768",
       "action": "light primary action disabled",
       "result": {
         "opacity": "0.7",
@@ -967,6 +993,11 @@
     },
     {
       "viewport": "desktop-1440",
+      "action": "light primary action active",
+      "result": "rgb(92, 248, 229)"
+    },
+    {
+      "viewport": "desktop-1440",
       "action": "light primary action disabled",
       "result": {
         "opacity": "0.7",
@@ -989,6 +1020,11 @@
     {
       "viewport": "desktop-1440",
       "action": "dark primary action hover",
+      "result": "rgb(18, 231, 212)"
+    },
+    {
+      "viewport": "desktop-1440",
+      "action": "dark primary action active",
       "result": "rgb(18, 231, 212)"
     },
     {
@@ -1033,11 +1069,11 @@
   ],
   "contrastObservations": [],
   "issues": [],
-  "generatedAt": "2026-11-30T14:02:12.669Z",
+  "generatedAt": "2026-11-30T14:07:27.410Z",
   "baseUrl": "http://127.0.0.1:8127",
   "summary": {
     "pages": 42,
-    "interactions": 40,
+    "interactions": 46,
     "maxOverflow": 0,
     "consoleErrors": 0,
     "pageErrors": 0

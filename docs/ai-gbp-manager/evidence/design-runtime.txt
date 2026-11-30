@@ -7,6 +7,7 @@ Dashboard button text: #00302D
 Dashboard action text/icons: primary-700 on light, primary-300 on dark
 Filament light button state: bg 400, hover 300
 Filament dark button state: bg 600, hover 500
+Active state: coordinated teal hover shade in light/dark modes
 Button labels: font-weight 700 through shared component rules
 Shared semantic CSS: resources/css/greplio-ui.css
 Themes: resources/css/filament/{admin,dashboard}/theme.css import it

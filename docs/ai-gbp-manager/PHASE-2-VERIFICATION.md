@@ -55,7 +55,7 @@ Runner: `tests/browser-qa/design-consistency-audit.mjs`.
 - 42 page views at 320, 390, 768 and 1440 CSS px: public home, login,
   registration, welcome, Google-first onboarding, Google connection,
   preserved-customer dashboard and AI Brain, plus 390/1440 dark-mode views.
-- 40 real interactions: welcome primary action, no-manual-input onboarding,
+- 46 real interactions: welcome primary action, no-manual-input onboarding,
   pending resumption, confirmed cancellation, light/dark keyboard, hover and disabled states,
   connect-screen navigation and dark-mode switching.
 - Rendered primary background: `rgb(0, 201, 181)` (`#00C9B5`); text:
