@@ -24,7 +24,7 @@ Required capabilities:
 - update tenant settings: yes
 
 Database state after browser verification:
-- Locations: 0
+- Locations: 1 connected QA location
 - Incomplete onboardings: 0
 - Temporary verification users/workspaces: 0
 

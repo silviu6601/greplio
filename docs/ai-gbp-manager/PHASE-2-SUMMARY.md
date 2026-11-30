@@ -149,8 +149,8 @@ The full detail and acceptance matrix are in
 
 ## Verification
 
-- `php artisan test --compact`: **486 passed, 0 failed, 0 risky** (1,864
-  assertions, 47.91s).
+- `php artisan test --compact`: **487 passed, 0 failed, 0 risky** (1,864
+  assertions, 49.52s).
 - Responsive Chromium: 62 views and 54 interactions across 320/390/768/1440,
   including Google-first onboarding, resume/cancel and dark modes.
 - Preserved-account Chromium: 10 views and 9 interactions covering onboarding,

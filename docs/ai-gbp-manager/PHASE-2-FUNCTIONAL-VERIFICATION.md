@@ -41,9 +41,9 @@ modals with meaningful icons and text labels.
 
 ```text
 php artisan test --compact
-486 passed, 0 failed, 0 risky
+487 passed, 0 failed, 0 risky
 1,864 assertions
-47.91s
+49.52s
 ```
 
 Provider tests use `Http::fake`. No paid AI provider or public social publishing
@@ -107,7 +107,7 @@ Do not publish a public Google post during this test.
 
 - Development database only: `greplio_clean`.
 - Added `location_onboardings` and a Google-location lookup index.
-- Preserved test account remains at 1 workspace / 0 locations.
+- Preserved test account remains at 1 workspace / 1 connected QA location.
 - Temporary browser users, workspaces, onboardings and locations were removed
   after the audit.
 - No production or customer-tenant data was modified.

@@ -127,11 +127,11 @@ async function main() {
   await page.waitForLoadState('networkidle');
 
   required(
-    ((await page.textContent('body')) || '').includes('Add your first location'),
+    !((await page.textContent('body')) || '').includes('Setup in progress'),
     'Pending setup was not cleaned up after live initiation.',
   );
   report.pendingSetupCleanedUp = true;
-  report.interactions.push({ action: 'cancel pending setup', result: 'empty welcome restored' });
+  report.interactions.push({ action: 'cancel pending setup', result: 'existing locations retained' });
 
   report.generatedAt = new Date().toISOString();
   fs.writeFileSync(

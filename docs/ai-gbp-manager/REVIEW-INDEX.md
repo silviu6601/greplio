@@ -68,7 +68,10 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
 - Functional browser audit: `evidence/phase2-functional-audit.json`.
 - Preserved-account audits:
   `evidence/phase2-preserved-empty-audit.json`,
-  `evidence/phase2-preserved-manage-audit.json`.
+  `evidence/phase2-preserved-manage-audit.json`,
+  `evidence/phase2-preserved-ux-audit.json`.
+- Live authorization initiation:
+  `evidence/phase2-live-google-initiation.json`.
 - Preserved-account permissions:
   `evidence/phase2-preserved-account-permissions.txt`.
 - Account acceptance tests:
@@ -87,7 +90,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   `screenshots/phase2-functional-viewer-390.png`.
 - Preserved-account screenshots:
   `screenshots/phase2-preserved-empty-*.png`,
-  `screenshots/phase2-preserved-manage-*.png`.
+  `screenshots/phase2-preserved-manage-*.png`,
+  `screenshots/phase2-preserved-ux-*.png`.
 - Account acceptance archive:
   `phase2-account-acceptance-2026-11-30.zip` with external SHA-256 file.
 - Screenshots:

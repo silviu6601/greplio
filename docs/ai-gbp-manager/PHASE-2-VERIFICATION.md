@@ -8,7 +8,7 @@ Date: 2026-11-30. Branch `refactor/ai-gbp-manager`.
 php artisan test --compact
 ```
 
-Result: **486 passed, 0 failed, 0 risky** (1,864 assertions, 47.91s).
+Result: **487 passed, 0 failed, 0 risky** (1,864 assertions, 49.52s).
 
 New coverage:
 
@@ -106,9 +106,9 @@ Evidence:
 - Active dev schema `greplio_clean`: 76 tables and 96 migrations.
 - Forward migrations add `location_onboardings` and the Google-location lookup
   index.
-- Preserved test user is at 1 workspace / 0 locations and sees the new welcome
-  screen; four unconnected QA locations from earlier browser passes were removed
-  from `greplio_clean` and the password hash was verified unchanged.
+- Preserved test user is at 1 workspace with 1 connected QA location and 0
+  incomplete setups; the connected location remains available for live
+  reconnect and contextual-action verification.
 - Temporary Phase 2 QA users/workspaces/locations used for screenshots were
   deleted.
 
@@ -120,8 +120,8 @@ Evidence:
 - Forward repair migrations restore missing owner roles without hardcoding an
   email.
 - The account now has tenant role `admin`, 30 permissions, default-workspace
-  status, zero locations, zero pending onboarding and no platform super-admin
-  privilege.
+  status, one connected QA location, zero pending onboarding and no platform
+  super-admin privilege.
 - Permission caches were flushed after correction.
 - Real registration and workspace creation now assign the admin creator role
   transactionally; invited users retain their invited manager/viewer role.

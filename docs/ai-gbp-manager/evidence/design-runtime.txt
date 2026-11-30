@@ -11,8 +11,8 @@ Active state: coordinated teal hover shade in light/dark modes
 Button labels: font-weight 700 through shared component rules
 Shared semantic CSS: resources/css/greplio-ui.css
 Themes: resources/css/filament/{admin,dashboard}/theme.css import it
-Preserved test user: 1 workspace, 0 locations (password preserved)
+Preserved test user: 1 workspace, 1 connected QA location (password preserved)
 Design QA users/workspaces/locations remaining: 0
 CSS build: npm run build passed
 Pint: passed
-Full tests: 486 passed, 1864 assertions, 47.91s
+Full tests: 487 passed, 1864 assertions, 49.52s

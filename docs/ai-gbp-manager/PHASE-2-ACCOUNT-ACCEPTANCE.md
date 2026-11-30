@@ -26,7 +26,7 @@ The isolated `greplio_clean` database now has:
 - Create, view, update and delete locations: allowed.
 - Manage location identities and assignments: allowed.
 - Invite members, manage team and workspace settings: allowed.
-- Locations: 0.
+- One connected QA location: `Harbor & Bean Coffee Co.`
 - Incomplete onboardings: 0.
 
 Relevant role and permission caches were flushed after repair.
@@ -53,7 +53,7 @@ Relevant role and permission caches were flushed after repair.
 | --- | --- | --- | --- | --- |
 | Preserved account can add locations | role repair migrations, `TenantPermissionService` | `WorkspaceInitializationTest`, preserved browser audit | Add first location visible and onboarding opens | PASS |
 | Preserved account can view/manage all locations | admin tenant role, `LocationAccessService` | workspace and location tests | All workspace locations visible with management actions | PASS |
-| Preserved account can remove locations | native Filament removal action | `LocationManagementTest`, preserved browser audit | Cancel preserves; confirm removes; final empty welcome restored | PASS |
+| Preserved account can remove locations | native Filament removal action | `LocationManagementTest`, preserved browser audit | Cancel preserves the live QA location; confirmed removal is covered in isolated fixtures | PASS |
 | Preserved account can connect/reconnect/disconnect | manager/admin connection paths | `GoogleLocationLifecycleTest`, preserved browser audit | Disconnect works; reconnect contract is covered with fake provider | PASS |
 | Preserved account can invite and manage workspace | tenant admin permissions | `WorkspaceInitializationTest`, browser Users/settings access | Users and Workspace Settings accessible | PASS |
 | New registration initializes owner role | `TenantCreationService`, registration listener | real POST registration test | Default workspace created with admin role and 30 permissions | PASS |
@@ -71,18 +71,14 @@ Relevant role and permission caches were flushed after repair.
 The exact preserved account was used against the deployed development host
 `https://dev.greplio.com`. Credentials were never printed or stored in evidence.
 
-- Empty-workspace audit: 6 views, 4 interactions.
-- Management audit: 4 views, 5 interactions.
-- Screenshots at 1440 and 390 CSS px.
+- Current preserved-account UX audit: 12 views, 4 full interaction groups at 320/390/768/1440.
 - Add Location opened the focused Google-first onboarding.
 - Finish later retained setup; Continue setup resumed it; confirmed contextual Cancel removed it.
-- Management actions rendered with icons and accessible text labels.
+- Management actions rendered with icons and accessible text labels in one contextual menu.
 - Removal confirmation explained that the public Google Business Profile is not
   deleted.
-- Canceling removal preserved the location.
-- Confirming removal removed locations and restored the Add first location
-  state.
-- Google disconnect retained the location as not connected.
+- Canceling removal and disconnect preserved the connected location.
+- Live authorization initiation redirected to `bundle.social`; the pending setup was then removed and the existing location was preserved.
 - Users and Workspace Settings pages were accessible.
 - 0 horizontal overflow, console errors, page errors or CSP violations.
 
@@ -90,8 +86,11 @@ Evidence:
 
 - `evidence/phase2-preserved-empty-audit.json`
 - `evidence/phase2-preserved-manage-audit.json`
+- `evidence/phase2-preserved-ux-audit.json`
+- `evidence/phase2-live-google-initiation.json`
 - `screenshots/phase2-preserved-empty-*.png`
 - `screenshots/phase2-preserved-manage-*.png`
+- `screenshots/phase2-preserved-ux-*.png`
 - `phase2-account-acceptance-2026-11-30.zip`
 - `phase2-account-acceptance-2026-11-30.sha256`
 

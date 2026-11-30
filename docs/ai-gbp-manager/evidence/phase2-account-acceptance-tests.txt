@@ -8,9 +8,11 @@ Commands:
 - node tests/browser-qa/design-consistency-audit.mjs
 - node tests/browser-qa/phase2-functional-audit.mjs
 - preserved-account empty and management browser audits
+- node tests/browser-qa/preserved-onboarding-ux-audit.mjs
+- node tests/browser-qa/onboarding-live-smoke.mjs
 
 Results:
-- PHPUnit: 486 passed, 0 failed, 0 risky; 1,864 assertions; 47.91s
+- PHPUnit: 487 passed, 0 failed, 0 risky; 1,864 assertions; 49.52s
 - Pint: passed
 - Vite production build: passed
 - Composer validation: passed
@@ -18,6 +20,8 @@ Results:
 - Functional management Chromium: 5 views, 7 interactions, 0 issues
 - Preserved-account empty: 6 views, 4 interactions, 0 issues
 - Preserved-account management: 4 views, 5 interactions, 0 issues
+- Preserved-account current UX: 12 views, 4 viewport interaction groups, 0 issues
+- Live Google authorization initiation: redirected to bundle.social, pending setup cleaned up
 - Preserved-account browser runs used `https://dev.greplio.com`
 
 Preserved-account result:
@@ -25,7 +29,7 @@ Preserved-account result:
 - 30 tenant permissions
 - default workspace
 - no platform super-admin
-- 0 locations and 0 incomplete setups after verification
+- 1 connected QA location and 0 incomplete setups after verification
 - password hash and user identity unchanged
 
-No external Google OAuth or public publishing was performed.
+No Google consent was submitted and no public content was published.

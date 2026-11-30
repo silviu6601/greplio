@@ -18,7 +18,7 @@ colours are unchanged.
 
 ## Verification
 
-- PHPUnit: **486 passed, 0 failed, 0 risky**, 1,864 assertions, 47.91s.
+- PHPUnit: **487 passed, 0 failed, 0 risky**, 1,864 assertions, 49.52s.
 - Pint: passed.
 - Composer validation: passed.
 - `npm run build`: passed.
@@ -38,15 +38,17 @@ colours are unchanged.
 - Page errors: 0.
 - CSP violations: 0.
 
-No provider, email, SMS or public publishing action was performed.
+Controlled live authorization initiation was performed separately; no Google
+consent was submitted, no public content was published and the pending provider
+team was cleaned up.
 
 ## Preserved test account
 
-`tomtoe6600@gmail.com` now has one workspace and zero locations, matching the
-fresh Phase 1/2 onboarding requirement. Four unconnected QA locations from
-earlier browser passes were removed from the isolated `greplio_clean` database.
-The user record and password hash were preserved. The user can immediately see
-the welcome screen and **Add your first location** action after login.
+`tomtoe6600@gmail.com` has one workspace and one connected QA location. The
+connected location is retained to verify reconnection and contextual actions.
+The user record and password hash were preserved. Add location, finish later,
+resume, cancel and all authorized contextual actions were exercised without
+removing the existing location.
 
 Temporary Phase 2C browser users, workspaces and locations were deleted after
 the audit.

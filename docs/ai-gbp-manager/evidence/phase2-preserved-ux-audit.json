@@ -1,0 +1,129 @@
+{
+  "pages": [
+    {
+      "viewport": "320",
+      "name": "locations",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-320-locations.png"
+    },
+    {
+      "viewport": "320",
+      "name": "connect-google",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-320-connect-google.png"
+    },
+    {
+      "viewport": "320",
+      "name": "location-actions",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-320-location-actions.png"
+    },
+    {
+      "viewport": "390",
+      "name": "locations",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-390-locations.png"
+    },
+    {
+      "viewport": "390",
+      "name": "connect-google",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-390-connect-google.png"
+    },
+    {
+      "viewport": "390",
+      "name": "location-actions",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-390-location-actions.png"
+    },
+    {
+      "viewport": "768",
+      "name": "locations",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-768-locations.png"
+    },
+    {
+      "viewport": "768",
+      "name": "connect-google",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-768-connect-google.png"
+    },
+    {
+      "viewport": "768",
+      "name": "location-actions",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-768-location-actions.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "locations",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-1440-locations.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "connect-google",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-1440-connect-google.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "location-actions",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-1440-location-actions.png"
+    }
+  ],
+  "interactions": [
+    {
+      "viewport": "320",
+      "result": "add location start, finish later, resume, cancel, contextual actions and destructive confirmations"
+    },
+    {
+      "viewport": "390",
+      "result": "add location start, finish later, resume, cancel, contextual actions and destructive confirmations"
+    },
+    {
+      "viewport": "768",
+      "result": "add location start, finish later, resume, cancel, contextual actions and destructive confirmations"
+    },
+    {
+      "viewport": "1440",
+      "result": "add location start, finish later, resume, cancel, contextual actions and destructive confirmations"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "issues": [],
+  "generatedAt": "2026-11-30T14:47:44.748Z",
+  "summary": {
+    "pages": 12,
+    "interactions": 4,
+    "maxOverflow": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0
+  }
+}

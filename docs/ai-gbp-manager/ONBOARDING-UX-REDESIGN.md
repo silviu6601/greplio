@@ -79,4 +79,12 @@ The browser audit also captures 320, 768 and 1440 light/dark states.
 
 Mocked HTTP tests cover OAuth initiation, callback reconciliation, selection, duplicate rejection, account switching, cancellation, reconnect and disconnect. Real Chromium covers the complete interface flow and layout.
 
+Live preserved-account verification:
+
+- Google authorization initiation redirected to the hosted `bundle.social` flow.
+- The pending setup was then canceled and its isolated provider team cleaned up.
+- Existing Greplio locations were retained.
+- Add location, finish later, resume, contextual cancellation, manage-access visibility, reconnect visibility, and disconnect/remove confirmation cancellation were exercised at 320, 390, 768 and 1440 CSS px.
+- No Google consent submission or public post occurred.
+
 Live Google consent and return still require the preserved account owner to choose the approved Google account. No public post or customer tenant data is used in this verification.
