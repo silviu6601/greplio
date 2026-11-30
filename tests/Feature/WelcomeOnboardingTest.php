@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Models\Location;
+use Filament\Facades\Filament;
+use Livewire\Livewire;
 
 class WelcomeOnboardingTest extends FeatureTest
 {
@@ -16,7 +18,37 @@ class WelcomeOnboardingTest extends FeatureTest
 
         $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee(__('Add your first location'));
+            ->assertSee(__('Add your first location'))
+            ->assertSee(__('Manage your Google reputation and local growth from one simple place.'));
+    }
+
+    public function test_tenant_with_locations_sees_a_simple_location_list(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Main Street']);
+
+        $this->actingAs($user);
+
+        $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee(__('Your locations'))
+            ->assertSee('Main Street')
+            ->assertDontSee(__('Start by adding your first business location.'));
+    }
+
+    public function test_add_first_location_action_provides_feedback(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        $this->actingAs($user);
+
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(Dashboard::class)
+            ->call('addFirstLocation')
+            ->assertOk();
     }
 
     public function test_locations_are_isolated_between_tenants(): void

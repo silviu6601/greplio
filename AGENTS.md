@@ -715,31 +715,22 @@ Only BLOCKER items should delay integration.
 
 For every completed Greplio development task, Codex must automatically create a latest review report. This is mandatory even when the user does not repeat the instruction.
 
-Codex must:
-1. Create a unique Greplio temp directory: `RUN_DIR="$(mktemp -d /tmp/greplio-codex-review-XXXXXX)"`
-2. Write the final report to `REPORT_PATH="$RUN_DIR/final-report.md"`
-3. Include task result, tests, build, cache clear, Google write safety, commit hash, and remaining issues
-4. Run `php artisan greplio:write-latest-review --report="$REPORT_PATH" --label=<feature-label> --print`
-5. Print the report in terminal
-6. End with `REVIEW_URL=https://dev.greplio.com/review/latest.txt`
+Phase 1 removed the legacy review-bundle commands. Codex must:
+1. Include task result, tests, build, cache clear, external-write safety,
+   commit hash and remaining issues in the task handoff.
+2. Keep sanitized evidence under `docs/ai-gbp-manager/` and reference it from
+   `docs/ai-gbp-manager/REVIEW-INDEX.md`.
+3. Never include credentials, database dumps or customer data in evidence
+   archives.
 
 Never use `/tmp/codex-final-report.md` or other generic temp files. Use project-specific unique temp files only.
 
 If a prompt includes a "FINAL TERMINAL REPORT + latest.txt CONTRACT", follow that exact format. Otherwise use the default format: what changed, files changed, tests, build, cache, Google write, commit hash, remaining issues, next step.
 
 
-## Review Bundles
+## Review Evidence
 
-For every completed Greplio development task, Codex must use the task-specific FINAL TERMINAL REPORT + latest.txt CONTRACT from the prompt. Codex must create a unique Greplio temp report file using mktemp, write the exact requested report into it, run scripts/greplio-codex-finish.sh, print the report in terminal, write the same report to /review/latest.txt, and end with REVIEW_URL=https://dev.greplio.com/review/latest.txt. The report must appear in three places: 1. temp report file, 2. /review/latest.txt, 3. the final visible Codex terminal response. The final response must contain the full numbered report, not a shortened summary. The final line must be REVIEW_URL=https://dev.greplio.com/review/latest.txt. If the prompt does not include a custom report contract, use the default: what changed, files changed, tests, build, cache, Google write, commit hash, remaining issues, next step.
-
-```bash
-php artisan greplio:review-bundle \
-  --base=origin/main \
-  --label=<feature-label> \
-  --tenant=2 \
-  --report=/tmp/codex-final-report.md \
-  --tests=/tmp/tests.txt \
-  --pint=/tmp/pint.txt \
-  --build=/tmp/build.txt \
-  --expires=24
-```
+Use the task-specific report contract from the prompt. If none is supplied,
+report what changed, files changed, tests, build, cache, external-write safety,
+commit hash, remaining issues and next step. Keep the verification archive and
+its index under `docs/ai-gbp-manager/`.

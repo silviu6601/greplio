@@ -1,8 +1,0 @@
-
-   INFO  Horizon started successfully.  
-
-
-   INFO  Horizon started successfully.  
-
-  2026-07-22 17:07:30 App\Listeners\User\UpdateUserLastSeen .......... RUNNING
-  2026-07-22 17:07:30 App\Listeners\User\UpdateUserLastSeen ..... 38.42ms DONE

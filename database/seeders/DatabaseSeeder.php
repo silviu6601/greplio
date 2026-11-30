@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->callOnce([
+            AiBrainSeeder::class,
             IntervalsSeeder::class,
             CurrenciesSeeder::class,
             OAuthLoginProvidersSeeder::class,
