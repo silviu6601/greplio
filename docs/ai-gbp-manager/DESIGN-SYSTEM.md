@@ -3,12 +3,12 @@
 Date: 2026-11-30. Implements the mandatory rules in
 `UI-UX-PRINCIPLES.md`. This is an implementation note, not a competing spec.
 
-## Canonical tokens — revised owner decision (implementation pending)
+## Canonical tokens — final owner color decision (implementation pending)
 
-- Restore original installed SaaSykit public website, authentication and admin colors, logos and gradients using verified pre-recolor source; do not guess original values.
-- Only customer dashboard primary buttons and relevant non-semantic icons use turquoise #00C9B5 (dark teal #00302D button text). Keep original SaaSykit typography, backgrounds, navigation, standalone links, inputs, focus styles, neutral secondary actions and semantic status/destructive colors.
-- Scope the accent centrally to the dashboard's action components; do not globally override the Filament primary palette if that changes unrelated controls. Use the existing native components and shared stylesheet; no new framework or per-page color patches.
-- Maintain existing semantic roles and accessibility checks. Verify the restored surfaces and dashboard accent in light/dark modes.
+- Restore original installed SaaSykit/Filament colors across all surfaces: public website, authentication, customer dashboard, onboarding and admin, including all buttons and icons.
+- Recover exact original per-surface theme defaults and assets from verified original sources. Do not guess colors or force the same palette on panels if native defaults differ.
+- Remove custom brand palette overrides, including the former turquoise dashboard-only exception. Preserve native semantic colors, light/dark states, accessible focus and contrast.
+- Preserve Greplio functionality, text, meaningful icons, semantic layout/typography roles and responsive improvements. Restore color-related artwork without undoing unrelated product changes.
 
 ## Semantic roles
 
@@ -46,7 +46,7 @@ component library or page-specific CSS is allowed.
 
 ## Verification
 
-Update the existing DesignSystemTest to enforce the revised surface-specific palette, protect native SaaSykit colors outside the dashboard, check contrast for dashboard primary buttons/icons, and retain semantic role checks.
+Update DesignSystemTest to enforce original SaaSykit/Filament defaults on all surfaces, reject custom brand overrides, verify accessible rendered controls, and retain semantic role checks.
 The browser audit (`tests/browser-qa/design-consistency-audit.mjs`) verifies
 320/390/768/1440, light/dark rendering, hover and focus states, keyboard
 reachability, accessible names, contrast, 44px primary touch targets, welcome
