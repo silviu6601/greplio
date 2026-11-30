@@ -23,6 +23,9 @@ Every customer and admin screen must use a coherent SaaSykit-first design system
 
 Exact token values should be derived from the installed SaaSykit/Filament theme and verified for accessibility rather than imposed as a new custom style guide.
 
+## Icon usage — meaningful, consistent, restrained
+Use the existing SaaSykit/Filament icon set (prefer native Heroicons) wherever an icon improves recognition of an action or status. Do not introduce another icon library. Use a single familiar leading icon with a clear text label when useful: plus for Add location, link for Connect Google, arrow-path for Reconnect, trash for Remove location, user-group for Manage access, pencil for Edit, check for Confirm/Save where helpful, and ellipsis for contextual actions. Plain text is preferable for obvious actions such as Continue, Cancel or Not now when an icon adds no value. Do not decorate every button, label or heading. Keep icon style, size, spacing, alignment and semantic color consistent with the shared theme. Decorative icons must be hidden from assistive technologies; icon-only controls must have an accessible name, a suitable tooltip where useful, keyboard access and touch-friendly targets. Never rely on an icon or tooltip alone for essential meaning. Include meaningful icon usage in the feature UI/UX Definition of Done.
+
 ## Platform admin UX
 Reuse native Filament resources, forms, tables, widgets, filters, actions, navigation and notifications. Admin may expose detailed AI research, prompt registry, versions, evaluations, costs, provider health and operational evidence; customer must not see internals. Use progressive disclosure (summary then detail), appropriate search/filter/pagination, consistent tenant/location labels, permission checks, no secrets or unredacted sensitive payloads. Keep AI Brain centrally organized by feature. Mobile admin pages remain usable; dense tables may have dedicated responsive representations.
 
