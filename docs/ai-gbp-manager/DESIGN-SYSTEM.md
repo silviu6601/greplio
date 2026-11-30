@@ -3,12 +3,13 @@
 Date: 2026-11-30. Implements the mandatory rules in
 `UI-UX-PRINCIPLES.md`. This is an implementation note, not a competing spec.
 
-## Canonical tokens — final owner color decision (implementation pending)
+## Canonical tokens — revised owner decision (implementation pending)
 
-- Restore original installed SaaSykit/Filament colors across all surfaces: public website, authentication, customer dashboard, onboarding and admin, including all buttons and icons.
-- Recover exact original per-surface theme defaults and assets from verified original sources. Do not guess colors or force the same palette on panels if native defaults differ.
-- Remove custom brand palette overrides, including the former turquoise dashboard-only exception. Preserve native semantic colors, light/dark states, accessible focus and contrast.
-- Preserve Greplio functionality, text, meaningful icons, semantic layout/typography roles and responsive improvements. Restore color-related artwork without undoing unrelated product changes.
+- Preserve original installed SaaSykit/Filament colors and assets on public website, authentication and administration; retain native customer dashboard surfaces, typography, navigation, forms and semantic states.
+- Customer dashboard and onboarding: use teal #00C9B5 for primary button fills with dark teal #00302D labels and button icons. Relevant standalone action icons and actionable/emphasized text may use a contrast-safe teal shade (e.g. darker on light backgrounds, lighter on dark backgrounds). Keep normal text, secondary controls and status/destructive colors native. Do not globally recolor the theme.
+- All text-bearing buttons across surfaces use consistent bold (font-weight 700) labels. Keep native dimensions and hierarchy. Apply centrally using existing component/theme conventions; no new component system.
+- Restore original per-surface assets/tokens from verified source where previous branding changes affected them. Preserve functional improvements, meaningful icons, layout roles and responsive behavior.
+- Verify rendered contrast, hover/focus/disabled states, light/dark mode and the intended scope. Do not use bright teal as small text on white if contrast fails.
 
 ## Semantic roles
 
@@ -46,7 +47,7 @@ component library or page-specific CSS is allowed.
 
 ## Verification
 
-Update DesignSystemTest to enforce original SaaSykit/Filament defaults on all surfaces, reject custom brand overrides, verify accessible rendered controls, and retain semantic role checks.
+Update DesignSystemTest to enforce native public/auth/admin palettes, scoped customer dashboard teal accents, bold button labels, accessible rendered controls and semantic roles.
 The browser audit (`tests/browser-qa/design-consistency-audit.mjs`) verifies
 320/390/768/1440, light/dark rendering, hover and focus states, keyboard
 reachability, accessible names, contrast, 44px primary touch targets, welcome
