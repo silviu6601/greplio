@@ -1,0 +1,21 @@
+Phase 1 complexity measurements (2026-11-30)
+
+Metric                     Before      After
+Application PHP files      1015        481
+Application lines          125082      35760
+Services                   211         48
+Models                     107         56
+Console commands           87          8
+Jobs                       10          0
+Filament PHP files         318         166
+Migrations                 164         91
+Test files                 289         77
+Routes                     293         204
+Scheduled commands         15          5
+Direct composer packages   51          50
+Database tables (dev)      194         75
+
+After values measured with find/wc on the active working tree; routes via
+`php artisan route:list --json`; packages via composer.json require + require-dev.
+The old Greplio implementation and its documents remain in Git history and the
+encrypted Phase 0 backup.

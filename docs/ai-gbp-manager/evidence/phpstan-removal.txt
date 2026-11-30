@@ -1,0 +1,24 @@
+PHPStan/Larastan removal evidence
+
+composer.json require-dev entries:
+barryvdh/laravel-debugbar
+deployer/deployer
+doctrine/dbal
+fakerphp/faker
+kkomelin/laravel-translatable-string-exporter
+laravel/boost
+laravel/pint
+laravel/sail
+laravel/telescope
+mockery/mockery
+nunomaduro/collision
+phpunit/phpunit
+spatie/laravel-ignition
+
+phpstan config files present:
+none
+
+PHPStan/Larastan installed packages:
+none
+
+Note: phpstan/phpdoc-parser remains as a transitive dependency of phpdocumentor/reflection-docblock and symfony/type-info.

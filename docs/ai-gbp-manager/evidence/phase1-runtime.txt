@@ -1,0 +1,25 @@
+Phase 1 runtime evidence (2026-11-30)
+
+php artisan route:list --json | count
+204
+
+php artisan schedule:list
+5 SaaSykit commands:
+- app:generate-sitemap
+- app:metrics-beat
+- app:local-subscription-expiring-soon-reminder
+- app:cleanup-local-subscription-statuses
+- app:sync-seat-based-subscription-quantities
+
+Horizon: running (supervisor queue: default)
+Redis greplio queues: default=0, mail=0, dataforseo=0, seo=0, notifications=0
+greplio-ntfy.service: disabled
+greplio-queue.service: disabled
+greplio-scheduler.timer: active
+
+Active dev database: greplio_clean
+Tables: 75
+Test user: tomtoe6600@gmail.com (password hash identical to legacy dev row)
+Dev tenants for test user: 1
+Dev locations for test user: 0
+Legacy greplio schema: untouched (4 tenants / 12 locations for this user)

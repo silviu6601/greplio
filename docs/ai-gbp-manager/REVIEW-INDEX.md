@@ -1,46 +1,71 @@
-# REVIEW-INDEX
+# REVIEW-INDEX — Phase 1
 
-Direct paths to all Phase 0 evidence under `docs/ai-gbp-manager/`.
+Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
 
-- PHASE-0-SUMMARY.md
-- PHASE-1-SUMMARY.md
-- CURRENT-STATE.md
-- BACKUP-VERIFICATION.md
-- SECURITY-AUDIT.md
-- DATABASE-AUDIT.md
-- ENVIRONMENT-AUDIT.md
-- INTEGRATION-AUDIT.md
-- AI-PROMPT-INVENTORY.md
-- UI-COMPONENT-INVENTORY.md
-- BASELINE-TESTS.md
-- KEEP-REMOVE-REFACTOR-DEFER.md
-- CLEAN-RESTART-PLAN.md
-- TARGET-ARCHITECTURE.md
-- IMPLEMENTATION-ROADMAP.md
-- DECISIONS.md
-- RISKS-AND-BLOCKERS.md
-- integrations/README.md
-- screenshots/ (login, registration, welcome, admin at 390px and 1440px)
+## Start here
 
-Specifications already present on the branch: PHASE-0-AUDIT.md, ADMIN-AI-BRAIN.md,
-TENANCY-NOTIFICATIONS-MOBILE.md, UI-UX-PRINCIPLES.md.
+- `PHASE-1-SUMMARY.md` — what changed, before/after measurements, removed and
+  reused inventory, known limitations and risks.
+- `PHASE-1-VERIFICATION.md` — environment, test, schedule, browser and security
+  evidence with commands.
+- `PHASE-0-SUMMARY.md` / `PHASE-0-AUDIT.md` — accepted Phase 0 findings.
 
-Backup artifacts (outside Git): `/root/backups/greplio-phase0-2026-11-29/`
-(encrypted archive `greplio-phase0-2026-11-29.tar.gz.gpg`, `sha256sums.txt`,
-`archive.sha256`, passphrase file). Never commit or archive these.
+## Specifications in force
 
-## Verification archive
+- `ADMIN-AI-BRAIN.md` — mandatory central intelligence principle.
+- `AI-BRAIN-FOUNDATION.md` — minimal Phase 1 registry that is now implemented.
+- `LOCATION-ACCESS.md` — multi-location/multi-user access foundation.
+- `UI-UX-PRINCIPLES.md` — KISS, mobile-first, SaaSykit/Filament-first rules.
+- `TENANCY-NOTIFICATIONS-MOBILE.md` — tenancy, notifications and mobile spec.
+- `TARGET-ARCHITECTURE.md` — target architecture and roadmap.
 
-- `docs/ai-gbp-manager/phase0-verification-2026-11-30.zip` — sanitized, contains
-  only the markdown evidence (22 files, no secrets).
-- `docs/ai-gbp-manager/phase1-verification-2026-11-30.zip` — sanitized Phase 1
-  evidence (markdown + screenshots, no secrets).
+## Phase 1 evidence
+
+- Tests: `PHASE-1-VERIFICATION.md` and `evidence/phase1-tests.txt`
+  (412 passed, 955 assertions, 39.37s).
+- Browser audit JSON: `evidence/phase1-browser-audit.json`.
+- Screenshots (390 and 1440):
+  - `screenshots/mobile-390-login.png`
+  - `screenshots/mobile-390-register.png`
+  - `screenshots/mobile-390-welcome.png`
+  - `screenshots/mobile-390-admin.png`
+  - `screenshots/mobile-390-ai-brain.png`
+  - `screenshots/desktop-1440-login.png`
+  - `screenshots/desktop-1440-register.png`
+  - `screenshots/desktop-1440-welcome.png`
+  - `screenshots/desktop-1440-admin.png`
+  - `screenshots/desktop-1440-ai-brain.png`
+- Sanitized archive: `phase1-verification-2026-11-30.zip`.
+- Archive checksum: `phase1-verification-2026-11-30.sha256` (external file).
+
+## Supporting audit records
+
+- `BACKUP-VERIFICATION.md` — encrypted Phase 0 backup and restore evidence.
+- `SECURITY-AUDIT.md` — credential-exposure history and deferred remediation.
+- `ENVIRONMENT-AUDIT.md` — sanitized environment inventory.
+- `DATABASE-AUDIT.md` — legacy schema/row-count audit.
+- `INTEGRATION-AUDIT.md` — provider integration classification.
+- `AI-PROMPT-INVENTORY.md` — legacy prompt inventory (now removed).
+- `UI-COMPONENT-INVENTORY.md` — reusable UI inventory.
+- `KEEP-REMOVE-REFACTOR-DEFER.md` — Phase 0 classification.
+- `CLEAN-RESTART-PLAN.md` — clean restart plan.
+- `IMPLEMENTATION-ROADMAP.md` — phase roadmap.
+- `DECISIONS.md` — accepted decisions.
+- `RISKS-AND-BLOCKERS.md` — open risks.
+- `integrations/README.md` — provider integration notes.
 
 ## Git references
 
-- `refactor/ai-gbp-manager` — Phase 0 at `be107fde`/`d4fff56b`; Phase 1 clean
-  restart at `46584fe3`.
-- `backup/pre-ai-manager-local-evolution-2026-11-30` — the latest local
-  implementation (`greplio/original-product-evolution`, `e4e1985d`), preserved.
+- Phase 1 clean restart: `46584fe3`.
+- Phase 1 verification/evidence: see `PHASE-1-VERIFICATION.md` and the task
+  handoff for the final commit.
+- `backup/pre-ai-manager-local-evolution-2026-11-30` — preserved legacy
+  implementation.
 - `backup/pre-ai-manager-2026-11-29`, `backup/pre-ai-manager-main-2026-11-29`,
   `backup/pre-ai-manager-latest-2026-11-29` — pre-existing GitHub snapshots.
+
+## Notes
+
+- Obsolete Greplio product/operations documents were removed from the active
+  tree; they remain in Git history and the encrypted backup.
+- Never archive `.env` files, database dumps, credentials or customer data.
