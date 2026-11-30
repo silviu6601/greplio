@@ -659,11 +659,11 @@ class GoogleLocationLifecycleTest extends FeatureTest
         $this->withSession([
             'location_connection_success' => [
                 'name' => 'Verified Google Name',
-                'address' => $location->formattedGoogleAddress(),
             ],
         ])->get(Dashboard::getUrl([], true, 'dashboard', $tenant))
             ->assertSuccessful()
-            ->assertSee(__(':location is connected.', ['location' => 'Verified Google Name']))
+            ->assertSee(__("I've connected :location.", ['location' => 'Verified Google Name']))
+            ->assertSee(__('Dismiss connection confirmation'))
             ->assertSee('Verified Google Name')
             ->assertSee('10 Verified Street, Chicago IL 60601, US')
             ->assertSee(__('Manage location'));

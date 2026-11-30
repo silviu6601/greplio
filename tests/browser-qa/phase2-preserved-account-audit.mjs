@@ -155,7 +155,7 @@ async function main() {
     await connectedActionsRow.getByRole('button', { name: /Manage location/ }).click();
     const connectedMenu = (await page.getByRole('menu').textContent()) || '';
 
-    for (const label of ['Manage access', 'Reconnect Google', 'Disconnect Google', 'Remove location']) {
+    for (const label of ['Manage access', 'Disconnect Google', 'Remove location']) {
       required(connectedMenu.includes(label), `${label} action missing for preserved owner.`);
     }
     await page.keyboard.press('Escape');

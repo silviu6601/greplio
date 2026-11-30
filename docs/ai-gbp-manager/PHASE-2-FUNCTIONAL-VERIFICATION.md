@@ -41,9 +41,9 @@ modals with meaningful icons and text labels.
 
 ```text
 php artisan test --compact
-495 passed, 0 failed, 0 risky
-1,900 assertions
-56.20s
+496 passed, 0 failed, 0 risky
+1,907 assertions
+59.04s
 ```
 
 Provider tests use `Http::fake`. No paid AI provider or public social publishing

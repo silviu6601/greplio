@@ -246,9 +246,12 @@ class DesignSystemTest extends FeatureTest
 
         $this->assertStringContainsString("{{ __('Add location') }}", $welcome);
         $this->assertStringContainsString("{{ __('Manage location') }}", $welcome);
+        $this->assertStringContainsString("__('Dismiss connection confirmation')", $welcome);
+        $this->assertStringContainsString('x-on:click="visible = false"', $welcome);
+        $this->assertStringNotContainsString("{{ __('Locations I manage') }}", $welcome);
         $this->assertStringContainsString('heroicon-o-ellipsis-horizontal', $welcome);
         $this->assertStringContainsString("{{ __('Manage access') }}", $welcome);
-        $this->assertStringContainsString("{{ __('Reconnect Google') }}", $welcome);
+        $this->assertStringContainsString("__('Reconnect Google')", $welcome);
         $this->assertStringContainsString("{{ __('Disconnect Google') }}", $welcome);
         $this->assertStringContainsString("{{ __('Remove location') }}", $welcome);
     }

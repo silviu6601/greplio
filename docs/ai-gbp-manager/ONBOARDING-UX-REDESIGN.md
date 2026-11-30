@@ -90,8 +90,10 @@ Result: Greplio-specific actions dropped from 5 to 2, and the customer selects t
 - Primary actions are in a shared fixed bottom action area on mobile and desktop.
 - Content reserves clearance so the action area cannot cover fields, errors or long lists.
 - Locations use standard dashboard width rather than the onboarding reading width.
-- Business names are prominent and provider addresses are normalized before display.
-- Location management uses a visible labelled `Manage location` button; the menu contains rarer actions.
+- Business names use the existing 18px scale in bold; provider addresses are normalized before display.
+- Location management uses a full-width mobile `Manage location` button with settings and chevron icons.
+- Native Filament dropdown flip/shift/teleport handling keeps menus in the viewport; ordinary management and destructive actions use separate menu groups.
+- Connection success is shown inline with a concise first-person message and a dismiss control.
 
 ## Evidence
 
@@ -126,7 +128,7 @@ Controlled live verification covers provider authorization initiation and cleanu
 
 Final local/isolated results:
 
-- PHPUnit: 495 passed, 1,900 assertions.
+- PHPUnit: 496 passed, 1,907 assertions.
 - Chromium: 59 views, 67 interactions, zero overflow, console errors, page errors or CSP violations.
 - Persistent primary-action checks passed before and after scrolling at 320, 390, 768 and 1440, plus a 390×500 short-height approximation.
 - Preserved-account deployed UX audit: 12 views and four viewport interaction groups, zero issues.

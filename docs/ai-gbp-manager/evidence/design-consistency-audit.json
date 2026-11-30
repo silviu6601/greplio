@@ -35,7 +35,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/51610649-03e4-4a26-b2cf-1465f3be66da/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/bc98aced-0383-4bef-891f-47f3f83729cd/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -45,7 +45,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/51610649-03e4-4a26-b2cf-1465f3be66da/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/bc98aced-0383-4bef-891f-47f3f83729cd/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -55,7 +55,7 @@
     {
       "name": "business-selection",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/51610649-03e4-4a26-b2cf-1465f3be66da/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/bc98aced-0383-4bef-891f-47f3f83729cd/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -65,7 +65,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -75,7 +75,7 @@
     {
       "name": "connect-business-selection",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -85,7 +85,7 @@
     {
       "name": "locations",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -95,7 +95,7 @@
     {
       "name": "locations-actions",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -105,7 +105,7 @@
     {
       "name": "customer-dashboard",
       "viewport": "mobile-320",
-      "url": "http://127.0.0.1:8127/dashboard/d0176dea-b180-4d86-81f8-20d64f14659a/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/c0c7a4da-9476-4580-8e8a-63a4ea381688/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -185,7 +185,7 @@
     {
       "name": "welcome",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/4745943c-1d1e-4cc3-bf84-427f9233a5a3/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/b0aeb2c1-b6bb-4242-818f-af87e85264ea/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -195,7 +195,7 @@
     {
       "name": "welcome-dark",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/4745943c-1d1e-4cc3-bf84-427f9233a5a3/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/b0aeb2c1-b6bb-4242-818f-af87e85264ea/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -205,7 +205,7 @@
     {
       "name": "add-location",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/4745943c-1d1e-4cc3-bf84-427f9233a5a3/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/b0aeb2c1-b6bb-4242-818f-af87e85264ea/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -215,7 +215,7 @@
     {
       "name": "business-selection",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/4745943c-1d1e-4cc3-bf84-427f9233a5a3/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/b0aeb2c1-b6bb-4242-818f-af87e85264ea/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -225,7 +225,7 @@
     {
       "name": "business-selection-long",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/4745943c-1d1e-4cc3-bf84-427f9233a5a3/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/b0aeb2c1-b6bb-4242-818f-af87e85264ea/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -235,7 +235,7 @@
     {
       "name": "connect-google",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -245,7 +245,7 @@
     {
       "name": "connect-business-selection",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -255,7 +255,7 @@
     {
       "name": "locations",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -265,7 +265,7 @@
     {
       "name": "locations-actions",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -275,7 +275,7 @@
     {
       "name": "customer-dashboard",
       "viewport": "mobile-390",
-      "url": "http://127.0.0.1:8127/dashboard/d0176dea-b180-4d86-81f8-20d64f14659a/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/c0c7a4da-9476-4580-8e8a-63a4ea381688/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -335,7 +335,7 @@
     {
       "name": "welcome",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/9560754b-bd71-4c0d-a154-071a042ae926/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/ca8caa96-8272-4ff3-9da6-0df695ce3c9f/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -345,7 +345,7 @@
     {
       "name": "add-location",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/9560754b-bd71-4c0d-a154-071a042ae926/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/ca8caa96-8272-4ff3-9da6-0df695ce3c9f/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -355,7 +355,7 @@
     {
       "name": "business-selection",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/9560754b-bd71-4c0d-a154-071a042ae926/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/ca8caa96-8272-4ff3-9da6-0df695ce3c9f/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -365,7 +365,7 @@
     {
       "name": "connect-google",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -375,7 +375,7 @@
     {
       "name": "connect-business-selection",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -385,7 +385,7 @@
     {
       "name": "locations",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -395,7 +395,7 @@
     {
       "name": "locations-actions",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -405,7 +405,7 @@
     {
       "name": "customer-dashboard",
       "viewport": "tablet-768",
-      "url": "http://127.0.0.1:8127/dashboard/d0176dea-b180-4d86-81f8-20d64f14659a/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/c0c7a4da-9476-4580-8e8a-63a4ea381688/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -485,7 +485,7 @@
     {
       "name": "welcome",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/1d2d585a-028a-45c3-839c-699c10b523df/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/8e44dbbe-e6a0-44cb-b007-d234fc851412/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -495,7 +495,7 @@
     {
       "name": "welcome-dark",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/1d2d585a-028a-45c3-839c-699c10b523df/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/8e44dbbe-e6a0-44cb-b007-d234fc851412/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -505,7 +505,7 @@
     {
       "name": "add-location",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/1d2d585a-028a-45c3-839c-699c10b523df/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/8e44dbbe-e6a0-44cb-b007-d234fc851412/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -515,7 +515,7 @@
     {
       "name": "business-selection",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/1d2d585a-028a-45c3-839c-699c10b523df/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/8e44dbbe-e6a0-44cb-b007-d234fc851412/onboarding/location",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -525,7 +525,7 @@
     {
       "name": "connect-google",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -535,7 +535,7 @@
     {
       "name": "connect-business-selection",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/onboarding/google/1",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/onboarding/google/1",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -545,7 +545,7 @@
     {
       "name": "locations",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -555,7 +555,7 @@
     {
       "name": "locations-actions",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/0d1558c8-1412-4675-a74a-0693f8e6dece/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/0716f039-0de5-4e92-bb65-c68681b6eacb/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -565,7 +565,7 @@
     {
       "name": "customer-dashboard",
       "viewport": "desktop-1440",
-      "url": "http://127.0.0.1:8127/dashboard/d0176dea-b180-4d86-81f8-20d64f14659a/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/c0c7a4da-9476-4580-8e8a-63a4ea381688/dashboard",
       "status": 200,
       "overflow": 0,
       "csp": [],
@@ -1487,7 +1487,7 @@
   ],
   "contrastObservations": [],
   "issues": [],
-  "generatedAt": "2026-11-30T16:30:46.761Z",
+  "generatedAt": "2026-11-30T16:53:29.968Z",
   "baseUrl": "http://127.0.0.1:8127",
   "summary": {
     "pages": 59,

@@ -29,7 +29,7 @@
     }
 
     .greplio-locations-flow {
-        @apply w-full space-y-6;
+        @apply w-full space-y-4;
     }
 
     .greplio-focused-flow .greplio-hero-icon,

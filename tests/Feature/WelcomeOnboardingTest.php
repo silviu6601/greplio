@@ -45,9 +45,9 @@ class WelcomeOnboardingTest extends FeatureTest
             ->assertSuccessful()
             ->assertSee(__('Your locations'))
             ->assertSee('Main Street')
-            ->assertSee(__("Here are the locations I'm managing for you."))
             ->assertSee(__('Connect Google'))
-            ->assertDontSee(__('Location actions for Main Street'))
+            ->assertDontSee(__('Locations I manage'))
+            ->assertDontSee(__('Manage location'))
             ->assertDontSee(__('Add your first location'));
     }
 
@@ -69,9 +69,29 @@ class WelcomeOnboardingTest extends FeatureTest
             ->assertSuccessful()
             ->assertSee(__('Manage location :location', ['location' => 'Main Street']))
             ->assertSee(__('Manage access'))
-            ->assertSee(__('Reconnect Google'))
             ->assertSee(__('Disconnect Google'))
-            ->assertSee(__('Remove location'));
+            ->assertSee(__('Remove location'))
+            ->assertDontSee(__('Reconnect Google'));
+    }
+
+    public function test_reconnect_is_only_shown_for_an_existing_incomplete_connection(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Incomplete Street',
+            'bundle_team_id' => 'team_incomplete',
+            'google_connection_status' => 'not_connected',
+        ]);
+
+        $this->actingAs($user);
+
+        $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee(__('Reconnect Google'))
+            ->assertDontSee(__('Disconnect Google'));
     }
 
     public function test_add_first_location_action_provides_feedback(): void

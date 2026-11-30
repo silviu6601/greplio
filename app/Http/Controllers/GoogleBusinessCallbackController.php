@@ -201,7 +201,6 @@ class GoogleBusinessCallbackController extends Controller
     {
         session()->flash('location_connection_success', [
             'name' => $location->google_location_name ?: $location->name,
-            'address' => $location->formattedGoogleAddress(),
         ]);
     }
 }

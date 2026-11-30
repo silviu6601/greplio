@@ -1,7 +1,7 @@
 Command: php artisan test --compact
 Exit code: 0
-Result: 495 passed (1900 assertions)
-Duration: 56.20s
+Result: 496 passed (1907 assertions)
+Duration: 59.04s
 Design-specific coverage:
 - tests/Feature/DesignSystemTest.php (14 tests)
 - tests/browser-qa/design-consistency-audit.mjs

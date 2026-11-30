@@ -239,7 +239,6 @@ class ConnectGoogleBusiness extends Page
 
                 session()->flash('location_connection_success', [
                     'name' => $location->google_location_name ?: $location->name,
-                    'address' => $location->formattedGoogleAddress(),
                 ]);
 
                 $this->redirect(Dashboard::getUrl([], true, 'dashboard', Filament::getTenant()));
@@ -321,7 +320,6 @@ class ConnectGoogleBusiness extends Page
 
         session()->flash('location_connection_success', [
             'name' => $location->google_location_name ?: $location->name,
-            'address' => $location->formattedGoogleAddress(),
         ]);
 
         $this->redirect(Dashboard::getUrl([], true, 'dashboard', Filament::getTenant()));

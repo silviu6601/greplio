@@ -144,14 +144,14 @@ The full detail and acceptance matrix are in
 | Application lines of code | 35,760 | 37,678 |
 | Migrations | 91 | 96 |
 | Test files | 78 | 84 |
-| Tests | 415 | 495 |
+| Tests | 415 | 496 |
 | Dev database tables | 75 | 76 |
 | Scheduled commands | 5 | 5 |
 
 ## Verification
 
-- `php artisan test --compact`: **495 passed, 0 failed, 0 risky** (1,900
-  assertions, 56.20s).
+- `php artisan test --compact`: **496 passed, 0 failed, 0 risky** (1,907
+  assertions, 59.04s).
 - Responsive Chromium: 59 views and 67 interactions across 320/390/768/1440,
   including Google-first onboarding, resume/cancel and dark modes.
 - Preserved-account Chromium: 10 views and 9 interactions covering onboarding,

@@ -26,6 +26,7 @@ const BASE = (envValue('PLAYWRIGHT_BASE_URL') || 'https://dev.greplio.com')
   .replace(/\/$/, '');
 const EMAIL = envValue('PLAYWRIGHT_EMAIL');
 const PASSWORD = envValue('PLAYWRIGHT_PASSWORD');
+const SECONDARY_LOCATION = process.env.PRESERVED_AUDIT_SECONDARY_NAME;
 const VIEWPORTS = [
   ['320', 320, 720],
   ['390', 390, 844],
@@ -96,6 +97,9 @@ async function main() {
     await page.setViewportSize({ width, height });
     await page.goto(dashboard, { waitUntil: 'networkidle' });
     required(((await page.textContent('body')) || '').includes('Harbor & Bean Coffee Co.'), 'Existing connected location missing.');
+    if (SECONDARY_LOCATION) {
+      required(((await page.textContent('body')) || '').includes(SECONDARY_LOCATION), 'Secondary QA location missing.');
+    }
     await capture(page, label, 'locations', report);
 
     await page.getByRole('button', { name: 'Add location' }).click();
@@ -132,9 +136,14 @@ async function main() {
     required(await connectedRow.count(), 'Connected location row missing.');
     await openLocationMenu(page, connectedRow);
     const menuText = (await page.getByRole('menu').textContent()) || '';
-    for (const action of ['Manage access', 'Reconnect Google', 'Disconnect Google', 'Remove location']) {
+    required(
+      await page.getByRole('menu').locator('.fi-dropdown-list').count() >= 2,
+      'Destructive actions are not separated from ordinary management actions.',
+    );
+    for (const action of ['Manage access', 'Disconnect Google', 'Remove location']) {
       required(menuText.includes(action), `Missing ${action} action.`);
     }
+    required(!menuText.includes('Reconnect Google'), 'Reconnect is shown for a healthy connection.');
     await capture(page, label, 'location-actions', report);
 
     await page.keyboard.press('Escape');
@@ -151,6 +160,43 @@ async function main() {
     await removeDialog.waitFor({ state: 'visible' });
     required(((await removeDialog.textContent()) || '').includes('does not delete its public Google Business Profile'), 'Removal boundary missing.');
     await removeDialog.getByText('Cancel', { exact: true }).click();
+
+    if (SECONDARY_LOCATION) {
+      const secondaryRow = page.locator('li').filter({ hasText: SECONDARY_LOCATION });
+      required(await secondaryRow.count(), 'Secondary location row missing.');
+      required(
+        await secondaryRow.getByRole('link', { name: 'Connect Google' }).count(),
+        'Unconnected secondary location is missing Connect Google.',
+      );
+      const secondaryManage = secondaryRow.getByRole('button', { name: /Manage location/ });
+      if (width <= 390) {
+        const widths = await Promise.all([
+          secondaryManage.evaluate((element) => element.getBoundingClientRect().width),
+          secondaryRow.evaluate((element) => element.getBoundingClientRect().width),
+        ]);
+        if (widths[0] < widths[1] - 40) {
+          report.issues.push(`${label}/secondary: Manage location is not full width`);
+        }
+      }
+      await openLocationMenu(page, secondaryRow);
+      const secondaryMenu = (await page.getByRole('menu').textContent()) || '';
+      required(secondaryMenu.includes('Manage access'), 'Secondary location access action missing.');
+      required(secondaryMenu.includes('Remove location'), 'Secondary location remove action missing.');
+      required(!secondaryMenu.includes('Disconnect Google'), 'Disconnected location offers disconnect.');
+      await page.keyboard.press('Escape');
+
+      if (label === '1440') {
+        await openLocationMenu(page, secondaryRow);
+        await page.getByRole('menuitem', { name: 'Remove location' }).click();
+        const secondaryRemoveDialog = page.locator('.fi-modal-window:visible');
+        await secondaryRemoveDialog.waitFor({ state: 'visible' });
+        await secondaryRemoveDialog.locator('button[type="submit"]').click();
+        await page.waitForTimeout(800);
+        required(!((await page.textContent('body')) || '').includes(SECONDARY_LOCATION), 'Secondary QA location was not removed.');
+        required(((await page.textContent('body')) || '').includes('Harbor & Bean Coffee Co.'), 'Connected QA location was not preserved.');
+        report.interactions.push({ action: 'remove secondary QA location', result: 'removed through customer UI; connected location preserved' });
+      }
+    }
 
     report.interactions.push({
       viewport: label,

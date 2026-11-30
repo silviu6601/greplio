@@ -42,6 +42,13 @@ component library or page-specific CSS is allowed.
   Do not decorate obvious controls or rely on an icon alone for essential
   meaning.
 - Customer touch targets are at least 44 CSS px where practical.
+- Location rows use standard dashboard width, 18px bold business names,
+  normalized provider addresses and a visible full-width mobile
+  `Manage location` button with settings and chevron cues. Filament's native
+  dropdown flip/shift/teleport behavior handles viewport collisions.
+- Connection actions follow state: connect/reconnect appears only where valid;
+  disconnect and removal are visually separated destructive menu actions with
+  confirmation dialogs.
 - Every visible interactive element must be exercised, including validation,
   navigation/result state and authorization. Provider writes are faked in tests.
 

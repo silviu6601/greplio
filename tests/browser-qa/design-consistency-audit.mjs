@@ -772,11 +772,35 @@ async function main() {
 
     const connectedRow = connectedPage.locator('li').filter({ hasText: 'Design Connected Business' });
     if (await connectedRow.count()) {
-      await connectedRow.getByRole('button', { name: /Manage location/ }).click();
+      const manageTrigger = connectedRow.getByRole('button', { name: /Manage location/ });
+      if (await manageTrigger.locator('svg').count() < 2) {
+        report.issues.push(`locations-actions/${viewport}: settings and chevron icons are required`);
+      }
+      if (width <= 390) {
+        const widths = await Promise.all([
+          manageTrigger.evaluate((element) => element.getBoundingClientRect().width),
+          connectedRow.evaluate((element) => element.getBoundingClientRect().width),
+        ]);
+        if (widths[0] < widths[1] - 40) {
+          report.issues.push(`locations-actions/${viewport}: Manage location is not full width`);
+        }
+      }
+      await manageTrigger.click();
       await connectedPage.getByRole('menu').waitFor({ state: 'visible' });
       const menuText = (await connectedPage.getByRole('menu').textContent()) || '';
-      for (const label of ['Manage access', 'Reconnect Google', 'Disconnect Google', 'Remove location']) {
+      if (await connectedPage.getByRole('menu').locator('.fi-dropdown-list').count() < 2) {
+        report.issues.push(`locations-actions/${viewport}: destructive actions are not separated`);
+      }
+      for (const label of ['Manage access', 'Disconnect Google', 'Remove location']) {
         required(menuText.includes(label), `Location actions menu is missing ${label}.`);
+      }
+      required(!menuText.includes('Reconnect Google'), 'Reconnect is shown for a healthy connection.');
+      const menuGeometry = await connectedPage.getByRole('menu').evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: innerWidth, height: innerHeight };
+      });
+      if (menuGeometry.left < 0 || menuGeometry.right > menuGeometry.width || menuGeometry.top < 0 || menuGeometry.bottom > menuGeometry.height) {
+        report.issues.push(`locations-actions/${viewport}: menu exceeds the viewport`);
       }
       await capture(connectedPage, 'locations-actions', viewport, connectedPage.url(), report, false);
 

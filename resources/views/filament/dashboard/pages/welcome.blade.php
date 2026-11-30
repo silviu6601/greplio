@@ -6,15 +6,34 @@
     @php($connectionNotice = session('location_connection_notice'))
 
     @if (is_array($connectionSuccess))
-        <div role="status" class="mb-6 rounded-lg bg-success-50 px-4 py-3 text-success-800 dark:bg-success-500/10 dark:text-success-200">
-            <p class="font-semibold">{{ __(':location is connected.', ['location' => $connectionSuccess['name']]) }}</p>
-            @if ($connectionSuccess['address'])
-                <p class="mt-1 text-sm">{{ $connectionSuccess['address'] }}</p>
-            @endif
+        <div
+            x-data="{ visible: true }"
+            x-show="visible"
+            role="status"
+            class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-success-50 px-4 py-3 text-success-800 dark:bg-success-500/10 dark:text-success-200"
+        >
+            <p class="font-semibold">{{ __("I've connected :location.", ['location' => $connectionSuccess['name']]) }}</p>
+            <x-filament::icon-button
+                color="gray"
+                icon="heroicon-o-x-mark"
+                :label="__('Dismiss connection confirmation')"
+                x-on:click="visible = false"
+            />
         </div>
     @elseif ($connectionNotice)
-        <div role="status" class="mb-6 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-300">
-            {{ $connectionNotice }}
+        <div
+            x-data="{ visible: true }"
+            x-show="visible"
+            role="status"
+            class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-300"
+        >
+            <p>{{ $connectionNotice }}</p>
+            <x-filament::icon-button
+                color="gray"
+                icon="heroicon-o-x-mark"
+                :label="__('Dismiss status message')"
+                x-on:click="visible = false"
+            />
         </div>
     @endif
 
@@ -57,23 +76,29 @@
         </div>
     @else
         <div class="greplio-locations-flow">
-            <header class="space-y-3">
+            <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h1 class="greplio-page-title">{{ __('Your locations') }}</h1>
-                <p class="greplio-lead">
-                    {{ __("I'll keep your Google Business Profiles organized here.") }}
-                </p>
+
+                @if ($canCreateLocation && $pendingOnboardings->isEmpty())
+                    <x-filament::button
+                        wire:click="addFirstLocation"
+                        icon="heroicon-o-plus"
+                        class="min-h-11 w-full sm:w-auto"
+                    >
+                        {{ __('Add location') }}
+                    </x-filament::button>
+                @endif
             </header>
 
             @if ($pendingOnboardings->isNotEmpty())
                 <section aria-labelledby="pending-setup-heading" class="space-y-3">
                     <div>
                         <h2 id="pending-setup-heading" class="greplio-section-title">{{ __('Setup in progress') }}</h2>
-                        <p class="greplio-supporting mt-1">{{ __('I kept your place so you can continue when you are ready.') }}</p>
                     </div>
 
                     <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
                         @foreach ($pendingOnboardings as $onboarding)
-                            <li wire:key="pending-onboarding-{{ $onboarding->getKey() }}" class="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                            <li wire:key="pending-onboarding-{{ $onboarding->getKey() }}" class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="flex min-w-0 items-start gap-3">
                                     <x-filament::icon icon="heroicon-o-arrow-path" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                                     <div>
@@ -120,34 +145,17 @@
                 </section>
             @endif
 
-            <section aria-labelledby="managed-locations-heading" class="space-y-3">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h2 id="managed-locations-heading" class="greplio-section-title">{{ __('Locations I manage') }}</h2>
-                        <p class="greplio-supporting mt-1">{{ __("Here are the locations I'm managing for you.") }}</p>
-                    </div>
-
-                    @if ($canCreateLocation && $pendingOnboardings->isEmpty())
-                        <x-filament::button
-                            wire:click="addFirstLocation"
-                            icon="heroicon-o-plus"
-                            class="min-h-11 w-full sm:w-auto"
-                        >
-                            {{ __('Add location') }}
-                        </x-filament::button>
-                    @endif
-                </div>
-
+            <section aria-label="{{ __('Your locations') }}" class="space-y-3">
                 @if ($locations->isEmpty())
                     <p class="greplio-supporting">{{ __('No locations have been added yet.') }}</p>
                 @else
                     <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
                         @foreach ($locations as $location)
-                            <li wire:key="location-{{ $location->getKey() }}" class="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                            <li wire:key="location-{{ $location->getKey() }}" class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="flex min-w-0 items-start gap-3">
                                     <x-filament::icon icon="heroicon-o-map-pin" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                                     <div class="min-w-0">
-                                        <p class="text-base font-semibold text-gray-950 dark:text-white">{{ $location->name }}</p>
+                                        <p class="text-lg font-bold text-gray-950 dark:text-white">{{ $location->name }}</p>
                                         @if ($location->formattedGoogleAddress())
                                             <p class="greplio-supporting">{{ $location->formattedGoogleAddress() }}</p>
                                         @endif
@@ -171,7 +179,7 @@
                                 </div>
 
                                 @if ($this->canManageLocation($location) || $this->canManageAssignments() || $this->canRemoveLocation($location))
-                                    <div class="flex items-center gap-2 sm:justify-end">
+                                    <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
                                         @if ($this->canManageLocation($location) && ! $location->isGoogleConnected())
                                             <x-filament::button
                                                 tag="a"
@@ -185,15 +193,18 @@
                                         @endif
 
                                         @if ($this->canManageAssignments() || $this->canRemoveLocation($location) || ($this->canManageLocation($location) && $location->isGoogleConnected()))
-                                            <x-filament::dropdown placement="bottom-end">
+                                            <x-filament::dropdown placement="bottom-end" shift teleport>
                                                 <x-slot name="trigger">
                                                     <x-filament::button
                                                         color="gray"
-                                                        icon="heroicon-o-ellipsis-horizontal"
+                                                        icon="heroicon-o-cog-6-tooth"
                                                         :aria-label="__('Manage location :location', ['location' => $location->name])"
-                                                        class="min-h-11"
+                                                        class="min-h-11 w-full sm:w-auto"
                                                     >
-                                                        {{ __('Manage location') }}
+                                                        <span class="inline-flex w-full items-center justify-between gap-2 sm:w-auto">
+                                                            <span>{{ __('Manage location') }}</span>
+                                                            <x-filament::icon icon="heroicon-m-chevron-down" class="h-4 w-4" aria-hidden="true" />
+                                                        </span>
                                                     </x-filament::button>
                                                 </x-slot>
 
@@ -207,16 +218,11 @@
                                                             {{ __('Manage access') }}
                                                         </x-filament::dropdown.list.item>
                                                     @endif
+                                                </x-filament::dropdown.list>
 
-                                                    @if ($this->canManageLocation($location) && $location->isGoogleConnected())
-                                                        <x-filament::dropdown.list.item
-                                                            tag="a"
-                                                            icon="heroicon-o-arrow-path"
-                                                            :href="\App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
-                                                        >
-                                                            {{ __('Reconnect Google') }}
-                                                        </x-filament::dropdown.list.item>
-
+                                                @if (($this->canManageLocation($location) && $location->isGoogleConnected()) || $this->canRemoveLocation($location))
+                                                    <x-filament::dropdown.list>
+                                                        @if ($this->canManageLocation($location) && $location->isGoogleConnected())
                                                         <x-filament::dropdown.list.item
                                                             color="danger"
                                                             icon="heroicon-o-link-slash"
@@ -224,18 +230,19 @@
                                                         >
                                                             {{ __('Disconnect Google') }}
                                                         </x-filament::dropdown.list.item>
-                                                    @endif
+                                                        @endif
 
-                                                    @if ($this->canRemoveLocation($location))
-                                                        <x-filament::dropdown.list.item
-                                                            color="danger"
-                                                            icon="heroicon-o-trash"
-                                                            wire:click="mountAction('removeLocation', { locationId: {{ $location->getKey() }} })"
-                                                        >
-                                                            {{ __('Remove location') }}
-                                                        </x-filament::dropdown.list.item>
-                                                    @endif
-                                                </x-filament::dropdown.list>
+                                                        @if ($this->canRemoveLocation($location))
+                                                            <x-filament::dropdown.list.item
+                                                                color="danger"
+                                                                icon="heroicon-o-trash"
+                                                                wire:click="mountAction('removeLocation', { locationId: {{ $location->getKey() }} })"
+                                                            >
+                                                                {{ __('Remove location') }}
+                                                            </x-filament::dropdown.list.item>
+                                                        @endif
+                                                    </x-filament::dropdown.list>
+                                                @endif
                                             </x-filament::dropdown>
                                         @endif
                                     </div>

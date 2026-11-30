@@ -8,7 +8,7 @@ Date: 2026-11-30. Branch `refactor/ai-gbp-manager`.
 php artisan test --compact
 ```
 
-Result: **495 passed, 0 failed, 0 risky** (1,900 assertions, 56.20s).
+Result: **496 passed, 0 failed, 0 risky** (1,907 assertions, 59.04s).
 
 New coverage:
 
