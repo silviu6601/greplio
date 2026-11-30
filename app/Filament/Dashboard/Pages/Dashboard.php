@@ -2,9 +2,9 @@
 
 namespace App\Filament\Dashboard\Pages;
 
+use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Models\Location;
 use Filament\Facades\Filament;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 
@@ -14,16 +14,20 @@ class Dashboard extends Page
 
     public function getTitle(): string
     {
-        return __('Welcome to Greplio');
+        return __('Welcome to Greplio!');
+    }
+
+    /**
+     * The welcome card owns the single visible heading.
+     */
+    public function getHeading(): ?string
+    {
+        return null;
     }
 
     public function addFirstLocation(): void
     {
-        Notification::make()
-            ->title(__('Location setup is coming soon.'))
-            ->body(__('The Google Business Profile connection flow arrives in the next update.'))
-            ->info()
-            ->send();
+        $this->redirect(AddLocation::getUrl([], true, 'dashboard', Filament::getTenant()));
     }
 
     /**

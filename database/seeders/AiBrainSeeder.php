@@ -24,6 +24,7 @@ class AiBrainSeeder extends Seeder
             ['policy_guard', 'Policy guard', 'Google policy and API changes, permitted edits and approvals.', 'planned', 90],
             ['reporting', 'Reporting', 'Metric definitions, uncertainty and unsupported attribution checks.', 'planned', 100],
             ['onboarding', 'Onboarding', 'Lower-friction authorisation and safe defaults.', 'planned', 110],
+            ['communication_engagement', 'Communication & engagement', 'First-person manager voice, clarity, personalisation, engagement, notification fatigue, brand consistency, localisation and usability.', 'planned', 115],
             ['messaging', 'Messaging and integrations', 'Consent, opt-outs and provider compliance for deferred SMS/email/CRM.', 'deferred', 120],
         ];
 

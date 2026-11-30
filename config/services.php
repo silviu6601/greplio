@@ -51,6 +51,18 @@ return [
         'scopes' => env('GOOGLE_BUSINESS_PROFILE_SCOPES', 'https://www.googleapis.com/auth/business.manage'),
     ],
 
+    /*
+     * bundle.social owns Google Business Profile OAuth and token refresh.
+     * Phase 2 creates one bundle.social team per customer location and uses the
+     * hosted connect flow; Greplio stores only the remote ids it needs.
+     */
+    'bundle_social' => [
+        'base_url' => env('BUNDLE_SOCIAL_BASE_URL', 'https://api.bundle.social'),
+        'api_key' => env('BUNDLE_SOCIAL_API_KEY'),
+        'enabled' => env('BUNDLE_SOCIAL_ENABLED', false),
+        'timeout' => (int) env('BUNDLE_SOCIAL_TIMEOUT', 15),
+    ],
+
     'github' => [
         'client_id' => env('GITHUB_CLIENT_ID'),
         'client_secret' => env('GITHUB_CLIENT_SECRET'),

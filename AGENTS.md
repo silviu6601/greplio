@@ -3,13 +3,27 @@
 Keep token usage low.
 
 ## Product rules
-- Greplio is a multi-location Google review/reputation SaaS.
+- Greplio is a personal, proactive, done-for-you AI growth manager for Google
+  Business Profile, built for multi-location businesses.
 - No fake reviews, incentives, review gating, or auto-posted AI replies.
 - AI replies are drafts only. A human must review and publish.
 - Official Google rating/review count comes from latest Google profile data, not synced review rows.
 - Synced review rows are recent activity only.
 - Greplio's current social platform scope is Google Business Profile only. Facebook is not implemented, not part of current customer UX, tests, reports, or readiness requirements, and may only be reconsidered if the user explicitly requests it later.
 - Greplio V1 bundle.social integration uses explicit provider reconciliation after OAuth and for state verification. Bundle.social webhooks are not required for Google Business connection, mapping, publishing readiness, or review-reply readiness unless explicitly introduced later.
+
+## Communication & brand voice
+- Every customer-facing feature must follow
+  `docs/ai-gbp-manager/COMMUNICATION-PRINCIPLES.md` as part of its Definition
+  of Done. That specification is canonical; do not duplicate its examples here.
+- When the Greplio AI manager speaks directly to a customer, use first-person
+  singular ("I", "I've", "I'll") and address them as "you"/"your". Be personal,
+  professional, proactive, friendly, concise and honest, and make clear Greplio
+  is AI.
+- Never claim work is complete unless verified. Never guarantee rankings,
+  reviews, growth or other outcomes.
+- Public Google posts and review replies use the customer's business voice, not
+  Greplio's voice. Internal admin diagnostics remain factual.
 
 ## Coding rules
 - Preserve tenant scoping and permissions.

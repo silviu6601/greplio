@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\GoogleBusinessCallbackController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentProviders\PaddleController;
@@ -38,6 +39,10 @@ Route::get('/', function () {
 Route::get('/dashboard', function (UserDashboardService $dashboardService) {
     return redirect($dashboardService->getUserDashboardUrl(Auth::user()));
 })->name('dashboard')->middleware('auth');
+
+Route::get('/dashboard/{tenant:uuid}/google-callback', GoogleBusinessCallbackController::class)
+    ->middleware('auth')
+    ->name('onboarding.google.callback');
 
 Auth::routes();
 

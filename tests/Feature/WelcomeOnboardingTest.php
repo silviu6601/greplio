@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Dashboard\Pages\Dashboard;
+use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Models\Location;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -19,7 +20,10 @@ class WelcomeOnboardingTest extends FeatureTest
         $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
             ->assertSee(__('Add your first location'))
-            ->assertSee(__('Manage your Google reputation and local growth from one simple place.'));
+            ->assertSee(__('Welcome to Greplio!'))
+            ->assertSee(__("I'm your AI growth manager for Google Business Profile."))
+            ->assertSee(__("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best."))
+            ->assertDontSee(__('Manage your Google reputation and local growth from one simple place.'));
     }
 
     public function test_tenant_with_locations_sees_a_simple_location_list(): void
@@ -34,7 +38,8 @@ class WelcomeOnboardingTest extends FeatureTest
             ->assertSuccessful()
             ->assertSee(__('Your locations'))
             ->assertSee('Main Street')
-            ->assertDontSee(__('Start by adding your first business location.'));
+            ->assertSee(__("Here are the locations I'm managing for you."))
+            ->assertDontSee(__('Add your first location'));
     }
 
     public function test_add_first_location_action_provides_feedback(): void
@@ -48,7 +53,7 @@ class WelcomeOnboardingTest extends FeatureTest
 
         Livewire::test(Dashboard::class)
             ->call('addFirstLocation')
-            ->assertOk();
+            ->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
     }
 
     public function test_locations_are_isolated_between_tenants(): void

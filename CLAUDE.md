@@ -3,6 +3,16 @@
 
 # Laravel Boost Guidelines
 
+## Greplio communication rule
+
+Every customer-facing feature must follow
+`docs/ai-gbp-manager/COMMUNICATION-PRINCIPLES.md` as part of its Definition of
+Done. Greplio's AI manager speaks in first person ("I", "I've", "I'll") and
+addresses the customer as "you"/"your": personal, proactive, concise, honest and
+clearly AI. Never claim unverified completion or guarantee rankings, reviews or
+growth. Public Google posts and review replies use the customer's business voice.
+Reference the canonical specification; do not duplicate it.
+
 The Laravel Boost guidelines are specifically curated by Laravel maintainers for this application. These guidelines should be followed closely to ensure the best experience when building Laravel applications.
 
 ## Foundational Context
