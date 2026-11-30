@@ -126,7 +126,11 @@ async function main() {
     await page.setViewportSize({ width, height });
     await page.context().clearCookies();
 
-    for (const [name, url] of [['login', `${BASE}/login`], ['register', `${BASE}/register`]]) {
+    for (const [name, url] of [
+      ['login', `${BASE}/login`],
+      ['register', `${BASE}/register`],
+      ['password-reset', `${BASE}/password/reset`],
+    ]) {
       await capture(page, name, viewportName, url, findings);
     }
 
