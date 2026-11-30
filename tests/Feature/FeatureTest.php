@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\TenantPermissionService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\Testing\TestingDatabaseSeeder;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,11 @@ class FeatureTest extends TestCase
         $user->assignRole('admin');
 
         return $user;
+    }
+
+    protected function giveTenantRole(Tenant $tenant, User $user, string $role): void
+    {
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, $role);
     }
 
     protected function configureDefaultCurrency(): void

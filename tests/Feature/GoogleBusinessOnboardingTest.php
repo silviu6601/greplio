@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Constants\LocationAccessLevel;
+use App\Constants\LocationOnboardingStatus;
+use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness;
 use App\Models\Location;
+use App\Models\LocationOnboarding;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
@@ -25,6 +29,7 @@ class GoogleBusinessOnboardingTest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
 
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
@@ -40,20 +45,19 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         config()->set('services.bundle_social.base_url', 'https://bundle.test');
     }
 
-    public function test_adding_a_location_creates_a_tenant_scoped_location_and_assigns_the_creator(): void
+    public function test_add_location_starts_a_google_first_onboarding_without_manual_location_fields(): void
     {
         [$tenant, $user] = $this->tenantContext();
 
         Livewire::test(AddLocation::class)
-            ->set('name', 'Main Street')
-            ->call('submit')
-            ->assertHasNoErrors()
-            ->assertRedirect();
+            ->assertSet('channels', [])
+            ->assertSee(__('Find your business on Google'))
+            ->assertDontSee(__('What should I call this location?'));
 
-        $location = Location::query()->where('tenant_id', $tenant->id)->firstOrFail();
+        $onboarding = LocationOnboarding::query()->whereBelongsTo($tenant)->whereBelongsTo($user)->firstOrFail();
 
-        $this->assertSame('Main Street', $location->name);
-        $this->assertTrue($user->locations()->whereKey($location->id)->exists());
+        $this->assertSame(LocationOnboardingStatus::STARTED, $onboarding->status);
+        $this->assertSame(0, $tenant->locations()->count());
     }
 
     public function test_dashboard_primary_action_opens_the_add_location_step(): void
@@ -72,7 +76,7 @@ class GoogleBusinessOnboardingTest extends FeatureTest
 
         Http::fake([
             'https://bundle.test/api/v1/team/' => Http::response(['id' => 'team_connect', 'name' => 'Greplio - Main Street']),
-            'https://bundle.test/api/v1/social-account/create-portal-link/' => Http::response(['url' => 'https://connect.bundle.test/session']),
+            'https://bundle.test/api/v1/social-account/create-portal-link' => Http::response(['url' => 'https://connect.bundle.test/session']),
         ]);
 
         $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Main Street']);
@@ -90,7 +94,7 @@ class GoogleBusinessOnboardingTest extends FeatureTest
             && str_ends_with($request->url(), '/api/v1/team/')
             && $request['name'] === 'Greplio - Main Street');
 
-        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/social-account/create-portal-link/')
+        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/social-account/create-portal-link')
             && $request['teamId'] === 'team_connect'
             && $request['socialAccountTypes'] === ['GOOGLE_BUSINESS']
             && str_contains((string) $request['redirectUrl'], '/google-callback'));
@@ -220,5 +224,72 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         } catch (ModelNotFoundException) {
             $this->assertTrue(true);
         }
+    }
+
+    public function test_second_location_cannot_connect_the_same_google_profile(): void
+    {
+        [$tenant, $user] = $this->tenantContext();
+        $this->configureBundleSocial();
+
+        Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Already connected',
+            'google_location_id' => 'google_existing',
+            'google_connection_status' => 'connected',
+        ]);
+
+        Http::fake([
+            'https://bundle.test/api/v1/social-account/by-type*' => Http::response([
+                'id' => 'account_second',
+                'channels' => [
+                    ['id' => 'google_existing', 'name' => 'Duplicate profile', 'address' => '1 Same Street'],
+                ],
+            ]),
+        ]);
+
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Second location',
+            'bundle_team_id' => 'team_second',
+        ]);
+        $user->locations()->attach($location, [
+            'tenant_id' => $tenant->id,
+            'access_level' => LocationAccessLevel::MANAGER->value,
+        ]);
+
+        Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
+            ->call('chooseLocation', 'google_existing')
+            ->assertNoRedirect();
+
+        $this->assertNull($location->refresh()->google_location_id);
+        $this->assertSame('error', $location->google_connection_status);
+        $this->assertSame(1, Location::query()->where('google_location_id', 'google_existing')->count());
+    }
+
+    public function test_viewer_cannot_connect_or_disconnect_a_location(): void
+    {
+        $tenant = $this->createTenant();
+        $viewer = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $viewer, TenancyPermissionConstants::ROLE_STAFF_USER);
+
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'bundle_team_id' => 'team_viewer',
+            'google_location_id' => 'google_viewer',
+            'google_connection_status' => 'connected',
+        ]);
+        $viewer->locations()->attach($location, [
+            'tenant_id' => $tenant->id,
+            'access_level' => LocationAccessLevel::VIEWER->value,
+        ]);
+
+        $this->actingAs($viewer);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        $this->expectException(HttpExceptionInterface::class);
+
+        Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
+            ->call('disconnect');
     }
 }

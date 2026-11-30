@@ -290,19 +290,30 @@ async function main() {
     report.interactions.push({ viewport, action: 'welcome primary action', result: 'add-location page' });
 
     await capture(page, 'add-location', viewport, page.url(), report);
-    const labelCount = await page.locator('#location-name').evaluate((el) => el.labels?.length ?? 0);
-    if (labelCount !== 1) report.issues.push(`add-location/${viewport}: input is not labelled`);
+    if (await page.locator('#location-name').count()) {
+      report.issues.push(`add-location/${viewport}: unnecessary manual location field is still visible`);
+    }
+    required(
+      ((await page.textContent('body')) || '').includes('Find your business on Google'),
+      'Google-first onboarding copy missing.',
+    );
 
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.waitForTimeout(600);
-    const validation = await page.locator('.greplio-field-error').count();
-    if (validation !== 1) report.issues.push(`add-location/${viewport}: blank submit did not show one accessible error`);
-    report.interactions.push({ viewport, action: 'add-location blank submit', result: validation === 1 ? 'validation shown' : 'no validation' });
+    await page.getByText('Not now', { exact: true }).click();
+    await page.waitForURL(`**/dashboard/${fresh.tenant}/dashboard`, { timeout: 30000 });
+    const resumedDashboard = (await page.textContent('body')) || '';
+    required(resumedDashboard.includes('Finish adding a location'), 'Incomplete onboarding was not retained.');
+    report.interactions.push({ viewport, action: 'onboarding Not now', result: 'resumable pending setup' });
 
-    await page.locator('#location-name').fill(`Design QA ${viewport}`);
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.waitForURL('**/onboarding/google/**', { timeout: 30000 });
-    report.interactions.push({ viewport, action: 'add-location valid submit', result: 'connect page' });
+    await page.getByRole('button', { name: 'Continue setup' }).click();
+    await page.waitForURL('**/onboarding/location', { timeout: 30000 });
+    report.interactions.push({ viewport, action: 'resume onboarding', result: 'same onboarding page' });
+
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Cancel setup' }).click();
+    await page.waitForURL(`**/dashboard/${fresh.tenant}/dashboard`, { timeout: 30000 });
+    const cancelledDashboard = (await page.textContent('body')) || '';
+    required(!cancelledDashboard.includes('Finish adding a location'), 'Cancelled onboarding still appears.');
+    report.interactions.push({ viewport, action: 'cancel onboarding', result: 'pending setup removed' });
 
     const connectedSession = await auditedPage(browser, width, height, report);
     const connectedPage = connectedSession.page;

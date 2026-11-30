@@ -147,6 +147,7 @@ class TenancyPermissionConstants
             self::ROLE_LOCATION_MANAGER => [
                 self::PERMISSION_VIEW_LOCATIONS,
                 self::PERMISSION_UPDATE_LOCATIONS,
+                self::PERMISSION_MANAGE_LOCATION_IDENTITIES,
                 self::PERMISSION_VIEW_REVIEWS,
                 self::PERMISSION_MANAGE_REVIEWS,
                 self::PERMISSION_VIEW_REVIEW_REQUESTS,

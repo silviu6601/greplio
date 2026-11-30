@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Constants\LocationAccessLevel;
+use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Models\Location;
+use App\Services\LocationAccessService;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class WelcomeOnboardingTest extends FeatureTest
 {
@@ -14,6 +18,7 @@ class WelcomeOnboardingTest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
 
         $this->actingAs($user);
 
@@ -30,7 +35,9 @@ class WelcomeOnboardingTest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
-        Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Main Street']);
+        $this->giveTenantRole($tenant, $user, TenancyPermissionConstants::ROLE_LOCATION_MANAGER);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Main Street']);
+        app(LocationAccessService::class)->assign($user, $location, LocationAccessLevel::MANAGER);
 
         $this->actingAs($user);
 
@@ -46,6 +53,7 @@ class WelcomeOnboardingTest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
         $this->actingAs($user);
 
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
@@ -77,6 +85,7 @@ class WelcomeOnboardingTest extends FeatureTest
             'email' => 'tomtoe6600@gmail.com',
             'email_verified_at' => now(),
         ]);
+        $this->giveTenantRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
 
         $this->actingAs($user);
 
@@ -85,5 +94,70 @@ class WelcomeOnboardingTest extends FeatureTest
         $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
             ->assertSee(__('Add your first location'));
+    }
+
+    public function test_user_without_create_permission_sees_no_location_assigned_state(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $this->actingAs($user);
+
+        $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee(__('Welcome to Greplio!'))
+            ->assertSee(__('No locations have been assigned to you yet.'))
+            ->assertDontSee(__('Add your first location'));
+    }
+
+    public function test_dashboard_action_rejects_location_creation_without_permission(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        $this->expectException(HttpExceptionInterface::class);
+
+        Livewire::test(Dashboard::class)->call('addFirstLocation');
+    }
+
+    public function test_add_location_page_rejects_user_without_create_permission(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        $this->expectException(HttpExceptionInterface::class);
+
+        Livewire::test(AddLocation::class);
+    }
+
+    public function test_viewer_sees_assigned_location_without_management_actions(): void
+    {
+        $tenant = $this->createTenant();
+        $viewer = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $viewer, TenancyPermissionConstants::ROLE_STAFF_USER);
+
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Assigned']);
+        app(LocationAccessService::class)->assign(
+            $viewer,
+            $location,
+            LocationAccessLevel::VIEWER,
+        );
+
+        $this->actingAs($viewer);
+
+        $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee('Assigned')
+            ->assertDontSee(__('Manage access'))
+            ->assertDontSee(__('Remove location'))
+            ->assertDontSee(__('Connect Google Business Profile'));
     }
 }

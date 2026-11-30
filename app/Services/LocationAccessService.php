@@ -60,6 +60,82 @@ class LocationAccessService
         return $location->users()->whereKey($user->getKey())->exists();
     }
 
+    public function canCreate(User $user, ?Tenant $tenant): bool
+    {
+        return $tenant instanceof Tenant
+            && $this->tenantPermissions->tenantUserHasPermissionTo(
+                $tenant,
+                $user,
+                TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
+            );
+    }
+
+    public function canManage(User $user, Location $location): bool
+    {
+        if (! $this->canAccess($user, $location)) {
+            return false;
+        }
+
+        $tenant = $location->tenant;
+
+        if (! $tenant instanceof Tenant) {
+            return false;
+        }
+
+        if ($this->isTenantAdmin($user, $tenant)) {
+            return true;
+        }
+
+        return $location->users()
+            ->whereKey($user->getKey())
+            ->wherePivot('access_level', LocationAccessLevel::MANAGER->value)
+            ->exists();
+    }
+
+    public function canRemove(User $user, Location $location): bool
+    {
+        $tenant = $location->tenant;
+
+        return $tenant instanceof Tenant
+            && $this->canManage($user, $location)
+            && $this->tenantPermissions->tenantUserHasPermissionTo(
+                $tenant,
+                $user,
+                TenancyPermissionConstants::PERMISSION_DELETE_LOCATIONS,
+            );
+    }
+
+    public function canManageAssignments(User $user, ?Tenant $tenant): bool
+    {
+        return $tenant instanceof Tenant
+            && $this->tenantPermissions->tenantUserHasPermissionTo(
+                $tenant,
+                $user,
+                TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_ASSIGNMENTS,
+            );
+    }
+
+    public function accessLevel(User $user, Location $location): ?LocationAccessLevel
+    {
+        $tenant = $location->tenant;
+
+        if (! $tenant instanceof Tenant || ! $this->canAccess($user, $location)) {
+            return null;
+        }
+
+        if ($this->isTenantAdmin($user, $tenant)) {
+            return LocationAccessLevel::MANAGER;
+        }
+
+        $value = $location->users()
+            ->whereKey($user->getKey())
+            ->first()
+            ?->pivot
+            ?->access_level;
+
+        return is_string($value) ? LocationAccessLevel::tryFrom($value) : null;
+    }
+
     /**
      * @return Builder<Location>
      */

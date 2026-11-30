@@ -12,7 +12,7 @@ use Throwable;
  *
  * Verified against the current bundle.social docs:
  * - POST /api/v1/team/
- * - POST /api/v1/social-account/create-portal-link/
+ * - POST /api/v1/social-account/create-portal-link
  * - GET  /api/v1/social-account/by-type?teamId&type=GOOGLE_BUSINESS
  *
  * bundle.social owns OAuth and tokens. Greplio stores only remote ids.
@@ -23,6 +23,14 @@ class BundleSocialClient
     {
         return (bool) config('services.bundle_social.enabled', false)
             && filled(config('services.bundle_social.api_key'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function health(): array
+    {
+        return $this->request('get', '');
     }
 
     /**
@@ -53,19 +61,57 @@ class BundleSocialClient
     }
 
     /**
-     * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    public function createPortalLink(array $payload): array
+    public function disconnectGoogleBusinessAccount(string $teamId): array
     {
-        return $this->request('post', 'social-account/create-portal-link/', $payload);
+        return $this->request('delete', 'social-account/disconnect', [
+            'teamId' => $teamId,
+            'type' => 'GOOGLE_BUSINESS',
+        ], allowNotFound: true);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function deleteTeam(string $teamId): array
+    {
+        return $this->request('delete', 'team/'.rawurlencode($teamId), allowNotFound: true);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getTeam(string $teamId): array
+    {
+        return $this->request('get', 'team/'.rawurlencode($teamId));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function listTeams(int $offset = 0, int $limit = 10): array
+    {
+        return $this->request('get', 'team', [
+            'offset' => max(0, $offset),
+            'limit' => max(1, min(50, $limit)),
+        ]);
     }
 
     /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function request(string $method, string $path, array $payload = []): array
+    public function createPortalLink(array $payload): array
+    {
+        return $this->request('post', 'social-account/create-portal-link', $payload);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function request(string $method, string $path, array $payload = [], bool $allowNotFound = false): array
     {
         if (! $this->isConfigured()) {
             throw new BundleSocialException(null, 'Google connection is not configured.');
@@ -86,6 +132,10 @@ class BundleSocialClient
             throw new BundleSocialException(null, 'Google connection is unavailable right now.');
         } catch (Throwable $exception) {
             throw new BundleSocialException(null, 'Google connection is unavailable right now.');
+        }
+
+        if ($allowNotFound && $response->status() === 404) {
+            return [];
         }
 
         if ($response->failed()) {

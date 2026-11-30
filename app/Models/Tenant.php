@@ -73,4 +73,9 @@ class Tenant extends Model
     {
         return $this->hasMany(Location::class);
     }
+
+    public function locationOnboardings(): HasMany
+    {
+        return $this->hasMany(LocationOnboarding::class);
+    }
 }

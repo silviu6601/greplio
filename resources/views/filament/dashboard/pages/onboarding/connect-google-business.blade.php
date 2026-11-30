@@ -19,20 +19,50 @@
                     {{ __('I am managing :location on Google.', ['location' => $location->google_location_name ?: $location->name]) }}
                 </p>
 
-                <div class="mt-6">
+                <div class="greplio-form-actions mt-6">
+                    @if ($this->canManageCurrentLocation())
+                        <x-filament::button
+                            wire:click="disconnect"
+                            wire:confirm="{{ __('Disconnect this Google Business Profile? Any scheduled posts for this account will also be removed from bundle.social. You can reconnect later.') }}"
+                            wire:loading.attr="disabled"
+                            wire:target="disconnect"
+                            color="danger"
+                            class="min-h-11"
+                        >
+                            {{ __('Disconnect Google Business Profile') }}
+                        </x-filament::button>
+                    @endif
                     <x-filament::button tag="a" class="min-h-11" :href="$this->dashboardUrl()">
                         {{ __('Back to my dashboard') }}
                     </x-filament::button>
                 </div>
             @else
-                <div class="greplio-inline-actions mt-6">
-                    <x-filament::button wire:click="connect" icon="heroicon-o-link" class="min-h-11">
-                        {{ __('Connect Google Business Profile') }}
-                    </x-filament::button>
-                    <x-filament::button wire:click="checkConnection" color="gray" class="min-h-11">
-                        {{ __("I've finished signing in") }}
-                    </x-filament::button>
-                </div>
+                @if ($this->canManageCurrentLocation())
+                    <div class="greplio-inline-actions mt-6">
+                        <x-filament::button
+                            wire:click="connect"
+                            wire:loading.attr="disabled"
+                            wire:target="connect"
+                            icon="heroicon-o-link"
+                            class="min-h-11"
+                        >
+                            {{ __('Connect Google Business Profile') }}
+                        </x-filament::button>
+                        <x-filament::button
+                            wire:click="checkConnection"
+                            wire:loading.attr="disabled"
+                            wire:target="checkConnection"
+                            color="gray"
+                            class="min-h-11"
+                        >
+                            {{ __("I've finished signing in") }}
+                        </x-filament::button>
+                    </div>
+                @else
+                    <p class="greplio-supporting mt-6">
+                        {{ __('You can view this location, but a location manager needs to connect or change Google Business Profile.') }}
+                    </p>
+                @endif
 
                 <div class="greplio-secondary-actions">
                     <x-filament::button tag="a" color="gray" class="min-h-11" :href="$this->dashboardUrl()">
@@ -42,7 +72,7 @@
             @endif
         </x-filament::section>
 
-        @if ($channels !== [] && ! $location->isGoogleConnected())
+        @if ($channels !== [] && ! $location->isGoogleConnected() && $this->canManageCurrentLocation())
             <x-filament::section>
                 <x-slot name="heading">{{ __('Which location should I manage?') }}</x-slot>
                 <x-slot name="description">
@@ -62,6 +92,8 @@
                                 size="sm"
                                 class="min-h-11"
                                 wire:click="chooseLocation('{{ $channel['id'] }}')"
+                                wire:loading.attr="disabled"
+                                wire:target="chooseLocation('{{ $channel['id'] }}')"
                             >
                                 {{ __('Use this location') }}
                             </x-filament::button>

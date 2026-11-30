@@ -39,10 +39,12 @@ class ConnectGoogleBusiness extends Page
             ? array_values(array_filter($channels, 'is_array'))
             : [];
 
-        if (session('google_business_error')) {
+        $error = session('google_business_error');
+
+        if (is_string($error) && $error !== '') {
             Notification::make()
                 ->title(__("I couldn't reach Google just now."))
-                ->body(__('Please try again in a moment.'))
+                ->body($error)
                 ->warning()
                 ->send();
         }
@@ -76,6 +78,7 @@ class ConnectGoogleBusiness extends Page
     public function connect(): void
     {
         $location = $this->location();
+        $this->authorizeManagement($location);
         $service = app(GoogleBusinessConnectionService::class);
 
         if (! $service->isConfigured()) {
@@ -111,6 +114,7 @@ class ConnectGoogleBusiness extends Page
     public function checkConnection(): void
     {
         $location = $this->location();
+        $this->authorizeManagement($location);
         $service = app(GoogleBusinessConnectionService::class);
 
         if (! $service->isConfigured()) {
@@ -151,13 +155,16 @@ class ConnectGoogleBusiness extends Page
     public function chooseLocation(string $channelId): void
     {
         $location = $this->location();
+        $this->authorizeManagement($location);
 
         try {
             $channel = app(GoogleBusinessConnectionService::class)->connectLocation($location, $channelId);
         } catch (ValidationException $exception) {
+            app(GoogleBusinessConnectionService::class)->markError($location);
+
             Notification::make()
-                ->title(__("I couldn't find that Google location."))
-                ->body(__('Please choose one of the locations I found.'))
+                ->title(__("I couldn't connect that Google location."))
+                ->body(collect($exception->errors())->flatten()->first() ?: __('Please choose another location.'))
                 ->danger()
                 ->send();
 
@@ -181,6 +188,32 @@ class ConnectGoogleBusiness extends Page
         $this->redirect(Dashboard::getUrl([], true, 'dashboard', Filament::getTenant()));
     }
 
+    public function disconnect(): void
+    {
+        $location = $this->location();
+        $this->authorizeManagement($location);
+
+        try {
+            app(GoogleBusinessConnectionService::class)->disconnect($location);
+        } catch (BundleSocialException) {
+            Notification::make()
+                ->title(__("I couldn't disconnect Google yet."))
+                ->body(__('Please try again in a moment. The location has not been changed.'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->channels = [];
+
+        Notification::make()
+            ->title(__('Google disconnected'))
+            ->body(__('The location is still in Greplio. You can reconnect it whenever you are ready.'))
+            ->success()
+            ->send();
+    }
+
     public function dashboardUrl(): string
     {
         return Dashboard::getUrl([], true, 'dashboard', Filament::getTenant());
@@ -194,5 +227,18 @@ class ConnectGoogleBusiness extends Page
             GoogleConnectionStatus::ERROR => __('Connection needs attention'),
             default => __('Not connected yet'),
         };
+    }
+
+    public function canManageCurrentLocation(): bool
+    {
+        return app(LocationAccessService::class)->canManage(auth()->user(), $this->location());
+    }
+
+    private function authorizeManagement(Location $location): void
+    {
+        abort_unless(
+            app(LocationAccessService::class)->canManage(auth()->user(), $location),
+            403,
+        );
     }
 }

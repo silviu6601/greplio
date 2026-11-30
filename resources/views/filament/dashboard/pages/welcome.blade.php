@@ -1,7 +1,9 @@
 <x-filament-panels::page>
     @php($locations = $this->locations())
+    @php($pendingOnboardings = $this->pendingOnboardings())
+    @php($canCreateLocation = $this->canCreateLocation())
 
-    @if ($locations->isEmpty())
+    @if ($locations->isEmpty() && $pendingOnboardings->isEmpty())
         <div class="greplio-onboarding-page">
             <div class="greplio-onboarding-card">
                 <div class="greplio-hero-icon">
@@ -24,21 +26,66 @@
                     {{ __("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best.") }}
                 </p>
 
-                <div class="mt-8 sm:mt-10">
-                    <x-filament::button
-                        wire:click="addFirstLocation"
-                        color="primary"
-                        size="lg"
-                        icon="heroicon-o-plus"
-                        class="min-h-11 w-full sm:w-auto"
-                    >
-                        {{ __('Add your first location') }}
-                    </x-filament::button>
-                </div>
+                @if ($canCreateLocation)
+                    <div class="mt-8 sm:mt-10">
+                        <x-filament::button
+                            wire:click="addFirstLocation"
+                            color="primary"
+                            size="lg"
+                            icon="heroicon-o-plus"
+                            class="min-h-11 w-full sm:w-auto"
+                        >
+                            {{ __('Add your first location') }}
+                        </x-filament::button>
+                    </div>
+                @else
+                    <p class="greplio-supporting mt-8">
+                        {{ __('No locations have been assigned to you yet. Please ask a workspace administrator for access.') }}
+                    </p>
+                @endif
             </div>
         </div>
     @else
         <h1 class="greplio-page-title">{{ __('Your locations') }}</h1>
+
+        @if ($pendingOnboardings->isNotEmpty())
+            <x-filament::section class="mt-6">
+                <x-slot name="heading">{{ __('Finish adding a location') }}</x-slot>
+                <x-slot name="description">{{ __('I kept your place so you can continue when you are ready.') }}</x-slot>
+
+                <ul class="divide-y divide-gray-200 dark:divide-white/10">
+                    @foreach ($pendingOnboardings as $onboarding)
+                        <li wire:key="pending-onboarding-{{ $onboarding->getKey() }}" class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex items-center gap-3">
+                                <x-filament::icon icon="heroicon-o-arrow-path" class="h-5 w-5 text-primary-600" aria-hidden="true" />
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white">{{ __('Google Business Profile setup') }}</p>
+                                    <p class="greplio-supporting">{{ $onboarding->statusEnum()->label() }}</p>
+                                </div>
+                            </div>
+                            <div class="greplio-inline-actions">
+                                <x-filament::button
+                                    wire:click="resumeOnboarding"
+                                    class="min-h-11"
+                                >
+                                    {{ __('Continue setup') }}
+                                </x-filament::button>
+                                <x-filament::button
+                                    wire:click="cancelOnboarding({{ $onboarding->getKey() }})"
+                                    wire:confirm="{{ __('Cancel this location setup? Any unfinished Google connection will be removed.') }}"
+                                    wire:loading.attr="disabled"
+                                    wire:target="cancelOnboarding({{ $onboarding->getKey() }})"
+                                    color="danger"
+                                    class="min-h-11"
+                                >
+                                    {{ __('Cancel setup') }}
+                                </x-filament::button>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-filament::section>
+        @endif
 
         <x-filament::section>
             <x-slot name="heading">{{ __('Locations I manage') }}</x-slot>
@@ -46,38 +93,94 @@
 
             <ul class="divide-y divide-gray-200 dark:divide-white/10">
                 @foreach ($locations as $location)
-                    <li class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <li wire:key="location-{{ $location->getKey() }}" class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                         <div class="flex items-center gap-3">
                             <x-filament::icon icon="heroicon-o-map-pin" class="h-5 w-5 text-primary-600" aria-hidden="true" />
-                            <span class="text-sm font-medium text-gray-900 dark:text-white">{{ $location->name }}</span>
-                            <x-filament::badge :color="$location->isGoogleConnected() ? 'success' : 'gray'">
-                                {{ $location->isGoogleConnected() ? __('Connected') : __('Not connected yet') }}
+                            <div>
+                                <span class="text-sm font-medium text-gray-900 dark:text-white">{{ $location->name }}</span>
+                                @if ($location->google_location_address)
+                                    <p class="greplio-supporting">{{ $location->google_location_address }}</p>
+                                @endif
+                            </div>
+                            <x-filament::badge :color="$location->isGoogleConnected() ? 'success' : ($location->googleStatus()->value === 'error' ? 'danger' : 'gray')">
+                                @if ($location->isGoogleConnected())
+                                    {{ __('Connected') }}
+                                @elseif ($location->googleStatus()->value === 'connecting')
+                                    {{ __('Setup in progress') }}
+                                @elseif ($location->googleStatus()->value === 'error')
+                                    {{ __('Needs attention') }}
+                                @else
+                                    {{ __('Not connected yet') }}
+                                @endif
                             </x-filament::badge>
                         </div>
-                        @unless ($location->isGoogleConnected())
-                            <x-filament::button
-                                tag="a"
-                                color="gray"
-                                class="min-h-11"
-                                :href="\App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
-                            >
-                                {{ __('Connect Google Business Profile') }}
-                            </x-filament::button>
-                        @endunless
+                        @if ($this->canManageLocation($location) || $this->canManageAssignments() || $this->canRemoveLocation($location))
+                            <div class="flex flex-wrap gap-2">
+                                @if ($this->canManageLocation($location))
+                                    @if ($location->isGoogleConnected())
+                                        <x-filament::button
+                                            wire:click="disconnectGoogle({{ $location->getKey() }})"
+                                            wire:confirm="{{ __('Disconnect this Google Business Profile? Any scheduled posts for this account will also be removed from bundle.social. You can reconnect later.') }}"
+                                            wire:loading.attr="disabled"
+                                            wire:target="disconnectGoogle({{ $location->getKey() }})"
+                                            color="gray"
+                                            class="min-h-11"
+                                        >
+                                            {{ __('Disconnect Google') }}
+                                        </x-filament::button>
+                                    @else
+                                        <x-filament::button
+                                            tag="a"
+                                            color="gray"
+                                            class="min-h-11"
+                                            :href="\App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                        >
+                                            {{ $location->googleStatus()->value === 'connecting' ? __('Continue Google setup') : __('Connect Google Business Profile') }}
+                                        </x-filament::button>
+                                    @endif
+                                @endif
+
+                                @if ($this->canManageAssignments())
+                                    <x-filament::button
+                                        tag="a"
+                                        color="gray"
+                                        class="min-h-11"
+                                        :href="\App\Filament\Dashboard\Pages\ManageLocationAccess::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                    >
+                                        {{ __('Manage access') }}
+                                    </x-filament::button>
+                                @endif
+
+                                @if ($this->canRemoveLocation($location))
+                                    <x-filament::button
+                                        wire:click="removeLocation({{ $location->getKey() }})"
+                                        wire:confirm="{{ __('Remove this location from Greplio? This removes its Greplio connection, assigned access and any scheduled posts managed through it.') }}"
+                                        wire:loading.attr="disabled"
+                                        wire:target="removeLocation({{ $location->getKey() }})"
+                                        color="danger"
+                                        class="min-h-11"
+                                    >
+                                        {{ __('Remove location') }}
+                                    </x-filament::button>
+                                @endif
+                            </div>
+                        @endif
                     </li>
                 @endforeach
             </ul>
 
-            <div class="mt-6">
-                <x-filament::button
-                    wire:click="addFirstLocation"
-                    color="primary"
-                    icon="heroicon-o-plus"
-                    class="min-h-11 w-full sm:w-auto"
-                >
-                    {{ __('Add another location') }}
-                </x-filament::button>
-            </div>
+            @if ($canCreateLocation)
+                <div class="mt-6">
+                    <x-filament::button
+                        wire:click="addFirstLocation"
+                        color="primary"
+                        icon="heroicon-o-plus"
+                        class="min-h-11 w-full sm:w-auto"
+                    >
+                        {{ __('Add another location') }}
+                    </x-filament::button>
+                </div>
+            @endif
         </x-filament::section>
     @endif
 </x-filament-panels::page>

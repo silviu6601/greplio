@@ -3,8 +3,11 @@
 namespace App\Services\GoogleBusiness;
 
 use App\Constants\GoogleConnectionStatus;
+use App\Constants\LocationOnboardingStatus;
 use App\Models\Location;
+use App\Models\LocationOnboarding;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -29,24 +32,35 @@ class GoogleBusinessConnectionService
      */
     public function ensureTeam(Location $location): string
     {
-        if (filled($location->bundle_team_id)) {
-            return (string) $location->bundle_team_id;
+        return $this->ensureTeamFor($location, 'location');
+    }
+
+    public function ensureOnboardingTeam(LocationOnboarding $onboarding): string
+    {
+        return $this->ensureTeamFor($onboarding, 'onboarding');
+    }
+
+    private function ensureTeamFor(Location|LocationOnboarding $record, string $scope): string
+    {
+        if (filled($record->bundle_team_id)) {
+            return (string) $record->bundle_team_id;
         }
 
-        $lock = Cache::lock('google-business-team:'.$location->getKey(), 30);
+        $lock = Cache::lock("google-business-team:{$scope}:{$record->getKey()}", 30);
 
         if (! $lock->get()) {
             throw new BundleSocialException(null, 'Google connection is already being prepared.');
         }
 
         try {
-            $location->refresh();
+            $record->refresh();
 
-            if (filled($location->bundle_team_id)) {
-                return (string) $location->bundle_team_id;
+            if (filled($record->bundle_team_id)) {
+                return (string) $record->bundle_team_id;
             }
 
-            $teamName = Str::limit(trim('Greplio - '.$location->name), 80, '');
+            $locationName = $record instanceof Location ? $record->name : __('Google Business Profile');
+            $teamName = Str::limit(trim('Greplio - '.$locationName), 80, '');
             $team = $this->client->createTeam(mb_strlen($teamName) >= 3 ? $teamName : 'Greplio location');
             $teamId = (string) ($team['id'] ?? '');
 
@@ -54,7 +68,7 @@ class GoogleBusinessConnectionService
                 throw new BundleSocialException(null, 'Google connection could not be prepared.');
             }
 
-            $location->forceFill(['bundle_team_id' => $teamId])->save();
+            $record->forceFill(['bundle_team_id' => $teamId])->save();
 
             return $teamId;
         } finally {
@@ -66,6 +80,29 @@ class GoogleBusinessConnectionService
     {
         $teamId = $this->ensureTeam($location);
 
+        $url = $this->portalUrl($teamId, $returnUrl);
+
+        $location->forceFill([
+            'google_connection_status' => GoogleConnectionStatus::CONNECTING->value,
+        ])->save();
+
+        return $url;
+    }
+
+    public function connectUrlForOnboarding(LocationOnboarding $onboarding, string $returnUrl): string
+    {
+        $teamId = $this->ensureOnboardingTeam($onboarding);
+        $url = $this->portalUrl($teamId, $returnUrl);
+
+        $onboarding->forceFill([
+            'status' => LocationOnboardingStatus::CONNECTING->value,
+        ])->save();
+
+        return $url;
+    }
+
+    private function portalUrl(string $teamId, string $returnUrl): string
+    {
         $portal = $this->client->createPortalLink([
             'teamId' => $teamId,
             'socialAccountTypes' => ['GOOGLE_BUSINESS'],
@@ -79,10 +116,6 @@ class GoogleBusinessConnectionService
         if ($url === '') {
             throw new BundleSocialException(null, 'Google connection could not be started.');
         }
-
-        $location->forceFill([
-            'google_connection_status' => GoogleConnectionStatus::CONNECTING->value,
-        ])->save();
 
         return $url;
     }
@@ -121,7 +154,45 @@ class GoogleBusinessConnectionService
             return [];
         }
 
-        return collect($account['channels'])
+        return $this->normaliseChannels($account['channels']);
+    }
+
+    /**
+     * @return array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>
+     */
+    public function onboardingChannels(LocationOnboarding $onboarding): array
+    {
+        if (blank($onboarding->bundle_team_id)) {
+            return [];
+        }
+
+        $account = $this->client->getGoogleBusinessAccount((string) $onboarding->bundle_team_id);
+
+        if ($account === null) {
+            return [];
+        }
+
+        $channels = is_array($account['channels'] ?? null)
+            ? $this->normaliseChannels($account['channels'])
+            : [];
+
+        $onboarding->forceFill([
+            'google_account_id' => $account['id'] ?? $onboarding->google_account_id,
+            'status' => $channels === []
+                ? LocationOnboardingStatus::CONNECTING->value
+                : LocationOnboardingStatus::READY->value,
+        ])->save();
+
+        return $channels;
+    }
+
+    /**
+     * @param  array<int, mixed>  $channels
+     * @return array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>
+     */
+    private function normaliseChannels(array $channels): array
+    {
+        return collect($channels)
             ->filter(static fn ($channel): bool => is_array($channel) && filled($channel['id'] ?? null))
             ->map(static fn (array $channel): array => [
                 'id' => (string) $channel['id'],
@@ -146,21 +217,99 @@ class GoogleBusinessConnectionService
             ]);
         }
 
-        $location->forceFill([
-            'google_location_id' => $channel['id'],
-            'google_location_name' => $channel['name'],
-            'google_location_address' => $channel['address'],
-            'google_connection_status' => GoogleConnectionStatus::CONNECTED->value,
-            'google_connected_at' => now(),
-        ])->save();
+        return $this->assignChannel($location, $channel);
+    }
 
-        return $channel;
+    /**
+     * @param  array{id: string, name: string, address: ?string, avatar_url: ?string}  $channel
+     * @return array{id: string, name: string, address: ?string, avatar_url: ?string}
+     */
+    public function assignChannel(Location $location, array $channel, ?string $accountId = null): array
+    {
+        $lock = Cache::lock('google-business-location:'.$channel['id'], 30);
+
+        if (! $lock->get()) {
+            throw new BundleSocialException(null, 'This Google location is already being connected.');
+        }
+
+        try {
+            return DB::transaction(function () use ($location, $channel, $accountId): array {
+                $lockedLocation = Location::query()->whereKey($location->getKey())->lockForUpdate()->firstOrFail();
+
+                $duplicateExists = Location::query()
+                    ->where('google_location_id', $channel['id'])
+                    ->whereKeyNot($lockedLocation->getKey())
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($duplicateExists) {
+                    throw ValidationException::withMessages([
+                        'location' => __('This Google Business Profile is already connected to a Greplio location.'),
+                    ]);
+                }
+
+                $lockedLocation->forceFill([
+                    'google_account_id' => $accountId ?? $lockedLocation->google_account_id,
+                    'google_location_id' => $channel['id'],
+                    'google_location_name' => $channel['name'],
+                    'google_location_address' => $channel['address'],
+                    'google_connection_status' => GoogleConnectionStatus::CONNECTED->value,
+                    'google_connected_at' => now(),
+                ])->save();
+
+                $location->setRawAttributes($lockedLocation->getAttributes(), true);
+
+                return $channel;
+            });
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function disconnect(Location $location): void
+    {
+        if (filled($location->bundle_team_id)) {
+            if (! $this->isConfigured()) {
+                throw new BundleSocialException(null, 'Google connection is not configured.');
+            }
+
+            $this->client->disconnectGoogleBusinessAccount((string) $location->bundle_team_id);
+        }
+
+        $location->forceFill([
+            'google_account_id' => null,
+            'google_location_id' => null,
+            'google_location_name' => null,
+            'google_location_address' => null,
+            'google_connection_status' => GoogleConnectionStatus::NOT_CONNECTED->value,
+            'google_connected_at' => null,
+        ])->save();
+    }
+
+    public function deleteRemoteTeam(LocationOnboarding|Location $record): void
+    {
+        if (blank($record->bundle_team_id)) {
+            return;
+        }
+
+        if (! $this->isConfigured()) {
+            throw new BundleSocialException(null, 'Google connection is not configured.');
+        }
+
+        $this->client->deleteTeam((string) $record->bundle_team_id);
     }
 
     public function markError(Location $location): void
     {
         $location->forceFill([
             'google_connection_status' => GoogleConnectionStatus::ERROR->value,
+        ])->save();
+    }
+
+    public function markOnboardingError(LocationOnboarding $onboarding): void
+    {
+        $onboarding->forceFill([
+            'status' => LocationOnboardingStatus::ERROR->value,
         ])->save();
     }
 }
