@@ -43,7 +43,7 @@
                     <x-filament::button tag="a" color="gray" class="min-h-11" :href="$this->dashboardUrl()">
                         {{ __('Back to locations') }}
                     </x-filament::button>
-                    <x-filament::button type="submit" class="min-h-11">
+                    <x-filament::button type="submit" icon="heroicon-o-check" class="min-h-11">
                         {{ __('Save access') }}
                     </x-filament::button>
                 </div>
@@ -73,6 +73,7 @@
                                     wire:loading.attr="disabled"
                                     wire:target="removeAssignment({{ $member->getKey() }})"
                                     color="danger"
+                                    icon="heroicon-o-trash"
                                     class="min-h-11"
                                 >
                                     {{ __('Remove access') }}

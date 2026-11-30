@@ -117,4 +117,27 @@ class DesignSystemTest extends FeatureTest
         $this->assertStringNotContainsString('text-3xl', $view);
         $this->assertStringNotContainsString('sm:text-4xl', $view);
     }
+
+    public function test_critical_location_actions_use_meaningful_icons(): void
+    {
+        $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php'));
+        $connect = File::get(resource_path('views/filament/dashboard/pages/onboarding/connect-google-business.blade.php'));
+        $access = File::get(resource_path('views/filament/dashboard/pages/manage-location-access.blade.php'));
+
+        foreach ([
+            'heroicon-o-plus',
+            'heroicon-o-link',
+            'heroicon-o-arrow-path',
+            'heroicon-o-user-group',
+            'heroicon-o-trash',
+            'heroicon-o-link-slash',
+        ] as $icon) {
+            $this->assertStringContainsString($icon, $welcome);
+        }
+
+        $this->assertStringContainsString('heroicon-o-link-slash', $connect);
+        $this->assertStringContainsString('heroicon-o-arrow-path', $connect);
+        $this->assertStringContainsString('heroicon-o-check', $access);
+        $this->assertStringContainsString('heroicon-o-trash', $access);
+    }
 }

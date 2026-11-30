@@ -3,7 +3,7 @@
         <x-filament::section>
             <div class="flex flex-wrap items-center gap-2">
                 <h2 class="greplio-section-title">{{ __('Find your business on Google') }}</h2>
-                <x-filament::badge color="gray">{{ $this->statusLabel() }}</x-filament::badge>
+                <x-filament::badge color="gray" icon="heroicon-m-arrow-path">{{ $this->statusLabel() }}</x-filament::badge>
             </div>
 
             <p class="greplio-body mt-3">
@@ -32,6 +32,7 @@
                         wire:loading.attr="disabled"
                         wire:target="checkConnection"
                         color="gray"
+                        icon="heroicon-o-arrow-path"
                         class="min-h-11"
                     >
                         {{ __("I've finished signing in") }}
@@ -41,11 +42,9 @@
 
             <div class="greplio-form-actions mt-6">
                 <x-filament::button
-                    wire:click="cancel"
-                    wire:confirm="{{ __('Cancel this location setup? Any unfinished Google connection will be removed.') }}"
-                    wire:loading.attr="disabled"
-                    wire:target="cancel"
+                    wire:click="mountAction('cancelOnboarding')"
                     color="danger"
+                    icon="heroicon-o-x-mark"
                     class="min-h-11"
                 >
                     {{ __('Cancel setup') }}
@@ -76,6 +75,7 @@
                                 wire:click="chooseLocation('{{ $channel['id'] }}')"
                                 wire:loading.attr="disabled"
                                 wire:target="chooseLocation('{{ $channel['id'] }}')"
+                                icon="heroicon-o-check"
                                 class="min-h-11"
                             >
                                 {{ __('Use this location') }}

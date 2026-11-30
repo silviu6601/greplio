@@ -33,6 +33,10 @@ Keep token usage low.
 - Reuse SaaSykit/Filament components and the shared `resources/css/greplio-ui.css`
   semantic roles. Do not add arbitrary colours, font sizes, spacing or
   page-specific CSS without a documented requirement; fix shared roots instead.
+- Use meaningful, restrained native Heroicons with clear text labels where they
+  improve action or status recognition. Do not decorate obvious controls. Every
+  icon-only control needs an accessible name, keyboard access and a suitable
+  tooltip where useful.
 - Verify 320/390/768/1440 layouts, keyboard/focus, accessible names, contrast,
   empty/loading/error/success states, and every visible interactive element.
 

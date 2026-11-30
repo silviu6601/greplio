@@ -9,6 +9,7 @@ use App\Events\Tenant\TenantCreated;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class TenantCreationService
@@ -136,16 +137,26 @@ class TenantCreationService
             $name .= ' #'.$number;
         }
 
-        $tenant = Tenant::create([
-            'name' => $name,
-            'uuid' => (string) Str::uuid(),
-            'is_name_auto_generated' => $tenantName === null,
-            'created_by' => $user->id,
-        ]);
+        $tenant = DB::transaction(function () use ($user, $name, $tenantName): Tenant {
+            $isDefault = $user->tenants()->doesntExist();
 
-        $tenant->users()->attach($user);
+            $tenant = Tenant::create([
+                'name' => $name,
+                'uuid' => (string) Str::uuid(),
+                'is_name_auto_generated' => $tenantName === null,
+                'created_by' => $user->id,
+            ]);
 
-        $this->tenantPermissionService->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::TENANT_CREATOR_ROLE);
+            $tenant->users()->attach($user, ['is_default' => $isDefault]);
+
+            $this->tenantPermissionService->assignTenantUserRole(
+                $tenant,
+                $user,
+                TenancyPermissionConstants::TENANT_CREATOR_ROLE,
+            );
+
+            return $tenant;
+        });
 
         TenantCreated::dispatch($tenant, $user);
 
@@ -154,7 +165,7 @@ class TenantCreationService
 
     public function createTenantForFreePlanUser(User $user)
     {
-        if ($user->tenants->count() == 0) {
+        if ($user->tenants()->doesntExist()) {
             $this->createTenant($user);
         }
     }

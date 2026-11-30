@@ -8,6 +8,7 @@ use App\Models\Location;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\LocationAccessService;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -27,6 +28,23 @@ class ConnectGoogleBusiness extends Page
     public static function shouldRegisterNavigation(): bool
     {
         return false;
+    }
+
+    public function disconnectGoogleAction(): Action
+    {
+        return Action::make('disconnectGoogle')
+            ->label(__('Disconnect Google'))
+            ->icon('heroicon-o-link-slash')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading(__('Disconnect Google Business Profile?'))
+            ->modalDescription(__('This does not delete the public Google Business Profile. It removes the Greplio connection and any scheduled posts for this account from bundle.social. You can reconnect later.'))
+            ->modalIcon('heroicon-o-link-slash')
+            ->modalIconColor('danger')
+            ->modalSubmitActionLabel(__('Disconnect Google'))
+            ->action(function (): void {
+                $this->disconnect();
+            });
     }
 
     public function mount(int|string|null $location = null): void

@@ -308,8 +308,12 @@ async function main() {
     await page.waitForURL('**/onboarding/location', { timeout: 30000 });
     report.interactions.push({ viewport, action: 'resume onboarding', result: 'same onboarding page' });
 
-    page.once('dialog', (dialog) => dialog.accept());
-    await page.getByRole('button', { name: 'Cancel setup' }).click();
+    await page.locator(`button[wire\\:click="mountAction('cancelOnboarding')"]`).click();
+    const cancelDialog = page.locator('.fi-modal-window:visible');
+    await cancelDialog.waitFor({ state: 'visible' });
+    const cancelText = (await cancelDialog.textContent()) || '';
+    required(cancelText.includes('keeps your Greplio workspace'), 'Cancel setup confirmation copy missing.');
+    await cancelDialog.locator('button[type="submit"]').click();
     await page.waitForURL(`**/dashboard/${fresh.tenant}/dashboard`, { timeout: 30000 });
     const cancelledDashboard = (await page.textContent('body')) || '';
     required(!cancelledDashboard.includes('Finish adding a location'), 'Cancelled onboarding still appears.');

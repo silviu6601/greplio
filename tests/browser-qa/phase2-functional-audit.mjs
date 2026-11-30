@@ -72,15 +72,35 @@ async function main() {
 
   await page.goto(dashboard, { waitUntil: 'networkidle' });
   const removeRow = page.locator('li').filter({ hasText: FIXTURE.locations.remove });
-  page.once('dialog', (dialog) => dialog.accept());
   await removeRow.getByRole('button', { name: 'Remove location' }).click();
+  const removeDialog = page.locator('.fi-modal-window:visible');
+  await removeDialog.waitFor({ state: 'visible' });
+  const removeText = (await removeDialog.textContent()) || '';
+  required(
+    removeText.includes('does not delete its public Google Business Profile'),
+    'Remove confirmation did not explain the Google profile boundary.',
+  );
+  await removeDialog.getByText('Cancel', { exact: true }).click();
+  await page.waitForTimeout(500);
+  required(
+    (await page.textContent('body')).includes(FIXTURE.locations.remove),
+    'Canceling removal deleted the location.',
+  );
+  report.interactions.push({ action: 'cancel location removal', result: 'location preserved' });
+
+  await removeRow.getByRole('button', { name: 'Remove location' }).click();
+  const removeConfirmDialog = page.locator('.fi-modal-window:visible');
+  await removeConfirmDialog.waitFor({ state: 'visible' });
+  await removeConfirmDialog.locator('button[type="submit"]').click();
   await page.waitForTimeout(1000);
   required(!(await page.textContent('body')).includes(FIXTURE.locations.remove), 'Location was not removed.');
   report.interactions.push({ action: 'remove location confirmation', result: 'location removed' });
 
   const disconnectRow = page.locator('li').filter({ hasText: FIXTURE.locations.disconnect });
-  page.once('dialog', (dialog) => dialog.accept());
   await disconnectRow.getByRole('button', { name: 'Disconnect Google' }).click();
+  const disconnectDialog = page.locator('.fi-modal-window:visible');
+  await disconnectDialog.waitFor({ state: 'visible' });
+  await disconnectDialog.locator('button[type="submit"]').click();
   await page.waitForTimeout(1000);
   const disconnectedRow = page.locator('li').filter({ hasText: FIXTURE.locations.disconnect });
   required(((await disconnectedRow.textContent()) || '').includes('Not connected yet'), 'Disconnect state did not render.');

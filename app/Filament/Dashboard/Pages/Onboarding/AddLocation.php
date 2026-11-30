@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\LocationOnboardingService;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -33,6 +34,23 @@ class AddLocation extends Page
     public static function shouldRegisterNavigation(): bool
     {
         return false;
+    }
+
+    public function cancelOnboardingAction(): Action
+    {
+        return Action::make('cancelOnboarding')
+            ->label(__('Cancel setup'))
+            ->icon('heroicon-o-x-mark')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading(__('Cancel this location setup?'))
+            ->modalDescription(__('This keeps your Greplio workspace. It removes the unfinished Google setup and any isolated provider team created for it.'))
+            ->modalIcon('heroicon-o-x-mark')
+            ->modalIconColor('danger')
+            ->modalSubmitActionLabel(__('Cancel setup'))
+            ->action(function (): void {
+                $this->cancel(app(LocationOnboardingService::class));
+            });
     }
 
     public function mount(LocationOnboardingService $onboardingService): void

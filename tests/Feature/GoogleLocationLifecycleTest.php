@@ -200,7 +200,10 @@ class GoogleLocationLifecycleTest extends FeatureTest
         ]);
 
         Livewire::test(AddLocation::class)
-            ->call('cancel')
+            ->assertActionHasIcon('cancelOnboarding', 'heroicon-o-x-mark')
+            ->assertActionHasColor('cancelOnboarding', 'danger')
+            ->mountAction('cancelOnboarding')
+            ->callMountedAction()
             ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
 
         $this->assertModelMissing($onboarding);
@@ -223,7 +226,9 @@ class GoogleLocationLifecycleTest extends FeatureTest
             'status' => LocationOnboardingStatus::CONNECTING->value,
         ]);
 
-        Livewire::test(AddLocation::class)->call('cancel');
+        Livewire::test(AddLocation::class)
+            ->mountAction('cancelOnboarding')
+            ->callMountedAction();
 
         $this->assertModelExists($onboarding);
         $this->assertSame(LocationOnboardingStatus::ERROR, $onboarding->refresh()->status);
@@ -263,7 +268,10 @@ class GoogleLocationLifecycleTest extends FeatureTest
         ]);
 
         Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
-            ->call('disconnect')
+            ->assertActionHasIcon('disconnectGoogle', 'heroicon-o-link-slash')
+            ->assertActionHasColor('disconnectGoogle', 'danger')
+            ->mountAction('disconnectGoogle')
+            ->callMountedAction()
             ->assertOk();
 
         $location->refresh();

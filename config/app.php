@@ -223,7 +223,7 @@ return [
 
     'teams_enabled' => env('TEAMS_ENABLED', false),
 
-    'create_tenant_on_user_registration' => env('CREATE_TENANT_ON_USER_REGISTRATION', false),
+    'create_tenant_on_user_registration' => env('CREATE_TENANT_ON_USER_REGISTRATION', true),
 
     'allow_user_to_create_tenants_from_dashboard' => env('ALLOW_USER_TO_CREATE_TENANTS_FROM_DASHBOARD', false),
 

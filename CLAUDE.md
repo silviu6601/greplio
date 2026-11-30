@@ -20,7 +20,10 @@ its Definition of Done. Reuse SaaSykit/Filament components and the shared
 `resources/css/greplio-ui.css` roles; do not add arbitrary colours, font sizes,
 spacing or page-specific CSS without a documented requirement. Verify responsive
 layouts at 320/390/768/1440, keyboard/focus, accessible names, contrast,
-states and every visible interactive element.
+states and every visible interactive element. Use meaningful, restrained native
+Heroicons with clear text labels where they improve recognition; do not decorate
+obvious controls. Icon-only controls require accessible names, keyboard access
+and a suitable tooltip where useful.
 
 The Laravel Boost guidelines are specifically curated by Laravel maintainers for this application. These guidelines should be followed closely to ensure the best experience when building Laravel applications.
 

@@ -66,16 +66,15 @@
                             <div class="greplio-inline-actions">
                                 <x-filament::button
                                     wire:click="resumeOnboarding"
+                                    icon="heroicon-o-arrow-path"
                                     class="min-h-11"
                                 >
                                     {{ __('Continue setup') }}
                                 </x-filament::button>
                                 <x-filament::button
-                                    wire:click="cancelOnboarding({{ $onboarding->getKey() }})"
-                                    wire:confirm="{{ __('Cancel this location setup? Any unfinished Google connection will be removed.') }}"
-                                    wire:loading.attr="disabled"
-                                    wire:target="cancelOnboarding({{ $onboarding->getKey() }})"
+                                    wire:click="mountAction('cancelOnboarding', { onboardingId: {{ $onboarding->getKey() }} })"
                                     color="danger"
+                                    icon="heroicon-o-x-mark"
                                     class="min-h-11"
                                 >
                                     {{ __('Cancel setup') }}
@@ -102,7 +101,10 @@
                                     <p class="greplio-supporting">{{ $location->google_location_address }}</p>
                                 @endif
                             </div>
-                            <x-filament::badge :color="$location->isGoogleConnected() ? 'success' : ($location->googleStatus()->value === 'error' ? 'danger' : 'gray')">
+                            <x-filament::badge
+                                :color="$location->isGoogleConnected() ? 'success' : ($location->googleStatus()->value === 'error' ? 'danger' : 'gray')"
+                                :icon="$location->isGoogleConnected() ? 'heroicon-m-check-circle' : ($location->googleStatus()->value === 'error' ? 'heroicon-m-exclamation-triangle' : 'heroicon-m-arrow-path')"
+                            >
                                 @if ($location->isGoogleConnected())
                                     {{ __('Connected') }}
                                 @elseif ($location->googleStatus()->value === 'connecting')
@@ -119,11 +121,9 @@
                                 @if ($this->canManageLocation($location))
                                     @if ($location->isGoogleConnected())
                                         <x-filament::button
-                                            wire:click="disconnectGoogle({{ $location->getKey() }})"
-                                            wire:confirm="{{ __('Disconnect this Google Business Profile? Any scheduled posts for this account will also be removed from bundle.social. You can reconnect later.') }}"
-                                            wire:loading.attr="disabled"
-                                            wire:target="disconnectGoogle({{ $location->getKey() }})"
+                                            wire:click="mountAction('disconnectGoogle', { locationId: {{ $location->getKey() }} })"
                                             color="gray"
+                                            icon="heroicon-o-link-slash"
                                             class="min-h-11"
                                         >
                                             {{ __('Disconnect Google') }}
@@ -132,10 +132,15 @@
                                         <x-filament::button
                                             tag="a"
                                             color="gray"
+                                            :icon="$location->bundle_team_id ? 'heroicon-o-arrow-path' : 'heroicon-o-link'"
                                             class="min-h-11"
                                             :href="\App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
                                         >
-                                            {{ $location->googleStatus()->value === 'connecting' ? __('Continue Google setup') : __('Connect Google Business Profile') }}
+                                            @if ($location->bundle_team_id)
+                                                {{ __('Reconnect Google Business Profile') }}
+                                            @else
+                                                {{ __('Connect Google Business Profile') }}
+                                            @endif
                                         </x-filament::button>
                                     @endif
                                 @endif
@@ -144,6 +149,7 @@
                                     <x-filament::button
                                         tag="a"
                                         color="gray"
+                                        icon="heroicon-o-user-group"
                                         class="min-h-11"
                                         :href="\App\Filament\Dashboard\Pages\ManageLocationAccess::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
                                     >
@@ -153,11 +159,9 @@
 
                                 @if ($this->canRemoveLocation($location))
                                     <x-filament::button
-                                        wire:click="removeLocation({{ $location->getKey() }})"
-                                        wire:confirm="{{ __('Remove this location from Greplio? This removes its Greplio connection, assigned access and any scheduled posts managed through it.') }}"
-                                        wire:loading.attr="disabled"
-                                        wire:target="removeLocation({{ $location->getKey() }})"
+                                        wire:click="mountAction('removeLocation', { locationId: {{ $location->getKey() }} })"
                                         color="danger"
+                                        icon="heroicon-o-trash"
                                         class="min-h-11"
                                     >
                                         {{ __('Remove location') }}

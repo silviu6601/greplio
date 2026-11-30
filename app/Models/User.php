@@ -177,7 +177,10 @@ class User extends Authenticatable implements FilamentUser, HasTenants, MustVeri
 
     public function tenants(): BelongsToMany
     {
-        return $this->belongsToMany(Tenant::class)->using(TenantUser::class)->withPivot('id')->withTimestamps();
+        return $this->belongsToMany(Tenant::class)
+            ->using(TenantUser::class)
+            ->withPivot(['id', 'is_default'])
+            ->withTimestamps();
     }
 
     public function locations(): BelongsToMany

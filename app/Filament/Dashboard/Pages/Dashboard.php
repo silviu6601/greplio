@@ -10,6 +10,7 @@ use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\LocationAccessService;
 use App\Services\LocationManagementService;
 use App\Services\LocationOnboardingService;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -18,6 +19,57 @@ use Illuminate\Support\Collection;
 class Dashboard extends Page
 {
     protected string $view = 'filament.dashboard.pages.welcome';
+
+    public function removeLocationAction(): Action
+    {
+        return Action::make('removeLocation')
+            ->label(__('Remove location'))
+            ->icon('heroicon-o-trash')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading(__('Remove this location?'))
+            ->modalDescription(__('Removing this location from Greplio does not delete its public Google Business Profile. It removes the Greplio connection, assigned access, and any scheduled posts managed through Greplio.'))
+            ->modalIcon('heroicon-o-trash')
+            ->modalIconColor('danger')
+            ->modalSubmitActionLabel(__('Remove location'))
+            ->action(function (array $arguments): void {
+                $this->removeLocation((int) $arguments['locationId']);
+            });
+    }
+
+    public function cancelOnboardingAction(): Action
+    {
+        return Action::make('cancelOnboarding')
+            ->label(__('Cancel setup'))
+            ->icon('heroicon-o-x-mark')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading(__('Cancel this location setup?'))
+            ->modalDescription(__('This keeps your Greplio workspace. It removes the unfinished Google setup and any isolated provider team created for it.'))
+            ->modalIcon('heroicon-o-x-mark')
+            ->modalIconColor('danger')
+            ->modalSubmitActionLabel(__('Cancel setup'))
+            ->action(function (array $arguments): void {
+                $this->cancelOnboarding((int) $arguments['onboardingId']);
+            });
+    }
+
+    public function disconnectGoogleAction(): Action
+    {
+        return Action::make('disconnectGoogle')
+            ->label(__('Disconnect Google'))
+            ->icon('heroicon-o-link-slash')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading(__('Disconnect Google Business Profile?'))
+            ->modalDescription(__('This does not delete the public Google Business Profile. It removes the Greplio connection and any scheduled posts for this account from bundle.social. You can reconnect later.'))
+            ->modalIcon('heroicon-o-link-slash')
+            ->modalIconColor('danger')
+            ->modalSubmitActionLabel(__('Disconnect Google'))
+            ->action(function (array $arguments): void {
+                $this->disconnectGoogle((int) $arguments['locationId']);
+            });
+    }
 
     public function getTitle(): string
     {
@@ -132,6 +184,15 @@ class Dashboard extends Page
     {
         $location = $this->removableLocation($id);
 
+        if ($location === null) {
+            Notification::make()
+                ->title(__('This location has already been removed.'))
+                ->success()
+                ->send();
+
+            return;
+        }
+
         try {
             app(LocationManagementService::class)->remove($location);
         } catch (BundleSocialException) {
@@ -187,9 +248,17 @@ class Dashboard extends Page
         return $location;
     }
 
-    private function removableLocation(int $id): Location
+    private function removableLocation(int $id): ?Location
     {
-        $location = $this->manageableLocation($id);
+        $tenant = Filament::getTenant();
+        abort_if($tenant === null, 404);
+
+        $location = $tenant->locations()->find($id);
+
+        if ($location === null) {
+            return null;
+        }
+
         abort_unless(app(LocationAccessService::class)->canRemove(auth()->user(), $location), 403);
 
         return $location;

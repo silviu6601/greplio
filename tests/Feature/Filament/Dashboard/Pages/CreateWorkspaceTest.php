@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Filament\Dashboard\Pages;
 
+use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\CreateWorkspace;
 use App\Livewire\Filament\Dashboard\CreateWorkspace as CreateWorkspaceLivewire;
 use App\Models\Tenant;
+use App\Services\TenantPermissionService;
 use Livewire\Livewire;
 use Tests\Feature\FeatureTest;
 
@@ -56,6 +58,14 @@ class CreateWorkspaceTest extends FeatureTest
 
         $newTenant = Tenant::where('name', 'Test Workspace')->first();
         $this->assertTrue($user->fresh()->tenants->contains($newTenant));
+        $membership = $user->fresh()->tenants()->whereKey($newTenant->id)->firstOrFail();
+
+        $this->assertTrue($membership->pivot->hasRole(TenancyPermissionConstants::ROLE_ADMIN));
+        $this->assertTrue(app(TenantPermissionService::class)->tenantUserHasPermissionTo(
+            $newTenant,
+            $user,
+            TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
+        ));
     }
 
     public function test_workspace_name_is_required(): void

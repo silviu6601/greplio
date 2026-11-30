@@ -5,7 +5,10 @@
         <x-filament::section>
             <div class="flex flex-wrap items-center gap-2">
                 <h2 class="greplio-section-title">{{ $location->name }}</h2>
-                <x-filament::badge :color="$location->isGoogleConnected() ? 'success' : 'gray'">
+                <x-filament::badge
+                    :color="$location->isGoogleConnected() ? 'success' : ($location->googleStatus()->value === 'error' ? 'danger' : 'gray')"
+                    :icon="$location->isGoogleConnected() ? 'heroicon-m-check-circle' : ($location->googleStatus()->value === 'error' ? 'heroicon-m-exclamation-triangle' : 'heroicon-m-arrow-path')"
+                >
                     {{ $this->statusLabel($location) }}
                 </x-filament::badge>
             </div>
@@ -22,11 +25,9 @@
                 <div class="greplio-form-actions mt-6">
                     @if ($this->canManageCurrentLocation())
                         <x-filament::button
-                            wire:click="disconnect"
-                            wire:confirm="{{ __('Disconnect this Google Business Profile? Any scheduled posts for this account will also be removed from bundle.social. You can reconnect later.') }}"
-                            wire:loading.attr="disabled"
-                            wire:target="disconnect"
+                            wire:click="mountAction('disconnectGoogle')"
                             color="danger"
+                            icon="heroicon-o-link-slash"
                             class="min-h-11"
                         >
                             {{ __('Disconnect Google Business Profile') }}
@@ -43,16 +44,17 @@
                             wire:click="connect"
                             wire:loading.attr="disabled"
                             wire:target="connect"
-                            icon="heroicon-o-link"
+                            :icon="$location->bundle_team_id ? 'heroicon-o-arrow-path' : 'heroicon-o-link'"
                             class="min-h-11"
                         >
-                            {{ __('Connect Google Business Profile') }}
+                            {{ $location->bundle_team_id ? __('Reconnect Google Business Profile') : __('Connect Google Business Profile') }}
                         </x-filament::button>
                         <x-filament::button
                             wire:click="checkConnection"
                             wire:loading.attr="disabled"
                             wire:target="checkConnection"
                             color="gray"
+                            icon="heroicon-o-arrow-path"
                             class="min-h-11"
                         >
                             {{ __("I've finished signing in") }}
@@ -94,6 +96,7 @@
                                 wire:click="chooseLocation('{{ $channel['id'] }}')"
                                 wire:loading.attr="disabled"
                                 wire:target="chooseLocation('{{ $channel['id'] }}')"
+                                icon="heroicon-o-check"
                             >
                                 {{ __('Use this location') }}
                             </x-filament::button>

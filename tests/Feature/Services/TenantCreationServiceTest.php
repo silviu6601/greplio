@@ -35,9 +35,32 @@ class TenantCreationServiceTest extends FeatureTest
         Event::fake();
 
         $tenant = $tenantCreationService->createTenant($user);
+        $membership = $user->tenants()->whereKey($tenant->id)->firstOrFail();
 
         $this->assertEquals(1, $user->tenants()->count());
+        $this->assertTrue((bool) $membership->pivot->is_default);
         Event::assertDispatched(TenantCreated::class);
+    }
+
+    public function test_workspace_creation_rolls_back_if_creator_role_assignment_fails(): void
+    {
+        $user = $this->createUser();
+
+        $tenantPermissionService = \Mockery::mock(TenantPermissionService::class);
+        $tenantPermissionService->shouldReceive('assignTenantUserRole')
+            ->once()
+            ->andThrow(new \RuntimeException('Role assignment failed.'));
+
+        $tenantCreationService = new TenantCreationService($tenantPermissionService);
+
+        try {
+            $tenantCreationService->createTenant($user);
+            $this->fail('Expected role assignment failure.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Role assignment failed.', $exception->getMessage());
+        }
+
+        $this->assertSame(0, $user->tenants()->count());
     }
 
     public function test_find_tenants_excludes_tenants_exceeding_plan_max_users(): void

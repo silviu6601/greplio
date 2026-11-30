@@ -41,7 +41,17 @@ class LocationManagementTest extends FeatureTest
         app(LocationAccessService::class)->assign($admin, $location, LocationAccessLevel::MANAGER);
 
         Livewire::test(Dashboard::class)
-            ->call('removeLocation', $location->id)
+            ->assertActionExists('removeLocation')
+            ->assertActionHasIcon('removeLocation', 'heroicon-o-trash')
+            ->assertActionHasColor('removeLocation', 'danger')
+            ->mountAction('removeLocation', ['locationId' => $location->id])
+            ->assertActionMounted('removeLocation');
+
+        $this->assertModelExists($location);
+
+        Livewire::test(Dashboard::class)
+            ->mountAction('removeLocation', ['locationId' => $location->id])
+            ->callMountedAction()
             ->assertOk();
 
         $this->assertModelMissing($location);
@@ -60,6 +70,11 @@ class LocationManagementTest extends FeatureTest
         $location = Location::factory()->create([
             'tenant_id' => $tenant->id,
             'bundle_team_id' => 'team_remove',
+            'google_account_id' => 'account_remove',
+            'google_location_id' => 'google_remove',
+            'google_location_name' => 'Remote location',
+            'google_connection_status' => 'connected',
+            'google_connected_at' => now(),
         ]);
         app(LocationAccessService::class)->assign($admin, $location, LocationAccessLevel::MANAGER);
 
@@ -68,6 +83,64 @@ class LocationManagementTest extends FeatureTest
         $this->assertModelMissing($location);
         Http::assertSent(static fn (Request $request): bool => $request->method() === 'DELETE'
             && str_ends_with($request->url(), '/api/v1/team/team_remove'));
+    }
+
+    public function test_remove_location_preserves_local_data_when_provider_cleanup_fails(): void
+    {
+        [$tenant, $admin] = $this->adminContext();
+        config()->set('services.bundle_social.enabled', true);
+        config()->set('services.bundle_social.api_key', 'test-bundle-key');
+        config()->set('services.bundle_social.base_url', 'https://bundle.test');
+        Http::fake([
+            'https://bundle.test/api/v1/team/team_remove_failure' => Http::response([], 503),
+        ]);
+
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'bundle_team_id' => 'team_remove_failure',
+        ]);
+        app(LocationAccessService::class)->assign($admin, $location, LocationAccessLevel::MANAGER);
+
+        Livewire::test(Dashboard::class)
+            ->mountAction('removeLocation', ['locationId' => $location->id])
+            ->callMountedAction();
+
+        $this->assertModelExists($location);
+    }
+
+    public function test_repeated_remove_request_is_idempotent_and_preserves_other_locations(): void
+    {
+        [$tenant, $admin] = $this->adminContext();
+        $first = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'First']);
+        $second = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Second']);
+        app(LocationAccessService::class)->assign($admin, $first, LocationAccessLevel::MANAGER);
+        app(LocationAccessService::class)->assign($admin, $second, LocationAccessLevel::MANAGER);
+
+        $component = Livewire::test(Dashboard::class)
+            ->mountAction('removeLocation', ['locationId' => $first->id])
+            ->callMountedAction();
+
+        $component->call('removeLocation', $first->id)->assertOk();
+
+        $this->assertModelMissing($first);
+        $this->assertModelExists($second);
+    }
+
+    public function test_removing_final_location_returns_to_authorized_welcome_state(): void
+    {
+        [$tenant, $admin] = $this->adminContext();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        app(LocationAccessService::class)->assign($admin, $location, LocationAccessLevel::MANAGER);
+
+        Livewire::test(Dashboard::class)
+            ->mountAction('removeLocation', ['locationId' => $location->id])
+            ->callMountedAction();
+
+        $this->assertModelMissing($location);
+
+        $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee(__('Add your first location'));
     }
 
     public function test_viewer_cannot_remove_location_or_manage_its_access(): void
