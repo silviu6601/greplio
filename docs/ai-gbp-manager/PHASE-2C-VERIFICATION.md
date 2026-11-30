@@ -18,12 +18,12 @@ colours are unchanged.
 
 ## Verification
 
-- PHPUnit: **474 passed, 0 failed, 0 risky**, 1,766 assertions, 56.07s.
+- PHPUnit: **486 passed, 0 failed, 0 risky**, 1,864 assertions, 47.91s.
 - Pint: passed.
 - Composer validation: passed.
 - `npm run build`: passed.
 - `git diff --check`: clean.
-- Chromium: 42 views, 46 interactions, 320/390/768/1440, with light/dark
+- Chromium: 62 views, 54 interactions, 320/390/768/1440, with light/dark
   public, authentication, dashboard and admin views.
 - Rendered primary background: `rgb(0, 201, 181)`.
 - Rendered primary text: `rgb(0, 48, 45)`.

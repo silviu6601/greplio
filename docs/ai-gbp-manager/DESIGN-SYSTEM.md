@@ -15,8 +15,8 @@ Date: 2026-11-30. Implements the mandatory rules in
 
 | Role | Purpose |
 | --- | --- |
-| `.greplio-onboarding-page` / `.greplio-onboarding-card` | Centered onboarding layout |
-| `.greplio-page-stack` / `.greplio-form-card` | Customer page and form containers |
+| `.greplio-focused-flow` / `.greplio-flow-actions` | Full-page focused task content and action hierarchy |
+| `.greplio-page-stack` | Customer page container |
 | `.greplio-display-title` / `.greplio-page-title` / `.greplio-section-title` | Heading hierarchy |
 | `.greplio-lead` / `.greplio-body` / `.greplio-supporting` | Body text hierarchy |
 | `.greplio-field-label` / `.greplio-field-help` / `.greplio-field-error` | Form semantics |
@@ -53,7 +53,7 @@ The browser audit (`tests/browser-qa/design-consistency-audit.mjs`) verifies
 reachability, accessible names, contrast, 44px primary touch targets, welcome
 copy, add-location validation/submit and connect-screen navigation.
 
-Current verification: 42 page views and 46 real interactions at
+Current verification: 62 page views and 54 real interactions at
 320/390/768/1440, including light/dark public, authentication, customer and
 admin surfaces. Dashboard primary controls render as `rgb(0, 201, 181)` with
 `rgb(0, 48, 45)` text, hover/active to the lighter dashboard palette shade, expose a
@@ -63,6 +63,8 @@ Public/auth/admin surfaces retain the native SaaSykit palette and no custom
 teal. There was no horizontal overflow, console/page error, CSP violation or
 unnamed control.
 See `evidence/design-consistency-audit.json`.
+The focused onboarding redesign and its before/after comparison are recorded
+in `ONBOARDING-UX-REDESIGN.md`.
 
 ## Known gaps
 

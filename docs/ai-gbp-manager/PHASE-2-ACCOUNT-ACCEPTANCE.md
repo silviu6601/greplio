@@ -63,6 +63,8 @@ Relevant role and permission caches were flushed after repair.
 | Restricted member state | dashboard authorization | welcome/access tests | Add action hidden; assignment message shown only without permission | PASS |
 | Removal edge cases | `LocationManagementService` | focused removal suite | Provider failure preserves data; repeated removal is idempotent; other locations preserved | PASS |
 | Meaningful icons | dashboard/onboarding/access views | design-system and browser tests | Plus, link, reconnect, trash, user-group, check, warning and link-slash icons used with text labels | PASS |
+| Focused two-step onboarding | `AddLocation`; focused layout; native Google choices component | `GoogleBusinessOnboardingTest`; `GoogleLocationLifecycleTest`; design browser audit | Connect Google and select one verified business without unrelated sidebar navigation or per-business primary buttons | PASS |
+| Contextual location management | dashboard locations list; native dropdowns and confirmations | `LocationManagementTest`; design browser audit | Manage access, reconnect, disconnect and remove actions share one authorized menu | PASS |
 
 ## Browser verification with the preserved account
 
@@ -72,8 +74,8 @@ The exact preserved account was used against the deployed development host
 - Empty-workspace audit: 6 views, 4 interactions.
 - Management audit: 4 views, 5 interactions.
 - Screenshots at 1440 and 390 CSS px.
-- Add Location opened Google-first onboarding.
-- Not now retained setup; Continue resumed it; confirmed Cancel removed it.
+- Add Location opened the focused Google-first onboarding.
+- Finish later retained setup; Continue setup resumed it; confirmed contextual Cancel removed it.
 - Management actions rendered with icons and accessible text labels.
 - Removal confirmation explained that the public Google Business Profile is not
   deleted.

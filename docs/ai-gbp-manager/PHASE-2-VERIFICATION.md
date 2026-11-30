@@ -8,7 +8,7 @@ Date: 2026-11-30. Branch `refactor/ai-gbp-manager`.
 php artisan test --compact
 ```
 
-Result: **474 passed, 0 failed, 0 risky** (1,766 assertions, 56.07s).
+Result: **486 passed, 0 failed, 0 risky** (1,864 assertions, 47.91s).
 
 New coverage:
 
@@ -52,10 +52,10 @@ Result: **12 views, 0 horizontal overflow, 0 console errors, 0 page errors,
 
 Runner: `tests/browser-qa/design-consistency-audit.mjs`.
 
-- 42 page views at 320, 390, 768 and 1440 CSS px: public home, login,
+- 62 page views at 320, 390, 768 and 1440 CSS px: public home, login,
   registration, welcome, Google-first onboarding, Google connection,
   preserved-customer dashboard and AI Brain, plus 390/1440 dark-mode views.
-- 46 real interactions: welcome primary action, no-manual-input onboarding,
+- 54 real interactions: welcome primary action, no-manual-input onboarding,
   pending resumption, confirmed cancellation, light/dark keyboard, hover and disabled states,
   connect-screen navigation and dark-mode switching.
 - Rendered primary background: `rgb(0, 201, 181)` (`#00C9B5`); text:

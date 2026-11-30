@@ -37,10 +37,17 @@ class GoogleBusinessCallbackController extends Controller
             }
 
             try {
-                session()->flash(
-                    "google_business_onboarding_{$onboarding->getKey()}_channels",
-                    $onboardingService->channels($onboarding, $user),
-                );
+                $channels = $onboardingService->channels($onboarding, $user);
+
+                session()->flash("google_business_onboarding_{$onboarding->getKey()}_channels", $channels);
+
+                if ($channels === []) {
+                    $service->markOnboardingError($onboarding);
+                    session()->flash(
+                        "google_business_onboarding_{$onboarding->getKey()}_error",
+                        __("I connected to Google, but I couldn't find any businesses this account can manage. Try a different Google account or check again."),
+                    );
+                }
             } catch (BundleSocialException) {
                 $service->markOnboardingError($onboarding);
                 session()->flash(
@@ -71,7 +78,16 @@ class GoogleBusinessCallbackController extends Controller
         }
 
         try {
-            session()->flash('google_business_channels', $service->channels($location));
+            $channels = $service->channels($location);
+            session()->flash('google_business_channels', $channels);
+
+            if ($channels === []) {
+                $service->markError($location);
+                session()->flash(
+                    'google_business_error',
+                    __("I connected to Google, but I couldn't find any businesses this account can manage. Try a different Google account or check again."),
+                );
+            }
         } catch (BundleSocialException) {
             $service->markError($location);
             session()->flash('google_business_error', __("I couldn't reach Google just now. Please try again in a moment."));
@@ -87,8 +103,18 @@ class GoogleBusinessCallbackController extends Controller
 
     private function errorMessage(string $error): string
     {
-        if ($error === 'google-business-not-enough-permissions') {
+        $normalisedError = strtolower($error);
+
+        if (str_contains($normalisedError, 'not-enough-permissions') || str_contains($normalisedError, 'permission')) {
             return __('Google needs permission to manage this business profile. Please connect again and allow access.');
+        }
+
+        if (str_contains($normalisedError, 'cancel') || str_contains($normalisedError, 'access_denied')) {
+            return __('Google authorization was canceled. No changes were made, and you can try again when you are ready.');
+        }
+
+        if (str_contains($normalisedError, 'expired')) {
+            return __('The Google authorization window expired. Please connect Google again.');
         }
 
         return __("I couldn't connect to Google. Please try again in a moment.");

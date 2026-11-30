@@ -73,7 +73,7 @@ The Google-first Phase 2 flow is implemented:
 4. **Select** — the customer chooses a Google location. Greplio creates the
    local location from the Google name/address, assigns the creator as location
    manager and stores only remote ids and display metadata.
-5. **Resume or cancel** — “Not now” preserves the pending setup for later;
+5. **Resume or cancel** — “Finish later” preserves the pending setup for later;
    confirmed cancellation cleans up the isolated remote team when present.
 
 Provider calls happen only on explicit customer actions (connect/check/select)
@@ -143,15 +143,15 @@ The full detail and acceptance matrix are in
 | Application lines of code | 35,760 | 37,678 |
 | Migrations | 91 | 96 |
 | Test files | 78 | 84 |
-| Tests | 415 | 474 |
+| Tests | 415 | 486 |
 | Dev database tables | 75 | 76 |
 | Scheduled commands | 5 | 5 |
 
 ## Verification
 
-- `php artisan test --compact`: **474 passed, 0 failed, 0 risky** (1,766
-  assertions, 56.07s).
-- Responsive Chromium: 42 views and 46 interactions across 320/390/768/1440,
+- `php artisan test --compact`: **486 passed, 0 failed, 0 risky** (1,864
+  assertions, 47.91s).
+- Responsive Chromium: 62 views and 54 interactions across 320/390/768/1440,
   including Google-first onboarding, resume/cancel and dark modes.
 - Preserved-account Chromium: 10 views and 9 interactions covering onboarding,
   resume/cancel, management icons, removal confirmation/cancellation, disconnect

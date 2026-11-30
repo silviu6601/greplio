@@ -46,7 +46,32 @@ class WelcomeOnboardingTest extends FeatureTest
             ->assertSee(__('Your locations'))
             ->assertSee('Main Street')
             ->assertSee(__("Here are the locations I'm managing for you."))
+            ->assertSee(__('Connect Google'))
+            ->assertDontSee(__('Location actions for Main Street'))
             ->assertDontSee(__('Add your first location'));
+    }
+
+    public function test_workspace_admin_gets_a_contextual_location_actions_menu(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Main Street',
+            'google_location_id' => 'google_main',
+            'google_connection_status' => 'connected',
+        ]);
+
+        $this->actingAs($user);
+
+        $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee(__('Location actions for :location', ['location' => 'Main Street']))
+            ->assertSee(__('Manage access'))
+            ->assertSee(__('Reconnect Google'))
+            ->assertSee(__('Disconnect Google'))
+            ->assertSee(__('Remove location'));
     }
 
     public function test_add_first_location_action_provides_feedback(): void

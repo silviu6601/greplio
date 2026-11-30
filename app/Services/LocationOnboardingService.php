@@ -90,6 +90,37 @@ class LocationOnboardingService
         return $this->googleBusiness->connectUrlForOnboarding($onboarding, $returnUrl);
     }
 
+    public function restartProviderConnection(LocationOnboarding $onboarding, User $user): LocationOnboarding
+    {
+        $this->authorize($onboarding, $user);
+
+        $lock = Cache::lock('location-onboarding-restart:'.$onboarding->getKey(), 30);
+
+        if (! $lock->get()) {
+            throw new BundleSocialException(null, 'This location setup is already being updated.');
+        }
+
+        try {
+            try {
+                $this->googleBusiness->deleteRemoteTeam($onboarding);
+            } catch (BundleSocialException $exception) {
+                $this->googleBusiness->markOnboardingError($onboarding);
+
+                throw $exception;
+            }
+
+            $onboarding->forceFill([
+                'bundle_team_id' => null,
+                'google_account_id' => null,
+                'status' => LocationOnboardingStatus::STARTED->value,
+            ])->save();
+
+            return $onboarding->refresh();
+        } finally {
+            $lock->release();
+        }
+    }
+
     /**
      * @return array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>
      */

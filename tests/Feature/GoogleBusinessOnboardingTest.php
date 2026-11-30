@@ -8,6 +8,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness;
+use App\Filament\Dashboard\Pages\Onboarding\LocationConnected;
 use App\Models\Location;
 use App\Models\LocationOnboarding;
 use App\Models\Tenant;
@@ -51,7 +52,10 @@ class GoogleBusinessOnboardingTest extends FeatureTest
 
         Livewire::test(AddLocation::class)
             ->assertSet('channels', [])
-            ->assertSee(__('Find your business on Google'))
+            ->assertSee(__('Connect your Google Business Profile'))
+            ->assertSee(__('Connect Google'))
+            ->assertSee(__('Finish later'))
+            ->assertDontSee(__("I've finished signing in"))
             ->assertDontSee(__('What should I call this location?'));
 
         $onboarding = LocationOnboarding::query()->whereBelongsTo($tenant)->whereBelongsTo($user)->firstOrFail();
@@ -119,6 +123,22 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         Http::assertSentCount(1);
     }
 
+    public function test_reconnect_page_does_not_show_a_premature_manual_check_action(): void
+    {
+        [$tenant, $user] = $this->tenantContext();
+
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $user->locations()->attach($location, ['tenant_id' => $tenant->id, 'access_level' => 'manager']);
+
+        Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
+            ->assertSee(__('Step 1 of 2'))
+            ->assertSee(__('Connect your Google Business Profile'))
+            ->assertSee(__('Connect Google'))
+            ->assertSee(__('Finish later'))
+            ->assertDontSee(__("I've finished signing in"))
+            ->assertDontSee(__('Check Google again'));
+    }
+
     public function test_callback_reconciles_google_channels_for_the_customer(): void
     {
         [$tenant, $user] = $this->tenantContext();
@@ -176,8 +196,15 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         $user->locations()->attach($location, ['tenant_id' => $tenant->id, 'access_level' => 'manager']);
 
         Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
-            ->call('chooseLocation', 'google_1')
-            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+            ->set('selectedChannelId', 'google_1')
+            ->call('addSelectedLocation')
+            ->assertHasNoErrors()
+            ->assertRedirect(LocationConnected::getUrl(
+                ['location' => $location->getKey()],
+                true,
+                'dashboard',
+                $tenant,
+            ));
 
         $location->refresh();
         $this->assertSame('google_1', $location->google_location_id);
@@ -258,7 +285,8 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         ]);
 
         Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
-            ->call('chooseLocation', 'google_existing')
+            ->set('selectedChannelId', 'google_existing')
+            ->call('addSelectedLocation')
             ->assertNoRedirect();
 
         $this->assertNull($location->refresh()->google_location_id);

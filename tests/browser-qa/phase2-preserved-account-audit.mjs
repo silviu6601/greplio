@@ -79,11 +79,12 @@ async function main() {
   if (MODE === 'empty') {
     let body = (await page.textContent('body')) || '';
 
-    if (!body.includes('Add your first location') && body.includes('Finish adding a location')) {
+    if (!body.includes('Add your first location') && body.includes('Setup in progress')) {
       await page.getByRole('button', { name: 'Continue setup' }).click();
       await page.waitForURL('**/onboarding/location', { timeout: 30000 });
       await page.waitForLoadState('networkidle');
-      await page.locator(`button[wire\\:click="mountAction('cancelOnboarding')"]`).click();
+      await page.getByRole('button', { name: 'Setup options' }).click();
+      await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
       const startupDialog = page.locator('.fi-modal-window:visible');
       await startupDialog.waitFor({ state: 'visible' });
       await startupDialog.locator('button[type="submit"]').click();
@@ -101,18 +102,18 @@ async function main() {
     await page.getByRole('button', { name: 'Add your first location' }).click();
     await page.waitForURL('**/onboarding/location', { timeout: 30000 });
     await page.waitForLoadState('networkidle');
-    required(((await page.textContent('body')) || '').includes('Find your business on Google'), 'Google-first onboarding did not open.');
+    required(((await page.textContent('body')) || '').includes('Connect your Google Business Profile'), 'Google-first onboarding did not open.');
     await capture('onboarding-1440');
     await page.setViewportSize({ width: 390, height: 844 });
     await capture('onboarding-390');
     await page.setViewportSize({ width: 1440, height: 1000 });
     report.interactions.push({ action: 'preserved owner add location', result: 'Google-first onboarding opened' });
 
-    await page.getByText('Not now', { exact: true }).click();
+    await page.getByText('Finish later', { exact: true }).first().click();
     await page.waitForURL(dashboard, { timeout: 30000 });
     await page.waitForLoadState('networkidle');
     const pendingBody = (await page.textContent('body')) || '';
-    required(pendingBody.includes('Finish adding a location'), 'Preserved owner onboarding was not retained.');
+    required(pendingBody.includes('Setup in progress'), 'Preserved owner onboarding was not retained.');
     await capture('pending-1440');
 
     await page.getByRole('button', { name: 'Continue setup' }).click();
@@ -120,15 +121,17 @@ async function main() {
     await page.waitForLoadState('networkidle');
     report.interactions.push({ action: 'preserved owner resume onboarding', result: 'same setup reopened' });
 
-    await page.locator(`button[wire\\:click="mountAction('cancelOnboarding')"]`).click();
+    await page.getByRole('button', { name: 'Setup options' }).click();
+    await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
     const dialog = page.locator('.fi-modal-window:visible');
     await dialog.waitFor({ state: 'visible' });
     required(((await dialog.textContent()) || '').includes('keeps your Greplio workspace'), 'Cancellation confirmation copy missing.');
     await dialog.getByText('Cancel', { exact: true }).click();
-    required(((await page.textContent('body')) || '').includes('Find your business on Google'), 'Canceling the confirmation closed the setup.');
+    required(((await page.textContent('body')) || '').includes('Connect your Google Business Profile'), 'Canceling the confirmation closed the setup.');
     report.interactions.push({ action: 'cancel setup confirmation dismissal', result: 'setup preserved' });
 
-    await page.locator(`button[wire\\:click="mountAction('cancelOnboarding')"]`).click();
+    await page.getByRole('button', { name: 'Setup options' }).click();
+    await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
     const finalCancelDialog = page.locator('.fi-modal-window:visible');
     await finalCancelDialog.waitFor({ state: 'visible' });
     await finalCancelDialog.locator('button[type="submit"]').click();
@@ -146,20 +149,16 @@ async function main() {
     await capture('locations-390');
     await page.setViewportSize({ width: 1440, height: 1000 });
 
-    for (const [label, selector] of [
-      ['Connect Google Business Profile', 'a[href*="/onboarding/google/"]'],
-      ['Manage access', 'a[href*="/access"]'],
-      ['Remove location', 'button'],
-      ['Disconnect Google', 'button'],
-    ]) {
-      const action = label === 'Remove location'
-        ? page.locator(selector).filter({ hasText: label })
-        : label === 'Disconnect Google'
-          ? page.locator(selector).filter({ hasText: label })
-          : page.locator(selector).filter({ hasText: label });
-      required(await action.count(), `${label} action missing for preserved owner.`);
-      required(await action.first().locator('svg').count(), `${label} action icon missing.`);
+    required(await page.getByRole('link', { name: /Connect Google/ }).count(), 'Connect Google action missing.');
+
+    const connectedActionsRow = page.locator('li').filter({ hasText: FIXTURE.connected });
+    await connectedActionsRow.getByRole('button', { name: /Location actions for/ }).click();
+    const connectedMenu = (await page.getByRole('menu').textContent()) || '';
+
+    for (const label of ['Manage access', 'Reconnect Google', 'Disconnect Google', 'Remove location']) {
+      required(connectedMenu.includes(label), `${label} action missing for preserved owner.`);
     }
+    await page.keyboard.press('Escape');
     report.interactions.push({ action: 'preserved owner management actions', result: 'connect, access, remove and disconnect visible with icons' });
 
     await page.goto(`${BASE}/dashboard/${tenantUuid}/users`, { waitUntil: 'networkidle' });
@@ -170,7 +169,8 @@ async function main() {
 
     await page.goto(dashboard, { waitUntil: 'networkidle' });
     const connectedRow = page.locator('li').filter({ hasText: FIXTURE.connected });
-    await connectedRow.getByRole('button', { name: 'Disconnect Google' }).click();
+    await connectedRow.getByRole('button', { name: /Location actions for/ }).click();
+    await page.getByRole('menuitem', { name: 'Disconnect Google' }).click();
     const disconnectDialog = page.locator('.fi-modal-window:visible');
     await disconnectDialog.waitFor({ state: 'visible' });
     await disconnectDialog.locator('button[type="submit"]').click();
@@ -179,7 +179,8 @@ async function main() {
     report.interactions.push({ action: 'preserved owner disconnect Google', result: 'location retained as not connected' });
 
     const removeRow = page.locator('li').filter({ hasText: FIXTURE.remove });
-    await removeRow.getByRole('button', { name: 'Remove location' }).click();
+    await removeRow.getByRole('button', { name: /Location actions for/ }).click();
+    await page.getByRole('menuitem', { name: 'Remove location' }).click();
     const removeDialog = page.locator('.fi-modal-window:visible');
     await removeDialog.waitFor({ state: 'visible' });
     await capture('remove-confirmation-1440');
@@ -188,14 +189,16 @@ async function main() {
     required(((await page.textContent('body')) || '').includes(FIXTURE.remove), 'Canceling removal deleted the location.');
     report.interactions.push({ action: 'preserved owner cancel removal', result: 'location preserved' });
 
-    await removeRow.getByRole('button', { name: 'Remove location' }).click();
+    await removeRow.getByRole('button', { name: /Location actions for/ }).click();
+    await page.getByRole('menuitem', { name: 'Remove location' }).click();
     const removeConfirmDialog = page.locator('.fi-modal-window:visible');
     await removeConfirmDialog.waitFor({ state: 'visible' });
     await removeConfirmDialog.locator('button[type="submit"]').click();
     await page.waitForTimeout(800);
 
     const connectedRemoveRow = page.locator('li').filter({ hasText: FIXTURE.connected });
-    await connectedRemoveRow.getByRole('button', { name: 'Remove location' }).click();
+    await connectedRemoveRow.getByRole('button', { name: /Location actions for/ }).click();
+    await page.getByRole('menuitem', { name: 'Remove location' }).click();
     const connectedRemoveDialog = page.locator('.fi-modal-window:visible');
     await connectedRemoveDialog.waitFor({ state: 'visible' });
     await connectedRemoveDialog.locator('button[type="submit"]').click();

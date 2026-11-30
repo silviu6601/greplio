@@ -54,7 +54,8 @@ async function main() {
   await capture('admin-1440');
 
   const accessRow = page.locator('li').filter({ hasText: FIXTURE.locations.manage_access });
-  await accessRow.locator('a[href*="/access"]').first().click();
+  await accessRow.getByRole('button', { name: /Location actions for/ }).click();
+  await page.getByRole('menuitem', { name: 'Manage access' }).click();
   await page.waitForURL('**/access', { timeout: 30000 });
   await page.locator('#location-access-user').selectOption(String(FIXTURE.targetUserId));
   await page.locator('#location-access-level').selectOption('viewer');
@@ -72,7 +73,8 @@ async function main() {
 
   await page.goto(dashboard, { waitUntil: 'networkidle' });
   const removeRow = page.locator('li').filter({ hasText: FIXTURE.locations.remove });
-  await removeRow.getByRole('button', { name: 'Remove location' }).click();
+  await removeRow.getByRole('button', { name: /Location actions for/ }).click();
+  await page.getByRole('menuitem', { name: 'Remove location' }).click();
   const removeDialog = page.locator('.fi-modal-window:visible');
   await removeDialog.waitFor({ state: 'visible' });
   const removeText = (await removeDialog.textContent()) || '';
@@ -88,7 +90,8 @@ async function main() {
   );
   report.interactions.push({ action: 'cancel location removal', result: 'location preserved' });
 
-  await removeRow.getByRole('button', { name: 'Remove location' }).click();
+  await removeRow.getByRole('button', { name: /Location actions for/ }).click();
+  await page.getByRole('menuitem', { name: 'Remove location' }).click();
   const removeConfirmDialog = page.locator('.fi-modal-window:visible');
   await removeConfirmDialog.waitFor({ state: 'visible' });
   await removeConfirmDialog.locator('button[type="submit"]').click();
@@ -97,7 +100,8 @@ async function main() {
   report.interactions.push({ action: 'remove location confirmation', result: 'location removed' });
 
   const disconnectRow = page.locator('li').filter({ hasText: FIXTURE.locations.disconnect });
-  await disconnectRow.getByRole('button', { name: 'Disconnect Google' }).click();
+  await disconnectRow.getByRole('button', { name: /Location actions for/ }).click();
+  await page.getByRole('menuitem', { name: 'Disconnect Google' }).click();
   const disconnectDialog = page.locator('.fi-modal-window:visible');
   await disconnectDialog.waitFor({ state: 'visible' });
   await disconnectDialog.locator('button[type="submit"]').click();
@@ -113,7 +117,7 @@ async function main() {
   const managerBody = (await page.textContent('body')) || '';
   required(managerBody.includes(FIXTURE.locations.manager), 'Manager location missing.');
   required(!managerBody.includes(FIXTURE.locations.viewer), 'Manager saw an unassigned location.');
-  required(managerBody.includes('Connect Google Business Profile'), 'Manager connection action missing.');
+  required(managerBody.includes('Connect Google'), 'Manager connection action missing.');
   required(!managerBody.includes('Add another location'), 'Manager saw create action without permission.');
   required(!managerBody.includes('Remove location'), 'Manager saw remove action without permission.');
   await capture('manager-390');
@@ -124,7 +128,7 @@ async function main() {
   const viewerBody = (await page.textContent('body')) || '';
   required(viewerBody.includes(FIXTURE.locations.viewer), 'Viewer location missing.');
   required(!viewerBody.includes(FIXTURE.locations.manager), 'Viewer saw an unassigned location.');
-  required(!viewerBody.includes('Connect Google Business Profile'), 'Viewer saw connection action.');
+  required(!viewerBody.includes('Connect Google'), 'Viewer saw connection action.');
   required(!viewerBody.includes('Manage access'), 'Viewer saw assignment action.');
   required(!viewerBody.includes('Remove location'), 'Viewer saw remove action.');
   await capture('viewer-390');

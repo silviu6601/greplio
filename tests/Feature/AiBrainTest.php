@@ -23,6 +23,8 @@ class AiBrainTest extends FeatureTest
         $this->assertSame(14, AiBrainFeature::query()->count());
         $this->assertDatabaseHas('ai_brain_features', ['key' => 'communication_engagement']);
         $this->assertDatabaseHas('ai_brain_features', ['key' => 'ui_ux_accessibility']);
+        $this->assertDatabaseHas('ai_brain_features', ['key' => 'onboarding', 'status' => 'active']);
+        $this->assertDatabaseHas('ai_brain_features', ['key' => 'ui_ux_accessibility', 'status' => 'active']);
         $this->assertSame(1, AiBrainFeature::query()->where('status', 'deferred')->count());
     }
 

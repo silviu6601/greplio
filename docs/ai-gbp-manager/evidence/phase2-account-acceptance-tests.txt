@@ -10,11 +10,11 @@ Commands:
 - preserved-account empty and management browser audits
 
 Results:
-- PHPUnit: 474 passed, 0 failed, 0 risky; 1,766 assertions; 56.07s
+- PHPUnit: 486 passed, 0 failed, 0 risky; 1,864 assertions; 47.91s
 - Pint: passed
 - Vite production build: passed
 - Composer validation: passed
-- Design/responsive Chromium: 42 views, 46 interactions, 0 issues
+- Design/responsive Chromium: 62 views, 54 interactions, 0 issues
 - Functional management Chromium: 5 views, 7 interactions, 0 issues
 - Preserved-account empty: 6 views, 4 interactions, 0 issues
 - Preserved-account management: 4 views, 5 interactions, 0 issues

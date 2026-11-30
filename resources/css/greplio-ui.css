@@ -14,20 +14,26 @@
         @apply font-bold;
     }
 
-    .greplio-onboarding-page {
-        @apply flex min-h-[60vh] flex-col items-center justify-center px-4 py-10 text-center sm:py-16 lg:py-24;
-    }
-
-    .greplio-onboarding-card {
-        @apply mx-auto w-full max-w-2xl;
-    }
-
-    .greplio-form-card {
-        @apply mx-auto w-full max-w-xl;
+    .fi-panel-dashboard .fi-icon-btn,
+    .fi-panel-dashboard .fi-dropdown-list-item {
+        @apply min-h-11 min-w-11;
     }
 
     .greplio-page-stack {
         @apply mx-auto w-full max-w-2xl space-y-6;
+    }
+
+    .greplio-focused-flow {
+        @apply mx-auto w-full max-w-3xl space-y-8;
+    }
+
+    .greplio-focused-flow .greplio-hero-icon,
+    .greplio-focused-flow .greplio-lead {
+        @apply mx-0;
+    }
+
+    .greplio-flow-actions {
+        @apply flex flex-col gap-3 sm:flex-row sm:items-center;
     }
 
     .greplio-form-stack {

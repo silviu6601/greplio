@@ -15,4 +15,4 @@ Preserved test user: 1 workspace, 0 locations (password preserved)
 Design QA users/workspaces/locations remaining: 0
 CSS build: npm run build passed
 Pint: passed
-Full tests: 474 passed, 1766 assertions, 56.07s
+Full tests: 486 passed, 1864 assertions, 47.91s

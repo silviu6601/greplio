@@ -198,7 +198,8 @@ class DesignSystemTest extends FeatureTest
         $css = File::get(resource_path('css/greplio-ui.css'));
 
         foreach ([
-            'greplio-onboarding-page',
+            'greplio-focused-flow',
+            'greplio-flow-actions',
             'greplio-display-title',
             'greplio-lead',
             'greplio-body',
@@ -213,11 +214,44 @@ class DesignSystemTest extends FeatureTest
         }
     }
 
+    public function test_focused_onboarding_uses_native_layout_and_vertical_controls(): void
+    {
+        $layout = File::get(resource_path('views/filament/dashboard/layouts/focused.blade.php'));
+        $addLocation = File::get(resource_path('views/filament/dashboard/pages/onboarding/add-location.blade.php'));
+        $connect = File::get(resource_path('views/filament/dashboard/pages/onboarding/connect-google-business.blade.php'));
+        $success = File::get(resource_path('views/filament/dashboard/pages/onboarding/location-connected.blade.php'));
+        $choices = File::get(resource_path('views/components/onboarding/google-location-choices.blade.php'));
+
+        $this->assertStringContainsString('layout.simple', $layout);
+        $this->assertStringContainsString('Width::ThreeExtraLarge', $layout);
+        $this->assertStringContainsString('greplio-focused-flow', $addLocation);
+        $this->assertStringContainsString('greplio-focused-flow', $connect);
+        $this->assertStringContainsString('greplio-focused-flow', $success);
+        $this->assertStringNotContainsString('<x-filament::section', $addLocation);
+        $this->assertStringNotContainsString('<x-filament::section', $connect);
+        $this->assertStringNotContainsString('<x-filament::section', $success);
+        $this->assertStringContainsString('x-filament::input.radio', $choices);
+        $this->assertStringNotContainsString('Use this location', $choices);
+    }
+
+    public function test_locations_use_one_primary_action_and_contextual_manage_menu(): void
+    {
+        $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php'));
+
+        $this->assertStringContainsString("{{ __('Add location') }}", $welcome);
+        $this->assertStringContainsString('heroicon-o-ellipsis-horizontal', $welcome);
+        $this->assertStringContainsString("{{ __('Manage access') }}", $welcome);
+        $this->assertStringContainsString("{{ __('Reconnect Google') }}", $welcome);
+        $this->assertStringContainsString("{{ __('Disconnect Google') }}", $welcome);
+        $this->assertStringContainsString("{{ __('Remove location') }}", $welcome);
+    }
+
     public function test_welcome_uses_semantic_roles_instead_of_page_specific_typography(): void
     {
         $view = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php'));
 
-        $this->assertStringContainsString('greplio-display-title', $view);
+        $this->assertStringContainsString('greplio-page-title', $view);
+        $this->assertStringContainsString('greplio-focused-flow', $view);
         $this->assertStringContainsString('greplio-lead', $view);
         $this->assertStringContainsString('greplio-body', $view);
         $this->assertStringNotContainsString('text-3xl', $view);

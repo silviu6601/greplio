@@ -3,42 +3,42 @@
   "pages": [
     {
       "name": "welcome-1440",
-      "url": "http://127.0.0.1:8127/dashboard/aada6d93-4e6d-4abd-8fab-5cd681eae9cf/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/fc8af5ec-8960-495e-951c-2ee9d2b332bf/dashboard",
       "overflow": 0,
       "csp": [],
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-welcome-1440.png"
     },
     {
       "name": "welcome-390",
-      "url": "http://127.0.0.1:8127/dashboard/aada6d93-4e6d-4abd-8fab-5cd681eae9cf/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/fc8af5ec-8960-495e-951c-2ee9d2b332bf/dashboard",
       "overflow": 0,
       "csp": [],
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-welcome-390.png"
     },
     {
       "name": "onboarding-1440",
-      "url": "http://127.0.0.1:8127/dashboard/aada6d93-4e6d-4abd-8fab-5cd681eae9cf/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/fc8af5ec-8960-495e-951c-2ee9d2b332bf/onboarding/location",
       "overflow": 0,
       "csp": [],
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-onboarding-1440.png"
     },
     {
       "name": "onboarding-390",
-      "url": "http://127.0.0.1:8127/dashboard/aada6d93-4e6d-4abd-8fab-5cd681eae9cf/onboarding/location",
+      "url": "http://127.0.0.1:8127/dashboard/fc8af5ec-8960-495e-951c-2ee9d2b332bf/onboarding/location",
       "overflow": 0,
       "csp": [],
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-onboarding-390.png"
     },
     {
       "name": "pending-1440",
-      "url": "http://127.0.0.1:8127/dashboard/aada6d93-4e6d-4abd-8fab-5cd681eae9cf/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/fc8af5ec-8960-495e-951c-2ee9d2b332bf/dashboard",
       "overflow": 0,
       "csp": [],
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-pending-1440.png"
     },
     {
       "name": "welcome-restored-1440",
-      "url": "http://127.0.0.1:8127/dashboard/aada6d93-4e6d-4abd-8fab-5cd681eae9cf/dashboard",
+      "url": "http://127.0.0.1:8127/dashboard/fc8af5ec-8960-495e-951c-2ee9d2b332bf/dashboard",
       "overflow": 0,
       "csp": [],
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-empty-welcome-restored-1440.png"

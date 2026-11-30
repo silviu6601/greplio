@@ -143,6 +143,10 @@ async function main() {
     if (primaryActions !== 1) report.issues.push(`welcome/${viewport}: expected one primary action, found ${primaryActions}`);
 
     await capture(page, 'add-location', viewport, `${BASE}/dashboard/${tenantUuid}/onboarding/location`, report);
+    const addLocationBody = (await page.textContent('body')) || '';
+    required(addLocationBody.includes('Connect your Google Business Profile'), 'Connect step missing.');
+    required(addLocationBody.includes('Step 1 of 2'), 'Connect step indicator missing.');
+    required(addLocationBody.includes('Finish later'), 'Finish later action missing.');
 
     await login(page, QA_CUSTOMER.email, QA_CUSTOMER.password);
     await capture(
@@ -153,8 +157,8 @@ async function main() {
       report,
     );
     const connectBody = (await page.textContent('body')) || '';
-    required(connectBody.includes('Connect Google Business Profile'), 'Connect screen missing.');
-    required(connectBody.includes("I'll use Google to find this business"), 'First-person connection copy missing.');
+    required(connectBody.includes('Connect your Google Business Profile'), 'Connect screen missing.');
+    required(connectBody.includes("I'll connect to Google so I can get to know your business."), 'First-person connection copy missing.');
 
     await login(page, ADMIN.email, ADMIN.password);
     await capture(page, 'ai-brain', viewport, `${BASE}/admin/ai-brain`, report);

@@ -13,6 +13,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   matrix and live OAuth handoff steps.
 - `PHASE-2-ACCOUNT-ACCEPTANCE.md` — preserved-account permission root cause,
   correction, registration initialization and icon/removal acceptance.
+- `ONBOARDING-UX-REDESIGN.md` — research findings, previous/current journey
+  comparison and the focused two-step onboarding implementation.
 - Functional evidence archive:
   `phase2-functional-verification-2026-11-30.zip` with external SHA-256 file.
 - `PHASE-2C-VERIFICATION.md` — scoped dashboard teal actions, native
@@ -101,10 +103,13 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   - `screenshots/phase2-desktop-1440-ai-brain.png`
   - `screenshots/phase2-desktop-1440-login.png`
   - `screenshots/phase2-desktop-1440-register.png`
-- Design-system screenshots: 42 files prefixed `screenshots/design-` covering
+- Design-system screenshots: 62 files prefixed `screenshots/design-` covering
   the public home page, authentication, welcome, add-location, connect,
+  business selection, verified success, locations, contextual actions,
   customer dashboard and AI Brain at 320/390/768/1440, plus public,
   authentication, welcome and admin dark-mode views at 390/1440.
+- Previous onboarding and locations screenshots are retained with the
+  `screenshots/before-` prefix for the redesign comparison.
 - Sanitized archive: `phase2-verification-2026-11-30.zip`.
 - Archive checksum: `phase2-verification-2026-11-30.sha256` (external file).
 

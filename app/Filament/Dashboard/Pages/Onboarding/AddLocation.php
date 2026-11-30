@@ -11,7 +11,6 @@ use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\LocationOnboardingService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +18,8 @@ use Illuminate\Validation\ValidationException;
 class AddLocation extends Page
 {
     protected string $view = 'filament.dashboard.pages.onboarding.add-location';
+
+    protected static string $layout = 'filament.dashboard.layouts.focused';
 
     protected static ?string $slug = 'onboarding/location';
 
@@ -30,6 +31,19 @@ class AddLocation extends Page
     public bool $providerConfigured = false;
 
     public string $onboardingStatus = LocationOnboardingStatus::STARTED->value;
+
+    public bool $authorizationStarted = false;
+
+    public string $selectedChannelId = '';
+
+    public string $channelSearch = '';
+
+    public ?string $inlineError = null;
+
+    public ?string $inlineNotice = null;
+
+    /** @var array<int, string> */
+    public array $connectedChannelIds = [];
 
     public static function shouldRegisterNavigation(): bool
     {
@@ -62,6 +76,13 @@ class AddLocation extends Page
         $this->onboardingId = $onboarding->getKey();
         $this->onboardingStatus = $onboarding->statusEnum()->value;
         $this->providerConfigured = app(GoogleBusinessConnectionService::class)->isConfigured();
+        $this->authorizationStarted = filled($onboarding->bundle_team_id);
+        $this->connectedChannelIds = $tenant->locations()
+            ->whereNotNull('google_location_id')
+            ->pluck('google_location_id')
+            ->map(static fn ($id): string => (string) $id)
+            ->values()
+            ->all();
 
         $channels = session("google_business_onboarding_{$this->onboardingId}_channels", []);
         $this->channels = is_array($channels)
@@ -71,11 +92,9 @@ class AddLocation extends Page
         $error = session("google_business_onboarding_{$this->onboardingId}_error");
 
         if (is_string($error) && $error !== '') {
-            Notification::make()
-                ->title(__("I couldn't reach Google just now."))
-                ->body($error)
-                ->warning()
-                ->send();
+            $this->inlineError = $error;
+        } elseif (session()->has("google_business_onboarding_{$this->onboardingId}_channels") && $this->channels === []) {
+            $this->inlineError = __("I connected to Google, but I couldn't find any businesses this account can manage. Try a different Google account or check again.");
         }
     }
 
@@ -84,9 +103,70 @@ class AddLocation extends Page
         return __('Add a location');
     }
 
+    public function getHeading(): ?string
+    {
+        return null;
+    }
+
     public function getSubheading(): ?string
     {
-        return __("I'll find your business details on Google, so you don't need to enter them manually.");
+        return null;
+    }
+
+    public function isSelectionStep(): bool
+    {
+        return $this->channels !== [];
+    }
+
+    public function hasSelectableChannels(): bool
+    {
+        return collect($this->channels)->contains(
+            fn (array $channel): bool => ! $this->isChannelAlreadyConnected($channel['id']),
+        );
+    }
+
+    public function usesLongChannelList(): bool
+    {
+        return count($this->channels) > 8;
+    }
+
+    /**
+     * @return array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>
+     */
+    public function filteredChannels(): array
+    {
+        $search = mb_strtolower(trim($this->channelSearch));
+
+        if ($search === '') {
+            return $this->channels;
+        }
+
+        return array_values(array_filter(
+            $this->channels,
+            static fn (array $channel): bool => str_contains(
+                mb_strtolower($channel['name'].' '.($channel['address'] ?? '')),
+                $search,
+            ),
+        ));
+    }
+
+    public function updatedChannelSearch(): void
+    {
+        if (blank($this->selectedChannelId)) {
+            return;
+        }
+
+        $selectionIsVisible = collect($this->filteredChannels())
+            ->contains(fn (array $channel): bool => $channel['id'] === $this->selectedChannelId);
+
+        if (! $selectionIsVisible) {
+            $this->selectedChannelId = '';
+        }
+    }
+
+    public function isChannelAlreadyConnected(string $channelId): bool
+    {
+        return in_array($channelId, $this->connectedChannelIds, true);
     }
 
     public function connect(LocationOnboardingService $onboardingService): void
@@ -98,16 +178,13 @@ class AddLocation extends Page
         $service = app(GoogleBusinessConnectionService::class);
 
         if (! $service->isConfigured()) {
-            Notification::make()
-                ->title(__("I can't connect to Google yet."))
-                ->body(__('Please ask your Greplio administrator to finish the Google connection setup.'))
-                ->warning()
-                ->send();
+            $this->inlineError = __('I can\'t connect to Google yet. Please ask your Greplio administrator to finish the Google connection setup.');
 
             return;
         }
 
         try {
+            $this->inlineError = null;
             $url = $onboardingService->connectUrl(
                 $onboarding,
                 auth()->user(),
@@ -117,15 +194,11 @@ class AddLocation extends Page
                 ]),
             );
             $this->onboardingStatus = $onboarding->refresh()->statusEnum()->value;
+            $this->authorizationStarted = true;
         } catch (BundleSocialException) {
             $service->markOnboardingError($onboarding);
             $this->onboardingStatus = LocationOnboardingStatus::ERROR->value;
-
-            Notification::make()
-                ->title(__("I couldn't start the Google connection."))
-                ->body(__('Please try again in a moment.'))
-                ->danger()
-                ->send();
+            $this->inlineError = __("I couldn't start the Google connection. Please try again in a moment.");
 
             return;
         }
@@ -141,11 +214,7 @@ class AddLocation extends Page
         $onboarding = $this->onboarding($tenant);
 
         if (! app(GoogleBusinessConnectionService::class)->isConfigured()) {
-            Notification::make()
-                ->title(__("I can't connect to Google yet."))
-                ->body(__('Please ask your Greplio administrator to finish the Google connection setup.'))
-                ->warning()
-                ->send();
+            $this->inlineError = __('I can\'t connect to Google yet. Please ask your Greplio administrator to finish the Google connection setup.');
 
             return;
         }
@@ -153,69 +222,86 @@ class AddLocation extends Page
         try {
             $this->channels = $onboardingService->channels($onboarding, auth()->user());
             $this->onboardingStatus = $onboarding->refresh()->statusEnum()->value;
+            $this->authorizationStarted = filled($onboarding->bundle_team_id);
         } catch (BundleSocialException) {
             $this->onboardingStatus = LocationOnboardingStatus::ERROR->value;
-            Notification::make()
-                ->title(__("I couldn't reach Google just now."))
-                ->body(__('Please try again in a moment.'))
-                ->danger()
-                ->send();
+            $this->inlineError = __("I couldn't reach Google just now. Please try again in a moment.");
 
             return;
         }
 
-        Notification::make()
-            ->title($this->channels === []
-                ? __("I haven't found a connected Google profile yet.")
-                : __('I found your businesses on Google.'))
-            ->body($this->channels === []
-                ? __('Finish the Google sign-in, then ask me to check again.')
-                : __('Which location should I manage?'))
-            ->{$this->channels === [] ? 'warning' : 'success'}()
-            ->send();
+        if ($this->channels === []) {
+            $this->inlineError = __("I couldn't find any Google businesses this account can manage. Try a different Google account or check again.");
+            $this->inlineNotice = null;
+
+            return;
+        }
+
+        $this->inlineError = null;
+        $this->inlineNotice = __('I found the businesses this Google account can manage.');
     }
 
-    public function chooseLocation(string $channelId, LocationOnboardingService $onboardingService): void
+    public function useDifferentGoogleAccount(LocationOnboardingService $onboardingService): void
     {
         $tenant = Filament::getTenant();
         abort_if($tenant === null, 404);
 
         try {
-            $location = $onboardingService->complete($this->onboarding($tenant), auth()->user(), $channelId);
-        } catch (ModelNotFoundException) {
-            Notification::make()
-                ->title(__('This location setup is already complete.'))
-                ->success()
-                ->send();
-
-            $this->redirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
-
-            return;
-        } catch (ValidationException $exception) {
-            Notification::make()
-                ->title(__("I couldn't connect that Google location."))
-                ->body(collect($exception->errors())->flatten()->first() ?: __('Please choose another location.'))
-                ->danger()
-                ->send();
-
-            return;
+            $onboardingService->restartProviderConnection($this->onboarding($tenant), auth()->user());
         } catch (BundleSocialException) {
-            Notification::make()
-                ->title(__("I couldn't connect that Google location."))
-                ->body(__('Please try again in a moment.'))
-                ->danger()
-                ->send();
+            $this->inlineError = __("I couldn't reset the Google connection. Please try again in a moment.");
 
             return;
         }
 
-        Notification::make()
-            ->title(__('Location added'))
-            ->body(__("I've added :location from Google and started managing it.", ['location' => $location->name]))
-            ->success()
-            ->send();
+        $this->channels = [];
+        $this->selectedChannelId = '';
+        $this->connect($onboardingService);
+    }
 
-        $this->redirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+    public function addSelectedLocation(LocationOnboardingService $onboardingService): void
+    {
+        $tenant = Filament::getTenant();
+        abort_if($tenant === null, 404);
+
+        $this->resetValidation('selectedChannelId');
+        $this->inlineError = null;
+        $this->inlineNotice = null;
+
+        if (blank($this->selectedChannelId)) {
+            $this->addError('selectedChannelId', __('Choose the business you want me to manage.'));
+
+            return;
+        }
+
+        try {
+            $location = $onboardingService->complete(
+                $this->onboarding($tenant),
+                auth()->user(),
+                $this->selectedChannelId,
+            );
+        } catch (ModelNotFoundException) {
+            $this->redirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+
+            return;
+        } catch (ValidationException $exception) {
+            $message = collect($exception->errors())->flatten()->first() ?: __('Please choose another location.');
+            $this->inlineError = $message;
+            $this->addError('selectedChannelId', $message);
+
+            return;
+        } catch (BundleSocialException) {
+            $this->inlineError = __("I couldn't connect that Google location. Please try again in a moment.");
+
+            return;
+        }
+
+        $this->redirect(LocationConnected::getUrl(
+            ['location' => $location->getKey()],
+            true,
+            'dashboard',
+            $tenant,
+        ));
     }
 
     public function cancel(LocationOnboardingService $onboardingService): void
@@ -226,19 +312,10 @@ class AddLocation extends Page
         try {
             $onboardingService->cancel($this->onboarding($tenant), auth()->user());
         } catch (BundleSocialException) {
-            Notification::make()
-                ->title(__("I couldn't cancel the Google setup yet."))
-                ->body(__('Please try again in a moment, or keep it for later.'))
-                ->danger()
-                ->send();
+            $this->inlineError = __("I couldn't cancel the Google setup yet. Please try again in a moment, or finish later.");
 
             return;
         }
-
-        Notification::make()
-            ->title(__('Location setup cancelled'))
-            ->success()
-            ->send();
 
         $this->redirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
     }
@@ -246,12 +323,6 @@ class AddLocation extends Page
     public function dashboardUrl(): string
     {
         return Dashboard::getUrl([], true, 'dashboard', Filament::getTenant());
-    }
-
-    public function statusLabel(): string
-    {
-        return LocationOnboardingStatus::tryFrom($this->onboardingStatus)?->label()
-            ?? LocationOnboardingStatus::STARTED->label();
     }
 
     private function onboarding(?Tenant $tenant): LocationOnboarding
