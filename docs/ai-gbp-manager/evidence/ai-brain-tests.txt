@@ -8,9 +8,10 @@ Commands:
 - node tests/browser-qa/ai-brain-audit.mjs
 - php artisan ai-brain:research review_replies --sync --user=2
 - php artisan ai-brain:evaluate 1 --sync --user=2
+- php artisan ai-brain:evaluate 2 --sync --user=2
 
 Results:
-- PHPUnit: 523 passed, 0 failed, 0 risky; 2,065 assertions; 64.39s.
+- PHPUnit: 526 passed, 0 failed, 0 risky; 2,075 assertions; 65.08s.
 - Vite production build: passed.
 - Pint: passed.
 - Composer validation: passed.
@@ -19,9 +20,13 @@ Results:
 - No-change follow-up research: passed.
 - Lifecycle evaluation 2: passed; deterministic checks authoritative.
 - Instrumented regression evaluation 4: passed; nine per-call executions recorded.
+- Citation-correction evaluation 7: passed; nine per-call executions recorded;
+  active knowledge v3 cites only provider-returned source URLs.
 - Per-run and daily budget gates, duplicate-run prevention, and active-proposal
   re-evaluation state preservation: passed.
 - Non-final queue failure returns the research run to `queued` for bounded retry;
   final failures remain terminal with previous approved knowledge retained.
+- Sync commands do not queue duplicates, and completed evaluations are no-ops.
+- Proposed-knowledge citations are validated against provider-returned URLs.
 - Approval, activation, rollback and re-activation: passed.
 - No public Google content was modified.

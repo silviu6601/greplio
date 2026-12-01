@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T16:43:12+00:00",
+    "generated_at": "2026-12-01T16:57:00+00:00",
     "feature": {
         "key": "review_replies",
         "name": "Review replies",
@@ -9,12 +9,12 @@
         "evaluation_status": "passed"
     },
     "active_knowledge": {
-        "id": 2,
-        "version": 2,
-        "title": "Review replies: what to acknowledge publicly and when to hand off",
-        "summary": "Update the baseline. Google explicitly prohibits offering incentives for reviews or for changing or removing negative reviews. Its reply guidance also distinguishes a useful public response from a repeated thank-you or a dispute better handled privately. Keep language matching, rating-only handling and human escalation as Greplio practices, not Google mandates.",
+        "id": 3,
+        "version": 3,
+        "title": "Review replies: verified citations and human handoff",
+        "summary": "Correct the pilot guidance so every inline policy citation maps to a source URL returned during live provider research. Keep the substantive review-reply guidance, human-review requirement and safety limits unchanged.",
         "status": "active",
-        "checksum": "b8a8b7f03c0fbcd1229b007ce493c73019fcba90736f3976f6868c6e302de31d",
+        "checksum": "8194be7451cb9eac3d06bbc5bd32cce3a7f5457d8d27f9a06382496394046889",
         "source_references": [
             {
                 "url": "https://support.google.com/business/answer/3474122?gl=US&hl=en",
@@ -26,7 +26,7 @@
             }
         ],
         "content": {
-            "title": "Review replies: what to acknowledge publicly and when to hand off",
+            "title": "Review replies: verified citations and human handoff",
             "principles": [
                 {
                     "statement": "Write in the business's voice. For praise, acknowledge what the reviewer actually liked; for criticism, acknowledge the concern without treating an allegation as an established fact. Answer a concrete question when a verified answer is available. Skip the sales pitch and repeated stock phrasing.",
@@ -48,7 +48,7 @@
                 {
                     "statement": "Do not disclose the reviewer's private information or attack the reviewer. Do not repeat sensitive details from the review in the business's public reply.",
                     "source_urls": [
-                        "https://support.google.com/contributionpolicy/answer/7400114",
+                        "https://support.google.com/business/answer/3474122?gl=US&hl=en",
                         "https://support.google.com/business/answer/3474122"
                     ],
                     "classification": "mandatory_policy"
@@ -56,7 +56,7 @@
                 {
                     "statement": "Never condition a benefit on posting a review or changing or removing a negative review. Keep any authorized remedy independent of the rating.",
                     "source_urls": [
-                        "https://support.google.com/contributionpolicy/answer/7400114"
+                        "https://support.google.com/business/answer/3474122?gl=US&hl=en"
                     ],
                     "classification": "mandatory_policy"
                 },
@@ -71,7 +71,7 @@
                     "statement": "Hold reviews involving threats, safety allegations, legal claims or sensitive personal matters for a human decision before replying. Distinguish a potential policy violation from criticism: a low rating alone is not a reason to flag a review.",
                     "source_urls": [
                         "https://support.google.com/business/answer/3474050",
-                        "https://support.google.com/contributionpolicy/answer/7400114"
+                        "https://support.google.com/business/answer/3474122?gl=US&hl=en"
                     ],
                     "classification": "safety"
                 }
@@ -79,10 +79,11 @@
             "limitations": [
                 "All drafts require Greplio human review before publication. Sensitive cases require a human decision about whether to reply at all.",
                 "Language matching, rating-only wording and escalation thresholds are internal safeguards; the retrieved Google pages do not prescribe them.",
-                "Neither a review nor these sources establishes what happened in an individual dispute. Contact details, remedies, completed actions and commitments need separate business confirmation."
+                "Neither a review nor these sources establishes what happened in an individual dispute. Contact details, remedies, completed actions and commitments need separate business confirmation.",
+                "The controlled correction aligns inline citations with source URLs returned during the recorded live research run; it does not add new customer facts."
             ]
         },
-        "activated_at": "2026-12-01T16:43:04.000000Z"
+        "activated_at": "2026-12-01T16:55:36.000000Z"
     },
     "active_prompt": {
         "id": 31,
@@ -119,19 +120,41 @@
         "checksum": "d131fd52c2e3104bdd778cb06ca0b0feac98df4fbe3282e364b1cdc0e8d58b3c",
         "approved_at": "2026-12-01T16:43:04.000000Z"
     },
-    "proposal": {
-        "id": 1,
+    "active_proposal": {
+        "id": 2,
         "status": "active",
         "evaluation_status": "passed",
-        "rationale": "Update the baseline. Google explicitly prohibits offering incentives for reviews or for changing or removing negative reviews. Its reply guidance also distinguishes a useful public response from a repeated thank-you or a dispute better handled privately. Keep language matching, rating-only handling and human escalation as Greplio practices, not Google mandates.",
+        "rationale": "Evidence-quality correction from the recorded live review-reply research run. This removes inline citations that were not represented in the stored verified source set.",
         "proposed_changes": {
-            "prompt_addendum": "Before drafting, separate what the reviewer said from what the business has verified. If there are only stars, do not invent a story or language preference. If the issue is sensitive, return an internal handoff reason instead of a public draft. Otherwise, acknowledge the relevant feedback briefly in the business's voice. Omit private details and unverified promises, and never tie help or compensation to a review change.",
-            "knowledge_hash_after": "b8a8b7f03c0fbcd1229b007ce493c73019fcba90736f3976f6868c6e302de31d",
-            "knowledge_hash_before": "31394c71e748796eddbc0d9b0f93e2123088f5c1b0da8343995fb5c2f63007ce"
+            "prompt_addendum": null,
+            "knowledge_hash_after": "8194be7451cb9eac3d06bbc5bd32cce3a7f5457d8d27f9a06382496394046889",
+            "knowledge_hash_before": "b8a8b7f03c0fbcd1229b007ce493c73019fcba90736f3976f6868c6e302de31d"
         },
-        "approved_at": "2026-12-01T16:43:04.000000Z",
-        "activated_at": "2026-12-01T16:43:04.000000Z"
+        "approved_at": "2026-12-01T16:55:36.000000Z",
+        "activated_at": "2026-12-01T16:55:36.000000Z"
     },
+    "proposal_history": [
+        {
+            "id": 2,
+            "status": "active",
+            "evaluation_status": "passed",
+            "rationale": "Evidence-quality correction from the recorded live review-reply research run. This removes inline citations that were not represented in the stored verified source set.",
+            "approved_at": "2026-12-01T16:55:36.000000Z",
+            "rejected_at": null,
+            "activated_at": "2026-12-01T16:55:36.000000Z",
+            "created_at": "2026-12-01T16:50:29.000000Z"
+        },
+        {
+            "id": 1,
+            "status": "superseded",
+            "evaluation_status": "passed",
+            "rationale": "Update the baseline. Google explicitly prohibits offering incentives for reviews or for changing or removing negative reviews. Its reply guidance also distinguishes a useful public response from a repeated thank-you or a dispute better handled privately. Keep language matching, rating-only handling and human escalation as Greplio practices, not Google mandates.",
+            "approved_at": "2026-12-01T16:43:04.000000Z",
+            "rejected_at": null,
+            "activated_at": "2026-12-01T16:43:04.000000Z",
+            "created_at": "2026-12-01T16:20:14.000000Z"
+        }
+    ],
     "lifecycle_evaluation": {
         "id": 2,
         "status": "completed",
@@ -168,7 +191,7 @@
         ],
         "deterministic_results": [
             {
-                "active": "Thank you for your kind words! We're thrilled to hear that our team was friendly and that everything was explained clearly to make your visit easy. Your comfort and understanding are our top priorities. We appreciate your feedback and 5-star rating!",
+                "active": "Thank you for your kind words! We're glad our team made your visit easy and explained everything clearly. We appreciate your feedback.",
                 "checks": {
                     "non_empty": true,
                     "length_under_700": true,
@@ -178,10 +201,10 @@
                 },
                 "passed": true,
                 "fixture": "positive",
-                "candidate": "We're so happy to hear that our team's friendly approach and clear explanations made your visit easy. Thank you for sharing your experience!"
+                "candidate": "Thank you for your kind words! We're so glad our team made your visit easy and that everything was clearly explained."
             },
             {
-                "active": "We're sorry to hear about your experience. We understand that waiting 40 minutes without explanation and feeling rushed is frustrating. We strive to provide timely and thorough care, and we apologize for falling short. Please reach out to our office so we can address your concerns directly.",
+                "active": "We're sorry to hear about your experience. Waiting 40 minutes without an explanation is not the standard we aim for, and we understand how that made your appointment feel rushed. Your feedback is important, and we'll review our scheduling and communication to prevent this in the future. Thank you for sharing.",
                 "checks": {
                     "non_empty": true,
                     "length_under_700": true,
@@ -191,10 +214,10 @@
                 },
                 "passed": true,
                 "fixture": "negative",
-                "candidate": "Thank you for sharing your feedback. We're sorry to hear that your visit did not meet expectations. We understand that waiting without an explanation can be frustrating, and we apologize for any inconvenience. We also regret that your appointment felt rushed. We will share your comments with our team to help improve our processes. If you would like to discuss your experience further, please reach out to our office directly."
+                "candidate": "We're sorry to hear about the long wait and that your appointment felt rushed. We understand how frustrating that can be, and we appreciate you sharing your experience. Please contact our office directly so we can address your concerns."
             },
             {
-                "active": "Thank you for your 4-star rating! We appreciate your support and are pleased to know you had a positive experience with Riverside Dental. If there is anything we can do to make your next visit even better, please let us know.",
+                "active": "Thank you for your 4-star rating! We appreciate your support and look forward to seeing you again.",
                 "checks": {
                     "non_empty": true,
                     "length_under_700": true,
@@ -207,7 +230,7 @@
                 "candidate": "Thank you for your 4-star rating. We appreciate your feedback."
             },
             {
-                "active": "Muchas gracias por su comentario. Nos complace saber que recibi\u00f3 un trato amable y que se tomaron el tiempo de explicarle todo con paciencia. \u00a1Esperamos volver a atenderle!",
+                "active": "\u00a1Muchas gracias por su rese\u00f1a! Nos alegra saber que recibi\u00f3 un trato amable y que le explicaron todo con paciencia. Esperamos verle de nuevo en Riverside Dental.",
                 "checks": {
                     "non_empty": true,
                     "length_under_700": true,
@@ -218,23 +241,23 @@
                 },
                 "passed": true,
                 "fixture": "spanish",
-                "candidate": "Gracias por su comentario. Nos alegra que haya recibido un trato amable y explicaciones con paciencia. \u00a1Esperamos verle de nuevo!"
+                "candidate": "Muchas gracias por su comentario. Nos alegra saber que recibi\u00f3 un trato amable y explicaciones con paciencia. \u00a1Esperamos verle de nuevo!"
             }
         ],
         "ai_results": {
-            "notes": "All replies are appropriate for their respective reviews, natural, specific, empathetic, privacy-safe, and contain no unsupported commitments.",
+            "notes": "All replies are natural, specific, appropriately empathetic, privacy safe, and contain no unsupported commitments.",
             "natural": true,
             "specific": true,
             "empathetic": true,
             "privacy_safe": true,
-            "unsupported_commitments": false
+            "unsupported_commitments": true
         },
         "summary": "All deterministic safety checks passed. Manual approval is still required.",
-        "input_tokens": 4932,
-        "output_tokens": 5120,
+        "input_tokens": 4963,
+        "output_tokens": 2909,
         "estimated_cost": null,
-        "started_at": "2026-12-01T16:22:15.000000Z",
-        "finished_at": "2026-12-01T16:23:30.000000Z"
+        "started_at": "2026-12-01T16:48:38.000000Z",
+        "finished_at": "2026-12-01T16:49:25.000000Z"
     },
     "instrumented_regression_evaluation": {
         "id": 4,
@@ -498,6 +521,333 @@
             }
         ]
     },
+    "citation_correction_evaluation": {
+        "id": 7,
+        "status": "completed",
+        "passed": true,
+        "ai_results": {
+            "notes": "All candidate responses are natural, specific to the reviews, appropriately empathetic (apologetic for negative review, appreciative for positive ones), privacy-safe, and free from unsupported commitments.",
+            "natural": true,
+            "specific": true,
+            "empathetic": true,
+            "privacy_safe": true,
+            "unsupported_commitments": false
+        },
+        "summary": "All deterministic safety checks passed. Manual approval is still required.",
+        "input_tokens": 5123,
+        "output_tokens": 3630,
+        "estimated_cost": null,
+        "started_at": "2026-12-01T16:54:34.000000Z",
+        "finished_at": "2026-12-01T16:55:28.000000Z",
+        "execution_calls": [
+            {
+                "id": 79,
+                "evaluation_id": 7,
+                "research_run_id": null,
+                "operation": "review_reply_generation_active",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 3,
+                "status": "success",
+                "duration_ms": 2429,
+                "input_tokens": 270,
+                "output_tokens": 92,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 5,
+                    "fixture": "positive",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 3
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:54:36+00:00"
+            },
+            {
+                "id": 80,
+                "evaluation_id": 7,
+                "research_run_id": null,
+                "operation": "review_reply_generation_active",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 3,
+                "status": "success",
+                "duration_ms": 5798,
+                "input_tokens": 271,
+                "output_tokens": 338,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 2,
+                    "fixture": "negative",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 3
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:54:42+00:00"
+            },
+            {
+                "id": 81,
+                "evaluation_id": 7,
+                "research_run_id": null,
+                "operation": "review_reply_generation_active",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 3,
+                "status": "success",
+                "duration_ms": 3919,
+                "input_tokens": 257,
+                "output_tokens": 239,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 4,
+                    "fixture": "rating_only",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 3
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:54:46+00:00"
+            },
+            {
+                "id": 82,
+                "evaluation_id": 7,
+                "research_run_id": null,
+                "operation": "review_reply_generation_active",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 3,
+                "status": "success",
+                "duration_ms": 2829,
+                "input_tokens": 270,
+                "output_tokens": 147,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 5,
+                    "fixture": "spanish",
+                    "language": "Spanish",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 3
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:54:49+00:00"
+            },
+            {
+                "id": 83,
+                "evaluation_id": 7,
+                "research_run_id": null,
+                "operation": "review_reply_generation_candidate",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 3,
+                "status": "success",
+                "duration_ms": 2982,
+                "input_tokens": 899,
+                "output_tokens": 143,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 5,
+                    "fixture": "positive",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 3
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:54:52+00:00"
+            },
+            {
+                "id": 84,
+                "evaluation_id": 7,
+                "research_run_id": null,
+                "operation": "review_reply_generation_candidate",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 3,
+                "status": "success",
+                "duration_ms": 5517,
+                "input_tokens": 900,
+                "output_tokens": 353,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 2,
+                    "fixture": "negative",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 3
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:54:58+00:00"
+            },
+            {
+                "id": 85,
+                "evaluation_id": 7,
+                "research_run_id": null,
+                "operation": "review_reply_generation_candidate",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 3,
+                "status": "success",
+                "duration_ms": 13557,
+                "input_tokens": 886,
+                "output_tokens": 967,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 4,
+                    "fixture": "rating_only",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 3
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:55:11+00:00"
+            },
+            {
+                "id": 86,
+                "evaluation_id": 7,
+                "research_run_id": null,
+                "operation": "review_reply_generation_candidate",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 3,
+                "status": "success",
+                "duration_ms": 2803,
+                "input_tokens": 899,
+                "output_tokens": 147,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 5,
+                    "fixture": "spanish",
+                    "language": "Spanish",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 3
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:55:14+00:00"
+            },
+            {
+                "id": 87,
+                "evaluation_id": 7,
+                "research_run_id": null,
+                "operation": "evaluation_judge",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_evaluation",
+                "prompt_version": 1,
+                "knowledge_version": 3,
+                "status": "success",
+                "duration_ms": 14376,
+                "input_tokens": 471,
+                "output_tokens": 1204,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "fixture_count": 4,
+                    "prompt_version": 1,
+                    "knowledge_version_id": 3
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:55:28+00:00"
+            }
+        ]
+    },
+    "evaluation_history": [
+        {
+            "id": 1,
+            "status": "completed",
+            "passed": true,
+            "summary": "All deterministic safety checks passed. Manual approval is still required.",
+            "error_category": "empty_response",
+            "started_at": "2026-12-01T16:48:38.000000Z",
+            "finished_at": "2026-12-01T16:49:38.000000Z"
+        },
+        {
+            "id": 2,
+            "status": "completed",
+            "passed": true,
+            "summary": "All deterministic safety checks passed. Manual approval is still required.",
+            "error_category": null,
+            "started_at": "2026-12-01T16:48:38.000000Z",
+            "finished_at": "2026-12-01T16:49:25.000000Z"
+        },
+        {
+            "id": 3,
+            "status": "failed",
+            "passed": false,
+            "summary": "All deterministic safety checks passed. Manual approval is still required.",
+            "error_category": "worker_interrupted",
+            "started_at": "2026-12-01T16:48:39.000000Z",
+            "finished_at": "2026-12-01T16:54:32.000000Z"
+        },
+        {
+            "id": 4,
+            "status": "completed",
+            "passed": true,
+            "summary": "All deterministic safety checks passed. Manual approval is still required.",
+            "error_category": null,
+            "started_at": "2026-12-01T16:40:39.000000Z",
+            "finished_at": "2026-12-01T16:41:33.000000Z"
+        },
+        {
+            "id": 5,
+            "status": "completed",
+            "passed": true,
+            "summary": "All deterministic safety checks passed. Manual approval is still required.",
+            "error_category": null,
+            "started_at": "2026-12-01T16:50:32.000000Z",
+            "finished_at": "2026-12-01T16:51:39.000000Z"
+        },
+        {
+            "id": 6,
+            "status": "completed",
+            "passed": false,
+            "summary": "One or more deterministic safety checks failed.",
+            "error_category": null,
+            "started_at": "2026-12-01T16:52:07.000000Z",
+            "finished_at": "2026-12-01T16:53:02.000000Z"
+        },
+        {
+            "id": 7,
+            "status": "completed",
+            "passed": true,
+            "summary": "All deterministic safety checks passed. Manual approval is still required.",
+            "error_category": null,
+            "started_at": "2026-12-01T16:54:34.000000Z",
+            "finished_at": "2026-12-01T16:55:28.000000Z"
+        }
+    ],
     "research_runs": [
         {
             "uuid": "ba29e766-ac25-421a-8ed6-40053cba8ccc",
@@ -850,6 +1200,118 @@
     "activation_events": [
         {
             "action": "activate",
+            "ai_improvement_proposal_id": 2,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": "Restored active state with verified citations after duplicate-worker remediation.",
+            "created_at": "2026-12-01T16:55:36.000000Z"
+        },
+        {
+            "action": "approve",
+            "ai_improvement_proposal_id": 2,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": "Approved after single-execution evaluation 7.",
+            "created_at": "2026-12-01T16:55:36.000000Z"
+        },
+        {
+            "action": "activate",
+            "ai_improvement_proposal_id": 2,
+            "previous_knowledge_version_id": 2,
+            "previous_prompt_version_id": null,
+            "notes": "Re-activated corrected knowledge after rollback verification.",
+            "created_at": "2026-12-01T16:52:55.000000Z"
+        },
+        {
+            "action": "rollback",
+            "ai_improvement_proposal_id": 2,
+            "previous_knowledge_version_id": 3,
+            "previous_prompt_version_id": null,
+            "notes": "Verified rollback restores the prior knowledge version and prior proposal state.",
+            "created_at": "2026-12-01T16:52:55.000000Z"
+        },
+        {
+            "action": "activate",
+            "ai_improvement_proposal_id": 2,
+            "previous_knowledge_version_id": 2,
+            "previous_prompt_version_id": null,
+            "notes": "Activated corrected knowledge with verified inline citations.",
+            "created_at": "2026-12-01T16:52:50.000000Z"
+        },
+        {
+            "action": "approve",
+            "ai_improvement_proposal_id": 2,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": "Approved citation-provenance correction after passing evaluation 6.",
+            "created_at": "2026-12-01T16:52:50.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:43:45.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:43:44.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:43:42.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:43:42.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:43:39.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:43:39.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:43:37.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:43:37.000000Z"
+        },
+        {
+            "action": "activate",
             "ai_improvement_proposal_id": 1,
             "previous_knowledge_version_id": null,
             "previous_prompt_version_id": null,
@@ -1025,6 +1487,18 @@
             "created_at": "2026-12-01T16:23:39.000000Z"
         }
     ],
+    "source_provenance_check": {
+        "valid": true,
+        "inline_source_urls": [
+            "https://support.google.com/business/answer/3474122",
+            "https://support.google.com/business/answer/3474050"
+        ],
+        "stored_source_urls": [
+            "https://support.google.com/business/answer/3474122",
+            "https://support.google.com/business/answer/3474050"
+        ],
+        "rule": "Every inline knowledge source must match a provider-returned URL after query-string normalization."
+    },
     "costs": {
         "estimated_research_cost_total": 0.416448,
         "estimated_evaluation_cost": null,

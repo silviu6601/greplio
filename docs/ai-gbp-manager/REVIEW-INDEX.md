@@ -78,9 +78,12 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Functional matrix: `PHASE-3-VERIFICATION.md`.
 - Regression evidence: `evidence/ai-brain-tests.txt`.
 - Architecture and limitations: `PHASE-3-AI-BRAIN.md`.
-- Final regression: 523 tests, 2,065 assertions, 64.39s.
-- Evaluation 4 adds nine per-call execution records with prompt/key/version,
+- Final regression: 526 tests, 2,075 assertions, 65.08s.
+- Evaluations 4 and 7 each add nine per-call execution records with prompt/key/version,
   knowledge version, provider/model, duration and token metadata.
+- Active pilot state: knowledge v3, review-reply prompt v2 and proposal 2.
+- Citation-provenance validation requires every inline knowledge source URL to
+  match a provider-returned URL after query-string normalization.
 - Sanitized archive: `phase3-ai-brain-2026-12-01.zip` with external
   `phase3-ai-brain-2026-12-01.sha256`.
 
@@ -200,6 +203,7 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   contains this index.
 - Phase 3 shared research and lifecycle engine: `e00ac6ee`.
 - Phase 3 Admin AI Brain lifecycle controls and tests: `822a896c`.
+- Phase 3 verified-citation, retry and single-execution hardening: `05e7a50d`.
 - Phase 3 documentation, screenshots and sanitized evidence: the commit that
   contains this index.
 - Final HEAD: the commit that contains this index (see the task handoff).

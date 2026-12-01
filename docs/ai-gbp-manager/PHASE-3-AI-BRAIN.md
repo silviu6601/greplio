@@ -2,9 +2,10 @@
 
 Date: 2026-12-01. Branch: `refactor/ai-gbp-manager`.
 
-Implementation commits: `e00ac6ee` (shared engine) and `822a896c` (Admin
-lifecycle controls and tests). Documentation and evidence are in the final
-Phase 3 evidence commit.
+Implementation commits: `e00ac6ee` (shared engine), `822a896c` (Admin
+lifecycle controls and tests), and `05e7a50d` (citation-provenance,
+single-execution and lifecycle hardening). Documentation and evidence are in
+the final Phase 3 evidence commit.
 
 ## Architecture
 
@@ -114,13 +115,20 @@ Evaluation:
 - Each execution row records its actual prompt key/version, knowledge version,
   provider/model, duration, token use and cost availability. Re-evaluating an
   already-active proposal preserves its active lifecycle state.
+- The final citation-provenance correction proposal `2` was evaluated as
+  evaluation `7` on the same four synthetic fixtures. All deterministic safety
+  checks passed and nine per-call execution rows were recorded.
 
 Lifecycle:
 
-- Proposal approved by platform admin.
-- Knowledge v2 and review-reply prompt v2 activated.
-- Rollback restored knowledge v1 and prompt v1.
-- Re-activation restored the evaluated v2 versions.
+- Proposal 1 was approved by platform admin; knowledge v2 and review-reply
+  prompt v2 were activated.
+- Rollback restored knowledge v1 and prompt v1; re-activation restored v2.
+- A final evidence correction removed inline policy URLs that were not present
+  in the stored verified source set. Proposal 2 activated knowledge v3 while
+  retaining active review-reply prompt v2.
+- Proposal 2 was rolled back and re-activated to verify the corrected
+  multi-proposal lifecycle and current active state.
 - Every approval, activation and rollback has an audit event.
 
 No-change follow-up:
@@ -138,6 +146,17 @@ An earlier no-change attempt failed without changing active knowledge and was
 retained in history. A subsequent bounded retry succeeded. An initial evaluation
 also failed before the judge output budget was corrected; its failure record is
 retained, and the next evaluation passed.
+
+Acceptance also found and fixed two execution-quality defects:
+
+- proposed knowledge was not previously checked against the exact source URLs
+  returned by live provider search; changed proposals now fail closed if any
+  inline citation is unverified;
+- `--sync` commands queued the same job before executing it inline; sync is now
+  execution-only and completed evaluations cannot execute again.
+
+The retained evaluation history records the earlier `feel free` deterministic
+false positive and duplicate-worker diagnosis rather than hiding those failures.
 
 ## Admin
 
@@ -173,7 +192,7 @@ restored.
 
 ## Evidence
 
-- PHPUnit: 523 passed, 2,065 assertions, 64.39s.
+- PHPUnit: 526 passed, 2,075 assertions, 65.08s.
 - Vite production build: passed.
 - Pint and Composer validation: passed.
 - Admin Chromium: 8 views, 4 pause/resume interactions, 320/390/768/1440,

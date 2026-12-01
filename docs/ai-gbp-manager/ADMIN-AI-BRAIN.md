@@ -33,7 +33,7 @@ Research -> compare approved knowledge -> propose focused change or no change ->
 ## Example: review reply intelligence
 Research how to reply naturally and safely to positive, negative, multilingual, rating-only and sensitive reviews. Extract short actionable guidance, cite evidence and distinguish style suggestions from policy requirements. Propose a prompt/knowledge diff. Evaluate factuality, naturalness, empathy, privacy, language, unsupported commitments, repetition and escalation on anonymized or synthetic fixtures. Compare against active version, approve, activate, monitor and rollback. Business manager uses active version with confirmed business facts and review context; routine replies only within customer authorization; sensitive replies require approval. No customer data in shared research.
 
-## Minimal implementation (proposed)
+## Implemented minimal foundation
 One Laravel scheduler/queue and shared ResearchService + KnowledgeService + PromptRegistry + EvaluationService; use existing services if sound. Minimal durable entities: feature registry, research runs/findings, versioned guidance and prompts, evaluations and activation/audit events. Avoid tables per feature or separate multi-agent frameworks. Store references to exact versions/model/config used in each execution, sanitized traces and costs. Apply tenant-specific facts at runtime only. Source registry includes https://saasykit.com/docs/ , https://docs.dataforseo.com/v3/ , https://dataforseo.com/apis/serp-api , https://info.bundle.social/api-reference/introduction , https://info.bundle.social/knowledge , https://developers.google.com/my-business ; add official policy references as verified.
 
 ## Definition of done for every feature
