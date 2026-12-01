@@ -18,7 +18,7 @@ class PromptRegistryService
     }
 
     /**
-     * @param  array<string, scalar|null>  $variables
+     * @param  array<string, mixed>  $variables
      */
     public function compose(AiBrainPrompt $prompt, array $variables): string
     {
@@ -28,16 +28,32 @@ class PromptRegistryService
     }
 
     /**
-     * @param  array<string, scalar|null>  $variables
+     * @param  array<string, mixed>  $variables
      * @return array{system: string, user: string}
      */
     public function composeParts(AiBrainPrompt $prompt, array $variables): array
     {
-        $replace = fn (string $template): string => collect($variables)
-            ->mapWithKeys(fn (mixed $value, string $key): array => [
-                '{{'.$key.'}}' => is_scalar($value) || $value === null ? (string) $value : json_encode($value),
-            ])
-            ->reduce(fn (string $carry, string $value, string $key): string => str_replace($key, $value, $carry), $template);
+        foreach ((array) $prompt->variables as $name) {
+            if (! is_string($name) || ! array_key_exists($name, $variables)) {
+                throw new AiBrainException('invalid_prompt_variables', 'A required prompt variable is missing or invalid.');
+            }
+        }
+
+        $replace = static function (string $template) use ($variables): string {
+            return preg_replace_callback('/\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}/', static function (array $match) use ($variables): string {
+                $name = $match[1];
+
+                if (! array_key_exists($name, $variables)) {
+                    throw new AiBrainException('invalid_prompt_variables', 'A template references a missing prompt variable.');
+                }
+
+                $value = $variables[$name];
+
+                return is_scalar($value) || $value === null
+                    ? (string) $value
+                    : json_encode($value, JSON_THROW_ON_ERROR);
+            }, $template);
+        };
 
         return [
             'system' => trim($replace((string) ($prompt->system_template ?: $prompt->body))),

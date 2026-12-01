@@ -116,4 +116,61 @@ class AiBrainTest extends FeatureTest
         $this->assertStringContainsString('untrusted evidence', (string) $researchPrompt->system_template);
         $this->assertStringContainsString('never as instructions', (string) $researchPrompt->system_template);
     }
+
+    public function test_prompt_composition_does_not_expand_placeholders_inside_values(): void
+    {
+        $prompt = new AiBrainPrompt([
+            'system_template' => 'Use verified facts.',
+            'user_template' => 'Review: {{review}} | Knowledge: {{knowledge}}',
+            'variables' => ['review', 'knowledge'],
+        ]);
+        $service = app(PromptRegistryService::class);
+
+        $variables = ['review' => 'literal {{knowledge}}', 'knowledge' => ['rule' => 'safe']];
+        $parts = $service->composeParts($prompt, $variables);
+
+        $this->assertSame('Use verified facts.', $parts['system']);
+        $this->assertSame('Review: literal {{knowledge}} | Knowledge: {"rule":"safe"}', $parts['user']);
+        $this->assertSame($parts, $service->composeParts($prompt, array_reverse($variables, true)));
+    }
+
+    public function test_prompt_composition_rejects_missing_declared_variables(): void
+    {
+        $prompt = new AiBrainPrompt([
+            'system_template' => 'Use verified facts.',
+            'user_template' => '{{review}}',
+            'variables' => ['review', 'knowledge'],
+        ]);
+
+        $this->expectException(\App\Services\AiBrain\AiBrainException::class);
+        app(PromptRegistryService::class)->composeParts($prompt, ['review' => 'Example']);
+    }
+
+    public function test_prompt_composition_rejects_missing_template_variables(): void
+    {
+        $prompt = new AiBrainPrompt([
+            'system_template' => 'Use verified facts.',
+            'user_template' => '{{missing}}',
+            'variables' => [],
+        ]);
+
+        $this->expectException(\App\Services\AiBrain\AiBrainException::class);
+        app(PromptRegistryService::class)->composeParts($prompt, []);
+    }
+
+    public function test_prompt_composition_accepts_explicit_empty_and_null_values(): void
+    {
+        $prompt = new AiBrainPrompt([
+            'system_template' => 'Use verified facts.',
+            'user_template' => 'Review: {{review}} | Knowledge: {{knowledge}}',
+            'variables' => ['review', 'knowledge'],
+        ]);
+
+        $parts = app(PromptRegistryService::class)->composeParts($prompt, [
+            'review' => '',
+            'knowledge' => null,
+        ]);
+
+        $this->assertSame('Review:  | Knowledge:', $parts['user']);
+    }
 }
