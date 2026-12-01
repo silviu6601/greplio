@@ -22,3 +22,8 @@ Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:
 Schedule::command('app:cleanup-local-subscription-statuses')->hourly();
 
 Schedule::command('app:sync-seat-based-subscription-quantities')->hourly();
+
+Schedule::command('ai-brain:dispatch-research')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();

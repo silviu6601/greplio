@@ -101,6 +101,7 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        'redis:ai' => 300,
     ],
 
     /*
@@ -209,6 +210,18 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+        'supervisor-ai' => [
+            'connection' => 'redis',
+            'queue' => ['ai'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 2,
+            'timeout' => 600,
+            'nice' => 5,
+        ],
     ],
 
     'environments' => [
@@ -218,11 +231,17 @@ return [
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+            'supervisor-ai' => [
+                'maxProcesses' => 2,
+            ],
         ],
 
         'local' => [
             'supervisor-1' => [
                 'maxProcesses' => 3,
+            ],
+            'supervisor-ai' => [
+                'maxProcesses' => 1,
             ],
         ],
     ],

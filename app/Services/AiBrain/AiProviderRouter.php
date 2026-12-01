@@ -1,0 +1,346 @@
+<?php
+
+namespace App\Services\AiBrain;
+
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+use Throwable;
+
+class AiProviderRouter
+{
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $options
+     */
+    public function run(string $provider, ?string $model, array $input, array $options = []): AiProviderResult
+    {
+        $config = (array) config("services.ai_brain.providers.{$provider}", []);
+        $apiKey = trim((string) ($config['api_key'] ?? ''));
+
+        if ($apiKey === '') {
+            throw new AiBrainException('not_configured', "AI provider '{$provider}' is not configured.");
+        }
+
+        $model = trim((string) ($model ?: ($config['model'] ?? '')));
+
+        if ($model === '') {
+            throw new AiBrainException('not_configured', "AI model for provider '{$provider}' is not configured.");
+        }
+
+        $protocol = (string) ($config['protocol'] ?? 'responses');
+        $payload = $this->payload(
+            $model,
+            $protocol,
+            $input,
+            $options,
+            (bool) ($config['native_json_schema'] ?? true),
+        );
+        $startedAt = microtime(true);
+
+        try {
+            $response = Http::baseUrl(rtrim((string) ($config['base_url'] ?? ''), '/'))
+                ->withToken($apiKey)
+                ->acceptJson()
+                ->asJson()
+                ->timeout(max(1, (int) ($options['timeout'] ?? 60)))
+                ->connectTimeout(5)
+                ->post($protocol === 'chat_completions' ? '/chat/completions' : '/responses', $payload);
+        } catch (ConnectionException $exception) {
+            throw new AiBrainException('network_error', 'AI provider is unavailable.', $exception);
+        } catch (Throwable $exception) {
+            throw new AiBrainException('unknown_error', 'AI provider request failed.', $exception);
+        }
+
+        if ($response->failed()) {
+            throw new AiBrainException(
+                $response->status() === 429 ? 'rate_limit' : 'provider_error',
+                'AI provider request failed with HTTP '.$response->status().'.',
+            );
+        }
+
+        $json = $response->json();
+
+        if (! is_array($json)) {
+            throw new AiBrainException('invalid_response', 'AI provider returned an invalid response.');
+        }
+
+        $content = $this->extractContent($json, $protocol);
+        $schema = is_array($options['schema'] ?? null) ? $options['schema'] : null;
+
+        if ($content === '') {
+            throw new AiBrainException('empty_response', 'AI provider returned an empty response.');
+        }
+
+        $structured = null;
+
+        if ($schema !== null) {
+            $decoded = json_decode($content, true);
+
+            if (! is_array($decoded) || ! $this->matchesSchema($decoded, $schema)) {
+                throw new AiBrainException('invalid_response', 'AI response did not match the required schema.');
+            }
+
+            $structured = $decoded;
+        }
+
+        $inputTokens = $this->integerAt($json, ['usage', 'input_tokens'])
+            ?? $this->integerAt($json, ['usage', 'prompt_tokens']);
+        $outputTokens = $this->integerAt($json, ['usage', 'output_tokens'])
+            ?? $this->integerAt($json, ['usage', 'completion_tokens']);
+        $estimatedCost = $this->estimatedCost($config, $inputTokens, $outputTokens);
+        [$citations, $searchCallCount] = $this->grounding($json);
+
+        return new AiProviderResult(
+            provider: $provider,
+            model: $model,
+            protocol: $protocol,
+            content: $content,
+            structured: $structured,
+            citations: $citations,
+            searchCallCount: $searchCallCount,
+            inputTokens: $inputTokens,
+            outputTokens: $outputTokens,
+            durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+            estimatedCost: $estimatedCost,
+            requestId: $response->header('x-request-id') ?: (is_string($json['id'] ?? null) ? $json['id'] : null),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    private function payload(string $model, string $protocol, array $input, array $options, bool $nativeJsonSchema): array
+    {
+        if ($protocol === 'chat_completions') {
+            $payload = [
+                'model' => $model,
+                'messages' => [
+                    ['role' => 'system', 'content' => (string) ($input['instructions'] ?? '')],
+                    ['role' => 'user', 'content' => (string) ($input['prompt'] ?? '')],
+                ],
+                'temperature' => 0.2,
+            ];
+
+            if (is_array($options['schema'] ?? null)) {
+                $payload['response_format'] = $nativeJsonSchema
+                    ? [
+                        'type' => 'json_schema',
+                        'json_schema' => [
+                            'name' => (string) ($options['schema_name'] ?? 'ai_brain_output'),
+                            'strict' => true,
+                            'schema' => $options['schema'],
+                        ],
+                    ]
+                    : ['type' => 'json_object'];
+
+                if (! $nativeJsonSchema) {
+                    $payload['messages'][0]['content'] .= "\n\nReturn JSON matching this schema:\n".json_encode($options['schema'], JSON_THROW_ON_ERROR);
+                }
+            }
+
+            if (isset($options['max_output_tokens'])) {
+                $payload['max_tokens'] = (int) $options['max_output_tokens'];
+            }
+
+            return $payload;
+        }
+
+        $payload = [
+            'model' => $model,
+            'instructions' => (string) ($input['instructions'] ?? ''),
+            'input' => (string) ($input['prompt'] ?? ''),
+            'store' => false,
+        ];
+
+        if (is_array($options['schema'] ?? null)) {
+            $payload['text'] = $nativeJsonSchema
+                ? [
+                    'format' => [
+                        'type' => 'json_schema',
+                        'name' => (string) ($options['schema_name'] ?? 'ai_brain_output'),
+                        'strict' => true,
+                        'schema' => $options['schema'],
+                    ],
+                ]
+                : ['format' => ['type' => 'json_object']];
+
+            if (! $nativeJsonSchema) {
+                $payload['input'] .= "\n\nReturn JSON matching this schema:\n".json_encode($options['schema'], JSON_THROW_ON_ERROR);
+            }
+        }
+
+        if (is_array($options['tools'] ?? null) && $options['tools'] !== []) {
+            $payload['tools'] = array_values($options['tools']);
+            $payload['tool_choice'] = 'required';
+            $payload['include'] = ['web_search_call.action.sources'];
+            $payload['max_tool_calls'] = max(1, (int) ($options['max_tool_calls'] ?? 4));
+        }
+
+        if (isset($options['max_output_tokens'])) {
+            $payload['max_output_tokens'] = (int) $options['max_output_tokens'];
+        }
+
+        if (filled($options['reasoning_effort'] ?? null)) {
+            $payload['reasoning'] = ['effort' => (string) $options['reasoning_effort']];
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     */
+    private function extractContent(array $json, string $protocol): string
+    {
+        if ($protocol === 'chat_completions') {
+            $content = data_get($json, 'choices.0.message.content');
+
+            return is_string($content) ? trim($content) : '';
+        }
+
+        if (is_string($json['output_text'] ?? null)) {
+            return trim($json['output_text']);
+        }
+
+        foreach ((array) ($json['output'] ?? []) as $item) {
+            foreach ((array) ($item['content'] ?? []) as $part) {
+                if (in_array($part['type'] ?? null, ['output_text', 'text'], true) && is_string($part['text'] ?? null)) {
+                    return trim($part['text']);
+                }
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     * @return array{0: array<int, array{url: string, title: ?string}>, 1: int}
+     */
+    private function grounding(array $json): array
+    {
+        $citations = [];
+        $searchCalls = 0;
+
+        foreach ((array) ($json['output'] ?? []) as $item) {
+            if (($item['type'] ?? null) === 'web_search_call') {
+                $searchCalls++;
+
+                foreach ((array) data_get($item, 'action.sources', []) as $source) {
+                    if (is_array($source) && filter_var($source['url'] ?? null, FILTER_VALIDATE_URL)) {
+                        $citations[] = [
+                            'url' => (string) $source['url'],
+                            'title' => is_string($source['title'] ?? null) ? $source['title'] : null,
+                        ];
+                    }
+                }
+            }
+
+            foreach ((array) ($item['content'] ?? []) as $part) {
+                foreach ((array) ($part['annotations'] ?? []) as $annotation) {
+                    if (($annotation['type'] ?? null) !== 'url_citation' || ! filter_var($annotation['url'] ?? null, FILTER_VALIDATE_URL)) {
+                        continue;
+                    }
+
+                    $citations[] = [
+                        'url' => (string) $annotation['url'],
+                        'title' => is_string($annotation['title'] ?? null) ? $annotation['title'] : null,
+                    ];
+                }
+            }
+        }
+
+        $citations = collect($citations)
+            ->groupBy('url')
+            ->map(function ($matches, string $url): array {
+                $titled = $matches->first(fn (array $match): bool => filled($match['title'] ?? null));
+
+                return [
+                    'url' => $url,
+                    'title' => $titled['title'] ?? null,
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [$citations, $searchCalls];
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     * @param  array<int, string>  $path
+     */
+    private function integerAt(array $json, array $path): ?int
+    {
+        $value = data_get($json, implode('.', $path));
+
+        return is_numeric($value) ? (int) $value : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     */
+    private function estimatedCost(array $config, ?int $inputTokens, ?int $outputTokens): ?float
+    {
+        $inputRate = $config['input_price_per_1m'] ?? null;
+        $outputRate = $config['output_price_per_1m'] ?? null;
+
+        if (! is_numeric($inputRate) || ! is_numeric($outputRate) || $inputTokens === null || $outputTokens === null) {
+            return null;
+        }
+
+        return round(($inputTokens / 1_000_000 * (float) $inputRate) + ($outputTokens / 1_000_000 * (float) $outputRate), 6);
+    }
+
+    private function matchesSchema(mixed $value, array $schema): bool
+    {
+        $type = $schema['type'] ?? null;
+
+        if ($type === 'object') {
+            if (! is_array($value) || array_is_list($value)) {
+                return false;
+            }
+
+            foreach ((array) ($schema['required'] ?? []) as $key) {
+                if (! array_key_exists($key, $value)) {
+                    return false;
+                }
+            }
+
+            foreach ((array) ($schema['properties'] ?? []) as $key => $property) {
+                if (array_key_exists($key, $value) && ! $this->matchesSchema($value[$key], (array) $property)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        if ($type === 'array') {
+            if (! is_array($value) || ! array_is_list($value)) {
+                return false;
+            }
+
+            if (is_array($schema['items'] ?? null)) {
+                foreach ($value as $item) {
+                    if (! $this->matchesSchema($item, $schema['items'])) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        return match ($type) {
+            'string' => is_string($value),
+            'boolean' => is_bool($value),
+            'integer' => is_int($value),
+            'number' => is_int($value) || is_float($value),
+            'null' => $value === null,
+            default => true,
+        };
+    }
+}

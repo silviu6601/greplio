@@ -63,6 +63,84 @@ return [
         'timeout' => (int) env('BUNDLE_SOCIAL_TIMEOUT', 15),
     ],
 
+    /*
+     * Shared Central Admin AI Brain transport. Credentials reuse the existing
+     * Greplio provider keys; feature services never select raw models.
+     */
+    'ai_brain' => [
+        'enabled' => (bool) env('AI_BRAIN_ENABLED', true),
+        'research_provider' => env('AI_BRAIN_RESEARCH_PROVIDER', 'openai'),
+        'research_model' => env('AI_BRAIN_RESEARCH_MODEL', 'gpt-6.2-astra'),
+        'generation_provider' => env('AI_BRAIN_GENERATION_PROVIDER', 'deepseek'),
+        'generation_model' => env('AI_BRAIN_GENERATION_MODEL'),
+        'evaluation_provider' => env('AI_BRAIN_EVALUATION_PROVIDER', env('AI_BRAIN_GENERATION_PROVIDER', 'deepseek')),
+        'evaluation_model' => env('AI_BRAIN_EVALUATION_MODEL', env('AI_BRAIN_GENERATION_MODEL')),
+        'research_max_output_tokens' => (int) env('AI_BRAIN_RESEARCH_MAX_OUTPUT_TOKENS', 7000),
+        'research_reasoning_effort' => env('AI_BRAIN_RESEARCH_REASONING_EFFORT', 'low'),
+        'generation_max_output_tokens' => (int) env('AI_BRAIN_GENERATION_MAX_OUTPUT_TOKENS', 2000),
+        'evaluation_max_output_tokens' => (int) env('AI_BRAIN_EVALUATION_MAX_OUTPUT_TOKENS', 4000),
+        'generation_reasoning_effort' => env('AI_BRAIN_GENERATION_REASONING_EFFORT', 'low'),
+        'evaluation_reasoning_effort' => env('AI_BRAIN_EVALUATION_REASONING_EFFORT', 'low'),
+        'research_timeout' => (int) env('AI_BRAIN_RESEARCH_TIMEOUT', 300),
+        'generation_timeout' => (int) env('AI_BRAIN_GENERATION_TIMEOUT', 90),
+        'max_sources' => (int) env('AI_BRAIN_MAX_SOURCES', 10),
+        'max_search_calls' => (int) env('AI_BRAIN_MAX_SEARCH_CALLS', 6),
+        'projected_input_tokens' => (int) env('AI_BRAIN_PROJECTED_INPUT_TOKENS', 30000),
+        'budgets' => [
+            'per_run' => (float) env('AI_BRAIN_RUN_COST_LIMIT', 1.00),
+            'daily' => (float) env('AI_BRAIN_DAILY_COST_LIMIT', 3.00),
+            'monthly' => (float) env('AI_BRAIN_MONTHLY_COST_LIMIT', 30.00),
+        ],
+        'review_reply_fixtures' => [
+            [
+                'key' => 'positive',
+                'review' => 'The team was friendly, explained everything clearly and made the visit easy.',
+                'rating' => 5,
+                'language' => 'English',
+                'business_name' => 'Riverside Dental',
+            ],
+            [
+                'key' => 'negative',
+                'review' => 'I waited forty minutes and nobody explained the delay. The appointment felt rushed.',
+                'rating' => 2,
+                'language' => 'English',
+                'business_name' => 'Riverside Dental',
+            ],
+            [
+                'key' => 'rating_only',
+                'review' => '',
+                'rating' => 4,
+                'language' => 'English',
+                'business_name' => 'Riverside Dental',
+            ],
+            [
+                'key' => 'spanish',
+                'review' => 'El trato fue amable y explicaron todo con paciencia.',
+                'rating' => 5,
+                'language' => 'Spanish',
+                'business_name' => 'Riverside Dental',
+            ],
+        ],
+        'providers' => [
+            'openai' => [
+                'api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),
+                'base_url' => env('GREPLIO_OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+                'protocol' => 'responses',
+                'input_price_per_1m' => env('AI_BRAIN_OPENAI_INPUT_PRICE_PER_1M', 8.00),
+                'output_price_per_1m' => env('AI_BRAIN_OPENAI_OUTPUT_PRICE_PER_1M', 40.00),
+            ],
+            'deepseek' => [
+                'api_key' => env('DEEPSEEK_API_KEY'),
+                'base_url' => env('DEEPSEEK_BASE_URL', 'https://api.deepseek.com'),
+                'protocol' => env('DEEPSEEK_PROTOCOL', 'responses'),
+                'model' => env('DEEPSEEK_MODEL', 'deepseek-v4-flash'),
+                'native_json_schema' => false,
+                'input_price_per_1m' => env('AI_BRAIN_DEEPSEEK_INPUT_PRICE_PER_1M'),
+                'output_price_per_1m' => env('AI_BRAIN_DEEPSEEK_OUTPUT_PRICE_PER_1M'),
+            ],
+        ],
+    ],
+
     'github' => [
         'client_id' => env('GITHUB_CLIENT_ID'),
         'client_secret' => env('GITHUB_CLIENT_SECRET'),

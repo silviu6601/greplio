@@ -1,0 +1,444 @@
+<?php
+
+namespace App\Services\AiBrain;
+
+use App\Jobs\RunAiResearchJob;
+use App\Models\AiBrainFeature;
+use App\Models\AiExecution;
+use App\Models\AiImprovementProposal;
+use App\Models\AiKnowledgeVersion;
+use App\Models\AiResearchRun;
+use App\Models\AiResearchSource;
+use App\Models\User;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Throwable;
+
+class ResearchService
+{
+    public function __construct(
+        private readonly AiProviderRouter $router,
+        private readonly PromptRegistryService $prompts,
+        private readonly BudgetGuard $budgets,
+    ) {}
+
+    public function request(AiBrainFeature $feature, string $trigger = 'manual', ?User $requestedBy = null): AiResearchRun
+    {
+        if (! config('services.ai_brain.enabled', true) || ! $feature->research_enabled) {
+            throw new AiBrainException('disabled', 'Research is disabled for this intelligence module.');
+        }
+
+        if ($feature->research_status === 'paused') {
+            throw new AiBrainException('paused', 'Research is paused for this intelligence module.');
+        }
+
+        $existing = $feature->researchRuns()
+            ->whereIn('status', ['queued', 'running'])
+            ->latest()
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $this->budgets->assertResearchCanRun($feature);
+        $prompt = $this->prompts->activeFor($feature, 'research');
+
+        if ($prompt === null) {
+            throw new AiBrainException('prompt_missing', 'No active research prompt is registered for this module.');
+        }
+
+        $run = $feature->researchRuns()->create([
+            'uuid' => (string) Str::uuid(),
+            'ai_brain_prompt_id' => $prompt->getKey(),
+            'requested_by' => $requestedBy?->getKey(),
+            'trigger' => $trigger,
+            'status' => 'queued',
+        ]);
+
+        RunAiResearchJob::dispatch($run->getKey())->onQueue('ai');
+
+        return $run;
+    }
+
+    public function execute(AiResearchRun $run): AiResearchRun
+    {
+        $run->refresh();
+
+        if (! in_array($run->status, ['queued', 'running'], true)) {
+            return $run;
+        }
+
+        $feature = $run->feature;
+
+        if ($feature === null || $run->prompt === null) {
+            throw new AiBrainException('invalid_run', 'Research configuration is incomplete.');
+        }
+
+        $lock = Cache::lock('ai-brain-research-execution:'.$feature->getKey(), 600);
+
+        if (! $lock->get()) {
+            throw new AiBrainException('overlapping_run', 'Research is already running for this intelligence module.');
+        }
+
+        try {
+            $this->budgets->assertResearchCanRun($feature);
+            $run->forceFill(['status' => 'running', 'started_at' => now()])->save();
+            $feature->forceFill(['research_status' => 'researching'])->save();
+            $activeKnowledge = $feature->activeKnowledgeVersion();
+            $promptParts = $this->prompts->composeParts($run->prompt, [
+                'feature' => $feature->name,
+                'objectives' => implode("\n- ", (array) $feature->research_objectives),
+                'approved_sources' => implode("\n", array_column((array) $feature->approved_sources, 'url')),
+                'current_knowledge' => $activeKnowledge?->content ?? [],
+            ]);
+            $allowedDomains = $this->allowedDomains($feature);
+            $provider = (string) config('services.ai_brain.research_provider', 'openai');
+            $model = (string) config('services.ai_brain.research_model', '');
+            $maxOutputTokens = (int) config('services.ai_brain.research_max_output_tokens', 7000);
+            $this->budgets->assertProjectedRunWithinLimit($provider, $maxOutputTokens);
+            $result = $this->router->run(
+                $provider,
+                $model,
+                [
+                    'instructions' => $promptParts['system'],
+                    'prompt' => $promptParts['user'],
+                ],
+                [
+                    'schema' => AiBrainSchemas::research(),
+                    'schema_name' => 'ai_brain_research',
+                    'tools' => [[
+                        'type' => 'web_search',
+                        'search_context_size' => 'medium',
+                        'filters' => ['allowed_domains' => $allowedDomains],
+                    ]],
+                    'max_tool_calls' => (int) config('services.ai_brain.max_search_calls', 6),
+                    'max_output_tokens' => $maxOutputTokens,
+                    'reasoning_effort' => (string) config('services.ai_brain.research_reasoning_effort', 'low'),
+                    'timeout' => (int) config('services.ai_brain.research_timeout', 300),
+                ],
+            );
+
+            $this->budgets->assertResultWithinRunLimit($result->estimatedCost);
+            $structured = $result->structured;
+
+            if ($structured === null || $result->searchCallCount < 1) {
+                throw new AiBrainException('not_grounded', 'Research response was not grounded in a live web search.');
+            }
+
+            $citations = $this->verifiedCitations($result->citations, $allowedDomains);
+
+            if ($citations === []) {
+                throw new AiBrainException('not_grounded', 'Research response contained no verified citations.');
+            }
+
+            $proposed = (array) ($structured['proposed_knowledge'] ?? []);
+            $currentPayload = $activeKnowledge?->content ?? [];
+            $noChange = (bool) ($structured['no_change'] ?? false)
+                || $this->knowledgeHash($currentPayload) === $this->knowledgeHash($proposed);
+            $sourceReferences = $this->sourceReferences($structured, $citations);
+
+            if ($sourceReferences === [] && $noChange) {
+                $sourceReferences = array_map(fn (array $citation): array => [
+                    'url' => $citation['url'],
+                    'title' => $citation['title'],
+                    'finding' => (string) ($structured['summary'] ?? ''),
+                    'classification' => 'recommendation',
+                    'evidence_strength' => 'moderate',
+                    'limitations' => '',
+                ], $citations);
+            }
+
+            if ($sourceReferences === []) {
+                throw new AiBrainException('invalid_evidence', 'Structured findings did not reference verified retrieved sources.');
+            }
+
+            DB::transaction(function () use ($run, $feature, $result, $structured, $proposed, $sourceReferences, $noChange, $currentPayload): void {
+                foreach ($sourceReferences as $source) {
+                    AiResearchSource::query()->create([
+                        'ai_research_run_id' => $run->getKey(),
+                        'url' => $source['url'],
+                        'title' => $source['title'] ?? null,
+                        'domain' => parse_url($source['url'], PHP_URL_HOST),
+                        'retrieved_at' => now(),
+                        'finding' => $source['finding'] ?? null,
+                        'evidence_strength' => $this->normalizeEvidenceStrength((string) ($source['evidence_strength'] ?? '')),
+                        'classification' => $this->normalizeClassification((string) ($source['classification'] ?? '')),
+                        'applicability' => $source['applicability'] ?? null,
+                        'limitations' => $source['limitations'] ?? null,
+                        'conflicting' => (bool) ($source['conflicting'] ?? false),
+                    ]);
+                }
+
+                $run->forceFill([
+                    'status' => 'completed',
+                    'grounded' => true,
+                    'provider' => $result->provider,
+                    'model' => $result->model,
+                    'findings' => $structured,
+                    'summary' => (string) ($structured['summary'] ?? ''),
+                    'no_change' => $noChange,
+                    'source_count' => count($sourceReferences),
+                    'search_call_count' => $result->searchCallCount,
+                    'input_tokens' => $result->inputTokens,
+                    'output_tokens' => $result->outputTokens,
+                    'estimated_cost' => $result->estimatedCost,
+                    'finished_at' => now(),
+                ])->save();
+
+                if (! $noChange) {
+                    $knowledge = $this->createKnowledgeDraft($feature, $run, $proposed, $sourceReferences);
+                    $this->createProposal($feature, $run, $knowledge, $structured, $currentPayload);
+                }
+
+                $feature->forceFill([
+                    'research_status' => 'idle',
+                    'last_successful_research_at' => now(),
+                    'next_research_at' => $this->nextResearchAt($feature),
+                ])->save();
+            });
+
+            $this->budgets->recordResearch($feature, $result->estimatedCost);
+            $this->recordExecution($run, $result->provider, $result->model, 'research', 'success', $result, $sourceReferences);
+        } catch (Throwable $exception) {
+            $run->forceFill([
+                'status' => 'failed',
+                'error_category' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+                'error_message' => Str::limit($exception->getMessage(), 1000, ''),
+                'finished_at' => now(),
+            ])->save();
+            $feature->forceFill(['research_status' => 'failed'])->save();
+            $this->recordFailure($run, 'research', $exception);
+            throw $exception;
+        } finally {
+            $lock->release();
+        }
+
+        return $run->refresh();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    /**
+     * @return array<int, string>
+     */
+    private function allowedDomains(AiBrainFeature $feature): array
+    {
+        return collect((array) $feature->approved_sources)
+            ->pluck('url')
+            ->filter()
+            ->map(fn (string $url): ?string => parse_url($url, PHP_URL_HOST))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, array{url: string, title: ?string}>  $citations
+     * @param  array<int, string>  $allowedDomains
+     * @return array<int, array{url: string, title: ?string}>
+     */
+    private function verifiedCitations(array $citations, array $allowedDomains): array
+    {
+        return collect($citations)
+            ->filter(function (array $citation) use ($allowedDomains): bool {
+                $host = parse_url($citation['url'], PHP_URL_HOST);
+
+                return filter_var($citation['url'], FILTER_VALIDATE_URL)
+                    && is_string($host)
+                    && collect($allowedDomains)->contains(fn (string $allowed): bool => $host === $allowed || str_ends_with($host, '.'.$allowed));
+            })
+            ->unique('url')
+            ->take((int) config('services.ai_brain.max_sources', 10))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $structured
+     * @param  array<int, array{url: string, title: ?string}>  $citations
+     * @return array<int, array<string, mixed>>
+     */
+    private function sourceReferences(array $structured, array $citations): array
+    {
+        $citationMap = collect($citations)->keyBy('url');
+
+        return collect((array) ($structured['findings'] ?? []))
+            ->flatMap(function (array $finding) use ($citationMap): array {
+                return collect((array) ($finding['source_urls'] ?? []))
+                    ->filter(fn (string $url): bool => $citationMap->has($url))
+                    ->map(fn (string $url): array => [
+                        'url' => $url,
+                        'title' => $citationMap->get($url)['title'] ?? null,
+                        'finding' => Str::limit((string) ($finding['finding'] ?? ''), 1500, ''),
+                        'classification' => (string) ($finding['classification'] ?? 'recommendation'),
+                        'evidence_strength' => (string) ($finding['evidence_strength'] ?? 'moderate'),
+                        'limitations' => (string) ($finding['limitations'] ?? ''),
+                    ])
+                    ->all();
+            })
+            ->filter(fn (array $source): bool => $this->isAllowedSourceUrl($source['url'], $citations))
+            ->unique('url')
+            ->values()
+            ->all();
+    }
+
+    private function isAllowedSourceUrl(string $url, array $citations): bool
+    {
+        return collect($citations)->contains('url', $url);
+    }
+
+    private function normalizeEvidenceStrength(string $value): string
+    {
+        $value = mb_strtolower($value);
+
+        return match (true) {
+            str_contains($value, 'strong') => 'strong',
+            str_contains($value, 'weak'), str_contains($value, 'limited') => 'weak',
+            default => 'moderate',
+        };
+    }
+
+    private function normalizeClassification(string $value): string
+    {
+        return in_array($value, ['mandatory_policy', 'recommendation', 'hypothesis', 'safety'], true)
+            ? $value
+            : 'recommendation';
+    }
+
+    /**
+     * @param  array<string, mixed>  $content
+     * @param  array<int, array<string, mixed>>  $sources
+     */
+    private function createKnowledgeDraft(AiBrainFeature $feature, AiResearchRun $run, array $content, array $sources): AiKnowledgeVersion
+    {
+        $version = (int) $feature->knowledgeVersions()->max('version') + 1;
+
+        return $feature->knowledgeVersions()->create([
+            'version' => $version,
+            'status' => 'draft',
+            'title' => (string) ($content['title'] ?? $feature->name.' guidance'),
+            'summary' => (string) ($run->summary ?? ''),
+            'content' => $content,
+            'source_references' => array_values(array_map(
+                fn (array $source): array => Arr::only($source, ['url', 'title']),
+                $sources,
+            )),
+            'ai_research_run_id' => $run->getKey(),
+            'created_by' => $run->requested_by,
+            'checksum' => $this->knowledgeHash($content),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $structured
+     * @param  array<string, mixed>  $currentKnowledge
+     */
+    private function createProposal(
+        AiBrainFeature $feature,
+        AiResearchRun $run,
+        AiKnowledgeVersion $knowledge,
+        array $structured,
+        array $currentKnowledge,
+    ): AiImprovementProposal {
+        $prompt = $this->prompts->activeFor($feature, 'review_reply_generation');
+        $promptDraft = null;
+        $addendum = trim((string) ($structured['prompt_addendum'] ?? ''));
+
+        if ($prompt !== null && $addendum !== '') {
+            $promptDraft = $this->prompts->createDraft($feature, 'review_reply_generation', [
+                'title' => $prompt->title,
+                'purpose' => $prompt->purpose,
+                'system_template' => trim($prompt->system_template."\n\n".$addendum),
+                'user_template' => $prompt->user_template,
+                'variables' => $prompt->variables,
+                'model_settings' => $prompt->model_settings,
+                'output_schema' => $prompt->output_schema,
+            ]);
+        }
+
+        return $feature->proposals()->create([
+            'ai_research_run_id' => $run->getKey(),
+            'ai_knowledge_version_id' => $knowledge->getKey(),
+            'ai_brain_prompt_id' => $promptDraft?->getKey(),
+            'status' => 'proposed',
+            'rationale' => (string) ($structured['summary'] ?? ''),
+            'proposed_changes' => [
+                'knowledge_hash_before' => $this->knowledgeHash($currentKnowledge),
+                'knowledge_hash_after' => $knowledge->checksum,
+                'prompt_addendum' => $addendum !== '' ? $addendum : null,
+            ],
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $content
+     */
+    private function knowledgeHash(array $content): string
+    {
+        return hash('sha256', json_encode($this->canonicalize($content), JSON_THROW_ON_ERROR));
+    }
+
+    private function canonicalize(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return array_map(fn (mixed $item): mixed => $this->canonicalize($item), $value);
+    }
+
+    private function nextResearchAt(AiBrainFeature $feature): Carbon
+    {
+        return match ($feature->research_schedule) {
+            'daily' => now()->addDay(),
+            'monthly' => now()->addMonth(),
+            default => now()->addWeek(),
+        };
+    }
+
+    private function recordExecution(AiResearchRun $run, string $provider, string $model, string $operation, string $status, AiProviderResult $result, array $sources): void
+    {
+        AiExecution::query()->create([
+            'ai_brain_feature_id' => $run->ai_brain_feature_id,
+            'ai_research_run_id' => $run->getKey(),
+            'ai_brain_prompt_id' => $run->ai_brain_prompt_id,
+            'ai_knowledge_version_id' => $run->feature?->activeKnowledgeVersion()?->getKey(),
+            'operation' => $operation,
+            'provider' => $provider,
+            'model' => $model,
+            'status' => $status,
+            'input_summary' => ['objective_count' => count((array) $run->feature->research_objectives)],
+            'output_summary' => ['summary' => Str::limit((string) $run->summary, 1000, ''), 'no_change' => $run->no_change],
+            'source_references' => array_values(array_map(fn (array $source): array => Arr::only($source, ['url', 'title']), $sources)),
+            'duration_ms' => $result->durationMs,
+            'input_tokens' => $result->inputTokens,
+            'output_tokens' => $result->outputTokens,
+            'estimated_cost' => $result->estimatedCost,
+        ]);
+    }
+
+    private function recordFailure(AiResearchRun $run, string $operation, Throwable $exception): void
+    {
+        AiExecution::query()->create([
+            'ai_brain_feature_id' => $run->ai_brain_feature_id,
+            'ai_research_run_id' => $run->getKey(),
+            'ai_brain_prompt_id' => $run->ai_brain_prompt_id,
+            'operation' => $operation,
+            'provider' => (string) config('services.ai_brain.research_provider', 'openai'),
+            'model' => (string) config('services.ai_brain.research_model', ''),
+            'status' => 'failed',
+            'error_category' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+            'error_message' => Str::limit($exception->getMessage(), 1000, ''),
+        ]);
+    }
+}
