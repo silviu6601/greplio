@@ -28,6 +28,14 @@
         padding-bottom: calc(10rem + env(safe-area-inset-bottom));
     }
 
+    .greplio-business-selection-flow {
+        @apply space-y-5;
+    }
+
+    .greplio-business-selection-flow .greplio-selection-copy {
+        @apply max-w-none text-base leading-6 text-gray-700 dark:text-gray-300;
+    }
+
     .greplio-locations-flow {
         @apply w-full space-y-4;
     }
@@ -136,11 +144,37 @@
         color: #00302d;
     }
 
+    .fi-panel-dashboard input[type='radio'].fi-radio-input {
+        color: var(--primary-600);
+        accent-color: var(--primary-600);
+    }
+
+    .fi-panel-dashboard input[type='radio'].fi-radio-input:checked {
+        background-color: var(--primary-600);
+    }
+
+    .fi-panel-dashboard input[type='radio'].fi-radio-input:focus {
+        --tw-ring-color: color-mix(in oklab, var(--primary-600) 50%, transparent);
+    }
+
     .dark .fi-panel-dashboard .greplio-hero-icon,
     .dark .fi-panel-dashboard .greplio-action-icon,
     .dark .fi-panel-dashboard .greplio-action-text,
     .dark .fi-panel-dashboard .greplio-action-button > .fi-icon {
         color: var(--primary-300);
+    }
+
+    .dark .fi-panel-dashboard input[type='radio'].fi-radio-input {
+        color: var(--primary-500);
+        accent-color: var(--primary-500);
+    }
+
+    .dark .fi-panel-dashboard input[type='radio'].fi-radio-input:checked {
+        background-color: var(--primary-500);
+    }
+
+    .dark .fi-panel-dashboard input[type='radio'].fi-radio-input:focus {
+        --tw-ring-color: color-mix(in oklab, var(--primary-500) 50%, transparent);
     }
 
     .fi-panel-dashboard .fi-btn.fi-color-primary:not(.fi-outlined):not(label):not([aria-pressed]):focus-visible {

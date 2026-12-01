@@ -30,8 +30,7 @@ class WelcomeOnboardingTest extends FeatureTest
             ->assertSee(__('Welcome to Greplio!'))
             ->assertSee(__("I'm your AI growth manager for Google Business Profile."))
             ->assertSee(__("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best."))
-            ->assertSee(__("Connect the Google account you use to manage your business. Then choose the location you'd like me to help grow."))
-            ->assertSee(__('I use bundle.social to connect securely to Google.'))
+            ->assertSee(__('Connect the Google account you use to manage your business. I use bundle.social to connect securely to Google.'))
             ->assertDontSee(__('Add your first location'))
             ->assertDontSee(__('Manage your Google reputation and local growth from one simple place.'));
     }

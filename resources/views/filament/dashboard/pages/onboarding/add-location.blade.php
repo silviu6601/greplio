@@ -1,9 +1,12 @@
 <x-filament-panels::page>
-    <div class="greplio-focused-flow">
+    <div @class([
+        'greplio-focused-flow',
+        'greplio-business-selection-flow' => $this->isSelectionStep(),
+    ])>
         @if ($this->isSelectionStep())
-            <header class="space-y-3">
+            <header class="space-y-2">
                 <h1 class="greplio-page-title">{{ __('Which business should I manage?') }}</h1>
-                <p class="greplio-lead">
+                <p class="greplio-selection-copy">
                     {{ __("I've found these businesses in your Google account. Select the location you want me to help grow.") }}
                 </p>
             </header>

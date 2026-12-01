@@ -10,12 +10,12 @@
             x-data="{ visible: true }"
             x-show="visible"
             role="status"
-            class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-success-50 px-4 py-3 text-success-800 dark:bg-success-500/10 dark:text-success-200"
+            class="mb-3 flex items-start justify-between gap-2 rounded-lg bg-success-50 px-3 py-1.5 text-success-800 dark:bg-success-500/10 dark:text-success-200"
         >
             <div>
                 <p class="font-semibold">{{ __("I've connected your business!") }}</p>
                 @if (filled($connectionSuccess['name'] ?? null))
-                    <p class="mt-1 text-sm font-medium">{{ $connectionSuccess['name'] }}</p>
+                    <p class="mt-0.5 text-sm font-medium">{{ $connectionSuccess['name'] }}</p>
                 @endif
             </div>
             <x-filament::icon-button
@@ -66,11 +66,8 @@
                 <p class="greplio-body">
                     {{ __("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best.") }}
                 </p>
-                <p class="greplio-body">
-                    {{ __("Connect the Google account you use to manage your business. Then choose the location you'd like me to help grow.") }}
-                </p>
                 <p class="greplio-supporting">
-                    {{ __("I use bundle.social to connect securely to Google. You'll see bundle.social during Google sign-in. I'll never see your Google password.") }}
+                    {{ __('Connect the Google account you use to manage your business. I use bundle.social to connect securely to Google.') }}
                 </p>
             </header>
 

@@ -13,13 +13,13 @@
     $singleChannel = count($selectableChannels) === 1 ? $selectableChannels[0] : null;
 @endphp
 
-<div class="space-y-4">
+<div class="space-y-3">
     @if ($longList)
         <div>
             <label for="google-business-search" class="greplio-field-label">
                 {{ __('Search businesses') }}
             </label>
-            <x-filament::input.wrapper class="mt-2">
+            <x-filament::input.wrapper class="mt-1">
                 <x-filament::input
                     id="google-business-search"
                     type="search"
@@ -31,7 +31,7 @@
     @endif
 
     @if ($singleChannel)
-        <div class="border-y border-gray-200 py-4 dark:border-white/10">
+        <div class="border-y border-gray-200 py-3 dark:border-white/10">
             <p class="text-lg font-bold text-gray-950 dark:text-white">{{ $singleChannel['name'] }}</p>
             @if ($singleChannel['address'])
                 <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $singleChannel['address'] }}</p>
@@ -41,15 +41,16 @@
         <fieldset @if ($errors->has('selectedChannelId')) aria-describedby="google-business-channel-error" @endif>
             <legend class="greplio-field-label">{{ __('Google Business Profiles') }}</legend>
 
-            <div class="mt-2 divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+            <div class="mt-1 divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
                 @foreach ($channels as $channel)
                     @php($alreadyConnected = in_array($channel['id'], $connectedChannelIds, true))
                     @php($optionId = 'google-business-channel-'.$channel['id'])
 
                     <label
                         for="{{ $optionId }}"
+                        wire:key="google-business-option-{{ $channel['id'] }}"
                         @class([
-                            'flex min-h-16 w-full cursor-pointer items-start gap-3 px-4 py-3 transition',
+                            'flex min-h-14 w-full cursor-pointer items-start gap-3 px-3 py-2.5 transition',
                             'hover:bg-gray-50 focus-within:bg-gray-50 dark:hover:bg-white/5 dark:focus-within:bg-white/5' => ! $alreadyConnected,
                             'cursor-not-allowed opacity-60' => $alreadyConnected,
                         ])

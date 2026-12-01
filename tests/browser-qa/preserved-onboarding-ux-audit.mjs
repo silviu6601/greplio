@@ -174,7 +174,34 @@ async function main() {
     const multiCopy = (await page.textContent('body')) || '';
     required(multiCopy.includes('Which business should I manage?'), 'Business selection heading missing.');
     required(multiCopy.includes("I've found these businesses in your Google account."), 'Business selection explanation missing.');
-    required(await page.locator('input[type="radio"]').count() === 2, 'Multiple businesses did not render as radios.');
+    const radioRows = page.locator('label').filter({ has: page.locator('input[type="radio"]') });
+    required(await radioRows.count() === 2, 'Multiple businesses did not render as radios.');
+    await radioRows.nth(1).click();
+    await page.waitForTimeout(200);
+    const checkedAfterRowClick = await page.locator('input[type="radio"]:checked').count();
+    required(checkedAfterRowClick === 1, 'Clicking the business row did not select its radio.');
+
+    const firstRadio = page.locator('input[type="radio"]').first();
+    await firstRadio.focus();
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(200);
+    required(await page.locator('input[type="radio"]:checked').count() === 1, 'Keyboard selection did not choose a business.');
+    const selectedRadioStyle = await page.locator('input[type="radio"]:checked').evaluate((element) => {
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.fillStyle = getComputedStyle(element).backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+      const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+
+      return {
+        backgroundColor: `rgb(${red}, ${green}, ${blue})`,
+        rowHeight: element.closest('label')?.getBoundingClientRect().height ?? 0,
+      };
+    });
+    required(selectedRadioStyle.backgroundColor === 'rgb(0, 201, 181)', `Radio accent is not teal: ${selectedRadioStyle.backgroundColor}`);
+    required(selectedRadioStyle.rowHeight >= 44, 'Business row is below the minimum touch target.');
     await assertAddLocationVisible(page, width, `${label}/business-selection`, report);
     await capture(page, label, 'business-selection', report);
 
@@ -192,7 +219,13 @@ async function main() {
     report.interactions.push({
       viewport: label,
       action: 'responsive business selection',
-      result: 'multiple radio rows, single-business details and persistent full-width Add location action verified',
+      result: {
+        rowClickSelectsRadio: true,
+        keyboardSelection: true,
+        radioAccent: selectedRadioStyle.backgroundColor,
+        singleBusinessWithoutRadio: true,
+        persistentFullWidthAddLocation: true,
+      },
     });
     await page.getByText('Finish later', { exact: true }).first().click();
     await page.waitForURL(dashboard, { timeout: 30000 });
