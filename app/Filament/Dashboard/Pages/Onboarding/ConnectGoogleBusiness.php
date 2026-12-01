@@ -88,6 +88,8 @@ class ConnectGoogleBusiness extends Page
         } elseif (session()->has('google_business_channels') && $this->channels === [] && ! $location->isGoogleConnected()) {
             $this->inlineError = __("I connected to Google, but I couldn't find any businesses this account can manage. Try a different Google account or check again.");
         }
+
+        $this->syncSingleEligibleSelection();
     }
 
     public function getTitle(): string
@@ -112,9 +114,28 @@ class ConnectGoogleBusiness extends Page
 
     public function hasSelectableChannels(): bool
     {
-        return collect($this->channels)->contains(
+        return $this->selectableChannels() !== [];
+    }
+
+    /**
+     * @return array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>
+     */
+    public function selectableChannels(): array
+    {
+        return array_values(array_filter(
+            $this->filteredChannels(),
             fn (array $channel): bool => ! $this->isChannelAlreadyConnected($channel['id']),
-        );
+        ));
+    }
+
+    /**
+     * @return array{id: string, name: string, address: ?string, avatar_url: ?string}|null
+     */
+    public function singleEligibleChannel(): ?array
+    {
+        $channels = $this->selectableChannels();
+
+        return count($channels) === 1 ? $channels[0] : null;
     }
 
     public function usesLongChannelList(): bool
@@ -154,6 +175,8 @@ class ConnectGoogleBusiness extends Page
         if (! $selectionIsVisible) {
             $this->selectedChannelId = '';
         }
+
+        $this->syncSingleEligibleSelection();
     }
 
     public function updatedChannels(): void
@@ -166,6 +189,8 @@ class ConnectGoogleBusiness extends Page
         ) {
             $this->selectedChannelId = '';
         }
+
+        $this->syncSingleEligibleSelection();
     }
 
     public function isChannelAlreadyConnected(string $channelId): bool
@@ -298,6 +323,7 @@ class ConnectGoogleBusiness extends Page
         $this->resetValidation('selectedChannelId');
         $this->inlineError = null;
         $this->inlineNotice = null;
+        $this->syncSingleEligibleSelection();
 
         if (blank($this->selectedChannelId)) {
             $this->addError('selectedChannelId', __('Choose the business you want me to manage.'));
@@ -362,5 +388,27 @@ class ConnectGoogleBusiness extends Page
             app(LocationAccessService::class)->canManage(auth()->user(), $location),
             403,
         );
+    }
+
+    private function syncSingleEligibleSelection(): void
+    {
+        if ($this->channels === []) {
+            return;
+        }
+
+        $channel = $this->singleEligibleChannel();
+
+        if ($channel !== null) {
+            $this->selectedChannelId = $channel['id'];
+
+            return;
+        }
+
+        if (
+            filled($this->selectedChannelId)
+            && ! collect($this->selectableChannels())->contains('id', $this->selectedChannelId)
+        ) {
+            $this->selectedChannelId = '';
+        }
     }
 }

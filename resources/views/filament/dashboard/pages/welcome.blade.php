@@ -12,7 +12,12 @@
             role="status"
             class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-success-50 px-4 py-3 text-success-800 dark:bg-success-500/10 dark:text-success-200"
         >
-            <p class="font-semibold">{{ __("I've connected :location.", ['location' => $connectionSuccess['name']]) }}</p>
+            <div>
+                <p class="font-semibold">{{ __("I've connected your business!") }}</p>
+                @if (filled($connectionSuccess['name'] ?? null))
+                    <p class="mt-1 text-sm font-medium">{{ $connectionSuccess['name'] }}</p>
+                @endif
+            </div>
             <x-filament::icon-button
                 color="gray"
                 icon="heroicon-o-x-mark"
@@ -37,6 +42,12 @@
         </div>
     @endif
 
+    @if ($connectionError)
+        <div role="alert" class="mb-4 rounded-lg bg-danger-50 px-4 py-3 text-sm text-danger-700 dark:bg-danger-500/10 dark:text-danger-300">
+            {{ $connectionError }}
+        </div>
+    @endif
+
     @if ($locations->isEmpty() && $pendingOnboardings->isEmpty())
         <div class="greplio-focused-flow">
             <div class="greplio-hero-icon">
@@ -55,17 +66,26 @@
                 <p class="greplio-body">
                     {{ __("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best.") }}
                 </p>
+                <p class="greplio-body">
+                    {{ __("Connect the Google account you use to manage your business. Then choose the location you'd like me to help grow.") }}
+                </p>
+                <p class="greplio-supporting">
+                    {{ __("I use bundle.social to connect securely to Google. You'll see bundle.social during Google sign-in. I'll never see your Google password.") }}
+                </p>
             </header>
 
             @if ($canCreateLocation)
                 <div>
                     <x-filament::button
-                        wire:click="addFirstLocation"
-                        icon="heroicon-o-plus"
+                        wire:click="connectGoogleBusiness"
+                        wire:loading.attr="disabled"
+                        wire:target="connectGoogleBusiness"
+                        icon="heroicon-o-link"
                         size="lg"
                         class="min-h-11 w-full sm:w-auto"
                     >
-                        {{ __('Add your first location') }}
+                        <span wire:loading.remove wire:target="connectGoogleBusiness">{{ __('Connect Google Business Profile') }}</span>
+                        <span wire:loading wire:target="connectGoogleBusiness">{{ __("I'm taking you to Google...") }}</span>
                     </x-filament::button>
                 </div>
             @else
@@ -81,11 +101,14 @@
 
                 @if ($canCreateLocation && $pendingOnboardings->isEmpty())
                     <x-filament::button
-                        wire:click="addFirstLocation"
+                        wire:click="connectGoogleBusiness"
+                        wire:loading.attr="disabled"
+                        wire:target="connectGoogleBusiness"
                         icon="heroicon-o-plus"
                         class="min-h-11 w-full sm:w-auto"
                     >
-                        {{ __('Add location') }}
+                        <span wire:loading.remove wire:target="connectGoogleBusiness">{{ __('Add location') }}</span>
+                        <span wire:loading wire:target="connectGoogleBusiness">{{ __("I'm taking you to Google...") }}</span>
                     </x-filament::button>
                 @endif
             </header>

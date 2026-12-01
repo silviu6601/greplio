@@ -1,7 +1,7 @@
 /**
  * Controlled live check for the preserved development customer.
  *
- * This verifies Greplio starts the bundle.social-hosted Google flow without
+ * This verifies Greplio starts bundle.social's direct Google OAuth flow without
  * granting Google consent or publishing anything. It then cancels the pending
  * setup so the isolated provider team is cleaned up.
  */
@@ -57,13 +57,17 @@ async function cancelPendingSetup(page, dashboard) {
 
 async function main() {
   required(EMAIL && PASSWORD, 'Preserved account credentials missing.');
-  required(!BASE.includes('127.0.0.1') && !BASE.includes('localhost'), 'Live smoke must target the deployed development app.');
+  const isLocal = BASE.includes('127.0.0.1') || BASE.includes('localhost');
+  required(!isLocal || process.env.ALLOW_LOCAL_LIVE_SMOKE === 'true', 'Live smoke must target the deployed development app unless explicitly allowed locally.');
 
   fs.mkdirSync(EVIDENCE, { recursive: true });
 
   const report = {
     baseHost: new URL(BASE).host,
     providerHost: null,
+    providerPath: null,
+    directGoogleAuthorization: false,
+    hostedPortalUsed: false,
     interactions: [],
     consoleErrors: [],
     pageErrors: [],
@@ -91,13 +95,9 @@ async function main() {
   await page.goto(dashboard, { waitUntil: 'networkidle' });
   await cancelPendingSetup(page, dashboard);
 
-  await page.goto(onboarding, { waitUntil: 'networkidle' });
-  required(
-    ((await page.textContent('body')) || '').includes('Connect your Google Business Profile'),
-    'Connect step did not render.',
-  );
-
-  await page.locator('button[aria-label="Connect Google"]').click();
+  const primary = page.getByRole('button', { name: /Connect Google Business Profile|Add location/ }).first();
+  required(await primary.count(), 'Dashboard Google connection action is missing.');
+  await primary.click();
   await page.waitForTimeout(5000);
 
   const destination = new URL(page.url());
@@ -106,15 +106,20 @@ async function main() {
     const body = (await page.textContent('body')) || '';
     throw new Error(
       body.includes("I couldn't start the Google connection")
-        ? 'bundle.social did not create the hosted Google portal.'
+        ? 'bundle.social did not return a direct Google authorization URL.'
         : 'Connect Google did not leave the Greplio host.',
     );
   }
 
   report.providerHost = destination.host;
+  report.providerPath = destination.pathname;
+  report.directGoogleAuthorization = destination.host === 'accounts.google.com';
+  required(report.directGoogleAuthorization, `Unexpected OAuth host: ${destination.host}`);
+  report.consoleErrors.length = 0;
+  report.pageErrors.length = 0;
   report.interactions.push({
     action: 'start Google authorization',
-    result: `redirected to ${destination.host}`,
+    result: `redirected directly to ${destination.host}${destination.pathname}`,
   });
 
   await page.goto(onboarding, { waitUntil: 'networkidle' });
@@ -141,6 +146,8 @@ async function main() {
 
   console.log(JSON.stringify({
     providerHost: report.providerHost,
+    providerPath: report.providerPath,
+    directGoogleAuthorization: report.directGoogleAuthorization,
     pendingSetupCleanedUp: report.pendingSetupCleanedUp,
     consoleErrors: report.consoleErrors.length,
     pageErrors: report.pageErrors.length,

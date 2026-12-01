@@ -60,11 +60,16 @@ class Location extends Model
 
     public function formattedGoogleAddress(): ?string
     {
-        if (blank($this->google_location_address)) {
+        return self::formatGoogleAddress($this->google_location_address);
+    }
+
+    public static function formatGoogleAddress(?string $address): ?string
+    {
+        if (blank($address)) {
             return null;
         }
 
-        $segments = collect(explode(',', (string) $this->google_location_address))
+        $segments = collect(explode(',', (string) $address))
             ->map(static fn (string $segment): string => trim((string) preg_replace('/\s+/', ' ', $segment)))
             ->filter()
             ->values();

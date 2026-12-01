@@ -66,7 +66,7 @@ class WorkspaceInitializationTest extends FeatureTest
             true,
             'dashboard',
             tenant: $tenant,
-        ))->assertSuccessful()->assertSee(__('Add your first location'));
+        ))->assertSuccessful()->assertSee(__('Connect Google Business Profile'));
     }
 
     public function test_registration_with_a_pending_invitation_does_not_create_a_second_owner_workspace(): void

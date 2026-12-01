@@ -33,15 +33,24 @@ class GoogleBusinessCallbackController extends Controller
             try {
                 $onboarding = $onboardingService->findForUser($request->integer('onboarding'), $user, $tenant);
             } catch (ModelNotFoundException) {
-                session()->flash('location_connection_notice', __('This Google connection is already complete.'));
+                session()->flash(
+                    'location_connection_notice',
+                    $service->hasConsumedCallbackAttempt('onboarding', $request->integer('onboarding'))
+                        ? __('This Google connection is already complete.')
+                        : __('This Google connection request has expired or no longer exists. Please start again.'),
+                );
 
                 return redirect()->to(Dashboard::getUrl([], true, 'dashboard', $tenant));
             }
 
-            abort_unless(
-                $service->consumeCallbackAttempt($onboarding, $request->string('attempt')->toString()),
-                403,
-            );
+            if (! $service->consumeCallbackAttempt($onboarding, $request->string('attempt')->toString())) {
+                session()->flash(
+                    "google_business_onboarding_{$onboarding->getKey()}_error",
+                    __('This Google connection request expired or is no longer valid. Please connect Google again.'),
+                );
+
+                return redirect()->to(AddLocation::getUrl([], true, 'dashboard', $tenant));
+            }
 
             $error = $this->callbackError($request);
 
@@ -62,6 +71,10 @@ class GoogleBusinessCallbackController extends Controller
                             $user,
                             $selection['selected_channel'],
                         );
+                    } catch (ModelNotFoundException) {
+                        session()->flash('location_connection_notice', __('This Google connection is already complete.'));
+
+                        return redirect()->to(Dashboard::getUrl([], true, 'dashboard', $tenant));
                     } catch (ValidationException $exception) {
                         $service->markOnboardingError($onboarding);
                         session()->flash(
@@ -89,11 +102,6 @@ class GoogleBusinessCallbackController extends Controller
                         "google_business_onboarding_{$onboarding->getKey()}_error",
                         __("I connected to Google, but I couldn't find any businesses this account can manage. Try a different Google account or check again."),
                     );
-                } else {
-                    session()->flash(
-                        "google_business_onboarding_{$onboarding->getKey()}_error",
-                        __("I couldn't verify which Google business was selected. Please choose it once below."),
-                    );
                 }
             } catch (BundleSocialException) {
                 $service->markOnboardingError($onboarding);
@@ -116,10 +124,19 @@ class GoogleBusinessCallbackController extends Controller
             return redirect()->to(Dashboard::getUrl([], true, 'dashboard', $tenant));
         }
 
-        abort_unless(
-            $service->consumeCallbackAttempt($location, $request->string('attempt')->toString()),
-            403,
-        );
+        if (! $service->consumeCallbackAttempt($location, $request->string('attempt')->toString())) {
+            session()->flash(
+                'google_business_error',
+                __('This Google connection request expired or is no longer valid. Please connect Google again.'),
+            );
+
+            return redirect()->to(ConnectGoogleBusiness::getUrl(
+                ['location' => $location->getKey()],
+                true,
+                'dashboard',
+                $tenant,
+            ));
+        }
 
         $error = $this->callbackError($request);
 
@@ -152,11 +169,6 @@ class GoogleBusinessCallbackController extends Controller
                 session()->flash(
                     'google_business_error',
                     __("I connected to Google, but I couldn't find any businesses this account can manage. Try a different Google account or check again."),
-                );
-            } else {
-                session()->flash(
-                    'google_business_error',
-                    __("I couldn't verify which Google business was selected. Please choose it once below."),
                 );
             }
         } catch (ValidationException $exception) {

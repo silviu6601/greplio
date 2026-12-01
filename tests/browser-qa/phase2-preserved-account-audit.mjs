@@ -79,7 +79,7 @@ async function main() {
   if (MODE === 'empty') {
     let body = (await page.textContent('body')) || '';
 
-    if (!body.includes('Add your first location') && body.includes('Setup in progress')) {
+    if (!body.includes('Connect Google Business Profile') && body.includes('Setup in progress')) {
       await page.getByRole('button', { name: 'Continue setup' }).click();
       await page.waitForURL('**/onboarding/location', { timeout: 30000 });
       await page.waitForLoadState('networkidle');
@@ -93,21 +93,22 @@ async function main() {
       body = (await page.textContent('body')) || '';
     }
 
-    required(body.includes('Add your first location'), 'Preserved owner does not see the primary add-location action.');
+    required(body.includes('Connect Google Business Profile'), 'Preserved owner does not see the direct Google connection action.');
     await capture('welcome-1440');
     await page.setViewportSize({ width: 390, height: 844 });
     await capture('welcome-390');
     await page.setViewportSize({ width: 1440, height: 1000 });
 
-    await page.getByRole('button', { name: 'Add your first location' }).click();
-    await page.waitForURL('**/onboarding/location', { timeout: 30000 });
-    await page.waitForLoadState('networkidle');
-    required(((await page.textContent('body')) || '').includes('Connect your Google Business Profile'), 'Google-first onboarding did not open.');
+    await page.getByRole('button', { name: 'Connect Google Business Profile' }).click();
+    await page.waitForTimeout(5000);
+    required(new URL(page.url()).host === 'accounts.google.com', 'Direct Google authorization did not open.');
+    await page.goto(`${BASE}/dashboard/${tenantUuid}/onboarding/location`, { waitUntil: 'networkidle' });
+    required(((await page.textContent('body')) || '').includes('Connect Google Business Profile'), 'Connection recovery screen did not open.');
     await capture('onboarding-1440');
     await page.setViewportSize({ width: 390, height: 844 });
     await capture('onboarding-390');
     await page.setViewportSize({ width: 1440, height: 1000 });
-    report.interactions.push({ action: 'preserved owner add location', result: 'Google-first onboarding opened' });
+    report.interactions.push({ action: 'preserved owner add location', result: 'direct Google authorization opened; recovery screen verified' });
 
     await page.getByText('Finish later', { exact: true }).first().click();
     await page.waitForURL(dashboard, { timeout: 30000 });
@@ -127,7 +128,7 @@ async function main() {
     await dialog.waitFor({ state: 'visible' });
     required(((await dialog.textContent()) || '').includes('keeps your Greplio workspace'), 'Cancellation confirmation copy missing.');
     await dialog.getByText('Cancel', { exact: true }).click();
-    required(((await page.textContent('body')) || '').includes('Connect your Google Business Profile'), 'Canceling the confirmation closed the setup.');
+    required(((await page.textContent('body')) || '').includes('Connect Google Business Profile'), 'Canceling the confirmation closed the setup.');
     report.interactions.push({ action: 'cancel setup confirmation dismissal', result: 'setup preserved' });
 
     await page.getByRole('button', { name: 'Manage setup' }).click();
@@ -137,7 +138,7 @@ async function main() {
     await finalCancelDialog.locator('button[type="submit"]').click();
     await page.waitForURL(dashboard, { timeout: 30000 });
     await page.waitForLoadState('networkidle');
-    required(((await page.textContent('body')) || '').includes('Add your first location'), 'Final empty owner state is incorrect.');
+    required(((await page.textContent('body')) || '').includes('Connect Google Business Profile'), 'Final empty owner state is incorrect.');
     await capture('welcome-restored-1440');
     report.interactions.push({ action: 'preserved owner cancel onboarding', result: 'empty welcome restored' });
   } else if (MODE === 'manage') {
@@ -204,7 +205,7 @@ async function main() {
     await connectedRemoveDialog.locator('button[type="submit"]').click();
     await page.waitForTimeout(800);
 
-    required(((await page.textContent('body')) || '').includes('Add your first location'), 'Empty owner welcome was not restored after removing all locations.');
+    required(((await page.textContent('body')) || '').includes('Connect Google Business Profile'), 'Empty owner welcome was not restored after removing all locations.');
     await capture('welcome-restored-1440');
     report.interactions.push({ action: 'preserved owner remove all locations', result: 'empty add-location state restored' });
   } else {

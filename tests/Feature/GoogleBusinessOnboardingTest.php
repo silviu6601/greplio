@@ -51,9 +51,10 @@ class GoogleBusinessOnboardingTest extends FeatureTest
 
         Livewire::test(AddLocation::class)
             ->assertSet('channels', [])
-            ->assertSee(__('Connect your Google Business Profile'))
-            ->assertSee(__('Connect Google'))
+            ->assertSee(__('Connect Google Business Profile'))
+            ->assertSee(__('I use bundle.social to connect securely to Google.'))
             ->assertSee(__('Finish later'))
+            ->assertDontSee(__('Step 1 of 2'))
             ->assertDontSee(__("I've finished signing in"))
             ->assertDontSee(__('What should I call this location?'));
 
@@ -66,20 +67,29 @@ class GoogleBusinessOnboardingTest extends FeatureTest
     public function test_dashboard_primary_action_opens_the_add_location_step(): void
     {
         [$tenant] = $this->tenantContext();
+        $this->configureBundleSocial();
+        Http::fake([
+            'https://bundle.test/api/v1/team/' => Http::response(['id' => 'team_dashboard_direct']),
+            'https://bundle.test/api/v1/social-account/connect' => Http::response([
+                'url' => 'https://accounts.google.com/o/oauth2/v2/auth?client_id=greplio',
+            ]),
+        ]);
 
         Livewire::test(Dashboard::class)
-            ->call('addFirstLocation')
-            ->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
+            ->call('connectGoogleBusiness')
+            ->assertRedirect('https://accounts.google.com/o/oauth2/v2/auth?client_id=greplio');
     }
 
-    public function test_connect_creates_an_isolated_team_and_redirects_to_the_hosted_google_flow(): void
+    public function test_connect_creates_an_isolated_team_and_redirects_to_direct_google_oauth(): void
     {
         [$tenant, $user] = $this->tenantContext();
         $this->configureBundleSocial();
 
         Http::fake([
             'https://bundle.test/api/v1/team/' => Http::response(['id' => 'team_connect', 'name' => 'Greplio - Main Street']),
-            'https://bundle.test/api/v1/social-account/create-portal-link' => Http::response(['url' => 'https://connect.bundle.test/session']),
+            'https://bundle.test/api/v1/social-account/connect' => Http::response([
+                'url' => 'https://accounts.google.com/o/oauth2/v2/auth?client_id=greplio',
+            ]),
         ]);
 
         $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Main Street']);
@@ -87,7 +97,7 @@ class GoogleBusinessOnboardingTest extends FeatureTest
 
         Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
             ->call('connect')
-            ->assertRedirect('https://connect.bundle.test/session');
+            ->assertRedirect('https://accounts.google.com/o/oauth2/v2/auth?client_id=greplio');
 
         $location->refresh();
         $this->assertSame('team_connect', $location->bundle_team_id);
@@ -97,16 +107,12 @@ class GoogleBusinessOnboardingTest extends FeatureTest
             && str_ends_with($request->url(), '/api/v1/team/')
             && $request['name'] === 'Greplio - Main Street');
 
-        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/social-account/create-portal-link')
+        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/social-account/connect')
             && $request['teamId'] === 'team_connect'
-            && $request['socialAccountTypes'] === ['GOOGLE_BUSINESS']
-            && $request['showModalOnConnectSuccess'] === false
-            && $request['maxSocialAccountsConnected'] === 1
-            && $request['goBackButtonText'] === 'Return to Greplio'
-            && $request['hidePoweredBy'] === true
-            && $request['hideLanguageSwitcher'] === true
+            && $request['type'] === 'GOOGLE_BUSINESS'
             && str_contains((string) $request['redirectUrl'], '/google-callback')
             && str_contains((string) $request['redirectUrl'], 'attempt='));
+        Http::assertNotSent(static fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/social-account/create-portal-link'));
     }
 
     public function test_team_creation_is_idempotent_per_location(): void
@@ -128,6 +134,27 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         Http::assertSentCount(1);
     }
 
+    public function test_provider_cannot_redirect_the_customer_outside_google_authorization(): void
+    {
+        [$tenant, $user] = $this->tenantContext();
+        $this->configureBundleSocial();
+
+        Http::fake([
+            'https://bundle.test/api/v1/team/' => Http::response(['id' => 'team_untrusted_redirect']),
+            'https://bundle.test/api/v1/social-account/connect' => Http::response([
+                'url' => 'https://malicious.example/oauth',
+            ]),
+        ]);
+
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Main Street']);
+        $user->locations()->attach($location, ['tenant_id' => $tenant->id, 'access_level' => 'manager']);
+
+        Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
+            ->call('connect')
+            ->assertNoRedirect()
+            ->assertSet('inlineError', __("I couldn't start the Google connection. Please try again in a moment."));
+    }
+
     public function test_reconnect_page_does_not_show_a_premature_manual_check_action(): void
     {
         [$tenant, $user] = $this->tenantContext();
@@ -136,10 +163,9 @@ class GoogleBusinessOnboardingTest extends FeatureTest
         $user->locations()->attach($location, ['tenant_id' => $tenant->id, 'access_level' => 'manager']);
 
         Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
-            ->assertSee(__('Step 1 of 2'))
-            ->assertSee(__('Connect your Google Business Profile'))
-            ->assertSee(__('Connect Google'))
+            ->assertSee(__('Connect Google Business Profile'))
             ->assertSee(__('Finish later'))
+            ->assertDontSee(__('Step 1 of 2'))
             ->assertDontSee(__("I've finished signing in"))
             ->assertDontSee(__('Check Google again'));
     }

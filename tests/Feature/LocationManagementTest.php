@@ -140,7 +140,7 @@ class LocationManagementTest extends FeatureTest
 
         $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee(__('Add your first location'));
+            ->assertSee(__('Connect Google Business Profile'));
     }
 
     public function test_viewer_cannot_remove_location_or_manage_its_access(): void

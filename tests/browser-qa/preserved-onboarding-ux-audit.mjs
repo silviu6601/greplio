@@ -64,13 +64,63 @@ async function openLocationMenu(page, row) {
   await page.getByRole('menu').waitFor({ state: 'visible' });
 }
 
+async function setOnboardingChannels(page, channels) {
+  const result = await page.evaluate(async (payload) => {
+    const component = (window.Livewire?.all?.() ?? [])
+      .find((candidate) => (candidate.name || '').includes('AddLocation'));
+    const wire = component?.$wire;
+    const set = wire?.set ?? wire?.$set;
+
+    if (typeof set !== 'function') {
+      return { ok: false, reason: 'AddLocation Livewire setter unavailable' };
+    }
+
+    await set.call(wire, 'channels', payload);
+    return { ok: true };
+  }, channels);
+
+  await page.waitForTimeout(500);
+  return result;
+}
+
+async function assertAddLocationVisible(page, width, scope, report) {
+  const addButton = page.getByRole('button', { name: 'Add location' });
+  const geometry = await addButton.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const bar = element.closest('.greplio-action-bar')?.getBoundingClientRect();
+
+    return {
+      top: rect.top,
+      bottom: rect.bottom,
+      width: rect.width,
+      height: rect.height,
+      barLeft: bar?.left ?? null,
+      barRight: bar?.right ?? null,
+      viewportHeight: window.innerHeight,
+      viewportWidth: window.innerWidth,
+    };
+  });
+
+  if (geometry.top < 0 || geometry.bottom > geometry.viewportHeight || geometry.height < 44) {
+    report.issues.push(`${scope}: Add location is not visible or does not meet the 44px target`);
+  }
+  if (
+    width <= 390
+    && geometry.barLeft !== null
+    && geometry.barRight !== null
+    && geometry.width < geometry.barRight - geometry.barLeft - 32
+  ) {
+    report.issues.push(`${scope}: Add location is not full width on mobile`);
+  }
+}
+
 async function main() {
   required(EMAIL && PASSWORD, 'Preserved account credentials missing.');
 
   fs.mkdirSync(OUT, { recursive: true });
   fs.mkdirSync(EVIDENCE, { recursive: true });
 
-  const report = { pages: [], interactions: [], consoleErrors: [], pageErrors: [], issues: [] };
+  const report = { pages: [], interactions: [], directOAuthHosts: [], consoleErrors: [], pageErrors: [], issues: [] };
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   await context.addInitScript(() => {
@@ -103,13 +153,47 @@ async function main() {
     await capture(page, label, 'locations', report);
 
     await page.getByRole('button', { name: 'Add location' }).click();
-    await page.waitForURL('**/onboarding/location', { timeout: 30000 });
+    await page.waitForTimeout(5000);
+    const oauthDestination = new URL(page.url());
+    required(oauthDestination.host === 'accounts.google.com', `Add location did not enter direct Google OAuth from ${oauthDestination.host}.`);
+    report.directOAuthHosts.push(oauthDestination.host);
+
+    await page.goto(onboarding, { waitUntil: 'networkidle' });
     await capture(page, label, 'connect-google', report);
     const connectCopy = (await page.textContent('body')) || '';
-    required(connectCopy.includes('Connect your Google Business Profile'), 'Connect step missing.');
-    required(connectCopy.includes('Step 1 of 2'), 'Step indicator missing.');
+    required(connectCopy.includes('Connect Google Business Profile'), 'Connection recovery step missing.');
+    required(connectCopy.includes('bundle.social'), 'Provider transparency copy missing.');
+    required(!connectCopy.includes('Step 1 of 2'), 'Unnecessary step indicator is visible.');
     required(!connectCopy.includes("I've finished signing in"), 'Premature manual connection check is visible.');
 
+    const multiSelection = await setOnboardingChannels(page, [
+      { id: 'qa_main', name: 'QA Main Street', address: '10 Main Street, Chicago IL, US', avatar_url: null },
+      { id: 'qa_riverside', name: 'QA Riverside', address: '25 River Road, Chicago IL, US', avatar_url: null },
+    ]);
+    required(multiSelection.ok, multiSelection.reason || 'Business selection state could not be prepared.');
+    const multiCopy = (await page.textContent('body')) || '';
+    required(multiCopy.includes('Which business should I manage?'), 'Business selection heading missing.');
+    required(multiCopy.includes("I've found these businesses in your Google account."), 'Business selection explanation missing.');
+    required(await page.locator('input[type="radio"]').count() === 2, 'Multiple businesses did not render as radios.');
+    await assertAddLocationVisible(page, width, `${label}/business-selection`, report);
+    await capture(page, label, 'business-selection', report);
+
+    const singleSelection = await setOnboardingChannels(page, [
+      { id: 'qa_only', name: 'QA Only Business', address: '1 Only Road, Chicago IL, US', avatar_url: null },
+    ]);
+    required(singleSelection.ok, singleSelection.reason || 'Single business state could not be prepared.');
+    required(await page.locator('input[type="radio"]').count() === 0, 'Single business unnecessarily rendered a radio.');
+    const singleAdd = page.getByRole('button', { name: 'Add location' });
+    required(await singleAdd.count() && await singleAdd.isEnabled(), 'Single eligible business is missing its explicit Add location action.');
+    await assertAddLocationVisible(page, width, `${label}/business-single`, report);
+    await capture(page, label, 'business-single', report);
+
+    await setOnboardingChannels(page, []);
+    report.interactions.push({
+      viewport: label,
+      action: 'responsive business selection',
+      result: 'multiple radio rows, single-business details and persistent full-width Add location action verified',
+    });
     await page.getByText('Finish later', { exact: true }).first().click();
     await page.waitForURL(dashboard, { timeout: 30000 });
     required(((await page.textContent('body')) || '').includes('Setup in progress'), 'Finish later did not preserve setup.');
@@ -122,7 +206,7 @@ async function main() {
     await cancelDialog.waitFor({ state: 'visible' });
     required(((await cancelDialog.textContent()) || '').includes('keeps your Greplio workspace'), 'Cancel explanation missing.');
     await cancelDialog.getByText('Cancel', { exact: true }).click();
-    required(((await page.textContent('body')) || '').includes('Connect your Google Business Profile'), 'Dismissing cancel lost setup.');
+    required(((await page.textContent('body')) || '').includes('Connect Google Business Profile'), 'Dismissing cancel lost setup.');
 
     await page.getByRole('button', { name: 'Manage setup' }).click();
     await page.getByRole('menuitem', { name: 'Cancel setup' }).click();
@@ -200,7 +284,7 @@ async function main() {
 
     report.interactions.push({
       viewport: label,
-      result: 'add location start, finish later, resume, cancel, contextual actions and destructive confirmations',
+      result: 'dashboard Add location started direct Google OAuth; recovery, finish later, resume, cancel, contextual actions and destructive confirmations verified',
     });
   }
 
@@ -209,6 +293,7 @@ async function main() {
   report.summary = {
     pages: report.pages.length,
     interactions: report.interactions.length,
+    directOAuthHosts: report.directOAuthHosts.length,
     maxOverflow: Math.max(0, ...report.pages.map((entry) => entry.overflow)),
     consoleErrors: report.consoleErrors.length,
     pageErrors: report.pageErrors.length,

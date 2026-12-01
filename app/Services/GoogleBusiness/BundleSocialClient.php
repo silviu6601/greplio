@@ -12,7 +12,7 @@ use Throwable;
  *
  * Verified against the current bundle.social docs:
  * - POST /api/v1/team/
- * - POST /api/v1/social-account/create-portal-link
+ * - POST /api/v1/social-account/connect
  * - GET  /api/v1/social-account/by-type?teamId&type=GOOGLE_BUSINESS
  * - POST /api/v1/social-account/set-channel
  *
@@ -64,6 +64,18 @@ class BundleSocialClient
     /**
      * @return array<string, mixed>
      */
+    public function connectGoogleBusinessAccount(string $teamId, string $redirectUrl): array
+    {
+        return $this->request('post', 'social-account/connect', [
+            'type' => 'GOOGLE_BUSINESS',
+            'teamId' => $teamId,
+            'redirectUrl' => $redirectUrl,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public function disconnectGoogleBusinessAccount(string $teamId): array
     {
         return $this->request('delete', 'social-account/disconnect', [
@@ -109,15 +121,6 @@ class BundleSocialClient
             'offset' => max(0, $offset),
             'limit' => max(1, min(50, $limit)),
         ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     * @return array<string, mixed>
-     */
-    public function createPortalLink(array $payload): array
-    {
-        return $this->request('post', 'social-account/create-portal-link', $payload);
     }
 
     /**

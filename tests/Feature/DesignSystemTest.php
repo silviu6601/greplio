@@ -233,11 +233,15 @@ class DesignSystemTest extends FeatureTest
         $this->assertStringNotContainsString('<x-filament::section', $connect);
         $this->assertStringContainsString('x-filament::input.radio', $choices);
         $this->assertStringNotContainsString('Use this location', $choices);
+        $this->assertStringNotContainsString('x-filament::input.select', $choices);
+        $this->assertStringContainsString('text-lg font-bold', $choices);
         $this->assertStringContainsString('greplio-action-bar', $actions);
         $this->assertStringContainsString('x-onboarding.action-bar', $addLocation);
         $this->assertStringContainsString('x-onboarding.action-bar', $connect);
         $this->assertStringContainsString('env(safe-area-inset-bottom)', $panelTheme);
         $this->assertMatchesRegularExpression('/\.greplio-action-bar\s*\{[^}]*fixed/s', $panelTheme);
+        $this->assertStringNotContainsString('Step 1 of 2', $addLocation.$connect);
+        $this->assertStringNotContainsString('Step 2 of 2', $addLocation.$connect);
     }
 
     public function test_locations_use_one_primary_action_and_contextual_manage_menu(): void
@@ -245,6 +249,8 @@ class DesignSystemTest extends FeatureTest
         $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php'));
 
         $this->assertStringContainsString("{{ __('Add location') }}", $welcome);
+        $this->assertStringContainsString("{{ __('Connect Google Business Profile') }}", $welcome);
+        $this->assertStringContainsString('bundle.social', $welcome);
         $this->assertStringContainsString("{{ __('Manage location') }}", $welcome);
         $this->assertStringContainsString("__('Dismiss connection confirmation')", $welcome);
         $this->assertStringContainsString('x-on:click="visible = false"', $welcome);

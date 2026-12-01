@@ -134,18 +134,19 @@ async function main() {
     required(body.includes('Welcome to Greplio!'), 'Approved welcome heading missing.');
     required(body.includes("I'm your AI growth manager for Google Business Profile."), 'Approved manager line missing.');
     required(body.includes("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best."), 'Approved value line missing.');
-    required(body.includes('Add your first location'), 'Primary action missing.');
+    required(body.includes('Connect Google Business Profile'), 'Primary action missing.');
 
     const h1Count = await page.locator('h1').count();
     if (h1Count !== 1) report.issues.push(`welcome/${viewport}: expected one h1, found ${h1Count}`);
 
-    const primaryActions = await page.getByRole('button', { name: 'Add your first location' }).count();
+    const primaryActions = await page.getByRole('button', { name: 'Connect Google Business Profile' }).count();
     if (primaryActions !== 1) report.issues.push(`welcome/${viewport}: expected one primary action, found ${primaryActions}`);
 
     await capture(page, 'add-location', viewport, `${BASE}/dashboard/${tenantUuid}/onboarding/location`, report);
     const addLocationBody = (await page.textContent('body')) || '';
-    required(addLocationBody.includes('Connect your Google Business Profile'), 'Connect step missing.');
-    required(addLocationBody.includes('Step 1 of 2'), 'Connect step indicator missing.');
+    required(addLocationBody.includes('Connect Google Business Profile'), 'Connect step missing.');
+    required(addLocationBody.includes('bundle.social'), 'Provider transparency copy missing.');
+    required(!addLocationBody.includes('Step 1 of 2'), 'Unnecessary step indicator is visible.');
     required(addLocationBody.includes('Finish later'), 'Finish later action missing.');
 
     await login(page, QA_CUSTOMER.email, QA_CUSTOMER.password);
@@ -157,8 +158,8 @@ async function main() {
       report,
     );
     const connectBody = (await page.textContent('body')) || '';
-    required(connectBody.includes('Connect your Google Business Profile'), 'Connect screen missing.');
-    required(connectBody.includes("I'll connect to Google so I can get to know your business."), 'First-person connection copy missing.');
+    required(connectBody.includes('Connect Google Business Profile'), 'Connect screen missing.');
+    required(connectBody.includes('bundle.social'), 'Provider transparency copy missing.');
 
     await login(page, ADMIN.email, ADMIN.password);
     await capture(page, 'ai-brain', viewport, `${BASE}/admin/ai-brain`, report);

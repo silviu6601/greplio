@@ -83,7 +83,7 @@ class GoogleBusinessConnectionService
     {
         $teamId = $this->ensureTeam($location);
 
-        $url = $this->portalUrl($teamId, $returnUrl);
+        $url = $this->directAuthorizationUrl($teamId, $returnUrl);
 
         $location->forceFill([
             'google_connection_status' => GoogleConnectionStatus::CONNECTING->value,
@@ -133,14 +133,31 @@ class GoogleBusinessConnectionService
         }
 
         session()->forget($key);
+        session()->put($this->callbackConsumedKey(
+            $record instanceof Location ? 'location' : 'onboarding',
+            $record->getKey(),
+        ), [
+            'user_id' => (int) auth()->id(),
+            'consumed_at' => now()->timestamp,
+        ]);
 
         return true;
+    }
+
+    public function hasConsumedCallbackAttempt(string $scope, int $id): bool
+    {
+        $attempt = session()->get($this->callbackConsumedKey($scope, $id));
+
+        return is_array($attempt)
+            && ($attempt['user_id'] ?? null) === auth()->id()
+            && isset($attempt['consumed_at'])
+            && now()->timestamp - (int) $attempt['consumed_at'] <= self::CALLBACK_ATTEMPT_LIFETIME_SECONDS;
     }
 
     public function connectUrlForOnboarding(LocationOnboarding $onboarding, string $returnUrl): string
     {
         $teamId = $this->ensureOnboardingTeam($onboarding);
-        $url = $this->portalUrl($teamId, $returnUrl);
+        $url = $this->directAuthorizationUrl($teamId, $returnUrl);
 
         $onboarding->forceFill([
             'status' => LocationOnboardingStatus::CONNECTING->value,
@@ -149,23 +166,16 @@ class GoogleBusinessConnectionService
         return $url;
     }
 
-    private function portalUrl(string $teamId, string $returnUrl): string
+    private function directAuthorizationUrl(string $teamId, string $returnUrl): string
     {
-        $portal = $this->client->createPortalLink([
-            'teamId' => $teamId,
-            'socialAccountTypes' => ['GOOGLE_BUSINESS'],
-            'redirectUrl' => $returnUrl,
-            'expiresIn' => 30,
-            'goBackButtonText' => __('Return to Greplio'),
-            'hidePoweredBy' => true,
-            'hideLanguageSwitcher' => true,
-            'showModalOnConnectSuccess' => false,
-            'maxSocialAccountsConnected' => 1,
-        ]);
+        $authorization = $this->client->connectGoogleBusinessAccount($teamId, $returnUrl);
+        $url = (string) ($authorization['url'] ?? '');
+        $parts = parse_url($url);
 
-        $url = (string) ($portal['url'] ?? '');
-
-        if ($url === '') {
+        if (
+            ($parts['scheme'] ?? null) !== 'https'
+            || ($parts['host'] ?? null) !== 'accounts.google.com'
+        ) {
             throw new BundleSocialException(null, 'Google connection could not be started.');
         }
 
@@ -428,7 +438,9 @@ class GoogleBusinessConnectionService
             ->map(static fn (array $channel): array => [
                 'id' => (string) $channel['id'],
                 'name' => (string) ($channel['name'] ?? $channel['username'] ?? 'Google Business Profile'),
-                'address' => filled($channel['address'] ?? null) ? (string) $channel['address'] : null,
+                'address' => Location::formatGoogleAddress(
+                    filled($channel['address'] ?? null) ? (string) $channel['address'] : null,
+                ),
                 'avatar_url' => filled($channel['avatarUrl'] ?? null) ? (string) $channel['avatarUrl'] : null,
             ])
             ->values()
@@ -586,5 +598,10 @@ class GoogleBusinessConnectionService
         $scope = $record instanceof Location ? 'location' : 'onboarding';
 
         return "google_business_callback_attempt.{$scope}.{$record->getKey()}";
+    }
+
+    private function callbackConsumedKey(string $scope, int $id): string
+    {
+        return "google_business_callback_consumed.{$scope}.{$id}";
     }
 }

@@ -34,6 +34,28 @@ class BundleSocialClientTest extends FeatureTest
             && $request->hasHeader('x-api-key', 'test-bundle-key'));
     }
 
+    public function test_google_connection_uses_the_documented_custom_ui_contract(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://bundle.test/api/v1/social-account/connect' => Http::response([
+                'url' => 'https://accounts.google.com/o/oauth2/v2/auth?client_id=test',
+            ]),
+        ]);
+
+        $authorization = app(BundleSocialClient::class)->connectGoogleBusinessAccount(
+            'team_1',
+            'https://dev.greplio.test/dashboard/tenant/google-callback',
+        );
+
+        $this->assertStringStartsWith('https://accounts.google.com/', $authorization['url']);
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://bundle.test/api/v1/social-account/connect'
+            && $request['type'] === 'GOOGLE_BUSINESS'
+            && $request['teamId'] === 'team_1'
+            && $request['redirectUrl'] === 'https://dev.greplio.test/dashboard/tenant/google-callback');
+    }
+
     public function test_google_disconnect_uses_the_documented_delete_contract(): void
     {
         Http::preventStrayRequests();

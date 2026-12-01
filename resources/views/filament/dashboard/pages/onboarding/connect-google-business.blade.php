@@ -69,10 +69,9 @@
             @endif
         @elseif ($this->isSelectionStep())
             <header class="space-y-3">
-                <p class="text-sm font-semibold text-gray-500 dark:text-gray-400">{{ __('Step 2 of 2') }}</p>
                 <h1 class="greplio-page-title">{{ __('Which business should I manage?') }}</h1>
                 <p class="greplio-lead">
-                    {{ __('Select the Google Business Profile you want me to help grow.') }}
+                    {{ __("I've found these businesses in your Google account. Select the location you want me to help grow.") }}
                 </p>
             </header>
 
@@ -110,10 +109,12 @@
             </div>
         @else
             <header class="space-y-3">
-                <p class="text-sm font-semibold text-gray-500 dark:text-gray-400">{{ __('Step 1 of 2') }}</p>
-                <h1 class="greplio-page-title">{{ __('Connect your Google Business Profile') }}</h1>
+                <h1 class="greplio-page-title">{{ __('Connect Google Business Profile') }}</h1>
                 <p class="greplio-lead">
-                    {{ __("I'll connect to Google so I can get to know your business.") }}
+                    {{ __("Connect the Google account you use to manage your business. Then choose the location you'd like me to help grow.") }}
+                </p>
+                <p class="greplio-supporting">
+                    {{ __("I use bundle.social to connect securely to Google. You'll see bundle.social during Google sign-in. I'll never see your Google password.") }}
                 </p>
             </header>
 
@@ -122,19 +123,6 @@
                     {{ $inlineError }}
                 </div>
             @endif
-
-            <div class="space-y-3">
-                <h2 class="greplio-section-title">{{ __('What happens next') }}</h2>
-                <ol class="list-decimal space-y-2 pl-5 text-sm leading-6 text-gray-700 dark:text-gray-300">
-                    <li>{{ __('Sign in with the Google account you use to manage your business.') }}</li>
-                    <li>{{ __('Allow access to your Google Business Profile.') }}</li>
-                    <li>{{ __('Choose the business location you want me to manage.') }}</li>
-                </ol>
-            </div>
-
-            <p class="greplio-supporting">
-                {{ __('Google handles your sign-in. Greplio never receives your Google password, and you can disconnect later.') }}
-            </p>
 
             @unless ($providerConfigured)
                 <div role="alert" class="rounded-lg bg-warning-50 px-4 py-3 text-sm text-warning-800 dark:bg-warning-500/10 dark:text-warning-300">
@@ -194,9 +182,9 @@
                         :disabled="blank($selectedChannelId)"
                         icon="heroicon-o-check"
                         class="min-h-11 w-full sm:w-auto"
-                        aria-label="{{ __('Add selected location') }}"
+                        aria-label="{{ __('Add location') }}"
                     >
-                        <span wire:loading.remove wire:target="addSelectedLocation">{{ __('Add selected location') }}</span>
+                        <span wire:loading.remove wire:target="addSelectedLocation">{{ __('Add location') }}</span>
                         <span wire:loading wire:target="addSelectedLocation">{{ __("I'm connecting your selected location...") }}</span>
                     </x-filament::button>
 
@@ -232,9 +220,9 @@
                         wire:target="connect"
                         :icon="$location->bundle_team_id ? 'heroicon-o-arrow-path' : 'heroicon-o-link'"
                         class="min-h-11 w-full sm:w-auto"
-                        aria-label="{{ __('Connect Google') }}"
+                        aria-label="{{ __('Connect Google Business Profile') }}"
                     >
-                        <span wire:loading.remove wire:target="connect">{{ __('Connect Google') }}</span>
+                        <span wire:loading.remove wire:target="connect">{{ __('Connect Google Business Profile') }}</span>
                         <span wire:loading wire:target="connect">{{ __("I'm taking you to Google...") }}</span>
                     </x-filament::button>
 

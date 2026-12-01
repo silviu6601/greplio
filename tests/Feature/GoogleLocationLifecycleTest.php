@@ -62,8 +62,8 @@ class GoogleLocationLifecycleTest extends FeatureTest
         [$tenant, $user] = $this->tenantContext();
 
         $first = Livewire::test(AddLocation::class)
-            ->assertSee(__('Step 1 of 2'))
-            ->assertSee(__('Connect your Google Business Profile'));
+            ->assertSee(__('Connect Google Business Profile'))
+            ->assertDontSee(__('Step 1 of 2'));
         $firstId = $first->get('onboardingId');
 
         $second = Livewire::test(AddLocation::class);
@@ -89,21 +89,83 @@ class GoogleLocationLifecycleTest extends FeatureTest
             ->set('channels', [
                 ['id' => 'already_connected', 'name' => 'Existing Business', 'address' => '1 Existing Road', 'avatar_url' => null],
                 ['id' => 'google_new', 'name' => 'New Business', 'address' => '2 New Road', 'avatar_url' => null],
+                ['id' => 'google_another', 'name' => 'Another Business', 'address' => '3 Another Road', 'avatar_url' => null],
             ])
-            ->assertSee(__('Step 2 of 2'))
             ->assertSee(__('Which business should I manage?'))
+            ->assertSee(__("I've found these businesses in your Google account. Select the location you want me to help grow."))
             ->assertSee('New Business')
             ->assertSee('2 New Road')
             ->assertSee(__('Already added to Greplio'))
             ->assertSeeHtml('type="radio"')
             ->assertSeeHtml('name="selectedChannelId"')
-            ->assertSee(__('Add selected location'))
+            ->assertSee(__('Add location'))
             ->assertSee(__('Use a different Google account'))
             ->assertDontSee(__('Use this location'))
             ->call('addSelectedLocation')
             ->assertHasErrors('selectedChannelId');
 
         $this->assertModelExists($first);
+    }
+
+    public function test_single_eligible_business_is_shown_without_a_redundant_radio_selection(): void
+    {
+        $this->tenantContext();
+
+        Livewire::test(AddLocation::class)
+            ->set('channels', [
+                ['id' => 'google_only', 'name' => 'Only Business', 'address' => '1 Main Road, Chicago IL, US', 'avatar_url' => null],
+            ])
+            ->assertSet('selectedChannelId', 'google_only')
+            ->assertSee('Only Business')
+            ->assertSee('1 Main Road')
+            ->assertDontSeeHtml('type="radio"')
+            ->assertSee(__('Add location'));
+    }
+
+    public function test_single_eligible_business_can_be_added_with_one_action(): void
+    {
+        [$tenant, $user] = $this->tenantContext();
+        $this->configureBundleSocial();
+        Http::fake([
+            'https://bundle.test/api/v1/social-account/by-type*' => Http::response([
+                'id' => 'account_single',
+                'type' => 'GOOGLE_BUSINESS',
+                'teamId' => 'team_single',
+                'externalId' => null,
+                'channels' => [
+                    ['id' => 'google_single', 'name' => 'Single Business', 'address' => '1 Single Road, Chicago, IL, USA, Chicago IL, US'],
+                ],
+            ]),
+            'https://bundle.test/api/v1/social-account/set-channel' => Http::response([
+                'id' => 'account_single',
+                'type' => 'GOOGLE_BUSINESS',
+                'teamId' => 'team_single',
+                'externalId' => 'google_single',
+                'channels' => [
+                    ['id' => 'google_single', 'name' => 'Single Business', 'address' => '1 Single Road, Chicago, IL, USA, Chicago IL, US'],
+                ],
+            ]),
+        ]);
+
+        $onboarding = LocationOnboarding::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'bundle_team_id' => 'team_single',
+            'status' => LocationOnboardingStatus::READY->value,
+        ]);
+
+        Livewire::test(AddLocation::class)
+            ->set('channels', [
+                ['id' => 'google_single', 'name' => 'Single Business', 'address' => '1 Single Road, Chicago, IL, USA, Chicago IL, US', 'avatar_url' => null],
+            ])
+            ->assertSet('selectedChannelId', 'google_single')
+            ->call('addSelectedLocation')
+            ->assertHasNoErrors()
+            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+
+        $this->assertModelMissing($onboarding);
+        $this->assertSame('Single Business', $tenant->locations()->sole()->name);
+        $this->assertSame('1 Single Road, Chicago IL, US', $tenant->locations()->sole()->formattedGoogleAddress());
     }
 
     public function test_long_business_lists_can_be_searched_without_selecting_an_ambiguous_business(): void
@@ -130,8 +192,9 @@ class GoogleLocationLifecycleTest extends FeatureTest
             ->set('channelSearch', 'Business 2')
             ->assertSee('Business 2')
             ->assertDontSee('Business 9')
-            ->assertSet('selectedChannelId', '')
-            ->assertSee(__('Add selected location'));
+            ->assertSet('selectedChannelId', 'google_2')
+            ->assertDontSeeHtml('type="radio"')
+            ->assertSee(__('Add location'));
     }
 
     public function test_empty_google_callback_result_is_explained_inline_and_keeps_the_setup(): void
@@ -162,7 +225,7 @@ class GoogleLocationLifecycleTest extends FeatureTest
 
         Livewire::test(AddLocation::class)
             ->assertSee(__("I connected to Google, but I couldn't find any businesses this account can manage. Try a different Google account or check again."))
-            ->assertSee(__('Check Google again'))
+            ->assertSee(__('Connect Google Business Profile'))
             ->assertSee(__('Finish later'));
     }
 
@@ -174,8 +237,8 @@ class GoogleLocationLifecycleTest extends FeatureTest
         Http::fake([
             'https://bundle.test/api/v1/team/team_old' => Http::response(['id' => 'team_old']),
             'https://bundle.test/api/v1/team/' => Http::response(['id' => 'team_new']),
-            'https://bundle.test/api/v1/social-account/create-portal-link' => Http::response([
-                'url' => 'https://connect.bundle.test/different-account',
+            'https://bundle.test/api/v1/social-account/connect' => Http::response([
+                'url' => 'https://accounts.google.com/o/oauth2/v2/auth?different=1',
             ]),
         ]);
 
@@ -192,7 +255,7 @@ class GoogleLocationLifecycleTest extends FeatureTest
                 ['id' => 'google_old', 'name' => 'Old Business', 'address' => null, 'avatar_url' => null],
             ])
             ->call('useDifferentGoogleAccount')
-            ->assertRedirect('https://connect.bundle.test/different-account');
+            ->assertRedirect('https://accounts.google.com/o/oauth2/v2/auth?different=1');
 
         $this->assertSame('team_new', $onboarding->refresh()->bundle_team_id);
         $this->assertNull($onboarding->google_account_id);
@@ -208,14 +271,14 @@ class GoogleLocationLifecycleTest extends FeatureTest
 
         Http::fake([
             'https://bundle.test/api/v1/team/' => Http::response(['id' => 'team_onboarding']),
-            'https://bundle.test/api/v1/social-account/create-portal-link' => Http::response([
-                'url' => 'https://connect.bundle.test/google',
+            'https://bundle.test/api/v1/social-account/connect' => Http::response([
+                'url' => 'https://accounts.google.com/o/oauth2/v2/auth?client_id=greplio',
             ]),
         ]);
 
-        $component = Livewire::test(AddLocation::class)
+        Livewire::test(AddLocation::class)
             ->call('connect')
-            ->assertRedirect('https://connect.bundle.test/google');
+            ->assertRedirect('https://accounts.google.com/o/oauth2/v2/auth?client_id=greplio');
 
         $onboarding = LocationOnboarding::query()
             ->whereBelongsTo($tenant)
@@ -225,20 +288,18 @@ class GoogleLocationLifecycleTest extends FeatureTest
         $this->assertSame('team_onboarding', $onboarding->bundle_team_id);
         $this->assertSame(LocationOnboardingStatus::CONNECTING, $onboarding->status);
 
-        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/social-account/create-portal-link')
+        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/social-account/connect')
             && $request['teamId'] === 'team_onboarding'
-            && $request['socialAccountTypes'] === ['GOOGLE_BUSINESS']
-            && $request['showModalOnConnectSuccess'] === false
-            && $request['maxSocialAccountsConnected'] === 1
+            && $request['type'] === 'GOOGLE_BUSINESS'
             && str_contains((string) $request['redirectUrl'], 'onboarding='.$onboarding->getKey())
             && str_contains((string) $request['redirectUrl'], 'attempt='));
+        Http::assertNotSent(static fn (Request $request): bool => str_ends_with($request->url(), '/social-account/create-portal-link'));
     }
 
     public function test_callback_without_a_bound_attempt_is_rejected_before_provider_reconciliation(): void
     {
         [$tenant, $user] = $this->tenantContext();
         $this->configureBundleSocial();
-        $this->withExceptionHandling();
         Http::fake();
 
         $onboarding = LocationOnboarding::query()->create([
@@ -251,10 +312,14 @@ class GoogleLocationLifecycleTest extends FeatureTest
         $this->get(route('onboarding.google.callback', [
             'tenant' => $tenant->uuid,
             'onboarding' => $onboarding->id,
-        ]))->assertForbidden();
+        ]))->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
 
         $this->assertSame(LocationOnboardingStatus::CONNECTING, $onboarding->refresh()->status);
         $this->assertSame(0, $tenant->locations()->count());
+        $this->assertStringContainsString(
+            'expired or is no longer valid',
+            (string) session("google_business_onboarding_{$onboarding->id}_error"),
+        );
         Http::assertNothingSent();
     }
 
@@ -262,7 +327,6 @@ class GoogleLocationLifecycleTest extends FeatureTest
     {
         [$tenant, $user] = $this->tenantContext();
         $this->configureBundleSocial();
-        $this->withExceptionHandling();
         Http::fake();
 
         $first = Location::factory()->create([
@@ -285,10 +349,32 @@ class GoogleLocationLifecycleTest extends FeatureTest
             'tenant' => $tenant->uuid,
             'location' => $second->id,
             'attempt' => $query['attempt'],
-        ]))->assertForbidden();
+        ]))->assertRedirect(ConnectGoogleBusiness::getUrl(
+            ['location' => $second->id],
+            true,
+            'dashboard',
+            $tenant,
+        ));
 
         $this->assertSame('not_connected', $first->refresh()->google_connection_status);
         $this->assertSame('not_connected', $second->refresh()->google_connection_status);
+        $this->assertStringContainsString('expired or is no longer valid', (string) session('google_business_error'));
+        Http::assertNothingSent();
+    }
+
+    public function test_nonexistent_callback_reports_an_expired_request_without_provider_calls(): void
+    {
+        [$tenant] = $this->tenantContext();
+        $this->configureBundleSocial();
+        Http::fake();
+
+        $this->get(route('onboarding.google.callback', [
+            'tenant' => $tenant->uuid,
+            'onboarding' => 999999,
+            'attempt' => 'not-a-real-attempt',
+        ]))->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant))
+            ->assertSessionHas('location_connection_notice', __('This Google connection request has expired or no longer exists. Please start again.'));
+
         Http::assertNothingSent();
     }
 
@@ -346,7 +432,8 @@ class GoogleLocationLifecycleTest extends FeatureTest
         $this->assertModelMissing($onboarding);
 
         $this->get($callbackUrl)
-            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant))
+            ->assertSessionHas('location_connection_notice', __('This Google connection is already complete.'));
 
         $this->assertSame(1, $tenant->locations()->count());
     }
@@ -387,7 +474,8 @@ class GoogleLocationLifecycleTest extends FeatureTest
         ]);
 
         $this->get($this->callbackUrl($onboarding, $tenant))
-            ->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
+            ->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant))
+            ->assertSessionMissing("google_business_onboarding_{$onboarding->id}_error");
 
         Livewire::test(AddLocation::class)
             ->assertSet('channels.0.name', 'First Business')
@@ -526,8 +614,8 @@ class GoogleLocationLifecycleTest extends FeatureTest
                 'type' => 'GOOGLE_BUSINESS',
                 'teamId' => 'team_reconnect',
             ]),
-            'https://bundle.test/api/v1/social-account/create-portal-link' => Http::response([
-                'url' => 'https://connect.bundle.test/reconnect',
+            'https://bundle.test/api/v1/social-account/connect' => Http::response([
+                'url' => 'https://accounts.google.com/o/oauth2/v2/auth?reconnect=1',
             ]),
         ]);
 
@@ -545,14 +633,14 @@ class GoogleLocationLifecycleTest extends FeatureTest
 
         Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
             ->call('connect')
-            ->assertRedirect('https://connect.bundle.test/reconnect');
+            ->assertRedirect('https://accounts.google.com/o/oauth2/v2/auth?reconnect=1');
 
         Http::assertSent(static fn (Request $request): bool => $request->method() === 'DELETE'
             && str_ends_with($request->url(), '/api/v1/social-account/disconnect')
             && $request['teamId'] === 'team_reconnect'
             && $request['type'] === 'GOOGLE_BUSINESS');
 
-        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/social-account/create-portal-link')
+        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/social-account/connect')
             && $request['teamId'] === 'team_reconnect');
 
         Http::assertNotSent(static fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/team/'));
@@ -717,7 +805,7 @@ class GoogleLocationLifecycleTest extends FeatureTest
             ],
         ])->get(Dashboard::getUrl([], true, 'dashboard', $tenant))
             ->assertSuccessful()
-            ->assertSee(__("I've connected :location.", ['location' => 'Verified Google Name']))
+            ->assertSee(__("I've connected your business!"))
             ->assertSee(__('Dismiss connection confirmation'))
             ->assertSee('Verified Google Name')
             ->assertSee('10 Verified Street, Chicago IL 60601, US')

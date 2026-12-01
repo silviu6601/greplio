@@ -20,6 +20,8 @@ class Dashboard extends Page
 {
     protected string $view = 'filament.dashboard.pages.welcome';
 
+    public ?string $connectionError = null;
+
     public function removeLocationAction(): Action
     {
         return Action::make('removeLocation')
@@ -84,13 +86,38 @@ class Dashboard extends Page
         return null;
     }
 
-    public function addFirstLocation(): void
+    public function connectGoogleBusiness(): void
     {
         $tenant = Filament::getTenant();
         abort_if($tenant === null, 404);
         abort_unless(app(LocationAccessService::class)->canCreate(auth()->user(), $tenant), 403);
 
-        $this->redirect(AddLocation::getUrl([], true, 'dashboard', Filament::getTenant()));
+        $connectionService = app(GoogleBusinessConnectionService::class);
+        $this->connectionError = null;
+
+        if (! $connectionService->isConfigured()) {
+            $this->connectionError = __('I can\'t connect to Google yet. Please ask your Greplio administrator to finish the setup.');
+
+            return;
+        }
+
+        $onboardingService = app(LocationOnboardingService::class);
+        $onboarding = $onboardingService->start(auth()->user(), $tenant);
+
+        try {
+            $url = $onboardingService->connectUrl(
+                $onboarding,
+                auth()->user(),
+                $connectionService->callbackUrl($onboarding, $tenant),
+            );
+        } catch (BundleSocialException) {
+            $connectionService->markOnboardingError($onboarding);
+            $this->connectionError = __("I couldn't start the Google connection. Please try again in a moment.");
+
+            return;
+        }
+
+        $this->redirect($url);
     }
 
     /**

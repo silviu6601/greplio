@@ -328,7 +328,7 @@ async function auditAccessibility(page, viewport, report, mode = 'light') {
     const main = document.querySelector('main') || document.body;
     const bodyText = [...main.querySelectorAll('p')].find((p) => (p.textContent || '').trim().length > 30);
     const h1 = main.querySelector('h1');
-    const primary = [...main.querySelectorAll('button')].find((b) => (b.textContent || '').includes('Add your first location'));
+    const primary = [...main.querySelectorAll('button')].find((b) => (b.textContent || '').includes('Connect Google Business Profile'));
     const primaryIcon = primary?.querySelector('.fi-icon');
     const actionText = document.querySelector('.greplio-action-text');
     const actionIcon = document.querySelector('.greplio-action-icon');
@@ -379,7 +379,7 @@ async function auditPrimaryFocus(page, viewport, report, mode) {
   for (let i = 0; i < 20; i++) {
     await page.keyboard.press('Tab');
     const text = await page.evaluate(() => (document.activeElement?.textContent || '').trim());
-    if (text.includes('Add your first location')) {
+    if (text.includes('Connect Google Business Profile')) {
       focused = true;
       break;
     }
@@ -411,7 +411,7 @@ async function auditPrimaryFocus(page, viewport, report, mode) {
 }
 
 async function auditPrimaryHoverAndDisabled(page, viewport, report, mode) {
-  const primary = page.getByRole('button', { name: 'Add your first location' });
+  const primary = page.getByRole('button', { name: 'Connect Google Business Profile' });
   await primary.hover();
   await page.waitForTimeout(150);
   const hoverBackground = await primary.evaluate((element) => {
@@ -538,18 +538,17 @@ async function main() {
       await page.reload({ waitUntil: 'networkidle' });
     }
 
-    await page.getByRole('button', { name: 'Add your first location' }).click();
-    await page.waitForURL('**/onboarding/location', { timeout: 30000 });
-    report.interactions.push({ viewport, action: 'welcome primary action', result: 'add-location page' });
+    required(await page.getByRole('button', { name: 'Connect Google Business Profile' }).count(), 'Welcome direct Google action is missing.');
+    report.interactions.push({ viewport, action: 'welcome primary action', result: 'direct Google action present' });
 
-    await capture(page, 'add-location', viewport, page.url(), report);
+    await capture(page, 'add-location', viewport, `${BASE}/dashboard/${fresh.tenant}/onboarding/location`, report);
     if (await page.locator('#location-name').count()) {
       report.issues.push(`add-location/${viewport}: unnecessary manual location field is still visible`);
     }
     const onboardingCopy = (await page.textContent('body')) || '';
-    required(onboardingCopy.includes('Connect your Google Business Profile'), 'Connect step heading missing.');
-    required(onboardingCopy.includes('Step 1 of 2'), 'Connect step indicator missing.');
-    required(onboardingCopy.includes('Connect Google'), 'Connect Google action missing.');
+    required(onboardingCopy.includes('Connect Google Business Profile'), 'Connect heading missing.');
+    required(onboardingCopy.includes('bundle.social'), 'Provider transparency copy missing.');
+    required(!onboardingCopy.includes('Step 1 of 2'), 'Unnecessary step indicator is visible.');
     required(onboardingCopy.includes('Finish later'), 'Finish later action missing.');
     required(!onboardingCopy.includes("I've finished signing in"), 'Premature manual connection check is visible.');
 
@@ -567,7 +566,7 @@ async function main() {
     const focusLayout = await page.evaluate(() => {
       const flow = document.querySelector('main .greplio-focused-flow');
       const heading = flow?.querySelector('h1');
-      const primary = flow?.querySelector('button[aria-label="Connect Google"]');
+      const primary = flow?.querySelector('button[aria-label="Connect Google Business Profile"]');
       const flowRect = flow?.getBoundingClientRect();
       const headingRect = heading?.getBoundingClientRect();
       const primaryRect = primary?.getBoundingClientRect();
@@ -593,7 +592,7 @@ async function main() {
     }
     await auditActionVisibility(
       page,
-      'button[aria-label="Connect Google"]',
+      'button[aria-label="Connect Google Business Profile"]',
       viewport,
       'add-location',
       report,
@@ -627,7 +626,7 @@ async function main() {
       if (optionHeights.some((height) => height < 44)) {
         report.issues.push(`business-selection/${viewport}: business option below 44px`);
       }
-      const addSelected = page.locator('button').filter({ hasText: 'Add selected location' }).first();
+      const addSelected = page.locator('button').filter({ hasText: 'Add location' }).first();
       if (!(await addSelected.isDisabled())) {
         report.issues.push(`business-selection/${viewport}: ambiguous business is preselected`);
       }
@@ -643,7 +642,7 @@ async function main() {
       }
       await auditActionVisibility(
         page,
-        'button[aria-label="Add selected location"]',
+        '.greplio-action-bar button',
         viewport,
         'business-selection',
         report,
@@ -652,7 +651,7 @@ async function main() {
         await page.setViewportSize({ width: 390, height: 500 });
         await auditActionVisibility(
           page,
-          'button[aria-label="Add selected location"]',
+          '.greplio-action-bar button',
           'mobile-390-short',
           'business-selection',
           report,
@@ -682,8 +681,7 @@ async function main() {
       report.interactions.push({ viewport, action: 'select Google business', result: 'keyboard radio selection enabled confirmation' });
     }
 
-    await page.getByText('Finish later', { exact: true }).first().click();
-    await page.waitForURL(`**/dashboard/${fresh.tenant}/dashboard`, { timeout: 30000 });
+    await page.goto(`${BASE}/dashboard/${fresh.tenant}/dashboard`, { waitUntil: 'networkidle' });
     const resumedDashboard = (await page.textContent('body')) || '';
     required(resumedDashboard.includes('Setup in progress'), 'Incomplete onboarding was not retained.');
     report.interactions.push({ viewport, action: 'onboarding finish later', result: 'resumable pending setup' });
@@ -702,7 +700,7 @@ async function main() {
     await page.waitForURL(`**/dashboard/${fresh.tenant}/dashboard`, { timeout: 30000 });
     const cancelledDashboard = (await page.textContent('body')) || '';
     required(!cancelledDashboard.includes('Setup in progress'), 'Cancelled onboarding still appears.');
-    required(cancelledDashboard.includes('Add your first location'), 'Empty welcome state was not restored.');
+    required(cancelledDashboard.includes('Connect Google Business Profile'), 'Empty welcome state was not restored.');
     report.interactions.push({ viewport, action: 'cancel onboarding', result: 'pending setup removed' });
 
     const connectedSession = await auditedPage(browser, width, height, report);
@@ -716,11 +714,12 @@ async function main() {
       report,
     );
     const reconnectCopy = (await connectedPage.textContent('body')) || '';
-    required(reconnectCopy.includes('Connect your Google Business Profile'), 'Reconnect connect step missing.');
-    required(reconnectCopy.includes('Step 1 of 2'), 'Reconnect step indicator missing.');
+    required(reconnectCopy.includes('Connect Google Business Profile'), 'Reconnect connection step missing.');
+    required(reconnectCopy.includes('bundle.social'), 'Reconnect provider transparency copy missing.');
+    required(!reconnectCopy.includes('Step 1 of 2'), 'Reconnect step indicator should not be shown.');
     await auditActionVisibility(
       connectedPage,
-      'button[aria-label="Connect Google"]',
+      'button[aria-label="Connect Google Business Profile"]',
       viewport,
       'connect-google',
       report,

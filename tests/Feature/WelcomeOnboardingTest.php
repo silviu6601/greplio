@@ -9,6 +9,8 @@ use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Models\Location;
 use App\Services\LocationAccessService;
 use Filament\Facades\Filament;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -24,10 +26,13 @@ class WelcomeOnboardingTest extends FeatureTest
 
         $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee(__('Add your first location'))
+            ->assertSee(__('Connect Google Business Profile'))
             ->assertSee(__('Welcome to Greplio!'))
             ->assertSee(__("I'm your AI growth manager for Google Business Profile."))
             ->assertSee(__("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best."))
+            ->assertSee(__("Connect the Google account you use to manage your business. Then choose the location you'd like me to help grow."))
+            ->assertSee(__('I use bundle.social to connect securely to Google.'))
+            ->assertDontSee(__('Add your first location'))
             ->assertDontSee(__('Manage your Google reputation and local growth from one simple place.'));
     }
 
@@ -94,19 +99,34 @@ class WelcomeOnboardingTest extends FeatureTest
             ->assertDontSee(__('Disconnect Google'));
     }
 
-    public function test_add_first_location_action_provides_feedback(): void
+    public function test_connect_google_business_action_starts_direct_oauth(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
         $this->giveTenantRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
         $this->actingAs($user);
 
+        config()->set('services.bundle_social.enabled', true);
+        config()->set('services.bundle_social.api_key', 'test-bundle-key');
+        config()->set('services.bundle_social.base_url', 'https://bundle.test');
+        Http::fake([
+            'https://bundle.test/api/v1/team/' => Http::response(['id' => 'team_direct_dashboard']),
+            'https://bundle.test/api/v1/social-account/connect' => Http::response([
+                'url' => 'https://accounts.google.com/o/oauth2/v2/auth?client_id=greplio',
+            ]),
+        ]);
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
 
         Livewire::test(Dashboard::class)
-            ->call('addFirstLocation')
-            ->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
+            ->call('connectGoogleBusiness')
+            ->assertRedirect('https://accounts.google.com/o/oauth2/v2/auth?client_id=greplio');
+
+        Http::assertSent(static fn (Request $request): bool => str_ends_with($request->url(), '/social-account/connect')
+            && $request['type'] === 'GOOGLE_BUSINESS'
+            && $request['teamId'] === 'team_direct_dashboard'
+            && str_contains((string) $request['redirectUrl'], '/google-callback'));
+        Http::assertNotSent(static fn (Request $request): bool => str_ends_with($request->url(), '/social-account/create-portal-link'));
     }
 
     public function test_locations_are_isolated_between_tenants(): void
@@ -138,7 +158,7 @@ class WelcomeOnboardingTest extends FeatureTest
 
         $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee(__('Add your first location'));
+            ->assertSee(__('Connect Google Business Profile'));
     }
 
     public function test_user_without_create_permission_sees_no_location_assigned_state(): void
@@ -152,7 +172,7 @@ class WelcomeOnboardingTest extends FeatureTest
             ->assertSuccessful()
             ->assertSee(__('Welcome to Greplio!'))
             ->assertSee(__('No locations have been assigned to you yet.'))
-            ->assertDontSee(__('Add your first location'));
+            ->assertDontSee(__('Connect Google Business Profile'));
     }
 
     public function test_dashboard_action_rejects_location_creation_without_permission(): void
@@ -166,7 +186,7 @@ class WelcomeOnboardingTest extends FeatureTest
 
         $this->expectException(HttpExceptionInterface::class);
 
-        Livewire::test(Dashboard::class)->call('addFirstLocation');
+        Livewire::test(Dashboard::class)->call('connectGoogleBusiness');
     }
 
     public function test_add_location_page_rejects_user_without_create_permission(): void
