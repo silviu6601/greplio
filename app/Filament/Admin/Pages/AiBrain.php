@@ -28,7 +28,7 @@ class AiBrain extends Page
 
     public function getSubheading(): ?string
     {
-        return __('Central registry for every application-owned intelligence module and prompt. Production AI features are introduced only after their module is registered here.');
+        return __('Shared evidence, versioned knowledge, transparent prompts, evaluations and audited activation for every Greplio intelligence module.');
     }
 
     /**
@@ -37,7 +37,7 @@ class AiBrain extends Page
     public function features(): array
     {
         return AiBrainFeature::query()
-            ->withCount('prompts')
+            ->withCount(['prompts', 'researchRuns', 'knowledgeVersions', 'proposals'])
             ->orderBy('sort')
             ->get()
             ->all();
@@ -51,5 +51,10 @@ class AiBrain extends Page
     public function activePromptCount(): int
     {
         return AiBrainPrompt::query()->where('is_active', true)->count();
+    }
+
+    public function totalResearchCost(): float
+    {
+        return (float) AiBrainFeature::query()->sum('research_cost_total');
     }
 }

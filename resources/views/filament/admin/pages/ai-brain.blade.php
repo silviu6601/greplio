@@ -11,21 +11,39 @@
             <x-filament::badge color="gray">{{ __('Modules') }}: {{ count($features) }}</x-filament::badge>
             <x-filament::badge color="gray">{{ __('Prompts') }}: {{ $this->promptCount() }}</x-filament::badge>
             <x-filament::badge color="gray">{{ __('Active prompts') }}: {{ $this->activePromptCount() }}</x-filament::badge>
+            <x-filament::badge color="gray">{{ __('Estimated research cost') }}: ${{ number_format($this->totalResearchCost(), 4) }}</x-filament::badge>
         </div>
 
         <div class="mt-4 divide-y divide-gray-200 dark:divide-white/10">
             @forelse ($features as $feature)
-                <div class="py-3">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-medium text-gray-950 dark:text-white">{{ $feature->name }}</span>
-                        <x-filament::badge :color="$feature->status === 'deferred' ? 'warning' : 'gray'">
-                            {{ ucfirst($feature->status) }}
-                        </x-filament::badge>
-                        <x-filament::badge color="gray">
-                            {{ $feature->prompts_count }} {{ __('prompt(s)') }}
-                        </x-filament::badge>
+                <div class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-semibold text-gray-950 dark:text-white">{{ $feature->name }}</span>
+                            <x-filament::badge :color="$feature->implementation_status === 'deferred' ? 'warning' : ($feature->implementation_status === 'active' ? 'success' : 'gray')">
+                                {{ __('Implementation') }}: {{ ucfirst($feature->implementation_status) }}
+                            </x-filament::badge>
+                            <x-filament::badge color="gray">
+                                {{ __('Research') }}: {{ ucfirst($feature->research_status) }}
+                            </x-filament::badge>
+                        </div>
+                        <p class="greplio-body mt-1">{{ $feature->description }}</p>
+                        <p class="greplio-supporting mt-1">
+                            {{ __('Schedule') }}: {{ ucfirst($feature->research_schedule) }}
+                            · {{ $feature->prompts_count }} {{ __('prompt(s)') }}
+                            · {{ $feature->research_runs_count }} {{ __('research run(s)') }}
+                            · {{ $feature->proposals_count }} {{ __('proposal(s)') }}
+                            · {{ __('Estimated cost') }} ${{ number_format((float) $feature->research_cost_total, 4) }}
+                        </p>
                     </div>
-                    <p class="greplio-body mt-1">{{ $feature->description }}</p>
+                    <x-filament::button
+                        tag="a"
+                        :href="\App\Filament\Admin\Pages\AiBrainModule::getUrl(['feature' => $feature->key], true, 'admin')"
+                        color="gray"
+                        icon="heroicon-o-arrow-right"
+                    >
+                        {{ __('Open module') }}
+                    </x-filament::button>
                 </div>
             @empty
                 <p class="greplio-supporting py-3">
@@ -38,17 +56,11 @@
     <x-filament::section>
         <x-slot name="heading">{{ __('Prompt transparency') }}</x-slot>
         <x-slot name="description">
-            {{ __('Application-owned prompts are versioned here and must never be hidden in code. No production AI prompt is active in Phase 1.') }}
+            {{ __('Application-owned research, synthesis, generation and evaluation prompts are versioned and inspectable. Production changes require evaluation and explicit admin approval.') }}
         </x-slot>
 
-        @if ($this->promptCount() === 0)
-            <p class="greplio-supporting">
-                {{ __('No application-owned AI prompts exist yet.') }}
-            </p>
-        @endif
-
         <p class="greplio-body mt-3">
-            {{ __('Research, evaluation, activation and rollback workflows arrive with the first AI-powered feature. This registry is the gate for that work.') }}
+            {{ __('Open a module to inspect its research evidence, approved knowledge, prompt versions, evaluations, costs, activation history and rollback controls.') }}
         </p>
     </x-filament::section>
 </x-filament-panels::page>
