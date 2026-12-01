@@ -1,4 +1,4 @@
-# REVIEW-INDEX — Phase 1 + Phase 2
+# REVIEW-INDEX — Phase 1 + Phase 2 + Phase 3
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
@@ -7,6 +7,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - `COMMUNICATION-PRINCIPLES.md` — canonical first-person AI manager voice.
 - `CUSTOM-OAUTH-ONBOARDING.md` — current direct Google custom UI flow,
   interaction comparison, callback safety and authorization-reuse decision.
+- `PHASE-3-AI-BRAIN.md` — shared research, prompt, knowledge, evaluation and
+  activation architecture plus the real Review Reply Intelligence pilot.
 - `PHASE-2-SUMMARY.md` — communication identity, welcome screen, AI Brain
   module and the onboarding/Google connection slice.
 - `PHASE-2-VERIFICATION.md` — Phase 2 test, browser, security and runtime
@@ -33,7 +35,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 ## Specifications in force
 
 - `ADMIN-AI-BRAIN.md` — mandatory central intelligence principle.
-- `AI-BRAIN-FOUNDATION.md` — minimal Phase 1 registry that is now implemented.
+- `AI-BRAIN-FOUNDATION.md` — registry and lifecycle foundation implemented in
+  Phase 3.
 - `LOCATION-ACCESS.md` — multi-location/multi-user access foundation.
 - `UI-UX-PRINCIPLES.md` — KISS, mobile-first, SaaSykit/Filament-first rules.
 - `TENANCY-NOTIFICATIONS-MOBILE.md` — tenancy, notifications and mobile spec.
@@ -59,6 +62,27 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   - `screenshots/desktop-1440-ai-brain.png`
 - Sanitized archive: `phase1-verification-2026-11-30.zip`.
 - Archive checksum: `phase1-verification-2026-11-30.sha256` (external file).
+
+## Phase 3 evidence
+
+- Review Reply Intelligence live pilot:
+  `evidence/ai-brain-review-reply-pilot.json`.
+- Complete prompt inventory:
+  `evidence/ai-brain-prompt-inventory.json`.
+- Composed synthetic prompt examples:
+  `evidence/ai-brain-composed-prompt-examples.json`.
+- Execution tokens and estimated costs:
+  `evidence/ai-brain-execution-costs.json`.
+- Admin browser audit:
+  `evidence/ai-brain-browser-audit.json`.
+- Functional matrix: `PHASE-3-VERIFICATION.md`.
+- Regression evidence: `evidence/ai-brain-tests.txt`.
+- Architecture and limitations: `PHASE-3-AI-BRAIN.md`.
+- Final regression: 523 tests, 2,065 assertions, 64.39s.
+- Evaluation 4 adds nine per-call execution records with prompt/key/version,
+  knowledge version, provider/model, duration and token metadata.
+- Sanitized archive: `phase3-ai-brain-2026-12-01.zip` with external
+  `phase3-ai-brain-2026-12-01.sha256`.
 
 ## Phase 2 evidence
 
@@ -173,6 +197,10 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - One-time callback attempts and provider connection-health reconciliation:
   `f6223ffc`.
 - Phase 2C scoped dashboard teal actions and bold buttons: the commit that
+  contains this index.
+- Phase 3 shared research and lifecycle engine: `e00ac6ee`.
+- Phase 3 Admin AI Brain lifecycle controls and tests: `822a896c`.
+- Phase 3 documentation, screenshots and sanitized evidence: the commit that
   contains this index.
 - Final HEAD: the commit that contains this index (see the task handoff).
 - `backup/pre-ai-manager-local-evolution-2026-11-30` — preserved legacy

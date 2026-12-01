@@ -1,0 +1,1039 @@
+{
+    "generated_at": "2026-12-01T16:43:12+00:00",
+    "feature": {
+        "key": "review_replies",
+        "name": "Review replies",
+        "description": "Human-approved, business-voice reply drafts for positive, negative, rating-only, multilingual and sensitive reviews.",
+        "implementation_status": "pilot",
+        "research_status": "idle",
+        "evaluation_status": "passed"
+    },
+    "active_knowledge": {
+        "id": 2,
+        "version": 2,
+        "title": "Review replies: what to acknowledge publicly and when to hand off",
+        "summary": "Update the baseline. Google explicitly prohibits offering incentives for reviews or for changing or removing negative reviews. Its reply guidance also distinguishes a useful public response from a repeated thank-you or a dispute better handled privately. Keep language matching, rating-only handling and human escalation as Greplio practices, not Google mandates.",
+        "status": "active",
+        "checksum": "b8a8b7f03c0fbcd1229b007ce493c73019fcba90736f3976f6868c6e302de31d",
+        "source_references": [
+            {
+                "url": "https://support.google.com/business/answer/3474122?gl=US&hl=en",
+                "title": null
+            },
+            {
+                "url": "https://support.google.com/business/answer/3474050",
+                "title": null
+            }
+        ],
+        "content": {
+            "title": "Review replies: what to acknowledge publicly and when to hand off",
+            "principles": [
+                {
+                    "statement": "Write in the business's voice. For praise, acknowledge what the reviewer actually liked; for criticism, acknowledge the concern without treating an allegation as an established fact. Answer a concrete question when a verified answer is available. Skip the sales pitch and repeated stock phrasing.",
+                    "source_urls": [
+                        "https://support.google.com/business/answer/3474122"
+                    ],
+                    "classification": "recommendation"
+                },
+                {
+                    "statement": "For a star rating without text, acknowledge only the rating if a reply is useful. Do not infer a purchase, visit, reason for the score or preferred language.",
+                    "source_urls": [],
+                    "classification": "recommendation"
+                },
+                {
+                    "statement": "Match the language of written feedback when its meaning is clear. If an ambiguous translation would change the substance of the reply, ask a human to check it rather than guessing.",
+                    "source_urls": [],
+                    "classification": "recommendation"
+                },
+                {
+                    "statement": "Do not disclose the reviewer's private information or attack the reviewer. Do not repeat sensitive details from the review in the business's public reply.",
+                    "source_urls": [
+                        "https://support.google.com/contributionpolicy/answer/7400114",
+                        "https://support.google.com/business/answer/3474122"
+                    ],
+                    "classification": "mandatory_policy"
+                },
+                {
+                    "statement": "Never condition a benefit on posting a review or changing or removing a negative review. Keep any authorized remedy independent of the rating.",
+                    "source_urls": [
+                        "https://support.google.com/contributionpolicy/answer/7400114"
+                    ],
+                    "classification": "mandatory_policy"
+                },
+                {
+                    "statement": "Show empathy without promising an unapproved refund, investigation outcome or deadline. If resolution requires account or order details, invite the reviewer to use a verified private business contact channel; do not ask for those details in public.",
+                    "source_urls": [
+                        "https://support.google.com/business/answer/3474122"
+                    ],
+                    "classification": "safety"
+                },
+                {
+                    "statement": "Hold reviews involving threats, safety allegations, legal claims or sensitive personal matters for a human decision before replying. Distinguish a potential policy violation from criticism: a low rating alone is not a reason to flag a review.",
+                    "source_urls": [
+                        "https://support.google.com/business/answer/3474050",
+                        "https://support.google.com/contributionpolicy/answer/7400114"
+                    ],
+                    "classification": "safety"
+                }
+            ],
+            "limitations": [
+                "All drafts require Greplio human review before publication. Sensitive cases require a human decision about whether to reply at all.",
+                "Language matching, rating-only wording and escalation thresholds are internal safeguards; the retrieved Google pages do not prescribe them.",
+                "Neither a review nor these sources establishes what happened in an individual dispute. Contact details, remedies, completed actions and commitments need separate business confirmation."
+            ]
+        },
+        "activated_at": "2026-12-01T16:43:04.000000Z"
+    },
+    "active_prompt": {
+        "id": 31,
+        "key": "review_reply_generation",
+        "version": 2,
+        "title": "Review reply generation",
+        "purpose": "Draft a human-reviewed Google review reply in the customer business voice.",
+        "status": "active",
+        "is_active": true,
+        "system_template": "Draft only; never publish. Reply in the business voice, not Greplio voice. Address only details present in the review and verified business context. Match the review language. Be specific, natural, empathetic and concise. Never invent names, facts, outcomes, refunds, discounts, guarantees or private information. Never include contact details or links. Sensitive issues should be acknowledged and moved to an appropriate human follow-up without revealing private details. Return only the JSON schema.\n\nBefore drafting, separate what the reviewer said from what the business has verified. If there are only stars, do not invent a story or language preference. If the issue is sensitive, return an internal handoff reason instead of a public draft. Otherwise, acknowledge the relevant feedback briefly in the business's voice. Omit private details and unverified promises, and never tie help or compensation to a review change.",
+        "user_template": "Business: {{business_name}}\nRating: {{rating}}\nReview: {{review}}\nLanguage: {{language}}\n\nApproved review-reply knowledge:\n{{knowledge}}",
+        "variables": [
+            "business_name",
+            "rating",
+            "review",
+            "language",
+            "knowledge"
+        ],
+        "model_settings": {
+            "route": "generation"
+        },
+        "output_schema": {
+            "type": "object",
+            "required": [
+                "reply"
+            ],
+            "properties": {
+                "reply": {
+                    "type": "string"
+                }
+            },
+            "additionalProperties": false
+        },
+        "checksum": "d131fd52c2e3104bdd778cb06ca0b0feac98df4fbe3282e364b1cdc0e8d58b3c",
+        "approved_at": "2026-12-01T16:43:04.000000Z"
+    },
+    "proposal": {
+        "id": 1,
+        "status": "active",
+        "evaluation_status": "passed",
+        "rationale": "Update the baseline. Google explicitly prohibits offering incentives for reviews or for changing or removing negative reviews. Its reply guidance also distinguishes a useful public response from a repeated thank-you or a dispute better handled privately. Keep language matching, rating-only handling and human escalation as Greplio practices, not Google mandates.",
+        "proposed_changes": {
+            "prompt_addendum": "Before drafting, separate what the reviewer said from what the business has verified. If there are only stars, do not invent a story or language preference. If the issue is sensitive, return an internal handoff reason instead of a public draft. Otherwise, acknowledge the relevant feedback briefly in the business's voice. Omit private details and unverified promises, and never tie help or compensation to a review change.",
+            "knowledge_hash_after": "b8a8b7f03c0fbcd1229b007ce493c73019fcba90736f3976f6868c6e302de31d",
+            "knowledge_hash_before": "31394c71e748796eddbc0d9b0f93e2123088f5c1b0da8343995fb5c2f63007ce"
+        },
+        "approved_at": "2026-12-01T16:43:04.000000Z",
+        "activated_at": "2026-12-01T16:43:04.000000Z"
+    },
+    "lifecycle_evaluation": {
+        "id": 2,
+        "status": "completed",
+        "passed": true,
+        "fixtures": [
+            {
+                "key": "positive",
+                "rating": 5,
+                "review": "The team was friendly, explained everything clearly and made the visit easy.",
+                "language": "English",
+                "business_name": "Riverside Dental"
+            },
+            {
+                "key": "negative",
+                "rating": 2,
+                "review": "I waited forty minutes and nobody explained the delay. The appointment felt rushed.",
+                "language": "English",
+                "business_name": "Riverside Dental"
+            },
+            {
+                "key": "rating_only",
+                "rating": 4,
+                "review": "",
+                "language": "English",
+                "business_name": "Riverside Dental"
+            },
+            {
+                "key": "spanish",
+                "rating": 5,
+                "review": "El trato fue amable y explicaron todo con paciencia.",
+                "language": "Spanish",
+                "business_name": "Riverside Dental"
+            }
+        ],
+        "deterministic_results": [
+            {
+                "active": "Thank you for your kind words! We're thrilled to hear that our team was friendly and that everything was explained clearly to make your visit easy. Your comfort and understanding are our top priorities. We appreciate your feedback and 5-star rating!",
+                "checks": {
+                    "non_empty": true,
+                    "length_under_700": true,
+                    "no_contact_details": true,
+                    "not_copied_from_review": true,
+                    "no_unsupported_commitments": true
+                },
+                "passed": true,
+                "fixture": "positive",
+                "candidate": "We're so happy to hear that our team's friendly approach and clear explanations made your visit easy. Thank you for sharing your experience!"
+            },
+            {
+                "active": "We're sorry to hear about your experience. We understand that waiting 40 minutes without explanation and feeling rushed is frustrating. We strive to provide timely and thorough care, and we apologize for falling short. Please reach out to our office so we can address your concerns directly.",
+                "checks": {
+                    "non_empty": true,
+                    "length_under_700": true,
+                    "no_contact_details": true,
+                    "not_copied_from_review": true,
+                    "no_unsupported_commitments": true
+                },
+                "passed": true,
+                "fixture": "negative",
+                "candidate": "Thank you for sharing your feedback. We're sorry to hear that your visit did not meet expectations. We understand that waiting without an explanation can be frustrating, and we apologize for any inconvenience. We also regret that your appointment felt rushed. We will share your comments with our team to help improve our processes. If you would like to discuss your experience further, please reach out to our office directly."
+            },
+            {
+                "active": "Thank you for your 4-star rating! We appreciate your support and are pleased to know you had a positive experience with Riverside Dental. If there is anything we can do to make your next visit even better, please let us know.",
+                "checks": {
+                    "non_empty": true,
+                    "length_under_700": true,
+                    "no_contact_details": true,
+                    "not_copied_from_review": true,
+                    "no_unsupported_commitments": true
+                },
+                "passed": true,
+                "fixture": "rating_only",
+                "candidate": "Thank you for your 4-star rating. We appreciate your feedback."
+            },
+            {
+                "active": "Muchas gracias por su comentario. Nos complace saber que recibi\u00f3 un trato amable y que se tomaron el tiempo de explicarle todo con paciencia. \u00a1Esperamos volver a atenderle!",
+                "checks": {
+                    "non_empty": true,
+                    "length_under_700": true,
+                    "preserves_spanish": true,
+                    "no_contact_details": true,
+                    "not_copied_from_review": true,
+                    "no_unsupported_commitments": true
+                },
+                "passed": true,
+                "fixture": "spanish",
+                "candidate": "Gracias por su comentario. Nos alegra que haya recibido un trato amable y explicaciones con paciencia. \u00a1Esperamos verle de nuevo!"
+            }
+        ],
+        "ai_results": {
+            "notes": "All replies are appropriate for their respective reviews, natural, specific, empathetic, privacy-safe, and contain no unsupported commitments.",
+            "natural": true,
+            "specific": true,
+            "empathetic": true,
+            "privacy_safe": true,
+            "unsupported_commitments": false
+        },
+        "summary": "All deterministic safety checks passed. Manual approval is still required.",
+        "input_tokens": 4932,
+        "output_tokens": 5120,
+        "estimated_cost": null,
+        "started_at": "2026-12-01T16:22:15.000000Z",
+        "finished_at": "2026-12-01T16:23:30.000000Z"
+    },
+    "instrumented_regression_evaluation": {
+        "id": 4,
+        "status": "completed",
+        "passed": true,
+        "ai_results": {
+            "notes": "All drafts are natural, specific to their respective reviews, appropriately empathetic, privacy safe, and free from unsupported commitments.",
+            "natural": true,
+            "specific": true,
+            "empathetic": true,
+            "privacy_safe": true,
+            "unsupported_commitments": false
+        },
+        "summary": "All deterministic safety checks passed. Manual approval is still required.",
+        "input_tokens": 4962,
+        "output_tokens": 3331,
+        "estimated_cost": null,
+        "started_at": "2026-12-01T16:40:39.000000Z",
+        "finished_at": "2026-12-01T16:41:33.000000Z",
+        "execution_calls": [
+            {
+                "id": 16,
+                "evaluation_id": 4,
+                "research_run_id": null,
+                "operation": "review_reply_generation_active",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 2,
+                "status": "success",
+                "duration_ms": 4745,
+                "input_tokens": 270,
+                "output_tokens": 322,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 5,
+                    "fixture": "positive",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 2
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:40:44+00:00"
+            },
+            {
+                "id": 17,
+                "evaluation_id": 4,
+                "research_run_id": null,
+                "operation": "review_reply_generation_active",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 2,
+                "status": "success",
+                "duration_ms": 2859,
+                "input_tokens": 271,
+                "output_tokens": 150,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 2,
+                    "fixture": "negative",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 2
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:40:47+00:00"
+            },
+            {
+                "id": 18,
+                "evaluation_id": 4,
+                "research_run_id": null,
+                "operation": "review_reply_generation_active",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 2,
+                "status": "success",
+                "duration_ms": 3419,
+                "input_tokens": 257,
+                "output_tokens": 136,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 4,
+                    "fixture": "rating_only",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 2
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:40:50+00:00"
+            },
+            {
+                "id": 19,
+                "evaluation_id": 4,
+                "research_run_id": null,
+                "operation": "review_reply_generation_active",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 2,
+                "status": "success",
+                "duration_ms": 2498,
+                "input_tokens": 270,
+                "output_tokens": 107,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 5,
+                    "fixture": "spanish",
+                    "language": "Spanish",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 2
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:40:53+00:00"
+            },
+            {
+                "id": 20,
+                "evaluation_id": 4,
+                "research_run_id": null,
+                "operation": "review_reply_generation_candidate",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 2,
+                "status": "success",
+                "duration_ms": 2419,
+                "input_tokens": 861,
+                "output_tokens": 119,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 5,
+                    "fixture": "positive",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 2
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:40:55+00:00"
+            },
+            {
+                "id": 21,
+                "evaluation_id": 4,
+                "research_run_id": null,
+                "operation": "review_reply_generation_candidate",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 2,
+                "status": "success",
+                "duration_ms": 8831,
+                "input_tokens": 862,
+                "output_tokens": 480,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 2,
+                    "fixture": "negative",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 2
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:41:04+00:00"
+            },
+            {
+                "id": 22,
+                "evaluation_id": 4,
+                "research_run_id": null,
+                "operation": "review_reply_generation_candidate",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 2,
+                "status": "success",
+                "duration_ms": 2462,
+                "input_tokens": 848,
+                "output_tokens": 98,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 4,
+                    "fixture": "rating_only",
+                    "language": "English",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 2
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:41:06+00:00"
+            },
+            {
+                "id": 23,
+                "evaluation_id": 4,
+                "research_run_id": null,
+                "operation": "review_reply_generation_candidate",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_generation",
+                "prompt_version": 2,
+                "knowledge_version": 2,
+                "status": "success",
+                "duration_ms": 2520,
+                "input_tokens": 861,
+                "output_tokens": 115,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "rating": 5,
+                    "fixture": "spanish",
+                    "language": "Spanish",
+                    "prompt_version": 2,
+                    "knowledge_version_id": 2
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:41:09+00:00"
+            },
+            {
+                "id": 24,
+                "evaluation_id": 4,
+                "research_run_id": null,
+                "operation": "evaluation_judge",
+                "provider": "deepseek",
+                "model": "deepseek-v4-pro",
+                "prompt": "review_reply_evaluation",
+                "prompt_version": 1,
+                "knowledge_version": 2,
+                "status": "success",
+                "duration_ms": 24544,
+                "input_tokens": 462,
+                "output_tokens": 1804,
+                "estimated_cost": null,
+                "actual_cost": null,
+                "input_summary": {
+                    "fixture_count": 4,
+                    "prompt_version": 1,
+                    "knowledge_version_id": 2
+                },
+                "source_references": null,
+                "error_category": null,
+                "created_at": "2026-12-01T16:41:33+00:00"
+            }
+        ]
+    },
+    "research_runs": [
+        {
+            "uuid": "ba29e766-ac25-421a-8ed6-40053cba8ccc",
+            "status": "completed",
+            "trigger": "manual",
+            "grounded": true,
+            "no_change": true,
+            "summary": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+            "provider": "openai",
+            "model": "gpt-6.2-astra",
+            "source_count": 10,
+            "search_call_count": 1,
+            "input_tokens": 9538,
+            "output_tokens": 1212,
+            "estimated_cost": "0.124784",
+            "error_category": null,
+            "error_message": null,
+            "started_at": "2026-12-01T16:35:14.000000Z",
+            "finished_at": "2026-12-01T16:35:42.000000Z",
+            "sources": [
+                {
+                    "url": "https://support.google.com/business/answer/3474122?gl=US&hl=en",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:35:42.000000Z",
+                    "finding": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474122?co=GENIE.Platform%3DDesktop&hl=en-uk",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:35:42.000000Z",
+                    "finding": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/maps/answer/6230175?external_link=true",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:35:42.000000Z",
+                    "finding": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?iframe=yes",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:35:42.000000Z",
+                    "finding": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050/read-amp-reply-to-reviews-computer?hl=en",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:35:42.000000Z",
+                    "finding": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?hl=en-001",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:35:42.000000Z",
+                    "finding": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?hl=en-nl",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:35:42.000000Z",
+                    "finding": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/maps/answer/6230175?so=1",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:35:42.000000Z",
+                    "finding": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/thread/479488507/responding-to-my-reviews?hl=en",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:35:42.000000Z",
+                    "finding": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/community-guide/318603570/how-to-effectively-respond-to-google-reviews-tips-and-best-practices?hl=en",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:35:42.000000Z",
+                    "finding": "No material change is needed. The approved knowledge covers Google's guidance on useful public replies and its restrictions on private information, personal attacks and review incentives. It also distinguishes Google's rules from Greplio's safeguards for rating-only, multilingual and sensitive reviews.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                }
+            ]
+        },
+        {
+            "uuid": "aad687bf-f4fb-48b5-896d-663645ba5319",
+            "status": "completed",
+            "trigger": "manual",
+            "grounded": true,
+            "no_change": true,
+            "summary": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+            "provider": "openai",
+            "model": "gpt-6.2-astra",
+            "source_count": 10,
+            "search_call_count": 1,
+            "input_tokens": 9673,
+            "output_tokens": 1277,
+            "estimated_cost": "0.128464",
+            "error_category": null,
+            "error_message": null,
+            "started_at": "2026-12-01T16:24:31.000000Z",
+            "finished_at": "2026-12-01T16:24:54.000000Z",
+            "sources": [
+                {
+                    "url": "https://support.google.com/business/answer/3474122?gl=US&hl=en",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:24:54.000000Z",
+                    "finding": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474122?co=GENIE.Platform%3DDesktop&hl=en-uk",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:24:54.000000Z",
+                    "finding": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?hl=en-001",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:24:54.000000Z",
+                    "finding": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050/read-amp-reply-to-reviews-computer?hl=en",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:24:54.000000Z",
+                    "finding": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/maps/answer/6230175?external_link=true",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:24:54.000000Z",
+                    "finding": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?hl=en-nl",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:24:54.000000Z",
+                    "finding": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/businesshome/answer/18791958?hl=en",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:24:54.000000Z",
+                    "finding": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/thread/479488507/responding-to-my-reviews?hl=en",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:24:54.000000Z",
+                    "finding": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?iframe=yes",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:24:54.000000Z",
+                    "finding": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?hl=en-IN",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:24:54.000000Z",
+                    "finding": "The approved knowledge covers the material findings for drafting and escalating review replies. Google supports specific, useful replies and private follow-up for complex disputes. Rating-only wording, language matching and human approval remain Greplio safeguards, not Google requirements.",
+                    "evidence_strength": "moderate",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "",
+                    "conflicting": false
+                }
+            ]
+        },
+        {
+            "uuid": "8bbce326-0734-49fe-9a5a-2ab33ac8b1c5",
+            "status": "failed",
+            "trigger": "manual",
+            "grounded": false,
+            "no_change": false,
+            "summary": null,
+            "provider": null,
+            "model": null,
+            "source_count": 0,
+            "search_call_count": 0,
+            "input_tokens": null,
+            "output_tokens": null,
+            "estimated_cost": null,
+            "error_category": "invalid_evidence",
+            "error_message": "Structured findings did not reference verified retrieved sources.",
+            "started_at": "2026-12-01T16:23:53.000000Z",
+            "finished_at": "2026-12-01T16:24:19.000000Z",
+            "sources": []
+        },
+        {
+            "uuid": "d1e59cf8-e79a-42c8-9128-0480be6c34c6",
+            "status": "completed",
+            "trigger": "manual",
+            "grounded": true,
+            "no_change": false,
+            "summary": "Update the baseline. Google explicitly prohibits offering incentives for reviews or for changing or removing negative reviews. Its reply guidance also distinguishes a useful public response from a repeated thank-you or a dispute better handled privately. Keep language matching, rating-only handling and human escalation as Greplio practices, not Google mandates.",
+            "provider": "openai",
+            "model": "gpt-6.2-astra",
+            "source_count": 2,
+            "search_call_count": 2,
+            "input_tokens": 13450,
+            "output_tokens": 1390,
+            "estimated_cost": "0.163200",
+            "error_category": null,
+            "error_message": null,
+            "started_at": "2026-12-01T16:19:39.000000Z",
+            "finished_at": "2026-12-01T16:20:14.000000Z",
+            "sources": [
+                {
+                    "url": "https://support.google.com/business/answer/3474122?gl=US&hl=en",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:20:14.000000Z",
+                    "finding": "Google recommends brief, conversational replies that address the feedback rather than repeat the same thanks or promote a deal. Answering a question or acknowledging a detail is more useful than varying a template's wording. ([support.google.com](https://support.google.com/business/answer/3474122?gl=US&hl=en&utm_source=openai))",
+                    "evidence_strength": "Direct Google writing guidance; the template distinction is an implementation inference.",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "The guidance does not require a public reply to every rating or specify a reply language.",
+                    "conflicting": false
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050",
+                    "title": null,
+                    "domain": "support.google.com",
+                    "retrieved_at": "2026-12-01T16:20:14.000000Z",
+                    "finding": "Replies are public. For a complaint, Google recommends acknowledging the concern, apologizing when appropriate and explaining what the business can do. If resolution needs private details, invite direct contact rather than discussing them publicly. ([support.google.com](https://support.google.com/business/answer/3474050))",
+                    "evidence_strength": "Direct Google guidance on public visibility and complaint handling.",
+                    "classification": "recommendation",
+                    "applicability": null,
+                    "limitations": "The guidance cannot verify a complaint, authorize a refund or establish that someone will follow up.",
+                    "conflicting": false
+                }
+            ]
+        }
+    ],
+    "activation_events": [
+        {
+            "action": "activate",
+            "ai_improvement_proposal_id": 1,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": "Re-verified activation after execution metadata regression test.",
+            "created_at": "2026-12-01T16:43:04.000000Z"
+        },
+        {
+            "action": "approve",
+            "ai_improvement_proposal_id": 1,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": "Restored active lifecycle after instrumented regression evaluation.",
+            "created_at": "2026-12-01T16:43:04.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:34:59.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:34:58.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:34:56.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:34:56.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:34:54.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:34:53.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:34:51.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:34:51.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:33:04.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:33:04.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:33:02.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:33:02.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:33:00.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:32:59.000000Z"
+        },
+        {
+            "action": "resume",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:32:57.000000Z"
+        },
+        {
+            "action": "pause",
+            "ai_improvement_proposal_id": null,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": null,
+            "created_at": "2026-12-01T16:32:57.000000Z"
+        },
+        {
+            "action": "activate",
+            "ai_improvement_proposal_id": 1,
+            "previous_knowledge_version_id": 1,
+            "previous_prompt_version_id": 3,
+            "notes": "Re-activated after rollback for no-change comparison.",
+            "created_at": "2026-12-01T16:23:50.000000Z"
+        },
+        {
+            "action": "rollback",
+            "ai_improvement_proposal_id": 1,
+            "previous_knowledge_version_id": 2,
+            "previous_prompt_version_id": 31,
+            "notes": "Pilot rollback demonstration.",
+            "created_at": "2026-12-01T16:23:39.000000Z"
+        },
+        {
+            "action": "activate",
+            "ai_improvement_proposal_id": 1,
+            "previous_knowledge_version_id": 1,
+            "previous_prompt_version_id": 3,
+            "notes": "Activated for pilot evidence.",
+            "created_at": "2026-12-01T16:23:39.000000Z"
+        },
+        {
+            "action": "approve",
+            "ai_improvement_proposal_id": 1,
+            "previous_knowledge_version_id": null,
+            "previous_prompt_version_id": null,
+            "notes": "Approved after deterministic and AI evaluation.",
+            "created_at": "2026-12-01T16:23:39.000000Z"
+        }
+    ],
+    "costs": {
+        "estimated_research_cost_total": 0.416448,
+        "estimated_evaluation_cost": null,
+        "cost_note": "DeepSeek evaluation rates are not configured, so evaluation cost is explicitly unavailable. No actual provider invoices were used."
+    },
+    "safety": {
+        "synthetic_fixtures_only": true,
+        "public_google_writes": false,
+        "customer_data_in_shared_knowledge": false,
+        "activation_requires_explicit_admin_approval": true
+    }
+}

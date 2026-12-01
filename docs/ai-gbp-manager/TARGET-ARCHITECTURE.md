@@ -1,6 +1,8 @@
 # Target Architecture
 
-Date: 2026-11-30. Proposed, not implemented.
+Date: 2026-12-01. Target architecture; the Central Admin AI Brain foundation is
+implemented in `PHASE-3-AI-BRAIN.md`. Business AI Manager execution remains
+future work.
 
 ## Shape
 

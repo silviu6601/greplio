@@ -1,0 +1,93 @@
+{
+  "pages": [
+    {
+      "viewport": "320",
+      "name": "registry",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/ai-brain-320-registry.png"
+    },
+    {
+      "viewport": "320",
+      "name": "review-replies",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/ai-brain-320-review-replies.png"
+    },
+    {
+      "viewport": "390",
+      "name": "registry",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/ai-brain-390-registry.png"
+    },
+    {
+      "viewport": "390",
+      "name": "review-replies",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/ai-brain-390-review-replies.png"
+    },
+    {
+      "viewport": "768",
+      "name": "registry",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/ai-brain-768-registry.png"
+    },
+    {
+      "viewport": "768",
+      "name": "review-replies",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/ai-brain-768-review-replies.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "registry",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/ai-brain-1440-registry.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "review-replies",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/ai-brain-1440-review-replies.png"
+    }
+  ],
+  "interactions": [
+    {
+      "viewport": "320",
+      "action": "pause/resume research",
+      "result": "state toggled and restored"
+    },
+    {
+      "viewport": "390",
+      "action": "pause/resume research",
+      "result": "state toggled and restored"
+    },
+    {
+      "viewport": "768",
+      "action": "pause/resume research",
+      "result": "state toggled and restored"
+    },
+    {
+      "viewport": "1440",
+      "action": "pause/resume research",
+      "result": "state toggled and restored"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "issues": [],
+  "generatedAt": "2026-12-01T16:43:45.406Z",
+  "summary": {
+    "pages": 8,
+    "interactions": 4,
+    "maxOverflow": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0
+  }
+}

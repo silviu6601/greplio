@@ -1,0 +1,699 @@
+{
+    "generated_at": "2026-12-01T16:43:12+00:00",
+    "execution_count": 24,
+    "estimated_cost_total": 0.416448,
+    "cost_note": "Estimated costs use configured per-million token rates. DeepSeek rates are unavailable and are not estimated.",
+    "executions": [
+        {
+            "id": 1,
+            "evaluation_id": null,
+            "research_run_id": 1,
+            "operation": "research",
+            "provider": "openai",
+            "model": "gpt-6.2-astra",
+            "prompt": "research",
+            "prompt_version": 1,
+            "knowledge_version": null,
+            "status": "success",
+            "duration_ms": 35795,
+            "input_tokens": 13450,
+            "output_tokens": 1390,
+            "estimated_cost": "0.163200",
+            "actual_cost": null,
+            "input_summary": {
+                "objective_count": 4
+            },
+            "source_references": [
+                {
+                    "url": "https://support.google.com/business/answer/3474122?gl=US&hl=en",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050",
+                    "title": null
+                }
+            ],
+            "error_category": null,
+            "created_at": "2026-12-01T16:20:14+00:00"
+        },
+        {
+            "id": 2,
+            "evaluation_id": 1,
+            "research_run_id": null,
+            "operation": "evaluation",
+            "provider": "deepseek",
+            "model": "",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "failed",
+            "duration_ms": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "fixture_count": 4
+            },
+            "source_references": null,
+            "error_category": "empty_response",
+            "created_at": "2026-12-01T16:21:29+00:00"
+        },
+        {
+            "id": 3,
+            "evaluation_id": 2,
+            "research_run_id": null,
+            "operation": "evaluation",
+            "provider": "deepseek",
+            "model": "",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": null,
+            "input_tokens": 4932,
+            "output_tokens": 5120,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "fixture_count": 4
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:23:30+00:00"
+        },
+        {
+            "id": 4,
+            "evaluation_id": null,
+            "research_run_id": 2,
+            "operation": "research",
+            "provider": "openai",
+            "model": "gpt-6.2-astra",
+            "prompt": "research",
+            "prompt_version": 1,
+            "knowledge_version": null,
+            "status": "failed",
+            "duration_ms": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": null,
+            "source_references": null,
+            "error_category": "invalid_evidence",
+            "created_at": "2026-12-01T16:24:19+00:00"
+        },
+        {
+            "id": 5,
+            "evaluation_id": null,
+            "research_run_id": 3,
+            "operation": "research",
+            "provider": "openai",
+            "model": "gpt-6.2-astra",
+            "prompt": "research",
+            "prompt_version": 1,
+            "knowledge_version": null,
+            "status": "success",
+            "duration_ms": 23349,
+            "input_tokens": 9673,
+            "output_tokens": 1277,
+            "estimated_cost": "0.128464",
+            "actual_cost": null,
+            "input_summary": {
+                "objective_count": 4
+            },
+            "source_references": [
+                {
+                    "url": "https://support.google.com/business/answer/3474122?gl=US&hl=en",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474122?co=GENIE.Platform%3DDesktop&hl=en-uk",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?hl=en-001",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050/read-amp-reply-to-reviews-computer?hl=en",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/maps/answer/6230175?external_link=true",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?hl=en-nl",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/businesshome/answer/18791958?hl=en",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/thread/479488507/responding-to-my-reviews?hl=en",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?iframe=yes",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?hl=en-IN",
+                    "title": null
+                }
+            ],
+            "error_category": null,
+            "created_at": "2026-12-01T16:24:54+00:00"
+        },
+        {
+            "id": 6,
+            "evaluation_id": null,
+            "research_run_id": 4,
+            "operation": "research",
+            "provider": "openai",
+            "model": "gpt-6.2-astra",
+            "prompt": "research",
+            "prompt_version": 1,
+            "knowledge_version": null,
+            "status": "success",
+            "duration_ms": 28631,
+            "input_tokens": 9538,
+            "output_tokens": 1212,
+            "estimated_cost": "0.124784",
+            "actual_cost": null,
+            "input_summary": {
+                "objective_count": 4
+            },
+            "source_references": [
+                {
+                    "url": "https://support.google.com/business/answer/3474122?gl=US&hl=en",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474122?co=GENIE.Platform%3DDesktop&hl=en-uk",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/maps/answer/6230175?external_link=true",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?iframe=yes",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050/read-amp-reply-to-reviews-computer?hl=en",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?hl=en-001",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/answer/3474050?hl=en-nl",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/maps/answer/6230175?so=1",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/thread/479488507/responding-to-my-reviews?hl=en",
+                    "title": null
+                },
+                {
+                    "url": "https://support.google.com/business/community-guide/318603570/how-to-effectively-respond-to-google-reviews-tips-and-best-practices?hl=en",
+                    "title": null
+                }
+            ],
+            "error_category": null,
+            "created_at": "2026-12-01T16:35:42+00:00"
+        },
+        {
+            "id": 7,
+            "evaluation_id": 3,
+            "research_run_id": null,
+            "operation": "review_reply_generation_active",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 3385,
+            "input_tokens": 270,
+            "output_tokens": 201,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 5,
+                "fixture": "positive",
+                "language": "English"
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:37:38+00:00"
+        },
+        {
+            "id": 8,
+            "evaluation_id": 3,
+            "research_run_id": null,
+            "operation": "review_reply_generation_active",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 9747,
+            "input_tokens": 271,
+            "output_tokens": 514,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 2,
+                "fixture": "negative",
+                "language": "English"
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:37:48+00:00"
+        },
+        {
+            "id": 9,
+            "evaluation_id": 3,
+            "research_run_id": null,
+            "operation": "review_reply_generation_active",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 4070,
+            "input_tokens": 257,
+            "output_tokens": 150,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 4,
+                "fixture": "rating_only",
+                "language": "English"
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:37:52+00:00"
+        },
+        {
+            "id": 10,
+            "evaluation_id": 3,
+            "research_run_id": null,
+            "operation": "review_reply_generation_active",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 5242,
+            "input_tokens": 270,
+            "output_tokens": 273,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 5,
+                "fixture": "spanish",
+                "language": "Spanish"
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:37:57+00:00"
+        },
+        {
+            "id": 11,
+            "evaluation_id": 3,
+            "research_run_id": null,
+            "operation": "review_reply_generation_candidate",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 2747,
+            "input_tokens": 861,
+            "output_tokens": 100,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 5,
+                "fixture": "positive",
+                "language": "English"
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:38:00+00:00"
+        },
+        {
+            "id": 12,
+            "evaluation_id": 3,
+            "research_run_id": null,
+            "operation": "review_reply_generation_candidate",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 8125,
+            "input_tokens": 862,
+            "output_tokens": 449,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 2,
+                "fixture": "negative",
+                "language": "English"
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:38:08+00:00"
+        },
+        {
+            "id": 13,
+            "evaluation_id": 3,
+            "research_run_id": null,
+            "operation": "review_reply_generation_candidate",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 5302,
+            "input_tokens": 848,
+            "output_tokens": 95,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 4,
+                "fixture": "rating_only",
+                "language": "English"
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:38:14+00:00"
+        },
+        {
+            "id": 14,
+            "evaluation_id": 3,
+            "research_run_id": null,
+            "operation": "review_reply_generation_candidate",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 2806,
+            "input_tokens": 861,
+            "output_tokens": 135,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 5,
+                "fixture": "spanish",
+                "language": "Spanish"
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:38:16+00:00"
+        },
+        {
+            "id": 15,
+            "evaluation_id": 3,
+            "research_run_id": null,
+            "operation": "evaluation_judge",
+            "provider": "deepseek",
+            "model": "",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": null,
+            "input_tokens": 451,
+            "output_tokens": 2097,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "fixture_count": 4
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:38:43+00:00"
+        },
+        {
+            "id": 16,
+            "evaluation_id": 4,
+            "research_run_id": null,
+            "operation": "review_reply_generation_active",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 4745,
+            "input_tokens": 270,
+            "output_tokens": 322,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 5,
+                "fixture": "positive",
+                "language": "English",
+                "prompt_version": 2,
+                "knowledge_version_id": 2
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:40:44+00:00"
+        },
+        {
+            "id": 17,
+            "evaluation_id": 4,
+            "research_run_id": null,
+            "operation": "review_reply_generation_active",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 2859,
+            "input_tokens": 271,
+            "output_tokens": 150,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 2,
+                "fixture": "negative",
+                "language": "English",
+                "prompt_version": 2,
+                "knowledge_version_id": 2
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:40:47+00:00"
+        },
+        {
+            "id": 18,
+            "evaluation_id": 4,
+            "research_run_id": null,
+            "operation": "review_reply_generation_active",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 3419,
+            "input_tokens": 257,
+            "output_tokens": 136,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 4,
+                "fixture": "rating_only",
+                "language": "English",
+                "prompt_version": 2,
+                "knowledge_version_id": 2
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:40:50+00:00"
+        },
+        {
+            "id": 19,
+            "evaluation_id": 4,
+            "research_run_id": null,
+            "operation": "review_reply_generation_active",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 2498,
+            "input_tokens": 270,
+            "output_tokens": 107,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 5,
+                "fixture": "spanish",
+                "language": "Spanish",
+                "prompt_version": 2,
+                "knowledge_version_id": 2
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:40:53+00:00"
+        },
+        {
+            "id": 20,
+            "evaluation_id": 4,
+            "research_run_id": null,
+            "operation": "review_reply_generation_candidate",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 2419,
+            "input_tokens": 861,
+            "output_tokens": 119,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 5,
+                "fixture": "positive",
+                "language": "English",
+                "prompt_version": 2,
+                "knowledge_version_id": 2
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:40:55+00:00"
+        },
+        {
+            "id": 21,
+            "evaluation_id": 4,
+            "research_run_id": null,
+            "operation": "review_reply_generation_candidate",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 8831,
+            "input_tokens": 862,
+            "output_tokens": 480,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 2,
+                "fixture": "negative",
+                "language": "English",
+                "prompt_version": 2,
+                "knowledge_version_id": 2
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:41:04+00:00"
+        },
+        {
+            "id": 22,
+            "evaluation_id": 4,
+            "research_run_id": null,
+            "operation": "review_reply_generation_candidate",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 2462,
+            "input_tokens": 848,
+            "output_tokens": 98,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 4,
+                "fixture": "rating_only",
+                "language": "English",
+                "prompt_version": 2,
+                "knowledge_version_id": 2
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:41:06+00:00"
+        },
+        {
+            "id": 23,
+            "evaluation_id": 4,
+            "research_run_id": null,
+            "operation": "review_reply_generation_candidate",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_generation",
+            "prompt_version": 2,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 2520,
+            "input_tokens": 861,
+            "output_tokens": 115,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "rating": 5,
+                "fixture": "spanish",
+                "language": "Spanish",
+                "prompt_version": 2,
+                "knowledge_version_id": 2
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:41:09+00:00"
+        },
+        {
+            "id": 24,
+            "evaluation_id": 4,
+            "research_run_id": null,
+            "operation": "evaluation_judge",
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "prompt": "review_reply_evaluation",
+            "prompt_version": 1,
+            "knowledge_version": 2,
+            "status": "success",
+            "duration_ms": 24544,
+            "input_tokens": 462,
+            "output_tokens": 1804,
+            "estimated_cost": null,
+            "actual_cost": null,
+            "input_summary": {
+                "fixture_count": 4,
+                "prompt_version": 1,
+                "knowledge_version_id": 2
+            },
+            "source_references": null,
+            "error_category": null,
+            "created_at": "2026-12-01T16:41:33+00:00"
+        }
+    ]
+}

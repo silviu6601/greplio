@@ -1,5 +1,7 @@
 # Central Admin AI Brain — mandatory product principle
-Status: user-directed architectural requirement, not implemented. Companion to PHASE-0-AUDIT.md. Date: 2026-11-29.
+Status: implemented as the Phase 3 shared intelligence foundation; the pilot
+remains isolated from customer operations. Companion to PHASE-0-AUDIT.md.
+Date: 2026-12-01.
 
 ## Rule
 Every customer-facing feature must have a corresponding registered intelligence module in the admin AI system. For deterministic features, the module may only maintain relevant standards, policies, checks and research; do not insert an LLM into deterministic execution. No new intelligent feature is complete without its research, knowledge, prompt transparency, evaluations and operating visibility. Business AI Manager decides WHAT to do for a particular business; central Admin AI Brain maintains HOW to do it safely and effectively. Research shared knowledge once, apply per business with tenant isolation. Do not equate continuous learning with model fine-tuning or uncontrolled self-modification.
@@ -44,4 +46,4 @@ One Laravel scheduler/queue and shared ResearchService + KnowledgeService + Prom
 7. Admin visibility, change history, Git commit and sanitized verification archive provided.
 
 ## Roadmap impact
-Phase 0: inventory all existing prompts, generators, research flows, configuration and admin UI; classify reusable and obsolete pieces. Phase 1: build minimal AI Brain foundation and feature registry alongside clean SaaS foundation before adding new AI-powered features. Every subsequent feature ships with its corresponding intelligence module. SMS/CRM remain last. No application implementation or live research was performed by committing this specification.
+Phase 0: inventory all existing prompts, generators, research flows, configuration and admin UI; classify reusable and obsolete pieces. Phase 1: build minimal AI Brain foundation and feature registry alongside clean SaaS foundation before adding new AI-powered features. Phase 3 implements the shared research and lifecycle foundation. See `PHASE-3-AI-BRAIN.md`; no customer review was replied to and no public Google write was performed.

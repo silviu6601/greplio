@@ -1,10 +1,10 @@
 # Admin AI Brain foundation
 
-Date: 2026-11-30. Phase 1. Status: minimal foundation only.
+Date: 2026-12-01. Phase 1 foundation extended by Phase 3.
 
-The full AI Brain (research pipeline, evaluations, activation/rollback) is
-**not** implemented. Phase 1 establishes the registry gate required before any
-production AI-powered business feature is added.
+The shared research, evidence, versioning, evaluation, activation and rollback
+pipeline is implemented in Phase 3. Review Reply Intelligence is the isolated
+pilot. See `PHASE-3-AI-BRAIN.md`.
 
 ## What exists
 
@@ -13,11 +13,12 @@ production AI-powered business feature is added.
   visuals, review growth, reputation, policy guard, reporting, onboarding,
   communication & engagement, UI/UX & accessibility, plus deferred
   messaging/integrations).
-- `ai_brain_prompts` — versioned application-owned prompt registry
-  (`feature_id`, `key`, `version`, `title`, `body`, `is_active`). It is empty
-  because Phase 1 ships no AI prompts.
-- Admin → AI Brain (`/admin/ai-brain`, super-admin only) lists modules, status,
-  prompt counts and the current "no prompts" state.
+- `ai_brain_prompts` — versioned application-owned prompt registry with
+  templates, variables, model settings and output schemas.
+- Admin → AI Brain (`/admin/ai-brain`, platform-admin only) lists modules,
+  implementation/research status, schedules and current prompt counts, with a
+  module workspace for research, knowledge, prompts, evaluations, proposals,
+  costs and activation history.
 - Communication & Engagement Intelligence covers first-person manager voice,
   personalisation, engagement, notification fatigue, clarity, brand consistency,
   localisation and usability, referencing the canonical
@@ -41,6 +42,9 @@ LLM into execution. Customer data never enters shared research.
 
 ## Verification
 
-`tests/Feature/AiBrainTest.php` covers the admin view, non-admin denial and
-seeder idempotency. The Phase 0 specification remains in
-`docs/ai-gbp-manager/ADMIN-AI-BRAIN.md`.
+`tests/Feature/AiBrainTest.php`, `AiBrainResearchLifecycleTest` and
+`AiProviderRouterTest` cover authorization, registry idempotency, research,
+evidence validation, budgets, evaluation, immutable versions, approval,
+activation, rollback and per-call execution metadata. The live pilot is
+recorded in
+`evidence/ai-brain-review-reply-pilot.json`.
