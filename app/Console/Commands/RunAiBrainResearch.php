@@ -19,7 +19,7 @@ class RunAiBrainResearch extends Command
         $user = $this->option('user')
             ? User::query()->findOrFail($this->option('user'))
             : auth()->user();
-        $run = $service->request($feature, 'manual', $user);
+        $run = $service->request($feature, 'manual', $user, ! (bool) $this->option('sync'));
 
         if ($this->option('sync')) {
             $run = $service->execute($run);

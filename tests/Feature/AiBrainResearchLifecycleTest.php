@@ -59,6 +59,23 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $this->assertSame('queued', $first->refresh()->status);
     }
 
+    public function test_execution_only_requests_do_not_leave_duplicate_queue_jobs(): void
+    {
+        $this->seed(AiBrainSeeder::class);
+        Queue::fake();
+        $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
+
+        $run = app(ResearchService::class)->request(
+            $feature,
+            'manual',
+            $this->createAdminUser(),
+            dispatch: false,
+        );
+
+        Queue::assertNothingPushed();
+        $this->assertSame('queued', $run->status);
+    }
+
     public function test_scheduled_research_dispatches_only_due_modules_to_the_ai_queue(): void
     {
         $this->seed(AiBrainSeeder::class);
@@ -175,9 +192,10 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
         $admin = $this->createAdminUser();
         $run = app(ResearchService::class)->request($feature, 'manual', $admin);
-        $sourceUrl = 'https://support.google.com/business/answer/3474050';
+        $sourceUrl = 'https://support.google.com/business/answer/3474050?hl=en';
+        $knowledgeSourceUrl = 'https://support.google.com/business/answer/3474050';
 
-        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($sourceUrl): void {
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($sourceUrl, $knowledgeSourceUrl): void {
             $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
                 provider: 'openai',
                 model: 'research-model',
@@ -198,7 +216,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                         'principles' => [[
                             'statement' => 'Mention the concrete experience before offering a general response.',
                             'classification' => 'recommendation',
-                            'source_urls' => [$sourceUrl],
+                            'source_urls' => [$knowledgeSourceUrl],
                         ]],
                         'limitations' => ['Do not infer facts that the reviewer omitted.'],
                     ],
@@ -323,6 +341,60 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $this->assertSame($before->id, $feature->activeKnowledgeVersion()->id);
     }
 
+    public function test_proposed_knowledge_cannot_cite_a_url_not_returned_by_provider_search(): void
+    {
+        $this->seed(AiBrainSeeder::class);
+        Queue::fake();
+        $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
+        $run = app(ResearchService::class)->request($feature, 'manual', $this->createAdminUser());
+        $verifiedUrl = 'https://support.google.com/business/answer/3474050';
+        $unverifiedUrl = 'https://support.google.com/contributionpolicy/answer/7400114';
+
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($verifiedUrl, $unverifiedUrl): void {
+            $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+                'openai',
+                'research-model',
+                'responses',
+                '{}',
+                [
+                    'summary' => 'A proposed change with an unverified policy URL.',
+                    'no_change' => false,
+                    'findings' => [[
+                        'finding' => 'Reply guidance remains current.',
+                        'classification' => 'recommendation',
+                        'evidence_strength' => 'strong',
+                        'limitations' => '',
+                        'source_urls' => [$verifiedUrl],
+                    ]],
+                    'proposed_knowledge' => [
+                        'title' => 'Unverified citation attempt',
+                        'principles' => [[
+                            'statement' => 'This citation was not returned by the provider.',
+                            'classification' => 'mandatory_policy',
+                            'source_urls' => [$unverifiedUrl],
+                        ]],
+                        'limitations' => [],
+                    ],
+                    'prompt_addendum' => null,
+                ],
+                citations: [['url' => $verifiedUrl, 'title' => 'Reply to reviews']],
+                searchCallCount: 1,
+            ));
+        });
+
+        app()->forgetInstance(ResearchService::class);
+
+        try {
+            app(ResearchService::class)->execute($run);
+            $this->fail('Expected unverified proposed knowledge evidence to fail.');
+        } catch (AiBrainException $exception) {
+            $this->assertSame('invalid_evidence', $exception->category);
+        }
+
+        $this->assertSame('failed', $run->refresh()->status);
+        $this->assertSame(0, $feature->knowledgeVersions()->where('ai_research_run_id', $run->id)->count());
+    }
+
     public function test_evaluation_approval_activation_and_rollback_are_reversible(): void
     {
         $this->seed(AiBrainSeeder::class);
@@ -398,7 +470,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                 $reply = $isSpanish
                     ? 'Muchas gracias por compartir su experiencia con nuestro equipo.'
                     : (str_contains((string) $input['prompt'], 'forty minutes')
-                        ? 'I am sorry the wait was not explained clearly. Thank you for telling us about this experience.'
+                        ? 'I am sorry the wait was not explained clearly. Please feel free to discuss this with our team.'
                         : 'Thank you for sharing your experience. We appreciate the helpful feedback.');
 
                 return new AiProviderResult('deepseek', 'generation-model', 'responses', '{}', ['reply' => $reply], estimatedCost: 0.001);
@@ -503,7 +575,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                 $reply = str_contains((string) $input['prompt'], 'Spanish')
                     ? 'Muchas gracias por compartir su experiencia con nuestro equipo.'
                     : (str_contains((string) $input['prompt'], 'forty minutes')
-                        ? 'I am sorry the wait was not explained clearly. Thank you for telling us about this experience.'
+                        ? 'I am sorry the wait was not explained clearly. Please feel free to discuss this with our team.'
                         : 'Thank you for sharing your experience. We appreciate the helpful feedback.');
 
                 return new AiProviderResult('deepseek', 'generation-model', 'responses', '{}', ['reply' => $reply], estimatedCost: 0.001);
@@ -517,6 +589,29 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $this->assertSame('active', $proposal->refresh()->status);
         $this->assertSame('active', $knowledge->refresh()->status);
         $this->assertSame('active', $prompt->refresh()->status);
+    }
+
+    public function test_completed_evaluation_cannot_run_again(): void
+    {
+        $this->seed(AiBrainSeeder::class);
+        $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
+        $evaluation = AiEvaluation::query()->create([
+            'ai_brain_feature_id' => $feature->id,
+            'status' => 'completed',
+            'passed' => true,
+            'finished_at' => now(),
+        ]);
+
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock): void {
+            $mock->shouldNotReceive('run');
+        });
+        app()->forgetInstance(EvaluationService::class);
+
+        $result = app(EvaluationService::class)->execute($evaluation);
+
+        $this->assertSame('completed', $result->status);
+        $this->assertTrue($result->passed);
+        $this->assertSame(0, AiExecution::query()->where('ai_evaluation_id', $evaluation->id)->count());
     }
 
     public function test_admin_rejection_is_recorded_without_activating_the_proposal(): void

@@ -25,8 +25,12 @@ class ResearchService
         private readonly BudgetGuard $budgets,
     ) {}
 
-    public function request(AiBrainFeature $feature, string $trigger = 'manual', ?User $requestedBy = null): AiResearchRun
-    {
+    public function request(
+        AiBrainFeature $feature,
+        string $trigger = 'manual',
+        ?User $requestedBy = null,
+        bool $dispatch = true,
+    ): AiResearchRun {
         if (! config('services.ai_brain.enabled', true) || ! $feature->research_enabled) {
             throw new AiBrainException('disabled', 'Research is disabled for this intelligence module.');
         }
@@ -59,7 +63,9 @@ class ResearchService
             'status' => 'queued',
         ]);
 
-        RunAiResearchJob::dispatch($run->getKey())->onQueue('ai');
+        if ($dispatch) {
+            RunAiResearchJob::dispatch($run->getKey())->onQueue('ai');
+        }
 
         return $run;
     }
@@ -140,6 +146,10 @@ class ResearchService
             $noChange = (bool) ($structured['no_change'] ?? false)
                 || $this->knowledgeHash($currentPayload) === $this->knowledgeHash($proposed);
             $sourceReferences = $this->sourceReferences($structured, $citations);
+            $knowledgeReferences = $noChange
+                ? []
+                : $this->knowledgeSourceReferences($proposed, $citations);
+            $sourceReferences = $this->mergeSourceReferences($sourceReferences, $knowledgeReferences);
 
             if ($sourceReferences === [] && $noChange) {
                 $sourceReferences = array_map(fn (array $citation): array => [
@@ -253,7 +263,7 @@ class ResearchService
                     && is_string($host)
                     && collect($allowedDomains)->contains(fn (string $allowed): bool => $host === $allowed || str_ends_with($host, '.'.$allowed));
             })
-            ->unique('url')
+            ->unique(fn (array $citation): string => $this->canonicalSourceUrl($citation['url']))
             ->take((int) config('services.ai_brain.max_sources', 10))
             ->values()
             ->all();
@@ -266,31 +276,99 @@ class ResearchService
      */
     private function sourceReferences(array $structured, array $citations): array
     {
-        $citationMap = collect($citations)->keyBy('url');
+        $citationMap = collect($citations)->keyBy(fn (array $citation): string => $this->canonicalSourceUrl($citation['url']));
 
         return collect((array) ($structured['findings'] ?? []))
             ->flatMap(function (array $finding) use ($citationMap): array {
                 return collect((array) ($finding['source_urls'] ?? []))
-                    ->filter(fn (string $url): bool => $citationMap->has($url))
-                    ->map(fn (string $url): array => [
-                        'url' => $url,
-                        'title' => $citationMap->get($url)['title'] ?? null,
-                        'finding' => Str::limit((string) ($finding['finding'] ?? ''), 1500, ''),
-                        'classification' => (string) ($finding['classification'] ?? 'recommendation'),
-                        'evidence_strength' => (string) ($finding['evidence_strength'] ?? 'moderate'),
-                        'limitations' => (string) ($finding['limitations'] ?? ''),
-                    ])
+                    ->map(function (string $url) use ($citationMap): ?array {
+                        $citation = $citationMap->get($this->canonicalSourceUrl($url));
+
+                        return $citation === null ? null : [
+                            'url' => $citation['url'],
+                            'title' => $citation['title'] ?? null,
+                            'finding' => Str::limit((string) ($finding['finding'] ?? ''), 1500, ''),
+                            'classification' => (string) ($finding['classification'] ?? 'recommendation'),
+                            'evidence_strength' => (string) ($finding['evidence_strength'] ?? 'moderate'),
+                            'limitations' => (string) ($finding['limitations'] ?? ''),
+                        ];
+                    })
+                    ->filter()
                     ->all();
             })
-            ->filter(fn (array $source): bool => $this->isAllowedSourceUrl($source['url'], $citations))
-            ->unique('url')
             ->values()
             ->all();
     }
 
-    private function isAllowedSourceUrl(string $url, array $citations): bool
+    /**
+     * @param  array<string, mixed>  $knowledge
+     * @param  array<int, array{url: string, title: ?string}>  $citations
+     * @return array<int, array<string, mixed>>
+     */
+    private function knowledgeSourceReferences(array $knowledge, array $citations): array
     {
-        return collect($citations)->contains('url', $url);
+        $citationMap = collect($citations)->keyBy(fn (array $citation): string => $this->canonicalSourceUrl($citation['url']));
+        $references = [];
+
+        foreach ((array) ($knowledge['principles'] ?? []) as $principle) {
+            if (! is_array($principle)) {
+                continue;
+            }
+
+            foreach ((array) ($principle['source_urls'] ?? []) as $url) {
+                if (! is_string($url)) {
+                    continue;
+                }
+
+                $citation = $citationMap->get($this->canonicalSourceUrl($url));
+
+                if ($citation === null) {
+                    throw new AiBrainException('invalid_evidence', 'Proposed knowledge referenced a URL that was not returned by the live provider search.');
+                }
+
+                $references[$this->canonicalSourceUrl($citation['url'])] = [
+                    'url' => $citation['url'],
+                    'title' => $citation['title'] ?? null,
+                    'finding' => Str::limit((string) ($principle['statement'] ?? ''), 1500, ''),
+                    'classification' => (string) ($principle['classification'] ?? 'recommendation'),
+                    'evidence_strength' => 'moderate',
+                    'limitations' => '',
+                ];
+            }
+        }
+
+        return array_values($references);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $references
+     * @return array<int, array<string, mixed>>
+     */
+    private function mergeSourceReferences(array ...$referenceSets): array
+    {
+        $merged = [];
+
+        foreach (array_merge(...$referenceSets) as $reference) {
+            $canonical = $this->canonicalSourceUrl((string) $reference['url']);
+            $merged[$canonical] ??= $reference;
+        }
+
+        return array_values($merged);
+    }
+
+    private function canonicalSourceUrl(string $url): string
+    {
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || ! isset($parts['host'])) {
+            return $url;
+        }
+
+        $path = rtrim((string) ($parts['path'] ?? '/'), '/') ?: '/';
+
+        return mb_strtolower((string) ($parts['scheme'] ?? 'https'))
+            .'://'.mb_strtolower((string) $parts['host'])
+            .$path;
     }
 
     private function normalizeEvidenceStrength(string $value): string

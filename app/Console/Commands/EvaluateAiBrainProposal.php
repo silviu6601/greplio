@@ -26,7 +26,7 @@ class EvaluateAiBrainProposal extends Command
             return self::FAILURE;
         }
 
-        $evaluation = $service->request($proposal, $actor);
+        $evaluation = $service->request($proposal, $actor, ! (bool) $this->option('sync'));
 
         if ($this->option('sync')) {
             $evaluation = $service->execute($evaluation);

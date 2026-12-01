@@ -69,6 +69,10 @@ class IntelligenceLifecycleService
                 ? null
                 : $feature->prompts()->where('key', $proposal->prompt->key)->where('status', 'active')->latest('version')->first();
 
+            $feature->proposals()
+                ->where('status', 'active')
+                ->whereKeyNot($proposal->getKey())
+                ->update(['status' => 'superseded']);
             $previousKnowledge?->forceFill([
                 'status' => 'superseded',
                 'superseded_at' => now(),
@@ -132,6 +136,11 @@ class IntelligenceLifecycleService
                 'activated_at' => now(),
             ])->save();
             $previousPrompt?->forceFill(['status' => 'active', 'is_active' => true])->save();
+            $proposal->feature->proposals()
+                ->where('ai_knowledge_version_id', $previousKnowledge->getKey())
+                ->first()
+                ?->forceFill(['status' => 'active'])
+                ->save();
             $proposal->forceFill(['status' => 'rolled_back'])->save();
             $this->event(
                 $proposal,

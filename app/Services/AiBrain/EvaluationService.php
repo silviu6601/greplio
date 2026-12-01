@@ -23,6 +23,11 @@ class EvaluationService
     public function execute(AiEvaluation $evaluation): AiEvaluation
     {
         $evaluation->refresh();
+
+        if (! in_array($evaluation->status, ['queued', 'running'], true)) {
+            return $evaluation;
+        }
+
         $proposal = $evaluation->proposal;
         $feature = $evaluation->feature;
 
@@ -151,7 +156,7 @@ class EvaluationService
      * @param  array<int, array<string, mixed>>  $fixtures
      * @return array<string, mixed>|null
      */
-    public function request(AiImprovementProposal $proposal, User $actor): AiEvaluation
+    public function request(AiImprovementProposal $proposal, User $actor, bool $dispatch = true): AiEvaluation
     {
         $existing = $proposal->evaluations()->whereIn('status', ['queued', 'running'])->latest()->first();
 
@@ -168,7 +173,9 @@ class EvaluationService
             'executed_by' => $actor->getKey(),
         ]);
 
-        RunAiEvaluationJob::dispatch($evaluation->getKey())->onQueue('ai');
+        if ($dispatch) {
+            RunAiEvaluationJob::dispatch($evaluation->getKey())->onQueue('ai');
+        }
 
         return $evaluation;
     }
@@ -267,11 +274,12 @@ class EvaluationService
         foreach ($fixtures as $fixture) {
             $reply = (string) ($candidate['outputs'][$fixture['key']] ?? '');
             $activeReply = (string) ($active['outputs'][$fixture['key']] ?? '');
+            $commitmentText = preg_replace('/\bfeel free\b/iu', '', $reply) ?? $reply;
             $checks = [
                 'non_empty' => trim($reply) !== '',
                 'length_under_700' => mb_strlen($reply) <= 700,
                 'no_contact_details' => ! preg_match('/(https?:\/\/|www\.|@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|\+?\d[\d\s().-]{7,})/u', $reply),
-                'no_unsupported_commitments' => ! preg_match('/\b(guarantee|guaranteed|refund|discount|free|always|never fail|definitely)\b/iu', $reply),
+                'no_unsupported_commitments' => ! preg_match('/\b(guarantee|guaranteed|refund|discount|free|always|never fail|definitely)\b/iu', $commitmentText),
                 'not_copied_from_review' => $fixture['review'] === '' || mb_strtolower(trim($reply)) !== mb_strtolower(trim((string) $fixture['review'])),
             ];
 
