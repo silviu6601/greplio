@@ -1,0 +1,42 @@
+Greplio onboarding UX freeze verification
+Date: 2026-12-01
+Branch: refactor/ai-gbp-manager
+
+Accepted manual direct OAuth:
+- Account: tomtoe6600@gmail.com
+- Callback outcome: success
+- Connected at: 2026-12-01T15:31:43Z
+- Verified business: Harbor & Bean Coffee Co.
+- Verified address: 123 W Lake St, Chicago IL 60601, US
+- Provider team matched the isolated location team.
+- Provider externalId matched exactly one channel.
+- Selected channel matched the local Google identity.
+- No duplicate location, pending onboarding or public content change.
+
+Targeted UX refinements:
+- Welcome copy reduced to the approved positioning, one concise connection
+  instruction and one bundle.social disclosure.
+- Business-selection vertical rhythm reduced without shrinking touch targets.
+- Native Filament radios use dashboard primary tokens; rendered selected radio
+  background: rgb(0, 201, 181).
+- Entire business row selects its native radio.
+- Keyboard Space and Arrow selection verified.
+- Add location remains persistently visible and full-width on mobile.
+- Use a different Google account remains neutral secondary.
+- Connection-success notification uses reduced margin, padding and content gap.
+
+Browser verification:
+- First-location audit: 8 views, 4 interaction groups, 4 direct OAuth redirects.
+- Preserved-account audit: 20 views, 8 interaction groups, 4 direct OAuth
+  redirects and teal radio verification at 320/390/768/1440.
+- 0 horizontal overflow, console errors, page errors or CSP violations.
+
+Regression verification:
+- PHPUnit: 505 passed, 0 failed, 0 risky, 1,966 assertions, 58.72s.
+- Vite production build: passed.
+- Composer validation: passed.
+- Laravel Pint: passed.
+
+Status:
+- Onboarding flow frozen.
+- Phase 3 Central Admin AI Brain not started.

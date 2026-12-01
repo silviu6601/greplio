@@ -165,7 +165,13 @@
     {
       "viewport": "320",
       "action": "responsive business selection",
-      "result": "multiple radio rows, single-business details and persistent full-width Add location action verified"
+      "result": {
+        "rowClickSelectsRadio": true,
+        "keyboardSelection": true,
+        "radioAccent": "rgb(0, 201, 181)",
+        "singleBusinessWithoutRadio": true,
+        "persistentFullWidthAddLocation": true
+      }
     },
     {
       "viewport": "320",
@@ -174,7 +180,13 @@
     {
       "viewport": "390",
       "action": "responsive business selection",
-      "result": "multiple radio rows, single-business details and persistent full-width Add location action verified"
+      "result": {
+        "rowClickSelectsRadio": true,
+        "keyboardSelection": true,
+        "radioAccent": "rgb(0, 201, 181)",
+        "singleBusinessWithoutRadio": true,
+        "persistentFullWidthAddLocation": true
+      }
     },
     {
       "viewport": "390",
@@ -183,7 +195,13 @@
     {
       "viewport": "768",
       "action": "responsive business selection",
-      "result": "multiple radio rows, single-business details and persistent full-width Add location action verified"
+      "result": {
+        "rowClickSelectsRadio": true,
+        "keyboardSelection": true,
+        "radioAccent": "rgb(0, 201, 181)",
+        "singleBusinessWithoutRadio": true,
+        "persistentFullWidthAddLocation": true
+      }
     },
     {
       "viewport": "768",
@@ -192,7 +210,13 @@
     {
       "viewport": "1440",
       "action": "responsive business selection",
-      "result": "multiple radio rows, single-business details and persistent full-width Add location action verified"
+      "result": {
+        "rowClickSelectsRadio": true,
+        "keyboardSelection": true,
+        "radioAccent": "rgb(0, 201, 181)",
+        "singleBusinessWithoutRadio": true,
+        "persistentFullWidthAddLocation": true
+      }
     },
     {
       "viewport": "1440",
@@ -208,7 +232,7 @@
   "consoleErrors": [],
   "pageErrors": [],
   "issues": [],
-  "generatedAt": "2026-12-01T15:20:26.080Z",
+  "generatedAt": "2026-12-01T15:44:39.970Z",
   "summary": {
     "pages": 20,
     "interactions": 8,

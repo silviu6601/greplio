@@ -2,6 +2,9 @@
 
 Date: 2026-12-01. Branch: `refactor/ai-gbp-manager`.
 
+Status: accepted and frozen on 2026-12-01 after the successful manual direct
+OAuth journey. Phase 3 has not started.
+
 ## Decision
 
 Greplio uses bundle.social's Custom UI Flow for Google Business Profile.
@@ -84,7 +87,13 @@ provider limits. Existing working connections were not used for experimentation.
 
 ## Verification
 
-- Full PHPUnit suite: 505 passed, 1,961 assertions, 58.97s.
+- Manual direct OAuth journey accepted on 2026-12-01. The callback persisted
+  `Harbor & Bean Coffee Co.` at `123 W Lake St, Chicago IL 60601, US`, with the
+  provider team, unique channel and local Google identity all matching.
+- Final browser verification rendered the selected native radio as
+  `rgb(0, 201, 181)` and confirmed row click plus keyboard selection at all four
+  target widths.
+- Full PHPUnit suite: 505 passed, 1,966 assertions, 58.72s.
 - Direct live provider contract: returned
   `accounts.google.com/o/oauth2/v2/auth`; temporary team cleaned up.
 - Browser direct authorization: four viewports redirected to

@@ -79,6 +79,11 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   `evidence/bundle-social-custom-ui-contract.json`.
 - Direct OAuth onboarding verification summary:
   `evidence/direct-oauth-onboarding-verification.txt`.
+- Accepted manual direct OAuth journey:
+  `evidence/manual-direct-oauth-acceptance-2026-12-01.json` and
+  `evidence/manual-direct-oauth-acceptance-2026-12-01.md`.
+- Frozen onboarding UX and accepted journey verification:
+  `evidence/onboarding-ux-freeze-2026-12-01.txt`.
 - Provider selected-target mapping:
   `evidence/bundle-social-external-id-mapping.json`.
 - Historical hosted-flow contract:

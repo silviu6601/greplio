@@ -1,0 +1,27 @@
+{
+  "acceptedAt": "2026-12-01T15:31:43+00:00",
+  "account": "tomtoe6600@gmail.com",
+  "journey": "direct Google OAuth custom UI",
+  "authorizationProvider": "bundle.social",
+  "googleAuthorizationHost": "accounts.google.com",
+  "callbackOutcome": "success",
+  "localConnectionStatus": "connected",
+  "verifiedBusinessIdentity": {
+    "name": "Harbor & Bean Coffee Co.",
+    "address": "123 W Lake St, Chicago IL 60601, US"
+  },
+  "providerReconciliation": {
+    "accountPresent": true,
+    "accountType": "GOOGLE_BUSINESS",
+    "teamMatchesIsolatedLocationTeam": true,
+    "externalIdPresent": true,
+    "externalIdSha256": "c5cacb1ec09d35221701ce9bcbe1efb7b999189c989981261d280317d4078251",
+    "externalIdMatchesExactlyOneChannel": true,
+    "localGoogleIdentityMatchesProvider": true
+  },
+  "pendingOnboardingsAfterAcceptance": 0,
+  "duplicateLocationsCreated": false,
+  "publicGoogleContentModified": false,
+  "publicPostPublished": false,
+  "result": "accepted"
+}

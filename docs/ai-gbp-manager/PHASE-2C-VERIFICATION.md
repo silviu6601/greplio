@@ -18,7 +18,7 @@ colours are unchanged.
 
 ## Verification
 
-- PHPUnit: **505 passed, 0 failed, 0 risky**, 1,961 assertions, 58.97s.
+- PHPUnit: **505 passed, 0 failed, 0 risky**, 1,966 assertions, 58.72s.
 - Pint: passed.
 - Composer validation: passed.
 - `npm run build`: passed.
