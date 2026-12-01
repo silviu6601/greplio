@@ -1,0 +1,38 @@
+{
+  "verifiedAt": "2026-12-01",
+  "openApiVersion": "1.0.0",
+  "connectEndpoint": "POST /api/v1/social-account/connect",
+  "request": {
+    "type": "GOOGLE_BUSINESS",
+    "teamId": "server-generated isolated team",
+    "redirectUrl": "secure Greplio callback URL"
+  },
+  "liveQualification": {
+    "teamCreateStatus": 200,
+    "connectStatus": 200,
+    "returnedUrl": true,
+    "authorizationHost": "accounts.google.com",
+    "authorizationPath": "/o/oauth2/v2/auth",
+    "directGoogleAuthorization": true,
+    "googleConsentSubmitted": false,
+    "publicContentModified": false,
+    "temporaryTeamCleanupExecuted": true
+  },
+  "reconciliation": {
+    "endpoint": "GET /api/v1/social-account/by-type",
+    "accountType": "GOOGLE_BUSINESS",
+    "requiresExactTeamMatch": true,
+    "requiresUniqueExternalIdMatch": true
+  },
+  "channelSelection": {
+    "endpoint": "POST /api/v1/social-account/set-channel",
+    "verifiedAfterSelection": true
+  },
+  "authorizationCopy": {
+    "endpointDocumented": "POST /api/v1/social-account/copy",
+    "googleBusinessListed": true,
+    "implemented": false,
+    "reason": "Controlled safety qualification with disposable authorized Google resources has not been completed."
+  },
+  "hostedPortalUsedInNormalFlow": false
+}

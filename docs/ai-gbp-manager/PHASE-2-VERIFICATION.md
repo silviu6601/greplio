@@ -8,7 +8,7 @@ Date: 2026-11-30. Branch `refactor/ai-gbp-manager`.
 php artisan test --compact
 ```
 
-Result: **500 passed, 0 failed, 0 risky** (1,921 assertions, 51.98s).
+Result: **505 passed, 0 failed, 0 risky** (1,961 assertions, 58.97s).
 
 New coverage:
 
@@ -16,7 +16,7 @@ New coverage:
   visible-location scoping and server-side create permission.
 - `tests/Feature/AiBrainTest.php` — 14-module registry including
   `communication_engagement` and `ui_ux_accessibility`.
-- `tests/Feature/GoogleBusinessOnboardingTest.php` — hosted portal payload;
+- `tests/Feature/GoogleBusinessOnboardingTest.php` — direct custom-UI OAuth payload;
   callback reconciliation; channel selection; duplicate Google location
   rejection; safe no-configuration state; cross-tenant and viewer denial.
 - `tests/Feature/GoogleLocationLifecycleTest.php` — Google-first data import,

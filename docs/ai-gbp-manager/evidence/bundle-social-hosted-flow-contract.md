@@ -1,5 +1,8 @@
 # bundle.social hosted onboarding contract
 
+> Historical. The normal Greplio path now uses direct Google OAuth from the
+> bundle.social Custom UI Flow. See `bundle-social-custom-ui-contract.md`.
+
 Verified 2026-11-30 from the current official hosted-flow, callback, channel-management and API reference pages.
 
 ## Hosted flow ownership

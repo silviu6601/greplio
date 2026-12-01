@@ -1,0 +1,56 @@
+Greplio direct Google OAuth onboarding verification
+Date: 2026-12-01
+Branch: refactor/ai-gbp-manager
+
+Architecture:
+- bundle.social Custom UI Flow for GOOGLE_BUSINESS
+- POST /api/v1/social-account/connect
+- Greplio-owned welcome, recovery and business-selection pages
+- Existing callback reconciliation and set-channel verification retained
+- Hosted bundle.social portal removed from the normal customer path
+
+Provider contract qualification:
+- Live temporary isolated team created.
+- POST /api/v1/social-account/connect returned HTTP 200 and a URL.
+- Returned URL host: accounts.google.com
+- Returned URL path: /o/oauth2/v2/auth
+- Temporary provider team cleanup executed.
+- No Google consent submitted.
+- No public Google content or profile modified.
+
+Automated verification:
+- PHPUnit: 505 passed, 0 failed, 0 risky, 1,961 assertions, 58.97s.
+- Composer validation: passed.
+- Vite production build: passed.
+- Laravel Pint: passed.
+
+Browser verification with the preserved account:
+- 320, 390, 768 and 1440 CSS-pixel viewports.
+- 20 page views and 8 interaction groups.
+- Four direct OAuth redirects to accounts.google.com.
+- Multiple-business radio selection verified.
+- Single eligible business displayed without a redundant radio.
+- Add location remained visible and full-width on mobile.
+- Recovery, Finish later, resume, cancel, location actions and destructive
+  confirmations verified.
+- 0 horizontal overflow, console errors, page errors or CSP violations.
+
+First-location browser verification with a disposable QA workspace:
+- 8 page views and 4 direct-OAuth interaction groups.
+- Merged welcome copy, concise connection instructions and bundle.social
+  transparency verified.
+- Primary action redirected directly to accounts.google.com at
+  320/390/768/1440.
+- Recovery and cancellation restored the welcome state.
+- 0 horizontal overflow, console errors, page errors or CSP violations.
+- Disposable QA user and workspace deleted after verification.
+
+Authorization reuse:
+- Copy endpoint reviewed against the current OpenAPI contract.
+- Not implemented because disposable authorized Google resources were not
+  available to prove channel independence, revocation, refresh and cleanup.
+- No existing working Google connection was used for experimentation.
+
+Remaining verification dependency:
+- The account owner must complete one fresh Google consent and callback return
+  on the deployed development environment for final live acceptance.

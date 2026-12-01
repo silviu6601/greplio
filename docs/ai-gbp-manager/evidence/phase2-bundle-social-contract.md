@@ -1,5 +1,8 @@
 # bundle.social contract — Phase 2 Google connection
 
+> Historical. Normal onboarding now uses `POST /api/v1/social-account/connect`
+> directly. See `bundle-social-custom-ui-contract.md`.
+
 Verified 2026-11-30 from the current official OpenAPI document:
 `https://api.bundle.social/swagger-json`, linked from
 `https://info.bundle.social/api-reference/openapi`.

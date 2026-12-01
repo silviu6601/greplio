@@ -2,6 +2,10 @@
 
 Date: 2026-11-30. Branch: `refactor/ai-gbp-manager`.
 
+> Superseded for the normal connection path by `CUSTOM-OAUTH-ONBOARDING.md`
+> (2026-12-01). Retained as historical evidence for the provider-first hosted
+> flow that preceded direct Google authorization.
+
 ## Research findings
 
 Reviewed:

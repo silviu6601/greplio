@@ -1,10 +1,12 @@
 # REVIEW-INDEX — Phase 1 + Phase 2
 
-Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
+Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
 ## Start here
 
 - `COMMUNICATION-PRINCIPLES.md` — canonical first-person AI manager voice.
+- `CUSTOM-OAUTH-ONBOARDING.md` — current direct Google custom UI flow,
+  interaction comparison, callback safety and authorization-reuse decision.
 - `PHASE-2-SUMMARY.md` — communication identity, welcome screen, AI Brain
   module and the onboarding/Google connection slice.
 - `PHASE-2-VERIFICATION.md` — Phase 2 test, browser, security and runtime
@@ -72,16 +74,25 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   `evidence/phase2-preserved-ux-audit.json`.
 - Live authorization initiation:
   `evidence/phase2-live-google-initiation.json`.
+- Current custom UI contract:
+  `evidence/bundle-social-custom-ui-contract.md` and
+  `evidence/bundle-social-custom-ui-contract.json`.
+- Direct OAuth onboarding verification summary:
+  `evidence/direct-oauth-onboarding-verification.txt`.
 - Provider selected-target mapping:
   `evidence/bundle-social-external-id-mapping.json`.
-- Current hosted-flow contract and limitation:
-  `evidence/bundle-social-hosted-flow-contract.md`.
+- Historical hosted-flow contract:
+  `evidence/bundle-social-hosted-flow-contract.md` (superseded by the custom
+  UI flow).
 - Preserved-account permissions:
   `evidence/phase2-preserved-account-permissions.txt`.
-- Targeted locations UX evidence: 12 preserved-account views and 5 interactions
+- Direct OAuth browser evidence: 20 preserved-account views and 8 interactions
   across 320/390/768/1440, including the full-width mobile management action,
-  native dropdown collision handling, destructive grouping, reconnect-state
-  visibility and multi-location removal through the customer UI.
+  direct Google authorization, multiple-business radio selection,
+  single-business confirmation, native dropdown collision handling,
+  destructive grouping and customer-UI removal.
+- First-location browser evidence: 8 views and 4 direct-OAuth interactions
+  covering the merged welcome, provider transparency, recovery and restoration.
 - Final targeted UX and callback/health summary:
   `evidence/final-locations-ux-verification.txt`.
 - Account acceptance tests:
@@ -104,6 +115,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-11-30.
   `screenshots/phase2-preserved-ux-*.png`.
 - Account acceptance archive:
   `phase2-account-acceptance-2026-11-30.zip` with external SHA-256 file.
+- Direct OAuth onboarding archive:
+  `phase2-custom-oauth-2026-12-01.zip` with external SHA-256 file.
 - Screenshots:
   - `screenshots/phase2-mobile-390-welcome.png`
   - `screenshots/phase2-mobile-390-add-location.png`

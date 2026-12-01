@@ -41,9 +41,9 @@ modals with meaningful icons and text labels.
 
 ```text
 php artisan test --compact
-500 passed, 0 failed, 0 risky
-1,921 assertions
-51.98s
+505 passed, 0 failed, 0 risky
+1,961 assertions
+58.97s
 ```
 
 Provider tests use `Http::fake`. No paid AI provider or public social publishing
@@ -92,11 +92,13 @@ Live Google authorization steps requiring the account owner:
 1. Confirm an approved Google Business Profile test account may be connected.
 2. Log in to the deployed Greplio dashboard with a user who has
    `PERMISSION_CREATE_LOCATIONS`.
-3. Select **Add your first location** or **Add another location**.
-4. Select **Connect Google**.
+3. Select **Connect Google Business Profile** for the first location or
+   **Add location** when one is already connected.
+4. Greplio should redirect directly to Google; confirm that bundle.social's
+   hosted portal is not shown as an intermediate selection page.
 5. In Google’s consent screen, choose the approved test account and grant
    “See, edit, create and delete your Google business listings”.
-6. Return to Greplio, choose the intended Google location, and confirm that its
+6. Return directly to Greplio, choose the intended Google location when asked, and confirm that its
    Google-owned name and address appear without manual entry.
 7. Use the location actions menu for **Disconnect Google**, then reconnect to
    verify reconnect, then report the result for independent verification.

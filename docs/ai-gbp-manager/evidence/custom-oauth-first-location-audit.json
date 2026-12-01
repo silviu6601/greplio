@@ -1,0 +1,108 @@
+{
+  "pages": [
+    {
+      "viewport": "320",
+      "name": "welcome",
+      "url": "http://127.0.0.1:8127/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/custom-oauth-320-welcome.png"
+    },
+    {
+      "viewport": "320",
+      "name": "recovery",
+      "url": "http://127.0.0.1:8127/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/custom-oauth-320-recovery.png"
+    },
+    {
+      "viewport": "390",
+      "name": "welcome",
+      "url": "http://127.0.0.1:8127/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/custom-oauth-390-welcome.png"
+    },
+    {
+      "viewport": "390",
+      "name": "recovery",
+      "url": "http://127.0.0.1:8127/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/custom-oauth-390-recovery.png"
+    },
+    {
+      "viewport": "768",
+      "name": "welcome",
+      "url": "http://127.0.0.1:8127/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/custom-oauth-768-welcome.png"
+    },
+    {
+      "viewport": "768",
+      "name": "recovery",
+      "url": "http://127.0.0.1:8127/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/custom-oauth-768-recovery.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "welcome",
+      "url": "http://127.0.0.1:8127/dashboard/{tenant}/dashboard",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/custom-oauth-1440-welcome.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "recovery",
+      "url": "http://127.0.0.1:8127/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/custom-oauth-1440-recovery.png"
+    }
+  ],
+  "directOAuthHosts": [
+    "accounts.google.com",
+    "accounts.google.com",
+    "accounts.google.com",
+    "accounts.google.com"
+  ],
+  "interactions": [
+    {
+      "viewport": "320",
+      "action": "first location direct OAuth",
+      "result": "welcome action redirected to accounts.google.com; recovery and cancel restored the welcome state"
+    },
+    {
+      "viewport": "390",
+      "action": "first location direct OAuth",
+      "result": "welcome action redirected to accounts.google.com; recovery and cancel restored the welcome state"
+    },
+    {
+      "viewport": "768",
+      "action": "first location direct OAuth",
+      "result": "welcome action redirected to accounts.google.com; recovery and cancel restored the welcome state"
+    },
+    {
+      "viewport": "1440",
+      "action": "first location direct OAuth",
+      "result": "welcome action redirected to accounts.google.com; recovery and cancel restored the welcome state"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "issues": [],
+  "generatedAt": "2026-12-01T15:27:16.867Z",
+  "summary": {
+    "pages": 8,
+    "interactions": 4,
+    "directOAuthHosts": 4,
+    "maxOverflow": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0
+  }
+}

@@ -26,7 +26,7 @@ The dashboard welcome uses the approved copy exactly:
 - I'm your AI growth manager for Google Business Profile.
 - I'll help you rank higher on Google, get more genuine reviews and grow your
   business while you focus on what you do best.
-- Primary action: **Add your first location**
+- Primary action: **Connect Google Business Profile**
 
 The duplicate page heading is suppressed, leaving one visible `<h1>`. The
 layout uses existing Filament primary colours and components, with wider
@@ -63,17 +63,18 @@ UI specification in their Definition of Done.
 
 The Google-first Phase 2 flow is implemented:
 
-1. **Add location** — `/dashboard/{tenant}/onboarding/location` creates a
-   tenant/user-scoped pending setup. It does not ask the customer to type a
-   Google-owned business name or address.
-2. **Connect Google** — the pending setup creates one isolated bundle.social
-   team and redirects to the hosted OAuth flow scoped to `GOOGLE_BUSINESS`.
+1. **Connect Google Business Profile** — the dashboard creates a
+   tenant/user-scoped pending setup and one isolated bundle.social team, then
+   redirects through the direct Google OAuth custom UI flow.
+2. **Google authorization** — bundle.social owns Google OAuth and tokens.
+   Google handles sign-in, permission and account screens.
 3. **Reconcile** — the authenticated callback reads the connected Google account,
    verifies its type/team and maps `externalId` to exactly one returned channel.
 4. **Complete automatically** — Greplio imports that verified location, assigns
    the creator as manager and returns directly to locations with inline success.
-   A native radio fallback appears only when the provider target is missing,
-   ambiguous or mismatched.
+   When no target is selected, the customer chooses from authorized businesses
+   on Greplio's native radio page. A single eligible business needs no redundant
+   radio step.
 5. **Resume or cancel** — “Finish later” preserves the pending setup for later;
    confirmed cancellation cleans up the isolated remote team when present.
 
@@ -96,8 +97,10 @@ idempotent.
 Verified against the current official docs (`info.bundle.social`):
 
 - `POST /api/v1/team/` — create the per-location isolated team.
-- `POST /api/v1/social-account/create-portal-link` — hosted connect URL for
+- `POST /api/v1/social-account/connect` — direct Google OAuth URL for
   `GOOGLE_BUSINESS`.
+- `POST /api/v1/social-account/set-channel` — select the verified Google
+  location when the provider returns no preselected target.
 - `GET /api/v1/social-account/by-type?teamId&type=GOOGLE_BUSINESS` — connected
   account and its Google location `channels`.
 - `DELETE /api/v1/social-account/disconnect` — disconnect the Google account
@@ -144,14 +147,14 @@ The full detail and acceptance matrix are in
 | Application lines of code | 35,760 | 37,678 |
 | Migrations | 91 | 96 |
 | Test files | 78 | 84 |
-| Tests | 415 | 500 |
+| Tests | 415 | 505 |
 | Dev database tables | 75 | 76 |
 | Scheduled commands | 5 | 5 |
 
 ## Verification
 
-- `php artisan test --compact`: **500 passed, 0 failed, 0 risky** (1,921
-  assertions, 51.98s).
+- `php artisan test --compact`: **505 passed, 0 failed, 0 risky** (1,961
+  assertions, 58.97s).
 - Responsive Chromium: 59 views and 67 interactions across 320/390/768/1440,
   including Google-first onboarding, resume/cancel and dark modes.
 - Preserved-account Chromium: 10 views and 9 interactions covering onboarding,

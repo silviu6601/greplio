@@ -14,7 +14,11 @@ I'm your AI growth manager for Google Business Profile.
 
 I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best.
 
-Primary action: **Add your first location**
+Primary action: **Connect Google Business Profile**
+
+Supporting line: Connect the Google account you use to manage your business.
+Then choose the location you'd like me to help grow. Greplio uses bundle.social
+for the secure Google connection.
 
 Use one welcome heading, existing SaaSykit/Filament components and a mobile-first layout. Avoid duplicate headings.
 

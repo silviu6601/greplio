@@ -18,6 +18,22 @@
     },
     {
       "viewport": "320",
+      "name": "business-selection",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-320-business-selection.png"
+    },
+    {
+      "viewport": "320",
+      "name": "business-single",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-320-business-single.png"
+    },
+    {
+      "viewport": "320",
       "name": "location-actions",
       "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
       "overflow": 0,
@@ -39,6 +55,22 @@
       "overflow": 0,
       "csp": [],
       "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-390-connect-google.png"
+    },
+    {
+      "viewport": "390",
+      "name": "business-selection",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-390-business-selection.png"
+    },
+    {
+      "viewport": "390",
+      "name": "business-single",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-390-business-single.png"
     },
     {
       "viewport": "390",
@@ -66,6 +98,22 @@
     },
     {
       "viewport": "768",
+      "name": "business-selection",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-768-business-selection.png"
+    },
+    {
+      "viewport": "768",
+      "name": "business-single",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-768-business-single.png"
+    },
+    {
+      "viewport": "768",
       "name": "location-actions",
       "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
       "overflow": 0,
@@ -90,6 +138,22 @@
     },
     {
       "viewport": "1440",
+      "name": "business-selection",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-1440-business-selection.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "business-single",
+      "url": "https://dev.greplio.com/dashboard/{tenant}/onboarding/location",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase2-preserved-ux-1440-business-single.png"
+    },
+    {
+      "viewport": "1440",
       "name": "location-actions",
       "url": "https://dev.greplio.com/dashboard/{tenant}/dashboard",
       "overflow": 0,
@@ -100,32 +164,55 @@
   "interactions": [
     {
       "viewport": "320",
-      "result": "add location start, finish later, resume, cancel, contextual actions and destructive confirmations"
+      "action": "responsive business selection",
+      "result": "multiple radio rows, single-business details and persistent full-width Add location action verified"
+    },
+    {
+      "viewport": "320",
+      "result": "dashboard Add location started direct Google OAuth; recovery, finish later, resume, cancel, contextual actions and destructive confirmations verified"
     },
     {
       "viewport": "390",
-      "result": "add location start, finish later, resume, cancel, contextual actions and destructive confirmations"
+      "action": "responsive business selection",
+      "result": "multiple radio rows, single-business details and persistent full-width Add location action verified"
+    },
+    {
+      "viewport": "390",
+      "result": "dashboard Add location started direct Google OAuth; recovery, finish later, resume, cancel, contextual actions and destructive confirmations verified"
     },
     {
       "viewport": "768",
-      "result": "add location start, finish later, resume, cancel, contextual actions and destructive confirmations"
+      "action": "responsive business selection",
+      "result": "multiple radio rows, single-business details and persistent full-width Add location action verified"
     },
     {
-      "action": "remove secondary QA location",
-      "result": "removed through customer UI; connected location preserved"
+      "viewport": "768",
+      "result": "dashboard Add location started direct Google OAuth; recovery, finish later, resume, cancel, contextual actions and destructive confirmations verified"
     },
     {
       "viewport": "1440",
-      "result": "add location start, finish later, resume, cancel, contextual actions and destructive confirmations"
+      "action": "responsive business selection",
+      "result": "multiple radio rows, single-business details and persistent full-width Add location action verified"
+    },
+    {
+      "viewport": "1440",
+      "result": "dashboard Add location started direct Google OAuth; recovery, finish later, resume, cancel, contextual actions and destructive confirmations verified"
     }
+  ],
+  "directOAuthHosts": [
+    "accounts.google.com",
+    "accounts.google.com",
+    "accounts.google.com",
+    "accounts.google.com"
   ],
   "consoleErrors": [],
   "pageErrors": [],
   "issues": [],
-  "generatedAt": "2026-11-30T16:56:00.829Z",
+  "generatedAt": "2026-12-01T15:20:26.080Z",
   "summary": {
-    "pages": 12,
-    "interactions": 5,
+    "pages": 20,
+    "interactions": 8,
+    "directOAuthHosts": 4,
     "maxOverflow": 0,
     "consoleErrors": 0,
     "pageErrors": 0
