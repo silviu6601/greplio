@@ -91,9 +91,13 @@ Published documentation, checked 2026-12-02:
   https://dataforseo.com/terms-of-service
   https://dataforseo.com/help-center/quick-answers-to-frequently-asked-legal-questions
   Their FAQ distinguishes derived analytics/reports from raw redistribution.
-  It specifically discusses paying users; obtain written confirmation that
-  no-login free prospect reports, external PDF/video exports, outreach,
-  caching/retention and permitted attribution are covered before launch.
+  It specifically discusses paying users. The owner may manually review the
+  applicable account terms, upstream restrictions and intended use, recording
+  the decision and scope for no-login reports, PDF/video exports, acquisition,
+  caching/retention and attribution. A written provider response is one way
+  to resolve uncertainty, not a mandatory prerequisite where applicable rights
+  have otherwise been established. If rights remain unclear, keep affected
+  uses disabled and seek clarification.
   Provider access does not itself settle upstream Google rights.
   No raw dataset redistribution or public API proxy. No restricted content
   in Git evidence or durable AI learning fixtures. Apply applicable terms,
@@ -299,3 +303,37 @@ actual reports/PDFs only where permitted; use redacted/synthetic examples
 otherwise with explicit distinction. No secrets or restricted provider data
 in Git. Stop for independent acceptance. This specification authorizes
 documentation only, not implementation, provider charges, email or deployment.
+
+## 8. Owner-directed controlled activation — 2026-12-02
+
+The owner will manually review provider data-use terms. Continue implementation
+and Phase 5B hardening without waiting for a provider support email. A written
+provider response is not the sole acceptance route. Record a dated owner
+attestation with reviewed sources/terms, covered report formats and uses,
+retention/attribution limits, unresolved questions and any exclusions.
+Do not mark rights confirmed before that review actually concludes that the
+specific use is permitted; an owner decision does not override provider terms.
+
+Controlled DEV acceptance: after the identity, access, stable-token, budget
+idempotency, search-status and competitor correctness fixes, enable the public
+workflow in a protected DEV environment without requiring a Greplio account.
+Use a sandbox or permitted fixtures until live rights and budget are confirmed.
+For real provider qualification, set PROSPECT_PUBLIC_ENABLED=true and
+PROSPECT_PROVIDER_RIGHTS_CONFIRMED=true in DEV only once the owner has confirmed
+the applicable rights. Set an explicitly authorized bounded total test budget
+and a daily cap (suggested initial ceiling $1 USD, not authorization). Set
+PROSPECT_AI_ENABLED=true only for bounded evaluation with AI costs included in
+the total ceiling. Verify effective runtime config, exact identity and real
+provider output; stop on cap, failures or uncertain permission. Limit public
+access at the DEV perimeter or by a temporary test allowlist; do not make
+the public launch reachable by arbitrary internet traffic during acceptance.
+Do not commit environment credentials or enable global production defaults.
+
+Keep production feature flags fail-closed until security, live validation,
+cost controls and applicable rights pass, then activate through explicit
+owner approval of environment, scope and budget. Continue Profile Guard
+implementation in parallel with unresolved rights clarification, without
+external Google writes, outreach, or unauthorized provider spending.
+Follow docs/DELIVERY.md for actual evidence and compact review ZIP.
+This documentation change does not assert that provider rights have already
+been confirmed or authorize any charges or deployment.
