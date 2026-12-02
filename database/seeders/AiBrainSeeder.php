@@ -72,7 +72,7 @@ class AiBrainSeeder extends Seeder
                     ],
                 ];
                 $feature->knowledgeVersions()->create([
-                    'version' => 1,
+                    'version' => (int) $feature->knowledgeVersions()->max('version') + 1,
                     'status' => 'active',
                     'title' => $content['title'],
                     'summary' => 'Foundation guidance for grounded, evidence-based per-business assessment.',
@@ -180,7 +180,7 @@ class AiBrainSeeder extends Seeder
                     ],
                 ];
                 $feature->knowledgeVersions()->create([
-                    'version' => 1,
+                    'version' => (int) $feature->knowledgeVersions()->max('version') + 1,
                     'status' => 'active',
                     'title' => $content['title'],
                     'summary' => 'Evidence-first public prospect analysis and ethical acquisition guidance.',
@@ -223,7 +223,7 @@ class AiBrainSeeder extends Seeder
                     ],
                 ];
                 $feature->knowledgeVersions()->create([
-                    'version' => 1,
+                    'version' => (int) $feature->knowledgeVersions()->max('version') + 1,
                     'status' => 'active',
                     'title' => $content['title'],
                     'summary' => 'Read-only profile-policy and integrity monitoring guidance.',

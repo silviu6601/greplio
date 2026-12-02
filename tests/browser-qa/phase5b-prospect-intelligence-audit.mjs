@@ -93,6 +93,14 @@ async function main() {
     required(((await publicPage.page.textContent('body')) || '').includes('I compared Northside Dental Care'), 'Actual comparison summary is missing.');
     await capture(publicPage.page, viewport[0], 'public-report', report);
 
+    const shareHref = await publicPage.page.getByRole('link', { name: 'Open shareable report' }).getAttribute('href');
+    required(shareHref, 'Stable shareable report link is missing.');
+    const sharedPage = await publicPage.context.newPage();
+    await sharedPage.goto(shareHref, { waitUntil: 'networkidle' });
+    required(((await sharedPage.textContent('body')) || '').includes('Want me to manage the improvements?'), 'Shareable report CTA is missing.');
+    await capture(sharedPage, viewport[0], 'public-share-report', report);
+    await sharedPage.close();
+
     const pdfLink = publicPage.page.getByRole('link', { name: 'Download PDF' });
     const pdfHref = await pdfLink.getAttribute('href');
     required(pdfHref?.endsWith('/pdf'), 'PDF action is missing.');
@@ -112,6 +120,10 @@ async function main() {
     await adminPage.page.goto(`${BASE}/admin/profile-guards`, { waitUntil: 'networkidle' });
     required(((await adminPage.page.textContent('body')) || '').includes('Connected location guard status'), 'Admin Profile Guard is missing.');
     await capture(adminPage.page, viewport[0], 'admin-profile-guard', report);
+
+    await adminPage.page.goto(`${BASE}/admin/ai-brain/policy_guard`, { waitUntil: 'networkidle' });
+    required(((await adminPage.page.textContent('body')) || '').includes('Profile Guard'), 'Profile Guard AI Brain module is missing.');
+    await capture(adminPage.page, viewport[0], 'admin-profile-guard-intelligence', report);
 
     await adminPage.page.goto(`${BASE}/admin/ai-brain/prospect_intelligence`, { waitUntil: 'networkidle' });
     required(((await adminPage.page.textContent('body')) || '').includes('Prospect Intelligence'), 'Prospect Intelligence AI Brain module is missing.');
