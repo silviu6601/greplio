@@ -315,6 +315,7 @@ GITHUB REFERENCES
 Application repository: https://github.com/silviu6601/greplio
 Branch: refactor/ai-gbp-manager
 Implementation commit: 851c4218206bd7c769a26ba47ea0cac90fb7896c
+Shared Phase 5B analysis-boundary commit: 64809d69f101767bc04e98fa6ddf916ef279edc7
 Final evidence commit: the commit containing this SUMMARY
 
 Evidence repository: https://github.com/silviu6601/dentalpostify-evidence
