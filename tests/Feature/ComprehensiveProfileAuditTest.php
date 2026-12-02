@@ -398,6 +398,55 @@ class ComprehensiveProfileAuditTest extends FeatureTest
         $this->assertSame(2, app(DataForSeoClient::class)->resolveLocationCode('Tesville'));
     }
 
+    public function test_keyword_ideas_use_a_country_scoped_labs_location_and_bounded_limit(): void
+    {
+        config()->set('services.dataforseo.login', 'test-login');
+        config()->set('services.dataforseo.password', 'test-password');
+        config()->set('services.dataforseo.base_url', 'https://dataforseo.test');
+        Cache::forget('dataforseo:labs-location:'.hash('sha256', 'united states'));
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://dataforseo.test/v3/dataforseo_labs/locations_and_languages' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'result' => [
+                        ['location_code' => 2840, 'location_name' => 'United States', 'location_type' => 'Country'],
+                    ],
+                ]],
+            ]),
+            'https://dataforseo.test/v3/dataforseo_labs/google/keyword_ideas/live' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'cost' => 0.012,
+                    'result' => [[
+                        'location_code' => 2840,
+                        'language_code' => 'en',
+                        'items' => [[
+                            'keyword' => 'emergency dentist',
+                            'keyword_info' => ['search_volume' => 1200],
+                        ]],
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        $result = app(DataForSeoClient::class)->keywordIdeasLive(
+            ['dentist', 'dentist', 'emergency dentist'],
+            'United States',
+            'en',
+            500,
+        );
+
+        $this->assertSame(0.012, $result['cost_usd']);
+        $this->assertSame('emergency dentist', data_get($result, 'items.0.items.0.keyword'));
+        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/v3/dataforseo_labs/google/keyword_ideas/live')
+            && data_get($request->data(), '0.location_code') === 2840
+            && data_get($request->data(), '0.keywords') === ['dentist', 'emergency dentist']
+            && data_get($request->data(), '0.limit') === 100);
+    }
+
     public function test_repeated_audits_reuse_an_equivalent_pending_owner_question(): void
     {
         [$location, $manager] = $this->location();
@@ -437,6 +486,27 @@ class ComprehensiveProfileAuditTest extends FeatureTest
         $this->assertSame($first->id, $second->id);
         $this->assertSame(1, $location->businessRequests()->where('status', 'pending')->count());
         $this->assertSame($manager->id, $second->recipients()->value('user_id'));
+
+        $second->forceFill([
+            'status' => 'completed',
+            'completed_at' => now(),
+        ])->save();
+        $third = $service->create(
+            $location,
+            'profile_change_approval',
+            'I found one profile change that needs your approval.',
+            [
+                'action_uuid' => 'action-c',
+                'details' => 'A later audit found a reason to ask again.',
+                'current_display' => 'Not currently set',
+                'proposed_display' => 'A clear factual description.',
+                'question' => 'Approve this exact Google Business Profile change?',
+                'input_type' => 'profile_change_approval',
+                'fields' => ['decision', 'comment'],
+            ],
+            riskLevel: 'medium',
+        );
+        $this->assertNotSame($second->id, $third->id);
     }
 
     /**

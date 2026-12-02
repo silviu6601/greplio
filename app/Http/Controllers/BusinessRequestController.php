@@ -28,8 +28,50 @@ class BusinessRequestController extends Controller
         BusinessRequestService $requests,
     ): View {
         [$businessRequest, $recipient] = $this->resolve($requestUuid, $recipientUuid);
-        $allowedFields = $this->requestedFields($businessRequest);
+
+        if ($businessRequest->status === 'pending' && $businessRequest->expires_at?->isPast()) {
+            $requests->expire($businessRequest);
+
+            return view('business-requests.show', [
+                'request' => $businessRequest->refresh(),
+                'recipient' => $recipient,
+                'displayStatus' => 'expired',
+            ]);
+        }
+
         $inputType = (string) data_get($businessRequest->requested_information, 'input_type', 'text');
+
+        if ($inputType === 'adaptive_review') {
+            $items = $this->validatedAdaptiveItems($request, $businessRequest);
+            $merged = array_replace(
+                (array) data_get($businessRequest->response, 'items', []),
+                $items,
+            );
+
+            if ($businessRequest->isPending()) {
+                if ($request->input('intent') === 'progress') {
+                    $requests->saveAdaptiveProgress($recipient, $merged);
+
+                    return view('business-requests.show', [
+                        'request' => $businessRequest->refresh(),
+                        'recipient' => $recipient,
+                        'displayStatus' => 'pending',
+                        'progressSaved' => true,
+                    ]);
+                }
+
+                $requests->complete($recipient, [
+                    'items' => $merged,
+                    'submitted_at' => now()->toIso8601String(),
+                ]);
+            }
+
+            return view('business-requests.completed', [
+                'request' => $businessRequest->refresh(),
+            ]);
+        }
+
+        $allowedFields = $this->requestedFields($businessRequest);
         $validated = $request->validate([
             'fields' => ['required', 'array', 'min:1'],
             'fields.*' => ['nullable', 'string', 'max:1000'],
@@ -106,5 +148,57 @@ class BusinessRequestController extends Controller
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * @return array<string, array{decision: string, comment: string, correction: string}>
+     */
+    private function validatedAdaptiveItems(Request $request, BusinessRequest $businessRequest): array
+    {
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.decision' => ['nullable', 'string', 'max:30'],
+            'items.*.comment' => ['nullable', 'string', 'max:1000'],
+            'items.*.correction' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $definitions = collect((array) data_get($businessRequest->requested_information, 'items', []))
+            ->filter(fn ($item): bool => is_array($item) && filled($item['id'] ?? null))
+            ->keyBy('id');
+        $items = [];
+
+        foreach ((array) $validated['items'] as $itemId => $submitted) {
+            $definition = $definitions->get((string) $itemId);
+            $decision = (string) ($submitted['decision'] ?? '');
+
+            if (! is_array($definition) || ! in_array($decision, (array) ($definition['options'] ?? []), true)) {
+                continue;
+            }
+
+            if ($decision === 'request_changes' && blank($submitted['comment'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'items.'.$itemId.'.comment' => __('Please tell me what you would like changed.'),
+                ]);
+            }
+
+            if ($decision === 'correct' && blank($submitted['correction'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'items.'.$itemId.'.correction' => __('Please provide the correct information.'),
+                ]);
+            }
+
+            $items[(string) $itemId] = [
+                'decision' => $decision,
+                'comment' => (string) ($submitted['comment'] ?? ''),
+                'correction' => (string) ($submitted['correction'] ?? ''),
+            ];
+        }
+
+        if ($items === []) {
+            throw ValidationException::withMessages([
+                'items' => __('Please record at least one decision, or choose Save for later on every item.'),
+            ]);
+        }
+
+        return $items;
     }
 }

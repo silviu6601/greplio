@@ -111,6 +111,44 @@ The comprehensive audit identified:
 Unsupported/restricted/incomplete areas remain visible in the coverage ledger;
 they are not converted into missing-field recommendations.
 
+## Adaptive owner review
+
+The mandatory review addendum is implemented through the existing secure
+`BusinessRequest` route and action authorization services. When an audit
+produces more than one actionable item, Greplio creates one small adaptive
+review instead of a sequence of unrelated prompts. A single item still opens
+directly.
+
+The review:
+
+- displays the actual business and location;
+- shows each exact current/proposed value separately;
+- provides typed Yes / No / Not sure / Defer or
+  Approve / Request changes / Defer controls without preselection;
+- preserves true, false, unknown, skipped, deferred and rejected states;
+- saves partial decisions and does not require completing every item;
+- rechecks request expiry, recipient location permission, connection status
+  and pause status before accepting a decision;
+- authorizes only the exact selected profile actions, each with its existing
+  immutable action fingerprint;
+- records facts separately from permission to publish; and
+- never executes or claims a public Google change in this phase.
+
+The protected DEV evidence used the authorized Harbor & Bean location. It
+reviewed the exact description proposal, the unknown wheelchair-accessible
+entrance attribute and the unusual public opening-hours observation. The
+description was approved for future execution, accessibility was saved as
+confirmed unavailable and hours were deferred. No public Google profile change
+was made.
+
+Service discovery combines branch-specific website evidence with an optional
+country-scoped DataForSEO Keyword Ideas observation. The benchmark found
+website-listed dental services that the public profile did not list. It also
+found national commercial interest for “affordable dentures and implants,” but
+kept that as an owner-confirmed market hypothesis because neither the website
+nor profile established that the practice offers dentures. Keyword volume is
+not described as local Maps demand, GBP impressions or customer count.
+
 ## Public benchmark
 
 Seven exact public listings were analyzed through the internal-validation path
@@ -148,13 +186,13 @@ DataForSEO `$0.0938` and estimated AI `$0.683472`, a combined
 Across all Phase 7A implementation research, diagnostics, failed structured
 attempts and successful live validation:
 
-- DataForSEO internal validation: `$0.506960`;
+- DataForSEO internal validation: `$0.530960`;
 - estimated AI execution: `$5.631144`;
-- settled budget reservations: `$3.836640`;
+- settled budget reservations: `$3.860640`;
 - ambiguous reservation worst case: `$0.006000`;
-- conservative total estimate: `$6.144104`;
+- conservative total estimate: `$6.168104`;
 - authorized ceiling: `$100.00`;
-- remaining authorization: approximately `$93.86`.
+- remaining authorization: approximately `$93.83`.
 
 AI costs are estimates from configured published token prices. DataForSEO
 costs use provider task values where returned. Three MySQL restart interruption
@@ -163,7 +201,7 @@ were not automatically retried.
 
 ## Verification
 
-- Full PHPUnit suite: 601 passed, 2,470 assertions.
+- Full PHPUnit suite: 607 passed, 2,522 assertions.
 - Focused Phase 3-7A regression: 99 passed, 471 assertions.
 - Pint: passed.
 - Composer validation: passed.
@@ -171,6 +209,8 @@ were not automatically retried.
 - Browser: 28 page views and 12 interactions at 320/390/768/1440.
 - Browser result: zero horizontal overflow, console errors, page errors or CSP
   violations.
+- Adaptive review browser: six page views at 320/390/768/1440 plus a real
+  selective submission, zero horizontal overflow or browser errors.
 - PDF validation: seven A4 PDFs, 4-5 pages each, with business identity,
   section analysis, priority opportunities and limitations.
 - Downloaded browser PDF response validated as `%PDF`.

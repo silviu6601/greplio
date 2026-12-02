@@ -125,6 +125,50 @@ class DataForSeoClient
         return $this->post('v3/serp/google/maps/live/advanced', $payload);
     }
 
+    /**
+     * Keyword Ideas is a country-scoped Google keyword dataset. Its volumes are
+     * not GBP impressions, local Maps demand or guaranteed customer counts.
+     *
+     * @param  array<int, string>  $keywords
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function keywordIdeasLive(
+        array $keywords,
+        string $countryName = 'United States',
+        string $languageCode = 'en',
+        int $limit = 20,
+    ): array {
+        $keywords = collect($keywords)
+            ->filter(fn ($keyword): bool => is_string($keyword) && trim($keyword) !== '')
+            ->map(fn (string $keyword): string => mb_substr(trim($keyword), 0, 80))
+            ->unique()
+            ->take(200)
+            ->values()
+            ->all();
+
+        if ($keywords === []) {
+            throw new ProfileOptimizationException('keyword_missing', 'At least one seed keyword is required.');
+        }
+
+        $locationCode = $this->resolveLabsLocationCode($countryName);
+
+        if ($locationCode === null) {
+            throw new ProfileOptimizationException(
+                'location_unresolved',
+                'A DataForSEO Labs country location could not be resolved.',
+            );
+        }
+
+        return $this->post('v3/dataforseo_labs/google/keyword_ideas/live', [[
+            'keywords' => $keywords,
+            'location_code' => $locationCode,
+            'language_code' => $languageCode,
+            'include_serp_info' => false,
+            'ignore_synonyms' => false,
+            'limit' => max(1, min(100, $limit)),
+        ]]);
+    }
+
     public function resolveLocationCode(string $locationName): ?int
     {
         return Cache::remember('dataforseo:google-location:'.hash('sha256', mb_strtolower($locationName)), now()->addDays(30), function () use ($locationName): ?int {
@@ -155,6 +199,22 @@ class DataForSeoClient
                 ->values();
 
             return $matches->isEmpty() ? null : (int) $matches->first()['location_code'];
+        });
+    }
+
+    public function resolveLabsLocationCode(string $countryName): ?int
+    {
+        return Cache::remember('dataforseo:labs-location:'.hash('sha256', mb_strtolower($countryName)), now()->addDays(30), function () use ($countryName): ?int {
+            $response = $this->get('v3/dataforseo_labs/locations_and_languages');
+            $normalized = mb_strtolower(trim($countryName));
+            $location = collect((array) data_get($response, 'tasks.0.result', []))
+                ->first(fn ($item): bool => is_array($item)
+                    && mb_strtolower(trim((string) ($item['location_name'] ?? ''))) === $normalized
+                    && ($item['location_type'] ?? null) === 'Country');
+
+            return is_array($location) && is_numeric($location['location_code'] ?? null)
+                ? (int) $location['location_code']
+                : null;
         });
     }
 

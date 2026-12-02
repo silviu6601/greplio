@@ -5,6 +5,7 @@ namespace App\Services\ProfileOptimization;
 use App\Models\BusinessAction;
 use App\Models\BusinessRequest;
 use App\Models\BusinessRequestRecipient;
+use App\Models\User;
 use App\Services\LocationAccessService;
 use Illuminate\Support\Facades\Cache;
 
@@ -31,6 +32,20 @@ class ProfileAuthorizationService
             return;
         }
 
+        $this->authorizeAction(
+            $action,
+            $recipient->user,
+            (string) ($fields['decision'] ?? ''),
+            filled($fields['comment'] ?? null) ? (string) $fields['comment'] : null,
+        );
+    }
+
+    public function authorizeAction(
+        BusinessAction $action,
+        ?User $user,
+        string $decision,
+        ?string $comment = null,
+    ): void {
         $lock = Cache::lock('profile-change:'.$action->location_id, 120);
 
         if (! $lock->block(5)) {
@@ -47,8 +62,6 @@ class ProfileAuthorizationService
                 return;
             }
 
-            $user = $recipient->user;
-
             if ($user === null || ! $this->access->canManage($user, $action->location)) {
                 $action->forceFill([
                     'status' => 'needs_confirmation',
@@ -59,11 +72,11 @@ class ProfileAuthorizationService
                 return;
             }
 
-            if (($fields['decision'] ?? null) !== 'approve') {
+            if ($decision !== 'approve') {
                 $action->forceFill([
                     'status' => 'needs_confirmation',
                     'failure_code' => null,
-                    'failure_message' => mb_substr((string) ($fields['comment'] ?? 'The customer requested changes.'), 0, 1000),
+                    'failure_message' => mb_substr((string) ($comment ?? 'The customer requested changes.'), 0, 1000),
                 ])->save();
 
                 return;

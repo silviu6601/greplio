@@ -4,6 +4,7 @@ namespace App\Services\BusinessManager;
 
 use App\Jobs\SendBusinessRequestEmail;
 use App\Models\BusinessAction;
+use App\Models\BusinessAiState;
 use App\Models\BusinessFact;
 use App\Models\BusinessGrowthPlan;
 use App\Models\BusinessManagerEvent;
@@ -18,6 +19,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class BusinessRequestService
 {
@@ -47,10 +49,18 @@ class BusinessRequestService
         }
 
         $dedupe = $this->dedupeKey($location, $type, $requestedInformation);
-        $existing = BusinessRequest::query()->where('dedupe_key', $dedupe)->first();
+        $existing = BusinessRequest::query()
+            ->where('dedupe_key', $dedupe)
+            ->where('status', 'pending')
+            ->where('expires_at', '>', now())
+            ->first();
 
         if ($existing instanceof BusinessRequest) {
             return $existing;
+        }
+
+        if (BusinessRequest::query()->where('dedupe_key', $dedupe)->exists()) {
+            $dedupe = hash('sha256', $dedupe.'|'.Str::uuid());
         }
 
         $recipients ??= $this->recipients($location);
@@ -116,6 +126,10 @@ class BusinessRequestService
      */
     public function complete(BusinessRequestRecipient $recipient, array $response): BusinessRequest
     {
+        if (data_get($recipient->request?->requested_information, 'input_type') === 'adaptive_review') {
+            return $this->completeAdaptiveReview($recipient, $response);
+        }
+
         /** @var array{0: BusinessRequest, 1: BusinessRequestRecipient, 2: array<string, string>} $result */
         $result = DB::transaction(function () use ($recipient, $response): array {
             $lockedRecipient = BusinessRequestRecipient::query()
@@ -235,6 +249,310 @@ class BusinessRequestService
         return $request->refresh();
     }
 
+    /**
+     * @param  array<string, array<string, string>>  $responses
+     */
+    public function saveAdaptiveProgress(BusinessRequestRecipient $recipient, array $responses): BusinessRequest
+    {
+        return DB::transaction(function () use ($recipient, $responses): BusinessRequest {
+            $lockedRecipient = BusinessRequestRecipient::query()
+                ->whereKey($recipient->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $request = BusinessRequest::query()
+                ->whereKey($lockedRecipient->business_request_id)
+                ->with('location')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $request->isPending()) {
+                return $request;
+            }
+
+            $user = User::query()->find($lockedRecipient->user_id);
+            $location = $request->location;
+
+            if (! $user instanceof User
+                || ! $location instanceof Location
+                || ! $this->access->canManage($user, $location)
+                || ! $location->isGoogleConnected()) {
+                throw ValidationException::withMessages([
+                    'authorization' => __('I could not verify current permission to manage this location. Please contact Greplio.'),
+                ]);
+            }
+
+            $definitions = collect((array) data_get($request->requested_information, 'items', []))
+                ->filter(fn ($item): bool => is_array($item) && filled($item['id'] ?? null))
+                ->keyBy('id');
+            $saved = [];
+
+            foreach ($responses as $itemId => $submitted) {
+                $definition = $definitions->get((string) $itemId);
+                $decision = is_array($submitted) ? (string) ($submitted['decision'] ?? '') : '';
+
+                if (! is_array($definition) || ! in_array($decision, (array) ($definition['options'] ?? []), true)) {
+                    continue;
+                }
+
+                $saved[(string) $itemId] = [
+                    'decision' => $decision,
+                    'comment' => mb_substr(trim((string) ($submitted['comment'] ?? '')), 0, 1000),
+                    'correction' => mb_substr(trim((string) ($submitted['correction'] ?? '')), 0, 2000),
+                    'processing_status' => 'draft',
+                ];
+            }
+
+            $request->forceFill([
+                'response' => [
+                    'items' => $saved,
+                    'progress_saved_at' => now()->toIso8601String(),
+                ],
+            ])->save();
+            BusinessManagerEvent::query()->create([
+                'tenant_id' => $request->tenant_id,
+                'location_id' => $request->location_id,
+                'actor_id' => $user->getKey(),
+                'event' => 'adaptive_profile_review_progress_saved',
+                'subject_type' => $request->getMorphClass(),
+                'subject_id' => $request->getKey(),
+                'data' => ['item_ids' => array_keys($saved)],
+            ]);
+
+            return $request->refresh();
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $response
+     */
+    private function completeAdaptiveReview(BusinessRequestRecipient $recipient, array $response): BusinessRequest
+    {
+        /** @var array{request: BusinessRequest, user: User, responses: array<string, array<string, string>>} $result */
+        $result = DB::transaction(function () use ($recipient, $response): array {
+            $lockedRecipient = BusinessRequestRecipient::query()
+                ->whereKey($recipient->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $request = BusinessRequest::query()
+                ->whereKey($lockedRecipient->business_request_id)
+                ->with('location')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $request->isPending()) {
+                return [
+                    'request' => $request,
+                    'user' => $lockedRecipient->user,
+                    'responses' => [],
+                ];
+            }
+
+            $user = User::query()->find($lockedRecipient->user_id);
+            $location = $request->location;
+            $state = $location instanceof Location
+                ? BusinessAiState::query()->where('location_id', $location->getKey())->first()
+                : null;
+
+            if (! $user instanceof User
+                || ! $location instanceof Location
+                || ! $this->access->canManage($user, $location)
+                || ! $location->isGoogleConnected()
+                || $state?->isPaused()) {
+                throw ValidationException::withMessages([
+                    'authorization' => __('I could not verify current permission to manage this location. Please contact Greplio.'),
+                ]);
+            }
+
+            $definitions = collect((array) data_get($request->requested_information, 'items', []))
+                ->filter(fn ($item): bool => is_array($item) && filled($item['id'] ?? null))
+                ->keyBy('id');
+            $responses = [];
+
+            foreach ((array) ($response['items'] ?? []) as $itemId => $submitted) {
+                $definition = $definitions->get((string) $itemId);
+
+                if (! is_array($definition) || ! is_array($submitted)) {
+                    continue;
+                }
+
+                $decision = (string) ($submitted['decision'] ?? '');
+
+                if (! in_array($decision, (array) ($definition['options'] ?? []), true)) {
+                    continue;
+                }
+
+                $responses[(string) $itemId] = [
+                    'decision' => $decision,
+                    'comment' => mb_substr(trim((string) ($submitted['comment'] ?? '')), 0, 1000),
+                    'correction' => mb_substr(trim((string) ($submitted['correction'] ?? '')), 0, 2000),
+                ];
+            }
+
+            if ($responses === []) {
+                throw ValidationException::withMessages([
+                    'items' => __('Please save at least one decision or skip this review for now.'),
+                ]);
+            }
+
+            $request->forceFill([
+                'status' => 'completed',
+                'completed_at' => now(),
+                'completed_by' => $user->getKey(),
+                'response' => [
+                    'submitted_at' => now()->toIso8601String(),
+                    'items' => $responses,
+                ],
+            ])->save();
+            $lockedRecipient->forceFill([
+                'delivery_status' => 'completed',
+                'completed_at' => now(),
+            ])->save();
+            $request->recipients()
+                ->whereKeyNot($lockedRecipient->getKey())
+                ->update(['delivery_status' => 'cancelled']);
+
+            BusinessManagerEvent::query()->create([
+                'tenant_id' => $request->tenant_id,
+                'location_id' => $request->location_id,
+                'actor_id' => $user->getKey(),
+                'event' => 'adaptive_profile_review_completed',
+                'subject_type' => $request->getMorphClass(),
+                'subject_id' => $request->getKey(),
+                'data' => ['item_ids' => array_keys($responses)],
+            ]);
+
+            return compact('request', 'user', 'responses');
+        });
+
+        foreach ($result['responses'] as $itemId => $submitted) {
+            $this->processAdaptiveReviewItem($result['request'], $result['user'], $itemId, $submitted);
+        }
+
+        $this->recordAdaptiveReviewResults($result['request'], array_keys($result['responses']));
+
+        return $result['request']->refresh();
+    }
+
+    /**
+     * @param  array<string, string>  $submitted
+     */
+    private function processAdaptiveReviewItem(
+        BusinessRequest $request,
+        User $user,
+        string $itemId,
+        array $submitted,
+    ): void {
+        $item = collect((array) data_get($request->requested_information, 'items', []))
+            ->firstWhere('id', $itemId);
+
+        if (! is_array($item)) {
+            return;
+        }
+
+        $action = BusinessAction::query()
+            ->whereKey($item['action_id'] ?? null)
+            ->whereBelongsTo($request->location)
+            ->first();
+
+        if ($action instanceof BusinessAction && ($item['kind'] ?? null) === 'profile_change') {
+            app(ProfileAuthorizationService::class)->authorizeAction(
+                $action,
+                $user,
+                (string) $submitted['decision'],
+                filled($submitted['comment']) ? $submitted['comment'] : null,
+            );
+
+            if ($action->refresh()->status === 'approved') {
+                $action->forceFill([
+                    'authorization_request_id' => $request->getKey(),
+                ])->save();
+            }
+
+            return;
+        }
+
+        if (($item['kind'] ?? null) !== 'fact_confirmation') {
+            return;
+        }
+
+        $decision = (string) $submitted['decision'];
+
+        if (in_array($decision, ['defer', 'not_sure'], true)) {
+            $action?->forceFill([
+                'status' => $decision === 'defer' ? 'deferred' : 'awaiting_customer',
+            ])->save();
+
+            return;
+        }
+
+        $factKey = (string) ($item['fact_key'] ?? '');
+
+        if ($factKey === '') {
+            return;
+        }
+
+        $value = match ($decision) {
+            'yes', 'confirm' => (array) ($item['yes_value'] ?? ['confirmed' => true]),
+            'no' => (array) ($item['no_value'] ?? ['confirmed' => false]),
+            'correct' => ['text' => $submitted['correction'] ?? ''],
+            default => null,
+        };
+
+        if (! is_array($value) || ($decision === 'correct' && blank($value['text'] ?? null))) {
+            return;
+        }
+
+        $this->context->putFact(
+            $request->location,
+            $factKey,
+            $value,
+            (string) ($item['field'] ?? 'customer_confirmation'),
+            BusinessFact::CUSTOMER_CONFIRMED,
+            'business_request:'.$request->uuid.'#'.$itemId,
+            $request->request_type,
+            now(),
+            confirmedAt: now(),
+            freshUntil: now()->addYear(),
+        );
+        $action?->forceFill([
+            'status' => 'completed',
+            'execution_status' => 'not_applicable',
+        ])->save();
+    }
+
+    /**
+     * @param  array<int, string>  $processedItemIds
+     */
+    private function recordAdaptiveReviewResults(BusinessRequest $request, array $processedItemIds): void
+    {
+        $request->refresh();
+        $response = (array) $request->response;
+        $items = (array) ($response['items'] ?? []);
+
+        foreach ($processedItemIds as $itemId) {
+            $item = collect((array) data_get($request->requested_information, 'items', []))
+                ->firstWhere('id', $itemId);
+            $submitted = (array) ($items[$itemId] ?? []);
+            $action = BusinessAction::query()->find(data_get($item, 'action_id'));
+
+            $items[$itemId] = [
+                ...$submitted,
+                'processing_status' => match (true) {
+                    (string) ($submitted['decision'] ?? '') === 'defer' => 'deferred',
+                    (string) ($submitted['decision'] ?? '') === 'not_sure' => 'unknown',
+                    $action?->status === 'approved' => 'approved_for_future_execution',
+                    $action?->status === 'needs_confirmation' => 'changes_requested_or_not_approved',
+                    in_array((string) ($submitted['decision'] ?? ''), ['yes', 'confirm', 'no', 'correct'], true) => 'saved',
+                    default => 'recorded',
+                },
+            ];
+        }
+
+        $request->forceFill([
+            'response' => [...$response, 'items' => $items],
+        ])->save();
+    }
+
     public function cancel(BusinessRequest $request): void
     {
         if ($request->status !== 'pending') {
@@ -285,10 +603,24 @@ class BusinessRequestService
             'current_display',
             'proposed_display',
             'attribute_id',
+            'version',
+            'items',
         ]);
 
         if (isset($canonical['fields']) && is_array($canonical['fields'])) {
             sort($canonical['fields']);
+        }
+
+        if (isset($canonical['items']) && is_array($canonical['items'])) {
+            $canonical['items'] = collect($canonical['items'])
+                ->map(function (array $item): array {
+                    ksort($item);
+
+                    return Arr::only($item, ['id', 'kind', 'action_id', 'field', 'fact_key', 'options']);
+                })
+                ->sortBy('id')
+                ->values()
+                ->all();
         }
 
         return hash('sha256', implode('|', [
@@ -313,10 +645,20 @@ class BusinessRequestService
             'current_display',
             'proposed_display',
             'attribute_id',
+            'version',
+            'items',
         ]);
         $fields = (array) ($candidate['fields'] ?? []);
         sort($fields);
         $candidate['fields'] = $fields;
+        $candidate['items'] = collect((array) ($candidate['items'] ?? []))
+            ->map(fn (array $item): array => collect($item)
+                ->only(['id', 'kind', 'action_id', 'field', 'fact_key', 'options'])
+                ->sortKeys()
+                ->all())
+            ->sortBy('id')
+            ->values()
+            ->all();
         ksort($candidate);
 
         return BusinessRequest::query()
@@ -330,6 +672,14 @@ class BusinessRequestService
                 $existingFields = (array) ($existing['fields'] ?? []);
                 sort($existingFields);
                 $existing['fields'] = $existingFields;
+                $existing['items'] = collect((array) ($existing['items'] ?? []))
+                    ->map(fn (array $item): array => collect($item)
+                        ->only(['id', 'kind', 'action_id', 'field', 'fact_key', 'options'])
+                        ->sortKeys()
+                        ->all())
+                    ->sortBy('id')
+                    ->values()
+                    ->all();
                 ksort($existing);
 
                 return $existing === $candidate;

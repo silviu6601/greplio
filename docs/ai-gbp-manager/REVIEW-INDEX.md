@@ -13,6 +13,9 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   exhaustive evidence coverage, controlled website collection, semantic AI
   discovery, connected/public integration, capability drift lifecycle and the
   seven-business live benchmark.
+- `OPTIMIZATION-REVIEW-WORKFLOW.md` — mandatory adaptive owner-review addendum:
+  focused questions, typed decisions, partial resume, selective approval and
+  safe ongoing requests.
 - `CUSTOM-OAUTH-ONBOARDING.md` — current direct Google custom UI flow,
   interaction comparison, callback safety and authorization-reuse decision.
 - `PHASE-3-AI-BRAIN.md` — shared research, prompt, knowledge, evaluation and

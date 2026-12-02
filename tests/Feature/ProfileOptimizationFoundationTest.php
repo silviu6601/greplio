@@ -49,6 +49,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Mockery\MockInterface;
 
 class ProfileOptimizationFoundationTest extends FeatureTest
@@ -87,7 +88,7 @@ class ProfileOptimizationFoundationTest extends FeatureTest
         parent::tearDown();
     }
 
-    public function test_audit_creates_one_specific_approval_and_preserves_capability_boundaries(): void
+    public function test_audit_groups_specific_items_into_adaptive_review_and_preserves_capability_boundaries(): void
     {
         [, $location, $manager] = $this->connectedLocation();
         $authorized = $this->snapshot($location, [
@@ -159,8 +160,12 @@ class ProfileOptimizationFoundationTest extends FeatureTest
         $this->assertNotNull($action->current_value_hash);
         $pending = $location->businessRequests()->where('status', 'pending')->get();
         $this->assertCount(1, $pending);
-        $this->assertSame('profile_change_approval', $pending->first()->request_type);
-        $this->assertSame(['decision', 'comment'], data_get($pending->first()->requested_information, 'fields'));
+        $this->assertSame('adaptive_profile_review', $pending->first()->request_type);
+        $this->assertSame('adaptive_review', data_get($pending->first()->requested_information, 'input_type'));
+        $items = collect((array) data_get($pending->first()->requested_information, 'items', []));
+        $this->assertGreaterThanOrEqual(2, $items->count());
+        $this->assertTrue($items->contains(fn (array $item): bool => $item['field'] === 'business_description'
+            && in_array('approve', $item['options'], true)));
     }
 
     public function test_public_business_identity_uses_corroborating_evidence(): void
@@ -320,6 +325,352 @@ class ProfileOptimizationFoundationTest extends FeatureTest
         $this->assertSame('approved', $action->refresh()->status);
         $this->assertSame($manager->id, $action->approved_by);
         $this->assertNotNull($action->authorized_at);
+    }
+
+    public function test_adaptive_review_approves_only_the_exact_selected_subset_and_preserves_defer(): void
+    {
+        [, $location, $manager] = $this->connectedLocation();
+        $plan = BusinessGrowthPlan::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'status' => 'active',
+        ]);
+        $description = $this->profileAction($plan, $location, null);
+        $website = BusinessAction::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'business_growth_plan_id' => $plan->id,
+            'registry_key' => 'update_website',
+            'field_key' => 'website',
+            'title' => 'Add the official website',
+            'purpose' => 'Make the official site easier to find.',
+            'current_value' => ['value' => null],
+            'proposed_value' => ['value' => 'https://harborandbean.example'],
+            'status' => 'awaiting_approval',
+            'execution_status' => 'awaiting_approval',
+            'current_value_hash' => app(ProfileChangeValidator::class)->currentValueHash(null),
+            'priority' => 2,
+            'risk_level' => 'high',
+            'approval_requirement' => 'specific_customer_authorization',
+            'allowed_operation' => 'profile_update',
+            'execution_contract' => ['endpoint' => 'PATCH /api/v1/misc/google-business/location', 'field' => 'websiteUri'],
+            'required_facts' => ['website'],
+            'evidence' => ['website'],
+            'expected_result' => 'The official website URL.',
+            'completion_criteria' => ['Approved and verified'],
+            'failure_handling' => ['Stop on stale data'],
+            'dedupe_key' => hash('sha256', 'website-action-'.uniqid()),
+        ]);
+        $request = app(BusinessRequestService::class)->create(
+            $location,
+            'adaptive_profile_review',
+            'I prepared profile improvements for your review.',
+            [
+                'input_type' => 'adaptive_review',
+                'details' => 'You can decide each item separately.',
+                'items' => [
+                    [
+                        'id' => 'description-item',
+                        'kind' => 'profile_change',
+                        'action_id' => $description->id,
+                        'field' => 'business_description',
+                        'title' => 'Improve the business description',
+                        'question' => 'Approve this exact profile change?',
+                        'current_display' => 'Not currently set',
+                        'proposed_display' => 'A neighborhood coffee shop serving coffee and baked goods.',
+                        'options' => ['approve', 'request_changes', 'defer'],
+                        'risk_level' => 'medium',
+                    ],
+                    [
+                        'id' => 'website-item',
+                        'kind' => 'profile_change',
+                        'action_id' => $website->id,
+                        'field' => 'website',
+                        'title' => 'Add the official website',
+                        'question' => 'Approve this exact profile change?',
+                        'current_display' => 'Not currently set',
+                        'proposed_display' => 'https://harborandbean.example',
+                        'options' => ['approve', 'request_changes', 'defer'],
+                        'risk_level' => 'high',
+                    ],
+                ],
+            ],
+            $plan,
+        );
+        $recipient = $request->recipients()->where('user_id', $manager->id)->firstOrFail();
+        $url = app(BusinessRequestService::class)->secureUrl($recipient);
+        $this->mock(GoogleProfileReadService::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('refresh')->once()->andReturn($this->snapshot($location)));
+
+        $this->get($url)
+            ->assertSuccessful()
+            ->assertSee('Submit my decisions', false)
+            ->assertSee('Add the official website', false);
+
+        $response = $this->post($url, [
+            'items' => [
+                'description-item' => ['decision' => 'approve'],
+                'website-item' => ['decision' => 'defer'],
+            ],
+        ]);
+        $response->assertSuccessful()->assertSessionHasNoErrors();
+        $response->assertSeeText('saved your decisions');
+
+        $this->assertSame('approved', $description->refresh()->status);
+        $this->assertSame($manager->id, $description->approved_by);
+        $this->assertSame('needs_confirmation', $website->refresh()->status);
+        $this->assertNull($website->approved_by);
+        $this->assertSame('approved_for_future_execution', data_get($request->refresh()->response, 'items.description-item.processing_status'));
+        $this->assertSame('deferred', data_get($request->response, 'items.website-item.processing_status'));
+        $this->assertSame(1, $location->businessActions()->whereNotNull('approved_by')->count());
+    }
+
+    public function test_adaptive_review_preserves_confirmed_true_false_and_unknown_states(): void
+    {
+        [, $location, $manager] = $this->connectedLocation();
+        $request = app(BusinessRequestService::class)->create(
+            $location,
+            'adaptive_profile_review',
+            'I prepared profile details for your review.',
+            [
+                'input_type' => 'adaptive_review',
+                'items' => [
+                    [
+                        'id' => 'access',
+                        'kind' => 'fact_confirmation',
+                        'field' => 'attributes',
+                        'title' => 'Wheelchair-accessible entrance',
+                        'question' => 'Is your entrance wheelchair accessible?',
+                        'options' => ['yes', 'no', 'not_sure', 'defer'],
+                        'fact_key' => 'attribute:access',
+                        'yes_value' => ['confirmed_state' => true],
+                        'no_value' => ['confirmed_state' => false],
+                    ],
+                    [
+                        'id' => 'parking',
+                        'kind' => 'fact_confirmation',
+                        'field' => 'attributes',
+                        'title' => 'Free parking',
+                        'question' => 'Do you offer free parking?',
+                        'options' => ['yes', 'no', 'not_sure', 'defer'],
+                        'fact_key' => 'attribute:parking',
+                        'yes_value' => ['confirmed_state' => true],
+                        'no_value' => ['confirmed_state' => false],
+                    ],
+                    [
+                        'id' => 'wifi',
+                        'kind' => 'fact_confirmation',
+                        'field' => 'attributes',
+                        'title' => 'Wi-Fi',
+                        'question' => 'Do you offer Wi-Fi?',
+                        'options' => ['yes', 'no', 'not_sure', 'defer'],
+                        'fact_key' => 'attribute:wifi',
+                        'yes_value' => ['confirmed_state' => true],
+                        'no_value' => ['confirmed_state' => false],
+                    ],
+                ],
+            ],
+        );
+        $recipient = $request->recipients()->where('user_id', $manager->id)->firstOrFail();
+        $url = app(BusinessRequestService::class)->secureUrl($recipient);
+
+        $this->post($url, [
+            'items' => [
+                'access' => ['decision' => 'yes'],
+                'parking' => ['decision' => 'no'],
+                'wifi' => ['decision' => 'not_sure'],
+            ],
+        ])->assertSuccessful();
+
+        $this->assertTrue((bool) BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'attribute:access')
+            ->current()
+            ->firstOrFail()
+            ->value['confirmed_state']);
+        $this->assertFalse((bool) BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'attribute:parking')
+            ->current()
+            ->firstOrFail()
+            ->value['confirmed_state']);
+        $this->assertFalse(BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'attribute:wifi')
+            ->current()
+            ->exists());
+        $this->assertSame('unknown', data_get($request->refresh()->response, 'items.wifi.processing_status'));
+    }
+
+    public function test_adaptive_review_can_save_progress_then_resume_and_submit_all_decisions(): void
+    {
+        [, $location, $manager] = $this->connectedLocation();
+        $request = app(BusinessRequestService::class)->create(
+            $location,
+            'adaptive_profile_review',
+            'I prepared profile details for your review.',
+            [
+                'input_type' => 'adaptive_review',
+                'items' => [
+                    [
+                        'id' => 'access',
+                        'kind' => 'fact_confirmation',
+                        'field' => 'attributes',
+                        'title' => 'Wheelchair-accessible entrance',
+                        'question' => 'Is your entrance wheelchair accessible?',
+                        'options' => ['yes', 'no', 'not_sure', 'defer'],
+                        'fact_key' => 'attribute:access',
+                        'yes_value' => ['confirmed_state' => true],
+                        'no_value' => ['confirmed_state' => false],
+                    ],
+                    [
+                        'id' => 'parking',
+                        'kind' => 'fact_confirmation',
+                        'field' => 'attributes',
+                        'title' => 'Free parking',
+                        'question' => 'Do you offer free parking?',
+                        'options' => ['yes', 'no', 'not_sure', 'defer'],
+                        'fact_key' => 'attribute:parking',
+                        'yes_value' => ['confirmed_state' => true],
+                        'no_value' => ['confirmed_state' => false],
+                    ],
+                ],
+            ],
+        );
+        $recipient = $request->recipients()->where('user_id', $manager->id)->firstOrFail();
+        $url = app(BusinessRequestService::class)->secureUrl($recipient);
+
+        $this->post($url, [
+            'intent' => 'progress',
+            'items' => ['access' => ['decision' => 'yes']],
+        ])->assertSuccessful()->assertSeeText('I saved your progress');
+
+        $this->assertSame('pending', $request->refresh()->status);
+        $this->assertSame('draft', data_get($request->response, 'items.access.processing_status'));
+        $this->assertFalse(BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'attribute:access')
+            ->exists());
+        $this->get($url)->assertSuccessful()->assertSee('checked', false);
+
+        $this->post($url, [
+            'intent' => 'submit',
+            'items' => ['parking' => ['decision' => 'no']],
+        ])->assertSuccessful();
+
+        $this->assertSame('completed', $request->refresh()->status);
+        $this->assertSame('yes', data_get($request->response, 'items.access.decision'));
+        $this->assertSame('no', data_get($request->response, 'items.parking.decision'));
+        $this->assertTrue((bool) BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'attribute:access')
+            ->current()
+            ->firstOrFail()
+            ->value['confirmed_state']);
+        $this->assertFalse((bool) BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'attribute:parking')
+            ->current()
+            ->firstOrFail()
+            ->value['confirmed_state']);
+    }
+
+    public function test_adaptive_review_rejects_revoked_permission_and_expired_replay_without_saving(): void
+    {
+        [$tenant, $location, $manager] = $this->connectedLocation();
+        $request = app(BusinessRequestService::class)->create(
+            $location,
+            'adaptive_profile_review',
+            'I prepared one detail for your review.',
+            [
+                'input_type' => 'adaptive_review',
+                'items' => [[
+                    'id' => 'access',
+                    'kind' => 'fact_confirmation',
+                    'field' => 'attributes',
+                    'title' => 'Wheelchair-accessible entrance',
+                    'question' => 'Is your entrance wheelchair accessible?',
+                    'options' => ['yes', 'no', 'not_sure', 'defer'],
+                    'fact_key' => 'attribute:access',
+                    'yes_value' => ['confirmed_state' => true],
+                    'no_value' => ['confirmed_state' => false],
+                ]],
+            ],
+        );
+        $recipient = $request->recipients()->where('user_id', $manager->id)->firstOrFail();
+        $url = app(BusinessRequestService::class)->secureUrl($recipient);
+        app(LocationAccessService::class)->revoke($manager, $location);
+        $manager->tenants()->detach($tenant->id);
+
+        try {
+            $this->post($url, ['items' => ['access' => ['decision' => 'yes']]]);
+            $this->fail('Revoked access should reject the adaptive review.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('authorization', $exception->errors());
+        }
+
+        $this->assertSame('pending', $request->refresh()->status);
+        $this->assertFalse(BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'attribute:access')
+            ->exists());
+
+        $request->forceFill([
+            'expires_at' => now()->subMinute(),
+            'status' => 'pending',
+        ])->save();
+        $this->post($url, ['items' => ['access' => ['decision' => 'yes']]])
+            ->assertSuccessful()
+            ->assertSeeText('expired');
+
+        $this->assertSame('expired', $request->refresh()->status);
+        $this->assertNull($request->refresh()->response);
+        $this->assertFalse(BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'attribute:access')
+            ->exists());
+    }
+
+    public function test_adaptive_review_replay_does_not_replace_the_original_decision(): void
+    {
+        [, $location, $manager] = $this->connectedLocation();
+        $request = app(BusinessRequestService::class)->create(
+            $location,
+            'adaptive_profile_review',
+            'I prepared one detail for your review.',
+            [
+                'input_type' => 'adaptive_review',
+                'items' => [[
+                    'id' => 'wifi',
+                    'kind' => 'fact_confirmation',
+                    'field' => 'attributes',
+                    'title' => 'Wi-Fi',
+                    'question' => 'Do you offer Wi-Fi?',
+                    'options' => ['yes', 'no', 'not_sure', 'defer'],
+                    'fact_key' => 'attribute:wifi',
+                    'yes_value' => ['confirmed_state' => true],
+                    'no_value' => ['confirmed_state' => false],
+                ]],
+            ],
+        );
+        $recipient = $request->recipients()->where('user_id', $manager->id)->firstOrFail();
+        $url = app(BusinessRequestService::class)->secureUrl($recipient);
+
+        $this->post($url, ['items' => ['wifi' => ['decision' => 'no']]])->assertSuccessful();
+        $this->post($url, ['items' => ['wifi' => ['decision' => 'yes']]])->assertSuccessful();
+
+        $fact = BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'attribute:wifi')
+            ->current()
+            ->firstOrFail();
+        $this->assertFalse((bool) $fact->value['confirmed_state']);
+        $this->assertSame('no', data_get($request->refresh()->response, 'items.wifi.decision'));
+        $this->assertSame(1, BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'attribute:wifi')
+            ->count());
     }
 
     public function test_approval_is_revoked_if_recipient_loses_location_access(): void

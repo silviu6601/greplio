@@ -390,7 +390,7 @@ class ProfileOptimizationService
                 'activated_at' => now(),
                 'retention_expires_at' => now()->addDays(max(1, (int) config('services.profile_optimization.provider_content_retention_days', 30))),
             ]);
-            $authorizationRequestCreated = false;
+            $createdActions = [];
 
             foreach ($actionFindings->values() as $actionIndex => $finding) {
                 $definition = $this->actions->get((string) $finding['action_key']);
@@ -435,17 +435,14 @@ class ProfileOptimizationService
                     'dedupe_key' => hash('sha256', $location->getKey().'|'.$definition['key'].'|'.$plan->getKey()),
                     'retention_expires_at' => now()->addDays(max(1, (int) config('services.profile_optimization.provider_content_retention_days', 30))),
                 ]);
-                $requestCreated = ! $authorizationRequestCreated
-                    ? $this->createAuthorizationRequest($location, $plan, $action, $finding)
-                    : false;
-                $authorizationRequestCreated = $authorizationRequestCreated || $requestCreated;
+                $createdActions[] = ['action' => $action, 'finding' => $finding];
+            }
 
-                if (! $requestCreated && (bool) ($finding['requires_customer_input'] ?? false)) {
-                    $action->forceFill([
-                        'status' => 'needs_confirmation',
-                        'execution_status' => 'not_started',
-                    ])->save();
-                }
+            if (count($createdActions) === 1) {
+                $created = $createdActions[0];
+                $this->createAuthorizationRequest($location, $plan, $created['action'], $created['finding']);
+            } elseif (count($createdActions) > 1) {
+                $this->createAdaptiveAuthorizationRequest($location, $plan, $createdActions, (string) $output['summary']);
             }
 
             $state->forceFill([
@@ -543,6 +540,127 @@ class ProfileOptimizationService
         }
 
         return false;
+    }
+
+    /**
+     * @param  array<int, array{action: BusinessAction, finding: array<string, mixed>}>  $createdActions
+     */
+    private function createAdaptiveAuthorizationRequest(
+        Location $location,
+        BusinessGrowthPlan $plan,
+        array $createdActions,
+        string $auditSummary,
+    ): void {
+        $items = [];
+        $riskLevel = 'low';
+
+        foreach ($createdActions as $created) {
+            $action = $created['action'];
+            $finding = $created['finding'];
+            $isProfileChange = $action->allowed_operation === 'profile_update';
+            $options = match ($action->registry_key) {
+                'confirm_attribute', 'confirm_services' => ['yes', 'no', 'not_sure', 'defer'],
+                'confirm_opening_hours' => ['confirm', 'correct', 'defer'],
+                'upload_business_photo' => ['yes', 'not_sure', 'defer'],
+                default => $isProfileChange
+                    ? ['approve', 'request_changes', 'defer']
+                    : ['yes', 'no', 'not_sure', 'defer'],
+            };
+            $riskLevel = match (true) {
+                $riskLevel === 'high', $action->risk_level === 'high' => 'high',
+                $riskLevel === 'medium', $action->risk_level === 'medium' => 'medium',
+                default => 'low',
+            };
+            $fact = $this->adaptiveFactDefinition($action, $finding);
+            $items[] = [
+                'id' => 'action:'.$action->getKey().':v'.max(1, (int) $action->proposal_version),
+                'kind' => $isProfileChange ? 'profile_change' : 'fact_confirmation',
+                'action_id' => $action->getKey(),
+                'field' => $action->field_key,
+                'title' => $action->title,
+                'question' => $fact['question'] ?? 'What would you like me to do?',
+                'details' => $action->purpose,
+                'current_display' => $this->displayValue($action->current_value),
+                'proposed_display' => $this->displayValue($action->proposed_value),
+                'options' => $options,
+                'risk_level' => $action->risk_level,
+                'evidence_keys' => array_values((array) $action->evidence),
+                ...$fact,
+            ];
+        }
+
+        $request = $this->requests->create(
+            $location,
+            'adaptive_profile_review',
+            'I prepared profile improvements for your review.',
+            [
+                'input_type' => 'adaptive_review',
+                'version' => 1,
+                'details' => $auditSummary,
+                'items' => $items,
+            ],
+            $plan,
+            riskLevel: $riskLevel,
+        );
+
+        BusinessAction::query()
+            ->whereIn('id', collect($items)->pluck('action_id')->all())
+            ->update(['authorization_request_id' => $request->getKey()]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $finding
+     * @return array{question: string, fact_key?: string, yes_value?: array<string, mixed>, no_value?: array<string, mixed>}
+     */
+    private function adaptiveFactDefinition(BusinessAction $action, array $finding): array
+    {
+        if ($action->allowed_operation === 'profile_update') {
+            return ['question' => 'Approve this exact profile change?'];
+        }
+
+        return match ($action->registry_key) {
+            'confirm_attribute' => [
+                'question' => (string) ($finding['question'] ?? 'Is this profile attribute accurate for your business?'),
+                'fact_key' => 'attribute:'.(string) data_get($action->current_value, 'attribute_id'),
+                'yes_value' => ['confirmed_state' => true],
+                'no_value' => ['confirmed_state' => false],
+            ],
+            'confirm_services' => [
+                'question' => 'Do you currently offer these services?',
+                'fact_key' => 'services',
+                'yes_value' => ['value' => $action->proposed_value],
+                'no_value' => ['provided' => false],
+            ],
+            'confirm_opening_hours' => [
+                'question' => 'Are these your regular opening hours?',
+                'fact_key' => 'opening_hours',
+                'yes_value' => ['value' => $action->current_value],
+            ],
+            'confirm_primary_category' => [
+                'question' => 'Is this the main category for your business?',
+                'fact_key' => 'primary_category',
+                'yes_value' => ['value' => $action->proposed_value],
+                'no_value' => ['provided' => false],
+            ],
+            'confirm_business_description' => [
+                'question' => 'Is this description accurate for your business?',
+                'fact_key' => 'business_description',
+                'yes_value' => ['value' => $action->proposed_value],
+            ],
+            'confirm_primary_phone' => [
+                'question' => 'Is this the best public phone number for this location?',
+                'fact_key' => 'primary_phone',
+                'yes_value' => ['value' => $action->proposed_value],
+                'no_value' => ['provided' => false],
+            ],
+            'confirm_website' => [
+                'question' => 'Is this the correct website for this location?',
+                'fact_key' => 'website',
+                'yes_value' => ['value' => $action->proposed_value],
+                'no_value' => ['provided' => false],
+            ],
+            default => ['question' => 'Can you confirm this detail?'],
+        };
     }
 
     /**

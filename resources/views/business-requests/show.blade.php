@@ -23,7 +23,98 @@
                         <p class="text-sm leading-6 text-gray-700 dark:text-gray-300">{{ data_get($request->requested_information, 'details') }}</p>
                     @endif
 
-                    @if ($inputType === 'profile_change_approval')
+                    @if ($inputType === 'adaptive_review')
+                        @php
+                            $reviewItems = collect(data_get($request->requested_information, 'items', []))
+                                ->filter(fn ($item): bool => is_array($item) && filled($item['id'] ?? null));
+                            $previousResponses = (array) data_get($request->response, 'items', []);
+                        @endphp
+                        @if ($progressSaved ?? false)
+                            <div class="rounded-xl border border-success-200 bg-success-50 p-4 text-sm text-success-900 dark:border-success-500/30 dark:bg-success-500/10 dark:text-success-100" role="status">
+                                {{ __('I saved your progress. You can close this page and continue with the same secure link before it expires.') }}
+                            </div>
+                        @endif
+                        <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                            {{ trans_choice('I prepared :count item for you to review. You can decide each one separately.', $reviewItems->count(), ['count' => $reviewItems->count()]) }}
+                        </p>
+                        @error('items')<p class="text-sm text-danger-600">{{ $message }}</p>@enderror
+                        @error('authorization')<p class="text-sm text-danger-600">{{ $message }}</p>@enderror
+
+                        <div class="space-y-4">
+                            @foreach ($reviewItems as $item)
+                                @php
+                                    $itemId = (string) $item['id'];
+                                    $inputId = 'review-item-'.$loop->index;
+                                    $options = (array) ($item['options'] ?? []);
+                                    $isProfileChange = ($item['kind'] ?? null) === 'profile_change';
+                                    $isHours = ($item['field'] ?? null) === 'regular_hours';
+                                    $decisionLabels = [
+                                        'approve' => __('Approve this change'),
+                                        'request_changes' => __('Request changes'),
+                                        'yes' => __('Yes'),
+                                        'no' => __('No'),
+                                        'not_sure' => __('Not sure'),
+                                        'confirm' => __('These are correct'),
+                                        'correct' => __('I need to correct this'),
+                                        'defer' => __('Save for later'),
+                                    ];
+                                @endphp
+                                <fieldset class="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5">
+                                    <legend class="px-1 text-base font-bold">{{ $item['title'] ?? __('Profile detail') }}</legend>
+                                    <p class="mt-2 text-sm leading-6 text-gray-700 dark:text-gray-300">{{ $item['question'] ?? __('What would you like me to do?') }}</p>
+                                    @if (filled($item['details'] ?? null))
+                                        <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">{{ $item['details'] }}</p>
+                                    @endif
+
+                                    @if (filled($item['current_display'] ?? null) || filled($item['proposed_display'] ?? null))
+                                        <dl class="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                                            <div>
+                                                <dt class="font-semibold">{{ __('Current') }}</dt>
+                                                <dd class="mt-1 whitespace-pre-line break-words text-gray-700 dark:text-gray-300">{{ $item['current_display'] ?? __('Not currently set') }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt class="font-semibold">{{ __('Proposed') }}</dt>
+                                                <dd class="mt-1 whitespace-pre-line break-words text-gray-950 dark:text-white">{{ $item['proposed_display'] ?? __('No automatic change') }}</dd>
+                                            </div>
+                                        </dl>
+                                    @endif
+
+                                    <div class="mt-4 grid grid-cols-1 gap-2" role="radiogroup" aria-labelledby="{{ $inputId }}-legend">
+                                        <p id="{{ $inputId }}-legend" class="sr-only">{{ __('Choose one response for :item', ['item' => $item['title'] ?? __('this item')]) }}</p>
+                                        @foreach ($options as $option)
+                                            <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-white/15 dark:bg-gray-900">
+                                                <input
+                                                    id="{{ $inputId }}-{{ $loop->index }}"
+                                                    type="radio"
+                                                    name="items[{{ $itemId }}][decision]"
+                                                    value="{{ $option }}"
+                                                    class="size-4 accent-primary-600"
+                                                    @checked(old('items.'.$itemId.'.decision', data_get($previousResponses, $itemId.'.decision')) === $option)
+                                                >
+                                                <span class="font-semibold">{{ $decisionLabels[$option] ?? \Illuminate\Support\Str::headline($option) }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+
+                                    @if ($isProfileChange)
+                                        <div class="mt-3">
+                                            <label for="{{ $inputId }}-comment" class="block text-sm font-semibold">{{ __('What should I change? (only needed when requesting changes)') }}</label>
+                                            <textarea id="{{ $inputId }}-comment" name="items[{{ $itemId }}][comment]" rows="2" class="mt-1 block min-h-20 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">{{ old('items.'.$itemId.'.comment', data_get($previousResponses, $itemId.'.comment')) }}</textarea>
+                                            @error('items.'.$itemId.'.comment')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+                                        </div>
+                                    @endif
+
+                                    @if ($isHours)
+                                        <div class="mt-3">
+                                            <label for="{{ $inputId }}-correction" class="block text-sm font-semibold">{{ __('Correct hours (only needed if these are wrong)') }}</label>
+                                            <textarea id="{{ $inputId }}-correction" name="items[{{ $itemId }}][correction]" rows="2" class="mt-1 block min-h-20 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">{{ old('items.'.$itemId.'.correction', data_get($previousResponses, $itemId.'.correction')) }}</textarea>
+                                            @error('items.'.$itemId.'.correction')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+                                        </div>
+                                    @endif
+                                </fieldset>
+                            @endforeach
+                        </div>
+                    @elseif ($inputType === 'profile_change_approval')
                         <dl class="space-y-3 rounded-xl bg-gray-50 p-4 text-sm dark:bg-white/5">
                             <div>
                                 <dt class="font-semibold">{{ __('Current') }}</dt>
@@ -123,10 +214,15 @@
                         @endforeach
                     @endif
 
-                    <div class="sticky bottom-0 -mx-5 border-t border-gray-200 bg-white px-5 py-3 dark:border-white/10 dark:bg-gray-900 sm:-mx-8 sm:px-8">
-                        <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-4 py-2 font-bold text-white hover:bg-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">
-                            {{ __('Send this to Greplio') }}
+                    <div class="sticky bottom-0 -mx-5 space-y-2 border-t border-gray-200 bg-white px-5 py-3 dark:border-white/10 dark:bg-gray-900 sm:-mx-8 sm:px-8">
+                        <button type="submit" name="intent" value="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-4 py-2 font-bold text-white hover:bg-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">
+                            {{ $inputType === 'adaptive_review' ? __('Submit my decisions') : __('Send this to Greplio') }}
                         </button>
+                        @if ($inputType === 'adaptive_review')
+                            <button type="submit" name="intent" value="progress" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 dark:border-white/15 dark:bg-gray-900 dark:text-white dark:hover:bg-white/5">
+                                {{ __('Save and return later') }}
+                            </button>
+                        @endif
                     </div>
                 </form>
             @else
