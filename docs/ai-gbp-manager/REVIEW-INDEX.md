@@ -270,9 +270,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   `8d889851d523fd0e54ead5eb8e30640b6eca4d47`.
 - Phase 4 final verification evidence: the commit containing this index.
 - Phase 5 profile optimization implementation:
-  `__PHASE5_IMPLEMENTATION_COMMIT__`.
-- Phase 5 final verification evidence:
-  `__PHASE5_EVIDENCE_COMMIT__`.
+  `851c4218206bd7c769a26ba47ea0cac90fb7896c`.
+- Phase 5 final verification evidence: the commit containing this index.
 - Final HEAD: the commit that contains this index (see the task handoff).
 - `backup/pre-ai-manager-local-evolution-2026-11-30` — preserved legacy
   implementation.
