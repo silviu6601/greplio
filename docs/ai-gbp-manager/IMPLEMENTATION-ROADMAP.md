@@ -96,3 +96,16 @@ Proposed delivery: a bounded public-analysis MVP immediately after Phase 5
   admin workflow and the canonical docs/DELIVERY.md GitHub + compact ZIP
   delivery requirements. This roadmap entry does not authorize paid scans,
   outreach, production changes or immediate implementation.
+
+### Research-backed Phase 5B delivery specification
+
+See [PROSPECT-INTELLIGENCE.md](PROSPECT-INTELLIGENCE.md) for the updated
+2026-12-02 API/cost and competitor research, provider-rights launch gate,
+no-login and admin workflows, web/PDF/video sequencing, quality and
+acquisition measurements, and concrete acceptance criteria. Phase 5B must
+include its own registered **Prospect Intelligence** module in the Central
+Admin AI Brain, with continuous research, evaluations, outcome feedback,
+versioned improvement proposals, approval, bounded testing and rollback.
+The current Phase 5 connected implementation remains the priority; do not
+begin Phase 5B until Phase 5 acceptance. Phase 7 enriches shared visibility
+and competition analysis. Video remains a later optional rendering format.
