@@ -337,3 +337,58 @@ external Google writes, outreach, or unauthorized provider spending.
 Follow docs/DELIVERY.md for actual evidence and compact review ZIP.
 This documentation change does not assert that provider rights have already
 been confirmed or authorize any charges or deployment.
+
+## Owner-authorized live research benchmark — 2026-12-02
+
+The owner directs controlled DEV activation and authorizes up to USD 100 total
+for live provider research, AI model comparisons, geographic/competitor
+experiments, report evaluation and necessary follow-up tests. This supersedes
+the earlier proposed USD 1 testing ceiling. Do not impose arbitrary per-call,
+per-business or per-model cost limits that prevent a useful comparison;
+retain actual cost accounting, atomic reservations, duplicate-call prevention
+and the overall authorized ceiling. This is a one-time research budget,
+not a new recurring production budget. Spend according to evidence needs,
+not merely to exhaust the allowance.
+
+Enable public-analysis and AI functionality in protected DEV once the
+applicable rights are established through actual owner review or documented
+permitted test use. Do not invent a rights attestation or provider response.
+Record reviewed sources, scope and exclusions; use restricted internal
+validation where public redistribution rights remain unresolved. Preserve
+production defaults, do not launch publicly or send outreach.
+
+Benchmark actual Greplio outputs, not just provider responses or mocks.
+Use at least six diverse genuine public businesses where permitted, including
+a strong profile, a weak profile, a service-area business, different markets
+and a multi-branch identity case. Compare evidence-backed search intents,
+3x3/5x5/7x7 geographic sampling as useful, Live vs Standard execution,
+comparable competitor selection, visibility metrics, concise web reports,
+matching PDFs, and actual AI recommendations. Repeat a representative
+subset to establish measurement stability, not claim causal ranking gains.
+Qualify keyword/impression data only where authorized and distinguish
+Maps observations from Search/Local Pack and private GBP performance.
+Research current Local Falcon, BrightLocal, Localo, Places Scout and
+Semrush Local offerings; treat vendor claims as claims, not verified
+comparative superiority. Compare multiple suitable AI models against the
+same pinned evidence and holdout, validate every factual/numeric claim,
+record latency, cost, failure and actionability, choose based on measured
+quality and maintainability. No paid call is needed for deterministic math.
+
+Use the existing Local Search, Competitor, Prospect and Profile Guard AI
+Brain modules for dated research, evaluated versioned improvements and
+approval/rollback. Do not automatically promote experimental prompts.
+Continue Phase 7 and outstanding Profile Guard corrections. No new
+unrelated framework. No public Google writes, unauthorized customer
+messages, mass outreach or Phase 8.
+
+Deliver a compact review ZIP, preferably below 10 MB: ALL-IMAGES.jpg
+with legible representative actual reports/grids and key workflow screens;
+SUMMARY.txt with all tested businesses, actual findings, metrics, prompts,
+model comparisons, cost ledgers, failure cases and limitations; and
+BEFORE-AFTER.jpg for meaningful comparisons. Push permitted actual
+individual reports, PDFs, grids, test records and source to GitHub,
+rather than only a ZIP. Keep restricted data in authorized storage;
+redact or use labeled fixtures in Git when required by terms. Follow
+docs/DELIVERY.md, report exact commits, evidence paths, verified archive
+checksum and direct download. Do not substitute preparation-only handoff
+for live results if lawful access and budget are available.
