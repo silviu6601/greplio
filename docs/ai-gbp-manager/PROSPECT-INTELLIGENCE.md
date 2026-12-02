@@ -31,6 +31,33 @@ Laravel queue, budgeting and rendering. Public records are not authoritative
 tenant facts. On conversion, confirm exact identity and retrieve authorized
 data afresh before any management action.
 
+### Implemented Phase 5 shared boundary
+
+Phase 5 now provides `ProfileAnalysisEngine`, a tenant-free,
+location-free structured analysis component. Its `ProfileAnalysisContext`
+supports:
+
+- `connected`: authorized plus optional matched public evidence;
+- `prospect`: public-only evidence with no ownership claim.
+
+The engine owns deterministic comparison, evidence-key validation, action
+identity matching, connected current-value hashing, prompt composition and
+paid-run reservation. Connected Phase 5 persists its output as a location audit
+and plan. Phase 5B should add a public-report adapter around this engine, not a
+second SEO analysis engine.
+
+The future Phase 5B implementation still needs separate:
+
+- prospect search and exact-listing selection;
+- Maps-link parsing and SSRF defenses;
+- sampled Maps visibility evidence;
+- prospect report persistence and share tokens;
+- web/PDF rendering;
+- Prospect Intelligence research, prompts, outcomes and improvement lifecycle;
+- consent, abuse, retention and public-data-rights controls.
+
+None of those Phase 5B features are implemented by this shared boundary.
+
 ## 2. Research and provider qualification
 
 Published documentation, checked 2026-12-02:

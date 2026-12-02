@@ -2,15 +2,15 @@ Phase 5 final verification
 Date: 2026-12-02
 
 Full retained PHPUnit suite
-- 564 tests passed
-- 2,234 assertions
-- 81.26 seconds
+- 565 tests passed
+- 2,240 assertions
+- 80.10 seconds
 - 0 failed, 0 risky
 
 Focused Phase 3/4/5 regression
-- 60 tests passed
-- 260 assertions
-- 31.75 seconds
+- 61 tests passed
+- 266 assertions
+- 33.73 seconds
 
 Quality checks
 - Pint: passed.
@@ -28,6 +28,8 @@ Browser acceptance
 - Live approval was completed in the preceding interactive browser pass:
   exact description proposal approved through signed POST at 390 px.
 - Admin "Apply approved change" control was visible but deliberately not clicked.
+- A separate deterministic test verifies the same shared analysis engine accepts
+  public-only Phase 5B context without Location or tenant models.
 
 Safety
 - External Google writes: 0.

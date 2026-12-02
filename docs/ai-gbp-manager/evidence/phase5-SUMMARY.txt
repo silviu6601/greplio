@@ -229,8 +229,8 @@ month under those assumptions, but this is not a guaranteed operating cost.
 
 VERIFICATION
 
-- Full PHPUnit: 564 passed, 2,234 assertions, 0 failed, 0 risky.
-- Focused Phase 3/4/5 regression: 60 passed, 260 assertions.
+- Full PHPUnit: 565 passed, 2,240 assertions, 0 failed, 0 risky.
+- Focused Phase 3/4/5 regression: 61 passed, 266 assertions.
 - Pint: passed.
 - Composer validation: passed.
 - Vite production build: passed; existing large blog-chunk warning retained.
@@ -292,6 +292,23 @@ RECOMMENDED NEXT STEPS
    change.
 4. Extend public identity resolution only if an authoritative place-ID or
    corroborated field mapping becomes available.
+
+PHASE 5B REUSE DESIGN
+
+Phase 5 now exposes one shared ProfileAnalysisEngine with connected and prospect
+analysis modes. The shared component has no tenant, Location, customer-request
+or profile-write dependency. It owns deterministic authorized/public evidence
+comparison, evidence and action validation, structured prompt composition,
+budget reservation and opportunity validation.
+
+Connected Phase 5 remains responsible for persistence as a location audit,
+growth plan, approval and executable proposal. A future Phase 5B adapter must
+use the same engine with public-only context and persist a separate prospect
+report. Phase 5B still requires its own registered Prospect Intelligence module,
+public-data rights controls, sampled visibility evidence, report rendering,
+outcome feedback, evaluations, approval, bounded experiments and rollback.
+
+Phase 5B has not been started.
 
 GITHUB REFERENCES
 

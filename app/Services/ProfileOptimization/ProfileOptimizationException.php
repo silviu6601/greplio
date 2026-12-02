@@ -2,7 +2,9 @@
 
 namespace App\Services\ProfileOptimization;
 
+use App\Models\AiCostReservation;
 use RuntimeException;
+use Throwable;
 
 class ProfileOptimizationException extends RuntimeException
 {
@@ -10,7 +12,9 @@ class ProfileOptimizationException extends RuntimeException
         public readonly string $category,
         string $message,
         public readonly ?int $providerStatus = null,
+        public readonly ?AiCostReservation $reservation = null,
+        ?Throwable $previous = null,
     ) {
-        parent::__construct($message);
+        parent::__construct($message, 0, $previous);
     }
 }

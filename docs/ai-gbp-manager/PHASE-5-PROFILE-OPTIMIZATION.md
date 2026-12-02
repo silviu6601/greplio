@@ -29,6 +29,36 @@ The shared `profile_optimisation` module in the Central Admin AI Brain owns
 research, approved knowledge and prompt versions. Each location owns its
 snapshot, audit, plan, proposals and execution history.
 
+### Phase 5B reuse boundary
+
+`ProfileAnalysisEngine` is the single read-only analysis engine for both:
+
+- the connected Profile Optimization feature implemented in Phase 5;
+- the future no-login Prospect Intelligence feature in Phase 5B.
+
+The shared boundary accepts a `ProfileAnalysisContext` containing authorized
+profile data when available, matched public observations, facts, capability
+states, registered actions and approved knowledge. It has no dependency on a
+tenant, connected location, customer request or profile-write model.
+
+The engine owns:
+
+- deterministic authorized/public comparison;
+- evidence and action identity validation;
+- connected current-value hashing;
+- structured prompt composition and AI budget reservation;
+- structured opportunity output validation.
+
+Phase 5's connected adapter persists the result as an audit, growth plan,
+approval and executable proposal. A future Phase 5B adapter can use the same
+engine with public-only context and persist a prospect report separately.
+
+Phase 5B still requires its own registered `Prospect Intelligence` module for
+research, report presentation, acquisition outcomes and its evaluation
+lifecycle. It must reuse profile, Local Search, Competitor and Reporting
+knowledge rather than create another SEO engine. Prospect records, reports and
+feedback remain outside shared AI Brain research and tenant business facts.
+
 ## Provider capability policy
 
 The implementation stores provider capability results rather than treating
@@ -127,3 +157,5 @@ No raw provider payload, credential, token or hidden model reasoning is exposed.
 - No fabricated category, service, attribute, hours, phone or website.
 - No category/identity-sensitive automatic change.
 - No unsupported provider field is presented as a missing profile field.
+- Phase 5B implementation, public scanning, outreach and report generation have
+  not started.

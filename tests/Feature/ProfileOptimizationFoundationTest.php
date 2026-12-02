@@ -32,6 +32,8 @@ use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
+use App\Services\ProfileOptimization\ProfileAnalysisContext;
+use App\Services\ProfileOptimization\ProfileAnalysisEngine;
 use App\Services\ProfileOptimization\ProfileAuthorizationService;
 use App\Services\ProfileOptimization\ProfileChangeExecutionService;
 use App\Services\ProfileOptimization\ProfileChangeValidator;
@@ -581,6 +583,70 @@ class ProfileOptimizationFoundationTest extends FeatureTest
         $this->assertSame('profile_optimisation', $evaluation->refresh()->evaluation_spec);
         $this->assertTrue($evaluation->passed);
         $this->assertCount(3, AiExecution::query()->where('ai_evaluation_id', $evaluation->id)->get());
+    }
+
+    public function test_shared_profile_analysis_engine_accepts_public_only_context_without_location_models(): void
+    {
+        $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
+        $prompt = app(PromptRegistryService::class)->activeFor($feature, 'profile_optimization_audit');
+        $knowledge = $feature->activeKnowledgeVersion();
+        $context = new ProfileAnalysisContext(
+            mode: ProfileAnalysisContext::PROSPECT,
+            businessName: 'Example Public Cafe',
+            authorizedProfile: null,
+            publicObservation: [
+                'business_name' => 'Example Public Cafe',
+                'category' => 'Coffee shop',
+                'address' => '10 Main St, Chicago, IL 60601',
+                'rating' => ['value' => 4.6, 'votes_count' => 120],
+            ],
+            facts: [],
+            capabilityMatrix: ['description' => 'not_set', 'rating' => 'available'],
+            actionRegistry: [],
+            approvedKnowledge: $knowledge?->content ?? [],
+            operation: 'prospect_profile_analysis',
+            promptKey: 'profile_optimization_audit',
+            projectedInputTokens: 3000,
+            maxOutputTokens: 2000,
+            operationCostCap: 0.05,
+            allowedFields: ['business_name', 'business_description', 'public_profile', 'rating'],
+            sourceEvidenceKeys: ['description', 'rating'],
+        );
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+                provider: 'deepseek',
+                model: 'deepseek-flash',
+                protocol: 'responses',
+                content: '{}',
+                structured: [
+                    'summary' => 'The public profile has a strong rating and no claim about missing management-only fields is made.',
+                    'findings' => [[
+                        'field' => 'business_description',
+                        'status' => 'needs_confirmation',
+                        'current_value' => null,
+                        'proposed_value' => null,
+                        'why_it_matters' => 'A description is not available in the public observation.',
+                        'evidence_keys' => ['public_observation.description'],
+                        'action_key' => null,
+                        'risk_level' => 'low',
+                        'requires_customer_input' => false,
+                    ]],
+                    'limitations' => ['No management access is implied.'],
+                    'no_action' => true,
+                ],
+                inputTokens: 100,
+                outputTokens: 50,
+                durationMs: 20,
+                estimatedCost: 0.00009,
+            )));
+
+        $analysis = app(ProfileAnalysisEngine::class)->analyze($feature, $prompt, $knowledge, $context);
+
+        $this->assertSame('prospect', $analysis->comparison['mode']);
+        $this->assertNull($analysis->comparison['authorized']);
+        $this->assertSame('Coffee shop', $analysis->comparison['public']['primary_category']);
+        $this->assertTrue($analysis->output['no_action']);
+        $this->assertSame('prospect_profile_analysis', $analysis->reservation->operation);
     }
 
     private function connectedLocation(): array

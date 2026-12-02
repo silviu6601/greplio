@@ -18,7 +18,6 @@ use App\Models\ProfileAudit;
 use App\Models\ProfileSnapshot;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderResult;
-use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\BusinessManager\BusinessActionRegistry;
@@ -40,7 +39,7 @@ class ProfileOptimizationService
         private readonly BusinessActionValidator $actionValidator,
         private readonly ProfileChangeValidator $changeValidator,
         private readonly PromptRegistryService $prompts,
-        private readonly AiProviderRouter $router,
+        private readonly ProfileAnalysisEngine $analysisEngine,
         private readonly BudgetGuard $budgets,
         private readonly BusinessRequestService $requests,
     ) {}
@@ -119,7 +118,6 @@ class ProfileOptimizationService
 
             $public = $this->publicObservations->observe($location, $authorized);
             $facts = $this->context->snapshot($location);
-            $comparison = $this->compare($authorized, $public, $facts);
             $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
             $prompt = $this->prompts->activeFor($feature, 'profile_optimization_audit');
 
@@ -128,44 +126,34 @@ class ProfileOptimizationService
             }
 
             $knowledge = $feature->activeKnowledgeVersion();
-            $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-            $model = config('services.ai_brain.generation_model');
-            $maxOutputTokens = 6000;
-            $parts = $this->prompts->composeParts($prompt, [
-                'business_name' => (string) data_get($authorized->normalized, 'business_name'),
-                'authorized_profile' => $this->authorizedProfileForAi($authorized),
-                'public_observation' => $public->identity_match_status === 'matched' ? $public->normalized : null,
-                'business_facts' => $facts,
-                'deterministic_comparison' => $comparison,
-                'capability_matrix' => $authorized->capability_matrix,
-                'action_registry' => $this->profileActions(),
-                'approved_knowledge' => $knowledge?->content ?? [],
-            ]);
-            $reservation = $this->budgets->reserve(
-                $feature,
-                'profile_optimization_audit',
-                $provider,
-                is_string($model) ? $model : null,
-                $maxOutputTokens,
+            $context = new ProfileAnalysisContext(
+                mode: ProfileAnalysisContext::CONNECTED,
+                businessName: (string) data_get($authorized->normalized, 'business_name'),
+                authorizedProfile: $this->authorizedProfileForAi($authorized),
+                publicObservation: $public->identity_match_status === 'matched' ? $public->normalized : null,
+                facts: $facts,
+                capabilityMatrix: $authorized->capability_matrix,
+                actionRegistry: $this->profileActions(),
+                approvedKnowledge: $knowledge?->content ?? [],
+                operation: 'profile_optimization_audit',
+                promptKey: 'profile_optimization_audit',
                 projectedInputTokens: 10000,
-                operationCap: (float) config('services.profile_optimization.audit_cost_limit_usd', 0.10),
+                maxOutputTokens: 6000,
+                operationCostCap: (float) config('services.profile_optimization.audit_cost_limit_usd', 0.10),
+                allowedFields: ProfileAnalysisContext::connectedAllowedFields(),
+                sourceEvidenceKeys: ProfileAnalysisContext::connectedEvidenceKeys(),
             );
 
             try {
-                $result = $this->router->run(
-                    $provider,
-                    is_string($model) ? $model : null,
-                    ['instructions' => $parts['system'], 'prompt' => $parts['user']],
-                    [
-                        'schema' => ProfileOptimizationSchemas::audit(),
-                        'schema_name' => 'profile_optimization_audit',
-                        'max_output_tokens' => $maxOutputTokens,
-                        'reasoning_effort' => 'low',
-                        'timeout' => 120,
-                    ],
-                );
-            } catch (Throwable $exception) {
-                $this->budgets->settleFailure($reservation, $exception);
+                $analysis = $this->analysisEngine->analyze($feature, $prompt, $knowledge, $context);
+            } catch (ProfileOptimizationException $exception) {
+                $reservation = $exception->reservation;
+
+                if (! $reservation instanceof AiCostReservation) {
+                    throw $exception;
+                }
+
+                $comparison = $this->analysisEngine->compare($context);
                 $fallback = $this->deterministicOutput($authorized, $public, $facts, $comparison);
                 $fallbackResult = new AiProviderResult(
                     provider: 'deterministic',
@@ -211,11 +199,21 @@ class ProfileOptimizationService
                 return $audit->refresh();
             }
 
-            $this->budgets->settleSuccess($reservation, $result);
-            $output = $this->validatedOutput((array) $result->structured, $authorized, $facts);
-            $this->persist($audit, $authorized, $public, $feature, $prompt, $knowledge, $result, $reservation, $comparison, $output);
-            $this->budgets->recordResearch($feature, $result->estimatedCost);
-            $this->recordExecution($audit, $feature, $prompt, $knowledge, $result, $reservation, 'success');
+            $this->validateConnectedActions($location, $analysis->output);
+            $this->persist(
+                $audit,
+                $authorized,
+                $public,
+                $feature,
+                $prompt,
+                $knowledge,
+                $analysis->providerResult,
+                $analysis->reservation,
+                $analysis->comparison,
+                $analysis->output,
+            );
+            $this->budgets->recordResearch($feature, $analysis->providerResult->estimatedCost);
+            $this->recordExecution($audit, $feature, $prompt, $knowledge, $analysis->providerResult, $analysis->reservation, 'success');
 
             return $audit->refresh();
         } catch (Throwable $exception) {
@@ -256,142 +254,22 @@ class ProfileOptimizationService
 
     /**
      * @param  array<string, mixed>  $output
-     * @param  array<int, array<string, mixed>>  $facts
-     * @return array<string, mixed>
      */
-    private function validatedOutput(array $output, ProfileSnapshot $snapshot, array $facts): array
+    private function validateConnectedActions(Location $location, array $output): void
     {
-        $summary = trim((string) ($output['summary'] ?? ''));
-
-        if ($summary === '' || ! is_array($output['findings'] ?? null)) {
-            throw new ProfileOptimizationException('invalid_audit', 'The profile audit is incomplete.');
-        }
-
-        $factKeys = array_column($facts, 'key');
-        $authorizedEvidenceKeys = [
-            'description',
-            'primary_phone',
-            'website',
-            'regular_hours',
-            'special_hours',
-            'service_list',
-            'media',
-            'search_keywords',
-            'available_attributes',
-        ];
-        $allowedFields = [
-            'business_description',
-            'primary_category',
-            'secondary_categories',
-            'service_list',
-            'attributes',
-            'regular_hours',
-            'special_hours',
-            'website',
-            'primary_phone',
-            'media',
-            'search_keywords',
-            'review_summary',
-            'open_status',
-            'business_name',
-            'address',
-            'service_area',
-            'food_menus',
-            'current_attributes',
-            'available_attributes',
-            'media_items',
-        ];
-        $actionFieldMap = [
-            'update_profile_description' => 'business_description',
-            'update_primary_category' => 'primary_category',
-            'update_service_list' => 'service_list',
-            'update_regular_hours' => 'regular_hours',
-            'update_primary_phone' => 'primary_phone',
-            'update_website' => 'website',
-            'update_verified_attribute' => 'attributes',
-        ];
-        $findings = [];
-
-        foreach ($output['findings'] as $finding) {
-            if (! is_array($finding) || ! in_array($finding['field'] ?? null, $allowedFields, true)) {
-                $field = is_array($finding) ? (string) ($finding['field'] ?? 'missing') : 'invalid';
-                throw new ProfileOptimizationException('invalid_field', "The profile audit referenced an unsupported field [{$field}].");
-            }
-
+        foreach ((array) ($output['findings'] ?? []) as $finding) {
             $actionKey = $finding['action_key'] ?? null;
 
-            if (($finding['status'] ?? null) === 'needs_confirmation'
-                && blank($finding['proposed_value'] ?? null)) {
-                $actionKey = match ($finding['field']) {
-                    'primary_phone' => 'confirm_primary_phone',
-                    'website' => 'confirm_website',
-                    default => $actionKey,
-                };
-                $finding['action_key'] = $actionKey;
+            if ($actionKey === null) {
+                continue;
             }
 
-            if ($actionKey !== null && ! in_array($actionKey, $this->actions->keys(), true)) {
-                throw new ProfileOptimizationException('invalid_action', 'The profile audit proposed an unregistered action.');
-            }
-
-            foreach ((array) ($finding['evidence_keys'] ?? []) as $evidenceKey) {
-                if (! in_array($evidenceKey, $factKeys, true)
-                    && ! in_array($evidenceKey, $authorizedEvidenceKeys, true)
-                    && ! str_starts_with($evidenceKey, 'deterministic_comparison.')
-                    && ! str_starts_with($evidenceKey, 'authorized_profile.')
-                    && ! str_starts_with($evidenceKey, 'capability_matrix.')) {
-                    throw new ProfileOptimizationException('invalid_evidence', "The profile audit referenced missing evidence [{$evidenceKey}].");
-                }
-            }
-
-            if ($actionKey !== null) {
-                $definition = $this->actionValidator->validateAssessmentAction(
-                    $snapshot->location,
-                    $actionKey,
-                    array_values((array) ($finding['evidence_keys'] ?? [])),
-                );
-
-                if (($actionFieldMap[$actionKey] ?? null) !== null
-                    && ($actionFieldMap[$actionKey] ?? null) !== $finding['field']) {
-                    throw new ProfileOptimizationException('action_field_mismatch', 'The action does not match the audited field.');
-                }
-
-                if ($definition['allowed_operation'] === 'profile_update') {
-                    $current = $this->currentFieldValue($snapshot, (string) $finding['field']);
-                    $proposed = $this->normalizeProposedValue(
-                        $actionKey,
-                        $finding['proposed_value'] ?? null,
-                    );
-                    $candidate = new BusinessAction([
-                        'registry_key' => $actionKey,
-                        'proposed_value' => $proposed,
-                    ]);
-
-                    try {
-                        $this->changeValidator->validate($candidate);
-                        $finding['proposed_value'] = $proposed;
-                        $finding['current_value'] = is_array($current) ? $current : ['value' => $current];
-                        $finding['current_value_hash'] = $this->changeValidator->currentValueHash($current);
-                    } catch (\InvalidArgumentException) {
-                        $finding['status'] = 'needs_confirmation';
-                        $finding['action_key'] = null;
-                        $finding['proposed_value'] = null;
-                        $finding['why_it_matters'] = rtrim((string) $finding['why_it_matters'])
-                            .' The proposed value requires review before a safe change can be prepared.';
-                    }
-                }
-            }
-
-            $findings[] = $finding;
+            $this->actionValidator->validateAssessmentAction(
+                $location,
+                (string) $actionKey,
+                array_values((array) ($finding['evidence_keys'] ?? [])),
+            );
         }
-
-        if ((bool) ($output['no_action'] ?? false) && collect($findings)->contains(fn (array $finding): bool => filled($finding['action_key'] ?? null))) {
-            throw new ProfileOptimizationException('invalid_audit', 'A no-action audit cannot contain proposed actions.');
-        }
-
-        $output['findings'] = $findings;
-
-        return $output;
     }
 
     /**
@@ -622,69 +500,6 @@ class ProfileOptimizationService
     /**
      * @return array<string, mixed>
      */
-    private function compare(ProfileSnapshot $authorized, ProfileSnapshot $public, array $facts): array
-    {
-        $authorizedFields = [
-            'business_description' => data_get($authorized->normalized, 'description'),
-            'primary_category' => data_get($authorized->normalized, 'primary_category.displayName'),
-            'primary_phone' => data_get($authorized->normalized, 'primary_phone'),
-            'website' => data_get($authorized->normalized, 'website'),
-            'regular_hours' => data_get($authorized->normalized, 'regular_hours.periods'),
-            'service_list' => data_get($authorized->normalized, 'service_items'),
-            'media' => data_get($authorized->normalized, 'media_items'),
-        ];
-
-        if ($public->identity_match_status !== 'matched') {
-            return [
-                'authorized' => $authorizedFields,
-                'public' => null,
-                'conflicts' => [],
-                'missing' => collect($authorized->capability_matrix)->filter(fn ($status) => $status === 'not_set')->keys()->values()->all(),
-                'unsupported' => collect($authorized->capability_matrix)->filter(fn ($status) => in_array($status, ['unsupported', 'restricted'], true))->keys()->values()->all(),
-                'public_identity_status' => $public->identity_match_status,
-                'facts' => collect($facts)->pluck('verification_status', 'key')->all(),
-            ];
-        }
-
-        $publicFields = [
-            'business_description' => data_get($public->normalized, 'description'),
-            'primary_category' => data_get($public->normalized, 'category'),
-            'primary_phone' => data_get($public->normalized, 'phone'),
-            'website' => data_get($public->normalized, 'website'),
-            'regular_hours' => data_get($public->normalized, 'work_hours'),
-            'service_list' => data_get($public->normalized, 'services'),
-            'rating' => data_get($public->normalized, 'rating'),
-            'review_count' => data_get($public->normalized, 'rating.votes_count'),
-        ];
-        $conflicts = [];
-
-        foreach (['primary_category', 'primary_phone', 'website'] as $field) {
-            if (filled($authorizedFields[$field] ?? null)
-                && filled($publicFields[$field] ?? null)
-                && $this->normalizeComparable($authorizedFields[$field]) !== $this->normalizeComparable($publicFields[$field])) {
-                $conflicts[] = [
-                    'field' => $field,
-                    'authorized' => $authorizedFields[$field],
-                    'public' => $publicFields[$field],
-                    'resolution' => 'Needs review; public observation never overwrites authorized data.',
-                ];
-            }
-        }
-
-        return [
-            'authorized' => $authorizedFields,
-            'public' => $publicFields,
-            'conflicts' => $conflicts,
-            'missing' => collect($authorized->capability_matrix)->filter(fn ($status) => $status === 'not_set')->keys()->values()->all(),
-            'unsupported' => collect($authorized->capability_matrix)->filter(fn ($status) => in_array($status, ['unsupported', 'restricted'], true))->keys()->values()->all(),
-            'public_identity_status' => 'matched',
-            'facts' => collect($facts)->pluck('verification_status', 'key')->all(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
     private function profileActions(): array
     {
         return collect($this->actions->all())
@@ -703,35 +518,6 @@ class ProfileOptimizationService
             'website' => data_get($snapshot->normalized, 'website'),
             'primary_phone' => data_get($snapshot->normalized, 'primary_phone'),
             default => null,
-        };
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function normalizeProposedValue(string $actionKey, mixed $value): array
-    {
-        return match ($actionKey) {
-            'update_profile_description' => is_array($value)
-                ? $value
-                : ['text' => (string) $value],
-            'update_primary_category' => is_array($value)
-                ? $value
-                : ['name' => (string) $value],
-            'update_primary_phone' => is_array($value)
-                ? $value
-                : ['primaryPhone' => (string) $value],
-            'update_website' => is_array($value)
-                ? $value
-                : ['uri' => (string) $value],
-            'update_service_list' => array_is_list((array) $value)
-                ? ['serviceItems' => array_values((array) $value)]
-                : (array) $value,
-            'update_regular_hours' => array_is_list((array) $value)
-                ? ['periods' => array_values((array) $value)]
-                : (array) $value,
-            'update_verified_attribute' => (array) $value,
-            default => throw new ProfileOptimizationException('unsupported_action', 'Unsupported profile action.'),
         };
     }
 
@@ -765,11 +551,6 @@ class ProfileOptimizationService
 
             return "{$day}: {$open}–{$close}";
         })->implode("\n");
-    }
-
-    private function normalizeComparable(mixed $value): string
-    {
-        return mb_strtolower(trim(preg_replace('/[^\pL\pN]+/u', ' ', is_array($value) ? json_encode($value) : (string) $value) ?? ''));
     }
 
     /**

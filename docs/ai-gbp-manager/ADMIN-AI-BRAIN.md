@@ -66,3 +66,10 @@ versions must be admin-visible. Continuous improvement is part of Phase 5B
 acceptance, not deferred. Public scans and outreach are separate from
 connected business operations and subject to separate provider rights,
 authorization and budgets.
+
+The Phase 5 implementation exposes the shared, tenant-free
+`ProfileAnalysisEngine` for deterministic profile/public comparison and
+structured opportunity validation. Phase 5B Prospect Intelligence must reuse
+that engine with public-only context and retain its separate module-specific
+research, report, outcome-feedback, evaluation, approval, experiment and
+rollback lifecycle. Phase 5B has not been implemented.

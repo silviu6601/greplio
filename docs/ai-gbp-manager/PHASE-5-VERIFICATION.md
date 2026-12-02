@@ -126,8 +126,8 @@ completed result at mobile width.
 
 ## Verification commands
 
-- Full PHPUnit: 564 passed, 2,234 assertions.
-- Focused Phase 3/4/5 regression: 60 passed, 260 assertions.
+- Full PHPUnit: 565 passed, 2,240 assertions.
+- Focused Phase 3/4/5 regression: 61 passed, 266 assertions.
 - Pint: passed.
 - Composer validation: passed.
 - Vite production build: passed; existing large blog-chunk warning retained.

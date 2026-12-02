@@ -141,11 +141,13 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   `evidence/phase5-ai-diagnostics.json`.
 - AI reservations and provider costs: `evidence/phase5-costs.json`.
 - Browser audit: `evidence/phase5-browser-audit.json`.
+- Shared connected/Phase 5B analysis boundary:
+  `evidence/phase5-shared-analysis-engine.json`.
 - Review contact sheet: `evidence/phase5-ALL-IMAGES.jpg`.
 - Before/after comparison: `evidence/phase5-BEFORE-AFTER.jpg`.
 - Final screenshots: 18 files under `screenshots/phase5-*.png`.
-- Final regression: 564 tests, 2,234 assertions.
-- Focused Phase 3/4/5 regression: 60 tests, 260 assertions.
+- Final regression: 565 tests, 2,240 assertions.
+- Focused Phase 3/4/5 regression: 61 tests, 266 assertions.
 
 ## Phase 2 evidence
 

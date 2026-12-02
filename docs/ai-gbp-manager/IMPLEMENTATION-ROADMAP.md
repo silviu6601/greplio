@@ -109,3 +109,9 @@ versioned improvement proposals, approval, bounded testing and rollback.
 The current Phase 5 connected implementation remains the priority; do not
 begin Phase 5B until Phase 5 acceptance. Phase 7 enriches shared visibility
 and competition analysis. Video remains a later optional rendering format.
+
+Phase 5 provides the shared `ProfileAnalysisEngine` boundary with connected and
+prospect context modes, deterministic evidence comparison and structured
+opportunity validation. Phase 5B must adapt that engine to public-only scans and
+persist prospect reports separately. It must not create another SEO analysis
+engine.

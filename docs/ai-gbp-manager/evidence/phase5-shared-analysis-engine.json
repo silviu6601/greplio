@@ -1,0 +1,56 @@
+{
+  "generated_at": "2026-12-02T18:30:00+00:00",
+  "architecture_decision": "One tenant-free read-only ProfileAnalysisEngine serves connected Phase 5 and future Phase 5B public prospect analysis.",
+  "engine": "App\\Services\\ProfileOptimization\\ProfileAnalysisEngine",
+  "context": "App\\Services\\ProfileOptimization\\ProfileAnalysisContext",
+  "modes": {
+    "connected": {
+      "authorized_profile": true,
+      "public_observation": "optional when identity-matched",
+      "business_facts": true,
+      "action_execution_validation": true,
+      "persistence_owner": "connected ProfileOptimizationService"
+    },
+    "prospect": {
+      "authorized_profile": false,
+      "public_observation": true,
+      "business_facts": false,
+      "ownership_claim": false,
+      "action_execution_validation": false,
+      "future_persistence_owner": "Phase 5B public report adapter"
+    }
+  },
+  "shared_responsibilities": [
+    "deterministic authorized/public comparison",
+    "public-versus-authorized conflict detection",
+    "evidence key validation",
+    "registered action identity validation",
+    "connected current-value hashing",
+    "structured AI prompt composition",
+    "atomic paid-run reservation",
+    "structured opportunity validation"
+  ],
+  "not_implemented": [
+    "Phase 5B no-login scanner",
+    "public Maps-link parsing",
+    "competitor visibility sampling",
+    "Prospect Intelligence registry prompts",
+    "prospect report storage",
+    "web or PDF report rendering",
+    "outreach or conversion workflow"
+  ],
+  "phase5b_requirements": [
+    "register Prospect Intelligence in Central Admin AI Brain",
+    "reuse Profile Analysis Engine with public-only context",
+    "reuse Local Search, Competitor, Reporting and Profile Optimization knowledge",
+    "separate prospect data from tenant facts",
+    "add research, outcomes, evaluation, approval, experiments and rollback",
+    "retain provider-rights and public-report launch gates"
+  ],
+  "deterministic_verification": {
+    "test": "test_shared_profile_analysis_engine_accepts_public_only_context_without_location_models",
+    "uses_location_model": false,
+    "uses_tenant_model": false,
+    "status": "passed"
+  }
+}
