@@ -239,8 +239,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Phase 3 documentation, screenshots and sanitized evidence: the commit that
   contains this index.
 - Phase 4 Central Admin AI Brain hardening and Business AI Manager foundation:
-  `__IMPLEMENTATION_COMMIT__`.
-- Phase 4 final verification evidence: `__EVIDENCE_COMMIT__`.
+  `8d889851d523fd0e54ead5eb8e30640b6eca4d47`.
+- Phase 4 final verification evidence: the commit containing this index.
 - Final HEAD: the commit that contains this index (see the task handoff).
 - `backup/pre-ai-manager-local-evolution-2026-11-30` — preserved legacy
   implementation.

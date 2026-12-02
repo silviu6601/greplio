@@ -3,9 +3,7 @@ BUSINESS AI MANAGER FOUNDATION
 
 Date: 2026-12-02
 Branch: refactor/ai-gbp-manager
-Implementation commit: __IMPLEMENTATION_COMMIT__
-Final evidence commit in application repository: __EVIDENCE_COMMIT__
-Evidence repository commit: __EVIDENCE_REPOSITORY_COMMIT__
+Implementation commit: 8d889851d523fd0e54ead5eb8e30640b6eca4d47
 
 IMPLEMENTATION SUMMARY
 
@@ -192,13 +190,13 @@ GITHUB REFERENCES
 Application:
 https://github.com/silviu6601/greplio
 Branch: refactor/ai-gbp-manager
-Implementation commit: __IMPLEMENTATION_COMMIT__
-Final evidence commit: __EVIDENCE_COMMIT__
+Implementation commit: 8d889851d523fd0e54ead5eb8e30640b6eca4d47
+Final evidence commit in the application repository: the commit containing
+this SUMMARY.
 
 Evidence repository:
 https://github.com/silviu6601/dentalpostify-evidence
 Branch: main
-Evidence commit: __EVIDENCE_REPOSITORY_COMMIT__
 Evidence path: phase-4-business-ai-manager/
 
 REMAINING LIMITATIONS
