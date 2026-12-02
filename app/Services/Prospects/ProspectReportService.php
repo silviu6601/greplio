@@ -1,0 +1,856 @@
+<?php
+
+namespace App\Services\Prospects;
+
+use App\Jobs\BuildProspectReportJob;
+use App\Models\AiBrainFeature;
+use App\Models\AiExecution;
+use App\Models\ProspectEvent;
+use App\Models\ProspectReport;
+use App\Models\ProspectSearch;
+use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\BudgetGuard;
+use App\Services\AiBrain\PromptRegistryService;
+use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\ProfileOptimization\ProfileAnalysisContext;
+use App\Services\ProfileOptimization\ProfileAnalysisEngine;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
+
+class ProspectReportService
+{
+    public function __construct(
+        private readonly DataForSeoClient $client,
+        private readonly ProfileAnalysisEngine $analysis,
+        private readonly ProspectBudgetService $budgets,
+        private readonly PromptRegistryService $prompts,
+        private readonly AiProviderRouter $router,
+        private readonly BudgetGuard $aiBudgets,
+    ) {}
+
+    public function queue(ProspectSearch $search, string $listingKey): ProspectReport
+    {
+        $candidate = collect((array) $search->candidates)->firstWhere('key', $listingKey);
+
+        if (! is_array($candidate)) {
+            throw new ProspectIntelligenceException('listing_invalid', 'Select one of the listed public businesses.');
+        }
+
+        $reusable = ProspectReport::query()
+            ->where('status', 'completed')
+            ->whereNull('revoked_at')
+            ->where('expires_at', '>', now())
+            ->when(
+                filled($candidate['place_id'] ?? null),
+                fn ($query) => $query->where('place_id', $candidate['place_id']),
+                fn ($query) => $query->where('cid', $candidate['cid'] ?? '__missing_cid__'),
+            )
+            ->latest('observed_at')
+            ->first();
+
+        if ($reusable instanceof ProspectReport) {
+            return $reusable;
+        }
+
+        $existing = $search->reports()->where('listing_key', $listingKey)->first();
+
+        if ($existing instanceof ProspectReport) {
+            return $existing;
+        }
+
+        $report = $search->reports()->create([
+            'uuid' => (string) Str::uuid(),
+            'listing_key' => $listingKey,
+            'place_id' => $candidate['place_id'] ?? null,
+            'cid' => $candidate['cid'] ?? null,
+            'business_name' => (string) $candidate['name'],
+            'address' => $candidate['address'] ?? null,
+            'category' => $candidate['category'] ?? null,
+            'status' => 'queued',
+            'public_token_hash' => hash('sha256', Str::random(64)),
+            'expires_at' => now()->addDays(max(1, (int) config('services.prospect_intelligence.report_ttl_days', 14))),
+            'analysis_status' => 'pending',
+            'cost_basis' => 'estimated',
+        ]);
+
+        BuildProspectReportJob::dispatch($report->getKey())->onQueue('ai');
+
+        return $report;
+    }
+
+    public function build(ProspectReport $report): ProspectReport
+    {
+        $lock = Cache::lock('prospect-report:'.$report->getKey(), 300);
+
+        if (! $lock->get()) {
+            throw new ProspectIntelligenceException('analysis_in_progress', 'This public report is already being generated.');
+        }
+
+        try {
+            $report->refresh();
+
+            if (in_array($report->status, ['completed', 'failed', 'revoked'], true)) {
+                return $report;
+            }
+
+            $report->forceFill(['status' => 'running', 'analysis_status' => 'running'])->save();
+            $candidate = collect((array) $report->search->candidates)
+                ->firstWhere('key', $report->listing_key);
+
+            if (! is_array($candidate)) {
+                throw new ProspectIntelligenceException('listing_invalid', 'The selected public listing is no longer available.');
+            }
+
+            $providerCost = (float) data_get($report->search->source_metadata, 'cost_usd', 0);
+            $business = $this->businessDetail($report, $candidate, $providerCost);
+            $locationName = $this->locationName($business, $report);
+            $queries = $this->queries($business, $locationName);
+            $sightings = [];
+
+            foreach ($queries as $query) {
+                $sightings[] = $this->mapsSearch($report, $business, $query, $locationName, $providerCost);
+            }
+
+            $competitors = $this->competitors($business, $sightings);
+            $visibility = $this->visibility($queries, $sightings, $business);
+            $deterministic = $this->opportunities($business, $competitors);
+            $comparison = $this->comparison($business, $competitors);
+            $analysis = $this->prioritize($business, $comparison, $visibility, $deterministic);
+            $summary = $this->summary($business, $competitors, $analysis['summary']);
+
+            $report->forceFill([
+                'status' => 'completed',
+                'business_snapshot' => $business,
+                'competitor_comparison' => $comparison,
+                'search_visibility' => $visibility,
+                'strengths' => $analysis['strengths'],
+                'opportunities' => $analysis['opportunities'],
+                'summary' => $summary,
+                'limitations' => $analysis['limitations'],
+                'source_metadata' => [
+                    'provider' => 'dataforseo',
+                    'observed_at' => now()->toIso8601String(),
+                    'queries' => $queries,
+                    'competitor_count' => count($competitors),
+                ],
+                'observed_at' => now(),
+                'analysis_status' => $analysis['mode'],
+                'ai_brain_prompt_id' => $analysis['prompt_id'],
+                'prompt_version' => $analysis['prompt_version'],
+                'ai_knowledge_version_id' => $analysis['knowledge_id'],
+                'knowledge_version' => $analysis['knowledge_version'],
+                'ai_execution_id' => $analysis['execution_id'],
+                'input_tokens' => $analysis['input_tokens'],
+                'output_tokens' => $analysis['output_tokens'],
+                'estimated_ai_cost_usd' => $analysis['ai_cost'],
+                'retention_expires_at' => now()->addDays(max(
+                    1,
+                    (int) config('services.prospect_intelligence.provider_content_retention_days', 30),
+                )),
+                'actual_provider_cost_usd' => round($providerCost, 6),
+                'cost_basis' => $providerCost > 0 ? 'provider_reported_or_worst_case' : 'not_charged',
+                'error_code' => null,
+                'error_message' => null,
+            ])->save();
+            ProspectEvent::query()->create([
+                'prospect_search_id' => $report->prospect_search_id,
+                'prospect_report_id' => $report->getKey(),
+                'event' => 'report_completed',
+                'metadata' => [
+                    'analysis_status' => $analysis['mode'],
+                    'competitor_count' => count($competitors),
+                    'provider_cost_usd' => round($providerCost, 6),
+                ],
+            ]);
+
+            return $report->refresh();
+        } catch (Throwable $exception) {
+            $category = $exception instanceof ProspectIntelligenceException
+                ? $exception->category
+                : ($exception instanceof ProfileOptimizationException ? $exception->category : 'analysis_failed');
+            $report->forceFill([
+                'status' => 'failed',
+                'analysis_status' => 'failed',
+                'error_code' => $category,
+                'error_message' => mb_substr($exception->getMessage(), 0, 1000),
+            ])->save();
+            Log::warning('Public prospect report failed.', [
+                'report_uuid' => $report->uuid,
+                'category' => $category,
+            ]);
+
+            throw $exception;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $candidate
+     * @return array<string, mixed>
+     */
+    private function businessDetail(ProspectReport $report, array $candidate, float &$providerCost): array
+    {
+        $reference = 'report-detail:'.$report->uuid;
+        $estimate = (float) config('services.prospect_intelligence.estimated_detail_cost_usd', 0.0054);
+        $this->budgets->reserve($estimate, $reference);
+
+        try {
+            $response = $this->client->businessInfoByIdentityLive(
+                (string) ($candidate['search_context']['city'] ?? $this->locationNameFromAddress($report->address)),
+                $candidate['place_id'] ?? null,
+                $candidate['cid'] ?? null,
+            );
+            $providerCost += $response['cost_usd'] ?? $estimate;
+            $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate, $report);
+            $items = $this->flattenProviderItems($response['items']);
+            $item = $items[0] ?? $candidate;
+
+            return $this->normalizedBusiness($item, $candidate);
+        } catch (Throwable $exception) {
+            $this->budgets->settle($reference, null, $report);
+            $providerCost += $estimate;
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function mapsSearch(
+        ProspectReport $report,
+        array $business,
+        string $query,
+        string $locationName,
+        float &$providerCost,
+    ): array {
+        $reference = 'report-maps:'.$report->uuid.':'.hash('sha256', $query);
+        $estimate = (float) config('services.prospect_intelligence.estimated_maps_cost_usd', 0.002);
+        $this->budgets->reserve($estimate, $reference);
+
+        try {
+            $response = $this->client->googleMapsLiveAdvanced(
+                $query,
+                $locationName,
+                depth: (int) config('services.prospect_intelligence.search_depth', 20),
+                coordinates: $this->coordinates($business),
+            );
+            $providerCost += $response['cost_usd'] ?? $estimate;
+            $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate, $report);
+
+            return [
+                'query' => $query,
+                'observed_at' => now()->toIso8601String(),
+                'items' => collect($this->flattenProviderItems($response['items']))
+                    ->filter(fn (array $item): bool => filled($item['title'] ?? null))
+                    ->values()
+                    ->all(),
+            ];
+        } catch (Throwable $exception) {
+            $this->budgets->settle($reference, null, $report);
+            $providerCost += $estimate;
+
+            return [
+                'query' => $query,
+                'observed_at' => now()->toIso8601String(),
+                'items' => [],
+                'error' => mb_substr($exception->getMessage(), 0, 300),
+            ];
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     * @param  array<string, mixed>  $candidate
+     * @return array<string, mixed>
+     */
+    private function normalizedBusiness(array $item, array $candidate): array
+    {
+        $rating = is_array($item['rating'] ?? null) ? $item['rating'] : [];
+
+        return [
+            'business_name' => (string) ($item['title'] ?? $candidate['name']),
+            'address' => (string) ($item['address'] ?? $candidate['address'] ?? ''),
+            'category' => (string) ($item['category'] ?? $candidate['category'] ?? ''),
+            'rating' => is_numeric($rating['value'] ?? $item['rating'] ?? null)
+                ? (float) ($rating['value'] ?? $item['rating'])
+                : null,
+            'review_count' => is_numeric($rating['votes_count'] ?? $item['votes_count'] ?? null)
+                ? (int) ($rating['votes_count'] ?? $item['votes_count'])
+                : null,
+            'description' => filled($item['description'] ?? null) ? (string) $item['description'] : null,
+            'website' => $item['url'] ?? $item['website'] ?? null,
+            'phone' => $item['phone'] ?? null,
+            'work_hours' => $item['work_hours'] ?? null,
+            'services' => (array) ($item['services'] ?? []),
+            'total_photos' => is_numeric($item['total_photos'] ?? null) ? (int) $item['total_photos'] : null,
+            'place_id' => $candidate['place_id'] ?? ($item['place_id'] ?? null),
+            'cid' => $candidate['cid'] ?? ($item['cid'] ?? null),
+            'category_ids' => (array) ($item['category_ids'] ?? []),
+            'location' => $candidate['location'] ?? ($item['location'] ?? null),
+            'is_claimed' => $item['is_claimed'] ?? null,
+            'observed_at' => now()->toIso8601String(),
+            'source' => 'public_observation',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    private function queries(array $business, string $locationName): array
+    {
+        $category = trim((string) ($business['category'] ?? ''));
+
+        if ($category === '') {
+            return [];
+        }
+
+        $queries = array_values(array_unique([
+            trim($category.' in '.$locationName),
+            trim($category.' near '.$locationName),
+            trim($category.' '.$locationName),
+        ]));
+
+        return array_slice($queries, 0, max(1, (int) config('services.prospect_intelligence.query_limit', 3)));
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $sightings
+     * @return array<int, array<string, mixed>>
+     */
+    private function competitors(array $business, array $sightings): array
+    {
+        $aggregated = [];
+
+        foreach ($sightings as $sighting) {
+            foreach ($sighting['items'] as $position => $item) {
+                if ($this->sameBusiness($business, $item)) {
+                    continue;
+                }
+
+                $rating = is_array($item['rating'] ?? null) ? $item['rating'] : [];
+                $key = filled($item['place_id'] ?? null)
+                    ? 'place:'.$item['place_id']
+                    : (filled($item['cid'] ?? null)
+                        ? 'cid:'.$item['cid']
+                        : 'name:'.$this->normalize((string) ($item['title'] ?? '')).'|'.$this->normalize((string) ($item['address'] ?? '')));
+
+                if (! isset($aggregated[$key])) {
+                    $aggregated[$key] = [
+                        'name' => (string) ($item['title'] ?? ''),
+                        'address' => (string) ($item['address'] ?? ''),
+                        'category' => (string) ($item['category'] ?? ''),
+                        'rating' => is_numeric($rating['value'] ?? $item['rating'] ?? null)
+                            ? (float) ($rating['value'] ?? $item['rating'])
+                            : null,
+                        'review_count' => is_numeric($rating['votes_count'] ?? $item['votes_count'] ?? null)
+                            ? (int) ($rating['votes_count'] ?? $item['votes_count'])
+                            : null,
+                        'place_id' => $item['place_id'] ?? null,
+                        'cid' => $item['cid'] ?? null,
+                        'best_position' => (int) ($item['rank_group'] ?? $item['rank_absolute'] ?? $position + 1),
+                        'queries' => [],
+                    ];
+                }
+
+                $aggregated[$key]['best_position'] = min(
+                    $aggregated[$key]['best_position'],
+                    (int) ($item['rank_group'] ?? $item['rank_absolute'] ?? $position + 1),
+                );
+                $aggregated[$key]['queries'][] = $sighting['query'];
+            }
+        }
+
+        $targetCategory = $this->normalize((string) ($business['category'] ?? ''));
+        $targetCity = $this->city((string) ($business['address'] ?? ''));
+        $competitors = array_values($aggregated);
+        usort($competitors, function (array $left, array $right) use ($targetCategory, $targetCity): int {
+            $score = fn (array $item): int => (
+                $targetCategory !== '' && $this->normalize((string) $item['category']) === $targetCategory ? 100 : 0
+            ) + (
+                $targetCity !== '' && $targetCity === $this->city((string) $item['address']) ? 20 : 0
+            ) + count(array_unique($item['queries'])) * 5;
+            $comparison = $score($right) <=> $score($left);
+
+            return $comparison !== 0 ? $comparison : $left['best_position'] <=> $right['best_position'];
+        });
+
+        return array_map(function (array $competitor): array {
+            $competitor['queries'] = array_values(array_unique($competitor['queries']));
+            $competitor['selection_reason'] = 'Observed in the sampled Maps results with the closest category and market overlap.';
+
+            return $competitor;
+        }, array_slice($competitors, 0, max(0, min(3, (int) config('services.prospect_intelligence.competitor_limit', 3)))));
+    }
+
+    /**
+     * @param  array<int, string>  $queries
+     * @param  array<int, array<string, mixed>>  $sightings
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function visibility(array $queries, array $sightings, array $business): array
+    {
+        $results = [];
+
+        foreach ($queries as $index => $query) {
+            $items = (array) ($sightings[$index]['items'] ?? []);
+            $position = null;
+
+            foreach ($items as $itemIndex => $item) {
+                if ($this->sameBusiness($business, $item)) {
+                    $position = (int) ($item['rank_group'] ?? $item['rank_absolute'] ?? $itemIndex + 1);
+                    break;
+                }
+            }
+
+            $results[] = [
+                'query' => $query,
+                'search_origin' => 'Google Maps via DataForSEO',
+                'language_code' => 'en',
+                'observed_at' => $sightings[$index]['observed_at'] ?? now()->toIso8601String(),
+                'depth' => (int) config('services.prospect_intelligence.search_depth', 20),
+                'position' => $position,
+                'status' => $position === null ? 'not_observed_within_sampled_depth' : 'observed',
+                'error' => $sightings[$index]['error'] ?? null,
+            ];
+        }
+
+        return [
+            'scope' => 'Sampled Google Maps search positions; not a universal ranking.',
+            'queries' => $results,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<int, array<string, mixed>>  $competitors
+     * @return array{strengths: array<int, string>, opportunities: array<int, array<string, mixed>>, limitations: array<int, string>}
+     */
+    private function opportunities(array $business, array $competitors): array
+    {
+        $strengths = [];
+        $opportunities = [];
+        $limitations = [
+            'This is a public-data snapshot and cannot confirm private profile settings or ownership.',
+            'Google Maps positions vary by location, language, device and time.',
+        ];
+
+        if (filled($business['category'] ?? null)) {
+            $strengths[] = 'A public business category is visible.';
+        }
+        if (filled($business['website'] ?? null)) {
+            $strengths[] = 'A public website is present.';
+        }
+        if (filled($business['phone'] ?? null)) {
+            $strengths[] = 'A public phone number is present.';
+        }
+        if (is_array($business['work_hours'] ?? null) && $business['work_hours'] !== []) {
+            $strengths[] = 'Opening hours are visible in the public data.';
+        }
+        if ((float) ($business['rating'] ?? 0) >= 4.5 && (int) ($business['review_count'] ?? 0) >= 10) {
+            $strengths[] = 'The public rating and review volume provide useful trust signals.';
+        }
+
+        if (blank($business['description'] ?? null)) {
+            $opportunities[] = [
+                'title' => 'Add a clear business description',
+                'observed' => 'A business description was not present in the selected public data.',
+                'comparison' => $this->descriptionComparison($competitors),
+                'why_it_matters' => 'A clear description helps prospective customers understand the real services and focus of the business.',
+                'improvement' => 'Confirm the core services and write a concise, factual description within Google’s 750-character limit.',
+                'greplio_can_help' => 'After connection, I can draft and validate an owner-approved description.',
+                'requires_confirmation' => true,
+                'evidence_keys' => ['public_observation.description'],
+            ];
+        }
+
+        if (blank($business['work_hours'] ?? null)) {
+            $opportunities[] = [
+                'title' => 'Verify publicly visible opening hours',
+                'observed' => 'Opening hours were not available in the selected public data.',
+                'comparison' => 'Unavailable fields are not treated as proof that the management setting is missing.',
+                'why_it_matters' => 'Accurate hours help customers decide when to visit and reduce avoidable uncertainty.',
+                'improvement' => 'Confirm the current regular hours before any update is proposed.',
+                'greplio_can_help' => 'After connection, I can compare the authorized profile and request only the minimum confirmation needed.',
+                'requires_confirmation' => true,
+                'evidence_keys' => ['public_observation.work_hours'],
+            ];
+        }
+
+        $reviewComparison = $this->reviewCountComparison($business, $competitors);
+        if ($reviewComparison !== null && $reviewComparison['target'] < $reviewComparison['competitor_median']) {
+            $opportunities[] = [
+                'title' => 'Strengthen genuine review momentum',
+                'observed' => 'The business has '.$reviewComparison['target'].' public reviews in this snapshot.',
+                'comparison' => 'The median review count among the selected nearby comparators is '.$reviewComparison['competitor_median'].'.',
+                'why_it_matters' => 'Review count can contribute to customer confidence and profile prominence, but it does not guarantee ranking or revenue.',
+                'improvement' => 'Use a neutral review-request process without gating, incentives or pressure.',
+                'greplio_can_help' => 'A future managed workflow can help the business request reviews fairly from genuine customers.',
+                'requires_confirmation' => true,
+                'evidence_keys' => ['deterministic_comparison.review_count'],
+            ];
+        }
+
+        if ($competitors === []) {
+            $limitations[] = 'No comparable local businesses were selected from the sampled Maps results, so no competitor comparison is claimed.';
+        }
+        if ($strengths === []) {
+            $strengths[] = 'The public listing was found with enough identity information to perform this review.';
+        }
+
+        return [
+            'strengths' => array_values(array_unique($strengths)),
+            'opportunities' => array_slice($opportunities, 0, 3),
+            'limitations' => $limitations,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<int, array<string, mixed>>  $competitors
+     * @return array<string, mixed>
+     */
+    private function comparison(array $business, array $competitors): array
+    {
+        $reviewComparison = $this->reviewCountComparison($business, $competitors);
+
+        return [
+            'business' => [
+                'rating' => $business['rating'] ?? null,
+                'review_count' => $business['review_count'] ?? null,
+                'description_present' => filled($business['description'] ?? null),
+                'hours_present' => filled($business['work_hours'] ?? null),
+            ],
+            'competitors' => array_map(fn (array $competitor): array => [
+                'name' => $competitor['name'],
+                'address' => $competitor['address'],
+                'category' => $competitor['category'],
+                'rating' => $competitor['rating'],
+                'review_count' => $competitor['review_count'],
+                'sampled_best_position' => $competitor['best_position'],
+                'selection_reason' => $competitor['selection_reason'],
+            ], $competitors),
+            'review_count' => $reviewComparison,
+            'scope' => count($competitors) > 0
+                ? 'Compared with '.count($competitors).' nearby public business listing(s).'
+                : 'No comparable competitor comparison was available.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $comparison
+     * @param  array<string, mixed>  $visibility
+     * @param  array<string, mixed>  $deterministic
+     * @return array{mode: string, summary: string, strengths: array<int, string>, opportunities: array<int, array<string, mixed>>, limitations: array<int, string>, prompt_id: int|null, prompt_version: int|null, knowledge_id: int|null, knowledge_version: int|null, execution_id: int|null, input_tokens: int|null, output_tokens: int|null, ai_cost: float|null}
+     */
+    private function prioritize(
+        array $business,
+        array $comparison,
+        array $visibility,
+        array $deterministic,
+    ): array {
+        $fallback = [
+            'mode' => 'deterministic_fallback',
+            'summary' => count($deterministic['opportunities']) > 0
+                ? 'I found evidence-backed profile opportunities to review.'
+                : 'The public profile has no substantial immediate weakness in the information I could verify.',
+            'prompt_id' => null,
+            'prompt_version' => null,
+            'knowledge_id' => null,
+            'knowledge_version' => null,
+            'execution_id' => null,
+            'input_tokens' => null,
+            'output_tokens' => null,
+            'ai_cost' => null,
+            ...$deterministic,
+        ];
+
+        if (! config('services.prospect_intelligence.ai_enabled', false)) {
+            return $fallback;
+        }
+
+        $feature = AiBrainFeature::query()->where('key', 'prospect_intelligence')->first();
+        $prompt = $feature ? $this->prompts->activeFor($feature, 'opportunity_prioritization') : null;
+
+        if (! $feature instanceof AiBrainFeature || $prompt === null) {
+            return $fallback;
+        }
+
+        $context = new ProfileAnalysisContext(
+            mode: ProfileAnalysisContext::PROSPECT,
+            businessName: (string) $business['business_name'],
+            authorizedProfile: null,
+            publicObservation: $business,
+            facts: [['key' => 'public_listing', 'value' => $business, 'verification_status' => 'observed']],
+            capabilityMatrix: ['public_profile' => 'available'],
+            actionRegistry: [],
+            approvedKnowledge: [],
+            operation: 'prospect_opportunity_prioritization',
+            promptKey: $prompt->key,
+            projectedInputTokens: 6000,
+            maxOutputTokens: 1400,
+            operationCostCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
+            allowedFields: ['public_profile'],
+        );
+        $sharedComparison = $this->analysis->compare($context);
+        $allowedEvidence = [
+            'public_observation.description',
+            'public_observation.work_hours',
+            'deterministic_comparison.review_count',
+            'deterministic_comparison.competitors',
+        ];
+        $parts = $this->prompts->composeParts($prompt, [
+            'business_name' => $business['business_name'],
+            'public_observation' => $business,
+            'deterministic_comparison' => [...$sharedComparison, ...$comparison, 'review_count' => $comparison['review_count']],
+            'search_visibility' => $visibility,
+            'deterministic_opportunities' => $deterministic,
+            'allowed_evidence_keys' => $allowedEvidence,
+            'approved_knowledge' => $feature->activeKnowledgeVersion()?->content ?? [],
+        ]);
+        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
+        $model = config('services.ai_brain.generation_model');
+        $reservation = $this->aiBudgets->reserve(
+            $feature,
+            'prospect_opportunity_prioritization',
+            $provider,
+            is_string($model) ? $model : null,
+            1400,
+            projectedInputTokens: 6000,
+            operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
+        );
+
+        try {
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                ['instructions' => $parts['system'], 'prompt' => $parts['user']],
+                [
+                    'schema' => ProspectIntelligenceSchemas::prioritization(),
+                    'schema_name' => 'prospect_opportunity_prioritization',
+                    'max_output_tokens' => 1400,
+                    'reasoning_effort' => 'low',
+                    'timeout' => 90,
+                ],
+            );
+            $this->aiBudgets->settleSuccess($reservation, $result);
+            $output = (array) $result->structured;
+            $valid = $this->validAiPrioritization($output, $allowedEvidence);
+            $execution = AiExecution::query()->create([
+                'ai_brain_feature_id' => $feature->getKey(),
+                'ai_brain_prompt_id' => $prompt->getKey(),
+                'ai_knowledge_version_id' => $feature->activeKnowledgeVersion()?->getKey(),
+                'ai_cost_reservation_id' => $reservation->getKey(),
+                'operation' => 'prospect_opportunity_prioritization',
+                'provider' => $result->provider,
+                'model' => $result->model,
+                'status' => $valid ? 'success' : 'invalid',
+                'input_summary' => ['report_business' => $business['business_name']],
+                'output_summary' => $valid ? $output : ['fallback' => true],
+                'input_tokens' => $result->inputTokens,
+                'output_tokens' => $result->outputTokens,
+                'estimated_cost' => $result->estimatedCost,
+                'cost_basis' => $reservation->cost_basis,
+                'retention_expires_at' => now()->addDay(),
+            ]);
+
+            return $valid
+                ? [
+                    'mode' => 'completed_with_ai',
+                    'summary' => (string) $output['summary'],
+                    'strengths' => array_slice(array_values(array_map('strval', (array) $output['strengths'])), 0, 5),
+                    'opportunities' => array_slice((array) $output['opportunities'], 0, 3),
+                    'limitations' => array_slice(array_values(array_map('strval', (array) $output['limitations'])), 0, 8),
+                    'prompt_id' => $prompt->getKey(),
+                    'prompt_version' => $prompt->version,
+                    'knowledge_id' => $feature->activeKnowledgeVersion()?->getKey(),
+                    'knowledge_version' => $feature->activeKnowledgeVersion()?->version,
+                    'execution_id' => $execution->getKey(),
+                    'input_tokens' => $result->inputTokens,
+                    'output_tokens' => $result->outputTokens,
+                    'ai_cost' => $result->estimatedCost,
+                ]
+                : $fallback;
+        } catch (Throwable $exception) {
+            $this->aiBudgets->settleFailure($reservation, $exception);
+
+            return $fallback;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     * @param  array<int, string>  $allowedEvidence
+     */
+    private function validAiPrioritization(array $output, array $allowedEvidence): bool
+    {
+        $opportunities = (array) ($output['opportunities'] ?? []);
+        $text = mb_strtolower(json_encode($output, JSON_THROW_ON_ERROR));
+
+        if (trim((string) ($output['summary'] ?? '')) === ''
+            || count($opportunities) > 3
+            || preg_match('/\b(guaranteed?|lost revenue|customers lost|definitely increase|number one ranking)\b/u', $text) === 1) {
+            return false;
+        }
+
+        foreach ($opportunities as $opportunity) {
+            if (! is_array($opportunity) || (array) ($opportunity['evidence_keys'] ?? []) === []) {
+                return false;
+            }
+
+            foreach ((array) $opportunity['evidence_keys'] as $key) {
+                if (! in_array($key, $allowedEvidence, true)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<int, array<string, mixed>>  $competitors
+     */
+    private function reviewCountComparison(array $business, array $competitors): ?array
+    {
+        $target = $business['review_count'] ?? null;
+        $counts = collect($competitors)->pluck('review_count')->filter(fn ($value): bool => is_int($value))->sort()->values();
+
+        if (! is_int($target) || $counts->isEmpty()) {
+            return null;
+        }
+
+        $middle = intdiv($counts->count(), 2);
+        $median = $counts->count() % 2 === 0
+            ? (int) round(($counts[$middle - 1] + $counts[$middle]) / 2)
+            : $counts[$middle];
+
+        return [
+            'target' => $target,
+            'competitor_median' => $median,
+            'sample_size' => $counts->count(),
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $competitors
+     */
+    private function descriptionComparison(array $competitors): string
+    {
+        $withDescription = collect($competitors)->filter(fn (array $competitor): bool => filled($competitor['description'] ?? null))->count();
+
+        return $withDescription > 0
+            ? $withDescription.' of '.count($competitors).' selected comparators had a description in the sampled data.'
+            : 'A description was not present in the selected business or in the sampled comparator data.';
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<int, array<string, mixed>>  $competitors
+     */
+    private function summary(array $business, array $competitors, string $fallback): string
+    {
+        if ($competitors === []) {
+            return 'I reviewed the publicly visible listing for '.$business['business_name'].'. '.$fallback;
+        }
+
+        return 'I compared '.$business['business_name'].' with '.count($competitors).' nearby public business listing(s). '.$fallback;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $item
+     */
+    private function sameBusiness(array $business, array $item): bool
+    {
+        if (filled($business['place_id'] ?? null) && filled($item['place_id'] ?? null)) {
+            return hash_equals((string) $business['place_id'], (string) $item['place_id']);
+        }
+        if (filled($business['cid'] ?? null) && filled($item['cid'] ?? null)) {
+            return hash_equals((string) $business['cid'], (string) $item['cid']);
+        }
+
+        return $this->normalize((string) ($business['business_name'] ?? '')) === $this->normalize((string) ($item['title'] ?? ''))
+            && $this->normalize((string) ($business['address'] ?? '')) === $this->normalize((string) ($item['address'] ?? ''));
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array{0: float, 1: float}|null
+     */
+    private function coordinates(array $business): ?array
+    {
+        $latitude = data_get($business, 'location.latitude');
+        $longitude = data_get($business, 'location.longitude');
+
+        return is_numeric($latitude) && is_numeric($longitude)
+            ? [(float) $latitude, (float) $longitude]
+            : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     */
+    private function locationName(array $business, ProspectReport $report): string
+    {
+        return (string) ($report->search?->city ?: $this->locationNameFromAddress((string) ($business['address'] ?? $report->address ?? '')));
+    }
+
+    private function locationNameFromAddress(?string $address): string
+    {
+        $segments = array_map('trim', explode(',', (string) $address));
+
+        return $segments[count($segments) >= 2 ? count($segments) - 2 : 0] ?? '';
+    }
+
+    private function city(string $address): string
+    {
+        $segments = array_map([$this, 'normalize'], explode(',', $address));
+
+        return $segments[count($segments) >= 2 ? count($segments) - 2 : 0] ?? '';
+    }
+
+    private function normalize(string $value): string
+    {
+        return mb_strtolower(trim(preg_replace('/[^\pL\pN]+/u', ' ', $value) ?? ''));
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function flattenProviderItems(array $items, int $depth = 0): array
+    {
+        $flattened = [];
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            if (filled($item['title'] ?? null)) {
+                $flattened[] = $item;
+
+                continue;
+            }
+
+            if ($depth < 3) {
+                $nested = is_array($item['items'] ?? null)
+                    ? (array) $item['items']
+                    : (array_is_list($item) ? $item : []);
+                $flattened = [...$flattened, ...$this->flattenProviderItems($nested, $depth + 1)];
+            }
+        }
+
+        return $flattened;
+    }
+}

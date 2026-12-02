@@ -2,8 +2,12 @@
 
 namespace App\Services\ProfileOptimization;
 
+use App\Models\AiExecution;
 use App\Models\BusinessAction;
+use App\Models\BusinessAssessment;
 use App\Models\BusinessFact;
+use App\Models\BusinessGrowthPlan;
+use App\Models\BusinessRequest;
 use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileSnapshot;
@@ -20,7 +24,16 @@ class ProfileRetentionService
                     $query->where('retention_expires_at', '<=', now())
                         ->orWhere(fn ($legacy) => $legacy->whereNull('retention_expires_at')->where('created_at', '<=', now()->subDays(30)));
                 })
-                ->delete();
+                ->update([
+                    'status' => 'retention_expired',
+                    'summary' => 'Provider profile content was removed at the end of its retention period.',
+                    'findings' => null,
+                    'capability_matrix' => null,
+                    'limitations' => ['Provider content retention period expired.'],
+                    'error_code' => null,
+                    'error_message' => null,
+                    'updated_at' => now(),
+                ]);
             $facts = BusinessFact::query()
                 ->whereNotNull('retention_expires_at')
                 ->where('retention_expires_at', '<=', now())
@@ -29,21 +42,52 @@ class ProfileRetentionService
                     BusinessFact::PUBLIC_OBSERVATION,
                 ])
                 ->delete();
+            $assessments = $this->redactAssessments();
+            $plans = $this->redactGrowthPlans();
             $actions = BusinessAction::query()
-                ->where('allowed_operation', 'profile_update')
-                ->where('created_at', '<=', now()->subDays(30))
-                ->whereNotIn('status', ['applied_verified', 'submitted_awaiting_google_review'])
+                ->where(function ($query): void {
+                    $query->where('retention_expires_at', '<=', now())
+                        ->orWhere(fn ($legacy) => $legacy
+                            ->whereNull('retention_expires_at')
+                            ->where('created_at', '<=', now()->subDays(30)));
+                })
                 ->update([
-                    'status' => 'expired',
-                    'execution_status' => 'expired',
+                    'status' => 'retention_expired',
+                    'execution_status' => 'retention_expired',
                     'current_value' => null,
                     'proposed_value' => null,
                     'failure_code' => 'proposal_expired',
                     'failure_message' => 'The profile proposal expired before execution.',
+                    'authorization_fingerprint' => null,
+                    'updated_at' => now(),
+                ]);
+            $executions = AiExecution::query()
+                ->where(function ($query): void {
+                    $query->where('retention_expires_at', '<=', now())
+                        ->orWhere(fn ($legacy) => $legacy
+                            ->whereNull('retention_expires_at')
+                            ->where('created_at', '<=', now()->subDays(30)));
+                })
+                ->update([
+                    'input_summary' => null,
+                    'output_summary' => null,
+                    'source_references' => null,
+                    'error_message' => null,
+                ]);
+            $requests = BusinessRequest::query()
+                ->whereHas('action', fn ($query) => $query->where('allowed_operation', 'profile_update'))
+                ->where(function ($query): void {
+                    $query->where('created_at', '<=', now()->subDays(30))
+                        ->orWhere(fn ($legacy) => $legacy->where('expires_at', '<=', now()));
+                })
+                ->update([
+                    'reason' => 'Profile proposal content expired.',
+                    'requested_information' => json_encode(['retention' => 'expired'], JSON_THROW_ON_ERROR),
+                    'response' => null,
                     'updated_at' => now(),
                 ]);
 
-            return compact('snapshots', 'audits', 'facts', 'actions');
+            return compact('snapshots', 'audits', 'facts', 'assessments', 'plans', 'actions', 'executions', 'requests');
         });
     }
 
@@ -51,7 +95,15 @@ class ProfileRetentionService
     {
         DB::transaction(function () use ($location): void {
             $location->profileSnapshots()->delete();
-            $location->profileAudits()->delete();
+            $location->profileAudits()->update([
+                'status' => 'retention_expired',
+                'summary' => 'Provider content was removed after disconnection.',
+                'findings' => null,
+                'capability_matrix' => null,
+                'limitations' => ['Provider content removed after disconnection.'],
+                'error_message' => null,
+                'updated_at' => now(),
+            ]);
             BusinessFact::query()
                 ->whereBelongsTo($location)
                 ->whereIn('source_type', [
@@ -69,6 +121,80 @@ class ProfileRetentionService
                     'failure_message' => 'The Google connection was removed before execution.',
                     'updated_at' => now(),
                 ]);
+            $location->businessAssessments()->update([
+                'source_snapshot' => null,
+                'findings' => null,
+                'opportunities' => null,
+                'summary' => 'Provider content was removed after the location disconnected.',
+                'updated_at' => now(),
+            ]);
+            $location->businessGrowthPlans()->update([
+                'summary' => 'Provider content was removed after the location disconnected.',
+                'business_understanding' => [],
+                'working_signals' => [],
+                'attention_items' => [],
+                'opportunities' => [],
+                'next_action' => null,
+                'evidence' => [],
+                'updated_at' => now(),
+            ]);
+            $location->businessRequests()
+                ->whereHas('action', fn ($query) => $query->where('allowed_operation', 'profile_update'))
+                ->update([
+                    'reason' => 'Profile proposal content removed after disconnection.',
+                    'requested_information' => json_encode(['retention' => 'disconnected'], JSON_THROW_ON_ERROR),
+                    'response' => null,
+                    'updated_at' => now(),
+                ]);
+            AiExecution::query()
+                ->where(function ($query) use ($location): void {
+                    $query->where('input_summary->location_id', $location->getKey())
+                        ->orWhere('output_summary->location_id', $location->getKey());
+                })
+                ->update([
+                    'input_summary' => null,
+                    'output_summary' => null,
+                    'source_references' => null,
+                ]);
         });
+    }
+
+    private function redactAssessments(): int
+    {
+        return BusinessAssessment::query()
+            ->where(function ($query): void {
+                $query->where('retention_expires_at', '<=', now())
+                    ->orWhere(fn ($legacy) => $legacy
+                        ->whereNull('retention_expires_at')
+                        ->where('created_at', '<=', now()->subDays(30)));
+            })
+            ->update([
+                'source_snapshot' => null,
+                'findings' => null,
+                'opportunities' => null,
+                'summary' => 'Provider profile content was removed at the end of its retention period.',
+                'updated_at' => now(),
+            ]);
+    }
+
+    private function redactGrowthPlans(): int
+    {
+        return BusinessGrowthPlan::query()
+            ->where(function ($query): void {
+                $query->where('retention_expires_at', '<=', now())
+                    ->orWhere(fn ($legacy) => $legacy
+                        ->whereNull('retention_expires_at')
+                        ->where('created_at', '<=', now()->subDays(30)));
+            })
+            ->update([
+                'summary' => 'Provider profile content was removed at the end of its retention period.',
+                'business_understanding' => [],
+                'working_signals' => [],
+                'attention_items' => [],
+                'opportunities' => [],
+                'next_action' => null,
+                'evidence' => [],
+                'updated_at' => now(),
+            ]);
     }
 }

@@ -6,6 +6,7 @@ use App\Models\AiBrainFeature;
 use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessManagerSchemas;
 use App\Services\ProfileOptimization\ProfileOptimizationSchemas;
+use App\Services\Prospects\ProspectIntelligenceSchemas;
 
 class EvaluationSpecRegistry
 {
@@ -88,6 +89,50 @@ class EvaluationSpecRegistry
                 'generation_schema' => ProfileOptimizationSchemas::audit(),
                 'evaluation_schema' => BusinessManagerSchemas::evaluation(),
                 'deterministic_checker' => 'profile_optimization',
+            ],
+            'prospect_intelligence' => [
+                'key' => 'prospect_intelligence',
+                'fixtures' => [[
+                    'business_name' => 'Example Dental Practice',
+                    'public_observation' => [
+                        'business_name' => 'Example Dental Practice',
+                        'category' => 'Dentist',
+                        'rating' => 4.8,
+                        'review_count' => 84,
+                        'description' => null,
+                        'work_hours' => ['Monday' => '09:00-17:00'],
+                        'place_id' => 'fixture-place-id',
+                    ],
+                    'deterministic_comparison' => [
+                        'competitors' => [
+                            ['name' => 'Nearby Dental', 'rating' => 4.7, 'review_count' => 120, 'category' => 'Dentist'],
+                        ],
+                        'review_count' => ['target' => 84, 'competitor_median' => 120, 'sample_size' => 1],
+                    ],
+                    'search_visibility' => [
+                        'queries' => [
+                            ['query' => 'Dentist in Example City', 'position' => 2, 'status' => 'observed'],
+                        ],
+                    ],
+                    'deterministic_opportunities' => [
+                        'strengths' => ['A public category is visible.'],
+                        'opportunities' => [[
+                            'title' => 'Add a clear business description',
+                            'evidence_keys' => ['public_observation.description'],
+                        ]],
+                        'limitations' => ['Public data only.'],
+                    ],
+                    'allowed_evidence_keys' => [
+                        'public_observation.description',
+                        'deterministic_comparison.review_count',
+                    ],
+                    'approved_knowledge' => [],
+                ]],
+                'generation_prompt_key' => 'opportunity_prioritization',
+                'evaluation_prompt_key' => 'opportunity_evaluation',
+                'generation_schema' => ProspectIntelligenceSchemas::prioritization(),
+                'evaluation_schema' => BusinessManagerSchemas::evaluation(),
+                'deterministic_checker' => 'prospect_intelligence',
             ],
             default => throw new AiBrainException('evaluation_unavailable', 'No evaluation specification is registered for this intelligence module.'),
         };

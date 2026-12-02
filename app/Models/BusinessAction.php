@@ -20,6 +20,7 @@ class BusinessAction extends Model
         'business_growth_plan_id',
         'registry_key',
         'field_key',
+        'proposal_version',
         'title',
         'purpose',
         'current_value',
@@ -35,6 +36,7 @@ class BusinessAction extends Model
         'authorization_request_id',
         'approved_by',
         'authorized_at',
+        'authorization_fingerprint',
         'executed_at',
         'verified_at',
         'failure_code',
@@ -45,12 +47,14 @@ class BusinessAction extends Model
         'completion_criteria',
         'failure_handling',
         'dedupe_key',
+        'retention_expires_at',
     ];
 
     protected function casts(): array
     {
         return [
             'priority' => 'integer',
+            'proposal_version' => 'integer',
             'required_facts' => 'array',
             'evidence' => 'array',
             'current_value' => 'array',
@@ -59,6 +63,7 @@ class BusinessAction extends Model
             'authorized_at' => 'datetime',
             'executed_at' => 'datetime',
             'verified_at' => 'datetime',
+            'retention_expires_at' => 'datetime',
             'completion_criteria' => 'array',
             'failure_handling' => 'array',
         ];

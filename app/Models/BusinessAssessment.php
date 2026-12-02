@@ -41,6 +41,7 @@ class BusinessAssessment extends Model
         'error_message',
         'started_at',
         'finished_at',
+        'retention_expires_at',
     ];
 
     protected function casts(): array
@@ -57,6 +58,7 @@ class BusinessAssessment extends Model
             'output_tokens' => 'integer',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
+            'retention_expires_at' => 'datetime',
         ];
     }
 

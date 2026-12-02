@@ -1,0 +1,121 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT = path.join(ROOT, 'docs', 'ai-gbp-manager', 'screenshots');
+const EVIDENCE = path.join(ROOT, 'docs', 'ai-gbp-manager', 'evidence');
+const BASE = (process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:8127').replace(/\/$/, '');
+const ADMIN = {
+  email: process.env.PHASE5B_ADMIN_EMAIL,
+  password: process.env.PHASE5B_ADMIN_PASSWORD,
+};
+const VIEWPORTS = [['320', 320, 720], ['390', 390, 844], ['768', 768, 1024], ['1440', 1440, 1000]];
+
+const required = (condition, message) => {
+  if (!condition) throw new Error(message);
+};
+
+async function pageContext(browser, viewport, report) {
+  const context = await browser.newContext({ viewport: { width: viewport[1], height: viewport[2] }, acceptDownloads: true });
+  await context.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) => {
+      window.__cspViolations.push(`${event.violatedDirective}: ${event.blockedURI}`);
+    });
+  });
+  const page = await context.newPage();
+  page.on('console', (message) => {
+    if (message.type() === 'error') report.consoleErrors.push(message.text().slice(0, 300));
+  });
+  page.on('pageerror', (error) => report.pageErrors.push(String(error.message || error).slice(0, 300)));
+
+  return { context, page };
+}
+
+async function capture(page, viewport, name, report) {
+  await page.waitForTimeout(300);
+  const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth));
+  const csp = await page.evaluate(() => window.__cspViolations || []);
+  const file = path.join(OUT, `phase5b-${viewport}-${name}.png`);
+  await page.screenshot({ path: file, fullPage: false });
+  report.pages.push({ viewport, name, overflow, csp, screenshot: path.relative(ROOT, file) });
+  if (overflow) report.issues.push(`${viewport}/${name}: horizontal overflow ${overflow}px`);
+  if (csp.length) report.issues.push(`${viewport}/${name}: CSP violations ${csp.length}`);
+}
+
+async function login(page) {
+  await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
+  await page.locator('input[name="email"]').fill(ADMIN.email);
+  await page.locator('input[name="password"]').fill(ADMIN.password);
+  await page.locator('form button[type="submit"]').first().click();
+  await page.waitForTimeout(1000);
+  required(!page.url().includes('/login'), 'Admin login failed.');
+}
+
+async function main() {
+  required(ADMIN.email && ADMIN.password, 'Phase 5B admin QA credentials missing.');
+  fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(EVIDENCE, { recursive: true });
+  const report = { pages: [], interactions: [], consoleErrors: [], pageErrors: [], issues: [] };
+  const browser = await chromium.launch({ headless: true });
+
+  for (const viewport of VIEWPORTS) {
+    const publicPage = await pageContext(browser, viewport, report);
+    await publicPage.page.goto(`${BASE}/free-business-analysis`, { waitUntil: 'networkidle' });
+    required(((await publicPage.page.textContent('body')) || '').includes('Find my business'), 'Public search page is missing.');
+    await capture(publicPage.page, viewport[0], 'public-search', report);
+
+    await publicPage.page.getByLabel('Business name').fill('Northside Dental Care');
+    await publicPage.page.getByLabel('City').fill('Chicago');
+    await publicPage.page.getByRole('button', { name: 'Find my business' }).click();
+    await publicPage.page.getByText('Nearby Dental').waitFor({ timeout: 30000 });
+    await capture(publicPage.page, viewport[0], 'public-selection', report);
+
+    await publicPage.page.getByRole('button', { name: /Northside Dental Care/ }).first().click();
+    await publicPage.page.getByText('The most useful next steps').waitFor({ timeout: 30000 });
+    required(((await publicPage.page.textContent('body')) || '').includes('I compared Northside Dental Care'), 'Actual comparison summary is missing.');
+    await capture(publicPage.page, viewport[0], 'public-report', report);
+
+    const pdfLink = publicPage.page.getByRole('link', { name: 'Download PDF' });
+    const downloadPromise = publicPage.page.waitForEvent('download');
+    await pdfLink.click();
+    const download = await downloadPromise;
+    const downloadPath = path.join(OUT, `phase5b-${viewport[0]}-public-report.pdf`);
+    await download.saveAs(downloadPath);
+    required(fs.statSync(downloadPath).size > 1000, 'Downloaded PDF is unexpectedly small.');
+    report.interactions.push({ viewport: viewport[0], action: 'public search, exact selection, inline report and PDF download', result: 'completed' });
+    await publicPage.context.close();
+
+    const adminPage = await pageContext(browser, viewport, report);
+    await login(adminPage.page);
+    await adminPage.page.goto(`${BASE}/admin/prospect-desk`, { waitUntil: 'networkidle' });
+    required(((await adminPage.page.textContent('body')) || '').includes('Analyze one public business'), 'Admin Prospect Desk is missing.');
+    await capture(adminPage.page, viewport[0], 'admin-prospect-desk', report);
+
+    await adminPage.page.goto(`${BASE}/admin/ai-brain/prospect_intelligence`, { waitUntil: 'networkidle' });
+    required(((await adminPage.page.textContent('body')) || '').includes('Prospect Intelligence'), 'Prospect Intelligence AI Brain module is missing.');
+    await capture(adminPage.page, viewport[0], 'admin-prospect-intelligence', report);
+    await adminPage.context.close();
+  }
+
+  await browser.close();
+  report.generatedAt = new Date().toISOString();
+  report.summary = {
+    pages: report.pages.length,
+    interactions: report.interactions.length,
+    maxOverflow: Math.max(0, ...report.pages.map((entry) => entry.overflow)),
+    consoleErrors: report.consoleErrors.length,
+    pageErrors: report.pageErrors.length,
+  };
+  fs.writeFileSync(path.join(EVIDENCE, 'phase5b-browser-audit.json'), JSON.stringify(report, null, 2));
+  console.log(JSON.stringify({ ...report.summary, issues: report.issues }, null, 2));
+
+  if (report.issues.length || report.consoleErrors.length || report.pageErrors.length) process.exit(2);
+}
+
+main().catch((error) => {
+  console.error('PHASE5B_PROSPECT_AUDIT_FAILED:', String(error.message || error));
+  process.exit(1);
+});

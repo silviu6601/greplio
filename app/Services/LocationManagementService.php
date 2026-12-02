@@ -21,20 +21,30 @@ class LocationManagementService
         }
 
         try {
-            if (filled($location->bundle_team_id)) {
-                $this->googleBusiness->deleteRemoteTeam($location);
+            $profileLock = Cache::lock('profile-change:'.$location->getKey(), 120);
+
+            if (! $profileLock->block(10)) {
+                throw new BundleSocialException(null, 'A profile change is currently running for this location.');
             }
 
-            DB::transaction(function () use ($location): void {
-                $lockedLocation = Location::query()->whereKey($location->getKey())->lockForUpdate()->first();
-
-                if ($lockedLocation === null) {
-                    return;
+            try {
+                if (filled($location->bundle_team_id)) {
+                    $this->googleBusiness->deleteRemoteTeam($location);
                 }
 
-                $lockedLocation->users()->detach();
-                $lockedLocation->delete();
-            });
+                DB::transaction(function () use ($location): void {
+                    $lockedLocation = Location::query()->whereKey($location->getKey())->lockForUpdate()->first();
+
+                    if ($lockedLocation === null) {
+                        return;
+                    }
+
+                    $lockedLocation->users()->detach();
+                    $lockedLocation->delete();
+                });
+            } finally {
+                $profileLock->release();
+            }
         } finally {
             $lock->release();
         }

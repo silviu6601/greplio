@@ -159,6 +159,7 @@ return [
 
     'profile_optimization' => [
         'enabled' => (bool) env('PROFILE_OPTIMIZATION_ENABLED', true),
+        'public_write_enabled' => (bool) env('PROFILE_OPTIMIZATION_PUBLIC_WRITE_ENABLED', false),
         'snapshot_ttl_hours' => (int) env('PROFILE_OPTIMIZATION_SNAPSHOT_TTL_HOURS', 24),
         'audit_frequency_days' => (int) env('PROFILE_OPTIMIZATION_AUDIT_FREQUENCY_DAYS', 7),
         'audit_cost_limit_usd' => (float) env('PROFILE_OPTIMIZATION_AUDIT_COST_LIMIT_USD', 0.10),
@@ -178,6 +179,25 @@ return [
         'connect_timeout' => (int) env('DATAFORSEO_CONNECT_TIMEOUT', 5),
         'business_info_live_cost_usd' => (float) env('DATAFORSEO_BUSINESS_INFO_LIVE_COST_USD', 0.0054),
         'maps_live_cost_usd' => (float) env('DATAFORSEO_MAPS_LIVE_COST_USD', 0.002),
+    ],
+
+    'prospect_intelligence' => [
+        'public_enabled' => (bool) env('PROSPECT_PUBLIC_ENABLED', false),
+        'rights_confirmed' => (bool) env('PROSPECT_PROVIDER_RIGHTS_CONFIRMED', false),
+        'public_path' => env('PROSPECT_PUBLIC_PATH', '/free-business-analysis'),
+        'search_limit' => (int) env('PROSPECT_SEARCH_LIMIT', 8),
+        'competitor_limit' => (int) env('PROSPECT_COMPETITOR_LIMIT', 3),
+        'query_limit' => (int) env('PROSPECT_QUERY_LIMIT', 3),
+        'search_depth' => (int) env('PROSPECT_SEARCH_DEPTH', 20),
+        'report_ttl_days' => (int) env('PROSPECT_REPORT_TTL_DAYS', 14),
+        'provider_content_retention_days' => (int) env('PROSPECT_PROVIDER_RETENTION_DAYS', 30),
+        'report_cost_limit_usd' => (float) env('PROSPECT_REPORT_COST_LIMIT_USD', 0.05),
+        'daily_cost_limit_usd' => (float) env('PROSPECT_DAILY_COST_LIMIT_USD', 0.00),
+        'estimated_search_cost_usd' => (float) env('PROSPECT_SEARCH_COST_USD', 0.012),
+        'estimated_detail_cost_usd' => (float) env('PROSPECT_DETAIL_COST_USD', 0.0054),
+        'estimated_maps_cost_usd' => (float) env('PROSPECT_MAPS_COST_USD', 0.002),
+        'ai_enabled' => (bool) env('PROSPECT_AI_ENABLED', false),
+        'ai_cost_limit_usd' => (float) env('PROSPECT_AI_COST_LIMIT_USD', 0.02),
     ],
 
     'github' => [

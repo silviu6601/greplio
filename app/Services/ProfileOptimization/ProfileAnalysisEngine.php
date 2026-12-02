@@ -166,6 +166,7 @@ class ProfileAnalysisEngine
         }
 
         $factKeys = collect($context->facts)->pluck('key')->all();
+        $validEvidenceKeys = $this->evidenceKeys($context, $factKeys);
         $actionFields = [
             'update_profile_description' => 'business_description',
             'update_primary_category' => 'primary_category',
@@ -191,12 +192,7 @@ class ProfileAnalysisEngine
             }
 
             foreach ((array) ($finding['evidence_keys'] ?? []) as $evidenceKey) {
-                if (! in_array($evidenceKey, $factKeys, true)
-                    && ! in_array($evidenceKey, $context->sourceEvidenceKeys, true)
-                    && ! str_starts_with((string) $evidenceKey, 'deterministic_comparison.')
-                    && ! str_starts_with((string) $evidenceKey, 'public_observation.')
-                    && ! str_starts_with((string) $evidenceKey, 'authorized_profile.')
-                    && ! str_starts_with((string) $evidenceKey, 'capability_matrix.')) {
+                if (! is_string($evidenceKey) || ! in_array($evidenceKey, $validEvidenceKeys, true)) {
                     throw new ProfileOptimizationException('invalid_evidence', "The profile analysis referenced missing evidence [{$evidenceKey}].");
                 }
             }
@@ -241,6 +237,60 @@ class ProfileAnalysisEngine
         $output['findings'] = $validated;
 
         return $output;
+    }
+
+    /**
+     * @param  array<int, string>  $factKeys
+     * @return array<int, string>
+     */
+    private function evidenceKeys(ProfileAnalysisContext $context, array $factKeys): array
+    {
+        $keys = array_values(array_unique([
+            ...$factKeys,
+            ...$context->sourceEvidenceKeys,
+        ]));
+
+        foreach (array_keys($context->capabilityMatrix) as $capability) {
+            $keys[] = 'capability_matrix.'.$capability;
+        }
+
+        foreach (['authorized_profile' => $context->authorizedProfile, 'public_observation' => $context->publicObservation] as $source => $profile) {
+            foreach (array_keys((array) $profile) as $field) {
+                $keys[] = $source.'.'.$field;
+            }
+        }
+
+        foreach ([
+            'business_name',
+            'address',
+            'category',
+            'description',
+            'website',
+            'phone',
+            'work_hours',
+            'services',
+            'total_photos',
+            'rating',
+            'review_count',
+            'place_id',
+            'cid',
+        ] as $field) {
+            $keys[] = 'public_observation.'.$field;
+        }
+
+        $comparison = $this->compare($context);
+
+        foreach (['authorized', 'public'] as $section) {
+            foreach (array_keys((array) ($comparison[$section] ?? [])) as $field) {
+                $keys[] = 'deterministic_comparison.'.$section.'.'.$field;
+            }
+        }
+
+        foreach (['mode', 'conflicts', 'missing', 'unsupported', 'facts'] as $field) {
+            $keys[] = 'deterministic_comparison.'.$field;
+        }
+
+        return array_values(array_unique($keys));
     }
 
     private function currentValue(array $profile, string $field): mixed

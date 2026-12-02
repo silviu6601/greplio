@@ -6,6 +6,7 @@ use App\Models\BusinessAction;
 use App\Models\BusinessRequest;
 use App\Models\BusinessRequestRecipient;
 use App\Services\LocationAccessService;
+use Illuminate\Support\Facades\Cache;
 
 class ProfileAuthorizationService
 {
@@ -14,6 +15,7 @@ class ProfileAuthorizationService
         private readonly GoogleProfileReadService $profiles,
         private readonly ProfileChangePayloadBuilder $payloads,
         private readonly ProfileChangeValidator $validator,
+        private readonly ProfileExecutionAuthorizationService $authorizations,
     ) {}
 
     /**
@@ -29,67 +31,81 @@ class ProfileAuthorizationService
             return;
         }
 
-        if (in_array($action->status, ['approved', 'applying', 'applied_verified', 'submitted_awaiting_google_review'], true)) {
-            return;
-        }
+        $lock = Cache::lock('profile-change:'.$action->location_id, 120);
 
-        $user = $recipient->user;
-
-        if ($user === null || ! $this->access->canManage($user, $action->location)) {
-            $action->forceFill([
-                'status' => 'needs_confirmation',
-                'failure_code' => 'authorization_revoked',
-                'failure_message' => 'The approving user no longer has permission to manage this location.',
-            ])->save();
-
-            return;
-        }
-
-        if (($fields['decision'] ?? null) !== 'approve') {
-            $action->forceFill([
-                'status' => 'needs_confirmation',
-                'failure_code' => null,
-                'failure_message' => mb_substr((string) ($fields['comment'] ?? 'The customer requested changes.'), 0, 1000),
-            ])->save();
-
-            return;
+        if (! $lock->block(5)) {
+            throw new ProfileOptimizationException(
+                'change_in_progress',
+                'The profile proposal is being updated by another request.',
+            );
         }
 
         try {
-            $fresh = $this->profiles->refresh($action->location);
-            $field = $this->fieldFor($action->registry_key);
-            $currentValue = $this->payloads->fieldValue($fresh, $field);
-        } catch (ProfileOptimizationException $exception) {
+            $action->refresh();
+
+            if (in_array($action->status, ['approved', 'applying', 'applied_verified', 'submitted_awaiting_google_review'], true)) {
+                return;
+            }
+
+            $user = $recipient->user;
+
+            if ($user === null || ! $this->access->canManage($user, $action->location)) {
+                $action->forceFill([
+                    'status' => 'needs_confirmation',
+                    'failure_code' => 'authorization_revoked',
+                    'failure_message' => 'The approving user no longer has permission to manage this location.',
+                ])->save();
+
+                return;
+            }
+
+            if (($fields['decision'] ?? null) !== 'approve') {
+                $action->forceFill([
+                    'status' => 'needs_confirmation',
+                    'failure_code' => null,
+                    'failure_message' => mb_substr((string) ($fields['comment'] ?? 'The customer requested changes.'), 0, 1000),
+                ])->save();
+
+                return;
+            }
+
+            try {
+                $fresh = $this->profiles->refresh($action->location);
+                $field = $this->fieldFor($action->registry_key);
+                $currentValue = $this->payloads->fieldValue($fresh, $field);
+            } catch (ProfileOptimizationException $exception) {
+                $action->forceFill([
+                    'status' => 'needs_confirmation',
+                    'failure_code' => 'current_value_unavailable',
+                    'failure_message' => $exception->getMessage(),
+                ])->save();
+
+                return;
+            }
+
+            if (! hash_equals(
+                (string) $action->current_value_hash,
+                $this->validator->currentValueHash($currentValue),
+            )) {
+                $action->forceFill([
+                    'status' => 'needs_confirmation',
+                    'failure_code' => 'stale_proposal',
+                    'failure_message' => 'The current Google value changed after this proposal was prepared.',
+                ])->save();
+
+                return;
+            }
+
+            $this->authorizations->approve($action, $user);
             $action->forceFill([
-                'status' => 'needs_confirmation',
-                'failure_code' => 'current_value_unavailable',
-                'failure_message' => $exception->getMessage(),
+                'status' => 'approved',
+                'execution_status' => 'approved',
+                'failure_code' => null,
+                'failure_message' => null,
             ])->save();
-
-            return;
+        } finally {
+            $lock->release();
         }
-
-        if (! hash_equals(
-            (string) $action->current_value_hash,
-            $this->validator->currentValueHash($currentValue),
-        )) {
-            $action->forceFill([
-                'status' => 'needs_confirmation',
-                'failure_code' => 'stale_proposal',
-                'failure_message' => 'The current Google value changed after this proposal was prepared.',
-            ])->save();
-
-            return;
-        }
-
-        $action->forceFill([
-            'status' => 'approved',
-            'execution_status' => 'approved',
-            'approved_by' => $user->getKey(),
-            'authorized_at' => now(),
-            'failure_code' => null,
-            'failure_message' => null,
-        ])->save();
     }
 
     private function fieldFor(string $actionKey): string

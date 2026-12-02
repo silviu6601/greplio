@@ -1,6 +1,7 @@
 # Prospect Intelligence — public analysis and acquisition plan
 
-Status: research-backed planned feature, not implemented. Updated 2026-12-02.
+Status: Phase 5B engineering implemented behind provider-rights and budget
+gates. Updated 2026-12-03.
 Owner requirement: no-login Google Business Profile analysis, personalized
 web/PDF/video offer for prospective businesses, continuous AI improvement.
 Proposed delivery: Phase 5B immediately after connected optimization (Phase 5);

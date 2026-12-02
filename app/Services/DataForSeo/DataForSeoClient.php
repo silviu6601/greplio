@@ -21,7 +21,7 @@ class DataForSeoClient
      */
     public function businessInfoLive(string $keyword, string $locationName, string $languageCode = 'en'): array
     {
-        $locationCode = $this->resolveGoogleLocationCode($locationName);
+        $locationCode = $this->resolveLocationCode($locationName);
 
         if ($locationCode === null) {
             throw new ProfileOptimizationException(
@@ -39,21 +39,121 @@ class DataForSeoClient
         return $this->post('v3/business_data/google/my_business_info/live', $payload);
     }
 
-    private function resolveGoogleLocationCode(string $locationName): ?int
+    /**
+     * @param  array{0: float, 1: float}|null  $coordinates
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function businessListingsSearchLive(
+        string $keyword,
+        string $locationName,
+        string $languageCode = 'en',
+        int $limit = 8,
+        ?array $coordinates = null,
+    ): array {
+        $payload = [[
+            'keyword' => $keyword,
+            'language_code' => $languageCode,
+            'limit' => max(1, min(20, $limit)),
+        ]];
+        $locationCode = $this->resolveLocationCode($locationName);
+
+        if ($coordinates !== null && count($coordinates) === 2) {
+            $payload[0]['location_coordinate'] = $this->coordinate($coordinates);
+        } elseif ($locationCode !== null) {
+            $payload[0]['location_code'] = $locationCode;
+        } else {
+            throw new ProfileOptimizationException('location_unresolved', 'The public search location could not be resolved.');
+        }
+
+        return $this->post('v3/business_data/business_listings/search/live', $payload);
+    }
+
+    /**
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function businessInfoByIdentityLive(
+        string $locationName,
+        ?string $placeId,
+        ?string $cid,
+        string $languageCode = 'en',
+    ): array {
+        $payload = [['language_code' => $languageCode]];
+
+        if (filled($placeId)) {
+            $payload[0]['place_id'] = $placeId;
+        } elseif (filled($cid)) {
+            $payload[0]['cid'] = $cid;
+        } else {
+            throw new ProfileOptimizationException('identity_missing', 'An exact public place identifier is required.');
+        }
+
+        $locationCode = $this->resolveLocationCode($locationName);
+
+        if ($locationCode !== null) {
+            $payload[0]['location_code'] = $locationCode;
+        }
+
+        return $this->post('v3/business_data/google/my_business_info/live', $payload);
+    }
+
+    /**
+     * @param  array{0: float, 1: float}|null  $coordinates
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function googleMapsLiveAdvanced(
+        string $keyword,
+        string $locationName,
+        string $languageCode = 'en',
+        int $depth = 20,
+        ?array $coordinates = null,
+    ): array {
+        $payload = [[
+            'keyword' => $keyword,
+            'language_code' => $languageCode,
+            'depth' => max(10, min(100, $depth)),
+            'device' => 'desktop',
+            'os' => 'windows',
+        ]];
+        $locationCode = $this->resolveLocationCode($locationName);
+
+        if ($coordinates !== null && count($coordinates) === 2) {
+            $payload[0]['location_coordinate'] = $this->coordinate($coordinates);
+        } elseif ($locationCode !== null) {
+            $payload[0]['location_code'] = $locationCode;
+        } else {
+            throw new ProfileOptimizationException('location_unresolved', 'The Maps search location could not be resolved.');
+        }
+
+        return $this->post('v3/serp/google/maps/live/advanced', $payload);
+    }
+
+    public function resolveLocationCode(string $locationName): ?int
     {
         return Cache::remember('dataforseo:google-location:'.hash('sha256', mb_strtolower($locationName)), now()->addDays(30), function () use ($locationName): ?int {
             $response = $this->get('v3/serp/google/locations');
             $normalized = mb_strtolower(trim($locationName));
 
             foreach ((array) data_get($response, 'tasks.0.result', []) as $location) {
-                if (mb_strtolower(trim((string) ($location['location_name'] ?? ''))) === $normalized
-                    && is_numeric($location['location_code'] ?? null)) {
+                $candidateName = mb_strtolower(trim((string) ($location['location_name'] ?? '')));
+                $matches = $candidateName === $normalized
+                    || ($normalized !== '' && str_starts_with($candidateName, $normalized.','));
+
+                if ($matches && is_numeric($location['location_code'] ?? null)) {
                     return (int) $location['location_code'];
                 }
             }
 
             return null;
         });
+    }
+
+    /**
+     * @param  array{0: float, 1: float}  $coordinates
+     */
+    private function coordinate(array $coordinates): string
+    {
+        return number_format((float) $coordinates[0], 6, '.', '')
+            .','.number_format((float) $coordinates[1], 6, '.', '').',10';
     }
 
     /**
@@ -79,7 +179,6 @@ class DataForSeoClient
                 ->asJson()
                 ->timeout(max(1, (int) config('services.dataforseo.timeout', 30)))
                 ->connectTimeout(max(1, (int) config('services.dataforseo.connect_timeout', 5)))
-                ->retry(2, 300, throw: false)
                 ->post($path, $payload);
         } catch (ConnectionException) {
             throw new ProfileOptimizationException(

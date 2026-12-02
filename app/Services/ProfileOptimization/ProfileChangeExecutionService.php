@@ -8,6 +8,7 @@ use App\Services\BusinessManager\BusinessActionValidator;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\GoogleBusiness\BundleSocialException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class ProfileChangeExecutionService
@@ -18,12 +19,18 @@ class ProfileChangeExecutionService
         private readonly ProfileChangePayloadBuilder $payloads,
         private readonly GoogleProfileReadService $profiles,
         private readonly BundleSocialClient $client,
+        private readonly ProfileExecutionAuthorizationService $authorizations,
     ) {}
 
     public function execute(BusinessAction $action): BusinessAction
     {
-        $this->validator->validateForExecution($action);
-        $this->changeValidator->validate($action);
+        if (! config('services.profile_optimization.public_write_enabled', false)) {
+            throw new ProfileOptimizationException(
+                'public_write_disabled',
+                'Public Google profile writes are disabled in Phase 5.',
+            );
+        }
+
         $lock = Cache::lock('profile-change:'.$action->location_id, 120);
 
         if (! $lock->get()) {
@@ -31,6 +38,17 @@ class ProfileChangeExecutionService
         }
 
         try {
+            $action = DB::transaction(function () use ($action): BusinessAction {
+                $locked = BusinessAction::query()
+                    ->whereKey($action->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $this->authorizations->assertValid($locked);
+                $this->validator->validateForExecution($locked);
+                $this->changeValidator->validate($locked);
+
+                return $locked;
+            });
             $current = $this->profiles->refresh($action->location);
             $field = $this->fieldFor($action->registry_key);
             $currentValue = $this->payloads->fieldValue($current, $field);
@@ -42,6 +60,7 @@ class ProfileChangeExecutionService
                 return $this->fail($action, 'stale_proposal', 'The current Google value changed after approval.');
             }
 
+            $this->authorizations->assertValid($action);
             $action->forceFill([
                 'status' => 'applying',
                 'execution_status' => 'applying',

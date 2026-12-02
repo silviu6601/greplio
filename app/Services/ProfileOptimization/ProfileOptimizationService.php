@@ -341,6 +341,7 @@ class ProfileOptimizationService
                 'output_tokens' => $result->outputTokens,
                 'started_at' => $audit->started_at,
                 'finished_at' => now(),
+                'retention_expires_at' => now()->addDays(max(1, (int) config('services.profile_optimization.provider_content_retention_days', 30))),
             ]);
             $audit->forceFill(['ai_execution_id' => null])->save();
             $version = (int) $location->businessGrowthPlans()->max('version') + 1;
@@ -364,6 +365,7 @@ class ProfileOptimizationService
                 'evidence' => $comparison,
                 'needs_customer_input' => $actionFindings->contains(fn (array $finding): bool => (bool) ($finding['requires_customer_input'] ?? false)),
                 'activated_at' => now(),
+                'retention_expires_at' => now()->addDays(max(1, (int) config('services.profile_optimization.provider_content_retention_days', 30))),
             ]);
             $authorizationRequestCreated = false;
 
@@ -399,6 +401,7 @@ class ProfileOptimizationService
                     'completion_criteria' => $definition['completion_criteria'],
                     'failure_handling' => $definition['failure_handling'],
                     'dedupe_key' => hash('sha256', $location->getKey().'|'.$definition['key'].'|'.$plan->getKey()),
+                    'retention_expires_at' => now()->addDays(max(1, (int) config('services.profile_optimization.provider_content_retention_days', 30))),
                 ]);
                 $requestCreated = ! $authorizationRequestCreated
                     ? $this->createAuthorizationRequest($location, $plan, $action, $finding)

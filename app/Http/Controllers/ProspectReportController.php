@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\Prospects\ProspectReportAccessService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+
+class ProspectReportController extends Controller
+{
+    public function show(Request $request, string $token, ProspectReportAccessService $access): Response
+    {
+        $report = $access->resolve($token);
+        $access->recordView($report, $request);
+
+        return response()->view('prospects.report', compact('report', 'token'))
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->header('Cache-Control', 'private, no-store, max-age=0');
+    }
+
+    public function pdf(Request $request, string $token, ProspectReportAccessService $access): SymfonyResponse
+    {
+        $report = $access->resolve($token);
+        $access->recordView($report, $request, 'report_pdf_downloaded');
+        $pdf = Pdf::loadView('prospects.report-pdf', compact('report'))
+            ->setPaper('a4')
+            ->setOption(['isRemoteEnabled' => false, 'isHtml5ParserEnabled' => true]);
+
+        return $pdf->download('greplio-public-profile-report-'.$report->uuid.'.pdf')
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->header('Cache-Control', 'private, no-store, max-age=0');
+    }
+
+    public function beginConversion(
+        Request $request,
+        string $token,
+        ProspectReportAccessService $access,
+    ): RedirectResponse {
+        $report = $access->resolve($token);
+        $request->session()->put('prospect_conversion', [
+            'report_uuid' => $report->uuid,
+            'business_name' => $report->business_name,
+            'address' => $report->address,
+            'place_id' => $report->place_id,
+            'cid' => $report->cid,
+            'selected_at' => now()->toIso8601String(),
+        ]);
+
+        return redirect()->route('plan.start');
+    }
+}

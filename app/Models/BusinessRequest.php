@@ -58,7 +58,7 @@ class BusinessRequest extends Model
 
     public function action(): BelongsTo
     {
-        return $this->belongsTo(BusinessAction::class);
+        return $this->belongsTo(BusinessAction::class, 'business_action_id');
     }
 
     public function recipients(): HasMany

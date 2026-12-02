@@ -33,6 +33,7 @@ class AiExecution extends Model
         'attempt',
         'error_category',
         'error_message',
+        'retention_expires_at',
     ];
 
     protected function casts(): array
@@ -49,6 +50,7 @@ class AiExecution extends Model
             'provider_confirmed_cost_usd' => 'decimal:6',
             'attempt' => 'integer',
             'created_at' => 'datetime',
+            'retention_expires_at' => 'datetime',
         ];
     }
 

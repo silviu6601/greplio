@@ -18,6 +18,7 @@ use App\Models\BusinessRequest;
 use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileSnapshot;
+use App\Models\User;
 use App\Models\UserParameter;
 use App\Notifications\BusinessRequestNotification;
 use App\Services\AiBrain\AiBrainException;
@@ -37,6 +38,7 @@ use App\Services\ProfileOptimization\ProfileAnalysisEngine;
 use App\Services\ProfileOptimization\ProfileAuthorizationService;
 use App\Services\ProfileOptimization\ProfileChangeExecutionService;
 use App\Services\ProfileOptimization\ProfileChangeValidator;
+use App\Services\ProfileOptimization\ProfileExecutionAuthorizationService;
 use App\Services\ProfileOptimization\ProfileOptimizationService;
 use App\Services\ProfileOptimization\ProfileRetentionService;
 use App\Services\ProfileOptimization\PublicBusinessObservationService;
@@ -75,6 +77,7 @@ class ProfileOptimizationFoundationTest extends FeatureTest
         config()->set('mail.default', 'array');
         config()->set('services.profile_optimization.request_email_quiet_start', 20);
         config()->set('services.profile_optimization.request_email_quiet_end', 8);
+        config()->set('services.profile_optimization.public_write_enabled', true);
         Carbon::setTestNow('2026-12-02 12:00:00');
     }
 
@@ -86,7 +89,7 @@ class ProfileOptimizationFoundationTest extends FeatureTest
 
     public function test_audit_creates_one_specific_approval_and_preserves_capability_boundaries(): void
     {
-        [, $location] = $this->connectedLocation();
+        [, $location, $manager] = $this->connectedLocation();
         $authorized = $this->snapshot($location, [
             'primary_phone' => '+13125550100',
             'website' => 'https://harborandbean.example',
@@ -162,7 +165,7 @@ class ProfileOptimizationFoundationTest extends FeatureTest
 
     public function test_public_business_identity_uses_corroborating_evidence(): void
     {
-        [, $location] = $this->connectedLocation();
+        [, $location, $manager] = $this->connectedLocation();
         $authorized = $this->snapshot($location, [
             'primary_phone' => '+13125550100',
             'website' => 'https://harborandbean.example',
@@ -419,14 +422,14 @@ class ProfileOptimizationFoundationTest extends FeatureTest
 
     public function test_stale_execution_never_calls_provider_and_verified_execution_requires_readback(): void
     {
-        [, $location] = $this->connectedLocation();
+        [, $location, $manager] = $this->connectedLocation();
         $plan = BusinessGrowthPlan::factory()->create([
             'tenant_id' => $location->tenant_id,
             'location_id' => $location->id,
             'status' => 'active',
         ]);
         $stale = $this->profileAction($plan, $location, 'old description');
-        $stale->forceFill(['status' => 'approved', 'execution_status' => 'approved', 'authorized_at' => now()])->save();
+        $this->approveProfileAction($stale, $manager);
         $this->mock(GoogleProfileReadService::class, fn (MockInterface $mock) => $mock
             ->shouldReceive('refresh')->once()->andReturn($this->snapshot($location, [
                 'description' => 'A newer description changed on Google.',
@@ -440,7 +443,7 @@ class ProfileOptimizationFoundationTest extends FeatureTest
 
         app()->forgetInstance(ProfileChangeExecutionService::class);
         $success = $this->profileAction($plan, $location, null);
-        $success->forceFill(['status' => 'approved', 'execution_status' => 'approved', 'authorized_at' => now()])->save();
+        $this->approveProfileAction($success, $manager);
         $old = $this->snapshot($location, ['description' => null]);
         $new = $this->snapshot($location, ['description' => 'A neighborhood coffee shop serving coffee and baked goods.']);
         $this->mock(GoogleProfileReadService::class, fn (MockInterface $mock) => $mock
@@ -536,12 +539,53 @@ class ProfileOptimizationFoundationTest extends FeatureTest
             'verification_status' => 'customer_confirmed',
             'retention_expires_at' => null,
         ]);
+        $audit = ProfileAudit::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'status' => 'completed',
+            'summary' => 'Provider-derived audit copy.',
+            'findings' => [['field' => 'business_description']],
+            'retention_expires_at' => now()->subMinute(),
+        ]);
+        $action = $this->profileAction(
+            BusinessGrowthPlan::factory()->create([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'summary' => 'Provider-derived plan copy.',
+                'retention_expires_at' => now()->subMinute(),
+            ]),
+            $location,
+            'Provider copy.',
+        );
+        $action->forceFill(['retention_expires_at' => now()->subMinute()])->save();
+        $plan = $action->plan;
+        $assessment = $plan->assessment;
+        $plan->assessment->forceFill([
+            'source_snapshot' => ['provider' => 'bundle_social'],
+            'retention_expires_at' => now()->subMinute(),
+        ])->save();
+        $execution = AiExecution::query()->create([
+            'operation' => 'retention_test',
+            'provider' => 'deepseek',
+            'model' => 'test',
+            'status' => 'success',
+            'input_summary' => ['provider_copy' => true],
+            'output_summary' => ['provider_copy' => true],
+            'retention_expires_at' => now()->subMinute(),
+        ]);
 
         app(ProfileRetentionService::class)->purgeExpired();
 
         $this->assertModelMissing($snapshot);
         $this->assertModelMissing($provider);
         $this->assertModelExists($customer);
+        $this->assertSame('retention_expired', $audit->refresh()->status);
+        $this->assertNull($audit->findings);
+        $this->assertModelExists($assessment);
+        $this->assertNull($assessment->refresh()->source_snapshot);
+        $this->assertSame([], $plan->refresh()->evidence);
+        $this->assertNull($action->refresh()->proposed_value);
+        $this->assertNull($execution->refresh()->input_summary);
     }
 
     public function test_profile_evaluation_uses_feature_specific_specification(): void
@@ -746,6 +790,17 @@ class ProfileOptimizationFoundationTest extends FeatureTest
             'failure_handling' => ['Stop on stale data'],
             'dedupe_key' => hash('sha256', 'profile-action-'.uniqid()),
         ]);
+    }
+
+    private function approveProfileAction(BusinessAction $action, User $manager): void
+    {
+        $action->forceFill([
+            'status' => 'approved',
+            'execution_status' => 'approved',
+            'authorized_at' => now(),
+        ]);
+        app(ProfileExecutionAuthorizationService::class)->approve($action, $manager);
+        $action->save();
     }
 
     private function proposal(AiBrainFeature $feature): AiImprovementProposal

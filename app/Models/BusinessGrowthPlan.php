@@ -29,6 +29,7 @@ class BusinessGrowthPlan extends Model
         'needs_customer_input',
         'activated_at',
         'superseded_at',
+        'retention_expires_at',
     ];
 
     protected function casts(): array
@@ -44,6 +45,7 @@ class BusinessGrowthPlan extends Model
             'needs_customer_input' => 'boolean',
             'activated_at' => 'datetime',
             'superseded_at' => 'datetime',
+            'retention_expires_at' => 'datetime',
         ];
     }
 

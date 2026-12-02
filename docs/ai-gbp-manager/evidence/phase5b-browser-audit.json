@@ -1,0 +1,177 @@
+{
+  "pages": [
+    {
+      "viewport": "320",
+      "name": "public-search",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-320-public-search.png"
+    },
+    {
+      "viewport": "320",
+      "name": "public-selection",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-320-public-selection.png"
+    },
+    {
+      "viewport": "320",
+      "name": "public-report",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-320-public-report.png"
+    },
+    {
+      "viewport": "320",
+      "name": "admin-prospect-desk",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-320-admin-prospect-desk.png"
+    },
+    {
+      "viewport": "320",
+      "name": "admin-prospect-intelligence",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-320-admin-prospect-intelligence.png"
+    },
+    {
+      "viewport": "390",
+      "name": "public-search",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-390-public-search.png"
+    },
+    {
+      "viewport": "390",
+      "name": "public-selection",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-390-public-selection.png"
+    },
+    {
+      "viewport": "390",
+      "name": "public-report",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-390-public-report.png"
+    },
+    {
+      "viewport": "390",
+      "name": "admin-prospect-desk",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-390-admin-prospect-desk.png"
+    },
+    {
+      "viewport": "390",
+      "name": "admin-prospect-intelligence",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-390-admin-prospect-intelligence.png"
+    },
+    {
+      "viewport": "768",
+      "name": "public-search",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-768-public-search.png"
+    },
+    {
+      "viewport": "768",
+      "name": "public-selection",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-768-public-selection.png"
+    },
+    {
+      "viewport": "768",
+      "name": "public-report",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-768-public-report.png"
+    },
+    {
+      "viewport": "768",
+      "name": "admin-prospect-desk",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-768-admin-prospect-desk.png"
+    },
+    {
+      "viewport": "768",
+      "name": "admin-prospect-intelligence",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-768-admin-prospect-intelligence.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "public-search",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-1440-public-search.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "public-selection",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-1440-public-selection.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "public-report",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-1440-public-report.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "admin-prospect-desk",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-1440-admin-prospect-desk.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "admin-prospect-intelligence",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5b-1440-admin-prospect-intelligence.png"
+    }
+  ],
+  "interactions": [
+    {
+      "viewport": "320",
+      "action": "public search, exact selection, inline report and PDF download",
+      "result": "completed"
+    },
+    {
+      "viewport": "390",
+      "action": "public search, exact selection, inline report and PDF download",
+      "result": "completed"
+    },
+    {
+      "viewport": "768",
+      "action": "public search, exact selection, inline report and PDF download",
+      "result": "completed"
+    },
+    {
+      "viewport": "1440",
+      "action": "public search, exact selection, inline report and PDF download",
+      "result": "completed"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "issues": [],
+  "generatedAt": "2026-12-02T17:49:34.555Z",
+  "summary": {
+    "pages": 20,
+    "interactions": 4,
+    "maxOverflow": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0
+  }
+}

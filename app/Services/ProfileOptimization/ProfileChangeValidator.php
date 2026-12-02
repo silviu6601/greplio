@@ -38,8 +38,8 @@ class ProfileChangeValidator
         $description = is_array($value) ? (string) ($value['text'] ?? '') : '';
         $length = mb_strlen(trim($description));
 
-        if ($length < 40 || $length > 1500) {
-            throw new InvalidArgumentException('The description must contain between 40 and 1,500 characters.');
+        if ($length < 1 || $length > 750) {
+            throw new InvalidArgumentException('The description must contain at most 750 characters.');
         }
 
         if (preg_match('/https?:\/\/|www\./i', $description) === 1) {

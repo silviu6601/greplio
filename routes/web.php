@@ -9,6 +9,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\NotificationPreferenceController;
 use App\Http\Controllers\PaymentProviders\PaddleController;
 use App\Http\Controllers\ProductCheckoutController;
+use App\Http\Controllers\ProspectReportController;
 use App\Http\Controllers\RoadmapController;
 use App\Http\Controllers\SubscriptionCheckoutController;
 use App\Http\Controllers\SubscriptionController;
@@ -37,6 +38,22 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('home');
 })->name('home')->middleware('sitemapped');
+
+Route::get('/free-business-analysis', fn () => view('prospects.index'))
+    ->middleware(['throttle:30,1', 'sitemapped'])
+    ->name('prospect-analysis.index');
+
+Route::get('/prospect/report/{token}', [ProspectReportController::class, 'show'])
+    ->middleware('throttle:60,1')
+    ->name('prospect-reports.show');
+
+Route::get('/prospect/report/{token}/pdf', [ProspectReportController::class, 'pdf'])
+    ->middleware('throttle:10,1')
+    ->name('prospect-reports.pdf');
+
+Route::post('/prospect/report/{token}/continue', [ProspectReportController::class, 'beginConversion'])
+    ->middleware('throttle:10,1')
+    ->name('prospect-reports.convert');
 
 Route::get('/dashboard', function (UserDashboardService $dashboardService) {
     return redirect($dashboardService->getUserDashboardUrl(Auth::user()));
