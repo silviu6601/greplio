@@ -7,13 +7,41 @@ use App\Models\ProfileSnapshot;
 use App\Models\ProviderCostEvent;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\GoogleBusiness\BundleSocialException;
+use App\Services\ProfileAudit\ProfileCapabilityDriftService;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Throwable;
 
 class GoogleProfileReadService
 {
-    public function __construct(private readonly BundleSocialClient $client) {}
+    private const LOCATION_FIELDS = [
+        'name',
+        'languageCode',
+        'storeCode',
+        'title',
+        'phoneNumbers',
+        'categories',
+        'storefrontAddress',
+        'websiteUri',
+        'regularHours',
+        'specialHours',
+        'serviceArea',
+        'labels',
+        'adWordsLocationExtensions',
+        'latlng',
+        'openInfo',
+        'metadata',
+        'profile',
+        'relationshipData',
+        'moreHours',
+        'serviceItems',
+    ];
+
+    public function __construct(
+        private readonly BundleSocialClient $client,
+        private readonly ProfileCapabilityDriftService $drift,
+    ) {}
 
     public function freshSnapshot(Location $location, bool $force = false): ProfileSnapshot
     {
@@ -54,9 +82,17 @@ class GoogleProfileReadService
         try {
             $capabilities = [];
             $errors = [];
+            $previous = $location->profileSnapshots()
+                ->where('provider', 'bundle_social')
+                ->where('status', '!=', 'failed')
+                ->latest('captured_at')
+                ->first();
             $locationData = $this->read(
                 'location',
-                fn (): array => $this->client->getGoogleBusinessLocation((string) $location->bundle_team_id),
+                fn (): array => $this->client->getGoogleBusinessLocation(
+                    (string) $location->bundle_team_id,
+                    self::LOCATION_FIELDS,
+                ),
                 $capabilities,
                 $errors,
             );
@@ -74,13 +110,10 @@ class GoogleProfileReadService
                 $capabilities,
                 $errors,
             );
-            $availableAttributes = $this->read(
-                'available_attributes',
-                fn (): array => $this->client->getGoogleBusinessAvailableAttributes(
-                    (string) $location->bundle_team_id,
-                    $languageCode,
-                    $regionCode,
-                ),
+            $availableAttributes = $this->availableAttributeCatalogue(
+                (string) $location->bundle_team_id,
+                $languageCode,
+                $regionCode,
                 $capabilities,
                 $errors,
             );
@@ -90,12 +123,7 @@ class GoogleProfileReadService
                 $capabilities,
                 $errors,
             );
-            $media = $this->read(
-                'media',
-                fn (): array => $this->client->getGoogleBusinessMedia((string) $location->bundle_team_id),
-                $capabilities,
-                $errors,
-            );
+            $media = $this->mediaCatalogue((string) $location->bundle_team_id, $capabilities, $errors);
             $foodMenus = data_get($locationData, 'metadata.canHaveFoodMenus') === true
                 ? $this->read(
                     'food_menus',
@@ -128,6 +156,12 @@ class GoogleProfileReadService
                 $capabilities,
                 $errors,
             );
+            $placeActions = $this->read(
+                'place_actions',
+                fn (): array => $this->client->getGoogleBusinessPlaceActionLinks((string) $location->bundle_team_id),
+                $capabilities,
+                $errors,
+            );
 
             $normalized = $this->normalize(
                 $locationData,
@@ -138,8 +172,18 @@ class GoogleProfileReadService
                 $foodMenus,
                 $categoryValidation,
                 $searchKeywords,
+                $placeActions,
             );
             $this->addFieldCapabilities($normalized, $capabilities, $locationData);
+            $normalized['field_observations'] = $this->fieldObservations($locationData, $capabilities);
+            $normalized['attribute_catalog_complete'] = data_get($capabilities, 'available_attributes_pagination') === 'complete';
+            $this->drift->observe(
+                current: array_values((array) data_get($availableAttributes, 'attributeMetadata', data_get($availableAttributes, 'attributes', []))),
+                previous: array_values((array) data_get($previous?->normalized, 'available_attributes', [])),
+                category: $primaryCategoryName,
+                region: $regionCode,
+                language: $languageCode,
+            );
             $isPartial = $errors !== [];
             $snapshot = $location->profileSnapshots()->create([
                 'uuid' => (string) Str::uuid(),
@@ -199,12 +243,7 @@ class GoogleProfileReadService
 
             return $data;
         } catch (BundleSocialException $exception) {
-            $state = match ($exception->status) {
-                400 => 'unsupported',
-                401, 403 => 'restricted',
-                404 => 'not_found',
-                default => 'failed',
-            };
+            $state = $this->exceptionState($exception);
             $capabilities[$key] = $state;
             $errors[$key] = $state;
 
@@ -243,6 +282,194 @@ class GoogleProfileReadService
     }
 
     /**
+     * @param  array<string, mixed>  $capabilities
+     * @param  array<string, string>  $errors
+     * @return array<string, mixed>|null
+     */
+    private function availableAttributeCatalogue(
+        string $teamId,
+        string $languageCode,
+        string $regionCode,
+        array &$capabilities,
+        array &$errors,
+    ): ?array {
+        $attributes = [];
+        $metadata = [];
+        $pageToken = null;
+        $page = 0;
+        $maxPages = 100;
+
+        do {
+            try {
+                $response = $this->client->getGoogleBusinessAvailableAttributes(
+                    $teamId,
+                    $languageCode,
+                    $regionCode,
+                    pageSize: 50,
+                    pageToken: $pageToken,
+                );
+            } catch (BundleSocialException $exception) {
+                $state = $this->exceptionState($exception);
+                $capabilities['available_attributes'] = $page === 0 ? $state : 'partial';
+                $capabilities['available_attributes_pagination'] = $page === 0 ? 'failed' : 'partial';
+                $errors['available_attributes'] = $state;
+
+                return $page === 0 ? null : [
+                    'attributes' => array_values($attributes),
+                    'attributeMetadata' => array_values($metadata),
+                    'nextPageToken' => $pageToken,
+                ];
+            } catch (Throwable) {
+                $capabilities['available_attributes'] = $page === 0 ? 'failed' : 'partial';
+                $capabilities['available_attributes_pagination'] = $page === 0 ? 'failed' : 'partial';
+                $errors['available_attributes'] = 'failed';
+
+                return $page === 0 ? null : [
+                    'attributes' => array_values($attributes),
+                    'attributeMetadata' => array_values($metadata),
+                    'nextPageToken' => $pageToken,
+                ];
+            }
+
+            $page++;
+
+            foreach ((array) data_get($response, 'attributes', []) as $attribute) {
+                if (is_array($attribute)) {
+                    $key = (string) ($attribute['parent'] ?? hash('sha256', json_encode($attribute)));
+                    $attributes[$key] = $attribute;
+                }
+            }
+
+            foreach ((array) data_get($response, 'attributeMetadata', []) as $attribute) {
+                if (is_array($attribute)) {
+                    $key = (string) ($attribute['parent'] ?? hash('sha256', json_encode($attribute)));
+                    $metadata[$key] = $attribute;
+                }
+            }
+
+            $nextPageToken = data_get($response, 'nextPageToken');
+            $pageToken = is_string($nextPageToken) && $nextPageToken !== '' ? $nextPageToken : null;
+        } while ($pageToken !== null && $page < $maxPages);
+
+        $capabilities['available_attributes'] = 'available';
+        $capabilities['available_attributes_pagination'] = $pageToken === null ? 'complete' : 'partial';
+
+        if ($pageToken !== null) {
+            $errors['available_attributes'] = 'partial';
+        }
+
+        return [
+            'attributes' => array_values($metadata !== [] ? $metadata : $attributes),
+            'attributeMetadata' => array_values($metadata !== [] ? $metadata : $attributes),
+            'nextPageToken' => $pageToken,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $capabilities
+     * @param  array<string, string>  $errors
+     * @return array<string, mixed>|null
+     */
+    private function mediaCatalogue(string $teamId, array &$capabilities, array &$errors): ?array
+    {
+        $items = [];
+        $pageToken = null;
+        $page = 0;
+        $total = null;
+        $maxPages = 100;
+
+        do {
+            try {
+                $response = $this->client->getGoogleBusinessMedia($teamId, pageSize: 250, pageToken: $pageToken);
+            } catch (BundleSocialException $exception) {
+                $state = $this->exceptionState($exception);
+                $capabilities['media'] = $page === 0 ? $state : 'partial';
+                $capabilities['media_pagination'] = $page === 0 ? 'failed' : 'partial';
+                $errors['media'] = $state;
+
+                return $page === 0 ? null : [
+                    'mediaItems' => array_values($items),
+                    'totalMediaItemCount' => $total,
+                    'nextPageToken' => $pageToken,
+                ];
+            } catch (Throwable) {
+                $capabilities['media'] = $page === 0 ? 'failed' : 'partial';
+                $capabilities['media_pagination'] = $page === 0 ? 'failed' : 'partial';
+                $errors['media'] = 'failed';
+
+                return $page === 0 ? null : [
+                    'mediaItems' => array_values($items),
+                    'totalMediaItemCount' => $total,
+                    'nextPageToken' => $pageToken,
+                ];
+            }
+
+            $page++;
+            $total = is_numeric(data_get($response, 'totalMediaItemCount'))
+                ? (int) data_get($response, 'totalMediaItemCount')
+                : $total;
+
+            foreach ((array) data_get($response, 'mediaItems', []) as $item) {
+                if (is_array($item)) {
+                    $items[(string) ($item['name'] ?? hash('sha256', json_encode($item)))] = $item;
+                }
+            }
+
+            $nextPageToken = data_get($response, 'nextPageToken');
+            $pageToken = is_string($nextPageToken) && $nextPageToken !== '' ? $nextPageToken : null;
+        } while ($pageToken !== null && $page < $maxPages);
+
+        $capabilities['media'] = 'available';
+        $capabilities['media_pagination'] = $pageToken === null ? 'complete' : 'partial';
+
+        if ($pageToken !== null) {
+            $errors['media'] = 'partial';
+        }
+
+        return [
+            'mediaItems' => array_values($items),
+            'totalMediaItemCount' => $total ?? count($items),
+            'nextPageToken' => $pageToken,
+        ];
+    }
+
+    private function exceptionState(BundleSocialException $exception): string
+    {
+        return match ($exception->status) {
+            400 => 'documented_unverified',
+            401, 403 => 'restricted',
+            404 => 'not_found',
+            default => 'failed',
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $locationData
+     * @param  array<string, mixed>  $capabilities
+     * @return array<string, array<string, mixed>>
+     */
+    private function fieldObservations(array $locationData, array $capabilities): array
+    {
+        $observations = [];
+
+        foreach (self::LOCATION_FIELDS as $field) {
+            $present = Arr::has($locationData, $field);
+            $value = $present ? data_get($locationData, $field) : null;
+            $state = ! $present
+                ? 'omitted_or_unset'
+                : (in_array($value, [null, [], ''], true) ? 'explicit_empty' : 'observed');
+            $observations[$field] = [
+                'state' => $state,
+                'value' => $value,
+                'capability' => $capabilities['location'] ?? 'unknown',
+                'observed_at' => now()->toIso8601String(),
+            ];
+        }
+
+        return $observations;
+    }
+
+    /**
      * @param  array<string, mixed>|null  $attributes
      * @param  array<string, mixed>|null  $availableAttributes
      * @param  array<string, mixed>|null  $serviceList
@@ -250,6 +477,7 @@ class GoogleProfileReadService
      * @param  array<string, mixed>|null  $foodMenus
      * @param  array<string, mixed>|null  $categoryValidation
      * @param  array<string, mixed>|null  $searchKeywords
+     * @param  array<string, mixed>|null  $placeActions
      * @return array<string, mixed>
      */
     private function normalize(
@@ -261,6 +489,7 @@ class GoogleProfileReadService
         ?array $foodMenus,
         ?array $categoryValidation,
         ?array $searchKeywords,
+        ?array $placeActions,
     ): array {
         return [
             'business_name' => data_get($locationData, 'title'),
@@ -269,7 +498,10 @@ class GoogleProfileReadService
             'primary_phone' => data_get($locationData, 'phoneNumbers.primaryPhone'),
             'additional_phones' => array_values((array) data_get($locationData, 'phoneNumbers.additionalPhones', [])),
             'address' => data_get($locationData, 'storefrontAddress'),
+            'coordinates' => data_get($locationData, 'latlng'),
             'service_area' => data_get($locationData, 'serviceArea'),
+            'opening_date' => data_get($locationData, 'openInfo.openingDate'),
+            'relationship_data' => data_get($locationData, 'relationshipData'),
             'primary_category' => data_get($locationData, 'categories.primaryCategory'),
             'secondary_categories' => array_values((array) data_get($locationData, 'categories.additionalCategories', [])),
             'regular_hours' => data_get($locationData, 'regularHours'),
@@ -278,14 +510,19 @@ class GoogleProfileReadService
             'current_attributes' => array_values((array) data_get($attributes, 'attributes', [])),
             'available_attributes' => array_values((array) data_get($availableAttributes, 'attributes', [])),
             'available_attributes_lookup' => data_get($availableAttributes, 'lookup'),
+            'available_attributes_next_page_token' => data_get($availableAttributes, 'nextPageToken'),
             'service_items' => array_values((array) data_get($serviceList, 'serviceItems', [])),
             'media_items' => array_values((array) data_get($media, 'mediaItems', [])),
             'media_count' => (int) data_get($media, 'totalMediaItemCount', count((array) data_get($media, 'mediaItems', []))),
+            'media_next_page_token' => data_get($media, 'nextPageToken'),
             'food_menus' => array_values((array) data_get($foodMenus, 'menus', [])),
             'category_validation' => array_values((array) data_get($categoryValidation, 'categories', [])),
             'search_keywords' => array_values((array) data_get($searchKeywords, 'searchKeywords', [])),
+            'place_actions' => array_values((array) data_get($placeActions, 'placeActionLinks', [])),
             'open_status' => data_get($locationData, 'openInfo.status'),
             'metadata' => data_get($locationData, 'metadata'),
+            'reviews' => [],
+            'performance' => [],
         ];
     }
 
@@ -296,14 +533,34 @@ class GoogleProfileReadService
      */
     private function addFieldCapabilities(array $normalized, array &$capabilities, array $locationData): void
     {
-        $capabilities['description'] = filled($normalized['description'] ?? null) ? 'available' : 'not_set';
-        $capabilities['website'] = filled($normalized['website'] ?? null) ? 'available' : 'not_set';
-        $capabilities['primary_phone'] = filled($normalized['primary_phone'] ?? null) ? 'available' : 'not_set';
-        $capabilities['primary_category'] = filled(data_get($normalized, 'primary_category.name')) ? 'available' : 'not_set';
-        $capabilities['secondary_categories'] = $normalized['secondary_categories'] !== [] ? 'available' : 'not_set';
-        $capabilities['regular_hours'] = filled(data_get($normalized, 'regular_hours.periods')) ? 'available' : 'not_set';
-        $capabilities['special_hours'] = filled(data_get($normalized, 'special_hours.specialHourPeriods')) ? 'available' : 'not_set';
-        $capabilities['service_list_editable'] = data_get($locationData, 'metadata.canModifyServiceList') === true ? 'available' : 'not_confirmed';
-        $capabilities['food_menus_editable'] = data_get($locationData, 'metadata.canHaveFoodMenus') === true ? 'available' : 'not_confirmed';
+        foreach ([
+            'description' => ['profile.description', $normalized['description'] ?? null],
+            'website' => ['websiteUri', $normalized['website'] ?? null],
+            'primary_phone' => ['phoneNumbers.primaryPhone', $normalized['primary_phone'] ?? null],
+            'primary_category' => ['categories.primaryCategory.name', data_get($normalized, 'primary_category.name')],
+            'secondary_categories' => ['categories.additionalCategories', $normalized['secondary_categories']],
+            'regular_hours' => ['regularHours.periods', data_get($normalized, 'regular_hours.periods')],
+            'special_hours' => ['specialHours.specialHourPeriods', data_get($normalized, 'special_hours.specialHourPeriods')],
+        ] as $key => [$path, $value]) {
+            $present = Arr::has($locationData, $path);
+            $capabilities[$key] = ! $present
+                ? 'unknown'
+                : (in_array($value, [null, [], ''], true) ? 'not_set' : 'available');
+        }
+
+        $serviceEditable = data_get($locationData, 'metadata.canModifyServiceList');
+        $capabilities['service_list_editable'] = $serviceEditable === true
+            ? 'available'
+            : ($serviceEditable === false ? 'unsupported' : 'not_confirmed');
+        $foodEditable = data_get($locationData, 'metadata.canHaveFoodMenus');
+        $capabilities['food_menus_editable'] = $foodEditable === true
+            ? 'available'
+            : ($foodEditable === false ? 'unsupported' : 'not_confirmed');
+        $capabilities['voice_of_merchant'] = data_get($locationData, 'metadata.hasVoiceOfMerchant') === true
+            ? 'available'
+            : (data_get($locationData, 'metadata.hasVoiceOfMerchant') === false ? 'explicit_false' : 'unknown');
+        $capabilities['has_pending_edits'] = data_get($locationData, 'metadata.hasPendingEdits') === true
+            ? 'available'
+            : (data_get($locationData, 'metadata.hasPendingEdits') === false ? 'explicit_false' : 'unknown');
     }
 }

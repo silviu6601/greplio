@@ -77,16 +77,14 @@ class DataForSeoClient
         ?string $cid,
         string $languageCode = 'en',
     ): array {
-        $payload = [['language_code' => $languageCode]];
-
-        if (filled($placeId)) {
-            $payload[0]['place_id'] = $placeId;
-        } elseif (filled($cid)) {
-            $payload[0]['cid'] = $cid;
-        } else {
+        if (blank($placeId) && blank($cid)) {
             throw new ProfileOptimizationException('identity_missing', 'An exact public place identifier is required.');
         }
 
+        $payload = [[
+            'keyword' => filled($placeId) ? 'place_id:'.$placeId : 'cid:'.$cid,
+            'language_code' => $languageCode,
+        ]];
         $locationCode = $this->resolveLocationCode($locationName);
 
         if ($locationCode !== null) {
@@ -132,18 +130,31 @@ class DataForSeoClient
         return Cache::remember('dataforseo:google-location:'.hash('sha256', mb_strtolower($locationName)), now()->addDays(30), function () use ($locationName): ?int {
             $response = $this->get('v3/serp/google/locations');
             $normalized = mb_strtolower(trim($locationName));
+            $matches = collect((array) data_get($response, 'tasks.0.result', []))
+                ->filter(function (mixed $location) use ($normalized): bool {
+                    if (! is_array($location) || ! is_numeric($location['location_code'] ?? null)) {
+                        return false;
+                    }
 
-            foreach ((array) data_get($response, 'tasks.0.result', []) as $location) {
-                $candidateName = mb_strtolower(trim((string) ($location['location_name'] ?? '')));
-                $matches = $candidateName === $normalized
-                    || ($normalized !== '' && str_starts_with($candidateName, $normalized.','));
+                    $candidate = mb_strtolower(trim((string) ($location['location_name'] ?? '')));
 
-                if ($matches && is_numeric($location['location_code'] ?? null)) {
-                    return (int) $location['location_code'];
-                }
-            }
+                    return $candidate === $normalized
+                        || ($normalized !== '' && str_starts_with($candidate, $normalized.','));
+                })
+                ->sortBy(function (array $location) use ($normalized): int {
+                    $candidate = mb_strtolower(trim((string) ($location['location_name'] ?? '')));
+                    $type = mb_strtolower((string) ($location['location_type'] ?? ''));
 
-            return null;
+                    return match (true) {
+                        $candidate === $normalized => 0,
+                        $type === 'city' => 10,
+                        in_array($type, ['neighborhood', 'borough', 'suburb'], true) => 20,
+                        default => 100,
+                    };
+                })
+                ->values();
+
+            return $matches->isEmpty() ? null : (int) $matches->first()['location_code'];
         });
     }
 

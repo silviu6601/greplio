@@ -6,13 +6,16 @@ use Illuminate\Support\Arr;
 
 class ProspectEvidenceValidator
 {
+    public ?string $lastValidationError = null;
+
     /**
      * @param  array<string, mixed>  $business
      * @param  array<string, mixed>  $comparison
      * @param  array<string, mixed>  $visibility
+     * @param  array<string, mixed>  $comprehensive
      * @return array<string, mixed>
      */
-    public function registry(array $business, array $comparison, array $visibility): array
+    public function registry(array $business, array $comparison, array $visibility, array $comprehensive = []): array
     {
         $evidence = [];
 
@@ -48,6 +51,18 @@ class ProspectEvidenceValidator
             }
         }
 
+        foreach ((array) ($comprehensive['evidence_graph'] ?? []) as $key => $item) {
+            $evidence[$key] = is_array($item) && array_key_exists('value', $item)
+                ? $item['value']
+                : $item;
+        }
+
+        foreach ((array) ($comprehensive['section_analysis'] ?? []) as $section) {
+            if (is_array($section) && filled($section['section'] ?? null)) {
+                $evidence['deterministic_comparison.section_analysis.'.$section['section']] = $section;
+            }
+        }
+
         return $evidence;
     }
 
@@ -57,23 +72,30 @@ class ProspectEvidenceValidator
      */
     public function validPriorityOutput(array $output, array $registry): bool
     {
+        $this->lastValidationError = null;
         $opportunities = (array) ($output['opportunities'] ?? []);
         $text = mb_strtolower(json_encode($output, JSON_THROW_ON_ERROR));
 
         if (trim((string) ($output['summary'] ?? '')) === ''
-            || count($opportunities) > 3
-            || preg_match('/\b(guaranteed?|lost revenue|customers lost|definitely increase|number one ranking|verified owner)\b/u', $text) === 1) {
+            || count($opportunities) > 12
+            || $this->containsUnsafeClaim($text)) {
+            $this->lastValidationError = 'summary, count or unsafe claim check failed';
+
             return false;
         }
 
         foreach ($opportunities as $opportunity) {
             if (! is_array($opportunity)) {
+                $this->lastValidationError = 'opportunity is not an object';
+
                 return false;
             }
 
             $keys = array_values((array) ($opportunity['evidence_keys'] ?? []));
 
             if ($keys === [] || array_diff($keys, array_keys($registry)) !== []) {
+                $this->lastValidationError = 'evidence key missing or outside the exact registry';
+
                 return false;
             }
 
@@ -83,10 +105,17 @@ class ProspectEvidenceValidator
             }
 
             $claim = (string) ($opportunity['observed'] ?? '').' '.(string) ($opportunity['comparison'] ?? '');
+            $claim = (string) preg_replace('/\+?\d[\d\s().-]{6,}\d/u', ' phone ', $claim);
+            $claim = (string) preg_replace('/\b[1-5][- ]star\b/iu', ' star ', $claim);
+            $claim = (string) preg_replace('/\b24\/7\b/u', ' all hours ', $claim);
+            $claim = (string) preg_replace('/\btop\s+\d+\s*[–-]\s*\d+\b/iu', ' top items ', $claim);
+            $claim = (string) preg_replace('/(?<=\d),(?=\d{3}\b)/', '', $claim);
             preg_match_all('/\b\d+(?:\.\d+)?\b/', $claim, $matches);
 
             foreach ($matches[0] as $number) {
                 if (! in_array($number, $evidenceNumbers, true)) {
+                    $this->lastValidationError = "numeric claim [{$number}] is not present in referenced evidence";
+
                     return false;
                 }
             }
@@ -95,15 +124,51 @@ class ProspectEvidenceValidator
         return true;
     }
 
+    private function containsUnsafeClaim(string $text): bool
+    {
+        preg_match_all(
+            '/\b(guaranteed?|lost revenue|customers lost|definitely increase|number one ranking|verified owner)\b/u',
+            $text,
+            $matches,
+            PREG_OFFSET_CAPTURE,
+        );
+
+        foreach ((array) ($matches[0] ?? []) as [$match, $offset]) {
+            $prefix = substr($text, max(0, (int) $offset - 50), min(50, (int) $offset));
+
+            if (preg_match('/\b(no|not|cannot|never|without|rather than|doesn[’\']t|isn[’\']t)\b(?:\s+\w+){0,2}\s*$/u', $prefix) !== 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @param  array<int, string>  $numbers
      */
     private function collectNumbers(mixed $value, array &$numbers): void
     {
+        if ($value === null || $value === []) {
+            $numbers[] = '0';
+
+            return;
+        }
+
         if (is_numeric($value)) {
             $numbers[] = (string) $value;
             $numbers[] = number_format((float) $value, 1, '.', '');
             $numbers[] = number_format((float) $value, 2, '.', '');
+
+            return;
+        }
+
+        if (is_string($value)) {
+            preg_match_all('/\b\d+(?:\.\d+)?\b/', $value, $matches);
+
+            foreach ($matches[0] as $number) {
+                $numbers[] = (string) $number;
+            }
 
             return;
         }

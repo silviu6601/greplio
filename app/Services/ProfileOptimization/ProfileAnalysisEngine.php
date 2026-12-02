@@ -10,6 +10,7 @@ use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
+use Illuminate\Support\Arr;
 use Throwable;
 
 class ProfileAnalysisEngine
@@ -28,6 +29,10 @@ class ProfileAnalysisEngine
         ProfileAnalysisContext $context,
     ): ProfileAnalysisResult {
         $comparison = $this->compare($context);
+        $comprehensive = Arr::except(
+            (array) ($context->comprehensiveAudit ?? []),
+            ['evidence_graph', 'website_evidence'],
+        );
         $variables = [
             'business_name' => $context->businessName,
             'authorized_profile' => $context->authorizedProfile,
@@ -37,11 +42,16 @@ class ProfileAnalysisEngine
             'capability_matrix' => $context->capabilityMatrix,
             'action_registry' => $context->actionRegistry,
             'approved_knowledge' => $context->approvedKnowledge,
+            'comprehensive_audit' => $comprehensive,
+            'coverage_ledger' => $context->comprehensiveAudit['coverage_ledger'] ?? $context->comprehensiveAudit['coverage_exceptions'] ?? [],
+            'evidence_graph' => $context->comprehensiveAudit['evidence_graph'] ?? [],
+            'website_evidence' => $context->comprehensiveAudit['website_evidence'] ?? [],
+            'previous_decisions' => $context->previousDecisions,
             ...$context->additionalVariables,
         ];
         $parts = $this->prompts->composeParts($prompt, $variables);
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
+        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
         $reservation = $this->budgets->reserve(
             $feature,
             $context->operation,
@@ -148,6 +158,9 @@ class ProfileAnalysisEngine
             'conflicts' => $conflicts,
             'missing' => collect($context->capabilityMatrix)->filter(fn ($status): bool => $status === 'not_set')->keys()->values()->all(),
             'unsupported' => collect($context->capabilityMatrix)->filter(fn ($status): bool => in_array($status, ['unsupported', 'restricted'], true))->keys()->values()->all(),
+            'coverage_summary' => data_get($context->comprehensiveAudit, 'coverage_summary'),
+            'section_analysis' => data_get($context->comprehensiveAudit, 'section_analysis', []),
+            'website_evidence_status' => data_get($context->comprehensiveAudit, 'website_evidence.status', 'not_collected'),
             'facts' => collect($context->facts)->pluck('verification_status', 'key')->all(),
         ];
     }
@@ -179,10 +192,17 @@ class ProfileAnalysisEngine
         $validated = [];
 
         foreach ($findings as $finding) {
+            if (is_array($finding) && is_string($finding['field'] ?? null)) {
+                $finding['field'] = $this->normalizeFieldName($finding['field'], $context->allowedFields);
+            }
+
             if (! is_array($finding)
                 || ! is_string($finding['field'] ?? null)
                 || ! in_array($finding['field'], $context->allowedFields, true)) {
-                throw new ProfileOptimizationException('invalid_field', 'The profile analysis contains an invalid field.');
+                $field = is_array($finding) && is_scalar($finding['field'] ?? null)
+                    ? (string) $finding['field']
+                    : 'missing';
+                throw new ProfileOptimizationException('invalid_field', "The profile analysis contains an invalid field [{$field}].");
             }
 
             $actionKey = $finding['action_key'] ?? null;
@@ -196,6 +216,8 @@ class ProfileAnalysisEngine
                     throw new ProfileOptimizationException('invalid_evidence', "The profile analysis referenced missing evidence [{$evidenceKey}].");
                 }
             }
+
+            $this->validateSemanticSupport($finding, $context);
 
             if ($actionKey !== null && ($actionFields[$actionKey] ?? null) !== null
                 && $actionFields[$actionKey] !== $finding['field']) {
@@ -237,6 +259,32 @@ class ProfileAnalysisEngine
         $output['findings'] = $validated;
 
         return $output;
+    }
+
+    private function normalizeFieldName(string $field, array $allowedFields = []): string
+    {
+        foreach ($allowedFields as $allowed) {
+            if ($field === $allowed || str_starts_with($field, $allowed.'.')) {
+                return $allowed;
+            }
+        }
+
+        if (str_starts_with($field, 'attributes.')) {
+            return 'attributes';
+        }
+
+        if (str_starts_with($field, 'services.')) {
+            return 'service_list';
+        }
+
+        return match ($field) {
+            'description' => 'business_description',
+            'category' => 'primary_category',
+            'phone' => 'primary_phone',
+            'hours' => 'regular_hours',
+            'services' => 'service_list',
+            default => $field,
+        };
     }
 
     /**
@@ -290,7 +338,159 @@ class ProfileAnalysisEngine
             $keys[] = 'deterministic_comparison.'.$field;
         }
 
+        foreach ([
+            'coverage_summary',
+            'section_analysis',
+            'website_evidence_status',
+        ] as $field) {
+            $keys[] = 'deterministic_comparison.'.$field;
+        }
+
+        if (data_get($context->comprehensiveAudit, 'website_evidence.status') !== null) {
+            $keys[] = 'website_evidence.status';
+        }
+
+        foreach (array_keys((array) data_get($context->comprehensiveAudit, 'evidence_graph', [])) as $evidenceKey) {
+            $keys[] = $evidenceKey;
+        }
+
         return array_values(array_unique($keys));
+    }
+
+    /**
+     * @param  array<string, mixed>  $finding
+     */
+    private function validateSemanticSupport(array $finding, ProfileAnalysisContext $context): void
+    {
+        $evidenceKeys = array_values(array_filter((array) ($finding['evidence_keys'] ?? []), 'is_string'));
+        $status = (string) ($finding['status'] ?? '');
+        $action = (string) ($finding['action_key'] ?? '');
+        $field = (string) ($finding['field'] ?? '');
+
+        if (in_array($status, ['improvement_identified', 'needs_confirmation'], true)
+            && $evidenceKeys !== []
+            && collect($evidenceKeys)->every(fn (string $key): bool => str_starts_with($key, 'capability_matrix.'))) {
+            throw new ProfileOptimizationException(
+                'evidence_does_not_support_claim',
+                'A factual profile opportunity needs evidence beyond a capability state.',
+            );
+        }
+
+        if (filled($finding['confidence'] ?? null)
+            && ! in_array($finding['confidence'], ['high', 'medium', 'low'], true)) {
+            throw new ProfileOptimizationException('invalid_confidence', 'The profile analysis used an invalid confidence level.');
+        }
+
+        if (filled($finding['impact_category'] ?? null)
+            && ! in_array($finding['impact_category'], [
+                'accuracy',
+                'search_relevance',
+                'customer_experience',
+                'customer_decision',
+                'trust_reputation',
+                'measurement',
+            ], true)) {
+            throw new ProfileOptimizationException('invalid_impact', 'The profile analysis used an invalid impact category.');
+        }
+
+        if ($action === 'update_service_list'
+            && ! collect($evidenceKeys)->contains(fn (string $key): bool => $key === 'business_fact.services'
+                || str_starts_with($key, 'website.'))) {
+            throw new ProfileOptimizationException(
+                'evidence_does_not_support_claim',
+                'A service-list proposal needs confirmed service or attributable website evidence.',
+            );
+        }
+
+        if (in_array($action, ['update_service_list', 'confirm_services'], true)) {
+            $claimTexts = $this->serviceClaimTexts($finding['proposed_value'] ?? null);
+            $evidenceText = $this->evidenceText($evidenceKeys, $context);
+
+            if ($claimTexts !== []
+                && $evidenceText !== ''
+                && ! collect($claimTexts)->contains(fn (string $claim): bool => str_contains($evidenceText, $this->normalizeSemantic($claim)))) {
+                throw new ProfileOptimizationException(
+                    'evidence_does_not_support_claim',
+                    'The proposed service is not supported by the referenced service or website evidence.',
+                );
+            }
+        }
+
+        if ($action === 'confirm_attribute'
+            && ! in_array('capability_matrix.available_attributes', $evidenceKeys, true)) {
+            throw new ProfileOptimizationException(
+                'evidence_does_not_support_claim',
+                'An attribute confirmation must reference the provider attribute catalogue.',
+            );
+        }
+
+        if ($field === 'attributes'
+            && $action === 'update_verified_attribute'
+            && ! collect($evidenceKeys)->contains(fn (string $key): bool => str_starts_with($key, 'authorized_profile.attribute.')
+                || $key === 'business_fact.attributes')) {
+            throw new ProfileOptimizationException(
+                'evidence_does_not_support_claim',
+                'An attribute change needs a current provider value or confirmed business fact.',
+            );
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function serviceClaimTexts(mixed $proposedValue): array
+    {
+        $texts = [];
+
+        foreach ((array) data_get($proposedValue, 'serviceItems', []) as $item) {
+            if (is_string($item)) {
+                $texts[] = $item;
+            } elseif (is_array($item)) {
+                $texts[] = (string) (
+                    data_get($item, 'freeFormServiceItem.description')
+                    ?? data_get($item, 'freeFormServiceItem.label')
+                    ?? data_get($item, 'structuredServiceItem.serviceTypeId')
+                    ?? ''
+                );
+            }
+        }
+
+        foreach (collect((array) $proposedValue)->flatten() as $item) {
+            if (is_string($item)) {
+                $texts[] = $item;
+            }
+        }
+
+        return collect($texts)
+            ->map(fn (string $text): string => trim($text))
+            ->filter(fn (string $text): bool => mb_strlen($text) >= 4)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, string>  $evidenceKeys
+     */
+    private function evidenceText(array $evidenceKeys, ProfileAnalysisContext $context): string
+    {
+        $graph = (array) data_get($context->comprehensiveAudit, 'evidence_graph', []);
+        $values = collect($evidenceKeys)
+            ->filter(fn (string $key): bool => str_starts_with($key, 'website.')
+                || $key === 'business_fact.services'
+                || $key === 'authorized_profile.service_items'
+                || $key === 'public_observation.services')
+            ->map(fn (string $key): mixed => is_array($graph[$key] ?? null) && array_key_exists('value', $graph[$key])
+                ? $graph[$key]['value']
+                : ($graph[$key] ?? null))
+            ->all();
+
+        return $this->normalizeSemantic(json_encode($values, JSON_THROW_ON_ERROR));
+    }
+
+    private function normalizeSemantic(string $value): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $value)));
     }
 
     private function currentValue(array $profile, string $field): mixed

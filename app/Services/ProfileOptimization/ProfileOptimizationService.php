@@ -24,6 +24,7 @@ use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessActionValidator;
 use App\Services\BusinessManager\BusinessContextService;
 use App\Services\BusinessManager\BusinessRequestService;
+use App\Services\ProfileAudit\ComprehensiveProfileAuditService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -40,6 +41,7 @@ class ProfileOptimizationService
         private readonly ProfileChangeValidator $changeValidator,
         private readonly PromptRegistryService $prompts,
         private readonly ProfileAnalysisEngine $analysisEngine,
+        private readonly ComprehensiveProfileAuditService $comprehensiveAudit,
         private readonly BudgetGuard $budgets,
         private readonly BusinessRequestService $requests,
     ) {}
@@ -118,6 +120,8 @@ class ProfileOptimizationService
 
             $public = $this->publicObservations->observe($location, $authorized);
             $facts = $this->context->snapshot($location);
+            $comprehensive = $this->comprehensiveAudit->connected($authorized, $facts, $public);
+            $compactAudit = $this->compactComprehensiveAudit($comprehensive);
             $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
             $prompt = $this->prompts->activeFor($feature, 'profile_optimization_audit');
 
@@ -137,11 +141,13 @@ class ProfileOptimizationService
                 approvedKnowledge: $knowledge?->content ?? [],
                 operation: 'profile_optimization_audit',
                 promptKey: 'profile_optimization_audit',
-                projectedInputTokens: 10000,
-                maxOutputTokens: 6000,
+                projectedInputTokens: (int) config('services.profile_optimization.audit_projected_input_tokens', 7000),
+                maxOutputTokens: (int) config('services.profile_optimization.audit_max_output_tokens', 6000),
                 operationCostCap: (float) config('services.profile_optimization.audit_cost_limit_usd', 0.10),
                 allowedFields: ProfileAnalysisContext::connectedAllowedFields(),
                 sourceEvidenceKeys: ProfileAnalysisContext::connectedEvidenceKeys(),
+                comprehensiveAudit: $compactAudit,
+                previousDecisions: $this->previousDecisions($location),
             );
 
             try {
@@ -154,7 +160,7 @@ class ProfileOptimizationService
                 }
 
                 $comparison = $this->analysisEngine->compare($context);
-                $fallback = $this->deterministicOutput($authorized, $public, $facts, $comparison);
+                $fallback = $this->deterministicOutput($authorized, $public, $facts, $comparison, $comprehensive);
                 $fallbackResult = new AiProviderResult(
                     provider: 'deterministic',
                     model: 'rule_based_profile_audit',
@@ -177,6 +183,7 @@ class ProfileOptimizationService
                     $reservation,
                     $comparison,
                     $fallback,
+                    $comprehensive,
                 );
                 $audit->forceFill([
                     'status' => 'completed_partial',
@@ -199,7 +206,8 @@ class ProfileOptimizationService
                 return $audit->refresh();
             }
 
-            $this->validateConnectedActions($location, $analysis->output);
+            $output = $this->mergeOpportunities($analysis->output, $comprehensive['opportunities']);
+            $this->validateConnectedActions($location, $output);
             $this->persist(
                 $audit,
                 $authorized,
@@ -210,7 +218,8 @@ class ProfileOptimizationService
                 $analysis->providerResult,
                 $analysis->reservation,
                 $analysis->comparison,
-                $analysis->output,
+                $output,
+                $comprehensive,
             );
             $this->budgets->recordResearch($feature, $analysis->providerResult->estimatedCost);
             $this->recordExecution($audit, $feature, $prompt, $knowledge, $analysis->providerResult, $analysis->reservation, 'success');
@@ -275,6 +284,7 @@ class ProfileOptimizationService
     /**
      * @param  array<string, mixed>  $comparison
      * @param  array<string, mixed>  $output
+     * @param  array<string, mixed>  $comprehensive
      */
     private function persist(
         ProfileAudit $audit,
@@ -287,8 +297,9 @@ class ProfileOptimizationService
         AiCostReservation $reservation,
         array $comparison,
         array $output,
+        array $comprehensive,
     ): void {
-        DB::transaction(function () use ($audit, $authorized, $public, $prompt, $knowledge, $result, $reservation, $comparison, $output): void {
+        DB::transaction(function () use ($audit, $authorized, $public, $prompt, $knowledge, $result, $reservation, $comparison, $output, $comprehensive): void {
             $location = Location::query()->whereKey($audit->location_id)->lockForUpdate()->firstOrFail();
             $state = BusinessAiState::query()->where('location_id', $location->getKey())->lockForUpdate()->firstOrFail();
 
@@ -306,6 +317,18 @@ class ProfileOptimizationService
                 'summary' => $output['summary'],
                 'findings' => $output['findings'],
                 'capability_matrix' => $authorized->capability_matrix,
+                'registry_version' => $comprehensive['registry_version'] ?? null,
+                'coverage_summary' => $comprehensive['coverage_summary'] ?? null,
+                'coverage_ledger' => $comprehensive['coverage_ledger'] ?? null,
+                'section_analysis' => $comprehensive['section_analysis'] ?? null,
+                'semantic_opportunities' => collect($output['findings'])
+                    ->filter(fn (array $finding): bool => filled($finding['capability_id'] ?? null)
+                        || filled($finding['confidence'] ?? null)
+                        || filled($finding['impact_category'] ?? null))
+                    ->values()
+                    ->all(),
+                'evidence_graph' => $comprehensive['evidence_graph'] ?? null,
+                'website_evidence' => $comprehensive['website_evidence'] ?? null,
                 'limitations' => $output['limitations'] ?? [],
                 'ai_cost_reservation_id' => $reservation->getKey(),
                 'prompt_version' => $prompt->version,
@@ -372,6 +395,15 @@ class ProfileOptimizationService
             foreach ($actionFindings->values() as $actionIndex => $finding) {
                 $definition = $this->actions->get((string) $finding['action_key']);
                 $currentValue = $finding['current_value'] ?? $this->currentFieldValue($authorized, (string) $finding['field']);
+
+                if ($definition['allowed_operation'] === 'request_information'
+                    && $definition['key'] === 'confirm_attribute') {
+                    $currentValue = [
+                        'attribute_id' => data_get($finding, 'metadata.attribute_id'),
+                        'question' => $finding['question'] ?? null,
+                    ];
+                }
+
                 $action = BusinessAction::query()->create([
                     'uuid' => (string) Str::uuid(),
                     'tenant_id' => $location->tenant_id,
@@ -463,6 +495,7 @@ class ProfileOptimizationService
         $fields = match ($action->registry_key) {
             'confirm_primary_category' => ['primary_category'],
             'confirm_services' => ['services'],
+            'confirm_attribute' => ['decision', 'comment'],
             'confirm_opening_hours' => ['opening_hours'],
             'confirm_business_description' => ['business_description'],
             'confirm_primary_phone' => ['primary_phone'],
@@ -474,7 +507,19 @@ class ProfileOptimizationService
         if ($fields !== []) {
             $requestedInformation = [
                 'fields' => $fields,
-                'input_type' => $action->registry_key === 'confirm_opening_hours' ? 'hours_confirmation' : 'text',
+                'input_type' => match ($action->registry_key) {
+                    'confirm_opening_hours' => 'hours_confirmation',
+                    'confirm_attribute' => 'yes_no_not_sure',
+                    'confirm_services' => 'yes_no_not_sure',
+                    default => 'text',
+                },
+                'question' => $finding['question'] ?? match ($action->registry_key) {
+                    'confirm_attribute' => 'Is this profile attribute accurate for your business?',
+                    'confirm_services' => 'Do these services accurately describe what you currently offer?',
+                    default => null,
+                },
+                'details' => $finding['why_it_matters'] ?? null,
+                'proposed_display' => $this->displayValue($finding['proposed_value'] ?? null),
             ];
 
             if ($action->registry_key === 'confirm_opening_hours') {
@@ -601,6 +646,135 @@ class ProfileOptimizationService
     }
 
     /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function previousDecisions(Location $location): array
+    {
+        return $location->businessActions()
+            ->whereNotIn('status', ['awaiting_approval', 'awaiting_customer', 'needs_confirmation'])
+            ->latest('id')
+            ->limit(20)
+            ->get()
+            ->map(fn (BusinessAction $action): array => [
+                'action_key' => $action->registry_key,
+                'field' => $action->field_key,
+                'status' => $action->status,
+                'execution_status' => $action->execution_status,
+                'updated_at' => $action->updated_at?->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    /**
+     * Keep the AI request focused on decisions while the full ledger remains
+     * inspectable in the audit record.
+     *
+     * @param  array<string, mixed>  $comprehensive
+     * @return array<string, mixed>
+     */
+    private function compactComprehensiveAudit(array $comprehensive): array
+    {
+        $coverage = collect((array) ($comprehensive['coverage_ledger'] ?? []))
+            ->filter(fn (array $row): bool => ! in_array($row['evaluation'] ?? null, ['already_appropriate', 'no_meaningful_action_required'], true)
+                || ! in_array($row['capability_state'] ?? null, ['supported'], true))
+            ->map(fn (array $row): array => [
+                'capability_id' => $row['capability_id'] ?? null,
+                'section' => $row['section'] ?? null,
+                'observed_state' => $row['observed_state'] ?? null,
+                'capability_state' => $row['capability_state'] ?? null,
+                'evaluation' => $row['evaluation'] ?? null,
+                'reason' => $row['reason'] ?? null,
+            ])
+            ->values()
+            ->all();
+        $website = (array) ($comprehensive['website_evidence'] ?? []);
+        $website['pages'] = collect((array) ($website['pages'] ?? []))
+            ->take(4)
+            ->map(fn (array $page): array => [
+                'url' => $page['url'] ?? null,
+                'title' => $page['title'] ?? null,
+                'headings' => $page['headings'] ?? [],
+                'text' => mb_substr((string) ($page['text'] ?? ''), 0, 1800),
+                'evidence_key' => $page['evidence_key'] ?? null,
+                'observed_at' => $page['observed_at'] ?? null,
+            ])
+            ->all();
+
+        return [
+            'registry_version' => $comprehensive['registry_version'] ?? null,
+            'coverage_summary' => $comprehensive['coverage_summary'] ?? [],
+            'section_analysis' => $comprehensive['section_analysis'] ?? [],
+            'coverage_ledger' => $coverage,
+            'coverage_exceptions' => $coverage,
+            'deterministic_opportunities' => $comprehensive['opportunities'] ?? [],
+            'evidence_graph' => $this->compactEvidenceGraph((array) ($comprehensive['evidence_graph'] ?? [])),
+            'website_evidence' => $website,
+            'limitations' => $comprehensive['limitations'] ?? [],
+        ];
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $graph
+     * @return array<string, array<string, mixed>>
+     */
+    private function compactEvidenceGraph(array $graph): array
+    {
+        return collect($graph)
+            ->map(function (array $item): array {
+                $key = (string) ($item['evidence_key'] ?? '');
+                $value = $item['value'] ?? null;
+
+                if ($key === 'authorized_profile.available_attributes') {
+                    $value = ['definition_count' => is_array($value) ? count($value) : 0];
+                } elseif ($key === 'authorized_profile.media_items' && is_array($value)) {
+                    $value = collect($value)
+                        ->groupBy(fn (array $media): string => (string) data_get($media, 'locationAssociation.category', 'UNSPECIFIED'))
+                        ->map->count()
+                        ->all();
+                } elseif (! str_starts_with($key, 'website.') && ! str_starts_with($key, 'business_fact.')) {
+                    if (is_array($value)) {
+                        $value = mb_substr(json_encode($value, JSON_THROW_ON_ERROR), 0, 700);
+                    } elseif (is_string($value)) {
+                        $value = mb_substr($value, 0, 500);
+                    }
+                }
+
+                return [
+                    'evidence_id' => $item['evidence_id'] ?? null,
+                    'evidence_key' => $key,
+                    'state' => $item['state'] ?? 'unknown',
+                    'value' => $value,
+                    'source_class' => $item['source_class'] ?? null,
+                ];
+            })
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     * @param  array<int, array<string, mixed>>  $opportunities
+     * @return array<string, mixed>
+     */
+    private function mergeOpportunities(array $output, array $opportunities): array
+    {
+        $findings = collect((array) ($output['findings'] ?? []));
+
+        foreach ($opportunities as $opportunity) {
+            $duplicate = $findings->contains(fn (array $finding): bool => ($finding['field'] ?? null) === ($opportunity['field'] ?? null)
+                && ($finding['action_key'] ?? null) === ($opportunity['action_key'] ?? null));
+
+            if (! $duplicate) {
+                $findings->push($opportunity);
+            }
+        }
+
+        $output['findings'] = $findings->values()->all();
+        $output['no_action'] = $findings->every(fn (array $finding): bool => blank($finding['action_key'] ?? null));
+
+        return $output;
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $facts
      * @param  array<string, mixed>  $comparison
      * @return array<string, mixed>
@@ -610,6 +784,7 @@ class ProfileOptimizationService
         ProfileSnapshot $public,
         array $facts,
         array $comparison,
+        array $comprehensive,
     ): array {
         $facts = collect($facts)->keyBy('key');
         $findings = [];
@@ -690,12 +865,8 @@ class ProfileOptimizationService
             ];
         }
 
-        $actionCount = collect($findings)->whereNotNull('action_key')->count();
-
-        return [
-            'summary' => $actionCount > 0
-                ? 'I reviewed your authorized Google profile and prepared only changes supported by confirmed business information. I kept uncertain fields unchanged.'
-                : 'I reviewed your authorized Google profile. The available information is internally consistent, so I am not proposing a change.',
+        $output = $this->mergeOpportunities([
+            'summary' => '',
             'findings' => $findings,
             'limitations' => [
                 'I kept uncertain fields unchanged while the detailed recommendation check was unavailable.',
@@ -704,8 +875,15 @@ class ProfileOptimizationService
                     ->values()
                     ->all(),
             ],
-            'no_action' => $actionCount === 0,
-        ];
+            'no_action' => true,
+        ], (array) ($comprehensive['opportunities'] ?? []));
+        $hasActions = collect($output['findings'])->contains(fn (array $finding): bool => filled($finding['action_key'] ?? null));
+        $output['summary'] = $hasActions
+            ? 'I reviewed your authorized Google profile and prepared only changes supported by confirmed business information. I kept uncertain fields unchanged.'
+            : 'I reviewed your authorized Google profile. The available information is internally consistent, so I am not proposing a change.';
+        $output['no_action'] = ! $hasActions;
+
+        return $output;
     }
 
     private function recordDeterministicFallback(

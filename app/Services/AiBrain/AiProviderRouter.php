@@ -28,12 +28,24 @@ class AiProviderRouter
         }
 
         $protocol = (string) ($config['protocol'] ?? 'responses');
+        $nativeJsonSchema = (bool) ($config['native_json_schema'] ?? true);
+        $structuredOverride = is_array($options['schema'] ?? null)
+            && empty($options['tools'])
+            && filled($config['structured_protocol'] ?? null);
+
+        if ($structuredOverride) {
+            $protocol = (string) $config['structured_protocol'];
+            $nativeJsonSchema = false;
+        }
+
         $payload = $this->payload(
             $model,
             $protocol,
             $input,
             $options,
-            (bool) ($config['native_json_schema'] ?? true),
+            $nativeJsonSchema,
+            (string) ($config['chat_max_tokens_parameter'] ?? 'max_tokens'),
+            (bool) ($config['chat_supports_temperature'] ?? true),
         );
         $startedAt = microtime(true);
 
@@ -52,9 +64,13 @@ class AiProviderRouter
         }
 
         if ($response->failed()) {
+            $providerMessage = data_get($response->json(), 'error.message');
             throw new AiBrainException(
                 $response->status() === 429 ? 'rate_limit' : 'provider_error',
-                'AI provider request failed with HTTP '.$response->status().'.',
+                'AI provider request failed with HTTP '.$response->status()
+                    .(is_string($providerMessage) && $providerMessage !== ''
+                        ? ': '.mb_substr($providerMessage, 0, 300)
+                        : '.'),
             );
         }
 
@@ -68,7 +84,15 @@ class AiProviderRouter
         $schema = is_array($options['schema'] ?? null) ? $options['schema'] : null;
 
         if ($content === '') {
-            throw new AiBrainException('empty_response', 'AI provider returned an empty response.');
+            $finishReason = (string) data_get($json, 'choices.0.finish_reason', data_get($json, 'status', 'unknown'));
+            $inputTokens = $this->integerAt($json, ['usage', 'input_tokens'])
+                ?? $this->integerAt($json, ['usage', 'prompt_tokens']);
+            $outputTokens = $this->integerAt($json, ['usage', 'output_tokens'])
+                ?? $this->integerAt($json, ['usage', 'completion_tokens']);
+            throw new AiBrainException(
+                'empty_response',
+                "AI provider returned an empty response (finish={$finishReason}, input_tokens=".($inputTokens ?? 'unknown').', output_tokens='.($outputTokens ?? 'unknown').').',
+            );
         }
 
         $structured = null;
@@ -79,9 +103,15 @@ class AiProviderRouter
             $schemaMismatch = is_array($decoded) ? $this->schemaMismatch($decoded, $schema) : 'The response is not a JSON object.';
 
             if (! is_array($decoded) || $schemaMismatch !== null) {
+                $finishReason = (string) data_get($json, 'choices.0.finish_reason', data_get($json, 'status', 'unknown'));
+                $inputTokens = $this->integerAt($json, ['usage', 'input_tokens'])
+                    ?? $this->integerAt($json, ['usage', 'prompt_tokens']);
+                $outputTokens = $this->integerAt($json, ['usage', 'output_tokens'])
+                    ?? $this->integerAt($json, ['usage', 'completion_tokens']);
                 throw new AiBrainException(
                     'invalid_response',
-                    'AI response did not match the required schema'.($schemaMismatch ? ": {$schemaMismatch}" : '.'),
+                    'AI response did not match the required schema'.($schemaMismatch ? ": {$schemaMismatch}" : '.')
+                        ." (finish={$finishReason}, content_chars=".strlen($content).', input_tokens='.($inputTokens ?? 'unknown').', output_tokens='.($outputTokens ?? 'unknown').').',
                 );
             }
 
@@ -134,8 +164,15 @@ class AiProviderRouter
      * @param  array<string, mixed>  $options
      * @return array<string, mixed>
      */
-    private function payload(string $model, string $protocol, array $input, array $options, bool $nativeJsonSchema): array
-    {
+    private function payload(
+        string $model,
+        string $protocol,
+        array $input,
+        array $options,
+        bool $nativeJsonSchema,
+        string $chatMaxTokensParameter,
+        bool $chatSupportsTemperature,
+    ): array {
         if ($protocol === 'chat_completions') {
             $payload = [
                 'model' => $model,
@@ -143,8 +180,11 @@ class AiProviderRouter
                     ['role' => 'system', 'content' => (string) ($input['instructions'] ?? '')],
                     ['role' => 'user', 'content' => (string) ($input['prompt'] ?? '')],
                 ],
-                'temperature' => 0.2,
             ];
+
+            if ($chatSupportsTemperature) {
+                $payload['temperature'] = 0.2;
+            }
 
             if (is_array($options['schema'] ?? null)) {
                 $payload['response_format'] = $nativeJsonSchema
@@ -164,7 +204,7 @@ class AiProviderRouter
             }
 
             if (isset($options['max_output_tokens'])) {
-                $payload['max_tokens'] = (int) $options['max_output_tokens'];
+                $payload[$chatMaxTokensParameter] = (int) $options['max_output_tokens'];
             }
 
             return $payload;

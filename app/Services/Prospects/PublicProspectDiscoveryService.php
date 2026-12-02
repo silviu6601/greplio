@@ -23,8 +23,13 @@ class PublicProspectDiscoveryService
         ?string $city,
         ?string $mapsUrl = null,
         ?string $anonymousSessionId = null,
+        bool $internalValidation = false,
     ): ProspectSearch {
-        $this->budgets->assertEnabled();
+        if ($internalValidation) {
+            $this->budgets->assertInternalValidationEnabled();
+        } else {
+            $this->budgets->assertEnabled();
+        }
         $parsed = filled($mapsUrl) ? $this->maps->parse((string) $mapsUrl) : null;
         $query = trim((string) ($query ?: data_get($parsed, 'query')));
         $city = trim((string) ($city ?: data_get($parsed, 'city')));
@@ -56,10 +61,11 @@ class PublicProspectDiscoveryService
                 $search,
                 null,
                 'business_discovery',
-                function () use ($identityOnly, $city, $parsed, $query, $reference): array {
+                function () use ($identityOnly, $city, $parsed, $query, $reference, $internalValidation): array {
                     $this->budgets->reserve(
                         (float) config('services.prospect_intelligence.estimated_search_cost_usd', 0.012),
                         $reference,
+                        internalValidation: $internalValidation,
                     );
 
                     try {
@@ -69,10 +75,10 @@ class PublicProspectDiscoveryService
                                 data_get($parsed, 'place_id'),
                                 data_get($parsed, 'cid'),
                             )
-                            : $this->client->businessListingsSearchLive(
+                            : $this->client->googleMapsLiveAdvanced(
                                 $query,
                                 $city !== '' ? $city : $query,
-                                limit: (int) config('services.prospect_intelligence.search_limit', 8),
+                                depth: (int) config('services.prospect_intelligence.search_limit', 8),
                                 coordinates: data_get($parsed, 'coordinates'),
                             );
                         $this->budgets->settle($reference, $response['cost_usd'] ?? null);
@@ -106,7 +112,7 @@ class PublicProspectDiscoveryService
                     'candidates' => $candidates,
                     'source_metadata' => [
                         'provider' => 'dataforseo',
-                        'operation' => $identityOnly ? 'my_business_info_live' : 'business_listings_search_live',
+                        'operation' => $identityOnly ? 'my_business_info_live' : 'google_maps_live_advanced',
                         'observed_at' => now()->toIso8601String(),
                         'result_count' => count($candidates),
                         'cost_usd' => $response['cost_usd'],

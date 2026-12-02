@@ -54,6 +54,12 @@
                             @error('fields.comment')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
                         </div>
                     @elseif ($inputType === 'yes_no_not_sure')
+                        @if (filled(data_get($request->requested_information, 'proposed_display')))
+                            <div class="rounded-xl bg-gray-50 p-4 text-sm dark:bg-white/5">
+                                <p class="font-semibold">{{ __('What I found or propose') }}</p>
+                                <p class="mt-2 whitespace-pre-line text-gray-700 dark:text-gray-300">{{ data_get($request->requested_information, 'proposed_display') }}</p>
+                            </div>
+                        @endif
                         <fieldset>
                             <legend class="text-sm font-semibold">{{ data_get($request->requested_information, 'question', __('Please choose one')) }}</legend>
                             <div class="mt-2 grid grid-cols-1 gap-2">

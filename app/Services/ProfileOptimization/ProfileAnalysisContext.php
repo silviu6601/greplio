@@ -64,6 +64,8 @@ class ProfileAnalysisContext
      * @param  array<int, string>  $allowedFields
      * @param  array<int, string>  $sourceEvidenceKeys
      * @param  array<string, mixed>  $additionalVariables
+     * @param  array<string, mixed>|null  $comprehensiveAudit
+     * @param  array<int, array<string, mixed>>  $previousDecisions
      */
     public function __construct(
         public readonly string $mode,
@@ -82,6 +84,8 @@ class ProfileAnalysisContext
         public readonly array $allowedFields,
         public readonly array $sourceEvidenceKeys = [],
         public readonly array $additionalVariables = [],
+        public readonly ?array $comprehensiveAudit = null,
+        public readonly array $previousDecisions = [],
     ) {
         if (! in_array($mode, [self::CONNECTED, self::PROSPECT], true)) {
             throw new ProfileOptimizationException('invalid_context', 'Unsupported profile analysis mode.');

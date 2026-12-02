@@ -48,6 +48,25 @@
     <h2>What is already working</h2>
     <ul>@foreach ($report->strengths ?? [] as $strength)<li>{{ $strength }}</li>@endforeach</ul>
 
+    @if ($report->section_analysis)
+        <h2>Section-by-section public review</h2>
+        <table>
+            <thead><tr><th>Section</th><th>Assessed</th><th>Observed</th><th>Unknown</th><th>Confirmation</th></tr></thead>
+            <tbody>
+                @foreach ($report->section_analysis as $section)
+                    <tr>
+                        <th>{{ $section['section'] }}</th>
+                        <td>{{ $section['assessed'] }}</td>
+                        <td>{{ $section['observed'] }}</td>
+                        <td>{{ $section['unknown'] }}</td>
+                        <td>{{ $section['needs_confirmation'] }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <p class="muted">Counts describe assessed definitions, not a profile quality score. Public unknowns do not prove a private setting is missing.</p>
+    @endif
+
     @if (data_get($report->competitor_comparison, 'competitors'))
         <h2>Nearby comparison</h2>
         <table>

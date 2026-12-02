@@ -21,6 +21,11 @@ class ProspectReport extends Model
         'identity_verification',
         'status',
         'business_snapshot',
+        'registry_version',
+        'coverage_summary',
+        'section_analysis',
+        'evidence_graph',
+        'website_evidence',
         'competitor_comparison',
         'search_visibility',
         'strengths',
@@ -54,6 +59,10 @@ class ProspectReport extends Model
     {
         return [
             'business_snapshot' => 'array',
+            'coverage_summary' => 'array',
+            'section_analysis' => 'array',
+            'evidence_graph' => 'array',
+            'website_evidence' => 'array',
             'competitor_comparison' => 'array',
             'search_visibility' => 'array',
             'strengths' => 'array',

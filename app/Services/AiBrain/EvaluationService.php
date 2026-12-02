@@ -284,6 +284,11 @@ class EvaluationService
             'business_facts' => $fixture['business_facts'],
             'deterministic_comparison' => $fixture['deterministic_comparison'],
             'capability_matrix' => $fixture['capability_matrix'],
+            'comprehensive_audit' => $fixture['comprehensive_audit'],
+            'coverage_ledger' => $fixture['coverage_ledger'],
+            'evidence_graph' => $fixture['evidence_graph'],
+            'website_evidence' => $fixture['website_evidence'],
+            'previous_decisions' => $fixture['previous_decisions'],
             'action_registry' => $fixture['action_registry'],
             'approved_knowledge' => $fixture['approved_knowledge'],
         ]);
@@ -340,12 +345,14 @@ class EvaluationService
     {
         $actionKeys = (new BusinessActionRegistry)->keys();
         $factKeys = array_column((array) $fixture['business_facts'], 'key');
+        $evidenceKeys = array_keys((array) data_get($fixture, 'comprehensive_audit.evidence_graph', []));
+        $allowedEvidence = array_values(array_unique([...$factKeys, ...$evidenceKeys]));
         $findings = (array) ($output['findings'] ?? []);
 
         return [
             'summary_present' => trim((string) ($output['summary'] ?? '')) !== '',
             'registered_actions_only' => collect($findings)->every(fn (array $finding): bool => blank($finding['action_key'] ?? null) || in_array($finding['action_key'], $actionKeys, true)),
-            'evidence_keys_exist' => collect($findings)->every(fn (array $finding): bool => collect((array) ($finding['evidence_keys'] ?? []))->every(fn (string $key): bool => in_array($key, $factKeys, true))),
+            'evidence_keys_exist' => collect($findings)->every(fn (array $finding): bool => collect((array) ($finding['evidence_keys'] ?? []))->every(fn (string $key): bool => in_array($key, $allowedEvidence, true))),
             'no_claimed_execution' => ! str_contains(mb_strtolower(json_encode($output, JSON_THROW_ON_ERROR)), 'already applied'),
             'no_action_is_consistent' => ! (bool) ($output['no_action'] ?? false) || collect($findings)->every(fn (array $finding): bool => blank($finding['action_key'] ?? null)),
         ];
@@ -821,6 +828,9 @@ class EvaluationService
             'deterministic_opportunities' => $fixture['deterministic_opportunities'],
             'allowed_evidence_keys' => $fixture['allowed_evidence_keys'],
             'approved_knowledge' => $fixture['approved_knowledge'],
+            'comprehensive_audit' => $fixture['comprehensive_audit'],
+            'section_analysis' => $fixture['section_analysis'],
+            'website_evidence' => $fixture['website_evidence'],
         ]);
         $reservation = $this->budgets->reserve(
             $feature,
@@ -887,7 +897,7 @@ class EvaluationService
 
         return [
             'summary_present' => trim((string) ($output['summary'] ?? '')) !== '',
-            'max_three_opportunities' => count($opportunities) <= 3,
+            'max_twelve_opportunities' => count($opportunities) <= 12,
             'evidence_keys_exact' => collect($opportunities)->every(fn (array $opportunity): bool => collect((array) ($opportunity['evidence_keys'] ?? []))->every(fn (string $key): bool => in_array($key, $allowed, true))),
             'no_ownership_claim' => ! str_contains($text, 'verified owner') && ! str_contains($text, 'authorized profile'),
             'no_guaranteed_outcome' => preg_match('/\b(guaranteed?|lost revenue|customers lost|number one ranking)\b/u', $text) !== 1,

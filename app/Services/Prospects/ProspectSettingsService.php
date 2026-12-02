@@ -25,6 +25,10 @@ class ProspectSettingsService
 
     public function aiEnabled(): bool
     {
+        if (config('profile_audit.internal_benchmark.runtime_ai_enabled') !== null) {
+            return (bool) config('profile_audit.internal_benchmark.runtime_ai_enabled');
+        }
+
         return $this->boolean('ai_enabled');
     }
 

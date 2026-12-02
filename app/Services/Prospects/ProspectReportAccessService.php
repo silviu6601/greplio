@@ -129,6 +129,10 @@ class ProspectReportAccessService
                 ->update([
                     'status' => 'retention_expired',
                     'business_snapshot' => null,
+                    'coverage_summary' => null,
+                    'section_analysis' => null,
+                    'evidence_graph' => null,
+                    'website_evidence' => null,
                     'competitor_comparison' => null,
                     'search_visibility' => null,
                     'strengths' => null,

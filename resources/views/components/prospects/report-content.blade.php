@@ -34,6 +34,29 @@
         </section>
     @endif
 
+    @if ($report->section_analysis)
+        <section aria-labelledby="section-analysis-heading">
+            <h3 id="section-analysis-heading" class="text-xl font-black">Section-by-section public review</h3>
+            <p class="greplio-body mt-1">This shows what was assessed in the public snapshot. “Unknown” or “not observed” never means the private management setting is missing.</p>
+            <div class="mt-4 space-y-2">
+                @foreach ($report->section_analysis as $section)
+                    <details class="rounded-xl border border-slate-200 bg-white p-4" wire:key="public-section-{{ md5($section['section']) }}">
+                        <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-bold">
+                            <span>{{ $section['section'] }}</span>
+                            <span class="text-xs font-semibold text-slate-500">{{ $section['assessed'] }} checked</span>
+                        </summary>
+                        <dl class="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                            <div><dt class="text-slate-500">Observed</dt><dd class="font-bold">{{ $section['observed'] }}</dd></div>
+                            <div><dt class="text-slate-500">Explicit empty</dt><dd class="font-bold">{{ $section['explicit_empty'] }}</dd></div>
+                            <div><dt class="text-slate-500">Unknown</dt><dd class="font-bold">{{ $section['unknown'] }}</dd></div>
+                            <div><dt class="text-slate-500">Needs confirmation</dt><dd class="font-bold">{{ $section['needs_confirmation'] }}</dd></div>
+                        </dl>
+                    </details>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($report->strengths)
         <section aria-labelledby="strengths-heading">
             <h3 id="strengths-heading" class="greplio-section-title">What’s already working</h3>
@@ -87,6 +110,12 @@
                 <p class="mt-1 text-sm leading-6 text-gray-700"><strong>Why it matters:</strong> {{ $opportunity['why_it_matters'] }}</p>
                 <p class="mt-1 text-sm leading-6 text-gray-700"><strong>What to improve:</strong> {{ $opportunity['improvement'] }}</p>
                 <p class="mt-1 text-sm leading-6 text-gray-700"><strong>How I can help:</strong> {{ $opportunity['greplio_can_help'] }}</p>
+                @if (filled($opportunity['confidence'] ?? null) || filled($opportunity['impact_category'] ?? null))
+                    <p class="mt-2 text-xs font-semibold text-slate-500">
+                        @if (filled($opportunity['confidence'] ?? null)) Evidence confidence: {{ $opportunity['confidence'] }}. @endif
+                        @if (filled($opportunity['impact_category'] ?? null)) Benefit: {{ str_replace('_', ' ', $opportunity['impact_category']) }}. @endif
+                    </p>
+                @endif
                 @if ($opportunity['requires_confirmation'] ?? false)
                     <p class="mt-2 text-xs font-semibold text-amber-800">This requires owner confirmation or authorized access.</p>
                 @endif

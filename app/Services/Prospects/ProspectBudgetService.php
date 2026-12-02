@@ -37,15 +37,41 @@ class ProspectBudgetService
         }
     }
 
-    public function reserve(float $amount, string $reference, string $category = 'provider'): float
+    public function assertInternalValidationEnabled(): void
     {
-        $this->assertEnabled();
+        if (! (bool) config('profile_audit.internal_benchmark.enabled', false)) {
+            throw new ProspectIntelligenceException(
+                'internal_validation_disabled',
+                'Internal profile-audit validation is not enabled.',
+            );
+        }
+
+        if ((float) config('profile_audit.internal_benchmark.daily_limit_usd', 0) <= 0
+            || (float) config('profile_audit.internal_benchmark.authorized_total_usd', 0) <= 0) {
+            throw new ProspectIntelligenceException(
+                'budget_not_authorized',
+                'Internal profile-audit validation has no authorized budget.',
+            );
+        }
+    }
+
+    public function reserve(
+        float $amount,
+        string $reference,
+        string $category = 'provider',
+        bool $internalValidation = false,
+    ): float {
+        if ($internalValidation) {
+            $this->assertInternalValidationEnabled();
+        } else {
+            $this->assertEnabled();
+        }
 
         if ($amount <= 0) {
             throw new ProspectIntelligenceException('invalid_budget', 'A positive provider reservation is required.');
         }
 
-        return DB::transaction(function () use ($amount, $reference, $category): float {
+        return DB::transaction(function () use ($amount, $reference, $category, $internalValidation): float {
             $referenceHash = hash('sha256', $reference);
             $existing = ProspectBudgetReservation::query()->where('reference_hash', $referenceHash)->first();
 
@@ -64,7 +90,9 @@ class ProspectBudgetService
                 ->where('usage_date', today()->toDateString())
                 ->firstOrFail();
             $day = ProspectUsageDay::query()->whereKey($day->getKey())->lockForUpdate()->firstOrFail();
-            $limit = $this->settings->dailyLimit();
+            $limit = $internalValidation
+                ? (float) config('profile_audit.internal_benchmark.daily_limit_usd', 0)
+                : $this->settings->dailyLimit();
             $committed = (float) $day->reserved_usd + (float) $day->spent_usd;
 
             if ($committed + $amount > $limit + 0.000001) {
@@ -74,7 +102,11 @@ class ProspectBudgetService
             $totalCommitted = (float) ProspectUsageDay::query()->sum('reserved_usd')
                 + (float) ProspectUsageDay::query()->sum('spent_usd');
 
-            if ($totalCommitted + $amount > $this->settings->totalLimit() + 0.000001) {
+            $totalLimit = $internalValidation
+                ? (float) config('profile_audit.internal_benchmark.authorized_total_usd', 0)
+                : $this->settings->totalLimit();
+
+            if ($totalCommitted + $amount > $totalLimit + 0.000001) {
                 throw new ProspectIntelligenceException('total_budget_exceeded', 'The total public testing budget is exhausted.');
             }
 
@@ -83,7 +115,7 @@ class ProspectBudgetService
                 'reference_hash' => $referenceHash,
                 'usage_date' => today()->toDateString(),
                 'reserved_usd' => $amount,
-                'category' => $category,
+                'category' => $internalValidation ? 'internal_'.$category : $category,
                 'status' => 'reserved',
             ]);
 
@@ -120,7 +152,7 @@ class ProspectBudgetService
             ])->save();
 
             ProviderCostEvent::query()->create([
-                'provider' => $reservation->category === 'ai' ? 'greplio_ai' : 'dataforseo',
+                'provider' => str_contains((string) $reservation->category, 'ai') ? 'greplio_ai' : 'dataforseo',
                 'operation' => 'prospect_analysis',
                 'cost_type' => $actualCost === null ? 'reserved_worst_case' : 'provider_reported',
                 'amount_usd' => $charged,

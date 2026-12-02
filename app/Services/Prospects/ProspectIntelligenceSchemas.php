@@ -17,11 +17,12 @@ class ProspectIntelligenceSchemas
                 'strengths' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'opportunities' => [
                     'type' => 'array',
-                    'maxItems' => 3,
+                    'maxItems' => 12,
                     'items' => [
                         'type' => 'object',
                         'required' => [
                             'title',
+                            'field',
                             'observed',
                             'comparison',
                             'why_it_matters',
@@ -32,6 +33,8 @@ class ProspectIntelligenceSchemas
                         ],
                         'properties' => [
                             'title' => ['type' => 'string'],
+                            'field' => ['type' => 'string'],
+                            'action_key' => ['type' => ['string', 'null']],
                             'observed' => ['type' => 'string'],
                             'comparison' => ['type' => 'string'],
                             'why_it_matters' => ['type' => 'string'],
@@ -39,6 +42,18 @@ class ProspectIntelligenceSchemas
                             'greplio_can_help' => ['type' => 'string'],
                             'requires_confirmation' => ['type' => 'boolean'],
                             'evidence_keys' => ['type' => 'array', 'items' => ['type' => 'string']],
+                            'confidence' => ['type' => 'string', 'enum' => ['high', 'medium', 'low']],
+                            'impact_category' => [
+                                'type' => 'string',
+                                'enum' => [
+                                    'accuracy',
+                                    'search_relevance',
+                                    'customer_experience',
+                                    'customer_decision',
+                                    'trust_reputation',
+                                    'measurement',
+                                ],
+                            ],
                         ],
                         'additionalProperties' => false,
                     ],

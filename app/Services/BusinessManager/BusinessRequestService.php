@@ -13,6 +13,7 @@ use App\Models\Location;
 use App\Models\User;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\ProfileAuthorizationService;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -39,6 +40,12 @@ class BusinessRequestService
         ?Collection $recipients = null,
         string $riskLevel = 'low',
     ): BusinessRequest {
+        $equivalentPending = $this->equivalentPending($location, $type, $requestedInformation);
+
+        if ($equivalentPending instanceof BusinessRequest) {
+            return $equivalentPending;
+        }
+
         $dedupe = $this->dedupeKey($location, $type, $requestedInformation);
         $existing = BusinessRequest::query()->where('dedupe_key', $dedupe)->first();
 
@@ -164,6 +171,27 @@ class BusinessRequestService
             }
 
             if (! $isProfileApproval) {
+                if ($action instanceof BusinessAction
+                    && $action->registry_key === 'confirm_attribute'
+                    && in_array($fields['decision'] ?? null, ['yes', 'no'], true)) {
+                    $attributeId = (string) data_get($action->current_value, 'attribute_id');
+
+                    if ($attributeId !== '') {
+                        $this->context->putFact(
+                            $request->location,
+                            'attribute:'.$attributeId,
+                            ['confirmed_state' => $fields['decision'] === 'yes'],
+                            'attributes',
+                            BusinessFact::CUSTOMER_CONFIRMED,
+                            'business_request:'.$request->uuid,
+                            $request->request_type,
+                            now(),
+                            confirmedAt: now(),
+                            freshUntil: now()->addYear(),
+                        );
+                    }
+                }
+
                 foreach ($fields as $key => $value) {
                     if (in_array($key, ['decision', 'comment'], true)) {
                         continue;
@@ -250,12 +278,61 @@ class BusinessRequestService
      */
     private function dedupeKey(Location $location, string $type, array $requestedInformation): string
     {
-        ksort($requestedInformation);
+        $canonical = Arr::only($requestedInformation, [
+            'fields',
+            'input_type',
+            'question',
+            'current_display',
+            'proposed_display',
+            'attribute_id',
+        ]);
+
+        if (isset($canonical['fields']) && is_array($canonical['fields'])) {
+            sort($canonical['fields']);
+        }
 
         return hash('sha256', implode('|', [
             $location->getKey(),
             $type,
-            json_encode($requestedInformation, JSON_THROW_ON_ERROR),
+            json_encode($canonical, JSON_THROW_ON_ERROR),
         ]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $requestedInformation
+     */
+    private function equivalentPending(
+        Location $location,
+        string $type,
+        array $requestedInformation,
+    ): ?BusinessRequest {
+        $candidate = Arr::only($requestedInformation, [
+            'fields',
+            'input_type',
+            'question',
+            'current_display',
+            'proposed_display',
+            'attribute_id',
+        ]);
+        $fields = (array) ($candidate['fields'] ?? []);
+        sort($fields);
+        $candidate['fields'] = $fields;
+        ksort($candidate);
+
+        return BusinessRequest::query()
+            ->whereBelongsTo($location)
+            ->where('request_type', $type)
+            ->where('status', 'pending')
+            ->where('expires_at', '>', now())
+            ->get()
+            ->first(function (BusinessRequest $request) use ($candidate): bool {
+                $existing = Arr::only((array) $request->requested_information, array_keys($candidate));
+                $existingFields = (array) ($existing['fields'] ?? []);
+                sort($existingFields);
+                $existing['fields'] = $existingFields;
+                ksort($existing);
+
+                return $existing === $candidate;
+            });
     }
 }

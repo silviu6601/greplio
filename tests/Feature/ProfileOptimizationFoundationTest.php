@@ -652,7 +652,7 @@ class ProfileOptimizationFoundationTest extends FeatureTest
             promptKey: 'profile_optimization_audit',
             projectedInputTokens: 3000,
             maxOutputTokens: 2000,
-            operationCostCap: 0.05,
+            operationCostCap: 1.00,
             allowedFields: ['business_name', 'business_description', 'public_profile', 'rating'],
             sourceEvidenceKeys: ['description', 'rating'],
         );

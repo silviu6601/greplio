@@ -112,11 +112,15 @@ class BundleSocialClient
         string $teamId,
         ?string $languageCode = null,
         ?string $regionCode = null,
+        int $pageSize = 50,
+        ?string $pageToken = null,
     ): array {
         return $this->request('get', 'misc/google-business/location/attributes/available', array_filter([
             'teamId' => $teamId,
             'languageCode' => $languageCode,
             'regionCode' => $regionCode,
+            'pageSize' => max(1, min(100, $pageSize)),
+            'pageToken' => $pageToken,
         ], static fn (mixed $value): bool => $value !== null));
     }
 
@@ -143,11 +147,25 @@ class BundleSocialClient
     /**
      * @return array<string, mixed>
      */
-    public function getGoogleBusinessMedia(string $teamId, int $pageSize = 250): array
-    {
-        return $this->request('get', 'misc/google-business/media', [
+    public function getGoogleBusinessMedia(
+        string $teamId,
+        int $pageSize = 250,
+        ?string $pageToken = null,
+    ): array {
+        return $this->request('get', 'misc/google-business/media', array_filter([
             'teamId' => $teamId,
             'pageSize' => max(1, min(250, $pageSize)),
+            'pageToken' => $pageToken,
+        ], static fn (mixed $value): bool => $value !== null));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getGoogleBusinessPlaceActionLinks(string $teamId): array
+    {
+        return $this->request('get', 'misc/google-business/location/place-action-links', [
+            'teamId' => $teamId,
         ]);
     }
 

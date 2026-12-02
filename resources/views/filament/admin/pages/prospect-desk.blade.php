@@ -65,6 +65,15 @@
                                 · {{ __('AI cost') }}: ${{ number_format((float) $report->estimated_ai_cost_usd, 4) }}
                                 · {{ __('Observed') }}: {{ $report->observed_at?->toDateTimeString() ?? __('Not ready') }}
                             </p>
+                            @if ($report->coverage_summary)
+                                <p class="greplio-supporting mt-1">
+                                    {{ __('Coverage') }}:
+                                    {{ data_get($report->coverage_summary, 'numerator', 0) }}/{{ data_get($report->coverage_summary, 'denominator', 0) }}
+                                    · {{ count((array) $report->section_analysis) }} {{ __('sections') }}
+                                    · {{ count((array) $report->opportunities) }} {{ __('opportunities') }}
+                                    · {{ __('website') }}: {{ data_get($report->website_evidence, 'status', __('not collected')) }}
+                                </p>
+                            @endif
                         </div>
                         <div class="flex flex-col gap-2 sm:flex-row">
                             @if ($report->isPubliclyAvailable())

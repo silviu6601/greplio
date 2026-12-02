@@ -14,9 +14,11 @@ use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\ProfileAudit\ComprehensiveProfileAuditService;
 use App\Services\ProfileOptimization\ProfileAnalysisContext;
 use App\Services\ProfileOptimization\ProfileAnalysisEngine;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -24,6 +26,8 @@ use Throwable;
 
 class ProspectReportService
 {
+    private bool $internalValidation = false;
+
     public function __construct(
         private readonly DataForSeoClient $client,
         private readonly ProfileAnalysisEngine $analysis,
@@ -31,13 +35,18 @@ class ProspectReportService
         private readonly ProspectProviderCheckpointService $checkpoints,
         private readonly ProspectEvidenceValidator $evidence,
         private readonly ProspectSettingsService $settings,
+        private readonly ComprehensiveProfileAuditService $comprehensiveAudit,
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $aiBudgets,
     ) {}
 
-    public function queue(ProspectSearch $search, string $listingKey): ProspectReport
-    {
+    public function queue(
+        ProspectSearch $search,
+        string $listingKey,
+        bool $dispatch = true,
+        bool $reuseExisting = true,
+    ): ProspectReport {
         $candidate = collect((array) $search->candidates)->firstWhere('key', $listingKey);
 
         if (! is_array($candidate)) {
@@ -50,17 +59,19 @@ class ProspectReportService
             return $existing;
         }
 
-        $reusable = ProspectReport::query()
-            ->whereIn('status', ['completed', 'completed_partial'])
-            ->whereNull('revoked_at')
-            ->where('expires_at', '>', now())
-            ->when(
-                filled($candidate['place_id'] ?? null),
-                fn ($query) => $query->where('place_id', $candidate['place_id']),
-                fn ($query) => $query->where('cid', $candidate['cid'] ?? '__missing_cid__'),
-            )
-            ->latest('observed_at')
-            ->first();
+        $reusable = $reuseExisting
+            ? ProspectReport::query()
+                ->whereIn('status', ['completed', 'completed_partial'])
+                ->whereNull('revoked_at')
+                ->where('expires_at', '>', now())
+                ->when(
+                    filled($candidate['place_id'] ?? null),
+                    fn ($query) => $query->where('place_id', $candidate['place_id']),
+                    fn ($query) => $query->where('cid', $candidate['cid'] ?? '__missing_cid__'),
+                )
+                ->latest('observed_at')
+                ->first()
+            : null;
 
         if ($reusable instanceof ProspectReport) {
             if ($search->anonymous_session_hash === null
@@ -111,7 +122,9 @@ class ProspectReportService
             'cost_basis' => 'estimated',
         ]);
 
-        BuildProspectReportJob::dispatch($report->getKey())->onQueue('ai');
+        if ($dispatch) {
+            BuildProspectReportJob::dispatch($report->getKey())->onQueue('ai');
+        }
 
         return $report;
     }
@@ -141,6 +154,7 @@ class ProspectReportService
 
             $providerCost = (float) data_get($report->search->source_metadata, 'cost_usd', 0);
             $business = $this->businessDetail($report, $candidate, $providerCost);
+            $comprehensive = $this->comprehensiveAudit->public($business);
             $locationName = $this->locationName($business, $report);
             $queries = $this->queries($business, $locationName);
             $sightings = [];
@@ -151,9 +165,9 @@ class ProspectReportService
 
             $competitors = $this->competitors($business, $sightings);
             $visibility = $this->visibility($queries, $sightings, $business);
-            $deterministic = $this->opportunities($business, $competitors);
+            $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
-            $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic);
+            $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive);
             $summary = $this->summary($business, $competitors, $analysis['summary']);
             $hasProviderFailure = collect(data_get($visibility, 'queries', []))
                 ->contains(fn (array $query): bool => ($query['status'] ?? null) === 'provider_failure');
@@ -162,6 +176,11 @@ class ProspectReportService
             $report->forceFill([
                 'status' => $hasProviderFailure ? 'completed_partial' : 'completed',
                 'business_snapshot' => $business,
+                'registry_version' => $comprehensive['registry_version'],
+                'coverage_summary' => $comprehensive['coverage_summary'],
+                'section_analysis' => $comprehensive['section_analysis'],
+                'evidence_graph' => $comprehensive['evidence_graph'],
+                'website_evidence' => $comprehensive['website_evidence'],
                 'competitor_comparison' => $comparison,
                 'search_visibility' => $visibility,
                 'strengths' => $analysis['strengths'],
@@ -176,6 +195,11 @@ class ProspectReportService
                     'identity_verification' => $business['identity_verification'] ?? null,
                     'provider_checkpoints' => $providerCheckpoints->countBy('status')->all(),
                     'provider_failures' => $providerCheckpoints->whereIn('status', ['failed', 'ambiguous'])->count(),
+                    'comprehensive_audit' => [
+                        'registry_version' => $comprehensive['registry_version'],
+                        'coverage_summary' => $comprehensive['coverage_summary'],
+                        'limitations' => $comprehensive['limitations'],
+                    ],
                 ],
                 'observed_at' => now(),
                 'analysis_status' => $analysis['mode'],
@@ -228,6 +252,17 @@ class ProspectReportService
         }
     }
 
+    public function buildInternalValidation(ProspectReport $report): ProspectReport
+    {
+        $this->internalValidation = true;
+
+        try {
+            return $this->build($report);
+        } finally {
+            $this->internalValidation = false;
+        }
+    }
+
     /**
      * @param  array<string, mixed>  $candidate
      * @return array<string, mixed>
@@ -241,7 +276,7 @@ class ProspectReportService
             $report,
             'exact_business_detail',
             function () use ($report, $candidate, $reference, $estimate): array {
-                $this->budgets->reserve($estimate, $reference);
+                $this->budgets->reserve($estimate, $reference, internalValidation: $this->internalValidation);
 
                 try {
                     $response = $this->client->businessInfoByIdentityLive(
@@ -299,7 +334,7 @@ class ProspectReportService
                 $report,
                 'maps:'.hash('sha256', $query),
                 function () use ($query, $locationName, $business, $reference, $estimate, $report): array {
-                    $this->budgets->reserve($estimate, $reference);
+                    $this->budgets->reserve($estimate, $reference, internalValidation: $this->internalValidation);
 
                     try {
                         $response = $this->client->googleMapsLiveAdvanced(
@@ -363,9 +398,15 @@ class ProspectReportService
             'description' => filled($item['description'] ?? null) ? (string) $item['description'] : null,
             'website' => $item['url'] ?? $item['website'] ?? null,
             'phone' => $item['phone'] ?? null,
-            'work_hours' => $item['work_hours'] ?? null,
+            'work_hours' => data_get($item, 'work_time.work_hours.timetable', $item['work_hours'] ?? null),
             'services' => (array) ($item['services'] ?? []),
+            'current_attributes' => (array) ($item['attribute'] ?? $item['current_attributes'] ?? []),
+            'available_attributes' => (array) ($item['available_attributes'] ?? []),
             'total_photos' => is_numeric($item['total_photos'] ?? null) ? (int) $item['total_photos'] : null,
+            'photo_urls' => array_values((array) ($item['photos'] ?? data_get($item, 'main_image', []))),
+            'rating_distribution' => (array) ($item['rating_distribution'] ?? []),
+            'place_topics' => (array) ($item['place_topics'] ?? []),
+            'business_urls' => (array) ($item['urls'] ?? []),
             'place_id' => filled($item['place_id'] ?? null) ? (string) $item['place_id'] : null,
             'cid' => filled($item['cid'] ?? null) ? (string) $item['cid'] : null,
             'category_ids' => (array) ($item['category_ids'] ?? []),
@@ -373,6 +414,11 @@ class ProspectReportService
             'is_claimed' => $item['is_claimed'] ?? null,
             'observed_at' => now()->toIso8601String(),
             'source' => 'public_observation',
+            'capability_matrix' => [
+                'public_observation' => 'available',
+                'current_attributes' => $item['attribute'] ?? $item['current_attributes'] ?? null,
+                'available_attributes' => $item['available_attributes'] ?? null,
+            ],
         ];
     }
 
@@ -579,9 +625,10 @@ class ProspectReportService
     /**
      * @param  array<string, mixed>  $business
      * @param  array<int, array<string, mixed>>  $competitors
+     * @param  array<string, mixed>  $comprehensive
      * @return array{strengths: array<int, string>, opportunities: array<int, array<string, mixed>>, limitations: array<int, string>}
      */
-    private function opportunities(array $business, array $competitors): array
+    private function opportunities(array $business, array $competitors, array $comprehensive): array
     {
         $strengths = [];
         $opportunities = [];
@@ -609,6 +656,8 @@ class ProspectReportService
         if (blank($business['description'] ?? null)) {
             $opportunities[] = [
                 'title' => 'Add a clear business description',
+                'field' => 'description',
+                'action_key' => 'confirm_business_description',
                 'observed' => 'A business description was not present in the selected public data.',
                 'comparison' => $this->descriptionComparison($competitors),
                 'why_it_matters' => 'A clear description helps prospective customers understand the real services and focus of the business.',
@@ -622,6 +671,8 @@ class ProspectReportService
         if (blank($business['work_hours'] ?? null)) {
             $opportunities[] = [
                 'title' => 'Verify publicly visible opening hours',
+                'field' => 'regular_hours',
+                'action_key' => 'confirm_opening_hours',
                 'observed' => 'Opening hours were not available in the selected public data.',
                 'comparison' => 'Unavailable fields are not treated as proof that the management setting is missing.',
                 'why_it_matters' => 'Accurate hours help customers decide when to visit and reduce avoidable uncertainty.',
@@ -636,6 +687,8 @@ class ProspectReportService
         if ($reviewComparison !== null && $reviewComparison['target'] < $reviewComparison['competitor_median']) {
             $opportunities[] = [
                 'title' => 'Strengthen genuine review momentum',
+                'field' => 'reviews',
+                'action_key' => null,
                 'observed' => 'The business has '.$reviewComparison['target'].' public reviews in this snapshot.',
                 'comparison' => 'The median review count among the selected nearby comparators is '.$reviewComparison['competitor_median'].'.',
                 'why_it_matters' => 'Review count can contribute to customer confidence and profile prominence, but it does not guarantee ranking or revenue.',
@@ -643,6 +696,32 @@ class ProspectReportService
                 'greplio_can_help' => 'A future managed workflow can help the business request reviews fairly from genuine customers.',
                 'requires_confirmation' => true,
                 'evidence_keys' => ['deterministic_comparison.review_count'],
+            ];
+        }
+
+        foreach ((array) ($comprehensive['opportunities'] ?? []) as $opportunity) {
+            $alreadyRepresented = collect($opportunities)->contains(fn (array $existing): bool => ($existing['field'] ?? null) === ($opportunity['field'] ?? null)
+                && ($existing['action_key'] ?? null) === ($opportunity['action_key'] ?? null));
+
+            if ($alreadyRepresented) {
+                continue;
+            }
+
+            $opportunities[] = [
+                'title' => (string) ($opportunity['title'] ?? 'Profile improvement opportunity'),
+                'field' => (string) ($opportunity['field'] ?? ''),
+                'action_key' => $opportunity['action_key'] ?? null,
+                'observed' => (string) ($opportunity['current_value'] ?? 'A relevant profile state needs review.'),
+                'comparison' => 'This finding comes from the audited public profile or the business’s own website, not from an unverified competitor assumption.',
+                'why_it_matters' => (string) ($opportunity['why_it_matters'] ?? ''),
+                'improvement' => filled($opportunity['proposed_value'] ?? null)
+                    ? (string) $opportunity['proposed_value']
+                    : 'Greplio can investigate the exact opportunity and ask for only the information that cannot be verified safely.',
+                'greplio_can_help' => 'After connection, I can validate the authorized profile, prepare the exact change and wait for your approval.',
+                'requires_confirmation' => (bool) ($opportunity['requires_customer_input'] ?? true),
+                'evidence_keys' => array_values((array) ($opportunity['evidence_keys'] ?? [])),
+                'confidence' => $opportunity['confidence'] ?? 'medium',
+                'impact_category' => $opportunity['impact_category'] ?? 'customer_experience',
             ];
         }
 
@@ -655,7 +734,7 @@ class ProspectReportService
 
         return [
             'strengths' => array_values(array_unique($strengths)),
-            'opportunities' => array_slice($opportunities, 0, 3),
+            'opportunities' => array_values($opportunities),
             'limitations' => $limitations,
         ];
     }
@@ -697,6 +776,7 @@ class ProspectReportService
      * @param  array<string, mixed>  $comparison
      * @param  array<string, mixed>  $visibility
      * @param  array<string, mixed>  $deterministic
+     * @param  array<string, mixed>  $comprehensive
      * @return array{mode: string, summary: string, strengths: array<int, string>, opportunities: array<int, array<string, mixed>>, limitations: array<int, string>, prompt_id: int|null, prompt_version: int|null, knowledge_id: int|null, knowledge_version: int|null, execution_id: int|null, input_tokens: int|null, output_tokens: int|null, ai_cost: float|null}
      */
     private function prioritize(
@@ -705,6 +785,7 @@ class ProspectReportService
         array $comparison,
         array $visibility,
         array $deterministic,
+        array $comprehensive,
     ): array {
         $fallback = [
             'mode' => 'deterministic_fallback',
@@ -744,13 +825,14 @@ class ProspectReportService
             approvedKnowledge: [],
             operation: 'prospect_opportunity_prioritization',
             promptKey: $prompt->key,
-            projectedInputTokens: 6000,
-            maxOutputTokens: 1400,
+            projectedInputTokens: 12000,
+            maxOutputTokens: 3000,
             operationCostCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
             allowedFields: ['public_profile'],
+            comprehensiveAudit: $comprehensive,
         );
         $sharedComparison = $this->analysis->compare($context);
-        $evidenceRegistry = $this->evidence->registry($business, $comparison, $visibility);
+        $evidenceRegistry = $this->evidence->registry($business, $comparison, $visibility, $comprehensive);
         $allowedEvidence = array_keys($evidenceRegistry);
         $checkpointKey = hash('sha256', 'prospect-ai:'.$report->getKey());
         $inserted = ProspectProviderCall::query()->insertOrIgnore([
@@ -772,17 +854,24 @@ class ProspectReportService
                 : $fallback;
         }
 
+        $promptAudit = $this->comprehensiveAudit->promptPayload($comprehensive);
         $parts = $this->prompts->composeParts($prompt, [
             'business_name' => $business['business_name'],
-            'public_observation' => $business,
+            'public_observation' => $this->compactPublicObservation($business),
             'deterministic_comparison' => [...$sharedComparison, ...$comparison, 'review_count' => $comparison['review_count']],
             'search_visibility' => $visibility,
             'deterministic_opportunities' => $deterministic,
             'allowed_evidence_keys' => $allowedEvidence,
             'approved_knowledge' => $feature->activeKnowledgeVersion()?->content ?? [],
+            'comprehensive_audit' => Arr::only(
+                $promptAudit,
+                ['registry_version', 'coverage_summary', 'coverage_ledger', 'deterministic_opportunities', 'limitations'],
+            ),
+            'section_analysis' => $comprehensive['section_analysis'] ?? [],
+            'website_evidence' => $promptAudit['website_evidence'] ?? [],
         ]);
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
+        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
         $prospectAiReference = 'report-ai-prioritization:'.$report->uuid;
 
         try {
@@ -790,6 +879,7 @@ class ProspectReportService
                 (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
                 $prospectAiReference,
                 'ai',
+                internalValidation: $this->internalValidation,
             );
         } catch (Throwable) {
             $aiCheckpoint->forceFill([
@@ -807,8 +897,8 @@ class ProspectReportService
                 'prospect_opportunity_prioritization',
                 $provider,
                 is_string($model) ? $model : null,
-                1400,
-                projectedInputTokens: 6000,
+                3000,
+                projectedInputTokens: 12000,
                 operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
             );
         } catch (Throwable) {
@@ -830,7 +920,7 @@ class ProspectReportService
                 [
                     'schema' => ProspectIntelligenceSchemas::prioritization(),
                     'schema_name' => 'prospect_opportunity_prioritization',
-                    'max_output_tokens' => 1400,
+                    'max_output_tokens' => 3000,
                     'reasoning_effort' => 'low',
                     'timeout' => 90,
                 ],
@@ -849,7 +939,11 @@ class ProspectReportService
                 'model' => $result->model,
                 'status' => $valid ? 'success' : 'invalid',
                 'input_summary' => ['report_business' => $business['business_name']],
-                'output_summary' => $valid ? $output : ['fallback' => true],
+                'output_summary' => $valid ? $output : [
+                    'fallback' => true,
+                    'reason' => $this->evidence->lastValidationError,
+                    'candidate' => $output,
+                ],
                 'input_tokens' => $result->inputTokens,
                 'output_tokens' => $result->outputTokens,
                 'estimated_cost' => $result->estimatedCost,
@@ -862,7 +956,11 @@ class ProspectReportService
                     'mode' => 'completed_with_ai',
                     'summary' => (string) $output['summary'],
                     'strengths' => array_slice(array_values(array_map('strval', (array) $output['strengths'])), 0, 5),
-                    'opportunities' => array_slice((array) $output['opportunities'], 0, 3),
+                    'opportunities' => collect((array) $output['opportunities'])
+                        ->take(12)
+                        ->map(fn (array $opportunity): array => $this->normalizePublicOpportunity($opportunity))
+                        ->values()
+                        ->all(),
                     'limitations' => array_slice(array_values(array_map('strval', (array) $output['limitations'])), 0, 8),
                     'prompt_id' => $prompt->getKey(),
                     'prompt_version' => $prompt->version,
@@ -897,6 +995,63 @@ class ProspectReportService
 
             return $fallback;
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $opportunity
+     * @return array<string, mixed>
+     */
+    private function normalizePublicOpportunity(array $opportunity): array
+    {
+        $evidence = mb_strtolower(implode(' ', array_map('strval', (array) ($opportunity['evidence_keys'] ?? []))));
+        $text = mb_strtolower(($opportunity['title'] ?? '').' '.($opportunity['observed'] ?? ''));
+        [$field, $action] = match (true) {
+            str_contains($evidence, 'search_visibility') => ['search_visibility', null],
+            str_contains($evidence, 'work_hours') || str_contains($text, 'opening hours') || str_contains($text, 'hours') => ['regular_hours', 'confirm_opening_hours'],
+            str_contains($evidence, 'services') || str_contains($text, 'services') => ['service_list', 'confirm_services'],
+            str_contains($evidence, 'description') || str_contains($text, 'description') => ['business_description', 'confirm_business_description'],
+            str_contains($evidence, 'phone') || str_contains($text, 'phone number') => ['primary_phone', 'confirm_primary_phone'],
+            str_contains($evidence, 'website') || str_contains($evidence, 'business_urls') || str_contains($text, 'website') || str_contains($text, 'order online') || str_contains($text, 'booking') => ['website', 'confirm_website'],
+            str_contains($evidence, 'media') || str_contains($text, 'photo') || str_contains($text, 'media') => ['media', 'upload_business_photo'],
+            str_contains($evidence, 'review') || str_contains($evidence, 'rating') || str_contains($text, 'review') || str_contains($text, 'rating') => ['reviews', null],
+            default => [$opportunity['field'] ?? 'public_profile', $opportunity['action_key'] ?? null],
+        };
+
+        return [
+            ...$opportunity,
+            'field' => $field,
+            'action_key' => $action,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function compactPublicObservation(array $business): array
+    {
+        return [
+            'business_name' => $business['business_name'] ?? null,
+            'category' => $business['category'] ?? null,
+            'address' => $business['address'] ?? null,
+            'rating' => $business['rating'] ?? null,
+            'review_count' => $business['review_count'] ?? null,
+            'description' => mb_substr((string) ($business['description'] ?? ''), 0, 750),
+            'website' => $business['website'] ?? null,
+            'phone' => $business['phone'] ?? null,
+            'work_hours' => $business['work_hours'] ?? null,
+            'services' => array_slice((array) ($business['services'] ?? []), 0, 12),
+            'total_photos' => $business['total_photos'] ?? null,
+            'category_ids' => array_slice((array) ($business['category_ids'] ?? []), 0, 10),
+            'rating_distribution' => $business['rating_distribution'] ?? [],
+            'place_topics' => array_slice((array) ($business['place_topics'] ?? []), 0, 20),
+            'business_urls' => $business['business_urls'] ?? [],
+            'place_id' => $business['place_id'] ?? null,
+            'cid' => $business['cid'] ?? null,
+            'is_claimed' => $business['is_claimed'] ?? null,
+            'observed_at' => $business['observed_at'] ?? null,
+            'source' => $business['source'] ?? null,
+        ];
     }
 
     /**

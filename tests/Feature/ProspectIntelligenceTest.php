@@ -160,7 +160,7 @@ class ProspectIntelligenceTest extends FeatureTest
             promptKey: 'profile_optimization_audit',
             projectedInputTokens: 1000,
             maxOutputTokens: 500,
-            operationCostCap: 0.01,
+            operationCostCap: 1.00,
             allowedFields: ['public_profile'],
             sourceEvidenceKeys: ['description'],
         );
@@ -412,7 +412,13 @@ class ProspectIntelligenceTest extends FeatureTest
             'category' => 'Dentist',
             'rating' => ['value' => 4.7, 'votes_count' => 45],
             'description' => null,
-            'work_hours' => ['Monday' => '09:00-17:00'],
+            'work_time' => [
+                'work_hours' => [
+                    'timetable' => [
+                        'monday' => [['open' => ['hour' => 9, 'minute' => 0], 'close' => ['hour' => 17, 'minute' => 0]]],
+                    ],
+                ],
+            ],
             'place_id' => 'place-target',
             'cid' => 'cid-target',
             'location' => ['latitude' => 41.88, 'longitude' => -87.63],
@@ -423,17 +429,12 @@ class ProspectIntelligenceTest extends FeatureTest
             ['title' => 'High Review Law Firm', 'address' => '103 LaSalle St, Chicago, IL 60601', 'category' => 'Law firm', 'rating' => ['value' => 4.9, 'votes_count' => 1000], 'place_id' => 'place-law', 'cid' => 'cid-law'],
         ];
         $this->mock(DataForSeoClient::class, function (MockInterface $mock) use ($target, $competitors): void {
-            $mock->shouldReceive('businessListingsSearchLive')->once()->andReturn([
-                'items' => [$target, ...$competitors],
-                'cost_usd' => 0.01272,
-                'raw_status' => 200,
-            ]);
             $mock->shouldReceive('businessInfoByIdentityLive')->once()->andReturn([
                 'items' => [$target],
                 'cost_usd' => 0.0054,
                 'raw_status' => 200,
             ]);
-            $mock->shouldReceive('googleMapsLiveAdvanced')->times(3)->andReturnUsing(
+            $mock->shouldReceive('googleMapsLiveAdvanced')->times(4)->andReturnUsing(
                 fn (string $query): array => [
                     'items' => [$target, ...$competitors],
                     'cost_usd' => 0.002,
@@ -456,6 +457,8 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertCount(2, $report->competitor_comparison['competitors']);
         $this->assertNotContains('High Review Law Firm', collect($report->competitor_comparison['competitors'])->pluck('name')->all());
         $this->assertSame('place_id_exact', $report->identity_verification);
+        $this->assertSame(9, data_get($report->business_snapshot, 'work_hours.monday.0.open.hour'));
+        $this->assertSame(17, data_get($report->business_snapshot, 'work_hours.monday.0.close.hour'));
         $this->assertSame([
             'Dentist in Chicago',
             'best Dentist in Chicago',
@@ -465,7 +468,11 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertSame(45, $report->competitor_comparison['review_count']['target']);
         $this->assertSame(100, $report->competitor_comparison['review_count']['competitor_median']);
         $this->assertNotEmpty($report->opportunities);
-        $this->assertEqualsWithDelta(0.02412, (float) $report->actual_provider_cost_usd, 0.00001);
+        $this->assertNotEmpty($report->section_analysis);
+        $this->assertNotEmpty($report->coverage_summary);
+        $this->assertNotEmpty($report->evidence_graph);
+        $this->assertSame('2026.12.02.1', $report->registry_version);
+        $this->assertEqualsWithDelta(0.0134, (float) $report->actual_provider_cost_usd, 0.00001);
         $this->assertSame(4, $report->providerCalls()->where('status', 'succeeded')->count());
         $this->assertGreaterThan(0, ProviderCostEvent::query()->sum('amount_usd'));
     }
