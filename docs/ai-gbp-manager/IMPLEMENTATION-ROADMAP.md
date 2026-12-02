@@ -142,3 +142,7 @@ with Phase 7; no duplicate SEO engine, no retired Q&A adapter. Extend other
 feature actions in their existing phases. Use the already-authorized up-to-$100
 DEV research budget for permitted validation, not unrestricted production spend.
 This documentation update is not a deployment or public-write authorization.
+
+### Phase 7A — adaptive owner review and service discovery
+
+[OPTIMIZATION-REVIEW-WORKFLOW.md](OPTIMIZATION-REVIEW-WORKFLOW.md) is mandatory alongside the independent audit review. Discover real service and feature opportunities from verified website, profile, comparable competition and measured search demand, then use an optional adaptive review with typed facts, exact selective approvals, partial resume and ongoing small requests. Extend the existing shared request/action/AI architecture; no blocking onboarding questionnaire. No external writes or paid calls authorized by this documentation change.
