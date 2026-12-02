@@ -4,6 +4,7 @@ namespace App\Services\AiBrain;
 
 use App\Jobs\RunAiResearchJob;
 use App\Models\AiBrainFeature;
+use App\Models\AiCostReservation;
 use App\Models\AiExecution;
 use App\Models\AiImprovementProposal;
 use App\Models\AiKnowledgeVersion;
@@ -90,6 +91,9 @@ class ResearchService
             throw new AiBrainException('overlapping_run', 'Research is already running for this intelligence module.');
         }
 
+        $reservation = null;
+        $result = null;
+
         try {
             $this->budgets->assertResearchCanRun($feature);
             $run->forceFill(['status' => 'running', 'started_at' => now()])->save();
@@ -105,28 +109,37 @@ class ResearchService
             $provider = (string) config('services.ai_brain.research_provider', 'openai');
             $model = (string) config('services.ai_brain.research_model', '');
             $maxOutputTokens = (int) config('services.ai_brain.research_max_output_tokens', 7000);
-            $this->budgets->assertProjectedRunWithinLimit($provider, $maxOutputTokens);
-            $result = $this->router->run(
-                $provider,
-                $model,
-                [
-                    'instructions' => $promptParts['system'],
-                    'prompt' => $promptParts['user'],
-                ],
-                [
-                    'schema' => AiBrainSchemas::research(),
-                    'schema_name' => 'ai_brain_research',
-                    'tools' => [[
-                        'type' => 'web_search',
-                        'search_context_size' => 'medium',
-                        'filters' => ['allowed_domains' => $allowedDomains],
-                    ]],
-                    'max_tool_calls' => (int) config('services.ai_brain.max_search_calls', 6),
-                    'max_output_tokens' => $maxOutputTokens,
-                    'reasoning_effort' => (string) config('services.ai_brain.research_reasoning_effort', 'low'),
-                    'timeout' => (int) config('services.ai_brain.research_timeout', 300),
-                ],
-            );
+            $reservation = $this->budgets->reserve($feature, 'research', $provider, $model, $maxOutputTokens);
+
+            try {
+                $result = $this->router->run(
+                    $provider,
+                    $model,
+                    [
+                        'instructions' => $promptParts['system'],
+                        'prompt' => $promptParts['user'],
+                    ],
+                    [
+                        'schema' => AiBrainSchemas::research(),
+                        'schema_name' => 'ai_brain_research',
+                        'tools' => [[
+                            'type' => 'web_search',
+                            'search_context_size' => 'medium',
+                            'filters' => ['allowed_domains' => $allowedDomains],
+                        ]],
+                        'max_tool_calls' => (int) config('services.ai_brain.max_search_calls', 6),
+                        'max_output_tokens' => $maxOutputTokens,
+                        'reasoning_effort' => (string) config('services.ai_brain.research_reasoning_effort', 'low'),
+                        'timeout' => (int) config('services.ai_brain.research_timeout', 300),
+                    ],
+                );
+            } catch (Throwable $exception) {
+                $this->budgets->settleFailure($reservation, $exception);
+
+                throw $exception;
+            }
+
+            $this->budgets->settleSuccess($reservation, $result);
 
             $this->budgets->assertResultWithinRunLimit($result->estimatedCost);
             $structured = $result->structured;
@@ -166,7 +179,7 @@ class ResearchService
                 throw new AiBrainException('invalid_evidence', 'Structured findings did not reference verified retrieved sources.');
             }
 
-            DB::transaction(function () use ($run, $feature, $result, $structured, $proposed, $sourceReferences, $noChange, $currentPayload): void {
+            DB::transaction(function () use ($run, $feature, $result, $structured, $proposed, $sourceReferences, $noChange, $currentPayload, $reservation): void {
                 foreach ($sourceReferences as $source) {
                     AiResearchSource::query()->create([
                         'ai_research_run_id' => $run->getKey(),
@@ -196,6 +209,8 @@ class ResearchService
                     'input_tokens' => $result->inputTokens,
                     'output_tokens' => $result->outputTokens,
                     'estimated_cost' => $result->estimatedCost,
+                    'ai_cost_reservation_id' => $reservation->getKey(),
+                    'cost_basis' => $reservation->cost_basis,
                     'finished_at' => now(),
                 ])->save();
 
@@ -212,16 +227,22 @@ class ResearchService
             });
 
             $this->budgets->recordResearch($feature, $result->estimatedCost);
-            $this->recordExecution($run, $result->provider, $result->model, 'research', 'success', $result, $sourceReferences);
+            $this->recordExecution($run, $result->provider, $result->model, 'research', 'success', $result, $sourceReferences, $reservation);
         } catch (Throwable $exception) {
+            if ($reservation instanceof AiCostReservation && $reservation->status === 'reserved') {
+                $this->budgets->settleFailure($reservation, $exception);
+            }
+
             $run->forceFill([
                 'status' => 'failed',
                 'error_category' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
                 'error_message' => Str::limit($exception->getMessage(), 1000, ''),
+                'ai_cost_reservation_id' => $reservation?->getKey(),
+                'cost_basis' => $reservation?->cost_basis ?? 'unavailable',
                 'finished_at' => now(),
             ])->save();
             $feature->forceFill(['research_status' => 'failed'])->save();
-            $this->recordFailure($run, 'research', $exception);
+            $this->recordFailure($run, 'research', $exception, $result, $reservation);
             throw $exception;
         } finally {
             $lock->release();
@@ -484,13 +505,22 @@ class ResearchService
         };
     }
 
-    private function recordExecution(AiResearchRun $run, string $provider, string $model, string $operation, string $status, AiProviderResult $result, array $sources): void
-    {
+    private function recordExecution(
+        AiResearchRun $run,
+        string $provider,
+        string $model,
+        string $operation,
+        string $status,
+        AiProviderResult $result,
+        array $sources,
+        AiCostReservation $reservation,
+    ): void {
         AiExecution::query()->create([
             'ai_brain_feature_id' => $run->ai_brain_feature_id,
             'ai_research_run_id' => $run->getKey(),
             'ai_brain_prompt_id' => $run->ai_brain_prompt_id,
             'ai_knowledge_version_id' => $run->feature?->activeKnowledgeVersion()?->getKey(),
+            'ai_cost_reservation_id' => $reservation->getKey(),
             'operation' => $operation,
             'provider' => $provider,
             'model' => $model,
@@ -502,11 +532,18 @@ class ResearchService
             'input_tokens' => $result->inputTokens,
             'output_tokens' => $result->outputTokens,
             'estimated_cost' => $result->estimatedCost,
+            'cost_basis' => $reservation->cost_basis,
+            'provider_confirmed_cost_usd' => null,
         ]);
     }
 
-    private function recordFailure(AiResearchRun $run, string $operation, Throwable $exception): void
-    {
+    private function recordFailure(
+        AiResearchRun $run,
+        string $operation,
+        Throwable $exception,
+        ?AiProviderResult $result,
+        ?AiCostReservation $reservation,
+    ): void {
         AiExecution::query()->create([
             'ai_brain_feature_id' => $run->ai_brain_feature_id,
             'ai_research_run_id' => $run->getKey(),
@@ -515,6 +552,11 @@ class ResearchService
             'provider' => (string) config('services.ai_brain.research_provider', 'openai'),
             'model' => (string) config('services.ai_brain.research_model', ''),
             'status' => 'failed',
+            'ai_cost_reservation_id' => $reservation?->getKey(),
+            'input_tokens' => $result?->inputTokens,
+            'output_tokens' => $result?->outputTokens,
+            'estimated_cost' => $reservation?->estimated_cost_usd,
+            'cost_basis' => $reservation?->cost_basis ?? 'unavailable',
             'error_category' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
             'error_message' => Str::limit($exception->getMessage(), 1000, ''),
         ]);

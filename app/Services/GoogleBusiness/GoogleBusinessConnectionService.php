@@ -4,13 +4,16 @@ namespace App\Services\GoogleBusiness;
 
 use App\Constants\GoogleConnectionStatus;
 use App\Constants\LocationOnboardingStatus;
+use App\Models\BusinessAiState;
 use App\Models\Location;
 use App\Models\LocationOnboarding;
 use App\Models\Tenant;
+use App\Services\BusinessManager\BusinessAssessmentService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Per-location Google Business Profile onboarding through bundle.social.
@@ -542,6 +545,13 @@ class GoogleBusinessConnectionService
                 ])->save();
 
                 $location->setRawAttributes($lockedLocation->getAttributes(), true);
+                DB::afterCommit(static function () use ($lockedLocation): void {
+                    try {
+                        app(BusinessAssessmentService::class)->request($lockedLocation, 'initial');
+                    } catch (Throwable $exception) {
+                        report($exception);
+                    }
+                });
 
                 return $channel;
             });
@@ -564,6 +574,13 @@ class GoogleBusinessConnectionService
             'google_connection_status' => GoogleConnectionStatus::NOT_CONNECTED->value,
             'google_connected_at' => null,
         ])->save();
+        BusinessAiState::query()
+            ->whereBelongsTo($location)
+            ->update([
+                'status' => 'disconnected',
+                'assessment_status' => 'idle',
+                'next_assessment_at' => null,
+            ]);
     }
 
     public function deleteRemoteTeam(LocationOnboarding|Location $record): void

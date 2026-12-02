@@ -27,6 +27,9 @@ and a suitable tooltip where useful. In scrollable focused flows, keep the main
 action persistently visible in a shared bottom action area that respects safe
 areas and does not cover content or validation errors.
 
+The canonical delivery and independent-review requirements are defined in
+`docs/DELIVERY.md` and apply to every stage.
+
 The Laravel Boost guidelines are specifically curated by Laravel maintainers for this application. These guidelines should be followed closely to ensure the best experience when building Laravel applications.
 
 ## Foundational Context

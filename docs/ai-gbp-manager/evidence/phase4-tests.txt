@@ -1,0 +1,35 @@
+Phase 4 final verification
+Date: 2026-12-02
+
+Full retained PHPUnit suite
+- 550 tests passed
+- 2,158 assertions
+- 72.99 seconds
+- 0 failed, 0 risky
+
+Focused Phase 3/4 regression after final formatting
+- 36 tests passed
+- 143 assertions
+- 23.83 seconds
+
+Quality checks
+- Pint: passed; final --dirty run applied formatting, then focused tests passed.
+- Composer validate --no-check-publish: passed.
+- npm run build: passed with Vite 7.3.3.
+- Existing warning retained: blog JavaScript chunk is larger than 500 kB.
+- PHPStan/Larastan: not installed and not run, per instruction.
+
+Browser acceptance
+- 18 views across 320, 390, 768 and 1440 px.
+- 5 interactions: signed request completion, proposal approval, activation,
+  rollback, and pause/resume restoration.
+- 0 horizontal overflow.
+- 0 console errors.
+- 0 page errors.
+- 0 CSP violations.
+
+Safety
+- External Google writes: 0.
+- Public Google content modified: 0.
+- Customer email/SMS messages sent: 0.
+- Frozen onboarding behavior preserved.

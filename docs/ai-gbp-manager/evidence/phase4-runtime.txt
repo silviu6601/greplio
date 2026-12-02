@@ -1,0 +1,13 @@
+Phase 4 live runtime evidence
+Location: Harbor & Bean Coffee Co.
+Google connected: yes
+Business Manager state: active
+Assessment status: idle
+Assessments completed: 3
+Background queued assessment completed: yes
+Active plan version: 3
+Proposed actions: 1
+Pending requests: 0
+Estimated assessment cost: $0.006436
+External Google writes: 0
+Customer messages sent: 0

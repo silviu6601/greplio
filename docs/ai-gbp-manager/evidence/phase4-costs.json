@@ -1,0 +1,140 @@
+{
+    "generated_at": "2026-12-02T15:55:27+00:00",
+    "per_assessment_cap_usd": 0.25,
+    "assessment_count": 3,
+    "provider_call_count": 3,
+    "total_estimated_cost_usd": 0.006436,
+    "average_estimated_cost_usd": 0.002145,
+    "estimated_weekly_recurring_month_usd": 0.009296,
+    "provider_confirmed_invoice_cost_usd": null,
+    "pricing": {
+        "provider": "deepseek",
+        "configured_provider_model": "deepseek-v4-pro",
+        "billed_models": [
+            "deepseek-flash"
+        ],
+        "input_price_per_1m": 0.3,
+        "output_price_per_1m": 1.2,
+        "pricing_status": "verified_published_peak",
+        "pricing_source": "https://api-docs.deepseek.com/quick_start/pricing/",
+        "pricing_checked_at": "2026-12-02"
+    },
+    "reservations": [
+        {
+            "uuid": "05d8f9ad-4ebc-4bee-8c42-e85bb0061a35",
+            "operation": "business_assessment",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "settled",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.012600",
+            "estimated_cost_usd": "0.002322",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "estimated_from_usage_tokens",
+            "input_tokens": 2487,
+            "output_tokens": 1313,
+            "settled_at": "2026-12-02T15:25:12+00:00"
+        },
+        {
+            "uuid": "d9b19dfb-8126-4645-9b32-c32ae9a15a21",
+            "operation": "business_assessment",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "settled",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.012600",
+            "estimated_cost_usd": "0.002357",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "estimated_from_usage_tokens",
+            "input_tokens": 2487,
+            "output_tokens": 1342,
+            "settled_at": "2026-12-02T15:35:03+00:00"
+        },
+        {
+            "uuid": "1ad9af46-1f2f-486d-a024-285b4ca22a70",
+            "operation": "business_assessment",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "settled",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.012600",
+            "estimated_cost_usd": "0.001757",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "estimated_from_usage_tokens",
+            "input_tokens": 2752,
+            "output_tokens": 776,
+            "settled_at": "2026-12-02T15:47:45+00:00"
+        }
+    ],
+    "executions": [
+        {
+            "operation": "business_assessment",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "input_summary": {
+                "trigger": "manual",
+                "location_id": 72,
+                "prompt_version": 1,
+                "assessment_uuid": "f181dc65-a889-41a9-9894-89b72beab349",
+                "knowledge_version": 1
+            },
+            "output_summary": {
+                "summary": "Harbor & Bean Coffee Co. is a verified Google Business Profile location in Chicago, but nearly all customer-facing profile details are unknown. The justified next step is to request confirmation of core facts from the business; Phase 4 cannot change Google and no external action has been performed."
+            },
+            "input_tokens": 2487,
+            "output_tokens": 1313,
+            "estimated_cost": "0.002322",
+            "cost_basis": "estimated_from_usage_tokens",
+            "provider_confirmed_cost_usd": null,
+            "duration_ms": null,
+            "created_at": "2026-12-02T15:44:56+00:00"
+        },
+        {
+            "operation": "business_assessment",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "input_summary": {
+                "trigger": "scheduled",
+                "location_id": 72,
+                "prompt_version": 1,
+                "assessment_uuid": "d09a1455-116f-4906-b79f-1ebda0973b0c",
+                "knowledge_version": 1
+            },
+            "output_summary": {
+                "summary": "Only core identity details are verified for Harbor & Bean Coffee Co.: business name, Chicago address and the linked Google location. The profile's category, services, hours, description, reviews, website and media are all unknown from the current integration, and no business objectives were supplied. The justified next step is a low-risk customer information request to confirm the fundamentals; no Google profile changes can be made in Phase 4."
+            },
+            "input_tokens": 2487,
+            "output_tokens": 1342,
+            "estimated_cost": "0.002357",
+            "cost_basis": "estimated_from_usage_tokens",
+            "provider_confirmed_cost_usd": null,
+            "duration_ms": null,
+            "created_at": "2026-12-02T15:44:56+00:00"
+        },
+        {
+            "operation": "business_assessment",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "input_summary": {
+                "trigger": "manual",
+                "fact_count": 10,
+                "location_id": 72,
+                "prompt_version": 1,
+                "knowledge_version": 1
+            },
+            "output_summary": {
+                "summary": "Harbor & Bean Coffee Co. has a solid base of customer-confirmed profile facts: primary category, services, opening hours and description are all confirmed, and identity details are verified by the connected Google provider. The only outstanding committed item is the authorized exterior photograph that the customer said would be provided separately. No objectives or constraints were supplied, so recommendations are limited to finishing that committed item."
+            },
+            "input_tokens": 2752,
+            "output_tokens": 776,
+            "estimated_cost": "0.001757",
+            "cost_basis": "estimated_from_usage_tokens",
+            "provider_confirmed_cost_usd": null,
+            "duration_ms": 4958,
+            "created_at": "2026-12-02T15:47:45+00:00"
+        }
+    ]
+}

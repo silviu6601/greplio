@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class Location extends Model
@@ -44,6 +46,36 @@ class Location extends Model
         return $this->belongsToMany(User::class)
             ->withPivot(['id', 'tenant_id', 'access_level'])
             ->withTimestamps();
+    }
+
+    public function businessAiState(): HasOne
+    {
+        return $this->hasOne(BusinessAiState::class);
+    }
+
+    public function businessFacts(): HasMany
+    {
+        return $this->hasMany(BusinessFact::class);
+    }
+
+    public function businessAssessments(): HasMany
+    {
+        return $this->hasMany(BusinessAssessment::class);
+    }
+
+    public function businessGrowthPlans(): HasMany
+    {
+        return $this->hasMany(BusinessGrowthPlan::class);
+    }
+
+    public function businessActions(): HasMany
+    {
+        return $this->hasMany(BusinessAction::class);
+    }
+
+    public function businessRequests(): HasMany
+    {
+        return $this->hasMany(BusinessRequest::class);
     }
 
     public function googleStatus(): GoogleConnectionStatus

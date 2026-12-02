@@ -1,0 +1,243 @@
+{
+  "generated_at": "2026-12-02T15:55:27+00:00",
+  "plan": {
+    "version": 3,
+    "status": "active",
+    "summary": "Harbor & Bean Coffee Co. has a solid base of customer-confirmed profile facts: primary category, services, opening hours and description are all confirmed, and identity details are verified by the connected Google provider. The only outstanding committed item is the authorized exterior photograph that the customer said would be provided separately. No objectives or constraints were supplied, so recommendations are limited to finishing that committed item.",
+    "business_understanding": {
+      "summary": "A neighborhood coffee shop at 123 W Lake St, Chicago, serving coffee and baked goods, open Monday to Friday 08:00-18:00 and closed weekends. Category (coffee shop), services and description are customer-confirmed; name, address and Google location are provider-verified. Website and review summary are unknown and not available from the current integration."
+    },
+    "working_signals": [
+      "Primary category 'Coffee shop' is customer-confirmed",
+      "Services 'Coffee and baked goods' are customer-confirmed",
+      "Opening hours Monday-Friday 08:00-18:00, weekends closed, are customer-confirmed",
+      "Business description is customer-confirmed",
+      "An authorized exterior photograph was promised but has not yet been received",
+      "Website and review summary are unknown from the current integration",
+      "No business objectives or operational constraints were supplied"
+    ],
+    "attention_items": [
+      {
+        "title": "Committed photograph not yet received",
+        "reason": "The customer confirmed an authorized exterior photograph would be provided separately; it is not yet available, so the final listing lacks the real imagery the customer intended to supply.",
+        "evidence_keys": [
+          "media"
+        ]
+      },
+      {
+        "title": "Website unknown",
+        "reason": "No website is recorded and the connected provider does not supply one; this leaves a gap in the profile that cannot be filled without customer input.",
+        "evidence_keys": [
+          "website"
+        ]
+      },
+      {
+        "title": "Review summary unavailable",
+        "reason": "Review data is not supplied by the current integration, so reputation context cannot be assessed.",
+        "evidence_keys": [
+          "review_summary"
+        ]
+      }
+    ],
+    "opportunities": [
+      {
+        "title": "Add the promised real exterior photograph",
+        "evidence_keys": [
+          "media",
+          "primary_category"
+        ],
+        "why_it_matters": "A genuine photo of the storefront helps nearby customers recognise and trust the shop before visiting, and the customer has already committed to providing it.",
+        "customer_involvement": "photo"
+      }
+    ],
+    "next_action": {
+      "purpose": "Request the authorized exterior photograph the customer already committed to providing, for use in later separately authorized profile work.",
+      "priority": 1,
+      "action_key": "upload_business_photo",
+      "evidence_keys": [
+        "media",
+        "business_name"
+      ]
+    },
+    "evidence": [
+      {
+        "key": "business_description",
+        "value": {
+          "text": "A neighborhood coffee shop serving coffee and baked goods."
+        },
+        "category": "customer_confirmation",
+        "fresh_until": "2027-12-02T15:46:46+00:00",
+        "observed_at": "2026-12-02T15:46:46+00:00",
+        "source_type": "customer_confirmed",
+        "verified_at": null,
+        "confirmed_at": "2026-12-02T15:46:46+00:00",
+        "source_title": "profile_information_confirmation",
+        "source_reference": "business_request:c12c7d89-c703-469e-96d9-76269a585cd1",
+        "verification_status": "customer_confirmed"
+      },
+      {
+        "key": "media",
+        "value": {
+          "text": "An authorized exterior photograph will be provided separately."
+        },
+        "category": "customer_confirmation",
+        "fresh_until": "2027-12-02T15:46:46+00:00",
+        "observed_at": "2026-12-02T15:46:46+00:00",
+        "source_type": "customer_confirmed",
+        "verified_at": null,
+        "confirmed_at": "2026-12-02T15:46:46+00:00",
+        "source_title": "profile_information_confirmation",
+        "source_reference": "business_request:c12c7d89-c703-469e-96d9-76269a585cd1",
+        "verification_status": "customer_confirmed"
+      },
+      {
+        "key": "opening_hours",
+        "value": {
+          "text": "Monday to Friday, 08:00-18:00; closed weekends"
+        },
+        "category": "customer_confirmation",
+        "fresh_until": "2027-12-02T15:46:46+00:00",
+        "observed_at": "2026-12-02T15:46:46+00:00",
+        "source_type": "customer_confirmed",
+        "verified_at": null,
+        "confirmed_at": "2026-12-02T15:46:46+00:00",
+        "source_title": "profile_information_confirmation",
+        "source_reference": "business_request:c12c7d89-c703-469e-96d9-76269a585cd1",
+        "verification_status": "customer_confirmed"
+      },
+      {
+        "key": "primary_category",
+        "value": {
+          "text": "Coffee shop"
+        },
+        "category": "customer_confirmation",
+        "fresh_until": "2027-12-02T15:46:46+00:00",
+        "observed_at": "2026-12-02T15:46:46+00:00",
+        "source_type": "customer_confirmed",
+        "verified_at": null,
+        "confirmed_at": "2026-12-02T15:46:46+00:00",
+        "source_title": "profile_information_confirmation",
+        "source_reference": "business_request:c12c7d89-c703-469e-96d9-76269a585cd1",
+        "verification_status": "customer_confirmed"
+      },
+      {
+        "key": "services",
+        "value": {
+          "text": "Coffee and baked goods"
+        },
+        "category": "customer_confirmation",
+        "fresh_until": "2027-12-02T15:46:46+00:00",
+        "observed_at": "2026-12-02T15:46:46+00:00",
+        "source_type": "customer_confirmed",
+        "verified_at": null,
+        "confirmed_at": "2026-12-02T15:46:46+00:00",
+        "source_title": "profile_information_confirmation",
+        "source_reference": "business_request:c12c7d89-c703-469e-96d9-76269a585cd1",
+        "verification_status": "customer_confirmed"
+      },
+      {
+        "key": "address",
+        "value": {
+          "text": "123 W Lake St, Chicago IL 60601, US"
+        },
+        "category": "identity",
+        "fresh_until": "2026-12-03T03:24:58+00:00",
+        "observed_at": "2026-12-02T15:24:58+00:00",
+        "source_type": "verified_provider",
+        "verified_at": "2026-12-02T15:24:58+00:00",
+        "confirmed_at": null,
+        "source_title": "bundle.social Google Business channel",
+        "source_reference": "bundle.social:GET /social-account/by-type",
+        "verification_status": "verified"
+      },
+      {
+        "key": "business_name",
+        "value": {
+          "text": "Harbor & Bean Coffee Co."
+        },
+        "category": "identity",
+        "fresh_until": "2026-12-03T03:24:58+00:00",
+        "observed_at": "2026-12-02T15:24:58+00:00",
+        "source_type": "verified_provider",
+        "verified_at": "2026-12-02T15:24:58+00:00",
+        "confirmed_at": null,
+        "source_title": "bundle.social Google Business channel",
+        "source_reference": "bundle.social:GET /social-account/by-type",
+        "verification_status": "verified"
+      },
+      {
+        "key": "google_location_id",
+        "value": {
+          "id": "accounts/113955601912219533478/locations/9074792219385707227"
+        },
+        "category": "identity",
+        "fresh_until": "2026-12-03T03:24:58+00:00",
+        "observed_at": "2026-12-02T15:24:58+00:00",
+        "source_type": "verified_provider",
+        "verified_at": "2026-12-02T15:24:58+00:00",
+        "confirmed_at": null,
+        "source_title": "bundle.social Google Business channel",
+        "source_reference": "bundle.social:socialAccount.externalId",
+        "verification_status": "verified"
+      },
+      {
+        "key": "review_summary",
+        "value": {
+          "unknown": true
+        },
+        "category": "profile",
+        "fresh_until": null,
+        "observed_at": "2026-12-02T15:24:58+00:00",
+        "source_type": "unknown",
+        "verified_at": null,
+        "confirmed_at": null,
+        "source_title": "Unknown — not supplied by the connected provider",
+        "source_reference": "not_available_from_current_integration",
+        "verification_status": "unknown"
+      },
+      {
+        "key": "website",
+        "value": {
+          "unknown": true
+        },
+        "category": "profile",
+        "fresh_until": null,
+        "observed_at": "2026-12-02T15:24:58+00:00",
+        "source_type": "unknown",
+        "verified_at": null,
+        "confirmed_at": null,
+        "source_title": "Unknown — not supplied by the connected provider",
+        "source_reference": "not_available_from_current_integration",
+        "verification_status": "unknown"
+      }
+    ],
+    "needs_customer_input": true,
+    "activated_at": "2026-12-02T15:47:45+00:00"
+  },
+  "actions": [
+    {
+      "registry_key": "upload_business_photo",
+      "title": "Add a representative photograph",
+      "purpose": "Request the authorized exterior photograph the customer already committed to providing, for use in later separately authorized profile work.",
+      "status": "awaiting_customer",
+      "priority": 1,
+      "risk_level": "low",
+      "approval_requirement": "customer_upload",
+      "allowed_operation": "request_information",
+      "required_facts": [
+        "business_name"
+      ],
+      "evidence": [
+        "media",
+        "business_name"
+      ],
+      "expected_result": "An authorized real business photograph.",
+      "completion_criteria": [
+        "Customer supplies a photograph they are authorized to use"
+      ],
+      "failure_handling": [
+        "Never substitute an AI-generated image for the real business"
+      ]
+    }
+  ]
+}

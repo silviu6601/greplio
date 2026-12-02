@@ -27,3 +27,10 @@ Schedule::command('ai-brain:dispatch-research')
     ->hourly()
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('business-manager:dispatch-assessments')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('horizon:snapshot')->everyFiveMinutes();

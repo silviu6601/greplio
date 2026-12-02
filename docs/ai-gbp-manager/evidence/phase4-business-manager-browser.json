@@ -1,0 +1,167 @@
+{
+  "pages": [
+    {
+      "viewport": "320",
+      "name": "customer-business-manager",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-320-customer-business-manager.png"
+    },
+    {
+      "viewport": "320",
+      "name": "customer-request",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-320-customer-request.png"
+    },
+    {
+      "viewport": "320",
+      "name": "ai-brain-business-manager",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-320-ai-brain-business-manager.png"
+    },
+    {
+      "viewport": "320",
+      "name": "admin-business-managers",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-320-admin-business-managers.png"
+    },
+    {
+      "viewport": "390",
+      "name": "customer-business-manager",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-390-customer-business-manager.png"
+    },
+    {
+      "viewport": "390",
+      "name": "customer-request",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-390-customer-request.png"
+    },
+    {
+      "viewport": "390",
+      "name": "customer-request-completed",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-390-customer-request-completed.png"
+    },
+    {
+      "viewport": "390",
+      "name": "ai-brain-business-manager",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-390-ai-brain-business-manager.png"
+    },
+    {
+      "viewport": "390",
+      "name": "admin-business-managers",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-390-admin-business-managers.png"
+    },
+    {
+      "viewport": "768",
+      "name": "customer-business-manager",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-768-customer-business-manager.png"
+    },
+    {
+      "viewport": "768",
+      "name": "customer-request",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-768-customer-request.png"
+    },
+    {
+      "viewport": "768",
+      "name": "ai-brain-business-manager",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-768-ai-brain-business-manager.png"
+    },
+    {
+      "viewport": "768",
+      "name": "admin-business-managers",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-768-admin-business-managers.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "customer-business-manager",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-1440-customer-business-manager.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "customer-request",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-1440-customer-request.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "ai-brain-business-manager",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-1440-ai-brain-business-manager.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "admin-business-managers",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-1440-admin-business-managers.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "ai-brain-business-manager-rollback",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase4-1440-ai-brain-business-manager-rollback.png"
+    }
+  ],
+  "interactions": [
+    {
+      "action": "submit customer request",
+      "result": "request completed through signed mobile page"
+    },
+    {
+      "action": "approve proposal",
+      "result": "approved in Admin AI Brain"
+    },
+    {
+      "action": "activate proposal",
+      "result": "active versions updated"
+    },
+    {
+      "action": "rollback proposal",
+      "result": "previous active versions restored"
+    },
+    {
+      "action": "pause/resume business manager",
+      "result": {
+        "before": "Pause manager",
+        "after": "Resume manager",
+        "restored": "Pause manager"
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "issues": [],
+  "generatedAt": "2026-12-02T15:49:26.953Z",
+  "summary": {
+    "pages": 18,
+    "interactions": 5,
+    "maxOverflow": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0
+  }
+}

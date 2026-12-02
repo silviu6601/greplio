@@ -171,6 +171,7 @@
                 @else
                     <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
                         @foreach ($locations as $location)
+                            @php($manager = $this->businessManagerSnapshot($location))
                             <li wire:key="location-{{ $location->getKey() }}" class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="flex min-w-0 items-start gap-3">
                                     <x-filament::icon icon="heroicon-o-map-pin" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
@@ -195,6 +196,30 @@
                                                 @endif
                                             </x-filament::badge>
                                         </div>
+                                        @if (in_array($manager['state']?->assessment_status, ['queued', 'running'], true))
+                                            <p class="greplio-supporting mt-2" role="status">
+                                                {{ __("I'm getting to know your business and reviewing your Google Business Profile.") }}
+                                            </p>
+                                        @elseif ($manager['state']?->assessment_status === 'completed' && $manager['plan'])
+                                            <div class="mt-2 space-y-1">
+                                                <p class="text-sm text-gray-700 dark:text-gray-300">{{ $this->customerManagerMessage($manager['plan']) }}</p>
+                                            </div>
+                                        @elseif ($manager['state']?->assessment_status === 'failed')
+                                            <p class="mt-2 text-sm text-danger-700 dark:text-danger-300">
+                                                {{ __("I couldn't finish my review yet.") }}
+                                            </p>
+                                            @if ($this->canManageLocation($location))
+                                                <x-filament::button
+                                                    wire:click="retryBusinessAssessment({{ $location->getKey() }})"
+                                                    color="gray"
+                                                    icon="heroicon-o-arrow-path"
+                                                    size="sm"
+                                                    class="mt-2 min-h-11"
+                                                >
+                                                    {{ __('Try my review again') }}
+                                                </x-filament::button>
+                                            @endif
+                                        @endif
                                     </div>
                                 </div>
 

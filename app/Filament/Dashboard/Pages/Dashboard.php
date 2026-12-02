@@ -3,8 +3,13 @@
 namespace App\Filament\Dashboard\Pages;
 
 use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
+use App\Models\BusinessAiState;
+use App\Models\BusinessGrowthPlan;
+use App\Models\BusinessRequest;
 use App\Models\Location;
 use App\Models\LocationOnboarding;
+use App\Services\BusinessManager\BusinessAssessmentService;
+use App\Services\BusinessManager\BusinessContextService;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\LocationAccessService;
@@ -257,6 +262,58 @@ class Dashboard extends Page
     public function canManageLocation(Location $location): bool
     {
         return app(LocationAccessService::class)->canManage(auth()->user(), $location);
+    }
+
+    /**
+     * @return array{state: ?BusinessAiState, plan: ?BusinessGrowthPlan, request: ?BusinessRequest}
+     */
+    public function businessManagerSnapshot(Location $location): array
+    {
+        $state = app(BusinessContextService::class)->state($location);
+        $plan = $location->businessGrowthPlans()->where('status', 'active')->latest('version')->first();
+        $request = $location->businessRequests()->where('status', 'pending')->latest()->first();
+
+        return ['state' => $state, 'plan' => $plan, 'request' => $request];
+    }
+
+    public function customerManagerMessage(?BusinessGrowthPlan $plan): string
+    {
+        if (! $plan instanceof BusinessGrowthPlan) {
+            return __("I've reviewed your Google Business Profile. I don't have a new finding to share yet.");
+        }
+
+        $actionKey = (string) data_get($plan->next_action, 'action_key', '');
+
+        return match ($actionKey) {
+            'confirm_primary_category' => __("I've reviewed your Google Business Profile. Could you confirm the main category for your business?"),
+            'confirm_services' => __("I've reviewed your Google Business Profile. Could you confirm the main services customers should see?"),
+            'confirm_opening_hours' => __("I've reviewed your Google Business Profile. Could you confirm your regular and holiday opening hours?"),
+            'confirm_business_description' => __("I've reviewed your Google Business Profile. Could you confirm what your business does and who it helps?"),
+            'upload_business_photo' => __("I've reviewed your Google Business Profile. Could you send me a real photo of your business that you're authorized to use?"),
+            default => __("I've reviewed your Google Business Profile. I haven't found a priority change that is worth asking you to make right now."),
+        };
+    }
+
+    public function retryBusinessAssessment(int $locationId): void
+    {
+        $location = $this->manageableLocation($locationId);
+
+        try {
+            app(BusinessAssessmentService::class)->request($location, 'manual');
+        } catch (\Throwable) {
+            Notification::make()
+                ->title(__("I couldn't start that review right now."))
+                ->body(__('Please try again in a moment.'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title(__("I'm reviewing this business again."))
+            ->success()
+            ->send();
     }
 
     public function canRemoveLocation(Location $location): bool

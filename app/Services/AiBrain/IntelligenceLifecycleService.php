@@ -3,6 +3,7 @@
 namespace App\Services\AiBrain;
 
 use App\Models\AiActivationEvent;
+use App\Models\AiBrainFeature;
 use App\Models\AiBrainPrompt;
 use App\Models\AiImprovementProposal;
 use App\Models\AiKnowledgeVersion;
@@ -14,64 +15,82 @@ class IntelligenceLifecycleService
 {
     public function approve(AiImprovementProposal $proposal, User $actor, ?string $notes = null): void
     {
-        if ($proposal->status !== 'evaluated' || $proposal->evaluation_status !== 'passed') {
-            throw new LogicException('Only proposals with a passing evaluation can be approved.');
-        }
-
         DB::transaction(function () use ($proposal, $actor, $notes): void {
-            $proposal->knowledgeVersion->forceFill([
+            $locked = AiImprovementProposal::query()->whereKey($proposal->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== 'evaluated' || $locked->evaluation_status !== 'passed') {
+                throw new LogicException('Only proposals with a passing evaluation can be approved.');
+            }
+
+            $locked->knowledgeVersion->forceFill([
                 'status' => 'approved',
                 'approved_by' => $actor->getKey(),
                 'approved_at' => now(),
             ])->save();
 
-            if ($proposal->prompt !== null) {
-                $proposal->prompt->forceFill([
+            if ($locked->prompt !== null) {
+                $locked->prompt->forceFill([
                     'status' => 'approved',
                     'approved_by' => $actor->getKey(),
                     'approved_at' => now(),
                 ])->save();
             }
 
-            $proposal->forceFill([
+            $locked->forceFill([
                 'status' => 'approved',
                 'approved_by' => $actor->getKey(),
                 'approved_at' => now(),
             ])->save();
-            $this->event($proposal, $actor, 'approve', $notes);
+            $this->event($locked, $actor, 'approve', $notes);
         });
     }
 
     public function reject(AiImprovementProposal $proposal, User $actor, ?string $notes = null): void
     {
         DB::transaction(function () use ($proposal, $actor, $notes): void {
-            $proposal->knowledgeVersion->forceFill(['status' => 'rejected'])->save();
+            $locked = AiImprovementProposal::query()->whereKey($proposal->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($proposal->prompt !== null) {
-                $proposal->prompt->forceFill(['status' => 'rejected'])->save();
+            if (! in_array($locked->status, ['proposed', 'evaluated', 'needs_attention', 'approved'], true)) {
+                throw new LogicException('This proposal cannot be rejected from its current state.');
             }
 
-            $proposal->forceFill(['status' => 'rejected', 'rejected_at' => now()])->save();
-            $this->event($proposal, $actor, 'reject', $notes);
+            $locked->knowledgeVersion->forceFill(['status' => 'rejected'])->save();
+
+            if ($locked->prompt !== null) {
+                $locked->prompt->forceFill(['status' => 'rejected'])->save();
+            }
+
+            $locked->forceFill(['status' => 'rejected', 'rejected_at' => now()])->save();
+            $this->event($locked, $actor, 'reject', $notes);
         });
     }
 
     public function activate(AiImprovementProposal $proposal, User $actor, ?string $notes = null): void
     {
-        if (! in_array($proposal->status, ['approved', 'rolled_back'], true)) {
-            throw new LogicException('Only approved or previously active proposals can be activated.');
-        }
-
         DB::transaction(function () use ($proposal, $actor, $notes): void {
-            $feature = $proposal->feature;
+            $locked = AiImprovementProposal::query()->whereKey($proposal->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! in_array($locked->status, ['approved', 'rolled_back'], true)) {
+                throw new LogicException('Only approved or previously active proposals can be activated.');
+            }
+
+            if ($locked->evaluation_status !== 'passed' || $locked->knowledgeVersion?->status !== 'approved') {
+                throw new LogicException('The proposal knowledge is not approved with a passing evaluation.');
+            }
+
+            if ($locked->prompt !== null && $locked->prompt->status !== 'approved') {
+                throw new LogicException('The proposal prompt is not approved.');
+            }
+
+            $feature = $locked->feature()->lockForUpdate()->firstOrFail();
             $previousKnowledge = $feature->activeKnowledgeVersion();
-            $previousPrompt = $proposal->prompt === null
+            $previousPrompt = $locked->prompt === null
                 ? null
-                : $feature->prompts()->where('key', $proposal->prompt->key)->where('status', 'active')->latest('version')->first();
+                : $feature->prompts()->where('key', $locked->prompt->key)->where('status', 'active')->latest('version')->lockForUpdate()->first();
 
             $feature->proposals()
                 ->where('status', 'active')
-                ->whereKeyNot($proposal->getKey())
+                ->whereKeyNot($locked->getKey())
                 ->update(['status' => 'superseded']);
             $previousKnowledge?->forceFill([
                 'status' => 'superseded',
@@ -82,47 +101,64 @@ class IntelligenceLifecycleService
                 'is_active' => false,
             ])->save();
 
-            $proposal->knowledgeVersion->forceFill([
+            $locked->knowledgeVersion->forceFill([
                 'status' => 'active',
                 'activated_at' => now(),
             ])->save();
 
-            if ($proposal->prompt !== null) {
-                $proposal->prompt->forceFill([
+            if ($locked->prompt !== null) {
+                $locked->prompt->forceFill([
                     'status' => 'active',
                     'is_active' => true,
                     'approved_by' => $actor->getKey(),
-                    'approved_at' => $proposal->prompt->approved_at ?? now(),
+                    'approved_at' => $locked->prompt->approved_at ?? now(),
                 ])->save();
             }
 
-            $proposal->forceFill(['status' => 'active', 'activated_at' => now()])->save();
+            $locked->forceFill(['status' => 'active', 'activated_at' => now()])->save();
             $this->event(
-                $proposal,
+                $locked,
                 $actor,
                 'activate',
                 $notes,
                 $previousKnowledge?->getKey(),
                 $previousPrompt?->getKey(),
             );
+            $this->assertSingleActive($feature);
         });
     }
 
     public function rollback(AiImprovementProposal $proposal, User $actor, ?string $notes = null): void
     {
-        $activation = AiActivationEvent::query()
-            ->where('ai_brain_feature_id', $proposal->ai_brain_feature_id)
-            ->where('action', 'activate')
-            ->latest('id')
-            ->first();
+        DB::transaction(function () use ($proposal, $actor, $notes): void {
+            $locked = AiImprovementProposal::query()->whereKey($proposal->getKey())->lockForUpdate()->firstOrFail();
+            $feature = $locked->feature()->lockForUpdate()->firstOrFail();
 
-        if ($activation === null || $activation->previous_knowledge_version_id === null) {
-            throw new LogicException('No prior approved knowledge version is available for rollback.');
-        }
+            if ($locked->status !== 'active') {
+                throw new LogicException('Only the currently active proposal can be rolled back.');
+            }
 
-        DB::transaction(function () use ($proposal, $actor, $notes, $activation): void {
-            $currentKnowledge = $proposal->knowledgeVersion;
-            $currentPrompt = $proposal->prompt;
+            $currentKnowledge = $feature->activeKnowledgeVersion();
+            $currentPrompt = $locked->prompt === null
+                ? null
+                : $feature->prompts()->where('key', $locked->prompt->key)->where('status', 'active')->latest('version')->lockForUpdate()->first();
+
+            if ($currentKnowledge?->getKey() !== $locked->ai_knowledge_version_id
+                || ($locked->prompt !== null && $currentPrompt?->getKey() !== $locked->ai_brain_prompt_id)) {
+                throw new LogicException('The active versions no longer match this proposal; rollback is unsafe.');
+            }
+
+            $activation = AiActivationEvent::query()
+                ->where('ai_brain_feature_id', $locked->ai_brain_feature_id)
+                ->where('ai_improvement_proposal_id', $locked->getKey())
+                ->where('action', 'activate')
+                ->latest('id')
+                ->first();
+
+            if ($activation === null || $activation->previous_knowledge_version_id === null) {
+                throw new LogicException('No prior approved knowledge version is available for rollback.');
+            }
+
             $previousKnowledge = AiKnowledgeVersion::query()->findOrFail($activation->previous_knowledge_version_id);
             $previousPrompt = $activation->previous_prompt_version_id
                 ? AiBrainPrompt::query()->find($activation->previous_prompt_version_id)
@@ -136,21 +172,36 @@ class IntelligenceLifecycleService
                 'activated_at' => now(),
             ])->save();
             $previousPrompt?->forceFill(['status' => 'active', 'is_active' => true])->save();
-            $proposal->feature->proposals()
+            $feature->proposals()
                 ->where('ai_knowledge_version_id', $previousKnowledge->getKey())
                 ->first()
                 ?->forceFill(['status' => 'active'])
                 ->save();
-            $proposal->forceFill(['status' => 'rolled_back'])->save();
+            $locked->forceFill(['status' => 'rolled_back'])->save();
             $this->event(
-                $proposal,
+                $locked,
                 $actor,
                 'rollback',
                 $notes,
                 $currentKnowledge->getKey(),
                 $currentPrompt?->getKey(),
             );
+            $this->assertSingleActive($feature);
         });
+    }
+
+    private function assertSingleActive(AiBrainFeature $feature): void
+    {
+        $conflictingPrompt = $feature->prompts()
+            ->where('status', 'active')
+            ->where('is_active', true)
+            ->get()
+            ->groupBy('key')
+            ->contains(fn ($versions): bool => $versions->count() > 1);
+
+        if ($feature->knowledgeVersions()->where('status', 'active')->count() !== 1 || $conflictingPrompt) {
+            throw new LogicException('The intelligence module has conflicting active versions.');
+        }
     }
 
     private function event(

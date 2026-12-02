@@ -1,0 +1,259 @@
+<?php
+
+namespace App\Services\BusinessManager;
+
+use App\Models\BusinessAiState;
+use App\Models\BusinessFact;
+use App\Models\BusinessManagerEvent;
+use App\Models\Location;
+use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
+use Illuminate\Support\Facades\DB;
+
+class BusinessContextService
+{
+    private const REQUIRED_FACTS = [
+        'primary_category',
+        'services',
+        'opening_hours',
+        'website',
+        'business_description',
+        'review_summary',
+        'media',
+    ];
+
+    public function __construct(private readonly GoogleBusinessConnectionService $googleBusiness) {}
+
+    public function state(Location $location): BusinessAiState
+    {
+        return BusinessAiState::query()->firstOrCreate(
+            ['location_id' => $location->getKey()],
+            [
+                'tenant_id' => $location->tenant_id,
+                'status' => $location->isGoogleConnected() ? 'active' : 'disconnected',
+                'assessment_status' => 'idle',
+                'assessment_frequency' => 'weekly',
+                'next_assessment_at' => now(),
+            ],
+        );
+    }
+
+    /**
+     * Retrieve only provider-supported identity/location fields. Unsupported
+     * profile fields are recorded as unknown, never invented.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function refresh(Location $location, bool $reuseFresh = true): array
+    {
+        $state = $this->state($location);
+
+        if (! $location->isGoogleConnected()) {
+            $state->forceFill([
+                'status' => 'disconnected',
+                'assessment_status' => 'idle',
+                'next_assessment_at' => null,
+            ])->save();
+            $this->recordUnknownFacts($location);
+
+            return $this->snapshot($location);
+        }
+
+        if ($reuseFresh && $this->providerFactsAreFresh($location)) {
+            return $this->snapshot($location);
+        }
+
+        $selection = $this->googleBusiness->locationChannelSelection($location);
+        $channel = $selection['selected_channel'];
+
+        if ($channel === null) {
+            throw new \RuntimeException('The connected Google business could not be verified.');
+        }
+
+        DB::transaction(function () use ($location, $channel): void {
+            $now = now();
+            $freshUntil = $now->copy()->addHours(12);
+            $this->putFact($location, 'business_name', ['text' => $channel['name']], 'identity', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:GET /social-account/by-type', 'bundle.social Google Business channel', $now, verifiedAt: $now, freshUntil: $freshUntil);
+            $this->putFact($location, 'google_location_id', ['id' => $channel['id']], 'identity', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:socialAccount.externalId', 'bundle.social Google Business channel', $now, verifiedAt: $now, freshUntil: $freshUntil);
+
+            if (filled($channel['address'] ?? null)) {
+                $this->putFact($location, 'address', ['text' => $channel['address']], 'identity', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:GET /social-account/by-type', 'bundle.social Google Business channel', $now, verifiedAt: $now, freshUntil: $freshUntil);
+            } else {
+                $this->putUnknown($location, 'address', 'identity');
+            }
+
+            if (filled($channel['avatar_url'] ?? null)) {
+                $this->putFact($location, 'media', ['avatar_url' => $channel['avatar_url']], 'media', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:GET /social-account/by-type', 'bundle.social Google Business channel', $now, verifiedAt: $now, freshUntil: $freshUntil);
+            } else {
+                $this->putUnknown($location, 'media', 'media');
+            }
+        });
+
+        $this->recordUnknownFacts($location);
+
+        return $this->snapshot($location);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function snapshot(Location $location): array
+    {
+        return BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->current()
+            ->orderBy('category')
+            ->orderBy('key')
+            ->get()
+            ->map(fn (BusinessFact $fact): array => [
+                'key' => $fact->key,
+                'category' => $fact->category,
+                'value' => $fact->value,
+                'source_type' => $fact->source_type,
+                'source_reference' => $fact->source_reference,
+                'source_title' => $fact->source_title,
+                'observed_at' => $fact->observed_at?->toIso8601String(),
+                'confirmed_at' => $fact->confirmed_at?->toIso8601String(),
+                'verified_at' => $fact->verified_at?->toIso8601String(),
+                'fresh_until' => $fact->fresh_until?->toIso8601String(),
+                'verification_status' => $fact->verification_status,
+            ])
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $value
+     */
+    public function putFact(
+        Location $location,
+        string $key,
+        array $value,
+        string $category,
+        string $sourceType,
+        string $sourceReference,
+        string $sourceTitle,
+        \DateTimeInterface $observedAt,
+        ?\DateTimeInterface $confirmedAt = null,
+        ?\DateTimeInterface $verifiedAt = null,
+        ?\DateTimeInterface $freshUntil = null,
+    ): BusinessFact {
+        return DB::transaction(function () use ($location, $key, $value, $category, $sourceType, $sourceReference, $sourceTitle, $observedAt, $confirmedAt, $verifiedAt, $freshUntil): BusinessFact {
+            $current = BusinessFact::query()
+                ->whereBelongsTo($location)
+                ->where('key', $key)
+                ->current()
+                ->lockForUpdate()
+                ->first();
+
+            if ($current?->source_type === BusinessFact::VERIFIED_PROVIDER
+                && $sourceType === BusinessFact::AI_HYPOTHESIS) {
+                throw new \LogicException('An AI hypothesis cannot replace a verified provider fact.');
+            }
+
+            if ($current?->source_type === BusinessFact::VERIFIED_PROVIDER
+                && $sourceType === BusinessFact::CUSTOMER_CONFIRMED
+                && in_array($key, ['business_name', 'google_location_id', 'address'], true)) {
+                throw new \LogicException('A customer confirmation cannot replace a verified provider identity fact.');
+            }
+
+            if ($current !== null
+                && $current->source_type === $sourceType
+                && $current->source_reference === $sourceReference
+                && $current->source_title === $sourceTitle
+                && $current->value === $value
+                && ($sourceType === BusinessFact::UNKNOWN || $current->fresh_until?->isFuture())) {
+                return $current;
+            }
+
+            $version = (int) BusinessFact::query()->whereBelongsTo($location)->where('key', $key)->max('version') + 1;
+            $current?->forceFill(['superseded_at' => now()])->save();
+
+            $fact = BusinessFact::query()->create([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->getKey(),
+                'key' => $key,
+                'version' => $version,
+                'category' => $category,
+                'value' => $value,
+                'source_type' => $sourceType,
+                'source_reference' => $sourceReference,
+                'source_title' => $sourceTitle,
+                'observed_at' => $observedAt,
+                'confirmed_at' => $confirmedAt,
+                'verified_at' => $verifiedAt,
+                'fresh_until' => $freshUntil,
+                'verification_status' => match ($sourceType) {
+                    BusinessFact::VERIFIED_PROVIDER => 'verified',
+                    BusinessFact::CUSTOMER_CONFIRMED => 'customer_confirmed',
+                    BusinessFact::PUBLIC_OBSERVATION => 'observed',
+                    BusinessFact::AI_HYPOTHESIS => 'hypothesis',
+                    default => 'unknown',
+                },
+            ]);
+
+            BusinessManagerEvent::query()->create([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->getKey(),
+                'event' => 'business_fact_updated',
+                'subject_type' => $fact->getMorphClass(),
+                'subject_id' => $fact->getKey(),
+                'data' => ['key' => $key, 'source_type' => $sourceType, 'version' => $version],
+            ]);
+
+            return $fact;
+        });
+    }
+
+    public function pause(Location $location, string $status = 'paused'): void
+    {
+        $state = $this->state($location);
+        $state->forceFill([
+            'status' => $status,
+            'assessment_status' => 'idle',
+            'next_assessment_at' => null,
+        ])->save();
+        BusinessManagerEvent::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'event' => 'business_manager_'.$status,
+            'subject_type' => $state->getMorphClass(),
+            'subject_id' => $state->getKey(),
+        ]);
+    }
+
+    private function providerFactsAreFresh(Location $location): bool
+    {
+        $facts = BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->whereIn('key', ['business_name', 'google_location_id'])
+            ->current()
+            ->get();
+
+        return $facts->count() === 2
+            && $facts->every(fn (BusinessFact $fact): bool => $fact->source_type === BusinessFact::VERIFIED_PROVIDER
+                && $fact->fresh_until !== null
+                && $fact->fresh_until->isFuture());
+    }
+
+    private function recordUnknownFacts(Location $location): void
+    {
+        foreach (self::REQUIRED_FACTS as $key) {
+            if (! BusinessFact::query()->whereBelongsTo($location)->where('key', $key)->current()->exists()) {
+                $this->putUnknown($location, $key, str_starts_with($key, 'media') ? 'media' : 'profile');
+            }
+        }
+    }
+
+    private function putUnknown(Location $location, string $key, string $category): void
+    {
+        $this->putFact(
+            $location,
+            $key,
+            ['unknown' => true],
+            $category,
+            BusinessFact::UNKNOWN,
+            'not_available_from_current_integration',
+            'Unknown — not supplied by the connected provider',
+            now(),
+        );
+    }
+}

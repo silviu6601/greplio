@@ -42,6 +42,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         AiResearchRun::query()->delete();
         AiKnowledgeVersion::query()->where('version', '>', 1)->delete();
         AiBrainPrompt::query()->where('version', '>', 1)->delete();
+        AiBrainFeature::query()->update(['research_cost_total' => 0]);
     }
 
     public function test_manual_research_is_unique_and_queued(): void

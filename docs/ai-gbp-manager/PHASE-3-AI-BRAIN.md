@@ -209,10 +209,11 @@ restored.
 
 - Review Reply Intelligence is an isolated pilot; it is not connected to
   customer reviews or public Google publishing.
-- DeepSeek cost rates are not configured, so those execution costs are marked
-  unavailable.
+- Phase 4 hardening configures verified DeepSeek peak rates and separates
+  estimated token cost from provider-confirmed invoice cost.
 - AI evaluation is supporting evidence only; deterministic checks and explicit
   human approval remain mandatory.
 - Other registered feature modules can be researched and configured but their
   customer product implementations remain planned.
-- Phase 4 has not started.
+- Phase 4 Business AI Manager foundation is documented in
+  `PHASE-4-AI-MANAGER.md` and `PHASE-4-VERIFICATION.md`.

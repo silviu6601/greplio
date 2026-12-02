@@ -32,6 +32,7 @@ class RunAiEvaluationJob implements ShouldBeUnique, ShouldQueue
     public function handle(EvaluationService $service): void
     {
         $evaluation = AiEvaluation::query()->findOrFail($this->evaluationId);
+        $evaluation->forceFill(['attempt' => max((int) $evaluation->attempt, $this->attempts())])->save();
 
         try {
             $service->execute($evaluation);

@@ -1,0 +1,262 @@
+{
+    "generated_at": "2026-12-02T15:55:27+00:00",
+    "requests": [
+        {
+            "uuid": "e0cd521c-ac52-457b-a0e5-1bacb48f2be2",
+            "type": "profile_information_confirmation",
+            "status": "completed",
+            "reason": "Core public profile facts are unknown and can only be confirmed by the business; no Google changes will be made in this phase.",
+            "requested_information": {
+                "fields": [
+                    "Primary Google Business Profile category",
+                    "Services customers should see",
+                    "Regular and holiday opening hours",
+                    "Factual business description",
+                    "A real business photograph the business is authorized to use"
+                ]
+            },
+            "risk_level": "low",
+            "expires_at": "2026-12-16T15:25:12+00:00",
+            "completed_at": "2026-12-02T15:28:03+00:00",
+            "completed_by_user_id": null,
+            "recipient_count": 1,
+            "recipient_delivery_states": [
+                "completed"
+            ],
+            "response_recorded": true,
+            "response": {
+                "text": "Primary category: coffee shop. We also offer coffee and baked goods.",
+                "submitted_at": "2026-12-02T15:28:03+00:00"
+            }
+        },
+        {
+            "uuid": "0347d265-449a-46ec-a073-e0bd39baa407",
+            "type": "profile_information_confirmation",
+            "status": "completed",
+            "reason": "Core public profile facts are unknown and can only be confirmed by the business; no Google changes will be made in this phase.",
+            "requested_information": {
+                "fields": [
+                    "Primary Google Business Profile category",
+                    "Services customers should see",
+                    "Regular and holiday opening hours",
+                    "Factual business description",
+                    "A real business photograph the business is authorized to use"
+                ],
+                "browser_audit": "2026-12-02"
+            },
+            "risk_level": "low",
+            "expires_at": "2026-12-16T15:29:37+00:00",
+            "completed_at": "2026-12-02T15:30:04+00:00",
+            "completed_by_user_id": null,
+            "recipient_count": 1,
+            "recipient_delivery_states": [
+                "completed"
+            ],
+            "response_recorded": true,
+            "response": {
+                "text": "Primary category: coffee shop. We also offer coffee and baked goods.",
+                "submitted_at": "2026-12-02T15:30:04+00:00"
+            }
+        },
+        {
+            "uuid": "f38bb1d6-f01a-40b8-a946-c53ddd6ff8d7",
+            "type": "profile_information_confirmation",
+            "status": "completed",
+            "reason": "Core public profile facts are unknown and can only be confirmed by the business; no Google changes will be made in this phase.",
+            "requested_information": {
+                "fields": [
+                    "Primary Google Business Profile category",
+                    "Services customers should see",
+                    "Regular and holiday opening hours",
+                    "Factual business description",
+                    "A real business photograph the business is authorized to use"
+                ],
+                "browser_audit": "2026-12-02-final"
+            },
+            "risk_level": "low",
+            "expires_at": "2026-12-16T15:31:28+00:00",
+            "completed_at": "2026-12-02T15:32:01+00:00",
+            "completed_by_user_id": null,
+            "recipient_count": 1,
+            "recipient_delivery_states": [
+                "completed"
+            ],
+            "response_recorded": true,
+            "response": {
+                "text": "Primary category: coffee shop. We also offer coffee and baked goods.",
+                "submitted_at": "2026-12-02T15:32:01+00:00"
+            }
+        },
+        {
+            "uuid": "4f6d0ed5-bb1c-49de-a5e7-85f3ffec4b6a",
+            "type": "profile_information_confirmation",
+            "status": "completed",
+            "reason": "Core public profile facts are unknown and can only be confirmed by the business; no Google changes will be made in this phase.",
+            "requested_information": {
+                "fields": [
+                    "Primary Google Business Profile category",
+                    "Services customers should see",
+                    "Regular and holiday opening hours",
+                    "Factual business description",
+                    "A real business photograph the business is authorized to use"
+                ],
+                "browser_audit": "2026-12-02-final-2"
+            },
+            "risk_level": "low",
+            "expires_at": "2026-12-16T15:33:35+00:00",
+            "completed_at": "2026-12-02T15:34:05+00:00",
+            "completed_by_user_id": null,
+            "recipient_count": 1,
+            "recipient_delivery_states": [
+                "completed"
+            ],
+            "response_recorded": true,
+            "response": {
+                "text": "Primary category: coffee shop. We also offer coffee and baked goods.",
+                "submitted_at": "2026-12-02T15:34:05+00:00"
+            }
+        },
+        {
+            "uuid": "77307081-07e0-4048-b653-402cc36f6ff0",
+            "type": "information",
+            "status": "cancelled",
+            "reason": "The profile's core content is unknown from the current integration. Confirming these facts is necessary before any later profile work can be proposed or executed.",
+            "requested_information": {
+                "fields": [
+                    "Primary Google Business Profile category",
+                    "Regular and holiday opening hours",
+                    "Services customers should see",
+                    "A factual business description",
+                    "A real business photograph the customer is authorised to use"
+                ]
+            },
+            "risk_level": "low",
+            "expires_at": "2026-12-16T15:35:03+00:00",
+            "completed_at": null,
+            "completed_by_user_id": null,
+            "recipient_count": 1,
+            "recipient_delivery_states": [
+                "cancelled"
+            ],
+            "response_recorded": false,
+            "response": null
+        },
+        {
+            "uuid": "bfcb3e6c-dd76-47d4-a8fb-be2dc3e0c0f3",
+            "type": "profile_information_confirmation",
+            "status": "completed",
+            "reason": "I need your help with one quick question before I can continue.",
+            "requested_information": {
+                "fields": [
+                    "Primary Google Business Profile category",
+                    "Services customers should see",
+                    "Regular and holiday opening hours",
+                    "Factual business description",
+                    "A real business photograph the business is authorized to use"
+                ],
+                "browser_audit": "phase4-final-acceptance"
+            },
+            "risk_level": "low",
+            "expires_at": "2026-12-16T15:41:11+00:00",
+            "completed_at": "2026-12-02T15:41:41+00:00",
+            "completed_by_user_id": null,
+            "recipient_count": 1,
+            "recipient_delivery_states": [
+                "completed"
+            ],
+            "response_recorded": true,
+            "response": {
+                "text": "Primary category: coffee shop. We also offer coffee and baked goods.",
+                "submitted_at": "2026-12-02T15:41:41+00:00"
+            }
+        },
+        {
+            "uuid": "f0ebbf6c-9708-4d87-bce0-1cd85a29d34d",
+            "type": "profile_information_confirmation",
+            "status": "cancelled",
+            "reason": "I need your help with one quick question before I can continue.",
+            "requested_information": {
+                "fields": [
+                    "Primary Google Business Profile category",
+                    "Services customers should see",
+                    "Regular and holiday opening hours",
+                    "Factual business description",
+                    "A real business photograph the business is authorized to use"
+                ],
+                "acceptance": "current_pending_request"
+            },
+            "risk_level": "low",
+            "expires_at": "2026-12-16T15:43:58+00:00",
+            "completed_at": null,
+            "completed_by_user_id": null,
+            "recipient_count": 1,
+            "recipient_delivery_states": [
+                "cancelled"
+            ],
+            "response_recorded": false,
+            "response": null
+        },
+        {
+            "uuid": "c12c7d89-c703-469e-96d9-76269a585cd1",
+            "type": "profile_information_confirmation",
+            "status": "completed",
+            "reason": "I need your help with one quick question before I can continue.",
+            "requested_information": {
+                "fields": [
+                    "primary_category",
+                    "services",
+                    "opening_hours",
+                    "business_description",
+                    "media"
+                ],
+                "acceptance": "phase4-final-structured"
+            },
+            "risk_level": "low",
+            "expires_at": "2026-12-16T15:46:16+00:00",
+            "completed_at": "2026-12-02T15:46:46+00:00",
+            "completed_by_user_id": null,
+            "recipient_count": 1,
+            "recipient_delivery_states": [
+                "completed"
+            ],
+            "response_recorded": true,
+            "response": {
+                "fields": {
+                    "media": "An authorized exterior photograph will be provided separately.",
+                    "services": "Coffee and baked goods",
+                    "opening_hours": "Monday to Friday, 08:00-18:00; closed weekends",
+                    "primary_category": "Coffee shop",
+                    "business_description": "A neighborhood coffee shop serving coffee and baked goods."
+                },
+                "submitted_at": "2026-12-02T15:46:46+00:00"
+            }
+        },
+        {
+            "uuid": "789a099f-b1be-4dcf-a3da-7ab6ec1663d6",
+            "type": "photo_upload",
+            "status": "completed",
+            "reason": "Could you send me a real photo of your business that you're authorized to use?",
+            "requested_information": {
+                "fields": [
+                    "media"
+                ]
+            },
+            "risk_level": "low",
+            "expires_at": "2026-12-16T15:47:45+00:00",
+            "completed_at": "2026-12-02T15:48:47+00:00",
+            "completed_by_user_id": null,
+            "recipient_count": 1,
+            "recipient_delivery_states": [
+                "completed"
+            ],
+            "response_recorded": true,
+            "response": {
+                "fields": {
+                    "media": "Coffee shop"
+                },
+                "submitted_at": "2026-12-02T15:48:47+00:00"
+            }
+        }
+    ],
+    "pending_count": 0
+}

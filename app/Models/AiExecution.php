@@ -15,6 +15,7 @@ class AiExecution extends Model
         'ai_evaluation_id',
         'ai_brain_prompt_id',
         'ai_knowledge_version_id',
+        'ai_cost_reservation_id',
         'operation',
         'provider',
         'model',
@@ -27,6 +28,9 @@ class AiExecution extends Model
         'output_tokens',
         'estimated_cost',
         'actual_cost',
+        'cost_basis',
+        'provider_confirmed_cost_usd',
+        'attempt',
         'error_category',
         'error_message',
     ];
@@ -42,6 +46,8 @@ class AiExecution extends Model
             'output_tokens' => 'integer',
             'estimated_cost' => 'decimal:6',
             'actual_cost' => 'decimal:6',
+            'provider_confirmed_cost_usd' => 'decimal:6',
+            'attempt' => 'integer',
             'created_at' => 'datetime',
         ];
     }

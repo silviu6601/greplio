@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\BusinessRequestController;
 use App\Http\Controllers\GoogleBusinessCallbackController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -43,6 +44,14 @@ Route::get('/dashboard', function (UserDashboardService $dashboardService) {
 Route::get('/dashboard/{tenant:uuid}/google-callback', GoogleBusinessCallbackController::class)
     ->middleware('auth')
     ->name('onboarding.google.callback');
+
+Route::get('/request/{requestUuid}/{recipientUuid}', [BusinessRequestController::class, 'show'])
+    ->middleware('signed')
+    ->name('business-requests.show');
+
+Route::post('/request/{requestUuid}/{recipientUuid}', [BusinessRequestController::class, 'submit'])
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name('business-requests.submit');
 
 Auth::routes();
 

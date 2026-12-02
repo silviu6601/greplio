@@ -1,4 +1,4 @@
-# REVIEW-INDEX — Phase 1 + Phase 2 + Phase 3
+# REVIEW-INDEX — Phase 1 + Phase 2 + Phase 3 + Phase 4
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
@@ -9,6 +9,10 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   interaction comparison, callback safety and authorization-reuse decision.
 - `PHASE-3-AI-BRAIN.md` — shared research, prompt, knowledge, evaluation and
   activation architecture plus the real Review Reply Intelligence pilot.
+- `PHASE-4-AI-MANAGER.md` — durable per-location business context, action
+  registry, requests, scheduling and operational boundaries.
+- `PHASE-4-VERIFICATION.md` — live assessment, provenance, cost, security,
+  browser, regression and limitation evidence.
 - `PHASE-2-SUMMARY.md` — communication identity, welcome screen, AI Brain
   module and the onboarding/Google connection slice.
 - `PHASE-2-VERIFICATION.md` — Phase 2 test, browser, security and runtime
@@ -86,6 +90,34 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   match a provider-returned URL after query-string normalization.
 - Sanitized archive: `phase3-ai-brain-2026-12-01.zip` with external
   `phase3-ai-brain-2026-12-01.sha256`.
+
+## Phase 4 evidence
+
+- Architecture: `PHASE-4-AI-MANAGER.md`.
+- Verification matrix: `PHASE-4-VERIFICATION.md`.
+- Live account and assessments:
+  `evidence/phase4-account-acceptance.json`.
+- Durable facts and provenance:
+  `evidence/phase4-business-context.json`.
+- Active growth plan and registered actions:
+  `evidence/phase4-growth-plan.json`.
+- Requests and recipient outcomes:
+  `evidence/phase4-business-requests.json`.
+- Prompt inventory and effective assessment prompt:
+  `evidence/phase4-ai-prompts.json`.
+- Provider usage, tokens and estimated costs:
+  `evidence/phase4-costs.json`.
+- Browser interaction audit:
+  `evidence/phase4-business-manager-browser.json`.
+- Runtime summary: `evidence/phase4-runtime.txt`.
+- Full regression and build results: `evidence/phase4-tests.txt`.
+- Secret scan: `evidence/phase4-secret-scan.txt`.
+- Review contact sheet: `evidence/phase4-ALL-IMAGES.jpg`.
+- Customer/admin before-after comparison:
+  `evidence/phase4-BEFORE-AFTER.jpg`.
+- Full journey screenshots: 18 files under `screenshots/phase4-*.png`.
+- Compact review archive and checksum are recorded in the task handoff and the
+  evidence repository under `phase-4-business-ai-manager/`.
 
 ## Phase 2 evidence
 
@@ -206,6 +238,9 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Phase 3 verified-citation, retry and single-execution hardening: `05e7a50d`.
 - Phase 3 documentation, screenshots and sanitized evidence: the commit that
   contains this index.
+- Phase 4 Central Admin AI Brain hardening and Business AI Manager foundation:
+  `__IMPLEMENTATION_COMMIT__`.
+- Phase 4 final verification evidence: `__EVIDENCE_COMMIT__`.
 - Final HEAD: the commit that contains this index (see the task handoff).
 - `backup/pre-ai-manager-local-evolution-2026-11-30` — preserved legacy
   implementation.

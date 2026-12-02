@@ -1,0 +1,458 @@
+<?php
+
+namespace App\Services\BusinessManager;
+
+use App\Jobs\RunBusinessAssessmentJob;
+use App\Models\AiBrainFeature;
+use App\Models\AiBrainPrompt;
+use App\Models\AiCostReservation;
+use App\Models\AiExecution;
+use App\Models\AiKnowledgeVersion;
+use App\Models\BusinessAction;
+use App\Models\BusinessAiState;
+use App\Models\BusinessAssessment;
+use App\Models\BusinessGrowthPlan;
+use App\Models\BusinessManagerEvent;
+use App\Models\Location;
+use App\Services\AiBrain\AiBrainException;
+use App\Services\AiBrain\AiProviderResult;
+use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\BudgetGuard;
+use App\Services\AiBrain\PromptRegistryService;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Throwable;
+
+class BusinessAssessmentService
+{
+    public function __construct(
+        private readonly BusinessContextService $context,
+        private readonly BusinessActionRegistry $actions,
+        private readonly BusinessRequestService $requests,
+        private readonly PromptRegistryService $prompts,
+        private readonly AiProviderRouter $router,
+        private readonly BudgetGuard $budgets,
+    ) {}
+
+    public function request(Location $location, string $trigger = 'manual', bool $dispatch = true): BusinessAssessment
+    {
+        $state = $this->context->state($location);
+
+        if (! config('services.business_manager.enabled', true)) {
+            throw new AiBrainException('disabled', 'The Business AI Manager is disabled.');
+        }
+
+        if (! $location->isGoogleConnected()) {
+            throw new AiBrainException('location_disconnected', 'The Google business is not connected.');
+        }
+
+        if ($state->isPaused()) {
+            throw new AiBrainException('location_paused', 'Automated management is paused for this location.');
+        }
+
+        $existing = $location->businessAssessments()
+            ->whereIn('status', ['queued', 'running'])
+            ->latest()
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $dedupe = hash('sha256', implode('|', [
+            $location->getKey(),
+            $trigger,
+            match ($trigger) {
+                'initial' => 'initial',
+                'manual' => now()->format('YmdHis'),
+                default => now()->toDateString(),
+            },
+        ]));
+        $assessment = $location->businessAssessments()->firstOrCreate(
+            ['dedupe_key' => $dedupe],
+            [
+                'uuid' => (string) Str::uuid(),
+                'tenant_id' => $location->tenant_id,
+                'trigger' => $trigger,
+                'status' => 'queued',
+            ],
+        );
+
+        if (! $assessment->wasRecentlyCreated) {
+            return $assessment;
+        }
+
+        $state->forceFill([
+            'assessment_status' => 'queued',
+            'last_job_dispatched_at' => $dispatch ? now() : $state->last_job_dispatched_at,
+            'next_assessment_at' => $state->next_assessment_at ?? now(),
+            'last_error_category' => null,
+            'last_error_message' => null,
+        ])->save();
+
+        if ($dispatch && config('queue.default') !== 'sync') {
+            RunBusinessAssessmentJob::dispatch($location->getKey(), $trigger)->onQueue('ai');
+        }
+
+        return $assessment;
+    }
+
+    public function run(Location $location, string $trigger = 'scheduled'): ?BusinessAssessment
+    {
+        $state = $this->context->state($location);
+
+        if (! $location->isGoogleConnected() || $state->isPaused()) {
+            return null;
+        }
+
+        $lock = Cache::lock('business-ai-manager:'.$location->getKey(), 300);
+
+        if (! $lock->get()) {
+            throw new AiBrainException('overlapping_assessment', 'An assessment is already running for this business.');
+        }
+
+        $assessment = $this->request($location, $trigger, dispatch: false);
+
+        if ($assessment->status === 'completed') {
+            $lock->release();
+
+            return $assessment;
+        }
+
+        $reservation = null;
+
+        try {
+            $state->forceFill([
+                'assessment_status' => 'running',
+                'last_assessment_started_at' => now(),
+            ])->save();
+            $assessment->forceFill([
+                'status' => 'running',
+                'started_at' => now(),
+            ])->save();
+
+            $facts = $this->context->refresh($location);
+            $feature = AiBrainFeature::query()->where('key', 'business_manager')->firstOrFail();
+            $prompt = $this->prompts->activeFor($feature, 'business_assessment');
+
+            if ($prompt === null) {
+                throw new AiBrainException('prompt_missing', 'The Business AI Manager assessment prompt is not active.');
+            }
+
+            $knowledge = $feature->activeKnowledgeVersion();
+            $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
+            $model = config('services.ai_brain.generation_model');
+            $maxOutputTokens = (int) config('services.business_manager.assessment_max_output_tokens', 3000);
+            $parts = $this->prompts->composeParts($prompt, [
+                'business_name' => (string) $location->name,
+                'business_facts' => $facts,
+                'objectives' => $state->objectives ?? [],
+                'operational_constraints' => $state->operational_constraints ?? [],
+                'action_registry' => array_values($this->actions->all()),
+                'approved_knowledge' => $knowledge?->content ?? [],
+            ]);
+            $reservation = $this->budgets->reserve(
+                $feature,
+                'business_assessment',
+                $provider,
+                is_string($model) ? $model : null,
+                $maxOutputTokens,
+                operationCap: (float) config('services.business_manager.assessment_cost_limit', 0.25),
+            );
+
+            try {
+                $result = $this->router->run(
+                    $provider,
+                    is_string($model) ? $model : null,
+                    ['instructions' => $parts['system'], 'prompt' => $parts['user']],
+                    [
+                        'schema' => BusinessManagerSchemas::assessment(),
+                        'schema_name' => 'business_manager_assessment',
+                        'max_output_tokens' => $maxOutputTokens,
+                        'reasoning_effort' => (string) config('services.business_manager.assessment_reasoning_effort', 'low'),
+                        'timeout' => (int) config('services.business_manager.assessment_timeout', 120),
+                    ],
+                );
+            } catch (Throwable $exception) {
+                $this->budgets->settleFailure($reservation, $exception);
+
+                throw $exception;
+            }
+
+            $this->budgets->settleSuccess($reservation, $result);
+            $output = $this->validatedOutput((array) $result->structured, $facts);
+            $this->persist($location, $assessment, $state, $feature, $prompt, $knowledge, $result, $reservation, $facts, $output);
+            $this->budgets->recordResearch($feature, $result->estimatedCost);
+            $this->recordExecution($location, $feature, $assessment, $prompt, $knowledge, $result, $reservation, 'success');
+
+            return $assessment->refresh();
+        } catch (Throwable $exception) {
+            if ($reservation instanceof AiCostReservation && $reservation->status === 'reserved') {
+                $this->budgets->settleFailure($reservation, $exception);
+            }
+
+            $assessment->forceFill([
+                'status' => 'failed',
+                'error_category' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+                'error_message' => mb_substr($exception->getMessage(), 0, 1000),
+                'ai_cost_reservation_id' => $reservation?->getKey(),
+                'cost_basis' => $reservation?->cost_basis ?? 'unavailable',
+                'finished_at' => now(),
+            ])->save();
+            $state->forceFill([
+                'assessment_status' => 'failed',
+                'last_error_category' => $assessment->error_category,
+                'last_error_message' => $assessment->error_message,
+                'next_assessment_at' => now()->addDay(),
+            ])->save();
+            $this->recordExecution(
+                $location,
+                AiBrainFeature::query()->where('key', 'business_manager')->first(),
+                $assessment,
+                null,
+                null,
+                null,
+                $reservation,
+                'failed',
+                $exception,
+            );
+
+            throw $exception;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     * @param  array<int, array<string, mixed>>  $facts
+     * @return array<string, mixed>
+     */
+    private function validatedOutput(array $output, array $facts): array
+    {
+        $summary = trim((string) ($output['summary'] ?? ''));
+        $understanding = trim((string) ($output['business_understanding'] ?? ''));
+
+        if ($summary === '' || $understanding === '') {
+            throw new AiBrainException('invalid_assessment', 'The assessment did not include a summary and business understanding.');
+        }
+
+        $factKeys = array_column($facts, 'key');
+        $actions = [];
+
+        foreach ((array) ($output['prioritized_actions'] ?? []) as $action) {
+            $key = (string) ($action['action_key'] ?? '');
+
+            if (! in_array($key, $this->actions->keys(), true)) {
+                throw new AiBrainException('invalid_action', "The assessment proposed an unregistered action [{$key}].");
+            }
+
+            foreach ((array) ($action['evidence_keys'] ?? []) as $evidenceKey) {
+                if (! in_array($evidenceKey, $factKeys, true)) {
+                    throw new AiBrainException('invalid_evidence', 'An action referenced a fact that does not exist.');
+                }
+            }
+
+            $actions[] = $action;
+        }
+
+        if ((bool) ($output['no_action'] ?? false) && $actions !== []) {
+            throw new AiBrainException('invalid_assessment', 'A no-action assessment cannot propose actions.');
+        }
+
+        $output['priority_actions'] = $actions;
+
+        return $output;
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     * @param  array<int, array<string, mixed>>  $facts
+     */
+    private function persist(
+        Location $location,
+        BusinessAssessment $assessment,
+        BusinessAiState $state,
+        AiBrainFeature $feature,
+        AiBrainPrompt $prompt,
+        ?AiKnowledgeVersion $knowledge,
+        AiProviderResult $result,
+        AiCostReservation $reservation,
+        array $facts,
+        array $output,
+    ): void {
+        DB::transaction(function () use ($location, $assessment, $state, $prompt, $knowledge, $result, $reservation, $facts, $output): void {
+            $assessment->forceFill([
+                'status' => 'completed',
+                'provider' => $result->provider,
+                'model' => $result->model,
+                'ai_brain_prompt_id' => $prompt->getKey(),
+                'prompt_version' => $prompt->version,
+                'ai_knowledge_version_id' => $knowledge?->getKey(),
+                'knowledge_version' => $knowledge?->version,
+                'ai_cost_reservation_id' => $reservation->getKey(),
+                'source_snapshot' => ['business_facts' => $facts, 'objectives' => $state->objectives],
+                'findings' => $output,
+                'opportunities' => $output['opportunities'] ?? [],
+                'summary' => $output['summary'],
+                'estimated_cost_usd' => $result->estimatedCost,
+                'actual_cost_usd' => null,
+                'cost_basis' => $reservation->cost_basis,
+                'input_tokens' => $result->inputTokens,
+                'output_tokens' => $result->outputTokens,
+                'finished_at' => now(),
+            ])->save();
+
+            $version = (int) $location->businessGrowthPlans()->max('version') + 1;
+            $location->businessGrowthPlans()->where('status', 'active')->update([
+                'status' => 'superseded',
+                'superseded_at' => now(),
+            ]);
+            $plan = BusinessGrowthPlan::query()->create([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->getKey(),
+                'business_assessment_id' => $assessment->getKey(),
+                'version' => $version,
+                'status' => 'active',
+                'summary' => $output['summary'],
+                'business_understanding' => ['summary' => $output['business_understanding']],
+                'working_signals' => $output['working_signals'] ?? [],
+                'attention_items' => $output['attention_items'] ?? [],
+                'opportunities' => $output['opportunities'] ?? [],
+                'next_action' => $output['priority_actions'][0] ?? null,
+                'evidence' => $facts,
+                'needs_customer_input' => (bool) ($output['needs_customer_input'] ?? false),
+                'activated_at' => now(),
+            ]);
+
+            foreach ($output['priority_actions'] as $action) {
+                $definition = $this->actions->get((string) $action['action_key']);
+                $record = BusinessAction::query()->create([
+                    'uuid' => (string) Str::uuid(),
+                    'tenant_id' => $location->tenant_id,
+                    'location_id' => $location->getKey(),
+                    'business_growth_plan_id' => $plan->getKey(),
+                    'registry_key' => $definition['key'],
+                    'title' => $definition['title'],
+                    'purpose' => (string) $action['purpose'],
+                    'status' => $definition['approval_requirement'] === 'none' ? 'proposed' : 'awaiting_customer',
+                    'priority' => (int) $action['priority'],
+                    'risk_level' => $definition['risk_level'],
+                    'approval_requirement' => $definition['approval_requirement'],
+                    'allowed_operation' => $definition['allowed_operation'],
+                    'required_facts' => $definition['required_facts'],
+                    'evidence' => $action['evidence_keys'],
+                    'expected_result' => $definition['expected_result'],
+                    'completion_criteria' => $definition['completion_criteria'],
+                    'failure_handling' => $definition['failure_handling'],
+                    'dedupe_key' => hash('sha256', $location->getKey().'|'.$definition['key'].'|'.$plan->getKey()),
+                ]);
+
+                $request = $output['customer_request'] ?? [];
+
+                if ((bool) ($request['needed'] ?? false) && $action === $output['priority_actions'][0]) {
+                    $customerRequest = $this->requests->create(
+                        $location,
+                        (string) ($request['type'] ?? 'confirm_business_information'),
+                        $this->customerRequestReason((string) $definition['key']),
+                        ['fields' => $this->requestFieldsForActions($output['priority_actions'])],
+                        $plan,
+                        $record,
+                        riskLevel: (string) $definition['risk_level'],
+                    );
+                    $record->forceFill([
+                        'status' => $customerRequest->status === 'pending' ? 'awaiting_customer' : 'completed',
+                    ])->save();
+                }
+            }
+
+            $state->forceFill([
+                'assessment_status' => 'completed',
+                'assessment_count' => (int) $state->assessment_count + 1,
+                'last_successful_assessment_at' => now(),
+                'next_assessment_at' => now()->addDays(max(1, (int) config('services.business_manager.assessment_frequency_days', 7))),
+                'last_error_category' => null,
+                'last_error_message' => null,
+            ])->save();
+
+            BusinessManagerEvent::query()->create([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->getKey(),
+                'event' => 'assessment_completed',
+                'subject_type' => $assessment->getMorphClass(),
+                'subject_id' => $assessment->getKey(),
+                'data' => ['plan_id' => $plan->getKey(), 'plan_version' => $version],
+            ]);
+        });
+    }
+
+    private function customerRequestReason(string $actionKey): string
+    {
+        return match ($actionKey) {
+            'confirm_primary_category' => __("I need your help confirming the main category for your business so I don't guess how customers should find you."),
+            'confirm_services' => __('I need your help confirming which services customers should see so I only use accurate information.'),
+            'confirm_opening_hours' => __("I need your help confirming your opening hours so I don't publish inaccurate information."),
+            'confirm_business_description' => __('I need one detail from you so I can describe your business accurately without guessing.'),
+            'upload_business_photo' => __("Could you send me a real photo of your business that you're authorized to use?"),
+            default => __('I need your help with one quick question before I can continue.'),
+        };
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $actions
+     * @return array<int, string>
+     */
+    private function requestFieldsForActions(array $actions): array
+    {
+        $fields = collect($actions)->flatMap(fn (array $action): array => match ((string) ($action['action_key'] ?? '')) {
+            'confirm_primary_category' => ['primary_category'],
+            'confirm_services' => ['services'],
+            'confirm_opening_hours' => ['opening_hours'],
+            'confirm_business_description' => ['business_description'],
+            'upload_business_photo' => ['media'],
+            default => [],
+        });
+
+        return $fields->unique()->values()->all();
+    }
+
+    private function recordExecution(
+        Location $location,
+        ?AiBrainFeature $feature,
+        BusinessAssessment $assessment,
+        ?AiBrainPrompt $prompt,
+        ?AiKnowledgeVersion $knowledge,
+        ?AiProviderResult $result,
+        ?AiCostReservation $reservation,
+        string $status,
+        ?Throwable $exception = null,
+    ): void {
+        AiExecution::query()->create([
+            'ai_brain_feature_id' => $feature?->getKey(),
+            'ai_brain_prompt_id' => $prompt?->getKey() ?? $assessment->ai_brain_prompt_id,
+            'ai_knowledge_version_id' => $knowledge?->getKey() ?? $assessment->ai_knowledge_version_id,
+            'ai_cost_reservation_id' => $reservation?->getKey(),
+            'operation' => 'business_assessment',
+            'provider' => $result?->provider ?? (string) config('services.ai_brain.generation_provider', 'deepseek'),
+            'model' => $result?->model ?? (string) config('services.ai_brain.generation_model', ''),
+            'status' => $status,
+            'input_summary' => [
+                'location_id' => $location->getKey(),
+                'trigger' => $assessment->trigger,
+                'fact_count' => $location->businessFacts()->current()->count(),
+                'prompt_version' => $prompt?->version ?? $assessment->prompt_version,
+                'knowledge_version' => $knowledge?->version ?? $assessment->knowledge_version,
+            ],
+            'output_summary' => ['summary' => $assessment->summary],
+            'duration_ms' => $result?->durationMs,
+            'input_tokens' => $result?->inputTokens ?? $assessment->input_tokens,
+            'output_tokens' => $result?->outputTokens ?? $assessment->output_tokens,
+            'estimated_cost' => $result?->estimatedCost ?? $reservation?->estimated_cost_usd,
+            'cost_basis' => $reservation?->cost_basis ?? 'unavailable',
+            'provider_confirmed_cost_usd' => null,
+            'error_category' => $exception instanceof AiBrainException ? $exception->category : ($exception ? 'unknown_error' : null),
+            'error_message' => $exception ? mb_substr($exception->getMessage(), 0, 1000) : null,
+        ]);
+    }
+}

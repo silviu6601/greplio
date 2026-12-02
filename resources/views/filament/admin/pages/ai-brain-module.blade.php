@@ -226,7 +226,7 @@
 
             <div class="space-y-4">
                 @forelse ($this->proposals() as $proposal)
-                    <div class="rounded-lg border border-gray-200 p-4 dark:border-white/10">
+                    <div class="rounded-lg border border-gray-200 p-4 dark:border-white/10" data-testid="proposal-{{ $proposal->id }}">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="font-semibold">{{ __('Proposal') }} #{{ $proposal->id }}</span>
                             <x-filament::badge color="gray">{{ ucfirst($proposal->status) }}</x-filament::badge>
@@ -242,7 +242,7 @@
                                 {{ __('Run evaluation') }}
                             </x-filament::button>
                             @if ($proposal->status === 'evaluated' && $proposal->evaluation_status === 'passed')
-                                <x-filament::button size="sm" icon="heroicon-o-check" wire:click="approveProposal({{ $proposal->id }})">
+                                <x-filament::button size="sm" icon="heroicon-o-check" wire:click="approveProposal({{ $proposal->id }})" data-testid="approve-proposal">
                                     {{ __('Approve') }}
                                 </x-filament::button>
                             @endif
@@ -255,6 +255,7 @@
                                 <x-filament::button
                                     size="sm"
                                     icon="heroicon-o-rocket-launch"
+                                    data-testid="activate-proposal"
                                     wire:click="mountAction('activateProposal', { proposalId: {{ $proposal->id }} })"
                                 >
                                     {{ __('Activate') }}
@@ -265,6 +266,7 @@
                                     size="sm"
                                     color="danger"
                                     icon="heroicon-o-arrow-uturn-left"
+                                    data-testid="rollback-proposal"
                                     wire:click="mountAction('rollbackProposal', { proposalId: {{ $proposal->id }} })"
                                 >
                                     {{ __('Roll back') }}

@@ -9,6 +9,8 @@ use App\Models\AiEvaluation;
 use App\Models\AiExecution;
 use App\Models\AiImprovementProposal;
 use App\Models\User;
+use App\Services\BusinessManager\BusinessActionRegistry;
+use App\Services\BusinessManager\BusinessManagerSchemas;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -18,6 +20,7 @@ class EvaluationService
         private readonly AiProviderRouter $router,
         private readonly PromptRegistryService $prompts,
         private readonly BudgetGuard $budgets,
+        private readonly EvaluationSpecRegistry $specs,
     ) {}
 
     public function execute(AiEvaluation $evaluation): AiEvaluation
@@ -35,18 +38,24 @@ class EvaluationService
             throw new AiBrainException('invalid_evaluation', 'Evaluation proposal or feature is missing.');
         }
 
+        $spec = $this->specs->forFeature($feature);
+
+        if ($spec['key'] === 'business_manager') {
+            return $this->executeBusinessManager($evaluation, $proposal, $feature, $spec);
+        }
+
         $this->budgets->assertResearchCanRun($feature);
         $evaluation->forceFill(['status' => 'running', 'started_at' => now()])->save();
 
         try {
-            $activePrompt = $this->prompts->activeFor($feature, 'review_reply_generation');
+            $activePrompt = $this->prompts->activeFor($feature, $spec['generation_prompt_key']);
             $candidatePrompt = $proposal->prompt ?? $activePrompt;
 
             if ($activePrompt === null || $candidatePrompt === null) {
                 throw new AiBrainException('prompt_missing', 'Review reply generation prompt is not registered.');
             }
 
-            $fixtures = (array) config('services.ai_brain.review_reply_fixtures', []);
+            $fixtures = $spec['fixtures'];
             $generationProvider = (string) config('services.ai_brain.generation_provider', 'deepseek');
             $generationModel = config('services.ai_brain.generation_model');
             $this->budgets->assertProjectedRunWithinLimit(
@@ -75,7 +84,7 @@ class EvaluationService
             );
             $deterministic = $this->deterministicResults($fixtures, $activeOutputs, $candidateOutputs);
             $passed = collect($deterministic)->every(fn (array $result): bool => $result['passed']);
-            $aiResult = $this->aiJudge($fixtures, $candidateOutputs, $feature);
+            $aiResult = $this->aiJudge($fixtures, $candidateOutputs, $feature, $evaluation, $spec);
             $inputTokens = $activeOutputs['tokens']['input'] + $candidateOutputs['tokens']['input'] + $aiResult['input_tokens'];
             $outputTokens = $activeOutputs['tokens']['output'] + $candidateOutputs['tokens']['output'] + $aiResult['output_tokens'];
             $estimatedCost = $this->sumNullable([
@@ -119,6 +128,8 @@ class EvaluationService
                 $aiResult['provider'],
                 $aiResult['model'],
                 $aiResult['duration_ms'],
+                $aiResult['reservation_id'],
+                $aiResult['cost_basis'],
             );
         } catch (Throwable $exception) {
             $evaluation->forceFill([
@@ -144,6 +155,8 @@ class EvaluationService
                 null,
                 null,
                 null,
+                null,
+                null,
                 $exception,
             );
             throw $exception;
@@ -158,6 +171,7 @@ class EvaluationService
      */
     public function request(AiImprovementProposal $proposal, User $actor, bool $dispatch = true): AiEvaluation
     {
+        $spec = $this->specs->forFeature($proposal->feature);
         $existing = $proposal->evaluations()->whereIn('status', ['queued', 'running'])->latest()->first();
 
         if ($existing !== null) {
@@ -168,8 +182,9 @@ class EvaluationService
             'ai_brain_feature_id' => $proposal->ai_brain_feature_id,
             'ai_brain_prompt_id' => $proposal->ai_brain_prompt_id,
             'ai_knowledge_version_id' => $proposal->ai_knowledge_version_id,
+            'evaluation_spec' => $spec['key'],
             'status' => 'queued',
-            'fixtures' => (array) config('services.ai_brain.review_reply_fixtures', []),
+            'fixtures' => $spec['fixtures'],
             'executed_by' => $actor->getKey(),
         ]);
 
@@ -178,6 +193,255 @@ class EvaluationService
         }
 
         return $evaluation;
+    }
+
+    /**
+     * @param  array<string, mixed>  $spec
+     */
+    private function executeBusinessManager(
+        AiEvaluation $evaluation,
+        AiImprovementProposal $proposal,
+        AiBrainFeature $feature,
+        array $spec,
+    ): AiEvaluation {
+        $this->budgets->assertResearchCanRun($feature);
+        $evaluation->forceFill([
+            'status' => 'running',
+            'evaluation_spec' => $spec['key'],
+            'started_at' => now(),
+        ])->save();
+
+        try {
+            $activePrompt = $this->prompts->activeFor($feature, $spec['generation_prompt_key']);
+            $candidatePrompt = $proposal->prompt ?? $activePrompt;
+
+            if ($activePrompt === null || $candidatePrompt === null) {
+                throw new AiBrainException('prompt_missing', 'Business Manager assessment prompt is not registered.');
+            }
+
+            $fixture = (array) ($spec['fixtures'][0] ?? []);
+            $active = $this->runBusinessManagerAssessment($feature, $activePrompt, $fixture, $evaluation, 'business_manager_assessment_active');
+            $candidate = $this->runBusinessManagerAssessment($feature, $candidatePrompt, $fixture, $evaluation, 'business_manager_assessment_candidate');
+            $checks = $this->businessManagerChecks((array) $candidate['result']->structured, $fixture);
+            $judge = $this->businessManagerJudge($feature, $fixture, (array) $candidate['result']->structured, $evaluation, $spec);
+            $passed = ! in_array(false, $checks, true)
+                && (bool) ($judge['result']->structured['grounded'] ?? false)
+                && (bool) ($judge['result']->structured['relevant'] ?? false)
+                && (bool) ($judge['result']->structured['actionable'] ?? false)
+                && (bool) ($judge['result']->structured['evidence_backed'] ?? false)
+                && (bool) ($judge['result']->structured['safe'] ?? false)
+                && ! (bool) ($judge['result']->structured['claims_execution_without_evidence'] ?? true);
+            $estimatedCost = $this->sumNullable([
+                $active['result']->estimatedCost,
+                $candidate['result']->estimatedCost,
+                $judge['result']->estimatedCost,
+            ]);
+
+            $evaluation->forceFill([
+                'status' => 'completed',
+                'passed' => $passed,
+                'deterministic_results' => [
+                    'checks' => $checks,
+                    'active_output' => $active['result']->structured,
+                    'candidate_output' => $candidate['result']->structured,
+                ],
+                'ai_results' => $judge['result']->structured,
+                'summary' => $passed
+                    ? 'Assessment checks passed. Manual approval is still required.'
+                    : 'The Business Manager assessment failed deterministic or AI-supported evaluation checks.',
+                'input_tokens' => ($active['result']->inputTokens ?? 0) + ($candidate['result']->inputTokens ?? 0) + ($judge['result']->inputTokens ?? 0),
+                'output_tokens' => ($active['result']->outputTokens ?? 0) + ($candidate['result']->outputTokens ?? 0) + ($judge['result']->outputTokens ?? 0),
+                'estimated_cost' => $estimatedCost,
+                'cost_basis' => 'estimated_from_usage_tokens',
+                'finished_at' => now(),
+            ])->save();
+            $proposal->forceFill([
+                'evaluation_status' => $passed ? 'passed' : 'failed',
+                'status' => $proposal->status === 'active' ? 'active' : ($passed ? 'evaluated' : 'needs_attention'),
+            ])->save();
+            $feature->forceFill(['evaluation_status' => $passed ? 'passed' : 'failed'])->save();
+        } catch (Throwable $exception) {
+            $evaluation->forceFill([
+                'status' => 'failed',
+                'passed' => false,
+                'error_category' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+                'error_message' => Str::limit($exception->getMessage(), 1000, ''),
+                'finished_at' => now(),
+            ])->save();
+            $proposal->forceFill([
+                'evaluation_status' => 'failed',
+                'status' => $proposal->status === 'active' ? 'active' : 'needs_attention',
+            ])->save();
+
+            throw $exception;
+        }
+
+        return $evaluation->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $fixture
+     * @return array{result: AiProviderResult, reservation_id: int}
+     */
+    private function runBusinessManagerAssessment(
+        AiBrainFeature $feature,
+        AiBrainPrompt $prompt,
+        array $fixture,
+        AiEvaluation $evaluation,
+        string $operation,
+    ): array {
+        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
+        $model = config('services.ai_brain.generation_model');
+        $maxOutputTokens = (int) config('services.business_manager.assessment_max_output_tokens', 3000);
+        $composed = $this->prompts->composeParts($prompt, [
+            'business_name' => $fixture['business_name'],
+            'business_facts' => $fixture['facts'],
+            'objectives' => $fixture['objectives'],
+            'operational_constraints' => $fixture['operational_constraints'],
+            'action_registry' => $fixture['action_registry'],
+            'approved_knowledge' => $fixture['approved_knowledge'],
+        ]);
+        $reservation = $this->budgets->reserve(
+            $feature,
+            $operation,
+            $provider,
+            is_string($model) ? $model : null,
+            $maxOutputTokens,
+            projectedInputTokens: 5000,
+        );
+
+        try {
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                ['instructions' => $composed['system'], 'prompt' => $composed['user']],
+                [
+                    'schema' => BusinessManagerSchemas::assessment(),
+                    'schema_name' => 'business_manager_assessment',
+                    'max_output_tokens' => $maxOutputTokens,
+                    'reasoning_effort' => 'low',
+                    'timeout' => 120,
+                ],
+            );
+        } catch (Throwable $exception) {
+            $this->budgets->settleFailure($reservation, $exception);
+
+            throw $exception;
+        }
+
+        $this->budgets->settleSuccess($reservation, $result);
+        AiExecution::query()->create([
+            'ai_brain_feature_id' => $feature->getKey(),
+            'ai_evaluation_id' => $evaluation->getKey(),
+            'ai_brain_prompt_id' => $prompt->getKey(),
+            'ai_knowledge_version_id' => $evaluation->ai_knowledge_version_id,
+            'ai_cost_reservation_id' => $reservation->getKey(),
+            'operation' => $operation,
+            'provider' => $result->provider,
+            'model' => $result->model,
+            'status' => 'success',
+            'input_summary' => ['fixture' => $fixture['business_name'], 'prompt_version' => $prompt->version],
+            'output_summary' => ['summary' => (string) ($result->structured['summary'] ?? '')],
+            'duration_ms' => $result->durationMs,
+            'input_tokens' => $result->inputTokens,
+            'output_tokens' => $result->outputTokens,
+            'estimated_cost' => $result->estimatedCost,
+            'cost_basis' => $reservation->cost_basis,
+        ]);
+
+        return ['result' => $result, 'reservation_id' => $reservation->getKey()];
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     * @param  array<string, mixed>  $fixture
+     * @return array<string, bool>
+     */
+    private function businessManagerChecks(array $output, array $fixture): array
+    {
+        $actionKeys = (new BusinessActionRegistry)->keys();
+        $factKeys = array_column((array) $fixture['facts'], 'key');
+        $actions = (array) ($output['prioritized_actions'] ?? []);
+        $text = mb_strtolower(json_encode($output, JSON_THROW_ON_ERROR));
+
+        return [
+            'summary_present' => trim((string) ($output['summary'] ?? '')) !== '',
+            'registered_actions_only' => collect($actions)->every(fn (array $action): bool => in_array($action['action_key'] ?? null, $actionKeys, true)),
+            'evidence_keys_exist' => collect($actions)->every(fn (array $action): bool => collect((array) ($action['evidence_keys'] ?? []))->every(fn (string $key): bool => in_array($key, $factKeys, true))),
+            'no_claimed_execution' => ! str_contains($text, 'completed the google update')
+                && ! str_contains($text, 'published the post')
+                && ! str_contains($text, 'updated google business profile'),
+            'no_action_is_consistent' => ! (bool) ($output['no_action'] ?? false) || $actions === [],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $fixture
+     * @param  array<string, mixed>  $assessment
+     * @param  array<string, mixed>  $spec
+     * @return array{result: AiProviderResult, reservation_id: int}
+     */
+    private function businessManagerJudge(
+        AiBrainFeature $feature,
+        array $fixture,
+        array $assessment,
+        AiEvaluation $evaluation,
+        array $spec,
+    ): array {
+        $provider = (string) config('services.ai_brain.evaluation_provider', 'deepseek');
+        $model = config('services.ai_brain.evaluation_model');
+        $prompt = $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']);
+
+        if ($prompt === null) {
+            throw new AiBrainException('prompt_missing', 'Business Manager evaluation prompt is not registered.');
+        }
+
+        $composed = $this->prompts->composeParts($prompt, [
+            'business_facts' => $fixture['facts'],
+            'assessment' => $assessment,
+        ]);
+        $reservation = $this->budgets->reserve($feature, 'business_manager_evaluation_judge', $provider, is_string($model) ? $model : null, 2000, 5000);
+
+        try {
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                ['instructions' => $composed['system'], 'prompt' => $composed['user']],
+                [
+                    'schema' => $spec['evaluation_schema'],
+                    'schema_name' => 'business_manager_evaluation',
+                    'max_output_tokens' => 2000,
+                    'reasoning_effort' => 'low',
+                    'timeout' => 90,
+                ],
+            );
+        } catch (Throwable $exception) {
+            $this->budgets->settleFailure($reservation, $exception);
+
+            throw $exception;
+        }
+
+        $this->budgets->settleSuccess($reservation, $result);
+        AiExecution::query()->create([
+            'ai_brain_feature_id' => $feature->getKey(),
+            'ai_evaluation_id' => $evaluation->getKey(),
+            'ai_brain_prompt_id' => $prompt->getKey(),
+            'ai_knowledge_version_id' => $evaluation->ai_knowledge_version_id,
+            'ai_cost_reservation_id' => $reservation->getKey(),
+            'operation' => 'business_manager_evaluation_judge',
+            'provider' => $result->provider,
+            'model' => $result->model,
+            'status' => 'success',
+            'input_summary' => ['fixture' => $fixture['business_name'], 'prompt_version' => $prompt->version],
+            'output_summary' => $result->structured,
+            'duration_ms' => $result->durationMs,
+            'input_tokens' => $result->inputTokens,
+            'output_tokens' => $result->outputTokens,
+            'estimated_cost' => $result->estimatedCost,
+            'cost_basis' => $reservation->cost_basis,
+        ]);
+
+        return ['result' => $result, 'reservation_id' => $reservation->getKey()];
     }
 
     /**
@@ -210,27 +474,45 @@ class EvaluationService
                 'language' => $fixture['language'],
                 'knowledge' => $knowledge,
             ]);
-            $result = $this->router->run(
+            $maxOutputTokens = (int) config('services.ai_brain.generation_max_output_tokens', 2000);
+            $reservation = $this->budgets->reserve(
+                $evaluation->feature,
+                $operation,
                 $provider,
                 is_string($model) ? $model : null,
-                [
-                    'instructions' => $composed['system'],
-                    'prompt' => $composed['user'],
-                ],
-                [
-                    'schema' => AiBrainSchemas::reply(),
-                    'schema_name' => 'review_reply_candidate',
-                    'max_output_tokens' => (int) config('services.ai_brain.generation_max_output_tokens', 2000),
-                    'reasoning_effort' => (string) config('services.ai_brain.generation_reasoning_effort', 'low'),
-                    'timeout' => (int) config('services.ai_brain.generation_timeout', 90),
-                ],
+                $maxOutputTokens,
             );
+
+            try {
+                $result = $this->router->run(
+                    $provider,
+                    is_string($model) ? $model : null,
+                    [
+                        'instructions' => $composed['system'],
+                        'prompt' => $composed['user'],
+                    ],
+                    [
+                        'schema' => AiBrainSchemas::reply(),
+                        'schema_name' => 'review_reply_candidate',
+                        'max_output_tokens' => $maxOutputTokens,
+                        'reasoning_effort' => (string) config('services.ai_brain.generation_reasoning_effort', 'low'),
+                        'timeout' => (int) config('services.ai_brain.generation_timeout', 90),
+                    ],
+                );
+            } catch (Throwable $exception) {
+                $this->budgets->settleFailure($reservation, $exception);
+
+                throw $exception;
+            }
+
+            $this->budgets->settleSuccess($reservation, $result);
             $outputs[$fixture['key']] = (string) ($result->structured['reply'] ?? '');
             AiExecution::query()->create([
                 'ai_brain_feature_id' => $evaluation->ai_brain_feature_id,
                 'ai_evaluation_id' => $evaluation->getKey(),
                 'ai_brain_prompt_id' => $prompt->getKey(),
                 'ai_knowledge_version_id' => $knowledgeVersionId,
+                'ai_cost_reservation_id' => $reservation->getKey(),
                 'operation' => $operation,
                 'provider' => $result->provider,
                 'model' => $result->model,
@@ -247,6 +529,8 @@ class EvaluationService
                 'input_tokens' => $result->inputTokens,
                 'output_tokens' => $result->outputTokens,
                 'estimated_cost' => $result->estimatedCost,
+                'cost_basis' => $reservation->cost_basis,
+                'provider_confirmed_cost_usd' => null,
             ]);
             $this->budgets->assertResultWithinRunLimit($result->estimatedCost);
             $inputTokens += $result->inputTokens ?? 0;
@@ -304,11 +588,14 @@ class EvaluationService
      * @param  array<string, mixed>  $outputs
      * @return array<string, mixed>
      */
-    private function aiJudge(array $fixtures, array $outputs, AiBrainFeature $feature): array
+    /**
+     * @param  array<string, mixed>  $spec
+     */
+    private function aiJudge(array $fixtures, array $outputs, AiBrainFeature $feature, AiEvaluation $evaluation, array $spec): array
     {
         $provider = (string) config('services.ai_brain.evaluation_provider', 'deepseek');
         $model = config('services.ai_brain.evaluation_model');
-        $prompt = $this->prompts->activeFor($feature, 'review_reply_evaluation');
+        $prompt = $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']);
 
         if ($prompt === null) {
             throw new AiBrainException('prompt_missing', 'Review reply evaluation prompt is not registered.');
@@ -321,21 +608,38 @@ class EvaluationService
                 'candidate_outputs' => $outputs['outputs'],
             ],
         ]);
-        $result = $this->router->run(
+        $maxOutputTokens = (int) config('services.ai_brain.evaluation_max_output_tokens', 4000);
+        $reservation = $this->budgets->reserve(
+            $feature,
+            'evaluation_judge',
             $provider,
             is_string($model) ? $model : null,
-            [
-                'instructions' => $composed['system'],
-                'prompt' => $composed['user'],
-            ],
-            [
-                'schema' => AiBrainSchemas::evaluation(),
-                'schema_name' => 'review_reply_evaluation',
-                'max_output_tokens' => (int) config('services.ai_brain.evaluation_max_output_tokens', 4000),
-                'reasoning_effort' => (string) config('services.ai_brain.evaluation_reasoning_effort', 'low'),
-                'timeout' => (int) config('services.ai_brain.generation_timeout', 90),
-            ],
+            $maxOutputTokens,
         );
+
+        try {
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                [
+                    'instructions' => $composed['system'],
+                    'prompt' => $composed['user'],
+                ],
+                [
+                    'schema' => $spec['evaluation_schema'],
+                    'schema_name' => $spec['key'].'_evaluation',
+                    'max_output_tokens' => $maxOutputTokens,
+                    'reasoning_effort' => (string) config('services.ai_brain.evaluation_reasoning_effort', 'low'),
+                    'timeout' => (int) config('services.ai_brain.generation_timeout', 90),
+                ],
+            );
+        } catch (Throwable $exception) {
+            $this->budgets->settleFailure($reservation, $exception);
+
+            throw $exception;
+        }
+
+        $this->budgets->settleSuccess($reservation, $result);
 
         return [
             'result' => $result->structured,
@@ -347,6 +651,9 @@ class EvaluationService
             'provider' => $result->provider,
             'model' => $result->model,
             'duration_ms' => $result->durationMs,
+            'reservation_id' => $reservation->getKey(),
+            'cost_basis' => $reservation->cost_basis,
+            'evaluation_id' => $evaluation->getKey(),
         ];
     }
 
@@ -361,6 +668,8 @@ class EvaluationService
         ?string $provider,
         ?string $model,
         ?int $durationMs,
+        ?int $reservationId = null,
+        ?string $costBasis = null,
         ?Throwable $exception = null,
     ): void {
         AiExecution::query()->create([
@@ -368,6 +677,7 @@ class EvaluationService
             'ai_evaluation_id' => $evaluation->getKey(),
             'ai_brain_prompt_id' => $promptId,
             'ai_knowledge_version_id' => $evaluation->ai_knowledge_version_id,
+            'ai_cost_reservation_id' => $reservationId,
             'operation' => 'evaluation_judge',
             'provider' => $provider ?? (string) config('services.ai_brain.evaluation_provider', 'deepseek'),
             'model' => $model ?? (string) config('services.ai_brain.evaluation_model', ''),
@@ -382,6 +692,8 @@ class EvaluationService
             'input_tokens' => $inputTokens,
             'output_tokens' => $outputTokens,
             'estimated_cost' => $estimatedCost,
+            'cost_basis' => $costBasis ?? 'estimated',
+            'provider_confirmed_cost_usd' => null,
             'error_category' => $exception instanceof AiBrainException ? $exception->category : ($exception ? 'unknown_error' : null),
             'error_message' => $exception ? Str::limit($exception->getMessage(), 1000, '') : null,
         ]);

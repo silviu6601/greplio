@@ -63,6 +63,11 @@ class AiBrainFeature extends Model
         return $this->hasMany(AiImprovementProposal::class);
     }
 
+    public function costReservations(): HasMany
+    {
+        return $this->hasMany(AiCostReservation::class);
+    }
+
     public function activeKnowledgeVersion(): ?AiKnowledgeVersion
     {
         return $this->knowledgeVersions()->where('status', 'active')->latest('version')->first();

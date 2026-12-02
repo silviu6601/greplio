@@ -32,6 +32,7 @@ class RunAiResearchJob implements ShouldBeUnique, ShouldQueue
     public function handle(ResearchService $service): void
     {
         $run = AiResearchRun::query()->findOrFail($this->researchRunId);
+        $run->forceFill(['attempt' => max((int) $run->attempt, $this->attempts())])->save();
 
         try {
             $service->execute($run);

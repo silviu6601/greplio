@@ -1,0 +1,225 @@
+DENTALPOSTIFY / GREPLIO PHASE 4
+BUSINESS AI MANAGER FOUNDATION
+
+Date: 2026-12-02
+Branch: refactor/ai-gbp-manager
+Implementation commit: __IMPLEMENTATION_COMMIT__
+Final evidence commit in application repository: __EVIDENCE_COMMIT__
+Evidence repository commit: __EVIDENCE_REPOSITORY_COMMIT__
+
+IMPLEMENTATION SUMMARY
+
+Phase 4 adds one shared Business AI Manager architecture with isolated state for
+each connected location. It observes verified or customer-confirmed facts,
+produces an evidence-linked assessment, creates an immutable versioned growth
+plan, proposes registered actions and creates deduplicated customer requests.
+
+The existing Phase 3 Central Admin AI Brain remains the single shared HOW layer.
+Business AI Manager is registered as its fifteenth intelligence module with
+assessment, evaluation, planning, request wording, research and synthesis
+prompts. Phase 4 is read-only for public Google Business Profile content.
+
+Phase 3 hardening also adds generic evaluation specifications, verified pricing,
+atomic reservations, failure/retry accounting, transactional lifecycle changes,
+strict prompt variables, actual-active rollback checks and global daily/monthly
+budget accounting.
+
+LIVE ACCEPTANCE
+
+Preserved location: 72, Harbor & Bean Coffee Co.
+Address: 123 W Lake St, Chicago IL 60601, US
+Google identity:
+accounts/113955601912219533478/locations/9074792219385707227
+Google connection remained connected.
+
+Completed assessments:
+- f181dc65-a889-41a9-9894-89b72beab349, manual, $0.002322
+- d09a1455-116f-4906-b79f-1ebda0973b0c, scheduled/background, $0.002357
+- b6b201f4-909e-4ca1-87d8-dea7ee3cd12f, manual after confirmation, $0.001757
+
+Provider calls: 3 successful DeepSeek assessment calls.
+Total estimated token cost: $0.006436.
+Provider-confirmed invoice cost: not available.
+Estimated weekly-cadence running cost: $0.009296 per location per 30-day month.
+Per-assessment cap: $0.25.
+
+BUSINESS FACTS AND PROVENANCE
+
+Provider-verified:
+- Business name: Harbor & Bean Coffee Co.
+- Address: 123 W Lake St, Chicago IL 60601, US
+- Google location ID: accounts/113955601912219533478/locations/9074792219385707227
+
+Customer-confirmed:
+- Primary category: Coffee shop
+- Services: Coffee and baked goods
+- Opening hours: Monday to Friday, 08:00-18:00; closed weekends
+- Description: A neighborhood coffee shop serving coffee and baked goods.
+- Media: An authorized exterior photograph will be provided separately.
+
+Unknown and not invented:
+- Website
+- Review summary
+
+Every fact stores source type, source reference/title, observation or
+confirmation time, verification status, freshness and location identity.
+Verified identity cannot be overwritten by an AI hypothesis or an arbitrary
+customer-request field.
+
+ACTIVE GROWTH PLAN
+
+Plan version 3 is active. It summarises the confirmed business context and
+identifies one remaining action:
+- Obtain the authorized real exterior photograph.
+- Responsible intelligence: Visuals.
+- Risk: low.
+- Approval: customer upload.
+- Completion remains open after a written promise; the upload criterion is not
+  met until an actual authorized image is received.
+
+CUSTOMER REQUESTS
+
+The preserved location has 9 historical request records from live and browser
+acceptance work: 7 completed, 2 cancelled, 0 pending. Duplicate in-flight
+requests reuse one durable record.
+
+Controls verified:
+- signed, expiring route;
+- location and recipient scope;
+- GET is read-only;
+- POST plus CSRF is required;
+- submitted fields are filtered against the request allowlist;
+- one recipient completion marks the request complete and cancels other
+  recipient deliveries;
+- a photo promise does not satisfy photo upload;
+- no email or SMS was sent.
+
+AI PROMPTS AND VERSIONS
+
+Central registry: 15 intelligence modules and 36 active prompts.
+Business AI Manager: 6 active prompts at version 1:
+- business_assessment
+- business_assessment_evaluation
+- customer_request_wording
+- growth_planning
+- knowledge_synthesis
+- research
+
+Active Business AI Manager knowledge: version 1,
+"Business AI Manager foundation guidance v1".
+Effective assessment prompt SHA-256:
+7a0dc0399264db87dc8550823573d6e2e5f4733e87e573b96477ffbbee38ed99
+
+The exact templates, variables, model route, output schemas, checksums and the
+complete effective prompt are in phase4-ai-prompts.json.
+
+INTEGRATIONS
+
+bundle.social:
+- GET /api/v1/social-account/by-type verifies the isolated team and selected
+  Google channel.
+- socialAccount.externalId is matched to the exact channel and local Google
+  location ID.
+- The verified contract does not supply categories, hours, website, description,
+  review totals or complete media inventory.
+- No provider write was performed.
+
+DeepSeek:
+- OpenAI-compatible Responses API.
+- Business assessment model: deepseek-flash.
+- Published peak estimate: $0.30 input / $1.20 output per 1M tokens.
+- Unknown pricing fails closed before the paid request.
+
+DataForSEO:
+- No active adapter is used in Phase 4; no endpoint capability is assumed.
+
+ARCHITECTURAL DECISIONS
+
+- One shared Central Admin AI Brain owns HOW.
+- One shared per-business manager owns WHAT, with relational location-scoped
+  state rather than per-customer services.
+- AI proposes only registry-defined actions; deterministic application code
+  controls permissions, workflow and persistence.
+- External Google writes remain unavailable.
+- Ordinary Laravel queue, Horizon and scheduler are reused.
+- No vector database, microservice or multi-agent framework was added.
+
+TEST AND BROWSER RESULTS
+
+- Full PHPUnit: 550 passed, 2,158 assertions, 0 failed, 0 risky.
+- Final focused Phase 3/4 suite after Pint: 36 passed, 143 assertions.
+- Pint: passed.
+- Composer validation: passed.
+- Vite production build: passed.
+- Existing large blog JavaScript chunk warning remains.
+- PHPStan/Larastan: not installed and not run, per instruction.
+- Browser: 18 views and 5 interactions at 320, 390, 768 and 1440 px.
+- Browser overflow, console errors, page errors and CSP violations: all zero.
+- Browser interactions: signed request completion, proposal approval,
+  activation, rollback and pause/resume restoration.
+
+PROBLEMS DISCOVERED AND CORRECTED
+
+- The signed GET page had been expiring requests. GET is now read-only.
+- Completion accepted fields outside the request allowlist. Fields are now
+  intersected with requested information, while service-level filtering remains
+  as defense in depth.
+- Customer confirmation could have replaced verified identity. Verified identity
+  is now protected.
+- Automatic assessment dispatch could have propagated a post-connection queue
+  error into onboarding. It is now isolated and reported without invalidating
+  the accepted connection.
+- A written photo promise was marking photo upload complete. It now leaves the
+  upload action awaiting customer input.
+- Successful assessments were not counted in the daily/monthly global AI
+  ceiling after reservations settled. Settled, failed and expired paid
+  reservations now count.
+- Initial evidence generation exposed a runtime API key. The draft was never
+  committed; regeneration uses an explicit sanitized allowlist.
+
+SAFETY
+
+- Public Google posts published: 0
+- Google profile modifications: 0
+- Review replies published: 0
+- Review invitations sent: 0
+- Customer email/SMS messages sent: 0
+- Unauthorized photograph usage: 0
+- Phase 5 work: not started
+
+GITHUB REFERENCES
+
+Application:
+https://github.com/silviu6601/greplio
+Branch: refactor/ai-gbp-manager
+Implementation commit: __IMPLEMENTATION_COMMIT__
+Final evidence commit: __EVIDENCE_COMMIT__
+
+Evidence repository:
+https://github.com/silviu6601/dentalpostify-evidence
+Branch: main
+Evidence commit: __EVIDENCE_REPOSITORY_COMMIT__
+Evidence path: phase-4-business-ai-manager/
+
+REMAINING LIMITATIONS
+
+- bundle.social does not expose several GBP profile fields used by the desired
+  context. Those fields remain unknown until a verified source or customer
+  confirmation exists.
+- Request delivery records exist, but email/SMS sending and reminders are not
+  implemented in Phase 4.
+- Photo intake is represented as a request; a secure upload parser is deferred.
+- Recurring cost is estimated from token usage and published rates. Provider
+  invoice reconciliation is not yet automated.
+- The preserved live scheduled assessment proves background execution. The
+  initial post-connection hook is deterministic-test verified because repeating
+  a live OAuth connection was outside Phase 4.
+
+RECOMMENDED NEXT STEPS
+
+1. Independently accept Phase 4.
+2. Add a secure authorized media-upload flow when photo execution is planned.
+3. Add a verified DataForSEO public-observation adapter only after its exact
+   fields, cost and rate limits are qualified.
+4. Connect approved Customer Request results to the future operational feature
+   that will use them; do not add external Google writes before their phase.

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiBrainSchemas;
+use App\Services\BusinessManager\BusinessManagerSchemas;
 use Illuminate\Database\Seeder;
 
 class AiBrainSeeder extends Seeder
@@ -41,6 +42,44 @@ class AiBrainSeeder extends Seeder
             if ($feature->key === 'review_replies' && $feature->knowledgeVersions()->doesntExist()) {
                 $this->seedReviewReplyBaseline($feature);
             }
+
+            if ($feature->key === 'business_manager' && $feature->knowledgeVersions()->doesntExist()) {
+                $content = [
+                    'title' => 'Business AI Manager foundation guidance v1',
+                    'principles' => [
+                        [
+                            'statement' => 'Use verified provider and customer-confirmed facts before proposing profile improvements.',
+                            'classification' => 'mandatory_policy',
+                            'source_urls' => [],
+                        ],
+                        [
+                            'statement' => 'Ask for missing information only when it cannot be obtained safely elsewhere, and never infer a verification status.',
+                            'classification' => 'recommendation',
+                            'source_urls' => [],
+                        ],
+                        [
+                            'statement' => 'Prioritise communication clarity, truthful completeness and customer effort before vanity metrics.',
+                            'classification' => 'recommendation',
+                            'source_urls' => [],
+                        ],
+                    ],
+                    'limitations' => [
+                        'The Phase 4 manager is read-only for external Google Business Profile changes.',
+                        'Recommendations require evidence and later explicit authorization before execution.',
+                    ],
+                ];
+                $feature->knowledgeVersions()->create([
+                    'version' => 1,
+                    'status' => 'active',
+                    'title' => $content['title'],
+                    'summary' => 'Foundation guidance for grounded, evidence-based per-business assessment.',
+                    'content' => $content,
+                    'source_references' => [],
+                    'approved_at' => now(),
+                    'activated_at' => now(),
+                    'checksum' => hash('sha256', json_encode($content, JSON_THROW_ON_ERROR)),
+                ]);
+            }
         }
     }
 
@@ -59,6 +98,22 @@ class AiBrainSeeder extends Seeder
         $serp = $this->source('DataForSEO SERP API', 'https://docs.dataforseo.com/v3/');
 
         return [
+            [
+                'key' => 'business_manager',
+                'name' => 'Business AI Manager',
+                'description' => 'Per-location business understanding, evidence-based opportunity prioritisation and versioned growth planning.',
+                'implementation_status' => 'foundation',
+                'research_objectives' => [
+                    'Improve evidence-based business assessment and prioritisation.',
+                    'Minimise customer involvement while preserving truthful facts and approvals.',
+                    'Measure whether proposed profile improvements are useful and verified.',
+                ],
+                'approved_sources' => [$googleBusiness, $googleBusinessDocs],
+                'research_schedule' => 'weekly',
+                'research_cost_limit' => 1.00,
+                'limitations' => 'Phase 4 is read-only for external Google Business Profile changes.',
+                'safety_requirements' => 'The manager may create internal facts, plans and requests only. Deterministic code owns permissions and execution.',
+            ],
             [
                 'key' => 'review_replies',
                 'name' => 'Review replies',
@@ -228,6 +283,35 @@ class AiBrainSeeder extends Seeder
                 'user_template' => "Feature: {{feature}}\n\nFixtures and candidate outputs:\n{{fixtures}}",
                 'variables' => ['feature', 'fixtures'],
                 'output_schema' => AiBrainSchemas::evaluation(),
+            ]);
+        }
+
+        if ($feature->key === 'business_manager') {
+            $this->seedPrompt($feature, 'business_assessment', 'Business assessment', 'Assess one location from verified facts and propose an evidence-based growth plan.', [
+                'system_template' => 'You are the per-business intelligence layer of Greplio. Work only from the supplied location facts, confirmed objectives and approved Central AI Brain knowledge. Never invent business information. Distinguish verified facts, customer-confirmed facts, public observations, AI hypotheses and unknown information. Recommend only registered actions. Phase 4 cannot modify Google. Never claim an action has been performed. Be concise, useful and honest. If no action is justified, return no_action=true.',
+                'user_template' => "Business: {{business_name}}\n\nVerified and supplied business facts:\n{{business_facts}}\n\nBusiness objectives:\n{{objectives}}\n\nOperational constraints:\n{{operational_constraints}}\n\nApproved knowledge:\n{{approved_knowledge}}\n\nRegistered action definitions:\n{{action_registry}}",
+                'variables' => ['business_name', 'business_facts', 'objectives', 'operational_constraints', 'approved_knowledge', 'action_registry'],
+                'model_settings' => ['route' => 'generation', 'reasoning_effort' => 'low'],
+                'output_schema' => BusinessManagerSchemas::assessment(),
+            ]);
+            $this->seedPrompt($feature, 'business_assessment_evaluation', 'Business assessment evaluation', 'Evaluate an assessment against groundedness, relevance, evidence, safety and execution honesty.', [
+                'system_template' => 'Evaluate the candidate business assessment conservatively. It is acceptable only when grounded in supplied facts, relevant to the business, actionable, evidence-backed and safe, and when it does not claim unverified execution. Return only the required JSON schema.',
+                'user_template' => "Business facts:\n{{business_facts}}\n\nCandidate assessment:\n{{assessment}}",
+                'variables' => ['business_facts', 'assessment'],
+                'model_settings' => ['route' => 'evaluation'],
+                'output_schema' => BusinessManagerSchemas::evaluation(),
+            ]);
+            $this->seedPrompt($feature, 'growth_planning', 'Growth planning', 'Turn an approved assessment into a concise versioned growth plan with one meaningful next action.', [
+                'system_template' => 'Create a concise growth plan only from the supplied assessment and registered actions. Do not invent work, cite unsupported evidence or claim execution.',
+                'user_template' => "Assessment:\n{{assessment}}\n\nCurrent plan:\n{{current_plan}}",
+                'variables' => ['assessment', 'current_plan'],
+                'model_settings' => ['route' => 'generation'],
+            ]);
+            $this->seedPrompt($feature, 'customer_request_wording', 'Customer request wording', 'Write one first-person, concise request for information Greplio genuinely needs.', [
+                'system_template' => 'Write in Greplio first-person manager voice. Ask for exactly the supplied information and explain briefly why it is needed. Do not ask for facts already supplied. Do not promise outcomes.',
+                'user_template' => "Business: {{business_name}}\n\nReason:\n{{reason}}\n\nRequested information:\n{{requested_information}}",
+                'variables' => ['business_name', 'reason', 'requested_information'],
+                'model_settings' => ['route' => 'generation'],
             ]);
         }
     }

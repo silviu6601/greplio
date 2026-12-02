@@ -1,0 +1,165 @@
+{
+    "generated_at": "2026-12-02T15:55:27+00:00",
+    "business_id": 72,
+    "facts": [
+        {
+            "key": "business_description",
+            "version": 2,
+            "value": {
+                "text": "A neighborhood coffee shop serving coffee and baked goods."
+            },
+            "source_type": "customer_confirmed",
+            "source_reference": "business_request:c12c7d89-c703-469e-96d9-76269a585cd1",
+            "source_title": "profile_information_confirmation",
+            "observed_at": "2026-12-02T15:46:46+00:00",
+            "confirmed_at": "2026-12-02T15:46:46+00:00",
+            "verified_at": null,
+            "fresh_until": "2027-12-02T15:46:46+00:00",
+            "verification_status": "customer_confirmed"
+        },
+        {
+            "key": "opening_hours",
+            "version": 2,
+            "value": {
+                "text": "Monday to Friday, 08:00-18:00; closed weekends"
+            },
+            "source_type": "customer_confirmed",
+            "source_reference": "business_request:c12c7d89-c703-469e-96d9-76269a585cd1",
+            "source_title": "profile_information_confirmation",
+            "observed_at": "2026-12-02T15:46:46+00:00",
+            "confirmed_at": "2026-12-02T15:46:46+00:00",
+            "verified_at": null,
+            "fresh_until": "2027-12-02T15:46:46+00:00",
+            "verification_status": "customer_confirmed"
+        },
+        {
+            "key": "primary_category",
+            "version": 2,
+            "value": {
+                "text": "Coffee shop"
+            },
+            "source_type": "customer_confirmed",
+            "source_reference": "business_request:c12c7d89-c703-469e-96d9-76269a585cd1",
+            "source_title": "profile_information_confirmation",
+            "observed_at": "2026-12-02T15:46:46+00:00",
+            "confirmed_at": "2026-12-02T15:46:46+00:00",
+            "verified_at": null,
+            "fresh_until": "2027-12-02T15:46:46+00:00",
+            "verification_status": "customer_confirmed"
+        },
+        {
+            "key": "services",
+            "version": 2,
+            "value": {
+                "text": "Coffee and baked goods"
+            },
+            "source_type": "customer_confirmed",
+            "source_reference": "business_request:c12c7d89-c703-469e-96d9-76269a585cd1",
+            "source_title": "profile_information_confirmation",
+            "observed_at": "2026-12-02T15:46:46+00:00",
+            "confirmed_at": "2026-12-02T15:46:46+00:00",
+            "verified_at": null,
+            "fresh_until": "2027-12-02T15:46:46+00:00",
+            "verification_status": "customer_confirmed"
+        },
+        {
+            "key": "address",
+            "version": 1,
+            "value": {
+                "text": "123 W Lake St, Chicago IL 60601, US"
+            },
+            "source_type": "verified_provider",
+            "source_reference": "bundle.social:GET /social-account/by-type",
+            "source_title": "bundle.social Google Business channel",
+            "observed_at": "2026-12-02T15:24:58+00:00",
+            "confirmed_at": null,
+            "verified_at": "2026-12-02T15:24:58+00:00",
+            "fresh_until": "2026-12-03T03:24:58+00:00",
+            "verification_status": "verified"
+        },
+        {
+            "key": "business_name",
+            "version": 1,
+            "value": {
+                "text": "Harbor & Bean Coffee Co."
+            },
+            "source_type": "verified_provider",
+            "source_reference": "bundle.social:GET /social-account/by-type",
+            "source_title": "bundle.social Google Business channel",
+            "observed_at": "2026-12-02T15:24:58+00:00",
+            "confirmed_at": null,
+            "verified_at": "2026-12-02T15:24:58+00:00",
+            "fresh_until": "2026-12-03T03:24:58+00:00",
+            "verification_status": "verified"
+        },
+        {
+            "key": "google_location_id",
+            "version": 1,
+            "value": {
+                "id": "accounts/113955601912219533478/locations/9074792219385707227"
+            },
+            "source_type": "verified_provider",
+            "source_reference": "bundle.social:socialAccount.externalId",
+            "source_title": "bundle.social Google Business channel",
+            "observed_at": "2026-12-02T15:24:58+00:00",
+            "confirmed_at": null,
+            "verified_at": "2026-12-02T15:24:58+00:00",
+            "fresh_until": "2026-12-03T03:24:58+00:00",
+            "verification_status": "verified"
+        },
+        {
+            "key": "media",
+            "version": 5,
+            "value": {
+                "text": "An authorized exterior photograph will be provided separately."
+            },
+            "source_type": "customer_confirmed",
+            "source_reference": "business_request:789a099f-b1be-4dcf-a3da-7ab6ec1663d6",
+            "source_title": "profile_information_confirmation",
+            "observed_at": "2026-12-02T15:49:46+00:00",
+            "confirmed_at": "2026-12-02T15:49:46+00:00",
+            "verified_at": null,
+            "fresh_until": "2027-12-02T15:49:46+00:00",
+            "verification_status": "customer_confirmed"
+        },
+        {
+            "key": "review_summary",
+            "version": 1,
+            "value": {
+                "unknown": true
+            },
+            "source_type": "unknown",
+            "source_reference": "not_available_from_current_integration",
+            "source_title": "Unknown — not supplied by the connected provider",
+            "observed_at": "2026-12-02T15:24:58+00:00",
+            "confirmed_at": null,
+            "verified_at": null,
+            "fresh_until": null,
+            "verification_status": "unknown"
+        },
+        {
+            "key": "website",
+            "version": 1,
+            "value": {
+                "unknown": true
+            },
+            "source_type": "unknown",
+            "source_reference": "not_available_from_current_integration",
+            "source_title": "Unknown — not supplied by the connected provider",
+            "observed_at": "2026-12-02T15:24:58+00:00",
+            "confirmed_at": null,
+            "verified_at": null,
+            "fresh_until": null,
+            "verification_status": "unknown"
+        }
+    ],
+    "unknown_keys": [
+        "review_summary",
+        "website"
+    ],
+    "provenance_counts": {
+        "customer_confirmed": 5,
+        "verified_provider": 3,
+        "unknown": 2
+    }
+}

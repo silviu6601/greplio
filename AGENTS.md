@@ -746,6 +746,9 @@ Only BLOCKER items should delay integration.
 
 For every completed Greplio development task, Codex must automatically create a latest review report. This is mandatory even when the user does not repeat the instruction.
 
+The canonical delivery and independent-review requirements are defined in
+`docs/DELIVERY.md` and apply to every stage.
+
 Phase 1 removed the legacy review-bundle commands. Codex must:
 1. Include task result, tests, build, cache clear, external-write safety,
    commit hash and remaining issues in the task handoff.
