@@ -29,9 +29,16 @@ class BusinessRequestController extends Controller
     ): View {
         [$businessRequest, $recipient] = $this->resolve($requestUuid, $recipientUuid);
         $allowedFields = $this->requestedFields($businessRequest);
+        $inputType = (string) data_get($businessRequest->requested_information, 'input_type', 'text');
         $validated = $request->validate([
             'fields' => ['required', 'array', 'min:1'],
             'fields.*' => ['nullable', 'string', 'max:1000'],
+            'fields.decision' => match ($inputType) {
+                'profile_change_approval' => ['required', 'in:approve,request_changes'],
+                'yes_no_not_sure' => ['required', 'in:yes,no,not_sure'],
+                'hours_confirmation' => ['required', 'in:confirm,correct'],
+                default => ['nullable', 'string'],
+            },
         ]);
         $fields = array_intersect_key(
             array_filter($validated['fields'], fn ($value): bool => filled($value)),
@@ -41,6 +48,22 @@ class BusinessRequestController extends Controller
         if ($fields === []) {
             throw ValidationException::withMessages([
                 'fields' => __('Please provide at least one of the requested details.'),
+            ]);
+        }
+
+        if ($inputType === 'profile_change_approval'
+            && $fields['decision'] === 'request_changes'
+            && blank($fields['comment'] ?? null)) {
+            throw ValidationException::withMessages([
+                'fields.comment' => __('Please tell me what you would like changed.'),
+            ]);
+        }
+
+        if ($inputType === 'hours_confirmation'
+            && $fields['decision'] === 'correct'
+            && blank($fields['opening_hours'] ?? null)) {
+            throw ValidationException::withMessages([
+                'fields.opening_hours' => __('Please tell me the correct opening hours.'),
             ]);
         }
 

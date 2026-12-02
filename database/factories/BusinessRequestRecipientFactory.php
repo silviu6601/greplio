@@ -25,6 +25,7 @@ class BusinessRequestRecipientFactory extends Factory
             'business_request_id' => BusinessRequest::factory(),
             'user_id' => User::factory(),
             'delivery_status' => 'pending',
+            'email_status' => 'pending',
         ];
     }
 }

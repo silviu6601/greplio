@@ -157,6 +157,29 @@ return [
         'request_expiry_days' => (int) env('BUSINESS_MANAGER_REQUEST_EXPIRY_DAYS', 14),
     ],
 
+    'profile_optimization' => [
+        'enabled' => (bool) env('PROFILE_OPTIMIZATION_ENABLED', true),
+        'snapshot_ttl_hours' => (int) env('PROFILE_OPTIMIZATION_SNAPSHOT_TTL_HOURS', 24),
+        'audit_frequency_days' => (int) env('PROFILE_OPTIMIZATION_AUDIT_FREQUENCY_DAYS', 7),
+        'audit_cost_limit_usd' => (float) env('PROFILE_OPTIMIZATION_AUDIT_COST_LIMIT_USD', 0.10),
+        'provider_content_retention_days' => (int) env('PROFILE_OPTIMIZATION_PROVIDER_RETENTION_DAYS', 30),
+        'public_observation_enabled' => (bool) env('PROFILE_OPTIMIZATION_PUBLIC_OBSERVATION_ENABLED', true),
+        'request_email_quiet_start' => (int) env('PROFILE_OPTIMIZATION_REQUEST_EMAIL_QUIET_START', 20),
+        'request_email_quiet_end' => (int) env('PROFILE_OPTIMIZATION_REQUEST_EMAIL_QUIET_END', 8),
+        'request_reminder_after_hours' => (int) env('PROFILE_OPTIMIZATION_REQUEST_REMINDER_AFTER_HOURS', 48),
+        'request_reminder_limit' => (int) env('PROFILE_OPTIMIZATION_REQUEST_REMINDER_LIMIT', 1),
+    ],
+
+    'dataforseo' => [
+        'base_url' => env('DATAFORSEO_BASE_URL', 'https://api.dataforseo.com'),
+        'login' => env('DATAFORSEO_LOGIN'),
+        'password' => env('DATAFORSEO_PASSWORD'),
+        'timeout' => (int) env('DATAFORSEO_TIMEOUT', 30),
+        'connect_timeout' => (int) env('DATAFORSEO_CONNECT_TIMEOUT', 5),
+        'business_info_live_cost_usd' => (float) env('DATAFORSEO_BUSINESS_INFO_LIVE_COST_USD', 0.0054),
+        'maps_live_cost_usd' => (float) env('DATAFORSEO_MAPS_LIVE_COST_USD', 0.002),
+    ],
+
     'github' => [
         'client_id' => env('GITHUB_CLIENT_ID'),
         'client_secret' => env('GITHUB_CLIENT_SECRET'),

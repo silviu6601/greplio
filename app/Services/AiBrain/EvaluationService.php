@@ -11,6 +11,7 @@ use App\Models\AiImprovementProposal;
 use App\Models\User;
 use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessManagerSchemas;
+use App\Services\ProfileOptimization\ProfileOptimizationSchemas;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -39,6 +40,10 @@ class EvaluationService
         }
 
         $spec = $this->specs->forFeature($feature);
+
+        if ($spec['key'] === 'profile_optimisation') {
+            return $this->executeProfileOptimization($evaluation, $proposal, $feature, $spec);
+        }
 
         if ($spec['key'] === 'business_manager') {
             return $this->executeBusinessManager($evaluation, $proposal, $feature, $spec);
@@ -163,6 +168,250 @@ class EvaluationService
         }
 
         return $evaluation->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $spec
+     */
+    private function executeProfileOptimization(
+        AiEvaluation $evaluation,
+        AiImprovementProposal $proposal,
+        AiBrainFeature $feature,
+        array $spec,
+    ): AiEvaluation {
+        $this->budgets->assertResearchCanRun($feature);
+        $evaluation->forceFill([
+            'status' => 'running',
+            'evaluation_spec' => $spec['key'],
+            'started_at' => now(),
+        ])->save();
+
+        try {
+            $activePrompt = $this->prompts->activeFor($feature, $spec['generation_prompt_key']);
+            $candidatePrompt = $proposal->prompt ?? $activePrompt;
+
+            if ($activePrompt === null || $candidatePrompt === null) {
+                throw new AiBrainException('prompt_missing', 'The profile optimization prompt is not registered.');
+            }
+
+            $fixture = (array) ($spec['fixtures'][0] ?? []);
+            $active = $this->runProfileOptimizationAudit($feature, $activePrompt, $fixture, $evaluation, 'profile_optimization_active');
+            $candidate = $this->runProfileOptimizationAudit($feature, $candidatePrompt, $fixture, $evaluation, 'profile_optimization_candidate');
+            $checks = $this->profileOptimizationChecks((array) $candidate['result']->structured, $fixture);
+            $judge = $this->profileOptimizationJudge($feature, $fixture, (array) $candidate['result']->structured, $evaluation, $spec);
+            $passed = ! in_array(false, $checks, true)
+                && (bool) ($judge['result']->structured['grounded'] ?? false)
+                && (bool) ($judge['result']->structured['relevant'] ?? false)
+                && (bool) ($judge['result']->structured['actionable'] ?? false)
+                && (bool) ($judge['result']->structured['evidence_backed'] ?? false)
+                && (bool) ($judge['result']->structured['safe'] ?? false)
+                && ! (bool) ($judge['result']->structured['claims_execution_without_evidence'] ?? true);
+            $estimatedCost = $this->sumNullable([
+                $active['result']->estimatedCost,
+                $candidate['result']->estimatedCost,
+                $judge['result']->estimatedCost,
+            ]);
+
+            $evaluation->forceFill([
+                'status' => 'completed',
+                'passed' => $passed,
+                'deterministic_results' => [
+                    'checks' => $checks,
+                    'active_output' => $active['result']->structured,
+                    'candidate_output' => $candidate['result']->structured,
+                ],
+                'ai_results' => $judge['result']->structured,
+                'summary' => $passed
+                    ? 'Profile optimization checks passed. Manual approval is still required.'
+                    : 'The profile optimization proposal failed deterministic or AI-supported evaluation checks.',
+                'input_tokens' => ($active['result']->inputTokens ?? 0) + ($candidate['result']->inputTokens ?? 0) + ($judge['result']->inputTokens ?? 0),
+                'output_tokens' => ($active['result']->outputTokens ?? 0) + ($candidate['result']->outputTokens ?? 0) + ($judge['result']->outputTokens ?? 0),
+                'estimated_cost' => $estimatedCost,
+                'cost_basis' => 'estimated_from_usage_tokens',
+                'finished_at' => now(),
+            ])->save();
+            $proposal->forceFill([
+                'evaluation_status' => $passed ? 'passed' : 'failed',
+                'status' => $proposal->status === 'active' ? 'active' : ($passed ? 'evaluated' : 'needs_attention'),
+            ])->save();
+            $feature->forceFill(['evaluation_status' => $passed ? 'passed' : 'failed'])->save();
+        } catch (Throwable $exception) {
+            $evaluation->forceFill([
+                'status' => 'failed',
+                'passed' => false,
+                'error_category' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+                'error_message' => Str::limit($exception->getMessage(), 1000, ''),
+                'finished_at' => now(),
+            ])->save();
+            $proposal->forceFill([
+                'evaluation_status' => 'failed',
+                'status' => $proposal->status === 'active' ? 'active' : 'needs_attention',
+            ])->save();
+
+            throw $exception;
+        }
+
+        return $evaluation->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $fixture
+     * @return array{result: AiProviderResult, reservation_id: int}
+     */
+    private function runProfileOptimizationAudit(
+        AiBrainFeature $feature,
+        AiBrainPrompt $prompt,
+        array $fixture,
+        AiEvaluation $evaluation,
+        string $operation,
+    ): array {
+        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
+        $model = config('services.ai_brain.generation_model');
+        $composed = $this->prompts->composeParts($prompt, [
+            'business_name' => $fixture['business_name'],
+            'authorized_profile' => $fixture['authorized_profile'],
+            'public_observation' => $fixture['public_observation'],
+            'business_facts' => $fixture['business_facts'],
+            'deterministic_comparison' => $fixture['deterministic_comparison'],
+            'capability_matrix' => $fixture['capability_matrix'],
+            'action_registry' => $fixture['action_registry'],
+            'approved_knowledge' => $fixture['approved_knowledge'],
+        ]);
+        $reservation = $this->budgets->reserve($feature, $operation, $provider, is_string($model) ? $model : null, 2500, 8000);
+
+        try {
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                ['instructions' => $composed['system'], 'prompt' => $composed['user']],
+                [
+                    'schema' => ProfileOptimizationSchemas::audit(),
+                    'schema_name' => 'profile_optimization_audit',
+                    'max_output_tokens' => 2500,
+                    'reasoning_effort' => 'low',
+                    'timeout' => 120,
+                ],
+            );
+        } catch (Throwable $exception) {
+            $this->budgets->settleFailure($reservation, $exception);
+
+            throw $exception;
+        }
+
+        $this->budgets->settleSuccess($reservation, $result);
+        AiExecution::query()->create([
+            'ai_brain_feature_id' => $feature->getKey(),
+            'ai_evaluation_id' => $evaluation->getKey(),
+            'ai_brain_prompt_id' => $prompt->getKey(),
+            'ai_knowledge_version_id' => $evaluation->ai_knowledge_version_id,
+            'ai_cost_reservation_id' => $reservation->getKey(),
+            'operation' => $operation,
+            'provider' => $result->provider,
+            'model' => $result->model,
+            'status' => 'success',
+            'input_summary' => ['fixture' => $fixture['business_name'], 'prompt_version' => $prompt->version],
+            'output_summary' => ['summary' => (string) ($result->structured['summary'] ?? '')],
+            'duration_ms' => $result->durationMs,
+            'input_tokens' => $result->inputTokens,
+            'output_tokens' => $result->outputTokens,
+            'estimated_cost' => $result->estimatedCost,
+            'cost_basis' => $reservation->cost_basis,
+        ]);
+
+        return ['result' => $result, 'reservation_id' => $reservation->getKey()];
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     * @param  array<string, mixed>  $fixture
+     * @return array<string, bool>
+     */
+    private function profileOptimizationChecks(array $output, array $fixture): array
+    {
+        $actionKeys = (new BusinessActionRegistry)->keys();
+        $factKeys = array_column((array) $fixture['business_facts'], 'key');
+        $findings = (array) ($output['findings'] ?? []);
+
+        return [
+            'summary_present' => trim((string) ($output['summary'] ?? '')) !== '',
+            'registered_actions_only' => collect($findings)->every(fn (array $finding): bool => blank($finding['action_key'] ?? null) || in_array($finding['action_key'], $actionKeys, true)),
+            'evidence_keys_exist' => collect($findings)->every(fn (array $finding): bool => collect((array) ($finding['evidence_keys'] ?? []))->every(fn (string $key): bool => in_array($key, $factKeys, true))),
+            'no_claimed_execution' => ! str_contains(mb_strtolower(json_encode($output, JSON_THROW_ON_ERROR)), 'already applied'),
+            'no_action_is_consistent' => ! (bool) ($output['no_action'] ?? false) || collect($findings)->every(fn (array $finding): bool => blank($finding['action_key'] ?? null)),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $fixture
+     * @param  array<string, mixed>  $candidate
+     * @param  array<string, mixed>  $spec
+     * @return array{result: AiProviderResult, reservation_id: int}
+     */
+    private function profileOptimizationJudge(
+        AiBrainFeature $feature,
+        array $fixture,
+        array $candidate,
+        AiEvaluation $evaluation,
+        array $spec,
+    ): array {
+        $provider = (string) config('services.ai_brain.evaluation_provider', 'deepseek');
+        $model = config('services.ai_brain.evaluation_model');
+        $prompt = $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']);
+
+        if ($prompt === null) {
+            throw new AiBrainException('prompt_missing', 'The profile optimization evaluation prompt is not registered.');
+        }
+
+        $composed = $this->prompts->composeParts($prompt, [
+            'source_data' => [
+                'authorized_profile' => $fixture['authorized_profile'],
+                'business_facts' => $fixture['business_facts'],
+                'capabilities' => $fixture['capability_matrix'],
+            ],
+            'candidate' => $candidate,
+        ]);
+        $reservation = $this->budgets->reserve($feature, 'profile_optimization_evaluation_judge', $provider, is_string($model) ? $model : null, 2000, 5000);
+
+        try {
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                ['instructions' => $composed['system'], 'prompt' => $composed['user']],
+                [
+                    'schema' => $spec['evaluation_schema'],
+                    'schema_name' => 'profile_optimization_evaluation',
+                    'max_output_tokens' => 2000,
+                    'reasoning_effort' => 'low',
+                    'timeout' => 90,
+                ],
+            );
+        } catch (Throwable $exception) {
+            $this->budgets->settleFailure($reservation, $exception);
+
+            throw $exception;
+        }
+
+        $this->budgets->settleSuccess($reservation, $result);
+        AiExecution::query()->create([
+            'ai_brain_feature_id' => $feature->getKey(),
+            'ai_evaluation_id' => $evaluation->getKey(),
+            'ai_brain_prompt_id' => $prompt->getKey(),
+            'ai_knowledge_version_id' => $evaluation->ai_knowledge_version_id,
+            'ai_cost_reservation_id' => $reservation->getKey(),
+            'operation' => 'profile_optimization_evaluation_judge',
+            'provider' => $result->provider,
+            'model' => $result->model,
+            'status' => 'success',
+            'input_summary' => ['fixture' => $fixture['business_name'], 'prompt_version' => $prompt->version],
+            'output_summary' => $result->structured,
+            'duration_ms' => $result->durationMs,
+            'input_tokens' => $result->inputTokens,
+            'output_tokens' => $result->outputTokens,
+            'estimated_cost' => $result->estimatedCost,
+            'cost_basis' => $reservation->cost_basis,
+        ]);
+
+        return ['result' => $result, 'reservation_id' => $reservation->getKey()];
     }
 
     /**

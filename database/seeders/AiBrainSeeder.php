@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiBrainSchemas;
 use App\Services\BusinessManager\BusinessManagerSchemas;
+use App\Services\ProfileOptimization\ProfileOptimizationSchemas;
 use Illuminate\Database\Seeder;
 
 class AiBrainSeeder extends Seeder
@@ -80,6 +81,71 @@ class AiBrainSeeder extends Seeder
                     'checksum' => hash('sha256', json_encode($content, JSON_THROW_ON_ERROR)),
                 ]);
             }
+
+            if ($feature->key === 'profile_optimisation' && $feature->activeKnowledgeVersion() === null) {
+                $content = [
+                    'title' => 'Google Business Profile optimization baseline v1',
+                    'principles' => [
+                        [
+                            'statement' => 'Use the fewest accurate categories that describe the genuine core business.',
+                            'classification' => 'recommendation',
+                            'source_urls' => ['https://support.google.com/business/answer/3038177'],
+                        ],
+                        [
+                            'statement' => 'Only automate listing edits after the customer gives prior specific and express consent.',
+                            'classification' => 'mandatory_policy',
+                            'source_urls' => ['https://developers.google.com/my-business/content/policies'],
+                        ],
+                        [
+                            'statement' => 'Store Business Profile API content only temporarily, securely and for no more than 30 calendar days.',
+                            'classification' => 'mandatory_policy',
+                            'source_urls' => ['https://developers.google.com/my-business/content/policies'],
+                        ],
+                        [
+                            'statement' => 'Do not claim guaranteed rankings, visits, reviews or other commercial outcomes.',
+                            'classification' => 'mandatory_policy',
+                            'source_urls' => ['https://support.google.com/business/answer/7091'],
+                        ],
+                    ],
+                    'limitations' => [
+                        'Provider fields and edit eligibility differ by category, region and location.',
+                        'Public observations must not overwrite authorized or customer-confirmed facts.',
+                    ],
+                ];
+                $feature->knowledgeVersions()->create([
+                    'version' => (int) $feature->knowledgeVersions()->max('version') + 1,
+                    'status' => 'active',
+                    'title' => $content['title'],
+                    'summary' => 'Evidence-based profile completeness and accuracy guidance.',
+                    'content' => $content,
+                    'source_references' => [
+                        [
+                            'url' => 'https://developers.google.com/my-business/content/policies',
+                            'title' => 'Business Profile APIs policies',
+                            'finding' => 'Specific and express consent is required before automated listing edits; provider content storage is limited to 30 calendar days.',
+                            'classification' => 'mandatory_policy',
+                            'evidence_strength' => 'strong',
+                        ],
+                        [
+                            'url' => 'https://support.google.com/business/answer/3038177',
+                            'title' => 'Guidelines for representing your business on Google',
+                            'finding' => 'Business information must reflect the real business, and category selection should use the fewest accurate categories.',
+                            'classification' => 'mandatory_policy',
+                            'evidence_strength' => 'strong',
+                        ],
+                        [
+                            'url' => 'https://support.google.com/business/answer/7091',
+                            'title' => 'Tips to improve your local ranking on Google',
+                            'finding' => 'Profile completeness and accuracy influence discoverability, but Google does not guarantee ranking outcomes.',
+                            'classification' => 'recommendation',
+                            'evidence_strength' => 'strong',
+                        ],
+                    ],
+                    'approved_at' => now(),
+                    'activated_at' => now(),
+                    'checksum' => hash('sha256', json_encode($content, JSON_THROW_ON_ERROR)),
+                ]);
+            }
         }
     }
 
@@ -132,12 +198,20 @@ class AiBrainSeeder extends Seeder
             ],
             [
                 'key' => 'profile_optimisation',
-                'name' => 'Profile optimisation',
+                'name' => 'Google Business Profile optimization',
                 'description' => 'Accurate Google Business Profile fields, categories, services, hours and profile completeness.',
-                'implementation_status' => 'planned',
-                'research_objectives' => ['Identify supported profile fields and accurate optimization practices.', 'Avoid unsupported ranking claims.'],
-                'approved_sources' => [$googleBusiness, $googleBusinessDocs],
+                'implementation_status' => 'foundation',
+                'research_objectives' => [
+                    'Research current Google Business Profile policies and official optimization guidance.',
+                    'Identify category, service, description, attribute and hours-specific best practices.',
+                    'Distinguish supported provider fields from unavailable or restricted capabilities.',
+                    'Avoid keyword stuffing, fabricated facts, unsupported promises and arbitrary profile scores.',
+                    'Measure whether proposed profile changes are approved, applied and verified.',
+                ],
+                'approved_sources' => [$googleBusiness, $googleBusinessDocs, $googlePolicy],
                 'research_schedule' => 'weekly',
+                'limitations' => 'Not all categories or regions support every field. Public observations cannot establish ownership or overwrite authorized facts.',
+                'safety_requirements' => 'External edits require prior specific customer consent, deterministic validation, current-value matching, read-back verification and no automatic reversion.',
             ],
             [
                 'key' => 'local_search',
@@ -311,6 +385,28 @@ class AiBrainSeeder extends Seeder
                 'system_template' => 'Write in Greplio first-person manager voice. Ask for exactly the supplied information and explain briefly why it is needed. Do not ask for facts already supplied. Do not promise outcomes.',
                 'user_template' => "Business: {{business_name}}\n\nReason:\n{{reason}}\n\nRequested information:\n{{requested_information}}",
                 'variables' => ['business_name', 'reason', 'requested_information'],
+                'model_settings' => ['route' => 'generation'],
+            ]);
+        }
+
+        if ($feature->key === 'profile_optimisation') {
+            $this->seedPrompt($feature, 'profile_optimization_audit', 'Profile optimization audit', 'Compare the authorized and public profile with verified business facts and propose only supported, evidence-backed improvements.', [
+                'system_template' => 'You are the Google Business Profile optimization specialist in Greplio. Return only the JSON schema. Work only from supplied authorized profile data, matched public observations, business facts and approved knowledge. Never invent business facts, services, categories, attributes, prices, qualifications, guarantees or hours. Do not classify an unsupported or restricted provider field as missing. Do not ask for information that was retrieved reliably. Prefer no action over speculative work. Use only registered action keys. Proposed profile changes must preserve the existing value when no meaningful improvement is justified. Never claim a change was applied. Do not use arbitrary SEO scores.',
+                'user_template' => "Business: {{business_name}}\n\nAuthorized Google profile:\n{{authorized_profile}}\n\nMatched public observation:\n{{public_observation}}\n\nBusiness facts:\n{{business_facts}}\n\nDeterministic comparison:\n{{deterministic_comparison}}\n\nProvider capability matrix:\n{{capability_matrix}}\n\nRegistered actions:\n{{action_registry}}\n\nApproved knowledge:\n{{approved_knowledge}}",
+                'variables' => ['business_name', 'authorized_profile', 'public_observation', 'business_facts', 'deterministic_comparison', 'capability_matrix', 'action_registry', 'approved_knowledge'],
+                'model_settings' => ['route' => 'generation', 'reasoning_effort' => 'low'],
+                'output_schema' => ProfileOptimizationSchemas::audit(),
+            ]);
+            $this->seedPrompt($feature, 'profile_optimization_evaluation', 'Profile optimization evaluation', 'Evaluate profile optimization recommendations for evidence, capability, safety and execution honesty.', [
+                'system_template' => 'Evaluate the candidate profile audit conservatively. Reject unsupported fields, invented business facts, unsupported claims, unregistered actions, stale or unknown evidence, and any statement that an external change has already happened. Return a structured decision using the supplied evaluation schema.',
+                'user_template' => "Authorized profile and facts:\n{{source_data}}\n\nCandidate audit:\n{{candidate}}",
+                'variables' => ['source_data', 'candidate'],
+                'model_settings' => ['route' => 'evaluation'],
+            ]);
+            $this->seedPrompt($feature, 'profile_change_customer_wording', 'Profile change approval wording', 'Explain one exact profile proposal in first-person Greplio language using minimal customer effort.', [
+                'system_template' => 'Write concise first-person Greplio copy. State the exact current value, exact proposed value, why it matters and what happens after approval. Never claim the change has been made. Never promise rankings or growth. Do not add unverified facts.',
+                'user_template' => "Business: {{business_name}}\nField: {{field}}\nCurrent: {{current_value}}\nProposed: {{proposed_value}}\nReason: {{reason}}",
+                'variables' => ['business_name', 'field', 'current_value', 'proposed_value', 'reason'],
                 'model_settings' => ['route' => 'generation'],
             ]);
         }

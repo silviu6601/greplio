@@ -2,9 +2,12 @@
 
 namespace App\Filament\Admin\Pages;
 
+use App\Models\BusinessAction;
 use App\Models\Location;
 use App\Services\BusinessManager\BusinessAssessmentService;
 use App\Services\BusinessManager\BusinessContextService;
+use App\Services\ProfileOptimization\ProfileChangeExecutionService;
+use App\Services\ProfileOptimization\ProfileOptimizationService;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
@@ -48,6 +51,7 @@ class BusinessManagers extends Page
                 $request = $location->businessRequests()->where('status', 'pending')->latest()->first();
                 $assessment = $location->businessAssessments()->latest()->first();
                 $facts = $location->businessFacts()->current()->get();
+                $profileAudit = $location->profileAudits()->latest()->first();
 
                 return [
                     'location' => $location,
@@ -59,8 +63,15 @@ class BusinessManagers extends Page
                     'fact_count' => $facts->count(),
                     'provenance' => $facts->countBy('source_type')->all(),
                     'cost' => (float) $location->businessAssessments()->sum('estimated_cost_usd'),
+                    'profile_cost' => (float) $location->profileAudits()->sum('estimated_cost_usd')
+                        + (float) $location->providerCostEvents()->sum('amount_usd'),
                     'input_tokens' => (int) $location->businessAssessments()->sum('input_tokens'),
                     'output_tokens' => (int) $location->businessAssessments()->sum('output_tokens'),
+                    'profile_audit' => $profileAudit,
+                    'profile_actions' => $plan?->actions()
+                        ->where('allowed_operation', 'profile_update')
+                        ->orderBy('priority')
+                        ->get() ?? collect(),
                 ];
             });
     }
@@ -99,6 +110,41 @@ class BusinessManagers extends Page
         }
 
         Notification::make()->title($message)->success()->send();
+    }
+
+    public function requestProfileAudit(int $locationId): void
+    {
+        $this->authorizeAdmin();
+        $location = Location::query()->findOrFail($locationId);
+
+        try {
+            app(ProfileOptimizationService::class)->requestAudit($location, 'manual');
+        } catch (\Throwable $exception) {
+            Notification::make()->title(__('Profile review could not start'))->body($exception->getMessage())->danger()->send();
+
+            return;
+        }
+
+        Notification::make()->title(__('Profile review queued'))->success()->send();
+    }
+
+    public function executeProfileAction(int $actionId): void
+    {
+        $this->authorizeAdmin();
+        $action = BusinessAction::query()->findOrFail($actionId);
+
+        try {
+            app(ProfileChangeExecutionService::class)->execute($action);
+        } catch (\Throwable $exception) {
+            Notification::make()->title(__('Profile change could not run'))->body($exception->getMessage())->danger()->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title($action->refresh()->status === 'applied_verified' ? __('Profile change verified') : __('Profile change submitted'))
+            ->success()
+            ->send();
     }
 
     private function authorizeAdmin(): void

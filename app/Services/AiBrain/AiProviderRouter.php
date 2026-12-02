@@ -74,10 +74,15 @@ class AiProviderRouter
         $structured = null;
 
         if ($schema !== null) {
-            $decoded = json_decode($content, true);
+            $decoded = json_decode($this->jsonEnvelope($content), true);
 
-            if (! is_array($decoded) || ! $this->matchesSchema($decoded, $schema)) {
-                throw new AiBrainException('invalid_response', 'AI response did not match the required schema.');
+            $schemaMismatch = is_array($decoded) ? $this->schemaMismatch($decoded, $schema) : 'The response is not a JSON object.';
+
+            if (! is_array($decoded) || $schemaMismatch !== null) {
+                throw new AiBrainException(
+                    'invalid_response',
+                    'AI response did not match the required schema'.($schemaMismatch ? ": {$schemaMismatch}" : '.'),
+                );
             }
 
             $structured = $decoded;
@@ -104,6 +109,24 @@ class AiProviderRouter
             estimatedCost: $estimatedCost,
             requestId: $response->header('x-request-id') ?: (is_string($json['id'] ?? null) ? $json['id'] : null),
         );
+    }
+
+    private function jsonEnvelope(string $content): string
+    {
+        $content = trim($content);
+
+        if (preg_match('/^```(?:json)?\s*(.*?)\s*```$/is', $content, $matches) === 1) {
+            $content = trim($matches[1]);
+        }
+
+        $start = strpos($content, '{');
+        $end = strrpos($content, '}');
+
+        if ($start !== false && $end !== false && $end > $start) {
+            return substr($content, $start, $end - $start + 1);
+        }
+
+        return $content;
     }
 
     /**
@@ -296,45 +319,66 @@ class AiProviderRouter
 
     private function matchesSchema(mixed $value, array $schema): bool
     {
+        return $this->schemaMismatch($value, $schema) === null;
+    }
+
+    private function schemaMismatch(mixed $value, array $schema, string $path = '$'): ?string
+    {
         $type = $schema['type'] ?? null;
+
+        if (is_array($type)) {
+            foreach ($type as $candidateType) {
+                if ($this->schemaMismatch($value, ['type' => $candidateType] + $schema, $path) === null) {
+                    return null;
+                }
+            }
+
+            return "{$path} does not match any allowed type";
+        }
 
         if ($type === 'object') {
             if (! is_array($value) || array_is_list($value)) {
-                return false;
+                return "{$path} must be an object";
             }
 
             foreach ((array) ($schema['required'] ?? []) as $key) {
                 if (! array_key_exists($key, $value)) {
-                    return false;
+                    return "{$path}.{$key} is required";
                 }
             }
 
             foreach ((array) ($schema['properties'] ?? []) as $key => $property) {
-                if (array_key_exists($key, $value) && ! $this->matchesSchema($value[$key], (array) $property)) {
-                    return false;
-                }
-            }
+                if (array_key_exists($key, $value)) {
+                    $mismatch = $this->schemaMismatch($value[$key], (array) $property, "{$path}.{$key}");
 
-            return true;
-        }
-
-        if ($type === 'array') {
-            if (! is_array($value) || ! array_is_list($value)) {
-                return false;
-            }
-
-            if (is_array($schema['items'] ?? null)) {
-                foreach ($value as $item) {
-                    if (! $this->matchesSchema($item, $schema['items'])) {
-                        return false;
+                    if ($mismatch !== null) {
+                        return $mismatch;
                     }
                 }
             }
 
-            return true;
+            return null;
         }
 
-        return match ($type) {
+        if ($type === 'array') {
+            if (! is_array($value) || ! array_is_list($value)) {
+                return "{$path} must be an array";
+            }
+
+            if (is_array($schema['items'] ?? null)) {
+                foreach ($value as $index => $item) {
+                    $mismatch = $this->schemaMismatch($item, $schema['items'], "{$path}[{$index}]");
+
+                    if ($mismatch !== null) {
+                        return $mismatch;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        $matchesType = match ($type) {
             'string' => is_string($value),
             'boolean' => is_bool($value),
             'integer' => is_int($value),
@@ -342,5 +386,15 @@ class AiProviderRouter
             'null' => $value === null,
             default => true,
         };
+
+        if (! $matchesType) {
+            return "{$path} must be {$type}";
+        }
+
+        if (is_array($schema['enum'] ?? null) && ! in_array($value, $schema['enum'], true)) {
+            return "{$path} is not an allowed value";
+        }
+
+        return null;
     }
 }

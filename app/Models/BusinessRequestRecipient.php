@@ -17,6 +17,11 @@ class BusinessRequestRecipient extends Model
         'business_request_id',
         'user_id',
         'delivery_status',
+        'email_status',
+        'email_sent_at',
+        'email_failure',
+        'reminder_count',
+        'last_reminded_at',
         'delivered_at',
         'completed_at',
     ];
@@ -26,6 +31,9 @@ class BusinessRequestRecipient extends Model
         return [
             'delivered_at' => 'datetime',
             'completed_at' => 'datetime',
+            'email_sent_at' => 'datetime',
+            'last_reminded_at' => 'datetime',
+            'reminder_count' => 'integer',
         ];
     }
 

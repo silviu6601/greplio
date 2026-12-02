@@ -35,15 +35,45 @@ before reuse.
 
 ### DataForSEO
 
-- Credentials may exist, but no current clean-rebuild DataForSEO adapter is used.
-- No SERP, competitor, profile or review endpoint is assumed.
-- Public-observation intake remains deferred until a verified adapter is added.
+- Authentication: HTTP Basic credentials from environment.
+- Location metadata: `GET /v3/serp/google/locations`; no profile charge observed.
+- Current public business: `POST /v3/business_data/google/my_business_info/live`.
+- Required search inputs: business name, resolved DataForSEO `location_code`,
+  `language_code`.
+- Observed live cost: `$0.0054` per business-profile request.
+- Useful response fields include title, description, address, category,
+  category IDs, phone, website, rating, review count, work hours, place ID, CID,
+  feature ID and profile services.
+- Location-name lookup is not accepted by the live business-info contract;
+  the adapter resolves the authorized city/state/country to an exact
+  DataForSEO location code first.
+- Public results are attached only after strict place-ID equality or name plus
+  address equality with a matching phone or website. Ambiguous or weakly
+  corroborated results remain unresolved.
+- No Maps local-rank tracking or competitor analysis is implemented in Phase 5.
 
 ### Google Business Profile
 
-- Direct Google API writes are not used.
-- bundle.social owns OAuth/token lifecycle and selected publishing target.
-- Phase 4 does not publish, reply, upload media or mutate public profile data.
+- bundle.social owns OAuth/token lifecycle and the selected Google publishing
+  target. Direct Google OAuth is not implemented.
+- Read endpoints used:
+  - `GET /api/v1/misc/google-business/location`
+  - `GET /api/v1/misc/google-business/location/categories/available`
+  - `GET /api/v1/misc/google-business/location/attributes`
+  - `GET /api/v1/misc/google-business/location/attributes/available`
+  - `GET /api/v1/misc/google-business/location/service-list`
+  - `GET /api/v1/misc/google-business/location/food-menus`
+  - `GET /api/v1/misc/google-business/media`
+  - `GET /api/v1/misc/google-business/location/search-keywords`
+- Write contracts implemented behind deterministic execution:
+  - `PATCH /api/v1/misc/google-business/location`
+  - `PATCH /api/v1/misc/google-business/location/hours`
+  - `PATCH /api/v1/misc/google-business/location/attributes`
+  - `PATCH /api/v1/misc/google-business/location/service-list`
+- No write endpoint was called during Phase 5 acceptance.
+- API content retention: normalized provider content is limited to 30 calendar
+  days; daily snapshots expire after 24 hours. Disconnect purges provider-owned
+  context and unresolved profile proposals.
 
 ### SaaSykit and Filament
 
@@ -58,6 +88,11 @@ before reuse.
 - bundle.social: https://info.bundle.social/api-reference/introduction and
   https://info.bundle.social/knowledge
 - Google Business Profile: https://developers.google.com/my-business
+- Business Profile API policies:
+  https://developers.google.com/my-business/content/policies
+- Google local ranking guidance: https://support.google.com/business/answer/7091
+- Google representation guidelines:
+  https://support.google.com/business/answer/3038177
 
 ## Current code locations
 
@@ -70,8 +105,11 @@ before reuse.
 - Business AI Manager:
   `app/Services/BusinessManager/`, `app/Jobs/RunBusinessAssessmentJob.php`, and
   `app/Console/Commands/DispatchBusinessAssessments.php`.
-- DataForSEO: no clean-rebuild adapter is currently wired; retain credentials
-  without treating them as operational capability.
+- Profile optimization:
+  `app/Services/ProfileOptimization/`,
+  `app/Jobs/RunProfileOptimizationAudit.php`, and
+  `app/Filament/Dashboard/Pages/ProfileOptimization.php`.
+- DataForSEO: `app/Services/DataForSeo/DataForSeoClient.php`.
 - Payments: `app/Http/Controllers/PaymentProviders/` (Stripe, Paddle, Lemon Squeezy).
 - Onboarding UI:
   `app/Filament/Dashboard/Pages/Onboarding/` and

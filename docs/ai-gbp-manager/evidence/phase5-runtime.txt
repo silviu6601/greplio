@@ -1,0 +1,23 @@
+Phase 5 live runtime evidence
+Date: 2026-12-02
+
+Location: Harbor & Bean Coffee Co.
+Google connection: connected
+Authorized profile snapshot status: partial
+Public observation status: unavailable / unresolved
+Active profile audit status: completed_partial
+Active plan version: 5
+Prompt version: 1
+Knowledge version: 2
+Approved description proposals: 1
+Executed Google profile writes: 0
+Pending customer requests: 0
+Paid AI reservations recorded: $0.110278
+Provider cost events recorded: $0.018041
+Bounded test total: $0.128319
+Provider-confirmed invoice cost: unavailable
+Customer messages sent during acceptance: 0
+
+The approved description is waiting behind the explicit public-execution
+boundary. The administrator button exists and is disabled from automatic
+execution; it was inspected but not clicked.

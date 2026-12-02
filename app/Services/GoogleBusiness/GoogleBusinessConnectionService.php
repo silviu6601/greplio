@@ -9,6 +9,7 @@ use App\Models\Location;
 use App\Models\LocationOnboarding;
 use App\Models\Tenant;
 use App\Services\BusinessManager\BusinessAssessmentService;
+use App\Services\ProfileOptimization\ProfileRetentionService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -581,6 +582,7 @@ class GoogleBusinessConnectionService
                 'assessment_status' => 'idle',
                 'next_assessment_at' => null,
             ]);
+        app(ProfileRetentionService::class)->purgeDisconnectedLocation($location);
     }
 
     public function deleteRemoteTeam(LocationOnboarding|Location $record): void

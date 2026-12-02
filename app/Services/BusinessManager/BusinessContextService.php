@@ -181,6 +181,12 @@ class BusinessContextService
                 'confirmed_at' => $confirmedAt,
                 'verified_at' => $verifiedAt,
                 'fresh_until' => $freshUntil,
+                'retention_expires_at' => in_array($sourceType, [
+                    BusinessFact::VERIFIED_PROVIDER,
+                    BusinessFact::PUBLIC_OBSERVATION,
+                ], true)
+                    ? now()->addDays(max(1, (int) config('services.profile_optimization.provider_content_retention_days', 30)))
+                    : null,
                 'verification_status' => match ($sourceType) {
                     BusinessFact::VERIFIED_PROVIDER => 'verified',
                     BusinessFact::CUSTOMER_CONFIRMED => 'customer_confirmed',

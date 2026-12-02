@@ -62,6 +62,170 @@ class BundleSocialClient
     }
 
     /**
+     * @param  array<int, string>  $fields
+     * @return array<string, mixed>
+     */
+    public function getGoogleBusinessLocation(string $teamId, array $fields = []): array
+    {
+        $query = ['teamId' => $teamId];
+
+        if ($fields !== []) {
+            $query['fields'] = array_values($fields);
+        }
+
+        return $this->request('get', 'misc/google-business/location', $query);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getGoogleBusinessAvailableCategories(
+        string $teamId,
+        string $regionCode,
+        string $languageCode,
+        ?string $filter = null,
+        array $names = [],
+    ): array {
+        return $this->request('get', 'misc/google-business/location/categories/available', array_filter([
+            'teamId' => $teamId,
+            'regionCode' => $regionCode,
+            'languageCode' => $languageCode,
+            'filter' => $filter,
+            'names' => $names !== [] ? array_values($names) : null,
+        ], static fn (mixed $value): bool => $value !== null));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getGoogleBusinessAttributes(string $teamId): array
+    {
+        return $this->request('get', 'misc/google-business/location/attributes', [
+            'teamId' => $teamId,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getGoogleBusinessAvailableAttributes(
+        string $teamId,
+        ?string $languageCode = null,
+        ?string $regionCode = null,
+    ): array {
+        return $this->request('get', 'misc/google-business/location/attributes/available', array_filter([
+            'teamId' => $teamId,
+            'languageCode' => $languageCode,
+            'regionCode' => $regionCode,
+        ], static fn (mixed $value): bool => $value !== null));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getGoogleBusinessServiceList(string $teamId): array
+    {
+        return $this->request('get', 'misc/google-business/location/service-list', [
+            'teamId' => $teamId,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getGoogleBusinessFoodMenus(string $teamId): array
+    {
+        return $this->request('get', 'misc/google-business/location/food-menus', [
+            'teamId' => $teamId,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getGoogleBusinessMedia(string $teamId, int $pageSize = 250): array
+    {
+        return $this->request('get', 'misc/google-business/media', [
+            'teamId' => $teamId,
+            'pageSize' => max(1, min(250, $pageSize)),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getGoogleBusinessSearchKeywords(
+        string $teamId,
+        string $startMonth,
+        string $endMonth,
+        int $pageSize = 100,
+    ): array {
+        return $this->request('get', 'misc/google-business/location/search-keywords', [
+            'teamId' => $teamId,
+            'startMonth' => $startMonth,
+            'endMonth' => $endMonth,
+            'pageSize' => max(1, min(100, $pageSize)),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    public function updateGoogleBusinessLocation(string $teamId, array $fields, bool $validateOnly = false): array
+    {
+        return $this->request('patch', 'misc/google-business/location', [
+            'teamId' => $teamId,
+            'validateOnly' => $validateOnly,
+            ...$fields,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $hours
+     * @return array<string, mixed>
+     */
+    public function updateGoogleBusinessHours(
+        string $teamId,
+        array $fields,
+        array $hours,
+        bool $validateOnly = false,
+    ): array {
+        return $this->request('patch', 'misc/google-business/location/hours', [
+            'teamId' => $teamId,
+            'fields' => array_values($fields),
+            'validateOnly' => $validateOnly,
+            ...$hours,
+        ]);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $attributes
+     * @return array<string, mixed>
+     */
+    public function updateGoogleBusinessAttributes(string $teamId, array $attributes): array
+    {
+        return $this->request('patch', 'misc/google-business/location/attributes', [
+            'teamId' => $teamId,
+            'attributeMask' => collect($attributes)->pluck('name')->implode(','),
+            'attributes' => $attributes,
+        ]);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $serviceItems
+     * @return array<string, mixed>
+     */
+    public function updateGoogleBusinessServiceList(string $teamId, array $serviceItems): array
+    {
+        return $this->request('patch', 'misc/google-business/location/service-list', [
+            'teamId' => $teamId,
+            'fields' => ['serviceItems'],
+            'serviceItems' => $serviceItems,
+        ]);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function connectGoogleBusinessAccount(string $teamId, string $redirectUrl): array

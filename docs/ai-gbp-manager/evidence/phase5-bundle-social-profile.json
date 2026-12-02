@@ -1,0 +1,1459 @@
+{
+    "generated_at": "2026-12-02T17:10:23+00:00",
+    "provider": "bundle.social",
+    "endpoint": "GET /api/v1/misc/google-business/location and related read endpoints",
+    "snapshot_uuid": "f43b4e77-dd0a-4ed6-ae41-f25f702bfc58",
+    "captured_at": "2026-12-02T16:58:21+00:00",
+    "retention_expires_at": "2026-12-03T16:58:21+00:00",
+    "status": "partial",
+    "identity_match_status": "verified",
+    "capability_matrix": {
+        "media": "available",
+        "website": "not_set",
+        "location": "available",
+        "food_menus": "available",
+        "description": "not_set",
+        "service_list": "available",
+        "primary_phone": "not_set",
+        "regular_hours": "available",
+        "special_hours": "not_set",
+        "search_keywords": "restricted",
+        "primary_category": "available",
+        "current_attributes": "available",
+        "food_menus_editable": "available",
+        "available_attributes": "available",
+        "available_categories": "available",
+        "secondary_categories": "not_set",
+        "service_list_editable": "not_confirmed"
+    },
+    "profile": {
+        "address": {
+            "locality": "Chicago",
+            "postalCode": "60601",
+            "regionCode": "US",
+            "addressLines": [
+                "123 W Lake St, Chicago, IL 60601, USA"
+            ],
+            "languageCode": "en",
+            "administrativeArea": "IL"
+        },
+        "website": null,
+        "metadata": {
+            "canDelete": true,
+            "canHaveFoodMenus": true
+        },
+        "food_menus": [],
+        "more_hours": [],
+        "description": null,
+        "media_count": 1,
+        "media_items": [
+            {
+                "media_format": "PHOTO",
+                "category": "EXTERIOR",
+                "dimensions": {
+                    "widthPixels": 1024,
+                    "heightPixels": 1024
+                },
+                "create_time": "2026-02-12T09:40:58Z"
+            }
+        ],
+        "open_status": "OPEN",
+        "service_area": null,
+        "business_name": "Harbor & Bean Coffee Co.",
+        "primary_phone": null,
+        "regular_hours": {
+            "periods": [
+                {
+                    "openDay": "SUNDAY",
+                    "closeDay": "SUNDAY",
+                    "openTime": [],
+                    "closeTime": {
+                        "hours": 24
+                    }
+                },
+                {
+                    "openDay": "MONDAY",
+                    "closeDay": "MONDAY",
+                    "openTime": [],
+                    "closeTime": {
+                        "hours": 24
+                    }
+                },
+                {
+                    "openDay": "TUESDAY",
+                    "closeDay": "TUESDAY",
+                    "openTime": [],
+                    "closeTime": {
+                        "hours": 24
+                    }
+                },
+                {
+                    "openDay": "WEDNESDAY",
+                    "closeDay": "WEDNESDAY",
+                    "openTime": [],
+                    "closeTime": {
+                        "hours": 24
+                    }
+                },
+                {
+                    "openDay": "THURSDAY",
+                    "closeDay": "THURSDAY",
+                    "openTime": [],
+                    "closeTime": {
+                        "hours": 24
+                    }
+                },
+                {
+                    "openDay": "FRIDAY",
+                    "closeDay": "FRIDAY",
+                    "openTime": [],
+                    "closeTime": {
+                        "hours": 24
+                    }
+                },
+                {
+                    "openDay": "SATURDAY",
+                    "closeDay": "SATURDAY",
+                    "openTime": [],
+                    "closeTime": {
+                        "hours": 24
+                    }
+                }
+            ]
+        },
+        "service_items": [],
+        "special_hours": null,
+        "search_keywords": [],
+        "primary_category": {
+            "name": "categories/gcid:coffee_shop",
+            "displayName": "Coffee shop",
+            "moreHoursTypes": [
+                {
+                    "displayName": "Access",
+                    "hoursTypeId": "ACCESS",
+                    "localizedDisplayName": "Access"
+                },
+                {
+                    "displayName": "Breakfast",
+                    "hoursTypeId": "BREAKFAST",
+                    "localizedDisplayName": "Breakfast"
+                },
+                {
+                    "displayName": "Brunch",
+                    "hoursTypeId": "BRUNCH",
+                    "localizedDisplayName": "Brunch"
+                },
+                {
+                    "displayName": "Delivery",
+                    "hoursTypeId": "DELIVERY",
+                    "localizedDisplayName": "Delivery"
+                },
+                {
+                    "displayName": "Dinner",
+                    "hoursTypeId": "DINNER",
+                    "localizedDisplayName": "Dinner"
+                },
+                {
+                    "displayName": "Drive through",
+                    "hoursTypeId": "DRIVE_THROUGH",
+                    "localizedDisplayName": "Drive through"
+                },
+                {
+                    "displayName": "Happy hours",
+                    "hoursTypeId": "HAPPY_HOUR",
+                    "localizedDisplayName": "Happy hours"
+                },
+                {
+                    "displayName": "Kitchen",
+                    "hoursTypeId": "KITCHEN",
+                    "localizedDisplayName": "Kitchen"
+                },
+                {
+                    "displayName": "Lunch",
+                    "hoursTypeId": "LUNCH",
+                    "localizedDisplayName": "Lunch"
+                },
+                {
+                    "displayName": "Online service hours",
+                    "hoursTypeId": "ONLINE_SERVICE_HOURS",
+                    "localizedDisplayName": "Online service hours"
+                },
+                {
+                    "displayName": "Takeout",
+                    "hoursTypeId": "TAKEOUT",
+                    "localizedDisplayName": "Takeout"
+                },
+                {
+                    "displayName": "Senior hours",
+                    "hoursTypeId": "SENIOR_HOURS",
+                    "localizedDisplayName": "Senior hours"
+                }
+            ]
+        },
+        "additional_phones": [],
+        "current_attributes": [],
+        "category_validation": [
+            {
+                "name": "categories/gcid:coffee_shop",
+                "displayName": "Coffee shop"
+            }
+        ],
+        "available_attributes": [
+            {
+                "parent": "attributes/is_owned_by_asian",
+                "valueType": "BOOL",
+                "displayName": "Identifies as Asian-owned",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Identifies as Asian-owned"
+                    }
+                ],
+                "groupDisplayName": "From the business"
+            },
+            {
+                "parent": "attributes/is_black_owned",
+                "valueType": "BOOL",
+                "displayName": "Identifies as Black-owned",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Identifies as Black-owned"
+                    }
+                ],
+                "groupDisplayName": "From the business"
+            },
+            {
+                "parent": "attributes/is_owned_by_disability",
+                "valueType": "BOOL",
+                "displayName": "Identifies as disabled-owned",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Identifies as disabled-owned"
+                    }
+                ],
+                "groupDisplayName": "From the business"
+            },
+            {
+                "parent": "attributes/is_owned_by_indigenous",
+                "valueType": "BOOL",
+                "displayName": "Identifies as Indigenous-owned",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Identifies as Indigenous-owned"
+                    }
+                ],
+                "groupDisplayName": "From the business"
+            },
+            {
+                "parent": "attributes/is_owned_by_latinx",
+                "valueType": "BOOL",
+                "displayName": "Identifies as Latino-owned",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Identifies as Latino-owned"
+                    }
+                ],
+                "groupDisplayName": "From the business"
+            },
+            {
+                "parent": "attributes/is_owned_by_lgbtq",
+                "valueType": "BOOL",
+                "displayName": "Identifies as LGBTQ+ owned",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Identifies as LGBTQ+ owned"
+                    }
+                ],
+                "groupDisplayName": "From the business"
+            },
+            {
+                "parent": "attributes/is_owned_by_veterans",
+                "valueType": "BOOL",
+                "displayName": "Identifies as veteran-owned",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Identifies as veteran-owned"
+                    }
+                ],
+                "groupDisplayName": "From the business"
+            },
+            {
+                "parent": "attributes/is_owned_by_women",
+                "valueType": "BOOL",
+                "displayName": "Identifies as women-owned",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Identifies as women-owned"
+                    }
+                ],
+                "groupDisplayName": "From the business"
+            },
+            {
+                "parent": "attributes/is_small_business",
+                "valueType": "BOOL",
+                "displayName": "Small business",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Small business"
+                    }
+                ],
+                "groupDisplayName": "From the business"
+            },
+            {
+                "parent": "attributes/has_seating_outdoors",
+                "valueType": "BOOL",
+                "displayName": "Outdoor seating",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Outdoor seating"
+                    }
+                ],
+                "groupDisplayName": "Service options"
+            },
+            {
+                "parent": "attributes/has_curbside_pickup",
+                "valueType": "BOOL",
+                "displayName": "Curbside pickup",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Curbside pickup"
+                    }
+                ],
+                "groupDisplayName": "Service options"
+            },
+            {
+                "parent": "attributes/has_no_contact_delivery",
+                "valueType": "BOOL",
+                "displayName": "No-contact delivery",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "No-contact delivery"
+                    }
+                ],
+                "groupDisplayName": "Service options"
+            },
+            {
+                "parent": "attributes/has_delivery",
+                "valueType": "BOOL",
+                "displayName": "Delivery",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Delivery"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "No delivery"
+                    }
+                ],
+                "groupDisplayName": "Service options"
+            },
+            {
+                "parent": "attributes/has_drive_through",
+                "valueType": "BOOL",
+                "displayName": "Drive-through",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Drive-through"
+                    }
+                ],
+                "groupDisplayName": "Service options"
+            },
+            {
+                "parent": "attributes/has_onsite_services",
+                "valueType": "BOOL",
+                "displayName": "Onsite services",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Onsite services"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "Onsite services not available"
+                    }
+                ],
+                "groupDisplayName": "Service options"
+            },
+            {
+                "parent": "attributes/has_takeout",
+                "valueType": "BOOL",
+                "displayName": "Takeout",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Takeout"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "No takeout"
+                    }
+                ],
+                "groupDisplayName": "Service options"
+            },
+            {
+                "parent": "attributes/serves_dine_in",
+                "valueType": "BOOL",
+                "displayName": "Dine-in",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Dine-in"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "No dine-in"
+                    }
+                ],
+                "groupDisplayName": "Service options"
+            },
+            {
+                "parent": "attributes/has_fireplace",
+                "valueType": "BOOL",
+                "displayName": "Fireplace",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Fireplace"
+                    }
+                ],
+                "groupDisplayName": "Highlights"
+            },
+            {
+                "parent": "attributes/has_live_music",
+                "valueType": "BOOL",
+                "displayName": "Live music",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Live music"
+                    }
+                ],
+                "groupDisplayName": "Highlights"
+            },
+            {
+                "parent": "attributes/has_live_performances",
+                "valueType": "BOOL",
+                "displayName": "Live performances",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Live performances"
+                    }
+                ],
+                "groupDisplayName": "Highlights"
+            },
+            {
+                "parent": "attributes/has_seating_rooftop",
+                "valueType": "BOOL",
+                "displayName": "Rooftop seating",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Rooftop seating"
+                    }
+                ],
+                "groupDisplayName": "Highlights"
+            },
+            {
+                "parent": "attributes/local_specialty",
+                "valueType": "BOOL",
+                "deprecated": true,
+                "displayName": "Serves local specialty",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Serves local specialty"
+                    }
+                ],
+                "groupDisplayName": "Highlights"
+            },
+            {
+                "parent": "attributes/suitable_for_watching_sports",
+                "valueType": "BOOL",
+                "displayName": "Sports",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Good for watching sports"
+                    }
+                ],
+                "groupDisplayName": "Highlights"
+            },
+            {
+                "parent": "attributes/suitable_for_working_on_laptop",
+                "valueType": "BOOL",
+                "deprecated": true,
+                "displayName": "Good for working on laptop",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Good for working on laptop"
+                    }
+                ],
+                "groupDisplayName": "Popular for"
+            },
+            {
+                "parent": "attributes/has_assisted_listening_devices",
+                "valueType": "BOOL",
+                "displayName": "Assisted listening devices",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Assisted listening devices"
+                    }
+                ],
+                "groupDisplayName": "Accessibility"
+            },
+            {
+                "parent": "attributes/has_hearing_loop",
+                "valueType": "BOOL",
+                "displayName": "Assistive hearing loop",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Assistive hearing loop"
+                    },
+                    {
+                        "value": false,
+                        "displayName": " Does not have assistive hearing loop"
+                    }
+                ],
+                "groupDisplayName": "Accessibility"
+            },
+            {
+                "parent": "attributes/has_wheelchair_accessible_entrance",
+                "valueType": "BOOL",
+                "displayName": "Wheelchair accessible entrance",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Wheelchair accessible entrance"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "No wheelchair accessible entrance"
+                    }
+                ],
+                "groupDisplayName": "Accessibility"
+            },
+            {
+                "parent": "attributes/has_wheelchair_accessible_parking",
+                "valueType": "BOOL",
+                "displayName": "Wheelchair accessible parking lot",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Wheelchair accessible parking lot"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "No wheelchair accessible parking lot"
+                    }
+                ],
+                "groupDisplayName": "Accessibility"
+            },
+            {
+                "parent": "attributes/has_wheelchair_accessible_restroom",
+                "valueType": "BOOL",
+                "displayName": "Wheelchair accessible restroom",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Wheelchair accessible restroom"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "No wheelchair accessible restroom"
+                    }
+                ],
+                "groupDisplayName": "Accessibility"
+            },
+            {
+                "parent": "attributes/has_wheelchair_accessible_seating",
+                "valueType": "BOOL",
+                "displayName": "Wheelchair accessible seating",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Wheelchair accessible seating"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "No wheelchair accessible seating"
+                    }
+                ],
+                "groupDisplayName": "Accessibility"
+            },
+            {
+                "parent": "attributes/serves_alcohol",
+                "valueType": "BOOL",
+                "displayName": "Alcohol",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Alcohol"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_beer",
+                "valueType": "BOOL",
+                "displayName": "Beer",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Beer"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_cocktails",
+                "valueType": "BOOL",
+                "displayName": "Cocktails",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Cocktails"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_coffee",
+                "valueType": "BOOL",
+                "displayName": "Coffee",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Coffee"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_comfort_food",
+                "valueType": "BOOL",
+                "displayName": "Comfort food",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Comfort food"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_happy_hour_drinks",
+                "valueType": "BOOL",
+                "displayName": "Happy hour drinks",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Happy hour drinks"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_happy_hour_food",
+                "valueType": "BOOL",
+                "displayName": "Happy hour food",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Happy hour food"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_liquor",
+                "valueType": "BOOL",
+                "displayName": "Hard liquor",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Hard liquor"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_late_night_food",
+                "valueType": "BOOL",
+                "displayName": "Late-night food",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Late-night food"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_organic",
+                "valueType": "BOOL",
+                "displayName": "Organic dishes",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Organic dishes"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/sells_food_prepared",
+                "valueType": "BOOL",
+                "displayName": "Prepared foods",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Prepared foods"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/has_private_dining_room",
+                "valueType": "BOOL",
+                "displayName": "Private dining room",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Private dining room"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_small_plates",
+                "valueType": "BOOL",
+                "displayName": "Small plates",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Small plates"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_vegan",
+                "valueType": "BOOL",
+                "displayName": "Vegan options",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Vegan options"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_vegetarian",
+                "valueType": "BOOL",
+                "displayName": "Vegetarian options",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Vegetarian options"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_wine",
+                "valueType": "BOOL",
+                "displayName": "Wine",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Wine"
+                    }
+                ],
+                "groupDisplayName": "Offerings"
+            },
+            {
+                "parent": "attributes/serves_breakfast",
+                "valueType": "BOOL",
+                "displayName": "Breakfast",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Breakfast"
+                    }
+                ],
+                "groupDisplayName": "Dining options"
+            },
+            {
+                "parent": "attributes/serves_brunch",
+                "valueType": "BOOL",
+                "displayName": "Brunch",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Brunch"
+                    }
+                ],
+                "groupDisplayName": "Dining options"
+            },
+            {
+                "parent": "attributes/serves_lunch",
+                "valueType": "BOOL",
+                "displayName": "Lunch",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Lunch"
+                    }
+                ],
+                "groupDisplayName": "Dining options"
+            },
+            {
+                "parent": "attributes/serves_dinner",
+                "valueType": "BOOL",
+                "displayName": "Dinner",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Dinner"
+                    }
+                ],
+                "groupDisplayName": "Dining options"
+            },
+            {
+                "parent": "attributes/has_catering",
+                "valueType": "BOOL",
+                "displayName": "Catering",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Catering"
+                    }
+                ],
+                "groupDisplayName": "Dining options"
+            },
+            {
+                "parent": "attributes/serves_dessert",
+                "valueType": "BOOL",
+                "displayName": "Dessert",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Dessert"
+                    }
+                ],
+                "groupDisplayName": "Dining options"
+            },
+            {
+                "parent": "attributes/has_order_and_pay_ahead",
+                "valueType": "BOOL",
+                "deprecated": true,
+                "displayName": "Pay ahead",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Pay ahead"
+                    }
+                ],
+                "groupDisplayName": "Dining options"
+            },
+            {
+                "parent": "attributes/has_seating",
+                "valueType": "BOOL",
+                "displayName": "Seating",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Seating"
+                    }
+                ],
+                "groupDisplayName": "Dining options"
+            },
+            {
+                "parent": "attributes/has_table_service",
+                "valueType": "BOOL",
+                "displayName": "Table service",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Table service"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "No table service"
+                    }
+                ],
+                "groupDisplayName": "Dining options"
+            },
+            {
+                "parent": "attributes/has_bar_onsite",
+                "valueType": "BOOL",
+                "displayName": "Bar onsite",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Bar onsite"
+                    }
+                ],
+                "groupDisplayName": "Amenities"
+            },
+            {
+                "parent": "attributes/has_restroom_unisex",
+                "valueType": "BOOL",
+                "displayName": "Gender-neutral restroom",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Gender-neutral restroom"
+                    }
+                ],
+                "groupDisplayName": "Amenities"
+            },
+            {
+                "parent": "attributes/has_restroom",
+                "valueType": "BOOL",
+                "displayName": "Restroom",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Restroom"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "No restroom"
+                    }
+                ],
+                "groupDisplayName": "Amenities"
+            },
+            {
+                "parent": "attributes/wi_fi",
+                "valueType": "ENUM",
+                "displayName": "Wi-Fi",
+                "valueMetadata": [
+                    {
+                        "value": "free_wi_fi",
+                        "displayName": "Free"
+                    },
+                    {
+                        "value": "paid_wi_fi",
+                        "displayName": "Paid"
+                    }
+                ],
+                "groupDisplayName": "Amenities"
+            },
+            {
+                "parent": "attributes/welcomes_families",
+                "valueType": "BOOL",
+                "displayName": "Family-friendly",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Family-friendly"
+                    }
+                ],
+                "groupDisplayName": "Crowd"
+            },
+            {
+                "parent": "attributes/welcomes_lgbtq",
+                "valueType": "BOOL",
+                "displayName": "LGBTQ+ friendly",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "LGBTQ+ friendly"
+                    }
+                ],
+                "groupDisplayName": "Crowd"
+            },
+            {
+                "parent": "attributes/is_transgender_safespace",
+                "valueType": "BOOL",
+                "displayName": "Transgender safespace",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Transgender safespace"
+                    }
+                ],
+                "groupDisplayName": "Crowd"
+            },
+            {
+                "parent": "attributes/requires_appointments",
+                "valueType": "BOOL",
+                "displayName": "Appointment required",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Appointment required"
+                    }
+                ],
+                "groupDisplayName": "Planning"
+            },
+            {
+                "parent": "attributes/accepts_reservations",
+                "valueType": "BOOL",
+                "displayName": "Accepts reservations",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Accepts reservations"
+                    },
+                    {
+                        "value": false,
+                        "displayName": "Doesn't accept reservations"
+                    }
+                ],
+                "groupDisplayName": "Planning"
+            },
+            {
+                "parent": "attributes/has_recycling_electronics",
+                "valueType": "BOOL",
+                "displayName": "Electronics",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Electronics"
+                    }
+                ],
+                "groupDisplayName": "Recycling"
+            },
+            {
+                "parent": "attributes/requires_cash_only",
+                "valueType": "BOOL",
+                "displayName": "Cash-only",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Cash-only"
+                    }
+                ],
+                "groupDisplayName": "Payments"
+            },
+            {
+                "parent": "attributes/pay_check",
+                "valueType": "BOOL",
+                "displayName": "Checks",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Checks"
+                    }
+                ],
+                "groupDisplayName": "Payments"
+            },
+            {
+                "parent": "attributes/pay_credit_card",
+                "valueType": "BOOL",
+                "displayName": "Credit cards",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Credit cards"
+                    }
+                ],
+                "groupDisplayName": "Payments"
+            },
+            {
+                "parent": "attributes/pay_credit_card_types_accepted",
+                "valueType": "REPEATED_ENUM",
+                "repeatable": true,
+                "displayName": "Credit cards",
+                "valueMetadata": [
+                    {
+                        "value": "american_express",
+                        "displayName": "American Express"
+                    },
+                    {
+                        "value": "china_union_pay",
+                        "displayName": "China Union Pay"
+                    },
+                    {
+                        "value": "diners_club",
+                        "displayName": "Diners Club"
+                    },
+                    {
+                        "value": "discover",
+                        "displayName": "Discover"
+                    },
+                    {
+                        "value": "jcb",
+                        "displayName": "JCB"
+                    },
+                    {
+                        "value": "mastercard",
+                        "displayName": "MasterCard"
+                    },
+                    {
+                        "value": "visa",
+                        "displayName": "VISA"
+                    }
+                ],
+                "groupDisplayName": "Payments"
+            },
+            {
+                "parent": "attributes/pay_debit_card",
+                "valueType": "BOOL",
+                "displayName": "Debit cards",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Debit cards"
+                    }
+                ],
+                "groupDisplayName": "Payments"
+            },
+            {
+                "parent": "attributes/pay_mobile_nfc",
+                "valueType": "BOOL",
+                "displayName": "NFC mobile payments",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "NFC mobile payments"
+                    }
+                ],
+                "groupDisplayName": "Payments"
+            },
+            {
+                "parent": "attributes/welcomes_children",
+                "valueType": "BOOL",
+                "displayName": "Good for kids",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Good for kids"
+                    }
+                ],
+                "groupDisplayName": "Children"
+            },
+            {
+                "parent": "attributes/has_changing_tables",
+                "valueType": "BOOL",
+                "displayName": "Has changing table(s)",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Has changing table(s)"
+                    }
+                ],
+                "groupDisplayName": "Children"
+            },
+            {
+                "parent": "attributes/has_high_chairs",
+                "valueType": "BOOL",
+                "displayName": "High chairs",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "High chairs"
+                    }
+                ],
+                "groupDisplayName": "Children"
+            },
+            {
+                "parent": "attributes/has_childrens_menu",
+                "valueType": "BOOL",
+                "displayName": "Kids' menu",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Kids' menu"
+                    }
+                ],
+                "groupDisplayName": "Children"
+            },
+            {
+                "parent": "attributes/has_lactation_space",
+                "valueType": "BOOL",
+                "displayName": "Nursing room",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Nursing room"
+                    }
+                ],
+                "groupDisplayName": "Children"
+            },
+            {
+                "parent": "attributes/has_parking_garage_free",
+                "valueType": "BOOL",
+                "displayName": "Free parking garage",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Free parking garage"
+                    }
+                ],
+                "groupDisplayName": "Parking"
+            },
+            {
+                "parent": "attributes/has_parking_lot_free",
+                "valueType": "BOOL",
+                "displayName": "Free parking lot",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Free parking lot"
+                    }
+                ],
+                "groupDisplayName": "Parking"
+            },
+            {
+                "parent": "attributes/has_parking_street_free",
+                "valueType": "BOOL",
+                "displayName": "Free street parking",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Free street parking"
+                    }
+                ],
+                "groupDisplayName": "Parking"
+            },
+            {
+                "parent": "attributes/has_onsite_parking",
+                "valueType": "BOOL",
+                "displayName": "On-site parking",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "On-site parking"
+                    }
+                ],
+                "groupDisplayName": "Parking"
+            },
+            {
+                "parent": "attributes/has_parking_garage_paid",
+                "valueType": "BOOL",
+                "displayName": "Paid parking garage",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Paid parking garage"
+                    }
+                ],
+                "groupDisplayName": "Parking"
+            },
+            {
+                "parent": "attributes/has_parking_lot_paid",
+                "valueType": "BOOL",
+                "displayName": "Paid parking lot",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Paid parking lot"
+                    }
+                ],
+                "groupDisplayName": "Parking"
+            },
+            {
+                "parent": "attributes/has_parking_street_paid",
+                "valueType": "BOOL",
+                "displayName": "Paid street parking",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Paid street parking"
+                    }
+                ],
+                "groupDisplayName": "Parking"
+            },
+            {
+                "parent": "attributes/has_parking_valet",
+                "valueType": "BOOL",
+                "displayName": "Valet parking",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Valet parking"
+                    }
+                ],
+                "groupDisplayName": "Parking"
+            },
+            {
+                "parent": "attributes/welcomes_dogs",
+                "valueType": "BOOL",
+                "displayName": "Dogs allowed",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Dogs allowed"
+                    }
+                ],
+                "groupDisplayName": "Pets"
+            },
+            {
+                "parent": "attributes/allows_dogs_inside",
+                "valueType": "BOOL",
+                "displayName": "Dogs allowed inside",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Dogs allowed inside"
+                    }
+                ],
+                "groupDisplayName": "Pets"
+            },
+            {
+                "parent": "attributes/allows_dogs_outside",
+                "valueType": "BOOL",
+                "displayName": "Dogs allowed outside",
+                "valueMetadata": [
+                    {
+                        "value": true,
+                        "displayName": "Dogs allowed outside"
+                    }
+                ],
+                "groupDisplayName": "Pets"
+            },
+            {
+                "parent": "attributes/url_facebook",
+                "valueType": "URL",
+                "displayName": "Facebook",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_facebook_messenger",
+                "valueType": "URL",
+                "displayName": "Facebook Messenger",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_instagram",
+                "valueType": "URL",
+                "displayName": "Instagram",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_linkedin",
+                "valueType": "URL",
+                "displayName": "Linkedin",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_menu",
+                "valueType": "URL",
+                "displayName": "Menu or services link",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_order_ahead",
+                "valueType": "URL",
+                "repeatable": true,
+                "displayName": "Order ahead links",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_pinterest",
+                "valueType": "URL",
+                "displayName": "Pinterest",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_shop_online",
+                "valueType": "URL",
+                "repeatable": true,
+                "displayName": "Place an order link",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_reservations",
+                "valueType": "URL",
+                "repeatable": true,
+                "displayName": "Reservations links",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_text_messaging",
+                "valueType": "URL",
+                "displayName": "Texting number",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_tiktok",
+                "valueType": "URL",
+                "displayName": "Tiktok",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_whatsapp",
+                "valueType": "URL",
+                "displayName": "WhatsApp",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_twitter",
+                "valueType": "URL",
+                "displayName": "X (Twitter)",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/url_youtube",
+                "valueType": "URL",
+                "displayName": "Youtube",
+                "groupDisplayName": "Place page URLs"
+            },
+            {
+                "parent": "attributes/preferred_messaging_service",
+                "valueType": "ENUM",
+                "displayName": "Primary chat",
+                "valueMetadata": [
+                    {
+                        "value": "facebook_messenger",
+                        "displayName": "Facebook Messenger"
+                    },
+                    {
+                        "value": "rcs_for_business",
+                        "displayName": "RCS for Business"
+                    },
+                    {
+                        "value": "text_messaging",
+                        "displayName": "Text message"
+                    },
+                    {
+                        "value": "whatsapp",
+                        "displayName": "WhatsApp"
+                    }
+                ],
+                "groupDisplayName": "Place page attributes"
+            }
+        ],
+        "secondary_categories": [],
+        "available_attributes_lookup": {
+            "by": "category",
+            "regionCode": "US",
+            "categoryName": "categories/gcid:coffee_shop",
+            "languageCode": "en"
+        }
+    },
+    "provider_metadata": {
+        "metadata": {
+            "place_id_present": false,
+            "can_have_food_menus": true,
+            "can_modify_service_list": null
+        },
+        "place_id": null,
+        "location_name": "locations/9074792219385707227"
+    },
+    "cost": {
+        "amount_usd": "0.000000",
+        "basis": "no_charge"
+    }
+}

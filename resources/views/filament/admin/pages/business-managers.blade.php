@@ -22,11 +22,12 @@
                             <p class="greplio-supporting mt-1">
                                 {{ $row['location']->tenant?->name }} · {{ $row['location']->formattedGoogleAddress() }}
                             </p>
-                            <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-5">
+                            <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-6">
                                 <div><dt class="font-semibold">{{ __('Last success') }}</dt><dd>{{ $row['state']->last_successful_assessment_at?->toDateTimeString() ?? __('Never') }}</dd></div>
                                 <div><dt class="font-semibold">{{ __('Next assessment') }}</dt><dd>{{ $row['state']->next_assessment_at?->toDateTimeString() ?? __('Not scheduled') }}</dd></div>
                                 <div><dt class="font-semibold">{{ __('Facts') }}</dt><dd>{{ $row['fact_count'] }}</dd></div>
                                 <div><dt class="font-semibold">{{ __('Estimated AI cost') }}</dt><dd>${{ number_format($row['cost'], 4) }}</dd></div>
+                                <div><dt class="font-semibold">{{ __('Profile/provider cost') }}</dt><dd>${{ number_format($row['profile_cost'], 4) }}</dd></div>
                                 <div><dt class="font-semibold">{{ __('Tokens') }}</dt><dd>{{ number_format($row['input_tokens']) }} / {{ number_format($row['output_tokens']) }}</dd></div>
                             </dl>
                             <div class="mt-3 flex flex-wrap gap-2">
@@ -37,6 +38,9 @@
                         </div>
 
                         <div class="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
+                            <x-filament::button wire:click="requestProfileAudit({{ $row['location']->getKey() }})" icon="heroicon-o-magnifying-glass-circle" color="gray" size="sm">
+                                {{ __('Profile review') }}
+                            </x-filament::button>
                             <x-filament::button wire:click="retryAssessment({{ $row['location']->getKey() }})" icon="heroicon-o-arrow-path" size="sm">
                                 {{ __('Retry assessment') }}
                             </x-filament::button>
@@ -59,7 +63,7 @@
                                 <h3 class="font-semibold">{{ __('Current growth plan') }} v{{ $row['plan']->version }}</h3>
                                 <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $row['plan']->summary }}</p>
                                 @if (is_array($row['plan']->next_action))
-                                    <p class="mt-2 text-sm font-semibold">{{ __('Next') }}: {{ $row['plan']->next_action['purpose'] }}</p>
+                                    <p class="mt-2 text-sm font-semibold">{{ __('Next') }}: {{ data_get($row['plan']->next_action, 'purpose', data_get($row['plan']->next_action, 'why_it_matters', __('No immediate action'))) }}</p>
                                 @endif
                             </div>
                             <div class="rounded-lg bg-gray-50 p-3 dark:bg-white/5">
@@ -82,6 +86,33 @@
                                     @endforeach
                                 </ul>
                             </div>
+                        </div>
+                    @endif
+
+                    @if ($row['profile_audit'])
+                        <div class="mt-3 rounded-lg bg-gray-50 p-3 dark:bg-white/5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="font-semibold">{{ __('Profile optimization') }}</h3>
+                                <x-filament::badge color="gray">{{ str_replace('_', ' ', ucfirst($row['profile_audit']->status)) }}</x-filament::badge>
+                            </div>
+                            <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $row['profile_audit']->summary ?? __('No summary yet.') }}</p>
+                            @if ($row['profile_actions']->isNotEmpty())
+                                <ul class="mt-3 divide-y divide-gray-200 border-y border-gray-200 text-sm dark:divide-white/10 dark:border-white/10">
+                                    @foreach ($row['profile_actions'] as $profileAction)
+                                        <li wire:key="admin-profile-action-{{ $profileAction->id }}" class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                                            <div>
+                                                <p class="font-semibold">{{ $profileAction->title }}</p>
+                                                <p class="text-gray-600 dark:text-gray-300">{{ str_replace('_', ' ', ucfirst($profileAction->status)) }} · {{ $profileAction->risk_level }}</p>
+                                            </div>
+                                            @if ($profileAction->status === 'approved')
+                                                <x-filament::button wire:click="executeProfileAction({{ $profileAction->id }})" wire:loading.attr="disabled" icon="heroicon-o-play" size="sm">
+                                                    {{ __('Apply approved change') }}
+                                                </x-filament::button>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
                         </div>
                     @endif
 

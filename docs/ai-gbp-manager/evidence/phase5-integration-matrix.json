@@ -1,0 +1,114 @@
+{
+  "generated_at": "2026-12-02T18:00:00+00:00",
+  "bundle_social": {
+    "authentication": "x-api-key; Google OAuth remains provider-owned",
+    "rate_limits": {
+      "burst": "100 requests/second",
+      "short": "500 requests/10 seconds",
+      "minute": "2,000 requests/minute",
+      "scope": "per endpoint and API key"
+    },
+    "observed_costs": {
+      "profile_reads": "no incremental charge observed",
+      "google_posts_not_used": true
+    },
+    "endpoints": [
+      {
+        "endpoint": "GET /api/v1/misc/google-business/location",
+        "purpose": "Authorized GBP location/profile fields",
+        "observed": "available",
+        "fields": ["title", "categories", "address", "regular hours", "open status", "metadata"],
+        "write_contract": "PATCH location for title, description, categories, website, phone, address, regular/special/more hours, service area and coordinates"
+      },
+      {
+        "endpoint": "GET /api/v1/misc/google-business/location/categories/available",
+        "purpose": "Resolve valid Google category resource names",
+        "observed": "pagination worked; display-name filter 'coffee' returned provider 400; exact-name validation worked",
+        "parameters": ["teamId", "regionCode", "languageCode", "names", "filter", "pageToken", "view"]
+      },
+      {
+        "endpoint": "GET /api/v1/misc/google-business/location/attributes",
+        "purpose": "Current profile attributes",
+        "observed": "available; current attributes empty"
+      },
+      {
+        "endpoint": "GET /api/v1/misc/google-business/location/attributes/available",
+        "purpose": "Attributes valid for the location/category/region",
+        "observed": "102 definitions; lookup by category, US, en"
+      },
+      {
+        "endpoint": "GET /api/v1/misc/google-business/location/service-list",
+        "purpose": "Current structured service list",
+        "observed": "empty resource; metadata did not confirm canModifyServiceList"
+      },
+      {
+        "endpoint": "GET /api/v1/misc/google-business/location/food-menus",
+        "purpose": "Current food menus",
+        "observed": "empty resource; metadata canHaveFoodMenus=true"
+      },
+      {
+        "endpoint": "GET /api/v1/misc/google-business/media",
+        "purpose": "Profile photo/video inventory",
+        "observed": "one EXTERIOR photo; media URLs were not retained in compact evidence"
+      },
+      {
+        "endpoint": "GET /api/v1/misc/google-business/location/search-keywords",
+        "purpose": "Monthly search terms and thresholded unique-user counts",
+        "observed": "Google returned 403 caller does not have permission"
+      },
+      {
+        "endpoint": "PATCH /api/v1/misc/google-business/location",
+        "purpose": "Approved scalar/profile update",
+        "observed": "implemented behind deterministic execution; not called live"
+      },
+      {
+        "endpoint": "PATCH /api/v1/misc/google-business/location/hours",
+        "purpose": "Approved regular/special/more hours update",
+        "observed": "implemented behind deterministic execution; not called live"
+      },
+      {
+        "endpoint": "PATCH /api/v1/misc/google-business/location/attributes",
+        "purpose": "Approved supported attribute update",
+        "observed": "implemented behind deterministic execution; not called live"
+      },
+      {
+        "endpoint": "PATCH /api/v1/misc/google-business/location/service-list",
+        "purpose": "Approved structured service update",
+        "observed": "implemented; blocked for this location because edit capability is not confirmed"
+      }
+    ],
+    "retention": {
+      "provider_content_days": 30,
+      "snapshot_ttl_hours": 24,
+      "disconnect_purges_provider_content": true
+    }
+  },
+  "dataforseo": {
+    "authentication": "HTTP Basic",
+    "location_lookup": "GET /v3/serp/google/locations",
+    "profile_endpoint": "POST /v3/business_data/google/my_business_info/live",
+    "live_profile_cost_usd": 0.0054,
+    "required_parameters": ["keyword", "location_code", "language_code"],
+    "observed_location_code": {
+      "name": "Chicago,Illinois,United States",
+      "code": 1016367
+    },
+    "observed_identity_result": {
+      "status": "unresolved",
+      "candidate_count": 1,
+      "attached_to_location": false
+    },
+    "not_implemented": ["local rank tracking", "geo-grid", "competitor intelligence"]
+  },
+  "official_sources": [
+    "https://info.bundle.social/api-reference/platforms/google-business-location.md",
+    "https://info.bundle.social/api-reference/platforms/google-business-hours.md",
+    "https://info.bundle.social/api-reference/platforms/google-business-attributes.md",
+    "https://info.bundle.social/api-reference/platforms/google-business-service-list.md",
+    "https://info.bundle.social/api-reference/platforms/google-business-profile-media.md",
+    "https://docs.dataforseo.com/v3/business_data/google/my_business_info/live/",
+    "https://docs.dataforseo.com/v3/serp/google/locations/",
+    "https://developers.google.com/my-business/content/policies",
+    "https://developers.google.com/my-business/content/location-data"
+  ]
+}

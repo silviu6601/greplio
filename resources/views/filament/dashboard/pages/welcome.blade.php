@@ -254,6 +254,16 @@
                                                 </x-slot>
 
                                                 <x-filament::dropdown.list>
+                                                    @if ($location->isGoogleConnected())
+                                                        <x-filament::dropdown.list.item
+                                                            tag="a"
+                                                            icon="heroicon-o-sparkles"
+                                                            :href="\App\Filament\Dashboard\Pages\ProfileOptimization::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                                        >
+                                                            {{ __('Profile growth plan') }}
+                                                        </x-filament::dropdown.list.item>
+                                                    @endif
+
                                                     @if ($this->canManageAssignments())
                                                         <x-filament::dropdown.list.item
                                                             tag="a"

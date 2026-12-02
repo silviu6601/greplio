@@ -31,6 +31,7 @@ class BusinessFactFactory extends Factory
             'observed_at' => now(),
             'verified_at' => now(),
             'fresh_until' => now()->addMonth(),
+            'retention_expires_at' => now()->addDays(30),
             'verification_status' => 'verified',
         ];
     }

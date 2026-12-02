@@ -33,4 +33,19 @@ Schedule::command('business-manager:dispatch-assessments')
     ->withoutOverlapping()
     ->onOneServer();
 
+Schedule::command('business-manager:send-request-reminders')
+    ->everySixHours()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('profile-optimization:purge-expired')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('profile-optimization:dispatch-audits')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('horizon:snapshot')->everyFiveMinutes();

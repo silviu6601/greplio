@@ -1,4 +1,4 @@
-# REVIEW-INDEX — Phase 1 + Phase 2 + Phase 3 + Phase 4
+# REVIEW-INDEX — Phase 1 through Phase 5
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
@@ -13,6 +13,10 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   registry, requests, scheduling and operational boundaries.
 - `PHASE-4-VERIFICATION.md` — live assessment, provenance, cost, security,
   browser, regression and limitation evidence.
+- `PHASE-5-PROFILE-OPTIMIZATION.md` — authorized/public profile separation,
+  capability handling, approval and safe execution architecture.
+- `PHASE-5-VERIFICATION.md` — live bundle.social/DataForSEO evidence, profile
+  audit, approval, execution-boundary tests and limitations.
 - `PHASE-2-SUMMARY.md` — communication identity, welcome screen, AI Brain
   module and the onboarding/Google connection slice.
 - `PHASE-2-VERIFICATION.md` — Phase 2 test, browser, security and runtime
@@ -118,6 +122,30 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Full journey screenshots: 18 files under `screenshots/phase4-*.png`.
 - Compact review archive and checksum are recorded in the task handoff and the
   evidence repository under `phase-4-business-ai-manager/`.
+
+## Phase 5 evidence
+
+- Live bundle.social profile and capability matrix:
+  `evidence/phase5-bundle-social-profile.json`.
+- Public observation and identity decision:
+  `evidence/phase5-dataforseo-observation.json`.
+- Endpoint/authentication/field/rate-limit matrix:
+  `evidence/phase5-integration-matrix.json`.
+- Conservative audit, plan, actions and request state:
+  `evidence/phase5-profile-audit.json`.
+- Exact live customer approval:
+  `evidence/phase5-live-approval.json`.
+- Active knowledge and prompt inventory:
+  `evidence/phase5-ai-prompts.json`.
+- AI contract diagnostics and failure limitation:
+  `evidence/phase5-ai-diagnostics.json`.
+- AI reservations and provider costs: `evidence/phase5-costs.json`.
+- Browser audit: `evidence/phase5-browser-audit.json`.
+- Review contact sheet: `evidence/phase5-ALL-IMAGES.jpg`.
+- Before/after comparison: `evidence/phase5-BEFORE-AFTER.jpg`.
+- Final screenshots: 18 files under `screenshots/phase5-*.png`.
+- Final regression: 564 tests, 2,234 assertions.
+- Focused Phase 3/4/5 regression: 60 tests, 260 assertions.
 
 ## Phase 2 evidence
 
@@ -241,6 +269,10 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Phase 4 Central Admin AI Brain hardening and Business AI Manager foundation:
   `8d889851d523fd0e54ead5eb8e30640b6eca4d47`.
 - Phase 4 final verification evidence: the commit containing this index.
+- Phase 5 profile optimization implementation:
+  `__PHASE5_IMPLEMENTATION_COMMIT__`.
+- Phase 5 final verification evidence:
+  `__PHASE5_EVIDENCE_COMMIT__`.
 - Final HEAD: the commit that contains this index (see the task handoff).
 - `backup/pre-ai-manager-local-evolution-2026-11-30` — preserved legacy
   implementation.

@@ -19,6 +19,7 @@ use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
+use App\Services\ProfileOptimization\ProfileOptimizationService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -29,6 +30,7 @@ class BusinessAssessmentService
     public function __construct(
         private readonly BusinessContextService $context,
         private readonly BusinessActionRegistry $actions,
+        private readonly BusinessActionValidator $actionValidator,
         private readonly BusinessRequestService $requests,
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
@@ -181,7 +183,7 @@ class BusinessAssessmentService
             }
 
             $this->budgets->settleSuccess($reservation, $result);
-            $output = $this->validatedOutput((array) $result->structured, $facts);
+            $output = $this->validatedOutput((array) $result->structured, $location, $facts);
             $this->persist($location, $assessment, $state, $feature, $prompt, $knowledge, $result, $reservation, $facts, $output);
             $this->budgets->recordResearch($feature, $result->estimatedCost);
             $this->recordExecution($location, $feature, $assessment, $prompt, $knowledge, $result, $reservation, 'success');
@@ -229,7 +231,7 @@ class BusinessAssessmentService
      * @param  array<int, array<string, mixed>>  $facts
      * @return array<string, mixed>
      */
-    private function validatedOutput(array $output, array $facts): array
+    private function validatedOutput(array $output, Location $location, array $facts): array
     {
         $summary = trim((string) ($output['summary'] ?? ''));
         $understanding = trim((string) ($output['business_understanding'] ?? ''));
@@ -254,6 +256,11 @@ class BusinessAssessmentService
                 }
             }
 
+            $this->actionValidator->validateAssessmentAction(
+                $location,
+                $key,
+                array_values((array) ($action['evidence_keys'] ?? [])),
+            );
             $actions[] = $action;
         }
 
@@ -283,6 +290,20 @@ class BusinessAssessmentService
         array $output,
     ): void {
         DB::transaction(function () use ($location, $assessment, $state, $prompt, $knowledge, $result, $reservation, $facts, $output): void {
+            $lockedLocation = Location::query()->whereKey($location->getKey())->lockForUpdate()->firstOrFail();
+            $lockedState = BusinessAiState::query()
+                ->whereKey($state->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $lockedLocation->isGoogleConnected()) {
+                throw new AiBrainException('location_disconnected', 'The Google business was disconnected before the assessment completed.');
+            }
+
+            if ($lockedState->isPaused()) {
+                throw new AiBrainException('location_paused', 'The Business AI Manager was paused before the assessment completed.');
+            }
+
             $assessment->forceFill([
                 'status' => 'completed',
                 'provider' => $result->provider,
@@ -384,6 +405,14 @@ class BusinessAssessmentService
                 'subject_id' => $assessment->getKey(),
                 'data' => ['plan_id' => $plan->getKey(), 'plan_version' => $version],
             ]);
+            DB::afterCommit(static function () use ($lockedLocation): void {
+                try {
+                    app(ProfileOptimizationService::class)
+                        ->requestAudit($lockedLocation, 'initial');
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            });
         });
     }
 

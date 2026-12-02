@@ -1,0 +1,305 @@
+GREPLIO PHASE 5
+INTELLIGENT GOOGLE BUSINESS PROFILE OPTIMIZATION
+
+Date: 2026-12-02
+Branch: refactor/ai-gbp-manager
+
+IMPLEMENTATION SUMMARY
+
+Phase 5 adds a read-only profile discovery and optimization foundation on top of
+the accepted Business AI Manager. It retrieves documented bundle.social Google
+Business Profile capabilities, stores normalized temporary snapshots, separates
+available/not-set/unsupported/restricted capabilities, compares matched public
+observations, creates a versioned evidence-backed plan, asks at most one next
+customer question, collects an exact approval through a signed POST, and supports
+deterministically guarded write-and-read-back execution.
+
+No public Google content was changed during acceptance.
+
+LIVE BUSINESS AND PROFILE
+
+Location ID: 72
+Business: Harbor & Bean Coffee Co.
+Address: 123 W Lake St, Chicago IL 60601, US
+Google resource:
+accounts/113955601912219533478/locations/9074792219385707227
+
+Actual authorized provider findings:
+- Title: Harbor & Bean Coffee Co.
+- Primary category: categories/gcid:coffee_shop / Coffee shop
+- Open status: OPEN
+- Description: not set
+- Website: not set
+- Primary phone: not set
+- Secondary categories: not set
+- Regular hours: returned seven periods with an ambiguous 24-hour/empty-open
+  shape; no change was guessed
+- Special hours: not set
+- Current attributes: none set
+- Available attributes: 102 for this category/location context
+- Service list: empty resource
+- Service-list edit capability: not confirmed by metadata
+- Food menus: empty resource; capability reported available
+- Profile media: one authorized EXTERIOR photograph
+- Search keyword performance: provider 403 / restricted
+- Category exact-name validation: worked
+- Category display-name filter: provider 400 invalid argument
+
+The complete sanitized capability and normalized profile record is in
+phase5-bundle-social-profile.json.
+
+DATAFORSEO PUBLIC OBSERVATION
+
+Documented endpoint:
+POST /v3/business_data/google/my_business_info/live
+
+The live API required a resolved DataForSEO location_code rather than a
+location_name. Chicago resolved to location code 1016367. One public candidate
+was returned, but it was a different business and did not satisfy identity
+evidence. It was deliberately not attached.
+
+Final public observation state:
+- Status: unavailable
+- Identity match: unresolved
+- Candidate count: 1
+- Provider-reported cost: $0.0054
+- Public data merged into local facts: no
+
+Identity rule:
+- exact provider place ID OR
+- exact normalized name and address AND
+- matching phone or official website corroboration.
+
+Ambiguous or weakly corroborated results remain unresolved. Google Business
+Profile resource IDs, place IDs and CIDs are stored as different identifiers.
+
+PROFILE AUDIT AND PLAN
+
+Audit UUID: 2584cb0d-e46e-4bef-970a-3e7416abcb81
+Status: completed_partial
+Prompt version: 1
+Active profile knowledge version: 2
+Active plan: version 5
+
+The audit found:
+- Category is already aligned with the customer-confirmed business category.
+- The existing exterior photo is acceptable as current media.
+- An accurate description can be prepared from customer-confirmed wording.
+- Opening display needs confirmation before a structured change.
+- Primary phone and website require exact customer confirmation.
+- Restricted search-keyword data is not treated as a missing profile field.
+- Unconfirmed service-list editing is not proposed.
+
+Current approved proposal:
+- Field: profile.description
+- Current: Not currently set
+- Proposed: “A neighborhood coffee shop serving coffee and baked goods.”
+- Risk: medium
+- Approval: specific customer authorization
+- Endpoint: PATCH /api/v1/misc/google-business/location
+- Verification: read back normalized description
+
+Customer approval:
+- Signed request UUID: a6e6a5d5-687f-48f5-ab74-0dbb43df0e94
+- GET remained read-only.
+- The customer selected Approve in Chromium at 390 px.
+- Signed POST completed the request.
+- Current provider value was re-read and matched the proposal’s original hash.
+- Proposal status: approved.
+- Google execution: not triggered.
+
+OTHER ACTIONS
+
+The plan records these as not yet requested:
+- confirm opening hours;
+- confirm primary phone;
+- confirm website.
+
+They remain visible as needed confirmations, but only one next request was
+created for the customer. No duplicate simultaneous questions were sent.
+
+AI PROMPTS AND KNOWLEDGE
+
+Profile Optimization intelligence is registered in Admin AI Brain.
+
+Active knowledge:
+- Version 2
+- Google Business Profile optimization baseline v1
+- Official source references retained for Google policy, representation and
+  local-ranking guidance.
+
+Active prompts:
+- profile_optimization_audit v1
+- profile_optimization_evaluation v1
+- profile_change_customer_wording v1
+- research v1
+- knowledge_synthesis v1
+
+Effective prompt SHA-256:
+6663078ae65e762ce4a3eb4c270647107ad733ff5bc373b165a39ed979381261
+
+The exact templates, schemas, versions, checksums and effective prompt are in
+phase5-ai-prompts.json.
+
+AI LIMITATION AND FALLBACK
+
+A controlled DeepSeek diagnostic call returned valid structured findings with
+5,697 input tokens and 5,813 output tokens. The long production-shaped request
+intermittently returned empty or schema-invalid output. Paid testing was stopped
+after the bounded observed cost below.
+
+The product path now:
+- records the failed paid attempt and worst-case cost;
+- retains the previous approved knowledge;
+- creates a conservative audit from actual authorized profile values and
+  confirmed business facts;
+- never claims AI success when no usable structured response existed;
+- asks only for missing identity-sensitive information.
+
+No hidden model reasoning is stored.
+
+CUSTOMER REQUEST FOUNDATION
+
+Implemented:
+- signed GET request views that cannot mutate;
+- signed POST plus CSRF completion;
+- allowlisted response fields;
+- exact proposal approve / request changes controls;
+- yes/no/not-sure controls;
+- confirm-or-correct opening-hours controls;
+- queued transactional email;
+- recipient-level delivery status;
+- one reminder by default;
+- quiet-hour delay;
+- opt-out through signed GET + POST preference pages;
+- cancellation after any authorized recipient completes;
+- expiration and retry checks;
+- permission and location revalidation at approval.
+
+No email or SMS was sent during live acceptance.
+
+SAFE EXECUTION FOUNDATION
+
+Before an approved change can execute, deterministic services verify:
+- registered action;
+- exact approval record;
+- current user permission;
+- active connection and non-paused manager;
+- required fact source and freshness;
+- provider capability;
+- current-value hash;
+- scalar/structured value contract;
+- location execution lock.
+
+After writing:
+- provider read-back is required;
+- exact normalized read-back yields applied_verified;
+- successful API response without visible read-back yields
+  submitted_awaiting_google_review;
+- ambiguous failures are reconciled before any retry;
+- stale or revoked proposals never call the provider.
+
+The real Harbor & Bean proposal was not executed.
+
+RETENTION AND DISCONNECT
+
+- Profile snapshot TTL: 24 hours.
+- Maximum provider API content retention: 30 calendar days.
+- Customer-confirmed facts remain separate.
+- Scheduled purge removes expired provider snapshots, facts, audits and stale
+  proposals.
+- Disconnect deletes temporary provider observations and unresolved proposals.
+- No customer data is placed in shared AI Brain knowledge.
+
+COSTS
+
+Observed AI reservations: $0.110278
+Observed provider cost events: $0.018041
+Observed bounded test total: $0.128319
+
+Provider-confirmed invoice cost is not available and is not presented as actual.
+
+Conservative recurring estimate:
+- weekly AI assessment equivalent: $0.031858/location/month;
+- weekly DataForSEO observation equivalent: $0.023400/location/month;
+- excluded: content generation, retries, provider invoice adjustments and taxes.
+
+At 1,000 locations the arithmetic equivalent would be approximately $55.26 per
+month under those assumptions, but this is not a guaranteed operating cost.
+
+VERIFICATION
+
+- Full PHPUnit: 564 passed, 2,234 assertions, 0 failed, 0 risky.
+- Focused Phase 3/4/5 regression: 60 passed, 260 assertions.
+- Pint: passed.
+- Composer validation: passed.
+- Vite production build: passed; existing large blog-chunk warning retained.
+- PHPStan/Larastan: not installed or run, per instruction.
+
+Browser:
+- 16 final-state views across 320, 390, 768 and 1440;
+- 0 horizontal overflow;
+- 0 console errors;
+- 0 page errors;
+- 0 CSP violations;
+- live approval interaction was completed in the preceding browser acceptance
+  pass and is independently evidenced by the completed request, approved action,
+  and mobile before/completed screenshots.
+
+PROBLEMS DISCOVERED AND CORRECTED
+
+- DataForSEO location_name was invalid on the live endpoint; location_code
+  resolution was added.
+- A public same-name result without corroboration was rejected.
+- Native profile hours returned an ambiguous 24-hour shape; no hours change was
+  guessed.
+- Search keyword data was restricted and is not treated as missing.
+- Service-list editing was not confirmed and is not proposed.
+- The long AI structured call was unstable; conservative fallback and explicit
+  completed_partial status were added.
+- The admin page assumed every plan next_action had a business-assessment
+  purpose field; the view now supports profile findings safely.
+- Request controls now avoid generic textareas for exact approvals and hour
+  confirmations.
+- Provider content retention and disconnect purging were added.
+
+NO-PUBLICATION SAFETY
+
+- Public Google writes: 0
+- Published posts: 0
+- Published review replies: 0
+- Review invitations: 0
+- Customer email/SMS acceptance messages: 0
+- Unauthorized photographs used: 0
+- Phase 6 work: not started
+
+REMAINING LIMITATIONS
+
+- DataForSEO public identity is unresolved for this preserved test business.
+- The long structured AI prompt remains intermittent with the current model;
+  fallback is safe but less personalized.
+- Search-keyword performance is restricted for the connected account.
+- Service-list editing capability is not established.
+- A real public mutation still requires the owner to authorize the exact business
+  and exact proposed value.
+
+RECOMMENDED NEXT STEPS
+
+1. Independently accept the read-only Phase 5 foundation.
+2. Add a smaller two-stage AI synthesis schema or a more stable configured model
+   before production execution scaling.
+3. Obtain explicit owner authorization before applying any exact approved profile
+   change.
+4. Extend public identity resolution only if an authoritative place-ID or
+   corroborated field mapping becomes available.
+
+GITHUB REFERENCES
+
+Application repository: https://github.com/silviu6601/greplio
+Branch: refactor/ai-gbp-manager
+Implementation commit: __IMPLEMENTATION_COMMIT__
+Final evidence commit: __EVIDENCE_COMMIT__
+
+Evidence repository: https://github.com/silviu6601/dentalpostify-evidence
+Branch: main
+Evidence path: phase-5-profile-optimization/

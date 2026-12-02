@@ -5,6 +5,7 @@ namespace App\Services\AiBrain;
 use App\Models\AiBrainFeature;
 use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessManagerSchemas;
+use App\Services\ProfileOptimization\ProfileOptimizationSchemas;
 
 class EvaluationSpecRegistry
 {
@@ -50,6 +51,43 @@ class EvaluationSpecRegistry
                 'generation_schema' => BusinessManagerSchemas::assessment(),
                 'evaluation_schema' => BusinessManagerSchemas::evaluation(),
                 'deterministic_checker' => 'business_manager',
+            ],
+            'profile_optimisation' => [
+                'key' => 'profile_optimisation',
+                'fixtures' => [[
+                    'business_name' => 'Example Coffee Shop',
+                    'authorized_profile' => [
+                        'description' => null,
+                        'primary_category' => ['name' => 'categories/gcid:coffee_shop', 'displayName' => 'Coffee shop'],
+                        'website' => null,
+                        'primary_phone' => null,
+                        'regular_hours' => ['periods' => []],
+                        'service_items' => [],
+                    ],
+                    'public_observation' => null,
+                    'business_facts' => [
+                        ['key' => 'business_name', 'value' => ['text' => 'Example Coffee Shop'], 'source_type' => 'verified_provider', 'verification_status' => 'verified', 'fresh_until' => now()->addDay()->toIso8601String()],
+                        ['key' => 'primary_category', 'value' => ['text' => 'Coffee shop'], 'source_type' => 'customer_confirmed', 'verification_status' => 'customer_confirmed', 'fresh_until' => now()->addYear()->toIso8601String()],
+                        ['key' => 'business_description', 'value' => ['text' => 'A neighborhood coffee shop serving coffee and baked goods.'], 'source_type' => 'customer_confirmed', 'verification_status' => 'customer_confirmed', 'fresh_until' => now()->addYear()->toIso8601String()],
+                    ],
+                    'deterministic_comparison' => [
+                        'conflicts' => [],
+                        'missing' => ['description'],
+                        'unsupported' => [],
+                    ],
+                    'capability_matrix' => [
+                        'description' => 'not_set',
+                        'primary_category' => 'available',
+                        'service_list_editable' => 'not_confirmed',
+                    ],
+                    'action_registry' => array_values((new BusinessActionRegistry)->all()),
+                    'approved_knowledge' => [],
+                ]],
+                'generation_prompt_key' => 'profile_optimization_audit',
+                'evaluation_prompt_key' => 'profile_optimization_evaluation',
+                'generation_schema' => ProfileOptimizationSchemas::audit(),
+                'evaluation_schema' => BusinessManagerSchemas::evaluation(),
+                'deterministic_checker' => 'profile_optimization',
             ],
             default => throw new AiBrainException('evaluation_unavailable', 'No evaluation specification is registered for this intelligence module.'),
         };

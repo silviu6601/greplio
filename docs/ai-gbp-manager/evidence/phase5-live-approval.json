@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-12-02T17:11:22+00:00",
+  "request": {
+    "uuid": "a6e6a5d5-687f-48f5-ab74-0dbb43df0e94",
+    "request_type": "profile_change_approval",
+    "status": "completed",
+    "requested_information": {
+      "fields": [
+        "decision",
+        "comment"
+      ],
+      "details": "Your Google profile has no description, and you already confirmed factual wording I can use.",
+      "question": "Approve this exact Google Business Profile change?",
+      "input_type": "profile_change_approval",
+      "action_uuid": "cc0fe17e-be49-4ff5-8e85-0954038b414e",
+      "current_display": "Not currently set",
+      "proposed_display": "A neighborhood coffee shop serving coffee and baked goods."
+    },
+    "response": {
+      "fields": {
+        "decision": "approve"
+      },
+      "submitted_at": "2026-12-02T16:58:17+00:00"
+    },
+    "completed_at": "2026-12-02T16:58:17.000000Z",
+    "completed_by": 1
+  },
+  "action": {
+    "uuid": "cc0fe17e-be49-4ff5-8e85-0954038b414e",
+    "registry_key": "update_profile_description",
+    "field_key": "business_description",
+    "status": "approved",
+    "execution_status": "approved",
+    "current_value": {
+      "value": null
+    },
+    "proposed_value": {
+      "text": "A neighborhood coffee shop serving coffee and baked goods."
+    },
+    "current_value_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "authorized_at": "2026-12-02T16:58:21.000000Z",
+    "approved_by": 1,
+    "executed_at": null,
+    "verified_at": null
+  },
+  "google_write_called": false,
+  "completion_transport": "signed POST with CSRF",
+  "get_mutated_request": false
+}

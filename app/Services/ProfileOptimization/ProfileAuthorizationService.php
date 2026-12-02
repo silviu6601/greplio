@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Services\ProfileOptimization;
+
+use App\Models\BusinessAction;
+use App\Models\BusinessRequest;
+use App\Models\BusinessRequestRecipient;
+use App\Services\LocationAccessService;
+
+class ProfileAuthorizationService
+{
+    public function __construct(
+        private readonly LocationAccessService $access,
+        private readonly GoogleProfileReadService $profiles,
+        private readonly ProfileChangePayloadBuilder $payloads,
+        private readonly ProfileChangeValidator $validator,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $fields
+     */
+    public function handle(BusinessRequest $request, BusinessRequestRecipient $recipient, array $fields): void
+    {
+        $action = BusinessAction::query()
+            ->whereKey($request->business_action_id)
+            ->first();
+
+        if (! $action instanceof BusinessAction) {
+            return;
+        }
+
+        if (in_array($action->status, ['approved', 'applying', 'applied_verified', 'submitted_awaiting_google_review'], true)) {
+            return;
+        }
+
+        $user = $recipient->user;
+
+        if ($user === null || ! $this->access->canManage($user, $action->location)) {
+            $action->forceFill([
+                'status' => 'needs_confirmation',
+                'failure_code' => 'authorization_revoked',
+                'failure_message' => 'The approving user no longer has permission to manage this location.',
+            ])->save();
+
+            return;
+        }
+
+        if (($fields['decision'] ?? null) !== 'approve') {
+            $action->forceFill([
+                'status' => 'needs_confirmation',
+                'failure_code' => null,
+                'failure_message' => mb_substr((string) ($fields['comment'] ?? 'The customer requested changes.'), 0, 1000),
+            ])->save();
+
+            return;
+        }
+
+        try {
+            $fresh = $this->profiles->refresh($action->location);
+            $field = $this->fieldFor($action->registry_key);
+            $currentValue = $this->payloads->fieldValue($fresh, $field);
+        } catch (ProfileOptimizationException $exception) {
+            $action->forceFill([
+                'status' => 'needs_confirmation',
+                'failure_code' => 'current_value_unavailable',
+                'failure_message' => $exception->getMessage(),
+            ])->save();
+
+            return;
+        }
+
+        if (! hash_equals(
+            (string) $action->current_value_hash,
+            $this->validator->currentValueHash($currentValue),
+        )) {
+            $action->forceFill([
+                'status' => 'needs_confirmation',
+                'failure_code' => 'stale_proposal',
+                'failure_message' => 'The current Google value changed after this proposal was prepared.',
+            ])->save();
+
+            return;
+        }
+
+        $action->forceFill([
+            'status' => 'approved',
+            'execution_status' => 'approved',
+            'approved_by' => $user->getKey(),
+            'authorized_at' => now(),
+            'failure_code' => null,
+            'failure_message' => null,
+        ])->save();
+    }
+
+    private function fieldFor(string $actionKey): string
+    {
+        return match ($actionKey) {
+            'update_profile_description' => 'description',
+            'update_primary_category' => 'primary_category',
+            'update_service_list' => 'service_items',
+            'update_regular_hours' => 'regular_hours',
+            'update_primary_phone' => 'primary_phone',
+            'update_website' => 'website',
+            'update_verified_attribute' => 'attributes',
+            default => throw new ProfileOptimizationException('unsupported_action', 'Unsupported profile action.'),
+        };
+    }
+}

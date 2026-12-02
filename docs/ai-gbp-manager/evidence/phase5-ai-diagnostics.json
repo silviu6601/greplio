@@ -1,0 +1,62 @@
+{
+    "generated_at": "2026-12-02T17:10:24+00:00",
+    "provider": "DeepSeek",
+    "model": "deepseek-flash",
+    "contract_status": "A valid full JSON response was returned in a controlled diagnostic call.",
+    "latest_valid_response": {
+        "usage": {
+            "input_tokens": 5697,
+            "cached_input_tokens": 5504,
+            "output_tokens": 5813,
+            "reasoning_tokens": 4533
+        },
+        "summary": "The authorized profile is categorized as a Coffee shop, matching the confirmed business fact. A customer-confirmed description and opening hours are available and can improve the profile. Website and primary phone are unset with no exact values supplied, so no replacement is proposed. No profile changes were applied.",
+        "findings": [
+            {
+                "field": "description",
+                "status": "improvement_identified",
+                "action_key": "update_profile_description",
+                "proposed": "A neighborhood coffee shop serving coffee and baked goods."
+            },
+            {
+                "field": "regular_hours",
+                "status": "improvement_identified",
+                "action_key": "update_regular_hours",
+                "proposed": "Monday-Friday 08:00-18:00"
+            },
+            {
+                "field": "primary_category",
+                "status": "already_optimized",
+                "action_key": null
+            },
+            {
+                "field": "primary_phone",
+                "status": "needs_confirmation",
+                "action_key": "update_primary_phone"
+            },
+            {
+                "field": "website",
+                "status": "needs_confirmation",
+                "action_key": "update_website"
+            },
+            {
+                "field": "search_keywords",
+                "status": "unsupported",
+                "action_key": null
+            },
+            {
+                "field": "service_list",
+                "status": "needs_confirmation",
+                "action_key": null
+            },
+            {
+                "field": "media",
+                "status": "already_optimized",
+                "action_key": null
+            }
+        ]
+    },
+    "observed_limitation": "The long structured request intermittently returned empty or schema-invalid output. The production path now uses a conservative deterministic fallback and does not claim AI success.",
+    "paid_failures_accounted": true,
+    "hidden_reasoning_stored": false
+}

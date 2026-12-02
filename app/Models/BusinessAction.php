@@ -19,13 +19,26 @@ class BusinessAction extends Model
         'location_id',
         'business_growth_plan_id',
         'registry_key',
+        'field_key',
         'title',
         'purpose',
+        'current_value',
+        'proposed_value',
         'status',
+        'execution_status',
+        'current_value_hash',
         'priority',
         'risk_level',
         'approval_requirement',
         'allowed_operation',
+        'execution_contract',
+        'authorization_request_id',
+        'approved_by',
+        'authorized_at',
+        'executed_at',
+        'verified_at',
+        'failure_code',
+        'failure_message',
         'required_facts',
         'evidence',
         'expected_result',
@@ -40,6 +53,12 @@ class BusinessAction extends Model
             'priority' => 'integer',
             'required_facts' => 'array',
             'evidence' => 'array',
+            'current_value' => 'array',
+            'proposed_value' => 'array',
+            'execution_contract' => 'array',
+            'authorized_at' => 'datetime',
+            'executed_at' => 'datetime',
+            'verified_at' => 'datetime',
             'completion_criteria' => 'array',
             'failure_handling' => 'array',
         ];
@@ -63,5 +82,10 @@ class BusinessAction extends Model
     public function requests(): HasMany
     {
         return $this->hasMany(BusinessRequest::class);
+    }
+
+    public function authorizationRequest(): BelongsTo
+    {
+        return $this->belongsTo(BusinessRequest::class, 'authorization_request_id');
     }
 }

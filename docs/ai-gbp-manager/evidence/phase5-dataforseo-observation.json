@@ -1,0 +1,16 @@
+{
+    "generated_at": "2026-12-02T17:10:23+00:00",
+    "provider": "DataForSEO",
+    "endpoint": "POST /v3/business_data/google/my_business_info/live",
+    "snapshot_uuid": "76f48181-f480-44bd-a8d3-be2e1de1f96a",
+    "status": "unavailable",
+    "identity_match_status": "unresolved",
+    "candidate_count": 1,
+    "normalized_public_business_attached": false,
+    "limitation": "No public business matched the authorized identity with corroborating evidence.",
+    "cost": {
+        "amount_usd": "0.005400",
+        "basis": "provider_reported"
+    },
+    "identity_rule": "A public result is attached only when the authorized place ID matches exactly, or normalized name and address match with a corroborating phone or website."
+}

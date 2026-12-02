@@ -1,0 +1,725 @@
+{
+    "generated_at": "2026-12-02T17:10:23+00:00",
+    "location": {
+        "id": 72,
+        "google_location_id": "accounts/113955601912219533478/locations/9074792219385707227",
+        "name": "Harbor & Bean Coffee Co.",
+        "address": "123 W Lake St, Chicago IL 60601, US",
+        "connected": true
+    },
+    "audit": {
+        "uuid": "2584cb0d-e46e-4bef-970a-3e7416abcb81",
+        "status": "completed_partial",
+        "summary": "I reviewed your authorized Google profile and prepared only changes supported by confirmed business information. I kept uncertain fields unchanged.",
+        "findings": [
+            {
+                "field": "business_description",
+                "status": "improvement_identified",
+                "action_key": "update_profile_description",
+                "risk_level": "medium",
+                "current_value": null,
+                "evidence_keys": [
+                    "business_description",
+                    "primary_category"
+                ],
+                "proposed_value": {
+                    "text": "A neighborhood coffee shop serving coffee and baked goods."
+                },
+                "why_it_matters": "Your Google profile has no description, and you already confirmed factual wording I can use.",
+                "requires_customer_input": true
+            },
+            {
+                "field": "primary_category",
+                "status": "already_optimized",
+                "action_key": null,
+                "risk_level": "low",
+                "current_value": {
+                    "name": "categories/gcid:coffee_shop",
+                    "displayName": "Coffee shop",
+                    "moreHoursTypes": [
+                        {
+                            "displayName": "Access",
+                            "hoursTypeId": "ACCESS",
+                            "localizedDisplayName": "Access"
+                        },
+                        {
+                            "displayName": "Breakfast",
+                            "hoursTypeId": "BREAKFAST",
+                            "localizedDisplayName": "Breakfast"
+                        },
+                        {
+                            "displayName": "Brunch",
+                            "hoursTypeId": "BRUNCH",
+                            "localizedDisplayName": "Brunch"
+                        },
+                        {
+                            "displayName": "Delivery",
+                            "hoursTypeId": "DELIVERY",
+                            "localizedDisplayName": "Delivery"
+                        },
+                        {
+                            "displayName": "Dinner",
+                            "hoursTypeId": "DINNER",
+                            "localizedDisplayName": "Dinner"
+                        },
+                        {
+                            "displayName": "Drive through",
+                            "hoursTypeId": "DRIVE_THROUGH",
+                            "localizedDisplayName": "Drive through"
+                        },
+                        {
+                            "displayName": "Happy hours",
+                            "hoursTypeId": "HAPPY_HOUR",
+                            "localizedDisplayName": "Happy hours"
+                        },
+                        {
+                            "displayName": "Kitchen",
+                            "hoursTypeId": "KITCHEN",
+                            "localizedDisplayName": "Kitchen"
+                        },
+                        {
+                            "displayName": "Lunch",
+                            "hoursTypeId": "LUNCH",
+                            "localizedDisplayName": "Lunch"
+                        },
+                        {
+                            "displayName": "Online service hours",
+                            "hoursTypeId": "ONLINE_SERVICE_HOURS",
+                            "localizedDisplayName": "Online service hours"
+                        },
+                        {
+                            "displayName": "Takeout",
+                            "hoursTypeId": "TAKEOUT",
+                            "localizedDisplayName": "Takeout"
+                        },
+                        {
+                            "displayName": "Senior hours",
+                            "hoursTypeId": "SENIOR_HOURS",
+                            "localizedDisplayName": "Senior hours"
+                        }
+                    ]
+                },
+                "evidence_keys": [
+                    "primary_category"
+                ],
+                "proposed_value": {
+                    "name": "categories/gcid:coffee_shop",
+                    "displayName": "Coffee shop",
+                    "moreHoursTypes": [
+                        {
+                            "displayName": "Access",
+                            "hoursTypeId": "ACCESS",
+                            "localizedDisplayName": "Access"
+                        },
+                        {
+                            "displayName": "Breakfast",
+                            "hoursTypeId": "BREAKFAST",
+                            "localizedDisplayName": "Breakfast"
+                        },
+                        {
+                            "displayName": "Brunch",
+                            "hoursTypeId": "BRUNCH",
+                            "localizedDisplayName": "Brunch"
+                        },
+                        {
+                            "displayName": "Delivery",
+                            "hoursTypeId": "DELIVERY",
+                            "localizedDisplayName": "Delivery"
+                        },
+                        {
+                            "displayName": "Dinner",
+                            "hoursTypeId": "DINNER",
+                            "localizedDisplayName": "Dinner"
+                        },
+                        {
+                            "displayName": "Drive through",
+                            "hoursTypeId": "DRIVE_THROUGH",
+                            "localizedDisplayName": "Drive through"
+                        },
+                        {
+                            "displayName": "Happy hours",
+                            "hoursTypeId": "HAPPY_HOUR",
+                            "localizedDisplayName": "Happy hours"
+                        },
+                        {
+                            "displayName": "Kitchen",
+                            "hoursTypeId": "KITCHEN",
+                            "localizedDisplayName": "Kitchen"
+                        },
+                        {
+                            "displayName": "Lunch",
+                            "hoursTypeId": "LUNCH",
+                            "localizedDisplayName": "Lunch"
+                        },
+                        {
+                            "displayName": "Online service hours",
+                            "hoursTypeId": "ONLINE_SERVICE_HOURS",
+                            "localizedDisplayName": "Online service hours"
+                        },
+                        {
+                            "displayName": "Takeout",
+                            "hoursTypeId": "TAKEOUT",
+                            "localizedDisplayName": "Takeout"
+                        },
+                        {
+                            "displayName": "Senior hours",
+                            "hoursTypeId": "SENIOR_HOURS",
+                            "localizedDisplayName": "Senior hours"
+                        }
+                    ]
+                },
+                "why_it_matters": "The primary category matches the customer-confirmed core business category.",
+                "requires_customer_input": false
+            },
+            {
+                "field": "regular_hours",
+                "status": "needs_confirmation",
+                "action_key": "confirm_opening_hours",
+                "risk_level": "medium",
+                "current_value": {
+                    "periods": [
+                        {
+                            "openDay": "SUNDAY",
+                            "closeDay": "SUNDAY",
+                            "openTime": [],
+                            "closeTime": {
+                                "hours": 24
+                            }
+                        },
+                        {
+                            "openDay": "MONDAY",
+                            "closeDay": "MONDAY",
+                            "openTime": [],
+                            "closeTime": {
+                                "hours": 24
+                            }
+                        },
+                        {
+                            "openDay": "TUESDAY",
+                            "closeDay": "TUESDAY",
+                            "openTime": [],
+                            "closeTime": {
+                                "hours": 24
+                            }
+                        },
+                        {
+                            "openDay": "WEDNESDAY",
+                            "closeDay": "WEDNESDAY",
+                            "openTime": [],
+                            "closeTime": {
+                                "hours": 24
+                            }
+                        },
+                        {
+                            "openDay": "THURSDAY",
+                            "closeDay": "THURSDAY",
+                            "openTime": [],
+                            "closeTime": {
+                                "hours": 24
+                            }
+                        },
+                        {
+                            "openDay": "FRIDAY",
+                            "closeDay": "FRIDAY",
+                            "openTime": [],
+                            "closeTime": {
+                                "hours": 24
+                            }
+                        },
+                        {
+                            "openDay": "SATURDAY",
+                            "closeDay": "SATURDAY",
+                            "openTime": [],
+                            "closeTime": {
+                                "hours": 24
+                            }
+                        }
+                    ]
+                },
+                "evidence_keys": [
+                    "opening_hours",
+                    "deterministic_comparison.authorized.regular_hours"
+                ],
+                "proposed_value": null,
+                "why_it_matters": "I need to confirm how Google is displaying your regular hours before preparing any change.",
+                "requires_customer_input": true
+            },
+            {
+                "field": "primary_phone",
+                "status": "needs_confirmation",
+                "action_key": "confirm_primary_phone",
+                "risk_level": "high",
+                "current_value": null,
+                "evidence_keys": [
+                    "primary_phone"
+                ],
+                "proposed_value": null,
+                "why_it_matters": "The profile has no primary phone. I need the exact public number before any change.",
+                "requires_customer_input": true
+            },
+            {
+                "field": "website",
+                "status": "needs_confirmation",
+                "action_key": "confirm_website",
+                "risk_level": "high",
+                "current_value": null,
+                "evidence_keys": [
+                    "website"
+                ],
+                "proposed_value": null,
+                "why_it_matters": "The profile has no website. I need the exact official URL before any change.",
+                "requires_customer_input": true
+            },
+            {
+                "field": "public_profile",
+                "status": "unsupported",
+                "action_key": null,
+                "risk_level": "low",
+                "current_value": null,
+                "evidence_keys": [],
+                "proposed_value": null,
+                "why_it_matters": "I could not independently match a public Google result, so I am not treating public information as verified.",
+                "requires_customer_input": false
+            }
+        ],
+        "capability_matrix": {
+            "media": "available",
+            "website": "not_set",
+            "location": "available",
+            "food_menus": "available",
+            "description": "not_set",
+            "service_list": "available",
+            "primary_phone": "not_set",
+            "regular_hours": "available",
+            "special_hours": "not_set",
+            "search_keywords": "restricted",
+            "primary_category": "available",
+            "current_attributes": "available",
+            "food_menus_editable": "available",
+            "available_attributes": "available",
+            "available_categories": "available",
+            "secondary_categories": "not_set",
+            "service_list_editable": "not_confirmed"
+        },
+        "limitations": [
+            "I kept uncertain fields unchanged while the detailed recommendation check was unavailable."
+        ],
+        "prompt_version": 1,
+        "knowledge_version": 2,
+        "estimated_cost_usd": "0.000000",
+        "cost_basis": "not_sent",
+        "started_at": "2026-12-02T16:50:59+00:00",
+        "finished_at": "2026-12-02T16:50:59+00:00"
+    },
+    "active_plan": {
+        "version": 5,
+        "status": "active",
+        "summary": "I reviewed your authorized Google profile and prepared only changes supported by confirmed business information. I kept uncertain fields unchanged.",
+        "business_understanding": {
+            "summary": "I reviewed your authorized Google profile and prepared only changes supported by confirmed business information. I kept uncertain fields unchanged."
+        },
+        "next_action": {
+            "field": "business_description",
+            "status": "improvement_identified",
+            "action_key": "update_profile_description",
+            "risk_level": "medium",
+            "current_value": null,
+            "evidence_keys": [
+                "business_description",
+                "primary_category"
+            ],
+            "proposed_value": {
+                "text": "A neighborhood coffee shop serving coffee and baked goods."
+            },
+            "why_it_matters": "Your Google profile has no description, and you already confirmed factual wording I can use.",
+            "requires_customer_input": true
+        },
+        "needs_customer_input": true,
+        "activated_at": "2026-12-02T16:50:59+00:00"
+    },
+    "actions": [
+        {
+            "uuid": "cc0fe17e-be49-4ff5-8e85-0954038b414e",
+            "registry_key": "update_profile_description",
+            "field_key": "business_description",
+            "title": "Improve the business description",
+            "purpose": "Your Google profile has no description, and you already confirmed factual wording I can use.",
+            "status": "approved",
+            "execution_status": "approved",
+            "priority": 1,
+            "risk_level": "medium",
+            "approval_requirement": "specific_customer_authorization",
+            "current_value": {
+                "value": null
+            },
+            "proposed_value": {
+                "text": "A neighborhood coffee shop serving coffee and baked goods."
+            },
+            "evidence": [
+                "business_description",
+                "primary_category"
+            ],
+            "execution_contract": {
+                "field": "profile.description",
+                "endpoint": "PATCH /api/v1/misc/google-business/location",
+                "verification": "Read the location profile after the update and compare the normalized description."
+            },
+            "authorization_request_id": 14,
+            "authorized_at": "2026-12-02T16:58:21+00:00",
+            "executed_at": null,
+            "verified_at": null,
+            "failure_code": null
+        },
+        {
+            "uuid": "003cf854-90fe-4e4f-b598-7df80788fe1a",
+            "registry_key": "confirm_opening_hours",
+            "field_key": "regular_hours",
+            "title": "Confirm opening hours",
+            "purpose": "I need to confirm how Google is displaying your regular hours before preparing any change.",
+            "status": "needs_confirmation",
+            "execution_status": "not_started",
+            "priority": 2,
+            "risk_level": "medium",
+            "approval_requirement": "customer_confirmation",
+            "current_value": {
+                "periods": [
+                    {
+                        "openDay": "SUNDAY",
+                        "closeDay": "SUNDAY",
+                        "openTime": [],
+                        "closeTime": {
+                            "hours": 24
+                        }
+                    },
+                    {
+                        "openDay": "MONDAY",
+                        "closeDay": "MONDAY",
+                        "openTime": [],
+                        "closeTime": {
+                            "hours": 24
+                        }
+                    },
+                    {
+                        "openDay": "TUESDAY",
+                        "closeDay": "TUESDAY",
+                        "openTime": [],
+                        "closeTime": {
+                            "hours": 24
+                        }
+                    },
+                    {
+                        "openDay": "WEDNESDAY",
+                        "closeDay": "WEDNESDAY",
+                        "openTime": [],
+                        "closeTime": {
+                            "hours": 24
+                        }
+                    },
+                    {
+                        "openDay": "THURSDAY",
+                        "closeDay": "THURSDAY",
+                        "openTime": [],
+                        "closeTime": {
+                            "hours": 24
+                        }
+                    },
+                    {
+                        "openDay": "FRIDAY",
+                        "closeDay": "FRIDAY",
+                        "openTime": [],
+                        "closeTime": {
+                            "hours": 24
+                        }
+                    },
+                    {
+                        "openDay": "SATURDAY",
+                        "closeDay": "SATURDAY",
+                        "openTime": [],
+                        "closeTime": {
+                            "hours": 24
+                        }
+                    }
+                ]
+            },
+            "proposed_value": null,
+            "evidence": [
+                "opening_hours",
+                "deterministic_comparison.authorized.regular_hours"
+            ],
+            "execution_contract": null,
+            "authorization_request_id": null,
+            "authorized_at": null,
+            "executed_at": null,
+            "verified_at": null,
+            "failure_code": null
+        },
+        {
+            "uuid": "35f97305-c202-4908-b9f4-168bda5265e8",
+            "registry_key": "confirm_primary_phone",
+            "field_key": "primary_phone",
+            "title": "Confirm the primary phone",
+            "purpose": "The profile has no primary phone. I need the exact public number before any change.",
+            "status": "needs_confirmation",
+            "execution_status": "not_started",
+            "priority": 3,
+            "risk_level": "high",
+            "approval_requirement": "customer_confirmation",
+            "current_value": {
+                "value": null
+            },
+            "proposed_value": null,
+            "evidence": [
+                "primary_phone"
+            ],
+            "execution_contract": null,
+            "authorization_request_id": null,
+            "authorized_at": null,
+            "executed_at": null,
+            "verified_at": null,
+            "failure_code": null
+        },
+        {
+            "uuid": "b650b059-dfe7-4ead-9175-7c56fbd76475",
+            "registry_key": "confirm_website",
+            "field_key": "website",
+            "title": "Confirm the website",
+            "purpose": "The profile has no website. I need the exact official URL before any change.",
+            "status": "needs_confirmation",
+            "execution_status": "not_started",
+            "priority": 4,
+            "risk_level": "high",
+            "approval_requirement": "customer_confirmation",
+            "current_value": {
+                "value": null
+            },
+            "proposed_value": null,
+            "evidence": [
+                "website"
+            ],
+            "execution_contract": null,
+            "authorization_request_id": null,
+            "authorized_at": null,
+            "executed_at": null,
+            "verified_at": null,
+            "failure_code": null
+        }
+    ],
+    "customer_requests": [
+        {
+            "uuid": "a6e6a5d5-687f-48f5-ab74-0dbb43df0e94",
+            "type": "profile_change_approval",
+            "status": "completed",
+            "reason": "I found one profile change that needs your approval.",
+            "requested_information": {
+                "fields": [
+                    "decision",
+                    "comment"
+                ],
+                "details": "Your Google profile has no description, and you already confirmed factual wording I can use.",
+                "question": "Approve this exact Google Business Profile change?",
+                "input_type": "profile_change_approval",
+                "action_uuid": "cc0fe17e-be49-4ff5-8e85-0954038b414e",
+                "current_display": "Not currently set",
+                "proposed_display": "A neighborhood coffee shop serving coffee and baked goods."
+            },
+            "response": {
+                "fields": {
+                    "decision": "approve"
+                },
+                "submitted_at": "2026-12-02T16:58:17+00:00"
+            },
+            "completed_at": "2026-12-02T16:58:17+00:00",
+            "completed_by": 1,
+            "recipients": [
+                {
+                    "delivery_status": "completed",
+                    "email_status": "pending",
+                    "reminder_count": 0
+                }
+            ]
+        },
+        {
+            "uuid": "a3117c4f-baeb-4809-bcec-511e8f2d8977",
+            "type": "profile_information_confirmation",
+            "status": "cancelled",
+            "reason": "I need one detail to complete the profile review.",
+            "requested_information": {
+                "fields": [
+                    "website"
+                ],
+                "input_type": "text"
+            },
+            "response": null,
+            "completed_at": null,
+            "completed_by": null,
+            "recipients": [
+                {
+                    "delivery_status": "cancelled",
+                    "email_status": "pending",
+                    "reminder_count": 0
+                }
+            ]
+        },
+        {
+            "uuid": "ef733d50-81d5-4cf6-8006-7d8bcfcb22e6",
+            "type": "profile_information_confirmation",
+            "status": "cancelled",
+            "reason": "I need one detail to complete the profile review.",
+            "requested_information": {
+                "fields": [
+                    "primary_phone"
+                ],
+                "input_type": "text"
+            },
+            "response": null,
+            "completed_at": null,
+            "completed_by": null,
+            "recipients": [
+                {
+                    "delivery_status": "cancelled",
+                    "email_status": "pending",
+                    "reminder_count": 0
+                }
+            ]
+        },
+        {
+            "uuid": "ff892c5f-19c1-414b-a7c4-cb4a56ee2d60",
+            "type": "profile_information_confirmation",
+            "status": "cancelled",
+            "reason": "I need one detail to complete the profile review.",
+            "requested_information": {
+                "fields": [
+                    "opening_hours"
+                ],
+                "input_type": "text"
+            },
+            "response": null,
+            "completed_at": null,
+            "completed_by": null,
+            "recipients": [
+                {
+                    "delivery_status": "cancelled",
+                    "email_status": "pending",
+                    "reminder_count": 0
+                }
+            ]
+        },
+        {
+            "uuid": "edd9902c-a5fe-4081-bde0-d090b877cb0f",
+            "type": "profile_change_approval",
+            "status": "cancelled",
+            "reason": "I found one profile change that needs your approval.",
+            "requested_information": {
+                "fields": [
+                    "decision",
+                    "comment"
+                ],
+                "details": "Your Google profile has no description, and you already confirmed factual wording I can use.",
+                "question": "Approve this exact Google Business Profile change?",
+                "input_type": "profile_change_approval",
+                "action_uuid": "5bcb9935-0fa5-47be-aa65-9bec1e02b23f",
+                "current_display": "Not currently set",
+                "proposed_display": "A neighborhood coffee shop serving coffee and baked goods."
+            },
+            "response": null,
+            "completed_at": null,
+            "completed_by": null,
+            "recipients": [
+                {
+                    "delivery_status": "cancelled",
+                    "email_status": "pending",
+                    "reminder_count": 0
+                }
+            ]
+        },
+        {
+            "uuid": "789a099f-b1be-4dcf-a3da-7ab6ec1663d6",
+            "type": "photo_upload",
+            "status": "completed",
+            "reason": "Could you send me a real photo of your business that you're authorized to use?",
+            "requested_information": {
+                "fields": [
+                    "media"
+                ]
+            },
+            "response": {
+                "fields": {
+                    "media": "Coffee shop"
+                },
+                "submitted_at": "2026-12-02T15:48:47+00:00"
+            },
+            "completed_at": "2026-12-02T15:48:47+00:00",
+            "completed_by": null,
+            "recipients": [
+                {
+                    "delivery_status": "completed",
+                    "email_status": "pending",
+                    "reminder_count": 0
+                }
+            ]
+        },
+        {
+            "uuid": "c12c7d89-c703-469e-96d9-76269a585cd1",
+            "type": "profile_information_confirmation",
+            "status": "completed",
+            "reason": "I need your help with one quick question before I can continue.",
+            "requested_information": {
+                "fields": [
+                    "primary_category",
+                    "services",
+                    "opening_hours",
+                    "business_description",
+                    "media"
+                ],
+                "acceptance": "phase4-final-structured"
+            },
+            "response": {
+                "fields": {
+                    "media": "An authorized exterior photograph will be provided separately.",
+                    "services": "Coffee and baked goods",
+                    "opening_hours": "Monday to Friday, 08:00-18:00; closed weekends",
+                    "primary_category": "Coffee shop",
+                    "business_description": "A neighborhood coffee shop serving coffee and baked goods."
+                },
+                "submitted_at": "2026-12-02T15:46:46+00:00"
+            },
+            "completed_at": "2026-12-02T15:46:46+00:00",
+            "completed_by": null,
+            "recipients": [
+                {
+                    "delivery_status": "completed",
+                    "email_status": "pending",
+                    "reminder_count": 0
+                }
+            ]
+        },
+        {
+            "uuid": "f0ebbf6c-9708-4d87-bce0-1cd85a29d34d",
+            "type": "profile_information_confirmation",
+            "status": "cancelled",
+            "reason": "I need your help with one quick question before I can continue.",
+            "requested_information": {
+                "fields": [
+                    "Primary Google Business Profile category",
+                    "Services customers should see",
+                    "Regular and holiday opening hours",
+                    "Factual business description",
+                    "A real business photograph the business is authorized to use"
+                ],
+                "acceptance": "current_pending_request"
+            },
+            "response": null,
+            "completed_at": null,
+            "completed_by": null,
+            "recipients": [
+                {
+                    "delivery_status": "cancelled",
+                    "email_status": "pending",
+                    "reminder_count": 0
+                }
+            ]
+        }
+    ],
+    "external_google_writes": 0,
+    "public_change_executed": false
+}

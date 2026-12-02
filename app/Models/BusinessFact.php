@@ -37,6 +37,7 @@ class BusinessFact extends Model
         'confirmed_at',
         'verified_at',
         'fresh_until',
+        'retention_expires_at',
         'verification_status',
         'superseded_at',
     ];
@@ -50,6 +51,7 @@ class BusinessFact extends Model
             'confirmed_at' => 'datetime',
             'verified_at' => 'datetime',
             'fresh_until' => 'datetime',
+            'retention_expires_at' => 'datetime',
             'superseded_at' => 'datetime',
         ];
     }

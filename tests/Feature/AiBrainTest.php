@@ -33,9 +33,9 @@ class AiBrainTest extends FeatureTest
         $this->assertDatabaseHas('ai_brain_features', ['key' => 'onboarding', 'status' => 'active']);
         $this->assertDatabaseHas('ai_brain_features', ['key' => 'ui_ux_accessibility', 'status' => 'active']);
         $this->assertSame(1, AiBrainFeature::query()->where('status', 'deferred')->count());
-        $this->assertSame(36, AiBrainPrompt::query()->count());
-        $this->assertSame(36, AiBrainPrompt::query()->where('is_active', true)->count());
-        $this->assertSame(2, AiKnowledgeVersion::query()->where('status', 'active')->count());
+        $this->assertSame(39, AiBrainPrompt::query()->count());
+        $this->assertSame(39, AiBrainPrompt::query()->where('is_active', true)->count());
+        $this->assertSame(3, AiKnowledgeVersion::query()->where('status', 'active')->count());
         $this->assertStringContainsString('Direct Google OAuth', (string) AiBrainFeature::query()->where('key', 'onboarding')->value('description'));
     }
 
@@ -60,8 +60,8 @@ class AiBrainTest extends FeatureTest
         $this->seed(AiBrainSeeder::class);
 
         $this->assertSame(15, AiBrainFeature::query()->count());
-        $this->assertSame(36, AiBrainPrompt::query()->count());
-        $this->assertSame(2, AiKnowledgeVersion::query()->where('version', 1)->count());
+        $this->assertSame(39, AiBrainPrompt::query()->count());
+        $this->assertSame(3, AiKnowledgeVersion::query()->where('version', 1)->count());
     }
 
     public function test_shared_intelligence_tables_contain_no_tenant_or_customer_scope(): void

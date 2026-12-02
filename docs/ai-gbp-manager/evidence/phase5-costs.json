@@ -1,0 +1,322 @@
+{
+    "generated_at": "2026-12-02T17:10:24+00:00",
+    "ai_estimated_cost_usd": 0.110278,
+    "provider_cost_events_usd": 0.018041,
+    "test_total_estimated_usd": 0.128319,
+    "provider_confirmed_invoice_cost_usd": null,
+    "reservations": [
+        {
+            "uuid": "72cea4a1-ff5d-45cd-9c63-dd57ce3778b9",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "failed",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.006000",
+            "estimated_cost_usd": "0.006000",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "worst_case_after_paid_failure_without_provider_usage",
+            "input_tokens": null,
+            "output_tokens": null,
+            "error_category": "empty_response",
+            "settled_at": "2026-12-02T16:38:47.000000Z"
+        },
+        {
+            "uuid": "8d83a17a-c770-44e7-b5f4-26af9f8667d5",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "failed",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.007800",
+            "estimated_cost_usd": "0.007800",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "worst_case_after_paid_failure_without_provider_usage",
+            "input_tokens": null,
+            "output_tokens": null,
+            "error_category": "empty_response",
+            "settled_at": "2026-12-02T16:39:31.000000Z"
+        },
+        {
+            "uuid": "1f157a04-123f-4a12-955d-d1f5731dc2e2",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "settled",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.008129",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "estimated_from_usage_tokens",
+            "input_tokens": 6353,
+            "output_tokens": 5186,
+            "error_category": null,
+            "settled_at": "2026-12-02T16:40:49.000000Z"
+        },
+        {
+            "uuid": "d03b11ae-57cd-4574-802f-066b2d9326e4",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "failed",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.010200",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "worst_case_after_paid_failure_without_provider_usage",
+            "input_tokens": null,
+            "output_tokens": null,
+            "error_category": "invalid_response",
+            "settled_at": "2026-12-02T16:41:35.000000Z"
+        },
+        {
+            "uuid": "3a350eca-50c7-4e89-bbdc-2ee0976a5499",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "failed",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.010200",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "worst_case_after_paid_failure_without_provider_usage",
+            "input_tokens": null,
+            "output_tokens": null,
+            "error_category": "invalid_response",
+            "settled_at": "2026-12-02T16:42:30.000000Z"
+        },
+        {
+            "uuid": "40c5c8ed-d16a-46c2-b0a3-3a6ee181dbaf",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "settled",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.006424",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "estimated_from_usage_tokens",
+            "input_tokens": 6353,
+            "output_tokens": 3765,
+            "error_category": null,
+            "settled_at": "2026-12-02T16:43:00.000000Z"
+        },
+        {
+            "uuid": "129a60a4-0906-43d5-aa82-fd2707e73093",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "failed",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.010200",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "worst_case_after_paid_failure_without_provider_usage",
+            "input_tokens": null,
+            "output_tokens": null,
+            "error_category": "empty_response",
+            "settled_at": "2026-12-02T16:43:43.000000Z"
+        },
+        {
+            "uuid": "9666b507-f4d6-472e-b4f8-a07927a159a4",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "settled",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.008983",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "estimated_from_usage_tokens",
+            "input_tokens": 6627,
+            "output_tokens": 5829,
+            "error_category": null,
+            "settled_at": "2026-12-02T16:45:21.000000Z"
+        },
+        {
+            "uuid": "42c64a02-6e0b-49ba-8ee3-4b4d61d035ab",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "settled",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.007350",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "estimated_from_usage_tokens",
+            "input_tokens": 6627,
+            "output_tokens": 4468,
+            "error_category": null,
+            "settled_at": "2026-12-02T16:45:55.000000Z"
+        },
+        {
+            "uuid": "f575ef30-3573-41ef-9538-18748fe4d307",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "settled",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.005477",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "estimated_from_usage_tokens",
+            "input_tokens": 6627,
+            "output_tokens": 2907,
+            "error_category": null,
+            "settled_at": "2026-12-02T16:46:22.000000Z"
+        },
+        {
+            "uuid": "bb764609-c2e0-4153-a5bb-963ab4dc2cae",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "settled",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.009115",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "estimated_from_usage_tokens",
+            "input_tokens": 6627,
+            "output_tokens": 5939,
+            "error_category": null,
+            "settled_at": "2026-12-02T16:47:04.000000Z"
+        },
+        {
+            "uuid": "4f2c4d38-b183-46ac-9eba-aa6b3640f372",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "failed",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.010200",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "worst_case_after_paid_failure_without_provider_usage",
+            "input_tokens": null,
+            "output_tokens": null,
+            "error_category": "empty_response",
+            "settled_at": "2026-12-02T16:47:48.000000Z"
+        },
+        {
+            "uuid": "c347efe8-4523-43d1-9735-81ab2292ac90",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "failed",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.010200",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "worst_case_after_paid_failure_without_provider_usage",
+            "input_tokens": null,
+            "output_tokens": null,
+            "error_category": "not_configured",
+            "settled_at": "2026-12-02T16:48:35.000000Z"
+        },
+        {
+            "uuid": "b10413e3-8084-41d1-aead-accd3e4d9ed4",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "failed",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.000000",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "not_sent",
+            "input_tokens": null,
+            "output_tokens": null,
+            "error_category": "not_configured",
+            "settled_at": "2026-12-02T16:48:47.000000Z"
+        },
+        {
+            "uuid": "9b7eb19e-d100-4dfc-86a9-173d0b71129c",
+            "operation": "profile_optimization_audit",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "failed",
+            "pricing_status": "verified_published_peak",
+            "reserved_cost_usd": "0.010200",
+            "estimated_cost_usd": "0.000000",
+            "provider_confirmed_cost_usd": null,
+            "cost_basis": "not_sent",
+            "input_tokens": null,
+            "output_tokens": null,
+            "error_category": "not_configured",
+            "settled_at": "2026-12-02T16:50:59.000000Z"
+        }
+    ],
+    "provider_cost_events": [
+        {
+            "provider": "bundle_social",
+            "operation": "google_profile_read",
+            "cost_type": "no_charge",
+            "amount_usd": "0.000000",
+            "currency": "USD",
+            "reference": "d0657ace-4563-44cd-83e2-564f7bda956d",
+            "metadata": {
+                "capability_errors": [
+                    "search_keywords"
+                ]
+            },
+            "occurred_at": "2026-12-02T16:38:26.000000Z"
+        },
+        {
+            "provider": "dataforseo",
+            "operation": "business_info_live",
+            "cost_type": "provider_reported",
+            "amount_usd": "0.005400",
+            "currency": "USD",
+            "reference": "3ed27373-91a4-4eef-92ee-99e6cd2b4973",
+            "metadata": {
+                "identity_match_status": "location_unresolved"
+            },
+            "occurred_at": "2026-12-02T16:49:35.000000Z"
+        },
+        {
+            "provider": "dataforseo",
+            "operation": "business_info_live",
+            "cost_type": "provider_reported",
+            "amount_usd": "0.005400",
+            "currency": "USD",
+            "reference": "76f48181-f480-44bd-a8d3-be2e1de1f96a",
+            "metadata": {
+                "identity_match_status": "unresolved"
+            },
+            "occurred_at": "2026-12-02T16:50:12.000000Z"
+        },
+        {
+            "provider": "bundle_social",
+            "operation": "google_profile_read",
+            "cost_type": "no_charge",
+            "amount_usd": "0.000000",
+            "currency": "USD",
+            "reference": "f43b4e77-dd0a-4ed6-ae41-f25f702bfc58",
+            "metadata": {
+                "capability_errors": [
+                    "search_keywords"
+                ]
+            },
+            "occurred_at": "2026-12-02T16:58:21.000000Z"
+        },
+        {
+            "provider": "deepseek",
+            "operation": "profile_optimization_diagnostic",
+            "cost_type": "estimated_from_usage_and_worst_case",
+            "amount_usd": "0.007241",
+            "currency": "USD",
+            "reference": "phase5-provider-contract-check",
+            "metadata": {
+                "small_contract_checks": 2,
+                "known_full_response_input_tokens": 5697,
+                "known_full_response_output_tokens": 3314
+            },
+            "occurred_at": "2026-12-02T17:02:35.000000Z"
+        }
+    ],
+    "recurring_estimate": {
+        "weekly_audit_ai_equivalent_usd_per_location_month": 0.031858,
+        "dataforseo_weekly_equivalent_usd_per_location_month": 0.0234,
+        "assumption": "One weekly assessment plus one public observation; excludes content generation and actual provider invoice reconciliation."
+    }
+}

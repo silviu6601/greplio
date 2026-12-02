@@ -6,6 +6,7 @@ use App\Http\Controllers\BusinessRequestController;
 use App\Http\Controllers\GoogleBusinessCallbackController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\NotificationPreferenceController;
 use App\Http\Controllers\PaymentProviders\PaddleController;
 use App\Http\Controllers\ProductCheckoutController;
 use App\Http\Controllers\RoadmapController;
@@ -52,6 +53,14 @@ Route::get('/request/{requestUuid}/{recipientUuid}', [BusinessRequestController:
 Route::post('/request/{requestUuid}/{recipientUuid}', [BusinessRequestController::class, 'submit'])
     ->middleware(['signed', 'throttle:10,1'])
     ->name('business-requests.submit');
+
+Route::get('/notification-preferences/business-requests/{user}', [NotificationPreferenceController::class, 'show'])
+    ->middleware('signed')
+    ->name('notification-preferences.business-requests.show');
+
+Route::post('/notification-preferences/business-requests/{user}', [NotificationPreferenceController::class, 'update'])
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name('notification-preferences.business-requests.update');
 
 Auth::routes();
 

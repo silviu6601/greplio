@@ -1,0 +1,128 @@
+{
+  "pages": [
+    {
+      "viewport": "320",
+      "name": "customer-profile-plan",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-320-customer-profile-plan.png"
+    },
+    {
+      "viewport": "320",
+      "name": "customer-profile-approved",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-320-customer-profile-approved.png"
+    },
+    {
+      "viewport": "320",
+      "name": "admin-profile-optimization",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-320-admin-profile-optimization.png"
+    },
+    {
+      "viewport": "320",
+      "name": "admin-profile-intelligence",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-320-admin-profile-intelligence.png"
+    },
+    {
+      "viewport": "390",
+      "name": "customer-profile-plan",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-390-customer-profile-plan.png"
+    },
+    {
+      "viewport": "390",
+      "name": "customer-profile-approved",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-390-customer-profile-approved.png"
+    },
+    {
+      "viewport": "390",
+      "name": "admin-profile-optimization",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-390-admin-profile-optimization.png"
+    },
+    {
+      "viewport": "390",
+      "name": "admin-profile-intelligence",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-390-admin-profile-intelligence.png"
+    },
+    {
+      "viewport": "768",
+      "name": "customer-profile-plan",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-768-customer-profile-plan.png"
+    },
+    {
+      "viewport": "768",
+      "name": "customer-profile-approved",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-768-customer-profile-approved.png"
+    },
+    {
+      "viewport": "768",
+      "name": "admin-profile-optimization",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-768-admin-profile-optimization.png"
+    },
+    {
+      "viewport": "768",
+      "name": "admin-profile-intelligence",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-768-admin-profile-intelligence.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "customer-profile-plan",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-1440-customer-profile-plan.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "customer-profile-approved",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-1440-customer-profile-approved.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "admin-profile-optimization",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-1440-admin-profile-optimization.png"
+    },
+    {
+      "viewport": "1440",
+      "name": "admin-profile-intelligence",
+      "overflow": 0,
+      "csp": [],
+      "screenshot": "docs/ai-gbp-manager/screenshots/phase5-1440-admin-profile-intelligence.png"
+    }
+  ],
+  "interactions": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "issues": [],
+  "generatedAt": "2026-12-02T17:05:02.849Z",
+  "summary": {
+    "pages": 16,
+    "interactions": 0,
+    "maxOverflow": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0
+  }
+}

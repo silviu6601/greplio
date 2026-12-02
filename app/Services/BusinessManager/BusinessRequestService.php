@@ -2,6 +2,7 @@
 
 namespace App\Services\BusinessManager;
 
+use App\Jobs\SendBusinessRequestEmail;
 use App\Models\BusinessAction;
 use App\Models\BusinessFact;
 use App\Models\BusinessGrowthPlan;
@@ -11,6 +12,7 @@ use App\Models\BusinessRequestRecipient;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\LocationAccessService;
+use App\Services\ProfileOptimization\ProfileAuthorizationService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -46,7 +48,7 @@ class BusinessRequestService
 
         $recipients ??= $this->recipients($location);
 
-        return DB::transaction(function () use ($location, $type, $reason, $requestedInformation, $plan, $action, $recipients, $riskLevel, $dedupe): BusinessRequest {
+        $request = DB::transaction(function () use ($location, $type, $reason, $requestedInformation, $plan, $action, $recipients, $riskLevel, $dedupe): BusinessRequest {
             $request = BusinessRequest::query()->create([
                 'uuid' => (string) Str::uuid(),
                 'tenant_id' => $location->tenant_id,
@@ -81,6 +83,16 @@ class BusinessRequestService
 
             return $request;
         });
+
+        if (config('mail.default') !== 'array') {
+            $request->recipients()
+                ->where('delivery_status', 'pending')
+                ->get()
+                ->each(fn (BusinessRequestRecipient $recipient) => SendBusinessRequestEmail::dispatch($recipient->getKey())
+                    ->onQueue('notifications'));
+        }
+
+        return $request;
     }
 
     public function secureUrl(BusinessRequestRecipient $recipient): string
@@ -97,7 +109,8 @@ class BusinessRequestService
      */
     public function complete(BusinessRequestRecipient $recipient, array $response): BusinessRequest
     {
-        return DB::transaction(function () use ($recipient, $response): BusinessRequest {
+        /** @var array{0: BusinessRequest, 1: BusinessRequestRecipient, 2: array<string, string>} $result */
+        $result = DB::transaction(function () use ($recipient, $response): array {
             $lockedRecipient = BusinessRequestRecipient::query()
                 ->whereKey($recipient->getKey())
                 ->lockForUpdate()
@@ -108,7 +121,7 @@ class BusinessRequestService
                 ->firstOrFail();
 
             if (! $request->isPending()) {
-                return $request->refresh();
+                return [$request->refresh(), $lockedRecipient, []];
             }
 
             $allowedFields = collect(data_get($request->requested_information, 'fields', []))
@@ -120,6 +133,7 @@ class BusinessRequestService
                     && filled($value))
                 ->map(fn ($value): string => (string) $value)
                 ->all();
+            $isProfileApproval = $request->request_type === 'profile_change_approval';
 
             $request->forceFill([
                 'status' => 'completed',
@@ -141,25 +155,33 @@ class BusinessRequestService
 
             if ($action instanceof BusinessAction) {
                 $action->forceFill([
-                    'status' => $action->registry_key === 'upload_business_photo'
-                        ? 'awaiting_customer'
-                        : 'completed',
+                    'status' => match (true) {
+                        $isProfileApproval => 'awaiting_approval',
+                        $action->registry_key === 'upload_business_photo' => 'awaiting_customer',
+                        default => 'completed',
+                    },
                 ])->save();
             }
 
-            foreach ($fields as $key => $value) {
-                $this->context->putFact(
-                    $request->location,
-                    $key,
-                    ['text' => $value],
-                    'customer_confirmation',
-                    BusinessFact::CUSTOMER_CONFIRMED,
-                    'business_request:'.$request->uuid,
-                    $request->request_type,
-                    now(),
-                    confirmedAt: now(),
-                    freshUntil: now()->addYear(),
-                );
+            if (! $isProfileApproval) {
+                foreach ($fields as $key => $value) {
+                    if (in_array($key, ['decision', 'comment'], true)) {
+                        continue;
+                    }
+
+                    $this->context->putFact(
+                        $request->location,
+                        $key,
+                        ['text' => $value],
+                        'customer_confirmation',
+                        BusinessFact::CUSTOMER_CONFIRMED,
+                        'business_request:'.$request->uuid,
+                        $request->request_type,
+                        now(),
+                        confirmedAt: now(),
+                        freshUntil: now()->addYear(),
+                    );
+                }
             }
 
             BusinessManagerEvent::query()->create([
@@ -172,8 +194,17 @@ class BusinessRequestService
                 'data' => ['response_fields' => array_keys($fields)],
             ]);
 
-            return $request->refresh();
+            return [$request->refresh(), $lockedRecipient, $fields];
         });
+
+        [$request, $lockedRecipient, $fields] = $result;
+
+        if ($request->request_type === 'profile_change_approval') {
+            app(ProfileAuthorizationService::class)
+                ->handle($request, $lockedRecipient, $fields);
+        }
+
+        return $request->refresh();
     }
 
     public function cancel(BusinessRequest $request): void

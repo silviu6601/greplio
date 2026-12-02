@@ -78,6 +78,21 @@ class Location extends Model
         return $this->hasMany(BusinessRequest::class);
     }
 
+    public function profileSnapshots(): HasMany
+    {
+        return $this->hasMany(ProfileSnapshot::class);
+    }
+
+    public function profileAudits(): HasMany
+    {
+        return $this->hasMany(ProfileAudit::class);
+    }
+
+    public function providerCostEvents(): HasMany
+    {
+        return $this->hasMany(ProviderCostEvent::class);
+    }
+
     public function googleStatus(): GoogleConnectionStatus
     {
         return GoogleConnectionStatus::tryFrom((string) $this->google_connection_status)
