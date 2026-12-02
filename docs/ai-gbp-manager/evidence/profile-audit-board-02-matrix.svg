@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <rect width="1600" height="1000" fill="#f5faf9"/>
+  <rect width="1600" height="112" fill="#0d4f4a"/>
+  <text x="60" y="54" font-family="DejaVu Sans" font-size="34" font-weight="700" fill="#ffffff">2 — API CAPABILITY MATRIX</text>
+  <text x="60" y="88" font-family="DejaVu Sans" font-size="18" fill="#c9eee9">What is live, documented, restricted, unverified or unimplemented</text>
+  <g font-family="DejaVu Sans">
+    <rect x="48" y="148" width="1504" height="78" rx="14" fill="#dcefeb"/>
+    <text x="72" y="181" font-size="18" font-weight="700" fill="#0d4f4a">AREA</text>
+    <text x="320" y="181" font-size="18" font-weight="700" fill="#0d4f4a">READ</text>
+    <text x="610" y="181" font-size="18" font-weight="700" fill="#0d4f4a">WRITE / ADAPTER</text>
+    <text x="1040" y="181" font-size="18" font-weight="700" fill="#0d4f4a">VERIFICATION</text>
+    <text x="1360" y="181" font-size="18" font-weight="700" fill="#0d4f4a">RISK</text>
+
+    <g font-size="17" fill="#173b38">
+      <rect x="48" y="238" width="1504" height="58" rx="10" fill="#ffffff"/>
+      <text x="72" y="274">Location profile</text><text x="320" y="274" fill="#087b64">LIVE VERIFIED</text><text x="610" y="274">PATCH boundary implemented</text><text x="1040" y="274">field re-read</text><text x="1360" y="274">High</text>
+      <rect x="48" y="304" width="1504" height="58" rx="10" fill="#edf7f5"/>
+      <text x="72" y="340">Categories</text><text x="320" y="340" fill="#087b64">LIVE PRIMARY / DOCUMENTED CATALOG</text><text x="610" y="340">PATCH implemented</text><text x="1040" y="340">real ID + re-read</text><text x="1360" y="340">High</text>
+      <rect x="48" y="370" width="1504" height="58" rx="10" fill="#ffffff"/>
+      <text x="72" y="406">Regular/special/more hours</text><text x="320" y="406" fill="#087b64">LIVE REGULAR</text><text x="610" y="406">hours PATCH implemented</text><text x="1040" y="406">structured re-read</text><text x="1360" y="406">High</text>
+      <rect x="48" y="436" width="1504" height="58" rx="10" fill="#edf7f5"/>
+      <text x="72" y="472">Attributes</text><text x="320" y="472" fill="#087b64">LIVE 0 SET / 102 AVAILABLE</text><text x="610" y="472">PATCH implemented</text><text x="1040" y="472">type + category + re-read</text><text x="1360" y="472">Medium</text>
+      <rect x="48" y="502" width="1504" height="58" rx="10" fill="#fff7e8"/>
+      <text x="72" y="538">Service list</text><text x="320" y="538" fill="#a96a00">LIVE EMPTY</text><text x="610" y="538">adapter; entitlement unconfirmed</text><text x="1040" y="538">capability + re-read</text><text x="1360" y="538">High</text>
+      <rect x="48" y="568" width="1504" height="58" rx="10" fill="#ffffff"/>
+      <text x="72" y="604">Food menus</text><text x="320" y="604" fill="#a96a00">LIVE EMPTY</text><text x="610" y="604">documented; not implemented</text><text x="1040" y="604">read-back</text><text x="1360" y="604">Medium</text>
+      <rect x="48" y="634" width="1504" height="58" rx="10" fill="#edf7f5"/>
+      <text x="72" y="670">Media</text><text x="320" y="670" fill="#087b64">LIVE: 1 EXTERIOR PHOTO</text><text x="610" y="670">upload/delete not implemented</text><text x="1040" y="670">list/read-back</text><text x="1360" y="670">Medium</text>
+      <rect x="48" y="700" width="1504" height="58" rx="10" fill="#fff7e8"/>
+      <text x="72" y="736">Reviews</text><text x="320" y="736" fill="#a96a00">LIVE IMPORT: 0</text><text x="610" y="736">reply/import not in adapter</text><text x="1040" y="736">moderation state</text><text x="1360" y="736">Medium</text>
+      <rect x="48" y="766" width="1504" height="58" rx="10" fill="#fdecea"/>
+      <text x="72" y="802">Place actions / keywords</text><text x="320" y="802" fill="#b24a3a">HTTP 400 / HTTP 403</text><text x="610" y="802">do not enable from docs</text><text x="1040" y="802">capability + re-read</text><text x="1360" y="802">High</text>
+      <rect x="48" y="832" width="1504" height="58" rx="10" fill="#ffffff"/>
+      <text x="72" y="868">Q&amp;A / posts / performance / verification</text><text x="320" y="868">DOCUMENTED</text><text x="610" y="868">not implemented / deferred</text><text x="1040" y="868">source-specific</text><text x="1360" y="868">Varies</text>
+      <rect x="48" y="898" width="1504" height="58" rx="10" fill="#fdecea"/>
+      <text x="72" y="934">Edit status</text><text x="320" y="934" fill="#b24a3a">ALPHA</text><text x="610" y="934">diagnostics only after review</text><text x="1040" y="934">merchant vs consumer</text><text x="1360" y="934">High</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,45 @@
+Comprehensive profile-audit investigation verification
+Date: 2026-12-02
+
+Scope
+-----
+
+Documentation and structured evidence only. No application behavior changed, so
+the PHPUnit suite is not evidence for this investigation. No paid provider call,
+provider write, public Google modification, AI activation or outreach occurred.
+
+Structured evidence
+-------------------
+
+- profile-capability-inventory.json: valid JSON
+- profile-api-matrix.json: valid JSON
+- profile-audit-architecture.json: valid JSON
+- profile-audit-sources.json: valid JSON
+- All inventory source IDs resolve to the source register.
+
+Official/provider source links
+------------------------------
+
+- 36 unique source URLs extracted from the source register.
+- Link check: 36/36 returned HTTP 200.
+- Two initially incorrect Google documentation paths were found and corrected
+  before verification.
+
+Review artifacts
+----------------
+
+- profile-audit-ALL-IMAGES.jpg: 3296x2096, four readable boards.
+- profile-audit-BEFORE-AFTER.jpg: 2400x1350, current versus proposed boundary.
+- OCR sampled both JPEGs and recovered the principal headings and body text.
+
+Repository hygiene
+------------------
+
+- git diff --check: no whitespace errors.
+- Secret-pattern scan covered live provider key formats, cloud keys, GitHub/
+  Slack tokens, private-key headers, bearer credentials and credential-bearing
+  database URLs.
+- Secret-pattern matches: 0.
+
+Archive verification and SHA-256 are appended to the evidence-repository copy
+after ZIP creation.

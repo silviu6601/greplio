@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1350" viewBox="0 0 2400 1350">
+  <defs>
+    <marker id="arrow" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto">
+      <path d="M0,0 L16,8 L0,16 z" fill="#0d4f4a"/>
+    </marker>
+  </defs>
+  <rect width="2400" height="1350" fill="#f5faf9"/>
+  <rect width="2400" height="132" fill="#0d4f4a"/>
+  <text x="70" y="60" font-family="DejaVu Sans" font-size="40" font-weight="700" fill="#ffffff">BEFORE → AFTER: FROM NARROW PROFILE FIXES TO A CONTINUOUS AUDIT SYSTEM</text>
+  <text x="70" y="101" font-family="DejaVu Sans" font-size="22" fill="#c9eee9">Research proposal only · no implementation or external writes are claimed</text>
+  <g font-family="DejaVu Sans">
+    <rect x="60" y="174" width="900" height="1040" rx="26" fill="#fff7e8" stroke="#d4a94b" stroke-width="3"/>
+    <rect x="60" y="174" width="900" height="84" rx="26" fill="#e3ad3d"/>
+    <text x="92" y="228" font-size="31" font-weight="700" fill="#173b38">CURRENT ACCEPTED BOUNDARY</text>
+    <text x="92" y="318" font-size="27" font-weight="700" fill="#0d4f4a">Phase 5 profile optimization</text>
+    <text x="92" y="366" font-size="21" fill="#173b38">Authorized location + selected public observation</text>
+    <text x="92" y="408" font-size="21" fill="#173b38">Description, categories, hours, attributes, services</text>
+    <text x="92" y="450" font-size="21" fill="#173b38">Evidence-backed plan and exact approval</text>
+    <text x="92" y="492" font-size="21" fill="#173b38">Deterministic write gate + read-back</text>
+
+    <text x="92" y="574" font-size="24" font-weight="700" fill="#0d4f4a">Strong foundation</text>
+    <text x="92" y="618" font-size="20">One shared SEO analysis engine</text>
+    <text x="92" y="658" font-size="20">Facts, provenance, tenure and retention</text>
+    <text x="92" y="698" font-size="20">Budget, prompt and action infrastructure</text>
+
+    <text x="92" y="780" font-size="24" font-weight="700" fill="#b24a3a">Limits addressed by investigation</text>
+    <text x="92" y="824" font-size="20">Field-by-field capability assumptions</text>
+    <text x="92" y="864" font-size="20">Limited reviews/Q&amp;A/media/performance depth</text>
+    <text x="92" y="904" font-size="20">No unified capability discovery lifecycle</text>
+    <text x="92" y="944" font-size="20">No broad industry-specific opportunity model</text>
+    <text x="92" y="984" font-size="20">Risk of empty/unreturned data being called missing</text>
+
+    <rect x="108" y="1054" width="804" height="112" rx="18" fill="#ffffff" stroke="#d4a94b"/>
+    <text x="136" y="1092" font-size="19" font-weight="700">KEEP</text>
+    <text x="136" y="1126" font-size="18">Bundle adapter · shared analysis · Business AI Manager</text>
+    <text x="136" y="1152" font-size="18">AI Brain · approvals · budgets · read-back · retention</text>
+
+    <rect x="1440" y="174" width="900" height="1040" rx="26" fill="#e7f5f2" stroke="#4f9a90" stroke-width="3"/>
+    <rect x="1440" y="174" width="900" height="84" rx="26" fill="#176b63"/>
+    <text x="1472" y="228" font-size="31" font-weight="700" fill="#ffffff">PROPOSED NEXT BOUNDARY</text>
+    <text x="1472" y="318" font-size="27" font-weight="700" fill="#0d4f4a">Capability-driven continuous audit</text>
+
+    <text x="1472" y="368" font-size="21" font-weight="700">1. Profile Capability Registry</text>
+    <text x="1472" y="405" font-size="19">Versioned fields, actions, category/region predicates</text>
+    <text x="1472" y="449" font-size="21" font-weight="700">2. Broad evidence collectors</text>
+    <text x="1472" y="486" font-size="19">Authorized, public, website, reviews, Q&amp;A, media, metrics</text>
+    <text x="1472" y="530" font-size="21" font-weight="700">3. Normalized evidence graph</text>
+    <text x="1472" y="567" font-size="19">Source + scope + state + freshness + confidence</text>
+    <text x="1472" y="611" font-size="21" font-weight="700">4. Shared deterministic audit</text>
+    <text x="1472" y="648" font-size="19">Supported/unset/restricted/unsupported/deprecated</text>
+    <text x="1472" y="692" font-size="21" font-weight="700">5. AI prioritization + explanation</text>
+    <text x="1472" y="729" font-size="19">Only validated opportunities; deterministic fallback</text>
+    <text x="1472" y="773" font-size="21" font-weight="700">6. Exact owner question or approval</text>
+    <text x="1472" y="810" font-size="19">Structured, deduplicated, scoped, signed POST</text>
+    <text x="1472" y="854" font-size="21" font-weight="700">7. Controlled execution + verification</text>
+    <text x="1472" y="891" font-size="19">Lock, stale-value check, read-back, retention</text>
+    <text x="1472" y="935" font-size="21" font-weight="700">8. Continuous discovery</text>
+    <text x="1472" y="972" font-size="19">Research → propose → evaluate → approve → canary → rollback</text>
+
+    <rect x="1488" y="1048" width="804" height="118" rx="18" fill="#ffffff" stroke="#4f9a90"/>
+    <text x="1516" y="1086" font-size="19" font-weight="700">OUTCOME</text>
+    <text x="1516" y="1120" font-size="18">One connected/public analysis engine; minimal owner involvement</text>
+    <text x="1516" y="1148" font-size="18">No forced actions · no invented facts · no guaranteed ranking claims</text>
+
+    <line x1="984" y1="694" x2="1410" y2="694" stroke="#0d4f4a" stroke-width="12" marker-end="url(#arrow)"/>
+    <text x="1010" y="662" font-size="20" font-weight="700" fill="#0d4f4a">EXTEND,</text>
+    <text x="1010" y="738" font-size="20" font-weight="700" fill="#0d4f4a">DON'T REPLACE</text>
+  </g>
+</svg>

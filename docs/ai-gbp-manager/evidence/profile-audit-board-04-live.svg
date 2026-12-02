@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <rect width="1600" height="1000" fill="#f5faf9"/>
+  <rect width="1600" height="112" fill="#0d4f4a"/>
+  <text x="60" y="54" font-family="DejaVu Sans" font-size="34" font-weight="700" fill="#ffffff">4 — AUTHORIZED LIVE CAPABILITY PROBE</text>
+  <text x="60" y="88" font-family="DejaVu Sans" font-size="18" fill="#c9eee9">Harbor &amp; Bean Coffee Co. · read-only bundle.social · no paid provider calls · no writes</text>
+  <g font-family="DejaVu Sans">
+    <rect x="48" y="148" width="484" height="156" rx="18" fill="#ffffff" stroke="#b7d8d3" stroke-width="2"/>
+    <text x="76" y="190" font-size="24" font-weight="700" fill="#0d4f4a">Identity</text>
+    <text x="76" y="228" font-size="18">Coffee shop category</text>
+    <text x="76" y="260" font-size="18">12 category-specific extra hour types</text>
+    <text x="76" y="288" font-size="16" fill="#476b68">Primary category is live verified</text>
+
+    <rect x="558" y="148" width="484" height="156" rx="18" fill="#ffffff" stroke="#b7d8d3" stroke-width="2"/>
+    <text x="586" y="190" font-size="24" font-weight="700" fill="#0d4f4a">Attributes</text>
+    <text x="586" y="228" font-size="18">0 currently set</text>
+    <text x="586" y="260" font-size="18">102 available near this category</text>
+    <text x="586" y="288" font-size="16" fill="#b24a3a">3 deprecated IDs must not be proposed</text>
+
+    <rect x="1068" y="148" width="484" height="156" rx="18" fill="#ffffff" stroke="#b7d8d3" stroke-width="2"/>
+    <text x="1096" y="190" font-size="24" font-weight="700" fill="#0d4f4a">Hours &amp; metadata</text>
+    <text x="1096" y="228" font-size="18">00:00–24:00 each day</text>
+    <text x="1096" y="260" font-size="18">OPEN · can reopen</text>
+    <text x="1096" y="288" font-size="16" fill="#a96a00">Unusual hours → ask, do not auto-fix</text>
+
+    <rect x="48" y="334" width="484" height="176" rx="18" fill="#fff7e8" stroke="#d4a94b" stroke-width="2"/>
+    <text x="76" y="376" font-size="24" font-weight="700" fill="#0d4f4a">Services</text>
+    <text x="76" y="414" font-size="19">Endpoint succeeded; no items</text>
+    <text x="76" y="448" font-size="17">canModifyServiceList not returned</text>
+    <text x="76" y="482" font-size="17" font-weight="700" fill="#a96a00">Writability unconfirmed</text>
+
+    <rect x="558" y="334" width="484" height="176" rx="18" fill="#fff7e8" stroke="#d4a94b" stroke-width="2"/>
+    <text x="586" y="376" font-size="24" font-weight="700" fill="#0d4f4a">Food menus</text>
+    <text x="586" y="414" font-size="19">Endpoint succeeded; no menus</text>
+    <text x="586" y="448" font-size="17">canHaveFoodMenus=true</text>
+    <text x="586" y="482" font-size="17" font-weight="700" fill="#a96a00">Empty ≠ missing</text>
+
+    <rect x="1068" y="334" width="484" height="176" rx="18" fill="#ffffff" stroke="#b7d8d3" stroke-width="2"/>
+    <text x="1096" y="376" font-size="24" font-weight="700" fill="#0d4f4a">Media &amp; review import</text>
+    <text x="1096" y="414" font-size="19">1 exterior photo; no description</text>
+    <text x="1096" y="448" font-size="17">0 imported reviews</text>
+    <text x="1096" y="482" font-size="17">200 remaining import capacity</text>
+
+    <rect x="48" y="540" width="738" height="176" rx="18" fill="#fdecea" stroke="#d88d82" stroke-width="2"/>
+    <text x="76" y="582" font-size="24" font-weight="700" fill="#0d4f4a">Restricted / unverified</text>
+    <text x="76" y="620" font-size="19">Search keywords: HTTP 403</text>
+    <text x="76" y="654" font-size="19">Place-action links: HTTP 400</text>
+    <text x="76" y="692" font-size="17" font-weight="700" fill="#b24a3a">These are not supported claims</text>
+
+    <rect x="814" y="540" width="738" height="176" rx="18" fill="#ffffff" stroke="#b7d8d3" stroke-width="2"/>
+    <text x="842" y="582" font-size="24" font-weight="700" fill="#0d4f4a">Safe interpretation</text>
+    <text x="842" y="620" font-size="18">Supported and unset ≠ missing business fact</text>
+    <text x="842" y="654" font-size="18">Public absence ≠ private field unavailable</text>
+    <text x="842" y="688" font-size="18">Provider 200 ≠ Google accepted or published</text>
+
+    <rect x="48" y="746" width="1504" height="196" rx="18" fill="#dcefeb" stroke="#65a69e" stroke-width="2"/>
+    <text x="76" y="792" font-size="26" font-weight="700" fill="#0d4f4a">Observed state must remain stateful</text>
+    <text x="76" y="836" font-size="19">A capability may be supported, currently empty, restricted, unsupported, deprecated, unavailable or unknown.</text>
+    <text x="76" y="876" font-size="19">The evidence graph and capability registry preserve that distinction before any AI recommendation or owner question.</text>
+    <text x="76" y="916" font-size="17" fill="#476b68">Result: fewer false “missing profile” findings, safer owner questions and no unsupported automation.</text>
+  </g>
+</svg>

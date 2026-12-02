@@ -1,0 +1,410 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-02T00:00:00Z",
+  "status": "proposed_investigation_only",
+  "principles": [
+    "One shared SEO/profile analysis engine for connected and public contexts.",
+    "One shared Central Admin AI Brain and one registered intelligence module per feature.",
+    "Deterministic code owns identity, evidence validation, calculations, permissions, budgets, approvals, writes and read-back.",
+    "AI selects and explains opportunities only from validated evidence.",
+    "Capability state is separate from observed value and verified business fact.",
+    "Unsupported, restricted and unknown states are never reported as missing profile fields.",
+    "No ranking improvements are promised.",
+    "No duplicate provider, queue, notification, AI, admin or reporting framework."
+  ],
+  "source_classes": [
+    {
+      "id": "authorized_google",
+      "description": "Google Business Profile fields retrieved through the connected bundle.social account.",
+      "authority": "provider_management_read",
+      "can_prove_private_setting": true
+    },
+    {
+      "id": "public_observation",
+      "description": "DataForSEO business-detail and sampled Maps observations.",
+      "authority": "public_observation",
+      "can_prove_private_setting": false
+    },
+    {
+      "id": "business_website",
+      "description": "Controlled retrieval of an observed business website.",
+      "authority": "public_business_claim",
+      "can_prove_private_setting": false
+    },
+    {
+      "id": "customer_confirmed",
+      "description": "A scoped response from an authorized customer recipient.",
+      "authority": "customer_fact",
+      "can_prove_private_setting": true
+    },
+    {
+      "id": "ai_hypothesis",
+      "description": "A possible interpretation or recommendation that is not a business fact.",
+      "authority": "hypothesis",
+      "can_prove_private_setting": false
+    },
+    {
+      "id": "unknown",
+      "description": "No sufficiently reliable source is available.",
+      "authority": "unknown",
+      "can_prove_private_setting": false
+    }
+  ],
+  "components": [
+    {
+      "id": "profile_capability_registry",
+      "layer": "deterministic",
+      "purpose": "Versioned field/feature contracts, support states, provider paths, category/region predicates, action eligibility, verification and retention.",
+      "reuse": [
+        "profile snapshots",
+        "Central Admin AI Brain knowledge versioning"
+      ],
+      "must_not": [
+        "infer a capability from another location",
+        "promote discovered capabilities without approval"
+      ]
+    },
+    {
+      "id": "authorized_profile_collector",
+      "layer": "deterministic",
+      "purpose": "Read the exact connected location, profile, category catalog, attributes, services, menus, media, hours and provider metadata.",
+      "reuse": [
+        "BundleSocialClient",
+        "GoogleProfileReadService",
+        "ProfileSnapshot"
+      ]
+    },
+    {
+      "id": "engagement_collector",
+      "layer": "deterministic",
+      "purpose": "Collect permitted reviews, replies, Q&A, posts and performance evidence when their adapters are approved.",
+      "reuse": [
+        "existing provider ledgers and source provenance",
+        "existing review-reply intelligence"
+      ],
+      "current_gaps": [
+        "current profile adapter does not implement Q&A",
+        "post execution is deferred",
+        "performance entitlement requires field-specific qualification"
+      ]
+    },
+    {
+      "id": "website_collector",
+      "layer": "deterministic",
+      "purpose": "Fetch the business's observed website with SSRF/redirect protection and extract attributable service/hour/contact candidates.",
+      "reuse": [
+        "Laravel HTTP client policies",
+        "existing source provenance"
+      ],
+      "must_not": [
+        "fetch arbitrary pasted user URLs",
+        "turn extracted text into a verified provider fact"
+      ]
+    },
+    {
+      "id": "public_observation_collector",
+      "layer": "deterministic",
+      "purpose": "Resolve the exact public listing and retrieve permitted details and bounded Maps samples.",
+      "reuse": [
+        "DataForSeoClient",
+        "ProspectReportService",
+        "ProspectBudgetService",
+        "identity matching"
+      ]
+    },
+    {
+      "id": "evidence_graph",
+      "layer": "deterministic",
+      "purpose": "Normalize facts and observations by exact source, scope, value, date, freshness, confidence, terms and capability.",
+      "required_fields": [
+        "evidence_id",
+        "tenant_id_optional",
+        "location_id_optional",
+        "prospect_id_optional",
+        "google_location_identity",
+        "place_id",
+        "cid",
+        "field_or_feature",
+        "value_or_state",
+        "source_class",
+        "source_reference",
+        "observed_at",
+        "confirmed_at",
+        "fresh_until",
+        "capability_state",
+        "retention_class",
+        "content_hash"
+      ]
+    },
+    {
+      "id": "profile_audit_engine",
+      "layer": "deterministic",
+      "purpose": "Compare complete/provider-supported state, identify conflicts/gaps/questions and create eligible opportunity candidates.",
+      "inputs": [
+        "evidence graph",
+        "capability registry",
+        "registered actions",
+        "approved industry knowledge"
+      ],
+      "outputs": [
+        "already_optimized",
+        "improvement_identified",
+        "needs_confirmation",
+        "unsupported",
+        "restricted",
+        "no_action_required"
+      ]
+    },
+    {
+      "id": "profile_analysis_engine",
+      "layer": "deterministic",
+      "purpose": "Existing shared connected/public comparison and structured opportunity validation boundary.",
+      "reuse_only": true,
+      "must_not": "create a second SEO engine"
+    },
+    {
+      "id": "ai_prioritization",
+      "layer": "ai",
+      "purpose": "Choose and explain the strongest validated opportunities using a compact schema and approved knowledge.",
+      "model": "existing configured provider/model through AiProviderRouter",
+      "budget": "existing atomic reservation and execution ledger",
+      "fallback": "deterministic audit result without AI",
+      "must_not": [
+        "create evidence",
+        "choose unregistered actions",
+        "change identity or numeric results",
+        "write to Google",
+        "approve on behalf of a customer"
+      ]
+    },
+    {
+      "id": "business_ai_manager_adapter",
+      "layer": "connected",
+      "purpose": "Persist tenant/location audit, versioned growth plan, action, request and execution state.",
+      "reuse": [
+        "BusinessContextService",
+        "BusinessAssessmentService",
+        "BusinessActionValidator",
+        "BusinessRequestService",
+        "ProfileOptimizationService"
+      ]
+    },
+    {
+      "id": "prospect_adapter",
+      "layer": "public",
+      "purpose": "Persist anonymous/public prospect evidence and one versioned report snapshot.",
+      "reuse": [
+        "ProspectReportService",
+        "ProspectBudgetService",
+        "opaque share links",
+        "web/PDF rendering"
+      ],
+      "must_not": [
+        "attach authorized profile facts",
+        "claim ownership",
+        "create tenant business facts before connection"
+      ]
+    },
+    {
+      "id": "central_admin_ai_brain",
+      "layer": "governance",
+      "purpose": "Version approved knowledge, prompts, schemas, research, evaluations, proposals, experiments and rollbacks.",
+      "reuse_only": true
+    },
+    {
+      "id": "approval_and_execution",
+      "layer": "deterministic",
+      "purpose": "Request exact owner input, bind immutable approval, revalidate state under lock, execute one supported change and verify.",
+      "reuse": [
+        "signed POST request flow",
+        "proposal fingerprint",
+        "execution lock",
+        "stale-value hash",
+        "provider ledger",
+        "read-back"
+      ],
+      "states": [
+        "needs_confirmation",
+        "awaiting_approval",
+        "approved",
+        "applying",
+        "applied_and_verified",
+        "submitted_awaiting_google_review",
+        "rejected",
+        "failed",
+        "reconciliation_required"
+      ]
+    },
+    {
+      "id": "retention",
+      "layer": "deterministic",
+      "purpose": "Expire/redact provider content across snapshots, plans, actions, audit summaries, exports, prospect reports and caches while retaining minimal operational records.",
+      "reuse": [
+        "ProfileRetentionService",
+        "prospect report expiry"
+      ]
+    }
+  ],
+  "data_flow": [
+    "Authorize and verify exact connected location, or confirm exact public listing.",
+    "Resolve capability definitions for category, region and provider.",
+    "Collect only supported evidence needed for the audit.",
+    "Normalize evidence and preserve source/date/scope/freshness.",
+    "Run deterministic completeness/conflict/eligibility checks.",
+    "Create bounded opportunity candidates with exact evidence.",
+    "Optionally ask AI to prioritize/explain those candidates.",
+    "Validate all AI output against deterministic facts and registered actions.",
+    "Create a connected plan/request or isolated public report snapshot.",
+    "For edits, obtain exact owner approval and immutable proposal fingerprint.",
+    "Under lock, revalidate identity, connection, pause, permissions, capability and current value.",
+    "Execute one approved change, record provider result, read back and verify.",
+    "Measure independently; do not attribute ranking change without a valid design."
+  ],
+  "priority_model": {
+    "tiers": [
+      {
+        "id": "P0",
+        "name": "safety_and_accuracy",
+        "examples": [
+          "identity ambiguity",
+          "stale approved value",
+          "unsupported or deprecated action",
+          "policy-risk content"
+        ]
+      },
+      {
+        "id": "P1",
+        "name": "customer_critical",
+        "examples": [
+          "hours conflict",
+          "missing contact path",
+          "service-area ambiguity",
+          "service availability uncertainty"
+        ]
+      },
+      {
+        "id": "P2",
+        "name": "relevance",
+        "examples": [
+          "real category/service improvement",
+          "description quality",
+          "verified attributes"
+        ]
+      },
+      {
+        "id": "P3",
+        "name": "customer_experience",
+        "examples": [
+          "photos",
+          "booking/contact links",
+          "menu",
+          "review response and Q&A opportunities"
+        ]
+      },
+      {
+        "id": "P4",
+        "name": "measurement",
+        "examples": [
+          "performance baseline",
+          "sampled visibility",
+          "controlled follow-up"
+        ]
+      }
+    ],
+    "within_tier_factors": [
+      "evidence_confidence",
+      "customer_decision_value",
+      "urgency",
+      "implementation_effort",
+      "risk",
+      "owner_confirmation_required"
+    ],
+    "forbidden": [
+      "opaque universal SEO score",
+      "guaranteed rank uplift",
+      "invented lost revenue",
+      "forced action for a complete profile"
+    ]
+  },
+  "feature_discovery_lifecycle": [
+    "monitor official changes",
+    "create candidate capability",
+    "verify official contract",
+    "probe read-only entitlement",
+    "add fixtures",
+    "approve audit eligibility",
+    "approve controlled execution eligibility",
+    "canary and measure",
+    "promote or roll back",
+    "deprecate safely"
+  ],
+  "phase_gates": [
+    {
+      "phase": "A",
+      "name": "capability_registry_and_evidence_contracts",
+      "acceptance": [
+        "all capability states distinct",
+        "catalog drift review events",
+        "category/region predicates",
+        "unregistered actions cannot enter analysis"
+      ]
+    },
+    {
+      "phase": "B",
+      "name": "broad_deterministic_audit",
+      "acceptance": [
+        "industry fixtures differ",
+        "absent is not missing",
+        "conflicts remain conflicts",
+        "no forced action for a strong profile",
+        "numeric/source checks"
+      ]
+    },
+    {
+      "phase": "C",
+      "name": "ai_prioritization_and_shared_plan",
+      "acceptance": [
+        "fabricated evidence/action rejected",
+        "explainable bounded priority",
+        "deterministic fallback",
+        "connected/public isolation"
+      ]
+    },
+    {
+      "phase": "D",
+      "name": "owner_requests_and_controlled_execution",
+      "acceptance": [
+        "concurrency races",
+        "stale and modified proposal rejection",
+        "ambiguous outcome reconciliation",
+        "read-back states",
+        "no unapproved public write"
+      ]
+    },
+    {
+      "phase": "E",
+      "name": "continuous_discovery_and_operations",
+      "acceptance": [
+        "research scheduling and no-change records",
+        "approval/rollback",
+        "1,000-location shared-job design",
+        "disconnect/pause purge"
+      ]
+    },
+    {
+      "phase": "F",
+      "name": "controlled_field_expansion",
+      "acceptance": [
+        "each new field passes registry, evidence, capability, testing and approval gates"
+      ]
+    }
+  ],
+  "open_questions": [
+    "Why did the documented place-action-links GET return HTTP 400 for the authorized test account?",
+    "Which portfolio account grants canModifyServiceList for this location?",
+    "Which profile-analytics metrics are available through bundle.social and direct Google for the test account?",
+    "Which review-import path should become canonical without duplicating the existing review-reply intelligence?",
+    "What provider terms govern durable public-prospect evidence and derived comparisons?",
+    "Should lodging/retail/health specializations ever be in Greplio V1, or remain capability-discovered but unavailable?"
+  ]
+}

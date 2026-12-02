@@ -5,6 +5,10 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 ## Start here
 
 - `COMMUNICATION-PRINCIPLES.md` — canonical first-person AI manager voice.
+- `PROFILE-AUDIT-ENGINE-INVESTIGATION.md` — comprehensive GBP field/API
+  inventory, live capability observations, shared audit architecture, feature
+  discovery, prioritization, owner workflow and phased acceptance plan. This is
+  investigation only; implementation requires independent acceptance.
 - `CUSTOM-OAUTH-ONBOARDING.md` — current direct Google custom UI flow,
   interaction comparison, callback safety and authorization-reuse decision.
 - `PHASE-3-AI-BRAIN.md` — shared research, prompt, knowledge, evaluation and

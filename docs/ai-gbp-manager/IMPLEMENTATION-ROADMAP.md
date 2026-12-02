@@ -115,3 +115,17 @@ prospect context modes, deterministic evidence comparison and structured
 opportunity validation. Phase 5B must adapt that engine to public-only scans and
 persist prospect reports separately. It must not create another SEO analysis
 engine.
+
+## Comprehensive profile audit investigation — 2026-12-02
+
+See [PROFILE-AUDIT-ENGINE-INVESTIGATION.md](PROFILE-AUDIT-ENGINE-INVESTIGATION.md)
+for the requested complete GBP field/feature inventory, API capability matrix,
+live test-capability observations, data-source mapping, industry strategy,
+shared audit-engine architecture, prioritization model, continuous feature
+discovery, owner-approval workflow, existing-code reuse inventory and phased
+acceptance tests.
+
+This is research and architecture only. It does not authorize implementation,
+paid provider calls, prompt activation or public profile changes. The proposed
+implementation extends the existing `ProfileAnalysisEngine` and Business AI
+Manager; it does not create a second SEO engine or provider client.

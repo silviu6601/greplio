@@ -1,0 +1,531 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-02T00:00:00Z",
+  "scope": "Read-only GBP capability inventory for the shared connected/public profile-audit investigation.",
+  "evidence_states": {
+    "live_verified": "Successful read on the authorized test connection.",
+    "live_empty": "Successful endpoint returned no configured content.",
+    "not_set": "Supported field is currently without a value.",
+    "documented": "Official provider documentation describes the contract; not live-tested in this investigation.",
+    "documented_unverified": "Documentation exists but the live account produced an unexplained client error.",
+    "restricted": "Authentication or entitlement failed for the account.",
+    "unsupported": "Provider explicitly reports that the location/category cannot use the feature.",
+    "unconfirmed_capability": "Eligibility metadata is absent, so writability is not established.",
+    "deprecated": "Provider metadata marks the capability as deprecated.",
+    "alpha": "Google pre-release API operating on live data.",
+    "not_implemented": "Provider capability has no current Greplio adapter."
+  },
+  "live_observation": {
+    "captured_at": "2026-12-02T00:00:00Z",
+    "provider": "bundle.social",
+    "authorized_test_business": "Harbor & Bean Coffee Co.",
+    "raw_payload_retained_in_git": false,
+    "paid_operations": 0,
+    "external_writes": 0,
+    "location_summary": {
+      "status": "live_verified",
+      "title": "Harbor & Bean Coffee Co.",
+      "language_code": "en",
+      "primary_category": "categories/gcid:coffee_shop",
+      "primary_category_display": "Coffee shop",
+      "additional_categories": [],
+      "phone_numbers": [],
+      "regular_hours": "00:00-24:00 each day",
+      "open_status": "OPEN",
+      "can_reopen": true,
+      "returned_metadata": {
+        "canDelete": true,
+        "canHaveFoodMenus": true
+      },
+      "not_returned_requires_field_read": [
+        "profile.description",
+        "websiteUri",
+        "specialHours",
+        "serviceArea",
+        "moreHours",
+        "serviceItems",
+        "relationshipData"
+      ],
+      "supported_more_hours_types": [
+        "ACCESS",
+        "BREAKFAST",
+        "BRUNCH",
+        "DELIVERY",
+        "DINNER",
+        "DRIVE_THROUGH",
+        "HAPPY_HOUR",
+        "KITCHEN",
+        "LUNCH",
+        "ONLINE_SERVICE_HOURS",
+        "TAKEOUT",
+        "SENIOR_HOURS"
+      ]
+    },
+    "attributes": {
+      "current_status": "live_empty",
+      "current_count": 0,
+      "available_status": "live_verified",
+      "available_count": 102,
+      "groups": [
+        "From the business",
+        "Service options",
+        "Highlights",
+        "Popular for",
+        "Accessibility",
+        "Offerings",
+        "Dining options",
+        "Amenities",
+        "Crowd",
+        "Planning",
+        "Recycling",
+        "Payments",
+        "Children",
+        "Parking",
+        "Pets",
+        "Place page URLs",
+        "Place page attributes"
+      ],
+      "deprecated_ids": [
+        "attributes/local_specialty",
+        "attributes/suitable_for_working_on_laptop",
+        "attributes/has_order_and_pay_ahead"
+      ],
+      "examples": [
+        "attributes/has_wheelchair_accessible_entrance",
+        "attributes/has_wheelchair_accessible_parking",
+        "attributes/has_wheelchair_accessible_restroom",
+        "attributes/has_wheelchair_accessible_seating",
+        "attributes/has_hearing_loop",
+        "attributes/pay_credit_card",
+        "attributes/pay_credit_card_types_accepted",
+        "attributes/pay_debit_card",
+        "attributes/pay_mobile_nfc",
+        "attributes/has_delivery",
+        "attributes/has_takeout",
+        "attributes/wi_fi",
+        "attributes/requires_appointments",
+        "attributes/accepts_reservations",
+        "attributes/url_facebook",
+        "attributes/url_instagram",
+        "attributes/url_menu",
+        "attributes/url_order_ahead",
+        "attributes/url_reservations"
+      ]
+    },
+    "service_list": {
+      "status": "live_empty",
+      "resource_returned": true,
+      "item_count": 0,
+      "write_eligibility": "unconfirmed_capability",
+      "reason": "metadata.canModifyServiceList was not returned"
+    },
+    "food_menus": {
+      "status": "live_empty",
+      "resource_returned": true,
+      "menu_count": 0,
+      "metadata_can_have_food_menus": true,
+      "write_adapter": "not_implemented"
+    },
+    "media": {
+      "status": "live_verified",
+      "total_count": 1,
+      "photos": 1,
+      "videos": 0,
+      "items": [
+        {
+          "format": "PHOTO",
+          "category": "EXTERIOR",
+          "description_present": false
+        }
+      ]
+    },
+    "reviews": {
+      "status": "live_empty",
+      "imported_count": 0,
+      "remaining_import_capacity": 200,
+      "interpretation_guard": "Import state is not the public listing review count."
+    },
+    "search_keywords": {
+      "status": "restricted",
+      "http_status": 403
+    },
+    "place_action_links": {
+      "status": "documented_unverified",
+      "http_status": 400
+    }
+  },
+  "location_resource_fields": [
+    {
+      "field": "name",
+      "state": "live_verified",
+      "purpose": "Google resource identity",
+      "audit_use": "identity and exact scope"
+    },
+    {
+      "field": "languageCode",
+      "state": "live_verified",
+      "purpose": "Profile language",
+      "audit_use": "content validation and localization"
+    },
+    {
+      "field": "storeCode",
+      "state": "live_verified",
+      "purpose": "Merchant store identifier",
+      "audit_use": "mapping evidence, not public relevance"
+    },
+    {
+      "field": "title",
+      "state": "live_verified",
+      "purpose": "Public business name",
+      "audit_use": "identity/accuracy; high-risk edit"
+    },
+    {
+      "field": "phoneNumbers",
+      "state": "live_verified",
+      "purpose": "Primary and additional phones",
+      "subfields": [
+        "primaryPhone",
+        "additionalPhones"
+      ],
+      "audit_use": "contact completeness and conflict detection"
+    },
+    {
+      "field": "categories",
+      "state": "live_verified",
+      "purpose": "Primary and additional real provider categories",
+      "subfields": [
+        "primaryCategory",
+        "additionalCategories",
+        "moreHoursTypes",
+        "serviceTypes"
+      ],
+      "audit_use": "relevance and capability selection"
+    },
+    {
+      "field": "storefrontAddress",
+      "state": "live_verified",
+      "purpose": "Structured physical address",
+      "audit_use": "identity and contact accuracy"
+    },
+    {
+      "field": "websiteUri",
+      "state": "documented",
+      "purpose": "Public website",
+      "audit_use": "contact path and controlled website evidence"
+    },
+    {
+      "field": "regularHours",
+      "state": "live_verified",
+      "purpose": "Weekly hours",
+      "audit_use": "customer-critical accuracy"
+    },
+    {
+      "field": "specialHours",
+      "state": "documented",
+      "purpose": "Holiday and date-specific exceptions",
+      "audit_use": "upcoming customer availability"
+    },
+    {
+      "field": "serviceArea",
+      "state": "documented",
+      "purpose": "Service-area business definition",
+      "subfields": [
+        "businessType",
+        "places",
+        "regionCode"
+      ],
+      "audit_use": "identity and service coverage"
+    },
+    {
+      "field": "labels",
+      "state": "documented",
+      "purpose": "Internal/partner labels",
+      "audit_use": "limited operational diagnostics"
+    },
+    {
+      "field": "adWordsLocationExtensions",
+      "state": "documented",
+      "purpose": "Ads extension phone",
+      "audit_use": "specialized consistency check"
+    },
+    {
+      "field": "latlng",
+      "state": "documented",
+      "purpose": "Coordinates",
+      "audit_use": "identity/location corroboration"
+    },
+    {
+      "field": "openInfo",
+      "state": "live_verified",
+      "purpose": "Open/reopen and opening date",
+      "subfields": [
+        "status",
+        "canReopen",
+        "openingDate"
+      ],
+      "audit_use": "operational status and new-business context"
+    },
+    {
+      "field": "metadata",
+      "state": "live_verified",
+      "purpose": "Provider identity and entitlement metadata",
+      "subfields": [
+        "placeId",
+        "mapsUri",
+        "newReviewUri",
+        "hasGoogleUpdated",
+        "hasPendingEdits",
+        "hasVoiceOfMerchant",
+        "canDelete",
+        "canModifyServiceList",
+        "canHaveFoodMenus",
+        "canOperateLodgingData",
+        "canOperateHealthData",
+        "duplicateLocation"
+      ],
+      "audit_use": "capability gating and Google/user edit context"
+    },
+    {
+      "field": "profile",
+      "state": "documented",
+      "purpose": "Business description",
+      "subfields": [
+        "description"
+      ],
+      "contract": {
+        "google_help_maximum_characters": 750,
+        "bundle_documentation_example_maximum_characters": 1500,
+        "resolution": "Use the stricter Google policy maximum until a documented change proves otherwise."
+      },
+      "audit_use": "relevance and accurate business understanding"
+    },
+    {
+      "field": "relationshipData",
+      "state": "documented",
+      "purpose": "Parent/child location relationships",
+      "subfields": [
+        "parentLocation",
+        "childrenLocations",
+        "parentChain"
+      ],
+      "audit_use": "multi-location and duplicate handling"
+    },
+    {
+      "field": "moreHours",
+      "state": "documented",
+      "purpose": "Category-specific additional hours",
+      "audit_use": "service availability"
+    },
+    {
+      "field": "serviceItems",
+      "state": "documented",
+      "purpose": "Structured or free-form services and optional price",
+      "subfields": [
+        "structuredServiceItem",
+        "freeFormServiceItem",
+        "price"
+      ],
+      "audit_use": "service relevance and accuracy"
+    }
+  ],
+  "feature_inventory": [
+    {
+      "area": "identity",
+      "features": [
+        "business name",
+        "Google location resource identity",
+        "place ID",
+        "CID where available",
+        "primary category",
+        "secondary categories",
+        "description",
+        "opening date",
+        "physical address",
+        "service areas",
+        "coordinates",
+        "parent/child relationships"
+      ]
+    },
+    {
+      "area": "contact_and_actions",
+      "features": [
+        "primary phone",
+        "additional phones",
+        "website",
+        "appointment/order/reservation links",
+        "social media links",
+        "place action links",
+        "booking/contact conversion path"
+      ]
+    },
+    {
+      "area": "services_and_products",
+      "features": [
+        "structured service catalog",
+        "free-form services",
+        "service descriptions",
+        "service prices",
+        "food menus",
+        "menu sections/items/options",
+        "allergens/dietary/nutrition",
+        "cuisines",
+        "menu media",
+        "eligible in-store products (separate qualification)"
+      ]
+    },
+    {
+      "area": "hours",
+      "features": [
+        "regular hours",
+        "special hours",
+        "holiday hours",
+        "category-specific additional hours",
+        "seasonal/temporary changes where represented",
+        "opening status",
+        "opening date",
+        "cross-source hour consistency"
+      ]
+    },
+    {
+      "area": "attributes",
+      "features": [
+        "dynamic category/region catalog",
+        "BOOL/ENUM/REPEATED_ENUM/URL values",
+        "accessibility",
+        "parking",
+        "payments",
+        "amenities",
+        "service options",
+        "languages where exposed",
+        "appointments and reservations",
+        "delivery/pickup",
+        "owner identity/demographic attributes",
+        "place page social/menu/order links",
+        "deprecation and repeatability metadata"
+      ]
+    },
+    {
+      "area": "media",
+      "features": [
+        "cover",
+        "profile photo",
+        "exterior",
+        "interior",
+        "product",
+        "at work/team",
+        "food and drink",
+        "menu",
+        "common area",
+        "rooms",
+        "additional media",
+        "customer-uploaded media",
+        "photos and videos",
+        "media descriptions/categories"
+      ]
+    },
+    {
+      "area": "engagement",
+      "features": [
+        "reviews and ratings",
+        "review recency",
+        "review response coverage",
+        "response moderation state",
+        "review media",
+        "questions and answers",
+        "posts",
+        "offers",
+        "events",
+        "alerts",
+        "bookings and messaging actions"
+      ]
+    },
+    {
+      "area": "measurement",
+      "features": [
+        "Search/Maps impressions",
+        "desktop/mobile impressions",
+        "calls",
+        "directions",
+        "website clicks",
+        "messages",
+        "conversations",
+        "bookings",
+        "food orders/menu clicks",
+        "bounded Maps SERP samples",
+        "historical snapshots and performance baselines"
+      ]
+    },
+    {
+      "area": "governance",
+      "features": [
+        "verification state",
+        "Voice of Merchant",
+        "edit status",
+        "consumer-facing versus merchant value",
+        "pending edits",
+        "Google-made updates",
+        "duplicate locations",
+        "retention and disconnect behavior"
+      ]
+    },
+    {
+      "area": "specialized",
+      "features": [
+        "lodging/hotel data",
+        "health-data capability flag",
+        "retail in-store products",
+        "service-area business",
+        "multi-location parent/child management"
+      ]
+    }
+  ],
+  "deprecated_features": [
+    {
+      "feature": "media category LOGO",
+      "state": "deprecated",
+      "replacement": "Google current PROFILE media category",
+      "source_id": "google-media"
+    },
+    {
+      "feature": "attributes/local_specialty",
+      "state": "deprecated_live_metadata",
+      "source_id": "bundle-live-observation"
+    },
+    {
+      "feature": "attributes/suitable_for_working_on_laptop",
+      "state": "deprecated_live_metadata",
+      "source_id": "bundle-live-observation"
+    },
+    {
+      "feature": "attributes/has_order_and_pay_ahead",
+      "state": "deprecated_live_metadata",
+      "source_id": "bundle-live-observation"
+    }
+  ],
+  "source_ids": [
+    "google-business-information",
+    "google-attributes",
+    "google-media",
+    "google-reviews",
+    "google-qanda",
+    "google-posts",
+    "google-food-menus",
+    "google-place-actions",
+    "google-performance",
+    "google-verification",
+    "google-edit-status",
+    "google-lodging",
+    "bundle-location",
+    "bundle-attributes",
+    "bundle-service-list",
+    "bundle-food-menus",
+    "bundle-media",
+    "bundle-reviews",
+    "bundle-place-actions",
+    "bundle-live-observation",
+    "dataforseo-public",
+    "google-local-ranking",
+    "whitespark-ranking",
+    "moz-local"
+  ]
+}

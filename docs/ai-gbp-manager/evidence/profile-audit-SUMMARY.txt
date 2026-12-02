@@ -1,0 +1,408 @@
+GREPLIO — INTELLIGENT GOOGLE BUSINESS PROFILE AUDIT INVESTIGATION
+==================================================================
+
+Date: 2026-12-02
+Repository: silviu6601/greplio
+Branch: refactor/ai-gbp-manager
+Status: investigation and architecture only; implementation not started
+
+SCOPE
+-----
+
+This investigation inventories current Google Business Profile fields,
+attributes and feature surfaces; maps read/write/capability limits through
+Greplio's existing bundle.social integration and direct Google APIs; identifies
+which existing Greplio components can be reused; and defines a phased,
+evidence-backed implementation plan with acceptance tests.
+
+No paid provider call, public Google modification, outreach, AI prompt
+activation, paid generation or audit-engine implementation was performed.
+
+RESEARCH METHOD
+---------------
+
+1. Official Google Business Profile API, policy and Help documentation.
+2. Official bundle.social Google Business endpoint documentation.
+3. Official DataForSEO public observation documentation.
+4. Existing Greplio source and accepted Phase 3-6 architecture.
+5. A read-only capability probe against the existing authorized Harbor & Bean
+   test connection.
+6. Credible local SEO and review research only as clearly labelled secondary
+   hypotheses.
+
+Every capability must carry one explicit state:
+
+live_verified, live_empty, not_set, documented, documented_unverified,
+restricted, unsupported, unconfirmed_capability, deprecated, alpha or
+not_implemented.
+
+An empty field is not automatically missing. An unreturned field is not
+automatically unsupported. A public observation cannot prove a private setting.
+
+EXECUTIVE FINDINGS
+------------------
+
+1. Greplio should not build a new SEO engine or another GBP client. It should
+   add a shared versioned Profile Capability Registry and evidence collectors
+   around the existing ProfileAnalysisEngine and Business AI Manager.
+
+2. The stable Business Information API location resource covers identity,
+   contact, categories, description, regular/special/additional hours, service
+   areas, metadata, opening information, relationships, services and website.
+
+3. Attributes are dynamic by category and region. The authorized coffee-shop
+   test category exposed 102 attributes across 17 groups and had no configured
+   attributes. Three live catalog entries were deprecated and must never be
+   recommended as new actions.
+
+4. Services, food menus and place-action links are eligibility-dependent.
+   Documentation alone is insufficient. The test service-list response had no
+   items and did not return canModifyServiceList. The test food-menu response
+   had no menus despite canHaveFoodMenus=true. The documented place-actions GET
+   returned HTTP 400.
+
+5. Search-keyword access returned HTTP 403 for the test location. Performance
+   metrics require field-specific qualification and must not be replaced with
+   invented visibility numbers.
+
+6. Google's current description guidance is 750 characters. bundle.social's
+   location documentation shows a 1500-character example. Greplio must enforce
+   the stricter Google guidance unless current Google documentation changes.
+
+7. The edit-status API is useful for merchant-versus-consumer-facing diagnostics,
+   but it is v1alpha, has no stability commitment and operates on live data. It
+   cannot be treated as a sandbox or production write dependency.
+
+8. The existing architecture already covers authorization, provider reads,
+   facts/provenance, versioned plans, action validation, owner requests,
+   approvals, locking, budgets, read-back verification and retention. The
+   investigation proposes extension, not replacement.
+
+9. No recommendation may promise a ranking improvement. Google describes
+   relevance, distance and prominence. Only a suitable measurement design can
+   show whether an observed outcome changed.
+
+AUTHORIZED LIVE OBSERVATION
+---------------------------
+
+Provider: bundle.social
+Business: Harbor & Bean Coffee Co.
+Paid operations: 0
+External writes: 0
+
+Location GET: success
+Primary category: categories/gcid:coffee_shop (Coffee shop)
+Supported extra hour types: ACCESS, BREAKFAST, BRUNCH, DELIVERY, DINNER,
+  DRIVE_THROUGH, HAPPY_HOUR, KITCHEN, LUNCH, ONLINE_SERVICE_HOURS, TAKEOUT,
+  SENIOR_HOURS
+Phone numbers: empty
+Regular hours: 00:00-24:00 each day
+Open status: OPEN; can reopen
+Returned metadata: canDelete=true; canHaveFoodMenus=true
+
+Current attributes: 0
+Available attributes: 102
+Attribute groups: 17
+Deprecated attributes observed: local_specialty,
+  suitable_for_working_on_laptop, has_order_and_pay_ahead
+
+Service list: endpoint succeeded, no items
+Food menus: endpoint succeeded, no menus
+Media: one exterior photo, no description
+Imported reviews: 0; remaining import capacity 200
+Search keywords: HTTP 403, restricted
+Place-action links: HTTP 400, documented but unverified
+
+The 00:00-24:00 hours are an unusual state and require owner confirmation. The
+test does not establish that they are wrong.
+
+Description, website, secondary categories, special hours, additional hours,
+service area, relationship data and service items were not returned in this
+capability probe. A field-specific read is required before classifying them.
+
+COMPLETE FEATURE INVENTORY
+--------------------------
+
+Business Information location resource:
+  name, languageCode, storeCode, title, phoneNumbers, categories,
+  storefrontAddress, websiteUri, regularHours, specialHours, serviceArea,
+  labels, adWordsLocationExtensions, latlng, openInfo, metadata, profile,
+  relationshipData, moreHours, serviceItems.
+
+Metadata/category subfields include placeId, maps/review URIs, Google-updated
+and pending-edit flags, Voice of Merchant, delete/service-list/menu/lodging/
+health eligibility, duplicate location, parent/child relationships, category
+moreHoursTypes and serviceTypes.
+
+Additional documented surfaces:
+  dynamic attributes; service lists; food menus; media; reviews; questions and
+  answers; standard posts, offers, events and alerts; place action links;
+  performance metrics; verification; notifications; lodging/hotel data;
+  v1alpha edit status; account management/invitations.
+
+Deprecated discoveries:
+  Media LOGO category; local_specialty; suitable_for_working_on_laptop;
+  has_order_and_pay_ahead.
+
+CAPABILITY MATRIX SUMMARY
+-------------------------
+
+Live verified:
+  location core fields, current/available attributes, media inventory.
+
+Live empty:
+  current attributes, service list, food menus, imported reviews.
+
+Implemented in current profile adapter:
+  location read/update boundary, category catalog, attributes read/update,
+  service-list read/update boundary, food-menu read, media read.
+
+Documented but not implemented in current profile-audit adapter:
+  food-menu update, media add/delete, review import/reply, Q&A, posts, place
+  actions, performance, verification, edit status and lodging.
+
+Restricted or unverified:
+  search keywords (403), place-action links (400), service-list writability
+  (missing eligibility metadata).
+
+High-risk fields:
+  title, address, service area, coordinates, phone, website, categories and
+  identity-sensitive action links.
+
+DATA-SOURCE MAPPING
+-------------------
+
+Authorized provider data is preferred for private management state.
+DataForSEO/public Maps is used only for public observations and sampled
+visibility. The business website supplies attributable candidates for services,
+hours and contact paths, but cannot silently become a confirmed fact. Customer
+answers establish scoped facts. AI hypotheses are never facts.
+
+Conflicts remain explicit:
+  provider versus public profile;
+  provider versus website;
+  prior confirmed answer versus new observation;
+  Google-made update versus Greplio proposal.
+
+INDUSTRY DISCOVERY
+------------------
+
+The engine uses the exact category's live service types, more-hour types,
+attribute catalog and entitlement metadata. Approved AI Brain knowledge may
+suggest evidence and questions but cannot override provider capabilities.
+
+Representative test cohorts:
+  dental practice, plumber/service-area business, restaurant/cafe, retailer,
+  hotel/lodging, home/professional services, regulated healthcare.
+
+Each cohort differs by real services, appointment/action paths, menu/order
+requirements, accessibility, service boundaries, operating hours and
+permitted claims.
+
+PROPOSED ARCHITECTURE
+---------------------
+
+Authorized profile + public observation + website + reviews/Q&A/media/
+performance + owner facts
+  -> deterministic evidence collectors
+  -> normalized evidence graph
+  -> Profile Capability Registry
+  -> deterministic Profile Audit Engine
+  -> existing shared Profile Analysis Engine
+  -> optional compact AI prioritization/explanation
+  -> connected Business AI Manager plan/action OR isolated public report
+  -> exact owner approval when required
+  -> lock, stale-value validation, execution, provider response, read-back
+  -> retention-safe measurement
+
+One engine supports connected and public contexts. Authorization and persistence
+boundaries stay separate so public reports cannot receive private connected data.
+
+AI prioritizes only prevalidated opportunities. Code owns identity, capability,
+evidence, calculations, permissions, budgets, approvals, locking, external
+writes and verification.
+
+PRIORITIZATION
+--------------
+
+P0: safety/accuracy blockers.
+P1: customer-critical hours, contact path, service area or availability.
+P2: genuine category, service, description or verified attribute relevance.
+P3: photos, booking/contact links, menus, Q&A and review opportunities.
+P4: measurement/baselines and controlled follow-up.
+
+Within tiers use evidence confidence, customer value, urgency, effort, risk and
+confirmation requirement. Do not expose an arbitrary universal SEO score.
+
+CONTINUOUS FEATURE DISCOVERY
+----------------------------
+
+Monitor official changes -> create candidate -> verify documentation -> probe
+read-only entitlement -> add fixtures -> approve audit use -> approve controlled
+execution -> canary -> measure -> promote/rollback -> deprecate.
+
+No automatic capability activation, prompt activation or code change.
+
+OWNER WORKFLOW
+--------------
+
+Ask only when authorized/public/web evidence cannot safely answer the exact
+fact. Use first-person context, the precise question, structured input and the
+next step.
+
+Required controls:
+  durable request identity, location scope, authorized recipients, dedupe,
+  expiration, cancellation, signed POST, idempotent submission, all-recipient
+  completion, previous-answer reuse, immutable proposal fingerprint, stale
+  current-value hash and post-lock revalidation.
+
+Communication distinguishes found evidence, needed confirmation, proposal,
+provider response and verified applied state.
+
+REUSE BOUNDARY
+--------------
+
+Reuse:
+  BundleSocialClient, GoogleProfileReadService, ProfileAnalysisEngine,
+  BusinessContextService, BusinessAssessmentService, BusinessActionValidator,
+  BusinessRequestService, Central Admin AI Brain, budget/execution ledgers,
+  notification infrastructure, ProfileRetentionService, prospect services,
+  Filament/Livewire/SaaSykit and approved design tokens.
+
+Do not introduce:
+  second SEO engine, duplicate OAuth/provider client, separate AI framework,
+  per-feature admin framework, duplicate queue/notification system, vector
+  database or a generic autonomous execution agent.
+
+PHASED PLAN
+-----------
+
+A. Capability registry and evidence contracts.
+B. Deterministic broad audit across profile, website, public data and engagement.
+C. AI prioritization inside an approved Admin AI Brain module.
+D. Owner requests and controlled execution with stale/race/read-back tests.
+E. Continuous discovery, operational visibility and cost/freshness scheduling.
+F. Controlled field expansion only after individual capability gates.
+
+Acceptance covers:
+  unset versus unsupported versus restricted;
+  category/region capability drift;
+  exact business identity and multi-location isolation;
+  no forced action for a strong profile;
+  conflicts, freshness and evidence validation;
+  dental/plumber/restaurant/cafe/retail/lodging/service-area fixtures;
+  deterministic numeric comparisons;
+  AI fabricated facts/actions rejection;
+  duplicate questions and previous confirmations;
+  concurrent approval/revocation/disconnect/execution;
+  ambiguous paid/write outcomes and read-back;
+  provider budgets and unknown cost;
+  retention across snapshots, plans, actions, summaries, exports and caches;
+  no public Google write without separate exact-owner authorization.
+
+COSTS
+-----
+
+This investigation:
+  bundle.social read-only capability probe: no separately billed paid operation
+  initiated.
+  DataForSEO paid calls: $0.00.
+  AI analysis calls: $0.00.
+  paid image generation: $0.00.
+  public Google writes: 0.
+
+Published planning rates in the existing shared design remain:
+  $0.0054 per DataForSEO Live profile observation;
+  $0.002 per Maps Live search;
+  existing AI provider rates and atomic budget controls.
+
+These are planning rates, not measured audit-engine production costs.
+
+VERIFICATION
+------------
+
+Investigation-only scope: no application PHP behavior changed, so the PHPUnit
+application suite was not used as evidence for this document.
+
+Deterministic checks for this delivery:
+  JSON syntax validation for all four structured evidence files;
+  referenced source-ID consistency;
+  Markdown/diff whitespace validation;
+  archive integrity;
+  SHA-256 verification;
+  secret scan.
+
+Exact final command results are recorded separately in the evidence repository
+and final handoff.
+
+PROBLEMS DISCOVERED
+-------------------
+
+1. Provider and Google description length examples conflict.
+2. Documented place-action links failed live with HTTP 400.
+3. Search keywords are restricted with HTTP 403.
+4. Service-list writable eligibility is not returned for the test location.
+5. Many profile capabilities are documented but absent from the current audit
+   adapter.
+6. Empty successful menu/service responses can be mistaken for missing profile
+   data if capability state is not retained.
+7. Attribute catalogs contain deprecated entries.
+8. Public absence and authorized management state are commonly conflated.
+9. A successful mutation response can precede Google acceptance/publication.
+
+PROBLEMS CORRECTED IN THE DESIGN
+--------------------------------
+
+1. One capability registry replaces field-specific assumptions.
+2. One shared audit/analysis path serves connected and public contexts.
+3. AI receives only prevalidated evidence and cannot invent actions.
+4. Owner approval is exact, scoped, immutable and revalidated.
+5. Capability discovery is approval-gated and reversible.
+6. Provider content retention spans all derived copies.
+7. No action on a complete profile is explicitly valid.
+
+REMAINING LIMITATIONS
+---------------------
+
+1. Only one authorized category was live-probed.
+2. Place-action failure cause is unresolved.
+3. Service-list entitlement is unresolved for the test connection.
+4. Review import, Q&A, performance and media upload are not implemented in the
+   current profile adapter.
+5. The audit architecture is not yet implemented.
+6. No live execution is authorized or claimed.
+7. Public provider rights and retention remain subject to the existing launch
+   gate.
+8. Secondary local-SEO research is not proof of Google ranking causality.
+
+RECOMMENDED NEXT STEP
+---------------------
+
+Accept or reject the investigation. If accepted, implement Phase A capability
+registry and evidence contracts first, with no external writes and no paid
+provider research beyond the separately documented budget.
+
+GITHUB REFERENCES
+-----------------
+
+Application repository:
+  https://github.com/silviu6601/greplio
+Branch:
+  refactor/ai-gbp-manager
+Canonical investigation:
+  docs/ai-gbp-manager/PROFILE-AUDIT-ENGINE-INVESTIGATION.md
+Structured evidence:
+  docs/ai-gbp-manager/evidence/profile-capability-inventory.json
+  docs/ai-gbp-manager/evidence/profile-api-matrix.json
+  docs/ai-gbp-manager/evidence/profile-audit-architecture.json
+  docs/ai-gbp-manager/evidence/profile-audit-sources.json
+
+Evidence repository:
+  https://github.com/silviu6601/dentalpostify-evidence
+Branch:
+  main
+Evidence directory:
+  greplio-profile-audit-investigation/
+
+The exact commit hashes, archive path, direct download URL, file size and
+SHA-256 are supplied in the final handoff after both repositories are pushed.

@@ -1,0 +1,468 @@
+{
+  "schema_version": 1,
+  "researched_at": "2026-12-02",
+  "source_order": "official provider and Google documentation first; credible industry research only for hypotheses and communication",
+  "sources": [
+    {
+      "id": "google-business-information",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Business Information API",
+      "url": "https://developers.google.com/my-business/reference/businessinformation/rest/v1/locations",
+      "covers": [
+        "location fields",
+        "update masks",
+        "validateOnly",
+        "metadata",
+        "hours",
+        "service items",
+        "relationships"
+      ]
+    },
+    {
+      "id": "google-fields-guide",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Business Profile fields and edit guidance",
+      "url": "https://developers.google.com/my-business/reference/businessinformation/rest/v1/locations",
+      "covers": [
+        "field semantics",
+        "read/write behavior",
+        "provider restrictions"
+      ]
+    },
+    {
+      "id": "google-categories",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Categories",
+      "url": "https://developers.google.com/my-business/reference/businessinformation/rest/v1/categories/list",
+      "covers": [
+        "real category IDs",
+        "category metadata",
+        "region/language availability"
+      ]
+    },
+    {
+      "id": "google-attributes",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Attributes",
+      "url": "https://developers.google.com/my-business/reference/businessinformation/rest/v1/locations.attributes",
+      "covers": [
+        "dynamic category/region attributes",
+        "BOOL/ENUM/REPEATED_ENUM/URL",
+        "deprecation and repeatability"
+      ]
+    },
+    {
+      "id": "google-hours",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Business hours",
+      "url": "https://developers.google.com/my-business/reference/businessinformation/rest/v1/locations",
+      "covers": [
+        "regular hours",
+        "special hours",
+        "additional category hours"
+      ]
+    },
+    {
+      "id": "google-media",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Media API",
+      "url": "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.media",
+      "covers": [
+        "media categories",
+        "photo and video inventory",
+        "upload and delete methods",
+        "LOGO deprecation"
+      ]
+    },
+    {
+      "id": "google-reviews",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Reviews",
+      "url": "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.reviews",
+      "covers": [
+        "reviews",
+        "review media",
+        "reply moderation state",
+        "policy violations"
+      ]
+    },
+    {
+      "id": "google-qanda",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Questions and Answers",
+      "url": "https://developers.google.com/my-business/reference/qanda/rest",
+      "covers": [
+        "question list/create/update/delete",
+        "answer list/upsert/delete"
+      ]
+    },
+    {
+      "id": "google-posts",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Local posts",
+      "url": "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts",
+      "covers": [
+        "post formats",
+        "CTAs",
+        "events/offers",
+        "recurrence"
+      ]
+    },
+    {
+      "id": "google-food-menus",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Food menus",
+      "url": "https://developers.google.com/my-business/reference/rest/v4/accounts.locations/getFoodMenus.md.txt",
+      "covers": [
+        "menus",
+        "sections",
+        "items/options",
+        "prices",
+        "allergens",
+        "dietary restrictions",
+        "nutrition"
+      ]
+    },
+    {
+      "id": "google-place-actions",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Place action links",
+      "url": "https://developers.google.com/my-business/reference/placeactions/rest/v1/locations.placeActionLinks",
+      "covers": [
+        "appointment/order/reservation action types",
+        "location eligibility"
+      ]
+    },
+    {
+      "id": "google-performance",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Business Profile performance",
+      "url": "https://developers.google.com/my-business/reference/performance/rest",
+      "covers": [
+        "impressions",
+        "calls",
+        "directions",
+        "website actions",
+        "messages",
+        "bookings",
+        "food orders"
+      ]
+    },
+    {
+      "id": "google-verification",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Verification API",
+      "url": "https://developers.google.com/my-business/reference/verifications/rest",
+      "covers": [
+        "verification methods",
+        "Voice of Merchant state"
+      ]
+    },
+    {
+      "id": "google-edit-status",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Check edit status for locations and attributes",
+      "url": "https://developers.google.com/my-business/content/edit-status",
+      "covers": [
+        "merchant and consumer-facing values",
+        "pending/accepted/rejected states",
+        "Google updates",
+        "rejection reasons",
+        "v1alpha live-data warning"
+      ]
+    },
+    {
+      "id": "google-api-versions",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "API versions and alpha stability",
+      "url": "https://developers.google.com/my-business/content/api-versions",
+      "covers": [
+        "v1 stability",
+        "alpha limitations",
+        "v1alpha operates on live data",
+        "deprecation policy"
+      ]
+    },
+    {
+      "id": "google-lodging",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Lodging API",
+      "url": "https://developers.google.com/my-business/reference/lodging/rest",
+      "covers": [
+        "hotel amenities",
+        "accessibility",
+        "policies",
+        "sustainability",
+        "guest units"
+      ]
+    },
+    {
+      "id": "google-local-ranking",
+      "publisher": "Google Business Profile Help",
+      "tier": "official",
+      "title": "Tips to improve your local ranking on Google",
+      "url": "https://support.google.com/business/answer/7091",
+      "covers": [
+        "relevance",
+        "distance",
+        "prominence",
+        "no paid/requested ranking improvement",
+        "complete accurate information",
+        "reviews",
+        "photos",
+        "in-store products"
+      ]
+    },
+    {
+      "id": "google-edit-profile",
+      "publisher": "Google Business Profile Help",
+      "tier": "official",
+      "title": "Edit your Business Profile",
+      "url": "https://support.google.com/business/answer/3039617",
+      "covers": [
+        "description guidance",
+        "750-character maximum",
+        "profile field editing"
+      ]
+    },
+    {
+      "id": "google-policies",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Business Profile APIs policies",
+      "url": "https://developers.google.com/my-business/content/policies",
+      "covers": [
+        "content and API use restrictions",
+        "prohibited manipulation"
+      ]
+    },
+    {
+      "id": "google-location-data",
+      "publisher": "Google Maps Platform",
+      "tier": "official",
+      "title": "Places data policies",
+      "url": "https://developers.google.com/maps/documentation/places/web-service/policies",
+      "covers": [
+        "retention",
+        "attribution",
+        "display restrictions"
+      ]
+    },
+    {
+      "id": "bundle-location",
+      "publisher": "bundle.social",
+      "tier": "official_provider",
+      "title": "Google Business location and profile",
+      "url": "https://info.bundle.social/api-reference/platforms/google-business-location",
+      "covers": [
+        "location GET/PATCH",
+        "field list",
+        "category lookup",
+        "validateOnly",
+        "1500-character example conflict"
+      ]
+    },
+    {
+      "id": "bundle-attributes",
+      "publisher": "bundle.social",
+      "tier": "official_provider",
+      "title": "Google Business attributes",
+      "url": "https://info.bundle.social/api-reference/platforms/google-business-attributes",
+      "covers": [
+        "current/available attributes",
+        "attributeMask",
+        "category/region dependence"
+      ]
+    },
+    {
+      "id": "bundle-service-list",
+      "publisher": "bundle.social",
+      "tier": "official_provider",
+      "title": "Google Business service list",
+      "url": "https://info.bundle.social/api-reference/platforms/google-business-service-list.md",
+      "covers": [
+        "service-list GET/PATCH",
+        "canModifyServiceList eligibility"
+      ]
+    },
+    {
+      "id": "bundle-food-menus",
+      "publisher": "bundle.social",
+      "tier": "official_provider",
+      "title": "Google Business food menus",
+      "url": "https://info.bundle.social/api-reference/platforms/google-business-food-menus.md",
+      "covers": [
+        "food-menu GET/PATCH",
+        "canHaveFoodMenus eligibility"
+      ]
+    },
+    {
+      "id": "bundle-media",
+      "publisher": "bundle.social",
+      "tier": "official_provider",
+      "title": "Google Business media",
+      "url": "https://info.bundle.social/api-reference/client/misc/list-google-business-media-items.md",
+      "covers": [
+        "media list/add/delete",
+        "uploadId",
+        "media categories"
+      ]
+    },
+    {
+      "id": "bundle-hours",
+      "publisher": "bundle.social",
+      "tier": "official_provider",
+      "title": "Google Business hours",
+      "url": "https://info.bundle.social/api-reference/platforms/google-business-hours",
+      "covers": [
+        "regular/special/more hours PATCH"
+      ]
+    },
+    {
+      "id": "bundle-place-actions",
+      "publisher": "bundle.social",
+      "tier": "official_provider",
+      "title": "Google Business place action links",
+      "url": "https://info.bundle.social/api-reference/platforms/google-business-place-action-links.md",
+      "covers": [
+        "place-action list/create/update/delete",
+        "action type eligibility"
+      ]
+    },
+    {
+      "id": "bundle-reviews",
+      "publisher": "bundle.social",
+      "tier": "official_provider",
+      "title": "Google Business reviews",
+      "url": "https://info.bundle.social/api-reference/platforms/google-business-reviews",
+      "covers": [
+        "async review import",
+        "quota",
+        "reply moderation state"
+      ]
+    },
+    {
+      "id": "bundle-posts",
+      "publisher": "bundle.social",
+      "tier": "official_provider",
+      "title": "Google Business posts",
+      "url": "https://info.bundle.social/api-reference/platforms/google-business",
+      "covers": [
+        "post types",
+        "CTA",
+        "media and text limits",
+        "analytics limitations"
+      ]
+    },
+    {
+      "id": "bundle-live-observation",
+      "publisher": "Greplio read-only acceptance probe",
+      "tier": "local_live",
+      "title": "Authorized Harbor & Bean capability observation",
+      "url": "profile-capability-inventory.json",
+      "covers": [
+        "location response",
+        "attributes catalog",
+        "service/menu/media/review state",
+        "restricted/unverified endpoints"
+      ],
+      "scope": "Exact authorized test connection; no writes and no paid provider operations."
+    },
+    {
+      "id": "dataforseo-public",
+      "publisher": "DataForSEO",
+      "tier": "official_provider",
+      "title": "Business data and Google Maps endpoints",
+      "url": "https://docs.dataforseo.com/v3/",
+      "covers": [
+        "business listings search",
+        "My Business Info live",
+        "Google Maps live advanced",
+        "location codes"
+      ],
+      "related_urls": [
+        "https://docs.dataforseo.com/v3/business_data/business_listings/search/live/",
+        "https://docs.dataforseo.com/v3/business_data/google/my_business_info/live/",
+        "https://docs.dataforseo.com/v3/serp/google/maps/live/advanced/"
+      ]
+    },
+    {
+      "id": "dataforseo-terms",
+      "publisher": "DataForSEO",
+      "tier": "official_provider",
+      "title": "Terms of service",
+      "url": "https://dataforseo.com/terms-of-service",
+      "covers": [
+        "permitted use",
+        "derived reporting",
+        "redistribution and launch-gate review"
+      ]
+    },
+    {
+      "id": "saasykit",
+      "publisher": "SaaSykit",
+      "tier": "official_framework",
+      "title": "SaaSykit documentation",
+      "url": "https://saasykit.com/docs",
+      "covers": [
+        "tenancy",
+        "auth",
+        "billing",
+        "notifications",
+        "existing application foundation"
+      ]
+    },
+    {
+      "id": "whitespark-ranking",
+      "publisher": "Whitespark",
+      "tier": "industry_secondary",
+      "title": "2026 Local Search Ranking Factors",
+      "url": "https://whitespark.ca/local-search-ranking-factors/",
+      "covers": [
+        "practitioner observations",
+        "local relevance/review/profile themes"
+      ],
+      "limitations": "Survey/opinion and observational research, not Google ranking algorithm weights."
+    },
+    {
+      "id": "moz-local",
+      "publisher": "Moz",
+      "tier": "industry_secondary",
+      "title": "Local search ranking factors",
+      "url": "https://moz.com/learn/seo/local",
+      "covers": [
+        "profile/category/review/website hypotheses",
+        "measurement caveats"
+      ],
+      "limitations": "Industry analysis, not a causal Google model; conversion value can exist independently of ranking effect."
+    },
+    {
+      "id": "brightlocal-reviews",
+      "publisher": "BrightLocal",
+      "tier": "industry_secondary",
+      "title": "Local Consumer Review Survey",
+      "url": "https://www.brightlocal.com/research/local-consumer-review-survey/",
+      "covers": [
+        "consumer review usage",
+        "rating/recency/response observations"
+      ],
+      "limitations": "Survey evidence; not a guaranteed business outcome or Google ranking factor."
+    }
+  ]
+}

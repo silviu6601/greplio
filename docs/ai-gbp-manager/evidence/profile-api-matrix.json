@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-02T00:00:00Z",
+  "scope": "Google Business Profile audit capability matrix for current Greplio integrations.",
+  "legend": {
+    "read": [
+      "live_verified",
+      "live_empty",
+      "documented",
+      "restricted",
+      "not_implemented"
+    ],
+    "write": [
+      "implemented_unverified",
+      "adapter_exists_unverified",
+      "documented_not_implemented",
+      "deferred",
+      "not_available"
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "location",
+      "area": "identity",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location",
+      "google_surface": "Business Information API v1 locations.get",
+      "read": "live_verified",
+      "write": "implemented_unverified",
+      "write_endpoint": "PATCH /api/v1/misc/google-business/location",
+      "verification": "field-specific re-read; edit status only after alpha review",
+      "risk": "high",
+      "limitations": "Default read may omit unset fields; title/address/phone/website/category are identity-sensitive."
+    },
+    {
+      "id": "description",
+      "area": "identity",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location",
+      "google_field": "profile.description",
+      "read": "documented",
+      "write": "implemented_unverified",
+      "verification": "re-read plus deterministic length/policy validation",
+      "risk": "medium",
+      "limitations": "Google guidance is 750 characters; bundle documentation shows 1500. Use stricter Google limit."
+    },
+    {
+      "id": "categories_current",
+      "area": "identity",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location",
+      "read": "live_verified",
+      "write": "implemented_unverified",
+      "risk": "high",
+      "verification": "catalog ID validation and re-read"
+    },
+    {
+      "id": "categories_available",
+      "area": "identity",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location/categories/available",
+      "read": "documented",
+      "write": "not_available",
+      "risk": "none",
+      "limitations": "Requires regionCode and languageCode; fixed page size."
+    },
+    {
+      "id": "regular_hours",
+      "area": "hours",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location",
+      "read": "live_verified",
+      "write": "implemented_unverified",
+      "write_endpoint": "PATCH /api/v1/misc/google-business/location/hours",
+      "risk": "high",
+      "verification": "structured re-read and timezone/conflict validation"
+    },
+    {
+      "id": "special_hours",
+      "area": "hours",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location",
+      "read": "documented",
+      "write": "implemented_unverified",
+      "write_endpoint": "PATCH /api/v1/misc/google-business/location/hours",
+      "risk": "high",
+      "verification": "date-specific re-read"
+    },
+    {
+      "id": "more_hours",
+      "area": "hours",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location",
+      "read": "documented",
+      "write": "implemented_unverified",
+      "write_endpoint": "PATCH /api/v1/misc/google-business/location/hours",
+      "risk": "high",
+      "limitations": "Only category-provided moreHoursTypes may be used."
+    },
+    {
+      "id": "attributes_current",
+      "area": "attributes",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location/attributes",
+      "read": "live_empty",
+      "write": "implemented_unverified",
+      "write_endpoint": "PATCH /api/v1/misc/google-business/location/attributes",
+      "risk": "medium",
+      "verification": "re-read and value/type validation"
+    },
+    {
+      "id": "attributes_available",
+      "area": "attributes",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location/attributes/available",
+      "read": "live_verified",
+      "write": "not_available",
+      "risk": "none",
+      "limitations": "Catalog depends on category, region and location; 3 deprecated entries were present in the live test catalog."
+    },
+    {
+      "id": "service_list",
+      "area": "services",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location/service-list",
+      "read": "live_empty",
+      "write": "adapter_exists_unverified",
+      "write_endpoint": "PATCH /api/v1/misc/google-business/location/service-list",
+      "risk": "high",
+      "verification": "capability metadata, real ID validation and re-read",
+      "limitations": "Test metadata did not establish canModifyServiceList, so no edit is eligible."
+    },
+    {
+      "id": "food_menus",
+      "area": "menus",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location/food-menus",
+      "read": "live_empty",
+      "write": "documented_not_implemented",
+      "write_endpoint": "PATCH /api/v1/misc/google-business/location/food-menus",
+      "risk": "medium",
+      "verification": "read-back and structured contract",
+      "limitations": "Availability differs by category/region/eligibility; current test metadata says menus can be enabled but response has no menus."
+    },
+    {
+      "id": "media_inventory",
+      "area": "media",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/media",
+      "read": "live_verified",
+      "write": "documented_not_implemented",
+      "write_endpoint": "POST/DELETE /api/v1/misc/google-business/media",
+      "risk": "medium",
+      "verification": "list/read-back; moderation state where available",
+      "limitations": "Photo/video upload and deletion need uploadId handling. LOGO category is deprecated."
+    },
+    {
+      "id": "reviews",
+      "area": "reputation",
+      "bundle_endpoint": "POST /api/v1/misc/google-business/reviews/import; GET /api/v1/misc/google-business/reviews",
+      "google_surface": "Google My Business v4 reviews",
+      "read": "live_empty",
+      "write": "documented_not_implemented",
+      "verification": "reply state and policy violation",
+      "limitations": "Async quota applies; input is recent imported activity and is not the authoritative public review total. Current probe found zero imported reviews and capacity 200."
+    },
+    {
+      "id": "qanda",
+      "area": "engagement",
+      "bundle_endpoint": null,
+      "google_surface": "Google Business Profile Q&A API",
+      "read": "not_implemented",
+      "write": "documented_not_implemented",
+      "verification": "question/answer re-read",
+      "risk": "medium",
+      "limitations": "No current Greplio adapter or live account observation."
+    },
+    {
+      "id": "posts",
+      "area": "engagement",
+      "bundle_endpoint": "bundle.social Google Business posts",
+      "google_surface": "Google My Business v4 localPosts",
+      "read": "documented",
+      "write": "deferred",
+      "verification": "read-back and moderation",
+      "risk": "medium_high",
+      "limitations": "Not part of profile audit execution or Phase 6."
+    },
+    {
+      "id": "place_action_links",
+      "area": "conversion",
+      "bundle_endpoint": "GET /api/v1/misc/google-business/location/place-action-links",
+      "read": "documented_unverified",
+      "write": "documented_not_implemented",
+      "write_endpoints": [
+        "POST /api/v1/misc/google-business/location/place-action-links",
+        "PATCH /api/v1/misc/google-business/location/place-action-links",
+        "DELETE /api/v1/misc/google-business/location/place-action-links"
+      ],
+      "risk": "high",
+      "verification": "read-back and allowed-type capability",
+      "limitations": "Live GET returned HTTP 400. Do not enable from documentation alone."
+    },
+    {
+      "id": "performance",
+      "area": "visibility",
+      "bundle_endpoint": "profile analytics where entitlement is supported",
+      "google_surface": "Google Business Profile Performance API",
+      "read": "not_implemented",
+      "write": "not_available",
+      "verification": "source metric window",
+      "limitations": "Search-keyword call returned HTTP 403 on test location; metric families require per-account qualification."
+    },
+    {
+      "id": "verification",
+      "area": "governance",
+      "bundle_endpoint": null,
+      "google_surface": "Google Business Profile Verification API",
+      "read": "not_implemented",
+      "write": "documented_not_implemented",
+      "risk": "high",
+      "verification": "Voice of Merchant and verification state",
+      "limitations": "No current adapter. Verification actions are not ordinary profile edits."
+    },
+    {
+      "id": "edit_status",
+      "area": "governance",
+      "bundle_endpoint": null,
+      "google_surface": "Business Information v1alpha getExtended / attributes.getExtended",
+      "read": "documented",
+      "write": "not_available",
+      "verification": "merchant versus consumer-facing state",
+      "limitations": "Alpha operates on live data and has no stability commitment; not a production dependency."
+    },
+    {
+      "id": "lodging",
+      "area": "specialized",
+      "bundle_endpoint": null,
+      "google_surface": "Google Lodging API",
+      "read": "not_implemented",
+      "write": "documented_not_implemented",
+      "risk": "high",
+      "verification": "specialized field re-read",
+      "limitations": "Only eligible lodging businesses; separate contract required."
+    },
+    {
+      "id": "public_observation",
+      "area": "public",
+      "bundle_endpoint": null,
+      "dataforseo_endpoint": "POST /v3/business_data/google/my_business_info/live",
+      "read": "implemented",
+      "write": "not_available",
+      "verification": "place ID/CID plus corroborated identity",
+      "cost_basis": "$0.0054/profile published Live base price",
+      "limitations": "Public only; cannot verify ownership or private management fields."
+    },
+    {
+      "id": "maps_sample",
+      "area": "public",
+      "dataforseo_endpoint": "POST /v3/serp/google/maps/live/advanced",
+      "read": "implemented",
+      "write": "not_available",
+      "verification": "query/origin/language/date/depth",
+      "cost_basis": "$0.002 per published Live base search",
+      "limitations": "Observed sampled position is not universal ranking."
+    },
+    {
+      "id": "website_evidence",
+      "area": "public",
+      "source": "controlled website fetch",
+      "read": "not_implemented",
+      "write": "not_available",
+      "verification": "exact URL, content hash and observation date",
+      "limitations": "SSRF/redirect controls required; page content creates hypotheses, not owner-confirmed facts."
+    }
+  ]
+}
