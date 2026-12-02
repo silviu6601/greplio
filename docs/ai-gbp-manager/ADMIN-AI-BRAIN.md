@@ -22,6 +22,7 @@ All application-owned prompts must be inventoried and versioned, including resea
 - Negative review handling / Reputation Intelligence: escalation and risk boundaries.
 - Profile Guard / Google Policy Intelligence: policy and API updates, permitted edits, sensitive-field approvals.
 - Reports / Reporting Intelligence: accurate metric definitions, uncertainty, no unsupported attribution.
+- Public no-login prospect analysis / Prospect Intelligence (planned Phase 5B): evidence-grounded acquisition reports, relevant competitor comparisons, accurate opportunity prioritization, web/PDF/video presentation and truthful sales drafts; reuse approved SEO, Local Search, Competitor and Reporting knowledge.
 - Onboarding / Onboarding Intelligence: reduce friction, authorization and safe defaults.
 - Deferred SMS/email and CRM / Messaging and Integration Intelligence: consent, opt-outs, eligibility and provider compliance; remain deferred.
 - Other features (billing, security, integrations, workflows): register applicable standards and review cadence; execution remains deterministic.
@@ -47,3 +48,21 @@ One Laravel scheduler/queue and shared ResearchService + KnowledgeService + Prom
 
 ## Roadmap impact
 Phase 0: inventory all existing prompts, generators, research flows, configuration and admin UI; classify reusable and obsolete pieces. Phase 1: build minimal AI Brain foundation and feature registry alongside clean SaaS foundation before adding new AI-powered features. Phase 3 implements the shared research and lifecycle foundation. See `PHASE-3-AI-BRAIN.md`; no customer review was replied to and no public Google write was performed.
+
+## Prospect Intelligence — mandatory continuous improvement (planned Phase 5B)
+
+See [PROSPECT-INTELLIGENCE.md](PROSPECT-INTELLIGENCE.md). This module uses the
+existing shared research/evaluation/approval/rollback lifecycle, not another
+AI framework. Research policy/API/pricing changes and report usefulness;
+measure privacy-minimized report quality, cost, voluntary feedback, verified
+connections and conversions as separate outcomes. Keep raw prospect/customer
+information out of shared research and evaluation datasets. Use sanitized
+fixtures and holdouts, explicit evidence and deterministic accuracy/safety
+checks before promotion, explicit admin approval, bounded consented trials,
+monitoring and rollback. Never optimize conversion by distorting evidence,
+exaggerating ranking problems, bypassing suppression, or automatically
+changing code, production prompts or permissions. All feature prompts and
+versions must be admin-visible. Continuous improvement is part of Phase 5B
+acceptance, not deferred. Public scans and outreach are separate from
+connected business operations and subject to separate provider rights,
+authorization and budgets.
