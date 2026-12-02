@@ -44,3 +44,55 @@ Customer review-request SMS/email, CRM, POS, booking — only after core is prov
 Registered intelligence module; official sources and cadence; versioned
 admin-visible prompts; evaluations and safety gates; tenant isolation; deterministic
 write checks; admin visibility; commit + sanitized archive.
+
+## Public prospect analysis and acquisition — owner requirement 2026-12-02
+
+Greplio must also provide a no-login, read-only public Google Business Profile
+analysis for prospective customers who have not connected a Google account.
+This is a distinct acquisition feature, not a second optimization engine.
+Proposed delivery: a bounded public-analysis MVP immediately after Phase 5
+(Phase 5B); enrich local visibility comparisons using Phase 7 intelligence.
+
+- Public website: search for a business by name/location or paste a supported
+  Google Maps link, select the exact listing, run a free analysis without
+  registration, payment or OAuth. Admin can initiate the same analysis for
+  a prospect using a public listing identifier.
+- Reuse the Phase 5 profile audit rules, source provenance and approved AI
+  Brain knowledge. Register Prospect Intelligence for public assessment,
+  prioritization, report presentation and evidence-based sales messaging.
+  Keep prospect data separate from authorized tenant/location records.
+- Qualify DataForSEO business listings search, My Business Info and Google
+  Maps SERP read endpoints. Verify business identity (place ID/CID, address,
+  category and coordinates as available), provider permissions, data rights,
+  costs and limitations. No management API access or external writes without
+  the owner's authorization.
+- Compare public profile information, rating, review count, observable profile
+  features and sampled search positions with genuinely comparable nearby
+  businesses. Record query, origin/location, language, date and sample
+  limitations. Separate not observed, unavailable and genuinely missing.
+  No invented rankings, traffic, revenue loss, competitor facts or hidden
+  profile settings; no claim that an unconnected listing was managed.
+- Deliver a short, mobile-first personalized web report with evidence,
+  competitor comparison, two or three meaningful opportunities, concrete
+  next steps and an optional Greplio subscription/connect call to action.
+  Downloadable PDF uses the same report snapshot. Short personalized video
+  is a later optional rendering of the same evidence, after web/PDF and
+  acquisition economics are validated; no separate analysis pipeline.
+- Admin prospect mode supports generating a report and a truthful,
+  personalized outreach draft for human review, with deduplication and
+  consent/suppression safeguards. Sending outreach or bulk prospect scans
+  requires separately authorized workflows and applicable compliance.
+- Bound free-scan costs with rate limits, bot protection, deduplication,
+  caching/retention consistent with provider terms, quotas and a hard
+  budget. Shareable reports use opaque revocable links, expiration,
+  noindex and no private information. No lead is created as a paying
+  tenant or marked owner-verified merely because someone selects a listing.
+- Measure cost per scan, qualified lead, report view and conversion; use
+  actual evidence, not assumed conversion rates. A prospect can later
+  connect the same exact listing, at which point verified authorized
+  discovery supersedes public observations.
+- Implementation requires real public-data acceptance evidence, correct
+  identity matching, cost/abuse controls, public report and PDF verification,
+  admin workflow and the canonical docs/DELIVERY.md GitHub + compact ZIP
+  delivery requirements. This roadmap entry does not authorize paid scans,
+  outreach, production changes or immediate implementation.
