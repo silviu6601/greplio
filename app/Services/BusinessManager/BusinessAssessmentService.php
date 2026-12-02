@@ -19,6 +19,7 @@ use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
+use App\Services\ProfileGuard\ProfileGuardService;
 use App\Services\ProfileOptimization\ProfileOptimizationService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -409,6 +410,8 @@ class BusinessAssessmentService
                 try {
                     app(ProfileOptimizationService::class)
                         ->requestAudit($lockedLocation, 'initial');
+                    app(ProfileGuardService::class)
+                        ->request($lockedLocation, 'initial');
                 } catch (Throwable $exception) {
                     report($exception);
                 }

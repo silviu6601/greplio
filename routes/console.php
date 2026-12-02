@@ -53,4 +53,9 @@ Schedule::command('prospect-intelligence:purge')
     ->withoutOverlapping()
     ->onOneServer();
 
+Schedule::command('profile-guard:dispatch-scans')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('horizon:snapshot')->everyFiveMinutes();

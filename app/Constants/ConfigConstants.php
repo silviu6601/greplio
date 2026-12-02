@@ -29,6 +29,7 @@ class ConfigConstants
         'services.polar.webhook_secret',
         'services.twilio.sid',
         'services.twilio.token',
+        'services.prospect_intelligence.access_code',
     ];
 
     public const OVERRIDABLE_CONFIGS = [  // correspond to laravel config keys
@@ -167,6 +168,16 @@ class ConfigConstants
         'services.twilio.sid',
         'services.twilio.token',
         'services.twilio.from',
+        'services.prospect_intelligence.public_enabled',
+        'services.prospect_intelligence.rights_confirmed',
+        'services.prospect_intelligence.paused',
+        'services.prospect_intelligence.ai_enabled',
+        'services.prospect_intelligence.daily_cost_limit_usd',
+        'services.prospect_intelligence.total_cost_limit_usd',
+        'services.prospect_intelligence.report_ttl_days',
+        'services.prospect_intelligence.provider_content_retention_days',
+        'services.prospect_intelligence.access_mode',
+        'services.prospect_intelligence.access_code',
         'app.verification.default_provider',
         'app.anonymization_enabled',
 

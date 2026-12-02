@@ -11,6 +11,7 @@ class ProspectBudgetReservation extends Model
         'usage_date',
         'reserved_usd',
         'actual_usd',
+        'category',
         'status',
         'settled_at',
     ];

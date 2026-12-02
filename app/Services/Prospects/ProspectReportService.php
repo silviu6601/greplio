@@ -6,8 +6,10 @@ use App\Jobs\BuildProspectReportJob;
 use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Models\ProspectEvent;
+use App\Models\ProspectProviderCall;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
+use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
@@ -26,6 +28,9 @@ class ProspectReportService
         private readonly DataForSeoClient $client,
         private readonly ProfileAnalysisEngine $analysis,
         private readonly ProspectBudgetService $budgets,
+        private readonly ProspectProviderCheckpointService $checkpoints,
+        private readonly ProspectEvidenceValidator $evidence,
+        private readonly ProspectSettingsService $settings,
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $aiBudgets,
@@ -39,8 +44,14 @@ class ProspectReportService
             throw new ProspectIntelligenceException('listing_invalid', 'Select one of the listed public businesses.');
         }
 
+        $existing = $search->reports()->where('listing_key', $listingKey)->first();
+
+        if ($existing instanceof ProspectReport) {
+            return $existing;
+        }
+
         $reusable = ProspectReport::query()
-            ->where('status', 'completed')
+            ->whereIn('status', ['completed', 'completed_partial'])
             ->whereNull('revoked_at')
             ->where('expires_at', '>', now())
             ->when(
@@ -52,18 +63,42 @@ class ProspectReportService
             ->first();
 
         if ($reusable instanceof ProspectReport) {
-            return $reusable;
-        }
+            if ($search->anonymous_session_hash === null
+                || hash_equals((string) $reusable->anonymous_session_hash, (string) $search->anonymous_session_hash)) {
+                return $reusable;
+            }
 
-        $existing = $search->reports()->where('listing_key', $listingKey)->first();
+            $copy = $reusable->replicate();
+            $copy->forceFill([
+                'uuid' => (string) Str::uuid(),
+                'prospect_search_id' => $search->getKey(),
+                'anonymous_session_hash' => $search->anonymous_session_hash,
+                'public_token_hash' => hash('sha256', Str::random(64)),
+                'public_token_encrypted' => null,
+                'actual_provider_cost_usd' => 0,
+                'cost_basis' => 'cached_permitted_reuse',
+                'source_metadata' => [
+                    ...(array) $reusable->source_metadata,
+                    'cache_reused_from_report_uuid' => $reusable->uuid,
+                ],
+                'expires_at' => now()->addDays($this->settings->reportTtlDays()),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ])->save();
 
-        if ($existing instanceof ProspectReport) {
-            return $existing;
+            ProspectEvent::query()->create([
+                'prospect_search_id' => $search->getKey(),
+                'prospect_report_id' => $copy->getKey(),
+                'event' => 'report_cache_reused',
+            ]);
+
+            return $copy;
         }
 
         $report = $search->reports()->create([
             'uuid' => (string) Str::uuid(),
             'listing_key' => $listingKey,
+            'anonymous_session_hash' => $search->anonymous_session_hash,
             'place_id' => $candidate['place_id'] ?? null,
             'cid' => $candidate['cid'] ?? null,
             'business_name' => (string) $candidate['name'],
@@ -71,7 +106,7 @@ class ProspectReportService
             'category' => $candidate['category'] ?? null,
             'status' => 'queued',
             'public_token_hash' => hash('sha256', Str::random(64)),
-            'expires_at' => now()->addDays(max(1, (int) config('services.prospect_intelligence.report_ttl_days', 14))),
+            'expires_at' => now()->addDays(max(1, (int) app(ProspectSettingsService::class)->reportTtlDays())),
             'analysis_status' => 'pending',
             'cost_basis' => 'estimated',
         ]);
@@ -92,7 +127,7 @@ class ProspectReportService
         try {
             $report->refresh();
 
-            if (in_array($report->status, ['completed', 'failed', 'revoked'], true)) {
+            if (in_array($report->status, ['completed', 'completed_partial', 'failed', 'revoked'], true)) {
                 return $report;
             }
 
@@ -118,11 +153,14 @@ class ProspectReportService
             $visibility = $this->visibility($queries, $sightings, $business);
             $deterministic = $this->opportunities($business, $competitors);
             $comparison = $this->comparison($business, $competitors);
-            $analysis = $this->prioritize($business, $comparison, $visibility, $deterministic);
+            $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic);
             $summary = $this->summary($business, $competitors, $analysis['summary']);
+            $hasProviderFailure = collect(data_get($visibility, 'queries', []))
+                ->contains(fn (array $query): bool => ($query['status'] ?? null) === 'provider_failure');
+            $providerCheckpoints = $report->providerCalls()->get();
 
             $report->forceFill([
-                'status' => 'completed',
+                'status' => $hasProviderFailure ? 'completed_partial' : 'completed',
                 'business_snapshot' => $business,
                 'competitor_comparison' => $comparison,
                 'search_visibility' => $visibility,
@@ -135,6 +173,9 @@ class ProspectReportService
                     'observed_at' => now()->toIso8601String(),
                     'queries' => $queries,
                     'competitor_count' => count($competitors),
+                    'identity_verification' => $business['identity_verification'] ?? null,
+                    'provider_checkpoints' => $providerCheckpoints->countBy('status')->all(),
+                    'provider_failures' => $providerCheckpoints->whereIn('status', ['failed', 'ambiguous'])->count(),
                 ],
                 'observed_at' => now(),
                 'analysis_status' => $analysis['mode'],
@@ -146,10 +187,9 @@ class ProspectReportService
                 'input_tokens' => $analysis['input_tokens'],
                 'output_tokens' => $analysis['output_tokens'],
                 'estimated_ai_cost_usd' => $analysis['ai_cost'],
-                'retention_expires_at' => now()->addDays(max(
-                    1,
-                    (int) config('services.prospect_intelligence.provider_content_retention_days', 30),
-                )),
+                'retention_expires_at' => now()->addDays(
+                    app(ProspectSettingsService::class)->retentionDays(),
+                ),
                 'actual_provider_cost_usd' => round($providerCost, 6),
                 'cost_basis' => $providerCost > 0 ? 'provider_reported_or_worst_case' : 'not_charged',
                 'error_code' => null,
@@ -196,26 +236,48 @@ class ProspectReportService
     {
         $reference = 'report-detail:'.$report->uuid;
         $estimate = (float) config('services.prospect_intelligence.estimated_detail_cost_usd', 0.0054);
-        $this->budgets->reserve($estimate, $reference);
+        $response = $this->checkpoints->run(
+            $report->search,
+            $report,
+            'exact_business_detail',
+            function () use ($report, $candidate, $reference, $estimate): array {
+                $this->budgets->reserve($estimate, $reference);
 
-        try {
-            $response = $this->client->businessInfoByIdentityLive(
-                (string) ($candidate['search_context']['city'] ?? $this->locationNameFromAddress($report->address)),
-                $candidate['place_id'] ?? null,
-                $candidate['cid'] ?? null,
-            );
-            $providerCost += $response['cost_usd'] ?? $estimate;
-            $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate, $report);
-            $items = $this->flattenProviderItems($response['items']);
-            $item = $items[0] ?? $candidate;
+                try {
+                    $response = $this->client->businessInfoByIdentityLive(
+                        (string) ($candidate['search_context']['city'] ?? $this->locationNameFromAddress($report->address)),
+                        $candidate['place_id'] ?? null,
+                        $candidate['cid'] ?? null,
+                    );
+                    $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate, $report);
 
-            return $this->normalizedBusiness($item, $candidate);
-        } catch (Throwable $exception) {
-            $this->budgets->settle($reference, null, $report);
-            $providerCost += $estimate;
+                    return $response;
+                } catch (Throwable $exception) {
+                    $this->budgets->settle($reference, null, $report);
 
-            throw $exception;
+                    throw $exception;
+                }
+            },
+        );
+        $providerCost += $response['cost_usd'] ?? $estimate;
+        $items = $this->flattenProviderItems($response['items']);
+        $item = $items[0] ?? null;
+
+        if (! is_array($item)) {
+            throw new ProspectIntelligenceException('identity_detail_missing', 'The provider did not return the selected public business.');
         }
+
+        $normalized = $this->normalizedBusiness($item, $candidate);
+        [$verified, $verificationMethod] = $this->verifyIdentity($candidate, $item, $normalized);
+
+        if (! $verified) {
+            throw new ProspectIntelligenceException('identity_mismatch', 'The provider result did not exactly match the selected public listing.');
+        }
+
+        $normalized['identity_verification'] = $verificationMethod;
+        $report->forceFill(['identity_verification' => $verificationMethod])->save();
+
+        return $normalized;
     }
 
     /**
@@ -231,17 +293,32 @@ class ProspectReportService
     ): array {
         $reference = 'report-maps:'.$report->uuid.':'.hash('sha256', $query);
         $estimate = (float) config('services.prospect_intelligence.estimated_maps_cost_usd', 0.002);
-        $this->budgets->reserve($estimate, $reference);
-
         try {
-            $response = $this->client->googleMapsLiveAdvanced(
-                $query,
-                $locationName,
-                depth: (int) config('services.prospect_intelligence.search_depth', 20),
-                coordinates: $this->coordinates($business),
+            $response = $this->checkpoints->run(
+                $report->search,
+                $report,
+                'maps:'.hash('sha256', $query),
+                function () use ($query, $locationName, $business, $reference, $estimate, $report): array {
+                    $this->budgets->reserve($estimate, $reference);
+
+                    try {
+                        $response = $this->client->googleMapsLiveAdvanced(
+                            $query,
+                            $locationName,
+                            depth: (int) config('services.prospect_intelligence.search_depth', 20),
+                            coordinates: $this->coordinates($business),
+                        );
+                        $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate, $report);
+
+                        return $response;
+                    } catch (Throwable $exception) {
+                        $this->budgets->settle($reference, null, $report);
+
+                        throw $exception;
+                    }
+                },
             );
             $providerCost += $response['cost_usd'] ?? $estimate;
-            $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate, $report);
 
             return [
                 'query' => $query,
@@ -252,13 +329,13 @@ class ProspectReportService
                     ->all(),
             ];
         } catch (Throwable $exception) {
-            $this->budgets->settle($reference, null, $report);
             $providerCost += $estimate;
 
             return [
                 'query' => $query,
                 'observed_at' => now()->toIso8601String(),
                 'items' => [],
+                'status' => 'provider_failure',
                 'error' => mb_substr($exception->getMessage(), 0, 300),
             ];
         }
@@ -289,8 +366,8 @@ class ProspectReportService
             'work_hours' => $item['work_hours'] ?? null,
             'services' => (array) ($item['services'] ?? []),
             'total_photos' => is_numeric($item['total_photos'] ?? null) ? (int) $item['total_photos'] : null,
-            'place_id' => $candidate['place_id'] ?? ($item['place_id'] ?? null),
-            'cid' => $candidate['cid'] ?? ($item['cid'] ?? null),
+            'place_id' => filled($item['place_id'] ?? null) ? (string) $item['place_id'] : null,
+            'cid' => filled($item['cid'] ?? null) ? (string) $item['cid'] : null,
             'category_ids' => (array) ($item['category_ids'] ?? []),
             'location' => $candidate['location'] ?? ($item['location'] ?? null),
             'is_claimed' => $item['is_claimed'] ?? null,
@@ -300,24 +377,67 @@ class ProspectReportService
     }
 
     /**
+     * @param  array<string, mixed>  $candidate
+     * @param  array<string, mixed>  $item
+     * @param  array<string, mixed>  $normalized
+     * @return array{0: bool, 1: string}
+     */
+    private function verifyIdentity(array $candidate, array $item, array &$normalized): array
+    {
+        $selectedPlaceId = filled($candidate['place_id'] ?? null) ? (string) $candidate['place_id'] : null;
+        $selectedCid = filled($candidate['cid'] ?? null) ? (string) $candidate['cid'] : null;
+        $observedPlaceId = filled($item['place_id'] ?? null) ? (string) $item['place_id'] : null;
+        $observedCid = filled($item['cid'] ?? null) ? (string) $item['cid'] : null;
+        $nameMatches = $this->normalize((string) ($candidate['name'] ?? ''))
+            === $this->normalize((string) ($item['title'] ?? ''));
+        $addressMatches = $this->normalize((string) ($candidate['address'] ?? ''))
+            === $this->normalize((string) ($item['address'] ?? ''));
+
+        if ($selectedPlaceId !== null && $observedPlaceId !== null) {
+            $verified = hash_equals($selectedPlaceId, $observedPlaceId);
+            $method = 'place_id_exact';
+        } elseif ($selectedCid !== null && $observedCid !== null) {
+            $verified = hash_equals($selectedCid, $observedCid);
+            $method = 'cid_exact';
+        } else {
+            $verified = $nameMatches && $addressMatches;
+            $method = 'name_address_corroborated';
+        }
+
+        if ($verified) {
+            $normalized['place_id'] = $selectedPlaceId ?? $observedPlaceId;
+            $normalized['cid'] = $selectedCid ?? $observedCid;
+        }
+
+        return [$verified, $method];
+    }
+
+    /**
      * @param  array<string, mixed>  $business
      * @return array<int, string>
      */
     private function queries(array $business, string $locationName): array
     {
         $category = trim((string) ($business['category'] ?? ''));
+        $city = $this->displayCity((string) ($business['address'] ?? ''), $locationName);
 
-        if ($category === '') {
+        if ($category === '' || $city === '') {
             return [];
         }
 
+        $service = collect((array) ($business['services'] ?? []))
+            ->map(fn ($item): string => is_array($item)
+                ? trim((string) ($item['name'] ?? $item['title'] ?? $item['description'] ?? ''))
+                : trim((string) $item))
+            ->first(fn (string $item): bool => $item !== '');
         $queries = array_values(array_unique([
-            trim($category.' in '.$locationName),
-            trim($category.' near '.$locationName),
-            trim($category.' '.$locationName),
+            $service ? trim($service.' in '.$city) : null,
+            trim($category.' in '.$city),
+            trim('best '.$category.' in '.$city),
+            trim($category.' near '.$city),
         ]));
 
-        return array_slice($queries, 0, max(1, (int) config('services.prospect_intelligence.query_limit', 3)));
+        return array_slice(array_values(array_filter($queries)), 0, max(1, (int) config('services.prospect_intelligence.query_limit', 3)));
     }
 
     /**
@@ -334,6 +454,10 @@ class ProspectReportService
                     continue;
                 }
 
+                if (! $this->comparableCategory($business, $item)) {
+                    continue;
+                }
+
                 $rating = is_array($item['rating'] ?? null) ? $item['rating'] : [];
                 $key = filled($item['place_id'] ?? null)
                     ? 'place:'.$item['place_id']
@@ -346,6 +470,7 @@ class ProspectReportService
                         'name' => (string) ($item['title'] ?? ''),
                         'address' => (string) ($item['address'] ?? ''),
                         'category' => (string) ($item['category'] ?? ''),
+                        'description' => filled($item['description'] ?? null) ? (string) $item['description'] : null,
                         'rating' => is_numeric($rating['value'] ?? $item['rating'] ?? null)
                             ? (float) ($rating['value'] ?? $item['rating'])
                             : null,
@@ -370,6 +495,18 @@ class ProspectReportService
         $targetCategory = $this->normalize((string) ($business['category'] ?? ''));
         $targetCity = $this->city((string) ($business['address'] ?? ''));
         $competitors = array_values($aggregated);
+        $seenNames = [];
+        $competitors = array_values(array_filter($competitors, function (array $competitor) use (&$seenNames): bool {
+            $name = $this->normalize((string) $competitor['name']);
+
+            if ($name === '' || isset($seenNames[$name])) {
+                return false;
+            }
+
+            $seenNames[$name] = true;
+
+            return true;
+        }));
         usort($competitors, function (array $left, array $right) use ($targetCategory, $targetCity): int {
             $score = fn (array $item): int => (
                 $targetCategory !== '' && $this->normalize((string) $item['category']) === $targetCategory ? 100 : 0
@@ -381,9 +518,17 @@ class ProspectReportService
             return $comparison !== 0 ? $comparison : $left['best_position'] <=> $right['best_position'];
         });
 
-        return array_map(function (array $competitor): array {
+        return array_map(function (array $competitor) use ($targetCity): array {
             $competitor['queries'] = array_values(array_unique($competitor['queries']));
-            $competitor['selection_reason'] = 'Observed in the sampled Maps results with the closest category and market overlap.';
+            $competitor['selection_reason'] = 'Observed with category and market overlap across '
+                .count($competitor['queries']).' sampled customer-intent '
+                .(count($competitor['queries']) === 1 ? 'query' : 'queries').'.';
+            $competitor['selection_evidence'] = [
+                'category' => $competitor['category'],
+                'description_present' => filled($competitor['description'] ?? null),
+                'same_market' => $targetCity !== '' && $targetCity === $this->city((string) $competitor['address']),
+                'sampled_queries' => $competitor['queries'],
+            ];
 
             return $competitor;
         }, array_slice($competitors, 0, max(0, min(3, (int) config('services.prospect_intelligence.competitor_limit', 3)))));
@@ -410,6 +555,7 @@ class ProspectReportService
                 }
             }
 
+            $providerFailure = filled($sightings[$index]['error'] ?? null);
             $results[] = [
                 'query' => $query,
                 'search_origin' => 'Google Maps via DataForSEO',
@@ -417,7 +563,9 @@ class ProspectReportService
                 'observed_at' => $sightings[$index]['observed_at'] ?? now()->toIso8601String(),
                 'depth' => (int) config('services.prospect_intelligence.search_depth', 20),
                 'position' => $position,
-                'status' => $position === null ? 'not_observed_within_sampled_depth' : 'observed',
+                'status' => $providerFailure
+                    ? 'provider_failure'
+                    : ($position === null ? 'not_observed_within_sampled_depth' : 'observed'),
                 'error' => $sightings[$index]['error'] ?? null,
             ];
         }
@@ -552,6 +700,7 @@ class ProspectReportService
      * @return array{mode: string, summary: string, strengths: array<int, string>, opportunities: array<int, array<string, mixed>>, limitations: array<int, string>, prompt_id: int|null, prompt_version: int|null, knowledge_id: int|null, knowledge_version: int|null, execution_id: int|null, input_tokens: int|null, output_tokens: int|null, ai_cost: float|null}
      */
     private function prioritize(
+        ProspectReport $report,
         array $business,
         array $comparison,
         array $visibility,
@@ -573,7 +722,7 @@ class ProspectReportService
             ...$deterministic,
         ];
 
-        if (! config('services.prospect_intelligence.ai_enabled', false)) {
+        if (! $this->settings->aiEnabled()) {
             return $fallback;
         }
 
@@ -601,12 +750,28 @@ class ProspectReportService
             allowedFields: ['public_profile'],
         );
         $sharedComparison = $this->analysis->compare($context);
-        $allowedEvidence = [
-            'public_observation.description',
-            'public_observation.work_hours',
-            'deterministic_comparison.review_count',
-            'deterministic_comparison.competitors',
-        ];
+        $evidenceRegistry = $this->evidence->registry($business, $comparison, $visibility);
+        $allowedEvidence = array_keys($evidenceRegistry);
+        $checkpointKey = hash('sha256', 'prospect-ai:'.$report->getKey());
+        $inserted = ProspectProviderCall::query()->insertOrIgnore([
+            'prospect_search_id' => $report->prospect_search_id,
+            'prospect_report_id' => $report->getKey(),
+            'operation' => 'ai_prioritization',
+            'idempotency_key' => $checkpointKey,
+            'status' => 'running',
+            'attempt' => 1,
+            'started_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $aiCheckpoint = ProspectProviderCall::query()->where('idempotency_key', $checkpointKey)->firstOrFail();
+
+        if ($inserted === 0) {
+            return $aiCheckpoint->status === 'succeeded' && is_array(data_get($aiCheckpoint->result, 'analysis'))
+                ? (array) data_get($aiCheckpoint->result, 'analysis')
+                : $fallback;
+        }
+
         $parts = $this->prompts->composeParts($prompt, [
             'business_name' => $business['business_name'],
             'public_observation' => $business,
@@ -618,15 +783,44 @@ class ProspectReportService
         ]);
         $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
         $model = config('services.ai_brain.generation_model');
-        $reservation = $this->aiBudgets->reserve(
-            $feature,
-            'prospect_opportunity_prioritization',
-            $provider,
-            is_string($model) ? $model : null,
-            1400,
-            projectedInputTokens: 6000,
-            operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
-        );
+        $prospectAiReference = 'report-ai-prioritization:'.$report->uuid;
+
+        try {
+            $this->budgets->reserve(
+                (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
+                $prospectAiReference,
+                'ai',
+            );
+        } catch (Throwable) {
+            $aiCheckpoint->forceFill([
+                'status' => 'failed',
+                'error_code' => 'ai_budget_rejected',
+                'finished_at' => now(),
+            ])->save();
+
+            return $fallback;
+        }
+
+        try {
+            $reservation = $this->aiBudgets->reserve(
+                $feature,
+                'prospect_opportunity_prioritization',
+                $provider,
+                is_string($model) ? $model : null,
+                1400,
+                projectedInputTokens: 6000,
+                operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
+            );
+        } catch (Throwable) {
+            $this->budgets->settle($prospectAiReference, 0, $report);
+            $aiCheckpoint->forceFill([
+                'status' => 'failed',
+                'error_code' => 'ai_budget_rejected',
+                'finished_at' => now(),
+            ])->save();
+
+            return $fallback;
+        }
 
         try {
             $result = $this->router->run(
@@ -642,8 +836,9 @@ class ProspectReportService
                 ],
             );
             $this->aiBudgets->settleSuccess($reservation, $result);
+            $this->budgets->settle($prospectAiReference, $result->estimatedCost);
             $output = (array) $result->structured;
-            $valid = $this->validAiPrioritization($output, $allowedEvidence);
+            $valid = $this->evidence->validPriorityOutput($output, $evidenceRegistry);
             $execution = AiExecution::query()->create([
                 'ai_brain_feature_id' => $feature->getKey(),
                 'ai_brain_prompt_id' => $prompt->getKey(),
@@ -662,7 +857,7 @@ class ProspectReportService
                 'retention_expires_at' => now()->addDay(),
             ]);
 
-            return $valid
+            $analysis = $valid
                 ? [
                     'mode' => 'completed_with_ai',
                     'summary' => (string) $output['summary'],
@@ -679,41 +874,29 @@ class ProspectReportService
                     'ai_cost' => $result->estimatedCost,
                 ]
                 : $fallback;
+            $aiCheckpoint->forceFill([
+                'status' => 'succeeded',
+                'result' => ['analysis' => $analysis],
+                'cost_usd' => $result->estimatedCost,
+                'cost_basis' => $reservation->cost_basis,
+                'finished_at' => now(),
+            ])->save();
+
+            return $analysis;
         } catch (Throwable $exception) {
             $this->aiBudgets->settleFailure($reservation, $exception);
+            $this->budgets->settle($prospectAiReference, null);
+            $aiCheckpoint->forceFill([
+                'status' => 'ambiguous',
+                'error_code' => $exception instanceof AiBrainException
+                    ? $exception->category
+                    : 'ai_provider_failure',
+                'error_message' => mb_substr($exception->getMessage(), 0, 1000),
+                'finished_at' => now(),
+            ])->save();
 
             return $fallback;
         }
-    }
-
-    /**
-     * @param  array<string, mixed>  $output
-     * @param  array<int, string>  $allowedEvidence
-     */
-    private function validAiPrioritization(array $output, array $allowedEvidence): bool
-    {
-        $opportunities = (array) ($output['opportunities'] ?? []);
-        $text = mb_strtolower(json_encode($output, JSON_THROW_ON_ERROR));
-
-        if (trim((string) ($output['summary'] ?? '')) === ''
-            || count($opportunities) > 3
-            || preg_match('/\b(guaranteed?|lost revenue|customers lost|definitely increase|number one ranking)\b/u', $text) === 1) {
-            return false;
-        }
-
-        foreach ($opportunities as $opportunity) {
-            if (! is_array($opportunity) || (array) ($opportunity['evidence_keys'] ?? []) === []) {
-                return false;
-            }
-
-            foreach ((array) $opportunity['evidence_keys'] as $key) {
-                if (! in_array($key, $allowedEvidence, true)) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
     }
 
     /**
@@ -817,6 +1000,36 @@ class ProspectReportService
         $segments = array_map([$this, 'normalize'], explode(',', $address));
 
         return $segments[count($segments) >= 2 ? count($segments) - 2 : 0] ?? '';
+    }
+
+    private function displayCity(string $address, string $fallback): string
+    {
+        $segments = array_values(array_filter(array_map('trim', explode(',', $address))));
+
+        return $segments[count($segments) >= 2 ? count($segments) - 2 : 0] ?? $fallback;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $item
+     */
+    private function comparableCategory(array $business, array $item): bool
+    {
+        $target = $this->normalize((string) ($business['category'] ?? ''));
+        $candidate = $this->normalize((string) ($item['category'] ?? ''));
+
+        if ($target === '' || $candidate === '') {
+            return false;
+        }
+
+        if ($target === $candidate) {
+            return true;
+        }
+
+        $targetTokens = array_filter(explode(' ', $target), fn (string $token): bool => mb_strlen($token) > 2);
+        $candidateTokens = array_filter(explode(' ', $candidate), fn (string $token): bool => mb_strlen($token) > 2);
+
+        return array_intersect($targetTokens, $candidateTokens) !== [];
     }
 
     private function normalize(string $value): string

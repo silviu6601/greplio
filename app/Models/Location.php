@@ -88,6 +88,11 @@ class Location extends Model
         return $this->hasMany(ProfileAudit::class);
     }
 
+    public function profileGuardScans(): HasMany
+    {
+        return $this->hasMany(ProfileGuardScan::class);
+    }
+
     public function providerCostEvents(): HasMany
     {
         return $this->hasMany(ProviderCostEvent::class);

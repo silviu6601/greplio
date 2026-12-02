@@ -15,10 +15,15 @@ class PublicProspectDiscoveryService
         private readonly DataForSeoClient $client,
         private readonly MapsUrlParser $maps,
         private readonly ProspectBudgetService $budgets,
+        private readonly ProspectProviderCheckpointService $checkpoints,
     ) {}
 
-    public function search(?string $query, ?string $city, ?string $mapsUrl = null): ProspectSearch
-    {
+    public function search(
+        ?string $query,
+        ?string $city,
+        ?string $mapsUrl = null,
+        ?string $anonymousSessionId = null,
+    ): ProspectSearch {
         $this->budgets->assertEnabled();
         $parsed = filled($mapsUrl) ? $this->maps->parse((string) $mapsUrl) : null;
         $query = trim((string) ($query ?: data_get($parsed, 'query')));
@@ -38,32 +43,56 @@ class PublicProspectDiscoveryService
             'query' => $query === '' ? null : mb_substr($query, 0, 200),
             'city' => $city === '' ? null : mb_substr($city, 0, 120),
             'maps_url' => filled($mapsUrl) ? mb_substr((string) $mapsUrl, 0, 2000) : null,
+            'anonymous_session_hash' => $anonymousSessionId === null
+                ? null
+                : hash('sha256', $anonymousSessionId),
             'status' => 'searching',
             'expires_at' => now()->addMinutes(30),
         ]);
         $reference = 'search:'.$search->uuid;
-        $reserved = $this->budgets->reserve(
-            (float) config('services.prospect_intelligence.estimated_search_cost_usd', 0.012),
-            $reference,
-        );
 
         try {
-            if ($identityOnly) {
-                $response = $this->client->businessInfoByIdentityLive(
-                    $city !== '' ? $city : 'Google Maps listing',
+            $response = $this->checkpoints->run(
+                $search,
+                null,
+                'business_discovery',
+                function () use ($identityOnly, $city, $parsed, $query, $reference): array {
+                    $this->budgets->reserve(
+                        (float) config('services.prospect_intelligence.estimated_search_cost_usd', 0.012),
+                        $reference,
+                    );
+
+                    try {
+                        $response = $identityOnly
+                            ? $this->client->businessInfoByIdentityLive(
+                                $city !== '' ? $city : 'Google Maps listing',
+                                data_get($parsed, 'place_id'),
+                                data_get($parsed, 'cid'),
+                            )
+                            : $this->client->businessListingsSearchLive(
+                                $query,
+                                $city !== '' ? $city : $query,
+                                limit: (int) config('services.prospect_intelligence.search_limit', 8),
+                                coordinates: data_get($parsed, 'coordinates'),
+                            );
+                        $this->budgets->settle($reference, $response['cost_usd'] ?? null);
+
+                        return $response;
+                    } catch (Throwable $exception) {
+                        $this->budgets->settle($reference, null);
+
+                        throw $exception;
+                    }
+                },
+            );
+            $candidates = $identityOnly
+                ? $this->identityCandidates(
+                    $response['items'],
+                    $city,
                     data_get($parsed, 'place_id'),
                     data_get($parsed, 'cid'),
-                );
-                $candidates = $this->identityCandidates($response['items'], $city);
-            } else {
-                $response = $this->client->businessListingsSearchLive(
-                    $query,
-                    $city !== '' ? $city : $query,
-                    limit: (int) config('services.prospect_intelligence.search_limit', 8),
-                    coordinates: data_get($parsed, 'coordinates'),
-                );
-                $candidates = $this->candidates($response['items'], $query, $city);
-            }
+                )
+                : $this->candidates($response['items'], $query, $city);
 
             if ($candidates === []) {
                 $search->forceFill([
@@ -93,14 +122,12 @@ class PublicProspectDiscoveryService
                     : ($exception instanceof ProfileOptimizationException ? $exception->category : 'provider_unavailable'),
                 'error_message' => mb_substr($exception->getMessage(), 0, 1000),
             ])->save();
-            $this->budgets->settle($reference, null);
             throw new ProspectIntelligenceException(
                 $search->error_code,
                 $search->error_message ?? 'The business search could not be completed.',
             );
         }
 
-        $this->budgets->settle($reference, $response['cost_usd'] ?? null);
         ProspectEvent::query()->create([
             'prospect_search_id' => $search->getKey(),
             'event' => 'search_completed',
@@ -114,12 +141,25 @@ class PublicProspectDiscoveryService
      * @param  array<int, array<string, mixed>>  $items
      * @return array<int, array<string, mixed>>
      */
-    private function identityCandidates(array $items, string $city): array
-    {
+    private function identityCandidates(
+        array $items,
+        string $city,
+        ?string $expectedPlaceId,
+        ?string $expectedCid,
+    ): array {
         $item = collect($this->flattenCandidates($items))
             ->first(fn (array $result): bool => filled($result['title'] ?? null));
 
         if (! is_array($item)) {
+            return [];
+        }
+
+        $placeMatches = filled($expectedPlaceId)
+            && hash_equals((string) $expectedPlaceId, (string) ($item['place_id'] ?? ''));
+        $cidMatches = filled($expectedCid)
+            && hash_equals((string) $expectedCid, (string) ($item['cid'] ?? ''));
+
+        if (! $placeMatches && ! $cidMatches) {
             return [];
         }
 

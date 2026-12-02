@@ -12,6 +12,7 @@ class ProspectSearch extends Model
         'query',
         'city',
         'maps_url',
+        'anonymous_session_hash',
         'status',
         'candidates',
         'source_metadata',
@@ -32,5 +33,10 @@ class ProspectSearch extends Model
     public function reports(): HasMany
     {
         return $this->hasMany(ProspectReport::class);
+    }
+
+    public function providerCalls(): HasMany
+    {
+        return $this->hasMany(ProspectProviderCall::class);
     }
 }

@@ -36,6 +36,14 @@ const competitors = [
     place_id: 'qa-place-c',
     cid: 'qa-cid-c',
   },
+  {
+    title: 'Chicago Law Partners',
+    address: '104 LaSalle St, Chicago, IL 60601',
+    category: 'Law firm',
+    rating: { value: 4.9, votes_count: 500 },
+    place_id: 'qa-place-law',
+    cid: 'qa-cid-law',
+  },
 ];
 
 const response = (result, cost = 0.002) => ({

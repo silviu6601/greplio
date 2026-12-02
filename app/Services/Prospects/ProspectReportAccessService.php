@@ -6,6 +6,7 @@ use App\Models\AiExecution;
 use App\Models\ProspectContact;
 use App\Models\ProspectEvent;
 use App\Models\ProspectOutreachDraft;
+use App\Models\ProspectProviderCall;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
 use Illuminate\Http\Request;
@@ -16,8 +17,17 @@ class ProspectReportAccessService
 {
     public function issueToken(ProspectReport $report): string
     {
+        $existing = trim((string) ($report->public_token_encrypted ?? ''));
+
+        if (strlen($existing) >= 40 && filled($report->public_token_hash)) {
+            return $existing;
+        }
+
         $token = Str::random(64);
-        $report->forceFill(['public_token_hash' => hash('sha256', $token)])->save();
+        $report->forceFill([
+            'public_token_hash' => hash('sha256', $token),
+            'public_token_encrypted' => $token,
+        ])->save();
 
         return $token;
     }
@@ -80,7 +90,12 @@ class ProspectReportAccessService
 
     public function revoke(ProspectReport $report): void
     {
-        $report->forceFill(['revoked_at' => now(), 'status' => 'revoked'])->save();
+        $report->forceFill([
+            'revoked_at' => now(),
+            'status' => 'revoked',
+            'public_token_hash' => hash('sha256', Str::random(64)),
+            'public_token_encrypted' => null,
+        ])->save();
         ProspectEvent::query()->create([
             'prospect_search_id' => $report->prospect_search_id,
             'prospect_report_id' => $report->getKey(),
@@ -122,13 +137,23 @@ class ProspectReportAccessService
                     'limitations' => ['The provider-content retention period ended.'],
                     'source_metadata' => null,
                     'public_token_hash' => hash('sha256', Str::random(64)),
+                    'public_token_encrypted' => null,
                     'updated_at' => now(),
                 ]);
             ProspectOutreachDraft::query()->whereIn('prospect_report_id', $reportIds)->delete();
+            ProspectProviderCall::query()
+                ->whereIn('prospect_report_id', $reportIds)
+                ->update(['result' => null, 'error_message' => null]);
             ProspectContact::query()
                 ->whereIn('prospect_report_id', $reportIds)
                 ->where('suppressed', false)
                 ->delete();
+            ProspectProviderCall::query()
+                ->whereNotNull('prospect_search_id')
+                ->whereIn('prospect_search_id', ProspectSearch::query()
+                    ->where('expires_at', '<=', now())
+                    ->select('id'))
+                ->update(['result' => null, 'error_message' => null]);
             AiExecution::query()
                 ->whereNotNull('retention_expires_at')
                 ->where('retention_expires_at', '<=', now())

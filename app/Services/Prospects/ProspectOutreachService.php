@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
+use Illuminate\Support\Str;
 use Throwable;
 
 class ProspectOutreachService
@@ -18,6 +19,8 @@ class ProspectOutreachService
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $budgets,
+        private readonly ProspectBudgetService $prospectBudgets,
+        private readonly ProspectSettingsService $settings,
     ) {}
 
     public function draft(ProspectReport $report, User $actor): ProspectOutreachDraft
@@ -37,7 +40,7 @@ class ProspectOutreachService
         $knowledgeId = null;
         $knowledgeVersion = null;
 
-        if (config('services.prospect_intelligence.ai_enabled', false)) {
+        if ($this->settings->aiEnabled()) {
             $feature = AiBrainFeature::query()->where('key', 'prospect_intelligence')->first();
             $prompt = $feature ? $this->prompts->activeFor($feature, 'outreach_draft') : null;
 
@@ -51,15 +54,33 @@ class ProspectOutreachService
                 ]);
                 $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
                 $model = config('services.ai_brain.generation_model');
-                $reservation = $this->budgets->reserve(
-                    $feature,
-                    'prospect_outreach_draft',
-                    $provider,
-                    is_string($model) ? $model : null,
-                    500,
-                    projectedInputTokens: 3000,
-                    operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
-                );
+                $prospectReference = 'outreach-ai:'.$report->uuid.':'.Str::uuid();
+
+                try {
+                    $this->prospectBudgets->reserve(
+                        (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
+                        $prospectReference,
+                        'ai',
+                    );
+                } catch (Throwable) {
+                    return $this->storeDraft($report, $actor, $body, $evidenceKeys);
+                }
+
+                try {
+                    $reservation = $this->budgets->reserve(
+                        $feature,
+                        'prospect_outreach_draft',
+                        $provider,
+                        is_string($model) ? $model : null,
+                        500,
+                        projectedInputTokens: 3000,
+                        operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
+                    );
+                } catch (Throwable) {
+                    $this->prospectBudgets->settle($prospectReference, 0);
+
+                    return $this->storeDraft($report, $actor, $body, $evidenceKeys);
+                }
 
                 try {
                     $result = $this->router->run(
@@ -75,6 +96,7 @@ class ProspectOutreachService
                         ],
                     );
                     $this->budgets->settleSuccess($reservation, $result);
+                    $this->prospectBudgets->settle($prospectReference, $result->estimatedCost);
                     $candidate = trim((string) data_get($result->structured, 'body'));
                     $candidateEvidence = array_values((array) data_get($result->structured, 'evidence_keys', []));
                     $text = mb_strtolower($candidate);
@@ -108,10 +130,19 @@ class ProspectOutreachService
                     ]);
                 } catch (Throwable $exception) {
                     $this->budgets->settleFailure($reservation, $exception);
+                    $this->prospectBudgets->settle($prospectReference, null);
                 }
             }
         }
 
+        return $this->storeDraft($report, $actor, $body, $evidenceKeys);
+    }
+
+    /**
+     * @param  array<int, string>  $evidenceKeys
+     */
+    private function storeDraft(ProspectReport $report, User $actor, string $body, array $evidenceKeys): ProspectOutreachDraft
+    {
         return ProspectOutreachDraft::query()->create([
             'prospect_report_id' => $report->getKey(),
             'created_by' => $actor->getKey(),

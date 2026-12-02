@@ -10,6 +10,7 @@ use App\Models\BusinessGrowthPlan;
 use App\Models\BusinessRequest;
 use App\Models\Location;
 use App\Models\ProfileAudit;
+use App\Models\ProfileGuardScan;
 use App\Models\ProfileSnapshot;
 use Illuminate\Support\Facades\DB;
 
@@ -74,6 +75,20 @@ class ProfileRetentionService
                     'source_references' => null,
                     'error_message' => null,
                 ]);
+            $guardScans = ProfileGuardScan::query()
+                ->where(function ($query): void {
+                    $query->where('retention_expires_at', '<=', now())
+                        ->orWhere(fn ($legacy) => $legacy
+                            ->whereNull('retention_expires_at')
+                            ->where('created_at', '<=', now()->subDays(30)));
+                })
+                ->update([
+                    'summary' => 'Profile Guard provider content expired.',
+                    'findings' => null,
+                    'capability_matrix' => null,
+                    'error_message' => null,
+                    'updated_at' => now(),
+                ]);
             $requests = BusinessRequest::query()
                 ->whereHas('action', fn ($query) => $query->where('allowed_operation', 'profile_update'))
                 ->where(function ($query): void {
@@ -87,7 +102,7 @@ class ProfileRetentionService
                     'updated_at' => now(),
                 ]);
 
-            return compact('snapshots', 'audits', 'facts', 'assessments', 'plans', 'actions', 'executions', 'requests');
+            return compact('snapshots', 'audits', 'facts', 'assessments', 'plans', 'actions', 'executions', 'guardScans', 'requests');
         });
     }
 
@@ -101,6 +116,14 @@ class ProfileRetentionService
                 'findings' => null,
                 'capability_matrix' => null,
                 'limitations' => ['Provider content removed after disconnection.'],
+                'error_message' => null,
+                'updated_at' => now(),
+            ]);
+            $location->profileGuardScans()->update([
+                'status' => 'retention_expired',
+                'summary' => 'Provider content was removed after disconnection.',
+                'findings' => null,
+                'capability_matrix' => null,
                 'error_message' => null,
                 'updated_at' => now(),
             ]);

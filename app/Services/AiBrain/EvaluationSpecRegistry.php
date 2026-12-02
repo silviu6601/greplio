@@ -5,6 +5,7 @@ namespace App\Services\AiBrain;
 use App\Models\AiBrainFeature;
 use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessManagerSchemas;
+use App\Services\ProfileGuard\ProfileGuardSchemas;
 use App\Services\ProfileOptimization\ProfileOptimizationSchemas;
 use App\Services\Prospects\ProspectIntelligenceSchemas;
 
@@ -133,6 +134,27 @@ class EvaluationSpecRegistry
                 'generation_schema' => ProspectIntelligenceSchemas::prioritization(),
                 'evaluation_schema' => BusinessManagerSchemas::evaluation(),
                 'deterministic_checker' => 'prospect_intelligence',
+            ],
+            'policy_guard' => [
+                'key' => 'policy_guard',
+                'fixtures' => [[
+                    'business_name' => 'Example Dental Practice',
+                    'authorized_profile' => [
+                        'description' => 'Example practice.',
+                        'primary_phone' => '+13125550100',
+                        'website' => 'https://example.test',
+                        'regular_hours' => ['periods' => []],
+                    ],
+                    'snapshot_changes' => [],
+                    'deterministic_findings' => [],
+                    'capability_matrix' => ['description' => 'available'],
+                    'approved_knowledge' => [],
+                ]],
+                'generation_prompt_key' => 'profile_guard_assessment',
+                'evaluation_prompt_key' => 'profile_guard_evaluation',
+                'generation_schema' => ProfileGuardSchemas::assessment(),
+                'evaluation_schema' => BusinessManagerSchemas::evaluation(),
+                'deterministic_checker' => 'profile_guard',
             ],
             default => throw new AiBrainException('evaluation_unavailable', 'No evaluation specification is registered for this intelligence module.'),
         };

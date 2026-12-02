@@ -4,18 +4,24 @@ namespace Tests\Feature;
 
 use App\Constants\GoogleConnectionStatus;
 use App\Filament\Admin\Pages\ProspectDesk;
+use App\Filament\Admin\Pages\ProspectIntelligenceSettings;
+use App\Livewire\PublicProspectAnalysis;
 use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Models\AiResearchRun;
 use App\Models\BusinessAction;
 use App\Models\BusinessAssessment;
 use App\Models\BusinessGrowthPlan;
+use App\Models\Config;
 use App\Models\Location;
 use App\Models\ProfileAudit;
+use App\Models\ProspectAdminAudit;
+use App\Models\ProspectBudgetReservation;
 use App\Models\ProspectContact;
 use App\Models\ProspectEvent;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
+use App\Models\ProspectUsageDay;
 use App\Models\ProviderCostEvent;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
@@ -35,13 +41,16 @@ use App\Services\Prospects\MapsUrlParser;
 use App\Services\Prospects\ProspectBudgetService;
 use App\Services\Prospects\ProspectIntelligenceException;
 use App\Services\Prospects\ProspectOutreachService;
+use App\Services\Prospects\ProspectProviderCheckpointService;
 use App\Services\Prospects\ProspectReportAccessService;
 use App\Services\Prospects\ProspectReportService;
+use App\Services\Prospects\ProspectSettingsService;
 use App\Services\Prospects\PublicProspectDiscoveryService;
 use Database\Seeders\AiBrainSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Mockery\MockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -52,8 +61,12 @@ class ProspectIntelligenceTest extends FeatureTest
         parent::setUp();
 
         ProspectEvent::query()->delete();
+        ProspectAdminAudit::query()->delete();
+        ProspectBudgetReservation::query()->delete();
+        ProspectUsageDay::query()->delete();
         ProspectReport::query()->delete();
         ProspectSearch::query()->delete();
+        Config::query()->where('key', 'like', 'services.prospect_intelligence.%')->delete();
         ProfileAudit::query()->delete();
         BusinessAction::query()->delete();
         BusinessGrowthPlan::query()->delete();
@@ -65,6 +78,7 @@ class ProspectIntelligenceTest extends FeatureTest
         config()->set('services.prospect_intelligence.public_enabled', true);
         config()->set('services.prospect_intelligence.rights_confirmed', true);
         config()->set('services.prospect_intelligence.daily_cost_limit_usd', 1.00);
+        config()->set('services.prospect_intelligence.total_cost_limit_usd', 1.00);
         config()->set('services.prospect_intelligence.ai_enabled', false);
     }
 
@@ -221,6 +235,175 @@ class ProspectIntelligenceTest extends FeatureTest
         $budget->reserve(0.01, 'budget-two');
     }
 
+    public function test_total_budget_and_dev_access_code_fail_closed(): void
+    {
+        config()->set('services.prospect_intelligence.daily_cost_limit_usd', 0.20);
+        config()->set('services.prospect_intelligence.total_cost_limit_usd', 0.02);
+        config()->set('services.prospect_intelligence.access_mode', 'dev_code');
+        config()->set('services.prospect_intelligence.access_code', 'phase-five-b-dev');
+        $budget = app(ProspectBudgetService::class);
+        $budget->reserve(0.015, 'total-budget-one');
+
+        try {
+            $budget->reserve(0.01, 'total-budget-two');
+            $this->fail('Expected the total budget to block the second call.');
+        } catch (ProspectIntelligenceException $exception) {
+            $this->assertSame('total_budget_exceeded', $exception->category);
+        }
+
+        $this->get(route('prospect-analysis.index'))->assertRedirect(route('prospect-access.show', [
+            'intended' => route('prospect-analysis.index'),
+        ]));
+        $this->post(route('prospect-access.store', ['intended' => route('prospect-analysis.index')]), [
+            'code' => 'phase-five-b-dev',
+        ])->assertRedirect(route('prospect-analysis.index'));
+        $this->withSession(['prospect_dev_access' => true])
+            ->get(route('prospect-analysis.index'))
+            ->assertSuccessful();
+    }
+
+    public function test_share_link_is_stable_and_anonymous_inline_access_is_session_bound(): void
+    {
+        $report = $this->completedReport();
+        $report->forceFill([
+            'anonymous_session_hash' => hash('sha256', 'different-anonymous-session'),
+        ])->save();
+        $access = app(ProspectReportAccessService::class);
+        $first = $access->issueToken($report);
+        $second = $access->issueToken($report->refresh());
+        $this->assertSame($first, $second);
+        $this->get(route('prospect-reports.show', ['token' => $first]))->assertSuccessful();
+
+        Livewire::test(PublicProspectAnalysis::class)
+            ->set('reportId', $report->getKey())
+            ->assertDontSee($report->business_name);
+    }
+
+    public function test_provider_checkpoint_reuses_success_without_repeating_the_paid_call(): void
+    {
+        $search = $this->searchWithCandidate([
+            'title' => 'Checkpoint Dental',
+            'address' => '1 Main St, Chicago, IL 60601',
+            'category' => 'Dentist',
+            'rating' => ['value' => 4.8, 'votes_count' => 20],
+            'place_id' => 'checkpoint-place',
+            'cid' => 'checkpoint-cid',
+        ]);
+        $checkpoints = app(ProspectProviderCheckpointService::class);
+        $calls = 0;
+        $response = ['items' => [['title' => 'Checkpoint Dental']], 'cost_usd' => 0.001];
+        $first = $checkpoints->run($search, null, 'test-operation', function () use (&$calls, $response): array {
+            $calls++;
+
+            return $response;
+        });
+        $second = $checkpoints->run($search, null, 'test-operation', function () use (&$calls): array {
+            $calls++;
+
+            return ['items' => [], 'cost_usd' => 1];
+        });
+        $this->assertSame($first, $second);
+        $this->assertSame(1, $calls);
+    }
+
+    public function test_provider_failure_is_not_misreported_as_absent_from_rankings(): void
+    {
+        $target = [
+            'title' => 'Failure Dental',
+            'address' => '10 Main St, Chicago, IL 60601',
+            'category' => 'Dentist',
+            'rating' => ['value' => 4.7, 'votes_count' => 40],
+            'place_id' => 'failure-place',
+            'cid' => 'failure-cid',
+        ];
+        $search = $this->searchWithCandidate($target);
+        $this->mock(DataForSeoClient::class, function (MockInterface $mock) use ($target): void {
+            $mock->shouldReceive('businessInfoByIdentityLive')->once()->andReturn([
+                'items' => [$target],
+                'cost_usd' => 0.0054,
+                'raw_status' => 200,
+            ]);
+            $mock->shouldReceive('googleMapsLiveAdvanced')->times(3)->andThrow(
+                new ProfileOptimizationException('provider_unavailable', 'Maps unavailable.'),
+            );
+        });
+
+        $report = app(ProspectReportService::class)->queue($search, $search->candidates[0]['key']);
+        $report = app(ProspectReportService::class)->build($report);
+
+        $this->assertSame('completed_partial', $report->status);
+        $this->assertSame(
+            ['provider_failure', 'provider_failure', 'provider_failure'],
+            collect(data_get($report->search_visibility, 'queries'))->pluck('status')->all(),
+        );
+    }
+
+    public function test_identity_mismatch_blocks_a_report_save(): void
+    {
+        $target = [
+            'title' => 'Exact Dental',
+            'address' => '20 Main St, Chicago, IL 60601',
+            'category' => 'Dentist',
+            'rating' => ['value' => 4.7, 'votes_count' => 40],
+            'place_id' => 'exact-place',
+            'cid' => 'exact-cid',
+        ];
+        $search = $this->searchWithCandidate($target);
+        $this->mock(DataForSeoClient::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('businessInfoByIdentityLive')->once()->andReturn([
+                'items' => [[...$target, 'place_id' => 'wrong-place', 'cid' => 'wrong-cid']],
+                'cost_usd' => 0.0054,
+                'raw_status' => 200,
+            ]));
+        $report = app(ProspectReportService::class)->queue($search, $search->candidates[0]['key']);
+
+        try {
+            app(ProspectReportService::class)->build($report);
+            $this->fail('Expected an identity mismatch.');
+        } catch (ProspectIntelligenceException $exception) {
+            $this->assertSame('identity_mismatch', $exception->category);
+        }
+
+        $this->assertSame('failed', $report->refresh()->status);
+        $this->assertNull($report->business_snapshot);
+    }
+
+    public function test_admin_settings_record_environment_scoped_rights_review_and_budget(): void
+    {
+        $admin = $this->createAdminUser();
+        $settings = app(ProspectSettingsService::class);
+        $settings->recordRightsReview(
+            $admin,
+            ['https://dataforseo.com/terms-of-service'],
+            ['no-login report', 'derived comparison', 'pdf'],
+            ['video deferred'],
+            'Provider content retained for at most 30 days.',
+            null,
+            true,
+        );
+        $settings->update([
+            'public_enabled' => true,
+            'rights_confirmed' => true,
+            'ai_enabled' => true,
+            'paused' => false,
+            'daily_cost_limit_usd' => 1.00,
+            'total_cost_limit_usd' => 1.00,
+            'report_ttl_days' => 14,
+            'provider_content_retention_days' => 30,
+            'access_mode' => 'dev_code',
+            'access_code' => 'controlled-dev-code',
+        ], $admin);
+
+        $this->assertTrue($settings->canRun());
+        $this->assertDatabaseCount('prospect_rights_reviews', 1);
+        $this->assertDatabaseHas('prospect_admin_audits', ['event' => 'settings_updated']);
+        $this->actingAs($admin)
+            ->get(ProspectIntelligenceSettings::getUrl([], true, 'admin'))
+            ->assertSuccessful()
+            ->assertSee('Controlled activation')
+            ->assertSee('Actual spending');
+    }
+
     public function test_public_search_selection_report_and_cost_accounting_reuse_the_shared_engine(): void
     {
         $target = [
@@ -237,6 +420,7 @@ class ProspectIntelligenceTest extends FeatureTest
         $competitors = [
             ['title' => 'Nearby Dental', 'address' => '101 Main St, Chicago, IL 60601', 'category' => 'Dentist', 'rating' => ['value' => 4.8, 'votes_count' => 80], 'place_id' => 'place-a', 'cid' => 'cid-a'],
             ['title' => 'Lakeview Dentistry', 'address' => '102 Lake St, Chicago, IL 60601', 'category' => 'Dentist', 'rating' => ['value' => 4.6, 'votes_count' => 120], 'place_id' => 'place-b', 'cid' => 'cid-b'],
+            ['title' => 'High Review Law Firm', 'address' => '103 LaSalle St, Chicago, IL 60601', 'category' => 'Law firm', 'rating' => ['value' => 4.9, 'votes_count' => 1000], 'place_id' => 'place-law', 'cid' => 'cid-law'],
         ];
         $this->mock(DataForSeoClient::class, function (MockInterface $mock) use ($target, $competitors): void {
             $mock->shouldReceive('businessListingsSearchLive')->once()->andReturn([
@@ -261,7 +445,7 @@ class ProspectIntelligenceTest extends FeatureTest
 
         $search = app(PublicProspectDiscoveryService::class)->search('Northside Dental Care', 'Chicago');
         $this->assertSame('completed', $search->status);
-        $this->assertCount(3, $search->candidates);
+        $this->assertCount(4, $search->candidates);
         $selected = collect($search->candidates)->firstWhere('place_id', 'place-target');
         $this->assertNotNull($selected);
         $report = app(ProspectReportService::class)->queue($search, $selected['key']);
@@ -270,10 +454,19 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertSame('completed', $report->status);
         $this->assertSame('deterministic_fallback', $report->analysis_status);
         $this->assertCount(2, $report->competitor_comparison['competitors']);
+        $this->assertNotContains('High Review Law Firm', collect($report->competitor_comparison['competitors'])->pluck('name')->all());
+        $this->assertSame('place_id_exact', $report->identity_verification);
+        $this->assertSame([
+            'Dentist in Chicago',
+            'best Dentist in Chicago',
+            'Dentist near Chicago',
+        ], data_get($report->source_metadata, 'queries'));
+        $this->assertStringContainsString('category and market overlap', $report->competitor_comparison['competitors'][0]['selection_reason']);
         $this->assertSame(45, $report->competitor_comparison['review_count']['target']);
         $this->assertSame(100, $report->competitor_comparison['review_count']['competitor_median']);
         $this->assertNotEmpty($report->opportunities);
         $this->assertEqualsWithDelta(0.02412, (float) $report->actual_provider_cost_usd, 0.00001);
+        $this->assertSame(4, $report->providerCalls()->where('status', 'succeeded')->count());
         $this->assertGreaterThan(0, ProviderCostEvent::query()->sum('amount_usd'));
     }
 
@@ -342,8 +535,7 @@ class ProspectIntelligenceTest extends FeatureTest
         config()->set('services.prospect_intelligence.rights_confirmed', false);
         $this->get(route('prospect-analysis.index'))
             ->assertSuccessful()
-            ->assertSee('Public reports are being prepared')
-            ->assertSee('No paid scan was run');
+            ->assertSee('Public reviews are temporarily unavailable');
 
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);

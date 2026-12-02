@@ -9,10 +9,12 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\NotificationPreferenceController;
 use App\Http\Controllers\PaymentProviders\PaddleController;
 use App\Http\Controllers\ProductCheckoutController;
+use App\Http\Controllers\ProspectAccessController;
 use App\Http\Controllers\ProspectReportController;
 use App\Http\Controllers\RoadmapController;
 use App\Http\Controllers\SubscriptionCheckoutController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Middleware\EnsureProspectAccess;
 use App\Services\PlanService;
 use App\Services\SessionService;
 use App\Services\TenantCreationService;
@@ -39,8 +41,13 @@ Route::get('/', function () {
     return view('home');
 })->name('home')->middleware('sitemapped');
 
+Route::get('/prospect-access', [ProspectAccessController::class, 'show'])->name('prospect-access.show');
+Route::post('/prospect-access', [ProspectAccessController::class, 'store'])
+    ->middleware('throttle:20,1')
+    ->name('prospect-access.store');
+
 Route::get('/free-business-analysis', fn () => view('prospects.index'))
-    ->middleware(['throttle:30,1', 'sitemapped'])
+    ->middleware(['throttle:30,1', 'sitemapped', EnsureProspectAccess::class])
     ->name('prospect-analysis.index');
 
 Route::get('/prospect/report/{token}', [ProspectReportController::class, 'show'])

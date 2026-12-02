@@ -5,9 +5,12 @@ namespace App\Livewire;
 use App\Models\ProspectEvent;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
+use App\Services\Prospects\ProspectAccessService;
+use App\Services\Prospects\ProspectAnonymousSessionService;
 use App\Services\Prospects\ProspectIntelligenceException;
 use App\Services\Prospects\ProspectReportAccessService;
 use App\Services\Prospects\ProspectReportService;
+use App\Services\Prospects\ProspectSettingsService;
 use App\Services\Prospects\PublicProspectDiscoveryService;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
@@ -40,6 +43,7 @@ class PublicProspectAnalysis extends Component
 
     public function search(PublicProspectDiscoveryService $discovery): void
     {
+        $this->ensureAccess();
         $this->resetAnalysis();
         $validated = $this->validate([
             'query' => ['nullable', 'string', 'max:200'],
@@ -59,6 +63,7 @@ class PublicProspectAnalysis extends Component
                 $validated['query'] ?? null,
                 $validated['city'] ?? null,
                 filled($validated['mapsUrl'] ?? null) ? $validated['mapsUrl'] : null,
+                app(ProspectAnonymousSessionService::class)->id(request()),
             );
             $this->searchUuid = $search->uuid;
 
@@ -75,6 +80,7 @@ class PublicProspectAnalysis extends Component
         ProspectReportService $reports,
         ProspectReportAccessService $access,
     ): void {
+        $this->ensureAccess();
         $search = $this->currentSearch();
 
         try {
@@ -82,7 +88,7 @@ class PublicProspectAnalysis extends Component
             $this->listingKey = $listingKey;
             $this->reportId = $report->getKey();
 
-            if ($report->refresh()->status === 'completed') {
+            if (in_array($report->refresh()->status, ['completed', 'completed_partial'], true)) {
                 $token = $access->issueToken($report);
                 $this->shareUrl = route('prospect-reports.show', ['token' => $token]);
             }
@@ -99,9 +105,10 @@ class PublicProspectAnalysis extends Component
 
     public function refreshReport(ProspectReportAccessService $access): void
     {
+        $this->ensureAccess();
         $report = $this->report();
 
-        if ($report?->status === 'completed' && $this->shareUrl === null) {
+        if (in_array($report?->status, ['completed', 'completed_partial'], true) && $this->shareUrl === null) {
             $token = $access->issueToken($report);
             $this->shareUrl = route('prospect-reports.show', ['token' => $token]);
         }
@@ -109,6 +116,7 @@ class PublicProspectAnalysis extends Component
 
     public function saveContact(ProspectReportAccessService $access): void
     {
+        $this->ensureAccess();
         $report = $this->completedReport();
         $validated = $this->validate([
             'email' => ['required', 'email:rfc,dns', 'max:254'],
@@ -126,6 +134,8 @@ class PublicProspectAnalysis extends Component
 
     public function saveFeedback(string $feedback, ProspectReportAccessService $access): void
     {
+        $this->ensureAccess();
+
         if (! in_array($feedback, ['useful', 'not_useful'], true)) {
             return;
         }
@@ -148,17 +158,22 @@ class PublicProspectAnalysis extends Component
         return view('livewire.public-prospect-analysis', [
             'searchModel' => $search,
             'report' => $report,
-            'publicEnabled' => (bool) config('services.prospect_intelligence.public_enabled', false)
-                && (bool) config('services.prospect_intelligence.rights_confirmed', false)
-                && (float) config('services.prospect_intelligence.daily_cost_limit_usd', 0) > 0,
+            'publicEnabled' => app(ProspectSettingsService::class)->canRun(),
         ]);
     }
 
     private function searchModel(): ?ProspectSearch
     {
-        return $this->searchUuid
-            ? ProspectSearch::query()->where('uuid', $this->searchUuid)->first()
-            : null;
+        if (! $this->searchUuid) {
+            return null;
+        }
+
+        $sessionId = app(ProspectAnonymousSessionService::class)->id(request());
+
+        return ProspectSearch::query()
+            ->where('uuid', $this->searchUuid)
+            ->where('anonymous_session_hash', app(ProspectAnonymousSessionService::class)->hash($sessionId))
+            ->first();
     }
 
     private function currentSearch(): ProspectSearch
@@ -174,14 +189,23 @@ class PublicProspectAnalysis extends Component
 
     private function report(): ?ProspectReport
     {
-        return $this->reportId ? ProspectReport::query()->whereKey($this->reportId)->first() : null;
+        if (! $this->reportId) {
+            return null;
+        }
+
+        $sessionId = app(ProspectAnonymousSessionService::class)->id(request());
+
+        return ProspectReport::query()
+            ->whereKey($this->reportId)
+            ->where('anonymous_session_hash', app(ProspectAnonymousSessionService::class)->hash($sessionId))
+            ->first();
     }
 
     private function completedReport(): ProspectReport
     {
         $report = $this->report();
 
-        if (! $report instanceof ProspectReport || $report->status !== 'completed') {
+        if (! $report instanceof ProspectReport || ! in_array($report->status, ['completed', 'completed_partial'], true)) {
             throw new ProspectIntelligenceException('report_unavailable', 'The public report is not ready.');
         }
 
@@ -197,5 +221,10 @@ class PublicProspectAnalysis extends Component
         $this->contactSaved = false;
         $this->feedback = '';
         $this->resetErrorBag();
+    }
+
+    private function ensureAccess(): void
+    {
+        abort_unless(app(ProspectAccessService::class)->allows(request()), 403);
     }
 }

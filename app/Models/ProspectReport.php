@@ -12,11 +12,13 @@ class ProspectReport extends Model
         'uuid',
         'prospect_search_id',
         'listing_key',
+        'anonymous_session_hash',
         'place_id',
         'cid',
         'business_name',
         'address',
         'category',
+        'identity_verification',
         'status',
         'business_snapshot',
         'competitor_comparison',
@@ -27,6 +29,7 @@ class ProspectReport extends Model
         'limitations',
         'source_metadata',
         'public_token_hash',
+        'public_token_encrypted',
         'observed_at',
         'expires_at',
         'revoked_at',
@@ -57,6 +60,7 @@ class ProspectReport extends Model
             'opportunities' => 'array',
             'limitations' => 'array',
             'source_metadata' => 'array',
+            'public_token_encrypted' => 'encrypted',
             'observed_at' => 'datetime',
             'expires_at' => 'datetime',
             'revoked_at' => 'datetime',
@@ -86,9 +90,14 @@ class ProspectReport extends Model
         return $this->hasMany(ProspectContact::class);
     }
 
+    public function providerCalls(): HasMany
+    {
+        return $this->hasMany(ProspectProviderCall::class);
+    }
+
     public function isPubliclyAvailable(): bool
     {
-        return $this->status === 'completed'
+        return in_array($this->status, ['completed', 'completed_partial'], true)
             && $this->revoked_at === null
             && $this->expires_at->isFuture();
     }

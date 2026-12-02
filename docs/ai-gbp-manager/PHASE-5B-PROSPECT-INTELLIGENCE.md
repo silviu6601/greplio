@@ -4,6 +4,12 @@ Date: 2026-12-03. Status: engineering complete; live public activation is
 gated pending provider-rights confirmation and a separately authorized paid
 validation run.
 
+Owner-directed correction: a dated owner review recorded through Admin ->
+Prospect Intelligence may establish the applicable environment-specific use
+scope. A provider support email is not the only path. The owner attestation
+must identify sources, covered uses, exclusions, retention/attribution limits
+and unresolved questions, and must not override provider terms.
+
 ## Product boundary
 
 Greplio provides one no-login entry point at `/free-business-analysis` and one
@@ -114,6 +120,26 @@ as proof that a private Google management field is missing.
   data.
 - Provider and AI credentials remain server-side.
 - Prospect records remain separate from subscribed tenant locations.
+- Anonymous searches and inline report state are bound to a high-entropy
+  session hash. Tampering with a report ID cannot expose another anonymous
+  session's inline report.
+- An issued share token remains stable until explicit revocation. Only its
+  SHA-256 hash and an encrypted copy are stored.
+- DEV may require a temporary access code before search without requiring a
+  Greplio account. Share-token holders do not need that code.
+
+## Provider execution and budget checkpoints
+
+Every paid discovery, exact-detail and Maps call has a durable database
+checkpoint keyed by search, report and operation. A succeeded call is replayed
+from its normalized result. A running, failed or ambiguous call is not
+automatically repeated. This prevents duplicate paid requests during retries,
+worker restarts and crashes.
+
+Budgets have both daily and lifetime limits. Reservations and settlements are
+durable and count DataForSEO and prospect AI costs against the same testing
+ceiling. Provider failures are recorded as `provider_failure`, separate from a
+successful search that did not show the business within sampled depth.
 
 ## Retention
 
@@ -166,6 +192,24 @@ PROSPECT_AI_ENABLED=false
 
 No live DataForSEO scan, paid AI comparison, outreach or public Google profile
 modification was performed while preparing this implementation.
+
+## Owner administration
+
+Admin -> Prospect Intelligence provides:
+
+- public-analysis enable/disable;
+- environment-scoped rights confirmation;
+- AI enable/disable;
+- daily and lifetime testing budgets;
+- pause-new-scans control;
+- report and provider retention periods;
+- DEV access-code/public access mode;
+- DataForSEO, AI, reserved, daily and total spend;
+- dated rights-review history and administrative audit records.
+
+Configuration uses the existing `ConfigService`; no secrets are committed.
+Public access and rights cannot be enabled through the settings page until its
+rights-review confirmation is recorded.
 
 ## Verification
 

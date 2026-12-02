@@ -1,18 +1,32 @@
 <main class="space-y-8" aria-labelledby="prospect-title">
-    <header class="text-center">
-        <p class="text-sm font-semibold text-primary-700">Free public profile review</p>
-        <h1 id="prospect-title" class="greplio-display-title mt-2">See what customers can find about your business on Google.</h1>
-        <p class="greplio-lead">I’ll compare your public Google Business Profile with relevant nearby businesses. No login, card or Google access is needed to see the useful findings.</p>
+    <header class="relative overflow-hidden rounded-[2rem] bg-slate-950 px-5 py-10 text-white shadow-2xl sm:px-10 sm:py-14">
+        <div class="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-primary-500/20 blur-3xl" aria-hidden="true"></div>
+        <div class="relative grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
+            <div>
+                <p class="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-primary-200">Free evidence-backed review</p>
+                <h1 id="prospect-title" class="mt-5 text-4xl font-black tracking-tight sm:text-5xl">See how your business shows up on Google.</h1>
+                <p class="mt-5 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">I’ll review the exact public listing, compare genuinely relevant nearby businesses and show you the clearest opportunities. No login, card or Google access is needed to read the findings.</p>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-sm">
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary-200">What the review covers</p>
+                <ul class="mt-4 space-y-3 text-sm text-slate-200">
+                    <li class="flex gap-3"><span class="text-primary-300">01</span><span>Public category, rating, reviews and profile signals</span></li>
+                    <li class="flex gap-3"><span class="text-primary-300">02</span><span>Up to three relevant nearby comparisons</span></li>
+                    <li class="flex gap-3"><span class="text-primary-300">03</span><span>Three sampled customer searches, clearly scoped</span></li>
+                    <li class="flex gap-3"><span class="text-primary-300">04</span><span>Priority improvements tied to exact evidence</span></li>
+                </ul>
+            </div>
+        </div>
     </header>
 
     @if (! $publicEnabled)
-        <section class="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950" role="status">
-            <h2 class="font-bold">Public reports are being prepared</h2>
-            <p class="mt-2 text-sm leading-6">The analysis workflow is implemented, but live public provider data remains disabled until data-use rights and a small validation budget are explicitly confirmed. No paid scan was run.</p>
+        <section class="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950" role="status">
+            <h2 class="font-bold">Public reviews are temporarily unavailable</h2>
+            <p class="mt-2 text-sm leading-6">New analyses are paused while access controls or the environment budget are being reviewed. Existing approved report links remain available.</p>
         </section>
     @endif
 
-    <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="search-heading">
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-200/50 sm:p-8" aria-labelledby="search-heading">
         <h2 id="search-heading" class="greplio-section-title">Find the exact business</h2>
         <form wire:submit="search" class="mt-5 space-y-5">
             <div class="grid gap-4 sm:grid-cols-2">
@@ -76,7 +90,7 @@
             @if ($report->status === 'queued' || $report->status === 'running')
                 <h2 class="greplio-section-title">I’m reviewing {{ $report->business_name }}.</h2>
                 <p class="greplio-body mt-2">I’m checking the selected public listing, nearby comparators and sampled Maps visibility. This can take a moment.</p>
-            @elseif ($report->status === 'completed')
+            @elseif (in_array($report->status, ['completed', 'completed_partial'], true))
                 @php(app(\App\Services\Prospects\ProspectReportAccessService::class)->recordView($report, request(), 'inline_report_viewed'))
                 <x-prospects.report-content :report="$report" :token="null" :inline="true" :contact-saved="$contactSaved" />
                 @if ($shareUrl)

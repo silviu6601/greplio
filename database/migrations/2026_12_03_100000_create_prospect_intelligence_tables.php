@@ -119,6 +119,7 @@ return new class extends Migration
             $table->date('usage_date');
             $table->decimal('reserved_usd', 12, 6);
             $table->decimal('actual_usd', 12, 6)->nullable();
+            $table->string('category')->default('provider');
             $table->string('status')->default('reserved');
             $table->timestamp('settled_at')->nullable();
             $table->timestamps();

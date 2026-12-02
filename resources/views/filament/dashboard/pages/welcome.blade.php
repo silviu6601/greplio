@@ -262,6 +262,13 @@
                                                         >
                                                             {{ __('Profile growth plan') }}
                                                         </x-filament::dropdown.list.item>
+                                                        <x-filament::dropdown.list.item
+                                                            tag="a"
+                                                            icon="heroicon-o-shield-check"
+                                                            :href="\App\Filament\Dashboard\Pages\ProfileGuard::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                                        >
+                                                            {{ __('Profile Guard') }}
+                                                        </x-filament::dropdown.list.item>
                                                     @endif
 
                                                     @if ($this->canManageAssignments())

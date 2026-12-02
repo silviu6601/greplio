@@ -193,11 +193,22 @@ return [
         'provider_content_retention_days' => (int) env('PROSPECT_PROVIDER_RETENTION_DAYS', 30),
         'report_cost_limit_usd' => (float) env('PROSPECT_REPORT_COST_LIMIT_USD', 0.05),
         'daily_cost_limit_usd' => (float) env('PROSPECT_DAILY_COST_LIMIT_USD', 0.00),
+        'total_cost_limit_usd' => (float) env('PROSPECT_TOTAL_COST_LIMIT_USD', 0.00),
         'estimated_search_cost_usd' => (float) env('PROSPECT_SEARCH_COST_USD', 0.012),
         'estimated_detail_cost_usd' => (float) env('PROSPECT_DETAIL_COST_USD', 0.0054),
         'estimated_maps_cost_usd' => (float) env('PROSPECT_MAPS_COST_USD', 0.002),
         'ai_enabled' => (bool) env('PROSPECT_AI_ENABLED', false),
         'ai_cost_limit_usd' => (float) env('PROSPECT_AI_COST_LIMIT_USD', 0.02),
+        'paused' => (bool) env('PROSPECT_PAUSED', false),
+        'access_mode' => env('PROSPECT_ACCESS_MODE', 'public'),
+        'access_code' => env('PROSPECT_ACCESS_CODE'),
+    ],
+
+    'profile_guard' => [
+        'enabled' => (bool) env('PROFILE_GUARD_ENABLED', true),
+        'ai_enabled' => (bool) env('PROFILE_GUARD_AI_ENABLED', false),
+        'frequency_hours' => (int) env('PROFILE_GUARD_FREQUENCY_HOURS', 24),
+        'ai_cost_limit_usd' => (float) env('PROFILE_GUARD_AI_COST_LIMIT_USD', 0.01),
     ],
 
     'github' => [

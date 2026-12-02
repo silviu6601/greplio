@@ -10,17 +10,26 @@ use Illuminate\Support\Facades\DB;
 
 class ProspectBudgetService
 {
+    public function __construct(private readonly ProspectSettingsService $settings) {}
+
     public function assertEnabled(): void
     {
-        if (! config('services.prospect_intelligence.public_enabled', false)
-            || ! config('services.prospect_intelligence.rights_confirmed', false)) {
+        if (! $this->settings->rightsConfirmed()) {
             throw new ProspectIntelligenceException(
                 'provider_rights_pending',
                 'Public reports are not enabled until provider data-use rights are confirmed.',
             );
         }
 
-        if ((float) config('services.prospect_intelligence.daily_cost_limit_usd', 0) <= 0) {
+        if (! $this->settings->publicEnabled()) {
+            throw new ProspectIntelligenceException('public_disabled', 'Public analysis is disabled.');
+        }
+
+        if ($this->settings->paused()) {
+            throw new ProspectIntelligenceException('public_paused', 'New public scans are paused.');
+        }
+
+        if ($this->settings->dailyLimit() <= 0 || $this->settings->totalLimit() <= 0) {
             throw new ProspectIntelligenceException(
                 'budget_not_authorized',
                 'Public provider spending has not been authorized.',
@@ -28,7 +37,7 @@ class ProspectBudgetService
         }
     }
 
-    public function reserve(float $amount, string $reference): float
+    public function reserve(float $amount, string $reference, string $category = 'provider'): float
     {
         $this->assertEnabled();
 
@@ -36,7 +45,7 @@ class ProspectBudgetService
             throw new ProspectIntelligenceException('invalid_budget', 'A positive provider reservation is required.');
         }
 
-        return DB::transaction(function () use ($amount, $reference): float {
+        return DB::transaction(function () use ($amount, $reference, $category): float {
             $referenceHash = hash('sha256', $reference);
             $existing = ProspectBudgetReservation::query()->where('reference_hash', $referenceHash)->first();
 
@@ -55,11 +64,18 @@ class ProspectBudgetService
                 ->where('usage_date', today()->toDateString())
                 ->firstOrFail();
             $day = ProspectUsageDay::query()->whereKey($day->getKey())->lockForUpdate()->firstOrFail();
-            $limit = (float) config('services.prospect_intelligence.daily_cost_limit_usd');
+            $limit = $this->settings->dailyLimit();
             $committed = (float) $day->reserved_usd + (float) $day->spent_usd;
 
             if ($committed + $amount > $limit + 0.000001) {
                 throw new ProspectIntelligenceException('budget_exceeded', 'The public analysis daily budget is exhausted.');
+            }
+
+            $totalCommitted = (float) ProspectUsageDay::query()->sum('reserved_usd')
+                + (float) ProspectUsageDay::query()->sum('spent_usd');
+
+            if ($totalCommitted + $amount > $this->settings->totalLimit() + 0.000001) {
+                throw new ProspectIntelligenceException('total_budget_exceeded', 'The total public testing budget is exhausted.');
             }
 
             $day->forceFill(['reserved_usd' => (float) $day->reserved_usd + $amount])->save();
@@ -67,6 +83,7 @@ class ProspectBudgetService
                 'reference_hash' => $referenceHash,
                 'usage_date' => today()->toDateString(),
                 'reserved_usd' => $amount,
+                'category' => $category,
                 'status' => 'reserved',
             ]);
 
@@ -103,7 +120,7 @@ class ProspectBudgetService
             ])->save();
 
             ProviderCostEvent::query()->create([
-                'provider' => 'dataforseo',
+                'provider' => $reservation->category === 'ai' ? 'greplio_ai' : 'dataforseo',
                 'operation' => 'prospect_analysis',
                 'cost_type' => $actualCost === null ? 'reserved_worst_case' : 'provider_reported',
                 'amount_usd' => $charged,
