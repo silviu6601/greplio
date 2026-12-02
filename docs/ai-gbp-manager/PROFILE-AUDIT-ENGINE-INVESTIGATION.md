@@ -6,6 +6,10 @@ prompt activation is included in this deliverable.
 
 Date: 2026-12-02.
 
+**Independent review:** [PROFILE-AUDIT-INDEPENDENT-REVIEW.md](PROFILE-AUDIT-INDEPENDENT-REVIEW.md)
+adds mandatory coverage, semantic AI discovery, and API deprecation corrections.
+It supersedes earlier capability assumptions where they conflict.
+
 Scope: connected Google Business Profile locations, the shared read-only
 analysis boundary used by public prospect reports, the Central Admin AI Brain,
 and the deterministic action/approval infrastructure already implemented in
@@ -256,15 +260,12 @@ intent, revenue effects or a causal ranking benefit.
 
 ### 2.9 Questions and answers
 
-Google's Q&A service documents:
-
-- list/create/update/delete questions;
-- list/delete/upsert answers;
-- owner and public question metadata where exposed.
-
-No current Greplio Q&A adapter or live account observation exists. It remains
-`documented`/`not_implemented`. Public Q&A can inform content opportunities;
-owner management still requires authorized access and policy checks.
+Google discontinued the Business Q&A API and its related notification types on
+2025-11-03. Do not implement the retired management API. The old reference
+pages are historical. DataForSEO still documents public Q&A collection; qualify
+actual access and permitted observation separately. Public Q&A may inform
+content opportunities where observable; it does not permit management writes.
+See the official [Q&A change log](https://developers.google.com/my-business/content/qanda/change-log).
 
 ### 2.10 Posts, offers, events and alerts
 
@@ -293,9 +294,13 @@ Google's Performance API documents daily/single-date metrics including:
 
 - impressions on Search and Maps, desktop and mobile;
 - call, direction, website and messaging actions;
-- conversations;
-- bookings;
-- food orders and menu clicks.
+- bookings and menu clicks;
+- messaging clicks where supported.
+
+BUSINESS_CONVERSATIONS (2024-07-31) and BUSINESS_FOOD_ORDERS (2025-10-22)
+are deprecated. Original chat/call history ended 2024-07-31; eligible profiles
+may offer WhatsApp or SMS contact. Verify current metric definitions and account
+entitlement, not historical enums.
 
 Availability and metric naming must be verified per account. These are Google's
 observed metrics, not causal effects of an audit recommendation. The current
@@ -343,7 +348,7 @@ Detailed machine-readable mappings are in
 | Food menus | food-menus GET; live empty | bundle PATCH documented; not implemented | read-back | read implemented |
 | Media inventory | media GET; live verified | bundle add/delete documented; not implemented | list + provider status | read implemented |
 | Reviews | bundle async import/list; direct v4 | reply update/delete | moderation state/read-back | not in current profile adapter |
-| Q&A | direct v1 | question/answer mutations | list/read-back | not implemented |
+| Q&A | Google management API retired 2025-11-03; qualify public DataForSEO observations | no retired API mutations | public observation only where permitted | retired management API |
 | Posts/offers/events | bundle/direct v4 | create/update/delete | read-back + moderation | not implemented; deferred |
 | Place action links | bundle GET; live 400 | bundle POST/PATCH/DELETE documented | read-back | documented_unverified |
 | Performance | Google/bundle analytics | none | metric window + source | not implemented |
@@ -395,7 +400,7 @@ field-specific reads before classification.
 | Attributes | current + dynamic catalog | observable public attributes | explicit owner answer | definition, type, category/region, deprecation |
 | Photos | media inventory | customer/owner public photos | customer upload | category/count/age/relevance evidence |
 | Reviews | imported/authorized reviews | public rating/count/sample | correction feedback | source/date, reply state, no invented totals |
-| Q&A | authorized Q&A when available | public questions/answers | owner answer | provenance, freshness, safety |
+| Q&A | retired Google management API | public questions/answers where available and permitted | owner-confirmed facts for other content | provenance, freshness, safety |
 | Posts/offers | authorized post history | public posts | business dates/offers | approved dates, claims, media |
 | Booking/actions | place-action links | observed profile action | approved URL/action | allowed type, secure URL, eligibility |
 | Search visibility | Performance API | sampled Maps SERP | none | query, origin, language, date, depth |
@@ -710,7 +715,7 @@ Acceptance:
 
 Add only the next capabilities that pass Phase A-E gates:
 
-1. read-only reviews/Q&A/media/performance diagnostics;
+1. read-only reviews/public Q&A (if available)/media/performance diagnostics; no retired Q&A management adapter;
 2. food menus and supported media workflows;
 3. booking/place-action links when entitlement is verified;
 4. posts/offers/events only under their separate approved feature and policy
@@ -726,7 +731,7 @@ Add only the next capabilities that pass Phase A-E gates:
 - Search keywords are restricted (HTTP 403) for the connected test location.
 - Service-list writability is unconfirmed because edit metadata was absent.
 - Food-menu read is available but no current write adapter exists.
-- Q&A, review import, performance, media upload, posts and verification require
+- Public Q&A observation, review import, performance, media upload, posts and verification require
   new adapters or controlled extension of existing compatible clients.
 - Edit-status API is alpha and operates on live data; never use it as sandbox.
 - Media semantic quality, review sentiment and website extraction can consume AI

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_at": "2026-12-02T00:00:00Z",
   "scope": "Google Business Profile audit capability matrix for current Greplio integrations.",
   "legend": {
@@ -8,14 +8,16 @@
       "live_empty",
       "documented",
       "restricted",
-      "not_implemented"
+      "not_implemented",
+      "retired"
     ],
     "write": [
       "implemented_unverified",
       "adapter_exists_unverified",
       "documented_not_implemented",
       "deferred",
-      "not_available"
+      "not_available",
+      "retired"
     ]
   },
   "capabilities": [
@@ -140,7 +142,7 @@
       "write_endpoint": "POST/DELETE /api/v1/misc/google-business/media",
       "risk": "medium",
       "verification": "list/read-back; moderation state where available",
-      "limitations": "Photo/video upload and deletion need uploadId handling. LOGO category is deprecated."
+      "limitations": "Photo/video upload and deletion need uploadId handling. LOGO category is deprecated. Customer-facing logo remains supported; qualify PROFILE mapping separately."
     },
     {
       "id": "reviews",
@@ -156,12 +158,13 @@
       "id": "qanda",
       "area": "engagement",
       "bundle_endpoint": null,
-      "google_surface": "Google Business Profile Q&A API",
-      "read": "not_implemented",
-      "write": "documented_not_implemented",
-      "verification": "question/answer re-read",
+      "google_surface": "Retired My Business Q&A API",
+      "read": "retired",
+      "write": "retired",
+      "verification": "No management operation; qualify public observation separately",
       "risk": "medium",
-      "limitations": "No current Greplio adapter or live account observation."
+      "limitations": "Discontinued 2025-11-03, including Q&A notification types.",
+      "source_url": "https://developers.google.com/my-business/content/qanda/change-log"
     },
     {
       "id": "posts",
@@ -197,7 +200,7 @@
       "read": "not_implemented",
       "write": "not_available",
       "verification": "source metric window",
-      "limitations": "Search-keyword call returned HTTP 403 on test location; metric families require per-account qualification."
+      "limitations": "Search-keyword call returned HTTP 403 on test location; metric families require per-account qualification. BUSINESS_CONVERSATIONS retired 2024-07-31; BUSINESS_FOOD_ORDERS retired 2025-10-22; MESSAGING_CLICKS counts clicks, not conversations."
     },
     {
       "id": "verification",
@@ -260,6 +263,33 @@
       "write": "not_available",
       "verification": "exact URL, content hash and observation date",
       "limitations": "SSRF/redirect controls required; page content creates hypotheses, not owner-confirmed facts."
+    },
+    {
+      "id": "public_qanda_observation",
+      "area": "engagement",
+      "dataforseo_endpoint": "POST /v3/business_data/google/questions_and_answers/live",
+      "read": "documented_unverified",
+      "write": "not_available",
+      "verification": "exact listing, date, permitted public result",
+      "limitations": "Public observations only; current actual availability/rights not qualified."
+    },
+    {
+      "id": "messaging_contact_options",
+      "area": "conversion",
+      "read": "documented_unverified",
+      "write": "documented_not_implemented",
+      "verification": "eligible catalogue/link contract and exact read-back",
+      "limitations": "Eligible claimed verified businesses may add WhatsApp or SMS. Original GBP chat retired."
+    },
+    {
+      "id": "google_updated",
+      "area": "governance",
+      "google_surface": "Business Information v1 locations.getGoogleUpdated and locations.attributes.getGoogleUpdated",
+      "read": "documented",
+      "write": "not_available",
+      "verification": "exact field masks and location",
+      "limitations": "Qualify bundle.social support; not an alpha dependency or automatic revert."
     }
-  ]
+  ],
+  "independent_review": "PROFILE-AUDIT-INDEPENDENT-REVIEW.md"
 }

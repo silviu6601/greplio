@@ -73,3 +73,18 @@ structured opportunity validation. Phase 5B Prospect Intelligence must reuse
 that engine with public-only context and retain its separate module-specific
 research, report, outcome-feedback, evaluation, approval, experiment and
 rollback lifecycle. Phase 5B has not been implemented.
+
+## Comprehensive Profile Audit / capability discovery
+
+The existing Profile Optimization / GBP SEO Intelligence owns the shared audit
+methodology, dynamic field/attribute discovery and semantic opportunity
+reasoning. Every applicable definition receives deterministic coverage state;
+AI must discover meaningful business-specific candidates from approved guidance
+and evidence, not merely rank a fixed missing-field checklist. Unregistered
+capabilities become research proposals, never executable actions. Coordinate
+with Prospect, Policy Guard, Local Search, Competitor, Media, Content and Review
+intelligence without duplicating their research. Monitor official schema,
+policy, entitlement, attribute-catalogue and deprecation changes; evaluate
+additions, changes and removals against representative fixtures, record no-change
+runs, require approval for new action contracts and block retired operations.
+See [PROFILE-AUDIT-INDEPENDENT-REVIEW.md](PROFILE-AUDIT-INDEPENDENT-REVIEW.md).

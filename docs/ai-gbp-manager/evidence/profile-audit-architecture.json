@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_at": "2026-12-02T00:00:00Z",
   "status": "proposed_investigation_only",
   "principles": [
@@ -10,7 +10,9 @@
     "Capability state is separate from observed value and verified business fact.",
     "Unsupported, restricted and unknown states are never reported as missing profile fields.",
     "No ranking improvements are promised.",
-    "No duplicate provider, queue, notification, AI, admin or reporting framework."
+    "No duplicate provider, queue, notification, AI, admin or reporting framework.",
+    "AI discovers new semantic candidates; deterministic evidence and capability validation precede actions.",
+    "Every eligible definition gets a coverage decision, including no action, unknown and not applicable."
   ],
   "source_classes": [
     {
@@ -54,7 +56,7 @@
     {
       "id": "profile_capability_registry",
       "layer": "deterministic",
-      "purpose": "Versioned field/feature contracts, support states, provider paths, category/region predicates, action eligibility, verification and retention.",
+      "purpose": "Versioned field/feature contracts, support states, provider paths, category/region predicates, action eligibility, verification and retention. Track exhaustive per-location eligible-definition coverage and complete pagination, source/deprecation drift, independent read/write/verification states.",
       "reuse": [
         "profile snapshots",
         "Central Admin AI Brain knowledge versioning"
@@ -77,13 +79,13 @@
     {
       "id": "engagement_collector",
       "layer": "deterministic",
-      "purpose": "Collect permitted reviews, replies, Q&A, posts and performance evidence when their adapters are approved.",
+      "purpose": "Collect permitted reviews, replies, public Q&A observations where available, posts and current performance metrics.",
       "reuse": [
         "existing provider ledgers and source provenance",
         "existing review-reply intelligence"
       ],
       "current_gaps": [
-        "current profile adapter does not implement Q&A",
+        "Google Q&A management API retired 2025-11-03; no adapter.",
         "post execution is deferred",
         "performance entitlement requires field-specific qualification"
       ]
@@ -165,7 +167,7 @@
     {
       "id": "ai_prioritization",
       "layer": "ai",
-      "purpose": "Choose and explain the strongest validated opportunities using a compact schema and approved knowledge.",
+      "purpose": "Discover semantic business-specific opportunity candidates from evidence, and prioritize/explain validated opportunities. Unregistered capabilities become research proposals only.",
       "model": "existing configured provider/model through AiProviderRouter",
       "budget": "existing atomic reservation and execution ledger",
       "fallback": "deterministic audit result without AI",
@@ -174,7 +176,9 @@
         "choose unregistered actions",
         "change identity or numeric results",
         "write to Google",
-        "approve on behalf of a customer"
+        "approve on behalf of a customer",
+        "assert an unknown fact",
+        "turn unregistered capability into executable action"
       ]
     },
     {
@@ -346,7 +350,10 @@
         "all capability states distinct",
         "catalog drift review events",
         "category/region predicates",
-        "unregistered actions cannot enter analysis"
+        "unregistered actions cannot enter analysis",
+        "full catalog pagination",
+        "deprecated/retired operations blocked",
+        "independent eligibility, observed value and evaluation states"
       ]
     },
     {
@@ -367,7 +374,9 @@
         "fabricated evidence/action rejected",
         "explainable bounded priority",
         "deterministic fallback",
-        "connected/public isolation"
+        "connected/public isolation",
+        "semantic discovery beyond existing deterministic templates",
+        "unregistered capability becomes research proposal, never action"
       ]
     },
     {
@@ -406,5 +415,6 @@
     "Which review-import path should become canonical without duplicating the existing review-reply intelligence?",
     "What provider terms govern durable public-prospect evidence and derived comparisons?",
     "Should lodging/retail/health specializations ever be in Greplio V1, or remain capability-discovered but unavailable?"
-  ]
+  ],
+  "independent_review": "PROFILE-AUDIT-INDEPENDENT-REVIEW.md"
 }

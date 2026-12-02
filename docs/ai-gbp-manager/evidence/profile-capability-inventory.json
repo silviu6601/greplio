@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_at": "2026-12-02T00:00:00Z",
   "scope": "Read-only GBP capability inventory for the shared connected/public profile-audit investigation.",
   "evidence_states": {
@@ -13,7 +13,8 @@
     "unconfirmed_capability": "Eligibility metadata is absent, so writability is not established.",
     "deprecated": "Provider metadata marks the capability as deprecated.",
     "alpha": "Google pre-release API operating on live data.",
-    "not_implemented": "Provider capability has no current Greplio adapter."
+    "not_implemented": "Provider capability has no current Greplio adapter.",
+    "retired": "Previously supported capability discontinued; do not implement or execute."
   },
   "live_observation": {
     "captured_at": "2026-12-02T00:00:00Z",
@@ -110,7 +111,8 @@
         "attributes/url_menu",
         "attributes/url_order_ahead",
         "attributes/url_reservations"
-      ]
+      ],
+      "catalogue_completeness": "Sanitized investigation lists examples and reported counts, not all 102 IDs. Implementation must enumerate all pages and individually assess eligible definitions."
     },
     "service_list": {
       "status": "live_empty",
@@ -431,12 +433,13 @@
         "review response coverage",
         "response moderation state",
         "review media",
-        "questions and answers",
+        "public Q&A observation only where available and permitted; Google management API retired",
         "posts",
         "offers",
         "events",
         "alerts",
-        "bookings and messaging actions"
+        "bookings",
+        "eligible WhatsApp/SMS contact links"
       ]
     },
     {
@@ -447,10 +450,9 @@
         "calls",
         "directions",
         "website clicks",
-        "messages",
-        "conversations",
+        "messaging clicks (not conversation count)",
         "bookings",
-        "food orders/menu clicks",
+        "menu clicks; food-order metric retired",
         "bounded Maps SERP samples",
         "historical snapshots and performance baselines"
       ]
@@ -500,6 +502,30 @@
       "feature": "attributes/has_order_and_pay_ahead",
       "state": "deprecated_live_metadata",
       "source_id": "bundle-live-observation"
+    },
+    {
+      "feature": "Google Q&A management API and Q&A notifications",
+      "state": "retired",
+      "effective_date": "2025-11-03",
+      "source_id": "google-qanda-sunset"
+    },
+    {
+      "feature": "Original GBP chat/call history and BUSINESS_CONVERSATIONS",
+      "state": "retired",
+      "effective_date": "2024-07-31",
+      "source_id": "google-chat-sunset"
+    },
+    {
+      "feature": "BUSINESS_FOOD_ORDERS metric",
+      "state": "retired",
+      "effective_date": "2025-10-22",
+      "source_id": "google-performance-changelog"
+    },
+    {
+      "feature": "InsuranceNetworks and HealthProviderAttributes v4 methods",
+      "state": "deprecated",
+      "effective_date": "2024-06-17",
+      "source_id": "google-api-sunset"
     }
   ],
   "source_ids": [
@@ -526,6 +552,13 @@
     "dataforseo-public",
     "google-local-ranking",
     "whitespark-ranking",
-    "moz-local"
-  ]
+    "moz-local",
+    "google-qanda-sunset",
+    "google-api-sunset",
+    "google-chat-sunset",
+    "google-performance-changelog",
+    "google-chat-contact",
+    "dataforseo-qanda-public"
+  ],
+  "independent_review": "PROFILE-AUDIT-INDEPENDENT-REVIEW.md"
 }

@@ -129,3 +129,16 @@ This is research and architecture only. It does not authorize implementation,
 paid provider calls, prompt activation or public profile changes. The proposed
 implementation extends the existing `ProfileAnalysisEngine` and Business AI
 Manager; it does not create a second SEO engine or provider client.
+
+### Independent audit acceptance and priority
+
+Read [PROFILE-AUDIT-INDEPENDENT-REVIEW.md](PROFILE-AUDIT-INDEPENDENT-REVIEW.md)
+for current deprecation corrections, exhaustive per-location coverage, semantic
+AI discovery beyond fixed rules, field-by-field quality obligations, dynamic
+catalogue drift and continuous optimization. Comprehensive audit expansion
+is a core product and acquisition dependency: implement the shared capability
+registry/coverage and semantic discovery as the next coherent chunk, coordinated
+with Phase 7; no duplicate SEO engine, no retired Q&A adapter. Extend other
+feature actions in their existing phases. Use the already-authorized up-to-$100
+DEV research budget for permitted validation, not unrestricted production spend.
+This documentation update is not a deployment or public-write authorization.

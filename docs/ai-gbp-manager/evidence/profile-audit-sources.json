@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "researched_at": "2026-12-02",
   "source_order": "official provider and Google documentation first; credible industry research only for hypotheses and communication",
   "sources": [
@@ -97,11 +97,10 @@
       "id": "google-qanda",
       "publisher": "Google",
       "tier": "official",
-      "title": "Questions and Answers",
+      "title": "Historical Questions and Answers reference (retired)",
       "url": "https://developers.google.com/my-business/reference/qanda/rest",
       "covers": [
-        "question list/create/update/delete",
-        "answer list/upsert/delete"
+        "historical contract only; discontinued 2025-11-03"
       ]
     },
     {
@@ -151,13 +150,7 @@
       "title": "Business Profile performance",
       "url": "https://developers.google.com/my-business/reference/performance/rest",
       "covers": [
-        "impressions",
-        "calls",
-        "directions",
-        "website actions",
-        "messages",
-        "bookings",
-        "food orders"
+        "current metric contracts; check deprecations, account entitlement, and date ranges"
       ]
     },
     {
@@ -463,6 +456,106 @@
         "rating/recency/response observations"
       ],
       "limitations": "Survey evidence; not a guaranteed business outcome or Google ranking factor."
+    },
+    {
+      "id": "google-qanda-sunset",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Q&A change log",
+      "url": "https://developers.google.com/my-business/content/qanda/change-log",
+      "covers": [
+        "2025-11-03 discontinuation"
+      ]
+    },
+    {
+      "id": "google-api-sunset",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "API deprecation schedule",
+      "url": "https://developers.google.com/my-business/content/sunset-dates",
+      "covers": [
+        "Q&A, health methods and other retired surfaces"
+      ]
+    },
+    {
+      "id": "google-chat-sunset",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Chat and call history changes",
+      "url": "https://support.google.com/business/answer/14919056",
+      "covers": [
+        "2024-07-31 retirement"
+      ]
+    },
+    {
+      "id": "google-chat-contact",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "WhatsApp and SMS contact",
+      "url": "https://support.google.com/business/answer/15013580",
+      "covers": [
+        "eligible verified profiles"
+      ]
+    },
+    {
+      "id": "google-performance-changelog",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Performance change log",
+      "url": "https://developers.google.com/my-business/content/performance/change-log",
+      "covers": [
+        "retired conversation/food-order metrics, messaging clicks"
+      ]
+    },
+    {
+      "id": "google-google-updated",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Stable Google-updated location read",
+      "url": "https://developers.google.com/my-business/reference/businessinformation/rest/v1/locations/getGoogleUpdated",
+      "covers": [
+        "field masks"
+      ]
+    },
+    {
+      "id": "google-attributes-metadata",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Manage attributes",
+      "url": "https://developers.google.com/my-business/content/attributes",
+      "covers": [
+        "dynamic definitions and value metadata"
+      ]
+    },
+    {
+      "id": "google-photo-guidance",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Business Profile photos and videos",
+      "url": "https://support.google.com/business/answer/6103862",
+      "covers": [
+        "logo and cover remain user-facing"
+      ]
+    },
+    {
+      "id": "google-services-guidance",
+      "publisher": "Google",
+      "tier": "official",
+      "title": "Manage services",
+      "url": "https://support.google.com/business/answer/9455399",
+      "covers": [
+        "service descriptions, prices and query relevance"
+      ]
+    },
+    {
+      "id": "dataforseo-qanda-public",
+      "publisher": "DataForSEO",
+      "tier": "official_provider",
+      "title": "Public Q&A observations",
+      "url": "https://docs.dataforseo.com/v3/business_data/google/questions_and_answers/live/",
+      "covers": [
+        "documented public endpoint; not a management API"
+      ]
     }
   ]
 }
