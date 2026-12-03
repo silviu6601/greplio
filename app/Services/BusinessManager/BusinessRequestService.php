@@ -414,6 +414,12 @@ class BusinessRequestService
                     'decision' => $decision,
                     'comment' => mb_substr(trim((string) ($submitted['comment'] ?? '')), 0, 1000),
                     'correction' => mb_substr(trim((string) ($submitted['correction'] ?? '')), 0, 2000),
+                    'value' => mb_substr(trim((string) ($submitted['value'] ?? '')), 0, 750),
+                    'values' => array_values((array) ($submitted['values'] ?? [])),
+                    'url' => mb_substr(trim((string) ($submitted['url'] ?? '')), 0, 2048),
+                    'phone' => mb_substr(trim((string) ($submitted['phone'] ?? '')), 0, 30),
+                    'hours' => (array) ($submitted['hours'] ?? []),
+                    'media' => $submitted['media'] ?? null,
                 ];
                 $stored[(string) $itemId] = [
                     ...$pending[(string) $itemId],
@@ -602,10 +608,14 @@ class BusinessRequestService
             ]);
         }
 
-        $value = match ($decision) {
-            'yes', 'confirm' => (array) ($item['yes_value'] ?? ['confirmed' => true]),
-            'no' => (array) ($item['no_value'] ?? ['confirmed' => false]),
-            'correct' => ['text' => $submitted['correction'] ?? ''],
+        $value = match (true) {
+            ($item['input_type'] ?? null) === 'phone' && $decision === 'yes' => ['text' => $submitted['phone'] ?? ''],
+            ($item['input_type'] ?? null) === 'url' && $decision === 'yes' => ['uri' => $submitted['url'] ?? ''],
+            ($item['input_type'] ?? null) === 'hours' && $decision === 'confirm' => ['periods' => (array) ($submitted['hours'] ?? [])],
+            ($item['input_type'] ?? null) === 'media' && $decision === 'yes' => ['path' => $submitted['media'] ?? null],
+            in_array($decision, ['yes', 'confirm'], true) => (array) ($item['yes_value'] ?? ['confirmed' => true]),
+            $decision === 'no' => (array) ($item['no_value'] ?? ['confirmed' => false]),
+            $decision === 'correct' => ['text' => $submitted['correction'] ?? ''],
             default => null,
         };
 

@@ -160,6 +160,13 @@ class BusinessRequestController extends Controller
             'items.*.decision' => ['nullable', 'string', 'max:30'],
             'items.*.comment' => ['nullable', 'string', 'max:1000'],
             'items.*.correction' => ['nullable', 'string', 'max:2000'],
+            'items.*.value' => ['nullable', 'string', 'max:750'],
+            'items.*.values' => ['nullable', 'array'],
+            'items.*.values.*' => ['nullable', 'string', 'max:200'],
+            'items.*.url' => ['nullable', 'url', 'max:2048'],
+            'items.*.phone' => ['nullable', 'string', 'max:30'],
+            'items.*.hours' => ['nullable', 'array'],
+            'items.*.media' => ['nullable', 'file', 'image', 'max:10240'],
         ]);
         $definitions = collect((array) data_get($businessRequest->requested_information, 'items', []))
             ->filter(fn ($item): bool => is_array($item) && filled($item['id'] ?? null))
@@ -190,6 +197,12 @@ class BusinessRequestController extends Controller
                 'decision' => $decision,
                 'comment' => (string) ($submitted['comment'] ?? ''),
                 'correction' => (string) ($submitted['correction'] ?? ''),
+                'value' => (string) ($submitted['value'] ?? ''),
+                'values' => array_values((array) ($submitted['values'] ?? [])),
+                'url' => (string) ($submitted['url'] ?? ''),
+                'phone' => (string) ($submitted['phone'] ?? ''),
+                'hours' => (array) ($submitted['hours'] ?? []),
+                'media' => $request->file('items.'.$itemId.'.media') ? $request->file('items.'.$itemId.'.media')->store('business-requests/media', 'local') : null,
             ];
         }
 

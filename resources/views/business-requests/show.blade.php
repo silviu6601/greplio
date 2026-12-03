@@ -111,6 +111,48 @@
                                             @error('items.'.$itemId.'.correction')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
                                         </div>
                                     @endif
+
+                                    @php
+                                        $valueType = (string) ($item['input_type'] ?? 'text');
+                                    @endphp
+
+                                    @if ($valueType === 'phone')
+                                        <div class="mt-3">
+                                            <label for="{{ $inputId }}-phone" class="block text-sm font-semibold">{{ __('What is the best public phone number for this location?') }}</label>
+                                            <input id="{{ $inputId }}-phone" type="tel" name="items[{{ $itemId }}][phone]" value="{{ old('items.'.$itemId.'.phone', data_get($previousResponses, $itemId.'.phone')) }}" class="mt-1 block min-h-11 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950" autocomplete="tel">
+                                        </div>
+                                    @endif
+
+                                    @if ($valueType === 'url')
+                                        <div class="mt-3">
+                                            <label for="{{ $inputId }}-url" class="block text-sm font-semibold">{{ __('What is the correct website for this location?') }}</label>
+                                            <input id="{{ $inputId }}-url" type="url" name="items[{{ $itemId }}][url]" value="{{ old('items.'.$itemId.'.url', data_get($previousResponses, $itemId.'.url')) }}" class="mt-1 block min-h-11 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950" autocomplete="url">
+                                        </div>
+                                    @endif
+
+                                    @if ($valueType === 'hours')
+                                        <div class="mt-3">
+                                            <p class="text-sm font-semibold">{{ __('Select your regular opening hours') }}</p>
+                                            @foreach (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as $day)
+                                                <div class="mt-2 flex items-center gap-2">
+                                                    <label class="flex min-h-11 flex-1 items-center gap-3 rounded-lg border border-gray-300 px-3 py-2 dark:border-white/15">
+                                                        <input type="checkbox" name="items[{{ $itemId }}][hours][{{ strtolower($day) }}][open]" value="1" @checked(data_get($previousResponses, $itemId.'.hours.'.strtolower($day).'.open')) class="size-4 accent-primary-600">
+                                                        <span class="font-semibold">{{ __($day) }}</span>
+                                                    </label>
+                                                    <input type="time" name="items[{{ $itemId }}][hours][{{ strtolower($day) }}][open_time]" value="{{ data_get($previousResponses, $itemId.'.hours.'.strtolower($day).'.open_time') }}" class="min-h-11 rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                                    <span class="text-gray-500">–</span>
+                                                    <input type="time" name="items[{{ $itemId }}][hours][{{ strtolower($day) }}][close_time]" value="{{ data_get($previousResponses, $itemId.'.hours.'.strtolower($day).'.close_time') }}" class="min-h-11 rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
+                                    @if ($valueType === 'media')
+                                        <div class="mt-3">
+                                            <label for="{{ $inputId }}-media" class="block text-sm font-semibold">{{ __('Upload a real photo you are authorized to use') }}</label>
+                                            <input id="{{ $inputId }}-media" type="file" name="items[{{ $itemId }}][media]" accept="image/*" class="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300">
+                                        </div>
+                                    @endif
                                 </fieldset>
                             @endforeach
                         </div>
