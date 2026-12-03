@@ -25,9 +25,9 @@ class AiBrainSchemas
                             'classification' => ['type' => 'string'],
                             'evidence_strength' => ['type' => 'string'],
                             'limitations' => ['type' => 'string'],
-                            'source_urls' => ['type' => 'array', 'items' => ['type' => 'string']],
+                            'source_ids' => ['type' => 'array', 'items' => ['type' => 'string']],
                         ],
-                        'required' => ['finding', 'classification', 'evidence_strength', 'limitations', 'source_urls'],
+                        'required' => ['finding', 'classification', 'evidence_strength', 'limitations', 'source_ids'],
                     ],
                 ],
                 'proposed_knowledge' => [
@@ -43,9 +43,9 @@ class AiBrainSchemas
                                 'properties' => [
                                     'statement' => ['type' => 'string'],
                                     'classification' => ['type' => 'string'],
-                                    'source_urls' => ['type' => 'array', 'items' => ['type' => 'string']],
+                                    'source_ids' => ['type' => 'array', 'items' => ['type' => 'string']],
                                 ],
-                                'required' => ['statement', 'classification', 'source_urls'],
+                                'required' => ['statement', 'classification', 'source_ids'],
                             ],
                         ],
                         'limitations' => ['type' => 'array', 'items' => ['type' => 'string']],

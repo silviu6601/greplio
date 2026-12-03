@@ -280,7 +280,7 @@ class AiProviderRouter
 
     /**
      * @param  array<string, mixed>  $json
-     * @return array{0: array<int, array{url: string, title: ?string}>, 1: int}
+     * @return array{0: array<int, array{id: string, url: string, title: ?string}>, 1: int}
      */
     private function grounding(array $json): array
     {
@@ -294,6 +294,7 @@ class AiProviderRouter
                 foreach ((array) data_get($item, 'action.sources', []) as $source) {
                     if (is_array($source) && filter_var($source['url'] ?? null, FILTER_VALIDATE_URL)) {
                         $citations[] = [
+                            'id' => 's'.(count($citations) + 1),
                             'url' => (string) $source['url'],
                             'title' => is_string($source['title'] ?? null) ? $source['title'] : null,
                         ];
@@ -308,6 +309,7 @@ class AiProviderRouter
                     }
 
                     $citations[] = [
+                        'id' => 's'.(count($citations) + 1),
                         'url' => (string) $annotation['url'],
                         'title' => is_string($annotation['title'] ?? null) ? $annotation['title'] : null,
                     ];
@@ -321,12 +323,17 @@ class AiProviderRouter
                 $titled = $matches->first(fn (array $match): bool => filled($match['title'] ?? null));
 
                 return [
+                    'id' => (string) ($titled['id'] ?? 's1'),
                     'url' => $url,
                     'title' => $titled['title'] ?? null,
                 ];
             })
             ->values()
             ->all();
+
+        foreach ($citations as $index => $citation) {
+            $citations[$index]['id'] = 's'.($index + 1);
+        }
 
         return [$citations, $searchCalls];
     }

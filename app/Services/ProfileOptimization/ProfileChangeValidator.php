@@ -8,7 +8,10 @@ use InvalidArgumentException;
 
 class ProfileChangeValidator
 {
-    public function __construct(private readonly BusinessActionRegistry $registry) {}
+    public function __construct(
+        private readonly BusinessActionRegistry $registry,
+        private readonly DescriptionPreparationService $descriptions,
+    ) {}
 
     public function validate(BusinessAction $action): void
     {
@@ -56,14 +59,9 @@ class ProfileChangeValidator
     private function validateDescription(mixed $value): void
     {
         $description = is_array($value) ? (string) ($value['text'] ?? '') : '';
-        $length = mb_strlen(trim($description));
 
-        if ($length < 1 || $length > 750) {
-            throw new InvalidArgumentException('The description must contain at most 750 characters.');
-        }
-
-        if (preg_match('/https?:\/\/|www\./i', $description) === 1) {
-            throw new InvalidArgumentException('The description should not contain website links.');
+        foreach ($this->descriptions->validatePrepared($description) as $error) {
+            throw new InvalidArgumentException($error);
         }
     }
 

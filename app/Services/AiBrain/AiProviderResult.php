@@ -6,7 +6,7 @@ class AiProviderResult
 {
     /**
      * @param  array<string, mixed>|null  $structured
-     * @param  array<int, array{url: string, title: ?string}>  $citations
+     * @param  array<int, array{id: string, url: string, title: ?string}>  $citations
      */
     public function __construct(
         public readonly string $provider,

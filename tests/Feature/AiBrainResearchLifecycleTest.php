@@ -196,7 +196,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $sourceUrl = 'https://support.google.com/business/answer/3474050?hl=en';
         $knowledgeSourceUrl = 'https://support.google.com/business/answer/3474050';
 
-        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($sourceUrl, $knowledgeSourceUrl): void {
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($sourceUrl): void {
             $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
                 provider: 'openai',
                 model: 'research-model',
@@ -210,20 +210,20 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                         'classification' => 'recommendation',
                         'evidence_strength' => 'strong',
                         'limitations' => 'Individual facts still require human review.',
-                        'source_urls' => [$sourceUrl],
+                        'source_ids' => ['s1'],
                     ]],
                     'proposed_knowledge' => [
                         'title' => 'Review reply guidance v2',
                         'principles' => [[
                             'statement' => 'Mention the concrete experience before offering a general response.',
                             'classification' => 'recommendation',
-                            'source_urls' => [$knowledgeSourceUrl],
+                            'source_ids' => ['s1'],
                         ]],
                         'limitations' => ['Do not infer facts that the reviewer omitted.'],
                     ],
                     'prompt_addendum' => 'Prioritize one concrete review detail.',
                 ],
-                citations: [['url' => $sourceUrl, 'title' => 'Reply to reviews']],
+                citations: [['id' => 's1', 'url' => $sourceUrl, 'title' => 'Reply to reviews']],
                 searchCallCount: 1,
                 inputTokens: 100,
                 outputTokens: 50,
@@ -276,12 +276,12 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                         'classification' => 'mandatory_policy',
                         'evidence_strength' => 'strong',
                         'limitations' => 'Policy may change later.',
-                        'source_urls' => [$sourceUrl],
+                        'source_ids' => ['s1'],
                     ]],
                     'proposed_knowledge' => $active->content,
                     'prompt_addendum' => null,
                 ],
-                citations: [['url' => $sourceUrl, 'title' => 'Reply to reviews']],
+                citations: [['id' => 's1', 'url' => $sourceUrl, 'title' => 'Reply to reviews']],
                 searchCallCount: 1,
             ));
         });
@@ -318,12 +318,12 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                         'classification' => 'mandatory_policy',
                         'evidence_strength' => 'strong',
                         'limitations' => '',
-                        'source_urls' => ['https://evil.example/fake'],
+                        'source_ids' => ['s9'],
                     ]],
                     'proposed_knowledge' => ['title' => 'Bad', 'principles' => [], 'limitations' => []],
                     'prompt_addendum' => null,
                 ],
-                citations: [['url' => 'https://support.google.com/business/answer/3474050', 'title' => 'Official']],
+                citations: [['id' => 's1', 'url' => 'https://support.google.com/business/answer/3474050', 'title' => 'Official']],
                 searchCallCount: 1,
             ));
         });
@@ -351,7 +351,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $verifiedUrl = 'https://support.google.com/business/answer/3474050';
         $unverifiedUrl = 'https://support.google.com/contributionpolicy/answer/7400114';
 
-        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($verifiedUrl, $unverifiedUrl): void {
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($verifiedUrl): void {
             $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
                 'openai',
                 'research-model',
@@ -365,20 +365,20 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                         'classification' => 'recommendation',
                         'evidence_strength' => 'strong',
                         'limitations' => '',
-                        'source_urls' => [$verifiedUrl],
+                        'source_ids' => ['s1'],
                     ]],
                     'proposed_knowledge' => [
                         'title' => 'Unverified citation attempt',
                         'principles' => [[
                             'statement' => 'This citation was not returned by the provider.',
                             'classification' => 'mandatory_policy',
-                            'source_urls' => [$unverifiedUrl],
+                            'source_ids' => ['s2'],
                         ]],
                         'limitations' => [],
                     ],
                     'prompt_addendum' => null,
                 ],
-                citations: [['url' => $verifiedUrl, 'title' => 'Reply to reviews']],
+                citations: [['id' => 's1', 'url' => $verifiedUrl, 'title' => 'Reply to reviews']],
                 searchCallCount: 1,
             ));
         });
@@ -419,20 +419,20 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                             'classification' => 'recommendation',
                             'evidence_strength' => 'strong',
                             'limitations' => '',
-                            'source_urls' => [$verifiedUrl],
+                            'source_ids' => ['s1'],
                         ],
                         [
                             'finding' => 'Fabricated guidance.',
                             'classification' => 'mandatory_policy',
                             'evidence_strength' => 'strong',
                             'limitations' => '',
-                            'source_urls' => ['https://evil.example/fake'],
+                            'source_ids' => ['s2'],
                         ],
                     ],
                     'proposed_knowledge' => ['title' => 'Bad', 'principles' => [], 'limitations' => []],
                     'prompt_addendum' => null,
                 ],
-                citations: [['url' => $verifiedUrl, 'title' => 'Reply to reviews']],
+                citations: [['id' => 's1', 'url' => $verifiedUrl, 'title' => 'Reply to reviews']],
                 searchCallCount: 1,
             ));
         });

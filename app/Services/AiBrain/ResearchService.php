@@ -270,9 +270,9 @@ class ResearchService
     }
 
     /**
-     * @param  array<int, array{url: string, title: ?string}>  $citations
+     * @param  array<int, array{id: string, url: string, title: ?string}>  $citations
      * @param  array<int, string>  $allowedDomains
-     * @return array<int, array{url: string, title: ?string}>
+     * @return array<int, array{id: string, url: string, title: ?string}>
      */
     private function verifiedCitations(array $citations, array $allowedDomains): array
     {
@@ -292,34 +292,31 @@ class ResearchService
 
     /**
      * @param  array<string, mixed>  $structured
-     * @param  array<int, array{url: string, title: ?string}>  $citations
+     * @param  array<int, array{id: string, url: string, title: ?string}>  $citations
      * @return array<int, array<string, mixed>>
      */
     private function sourceReferences(array $structured, array $citations): array
     {
-        $citationMap = collect($citations)->keyBy(fn (array $citation): string => $this->canonicalSourceUrl($citation['url']));
+        $citationById = collect($citations)->keyBy('id');
+        $citationByUrl = collect($citations)->keyBy(fn (array $citation): string => $this->canonicalSourceUrl($citation['url']));
 
         return collect((array) ($structured['findings'] ?? []))
-            ->flatMap(function (array $finding) use ($citationMap): array {
-                return collect((array) ($finding['source_urls'] ?? []))
-                    ->map(function (string $url) use ($citationMap, $finding): array {
-                        $citation = $citationMap->get($this->canonicalSourceUrl($url));
+            ->flatMap(function (array $finding) use ($citationById, $citationByUrl): array {
+                $references = (array) ($finding['source_ids'] ?? $finding['source_urls'] ?? []);
+
+                return collect($references)
+                    ->map(function (string $reference) use ($citationById, $citationByUrl, $finding): array {
+                        $citation = $citationById->get($reference)
+                            ?? $citationByUrl->get($this->canonicalSourceUrl($reference));
 
                         if ($citation === null) {
                             throw new AiBrainException(
                                 'invalid_evidence',
-                                'A research finding referenced a source URL that was not returned by the live provider search.',
+                                'A research finding referenced a source identifier or URL that was not returned by the live provider search.',
                             );
                         }
 
-                        return [
-                            'url' => $citation['url'],
-                            'title' => $citation['title'] ?? null,
-                            'finding' => Str::limit((string) ($finding['finding'] ?? ''), 1500, ''),
-                            'classification' => (string) ($finding['classification'] ?? 'recommendation'),
-                            'evidence_strength' => (string) ($finding['evidence_strength'] ?? 'moderate'),
-                            'limitations' => (string) ($finding['limitations'] ?? ''),
-                        ];
+                        return $this->sourceReference($citation, (string) ($finding['finding'] ?? ''), $finding);
                     })
                     ->all();
             })
@@ -329,12 +326,13 @@ class ResearchService
 
     /**
      * @param  array<string, mixed>  $knowledge
-     * @param  array<int, array{url: string, title: ?string}>  $citations
+     * @param  array<int, array{id: string, url: string, title: ?string}>  $citations
      * @return array<int, array<string, mixed>>
      */
     private function knowledgeSourceReferences(array $knowledge, array $citations): array
     {
-        $citationMap = collect($citations)->keyBy(fn (array $citation): string => $this->canonicalSourceUrl($citation['url']));
+        $citationById = collect($citations)->keyBy('id');
+        $citationByUrl = collect($citations)->keyBy(fn (array $citation): string => $this->canonicalSourceUrl($citation['url']));
         $references = [];
 
         foreach ((array) ($knowledge['principles'] ?? []) as $principle) {
@@ -342,29 +340,44 @@ class ResearchService
                 continue;
             }
 
-            foreach ((array) ($principle['source_urls'] ?? []) as $url) {
-                if (! is_string($url)) {
+            foreach ((array) ($principle['source_ids'] ?? $principle['source_urls'] ?? []) as $reference) {
+                if (! is_string($reference)) {
                     continue;
                 }
 
-                $citation = $citationMap->get($this->canonicalSourceUrl($url));
+                $citation = $citationById->get($reference)
+                    ?? $citationByUrl->get($this->canonicalSourceUrl($reference));
 
                 if ($citation === null) {
-                    throw new AiBrainException('invalid_evidence', 'Proposed knowledge referenced a URL that was not returned by the live provider search.');
+                    throw new AiBrainException('invalid_evidence', 'Proposed knowledge referenced a source identifier or URL that was not returned by the live provider search.');
                 }
 
                 $references[$this->canonicalSourceUrl($citation['url'])] = [
-                    'url' => $citation['url'],
-                    'title' => $citation['title'] ?? null,
+                    ...$this->sourceReference($citation, (string) ($principle['statement'] ?? ''), $principle),
                     'finding' => Str::limit((string) ($principle['statement'] ?? ''), 1500, ''),
-                    'classification' => (string) ($principle['classification'] ?? 'recommendation'),
-                    'evidence_strength' => 'moderate',
-                    'limitations' => '',
                 ];
             }
         }
 
         return array_values($references);
+    }
+
+    /**
+     * @param  array{id: string, url: string, title: ?string}  $citation
+     * @param  array<string, mixed>  $finding
+     * @return array<string, mixed>
+     */
+    private function sourceReference(array $citation, string $finding, array $source = []): array
+    {
+        return [
+            'source_id' => $citation['id'],
+            'url' => $citation['url'],
+            'title' => $citation['title'] ?? null,
+            'finding' => Str::limit($finding, 1500, ''),
+            'classification' => (string) ($source['classification'] ?? 'recommendation'),
+            'evidence_strength' => (string) ($source['evidence_strength'] ?? 'moderate'),
+            'limitations' => (string) ($source['limitations'] ?? ''),
+        ];
     }
 
     /**

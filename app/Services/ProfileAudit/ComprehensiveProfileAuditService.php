@@ -3,6 +3,7 @@
 namespace App\Services\ProfileAudit;
 
 use App\Models\ProfileSnapshot;
+use App\Services\ProfileOptimization\DescriptionPreparationService;
 use Illuminate\Support\Arr;
 
 class ComprehensiveProfileAuditService
@@ -10,6 +11,7 @@ class ComprehensiveProfileAuditService
     public function __construct(
         private readonly ProfileCapabilityRegistry $registry,
         private readonly ControlledWebsiteCollector $websites,
+        private readonly DescriptionPreparationService $descriptions,
     ) {}
 
     /**
@@ -530,8 +532,16 @@ class ComprehensiveProfileAuditService
             $confirmed = collect($facts)->firstWhere('key', 'business_description');
             $proposed = trim((string) data_get($confirmed, 'value.text', ''));
             $current = trim((string) $row['observed_value']);
+            $quality = $this->descriptions->assessQuality($current, [
+                'business_name' => data_get($profile, 'business_name'),
+                'category' => data_get($profile, 'primary_category.displayName', data_get($profile, 'primary_category')),
+                'services' => collect((array) data_get($profile, 'service_items', []))->map(fn (mixed $service): string => is_array($service) ? (string) ($service['name'] ?? '') : (string) $service)->filter()->values()->all(),
+            ]);
 
-            if ($proposed !== '' && ! $this->sameMeaningfulText($current, $proposed)) {
+            if ($proposed !== ''
+                && $quality['status'] !== 'strong'
+                && $this->descriptions->semanticDifference($current, $proposed)
+                && $this->descriptions->validatePrepared($proposed) === []) {
                 return $this->opportunity(
                     'description',
                     'Business description',
@@ -890,12 +900,5 @@ class ComprehensiveProfileAuditService
 
             return ($open === 0 || $open === '00:00') && ($close === 24 || $close === '24:00' || $close === '23:59');
         });
-    }
-
-    private function sameMeaningfulText(string $left, string $right): bool
-    {
-        $normalize = static fn (string $value): string => (string) preg_replace('/\s+/u', ' ', mb_strtolower(trim($value)));
-
-        return $normalize($left) === $normalize($right);
     }
 }
