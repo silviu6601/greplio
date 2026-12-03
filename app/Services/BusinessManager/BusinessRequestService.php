@@ -305,9 +305,22 @@ class BusinessRequestService
                 ];
             }
 
+            $existingResponse = (array) $request->response;
+            $existingItems = (array) ($existingResponse['items'] ?? []);
+
+            foreach ($saved as $itemId => $item) {
+                $status = (string) data_get($existingItems, $itemId.'.processing_status', 'draft');
+
+                // Saving a draft must never undo a processed decision from another manager.
+                if (in_array($status, ['draft', 'deferred', 'unknown', 'failed'], true)) {
+                    $existingItems[$itemId] = $item;
+                }
+            }
+
             $request->forceFill([
                 'response' => [
-                    'items' => $saved,
+                    ...$existingResponse,
+                    'items' => $existingItems,
                     'progress_saved_at' => now()->toIso8601String(),
                 ],
             ])->save();
