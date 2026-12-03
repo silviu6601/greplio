@@ -711,11 +711,11 @@ class ProspectReportService
                 'title' => (string) ($opportunity['title'] ?? 'Profile improvement opportunity'),
                 'field' => (string) ($opportunity['field'] ?? ''),
                 'action_key' => $opportunity['action_key'] ?? null,
-                'observed' => (string) ($opportunity['current_value'] ?? 'A relevant profile state needs review.'),
+                'observed' => $this->displayProposed($opportunity['current_value'] ?? 'A relevant profile state needs review.'),
                 'comparison' => 'This finding comes from the audited public profile or the business’s own website, not from an unverified competitor assumption.',
                 'why_it_matters' => (string) ($opportunity['why_it_matters'] ?? ''),
                 'improvement' => filled($opportunity['proposed_value'] ?? null)
-                    ? (string) $opportunity['proposed_value']
+                    ? $this->displayProposed($opportunity['proposed_value'])
                     : 'Greplio can investigate the exact opportunity and ask for only the information that cannot be verified safely.',
                 'greplio_can_help' => 'After connection, I can validate the authorized profile, prepare the exact change and wait for your approval.',
                 'requires_confirmation' => (bool) ($opportunity['requires_customer_input'] ?? true),
@@ -737,6 +737,31 @@ class ProspectReportService
             'opportunities' => array_values($opportunities),
             'limitations' => $limitations,
         ];
+    }
+
+    private function displayProposed(mixed $value): string
+    {
+        if (is_string($value)) {
+            return $value;
+        }
+
+        if (is_scalar($value)) {
+            return (string) $value;
+        }
+
+        if (is_array($value)) {
+            if (isset($value['services']) && is_array($value['services'])) {
+                return implode(', ', array_map('strval', $value['services']));
+            }
+
+            if (isset($value['text'])) {
+                return (string) $value['text'];
+            }
+
+            return (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+
+        return '';
     }
 
     /**
