@@ -327,6 +327,105 @@ class ProfileOptimizationFoundationTest extends FeatureTest
         $this->assertNotNull($action->authorized_at);
     }
 
+    public function test_changed_displayed_proposal_cannot_be_approved_and_request_remains_pending(): void
+    {
+        [, $location, $manager] = $this->connectedLocation();
+        $plan = BusinessGrowthPlan::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'status' => 'active',
+        ]);
+        $action = $this->profileAction($plan, $location, null);
+        $request = app(BusinessRequestService::class)->create(
+            $location,
+            'adaptive_profile_review',
+            'Review this proposed change.',
+            [
+                'input_type' => 'adaptive_review',
+                'items' => [[
+                    'id' => 'description-item',
+                    'kind' => 'profile_change',
+                    'action_id' => $action->id,
+                    'field' => 'business_description',
+                    'title' => 'Business description',
+                    'options' => ['approve', 'request_changes', 'defer'],
+                ]],
+            ],
+            $plan,
+        );
+        $recipient = $request->recipients()->where('user_id', $manager->id)->firstOrFail();
+        $original = (string) data_get($request->requested_information, 'items.0.proposal_fingerprint');
+        $this->assertSame(app(ProfileChangeValidator::class)->reviewFingerprint($action), $original);
+
+        // A newer mutable action must never inherit consent for the originally shown wording.
+        $action->forceFill(['proposed_value' => ['text' => 'Changed after presentation']])->save();
+
+        try {
+            app(BusinessRequestService::class)->complete($recipient, [
+                'items' => ['description-item' => ['decision' => 'approve']],
+            ]);
+            $this->fail('A changed proposal was incorrectly accepted.');
+        } catch (ProfileOptimizationException $exception) {
+            $this->assertSame('stale_displayed_proposal', $exception->category);
+        }
+
+        $this->assertSame('pending', $request->refresh()->status);
+        $this->assertNotSame('approved', $action->refresh()->status);
+        $this->assertNull($action->approved_by);
+        $this->assertSame('draft', data_get($request->response, 'items.description-item.processing_status'));
+    }
+
+    public function test_partial_adaptive_decisions_are_durable_and_can_be_resumed_without_reprocessing(): void
+    {
+        [, $location, $manager] = $this->connectedLocation();
+        $items = [
+            [
+                'id' => 'access',
+                'kind' => 'fact_confirmation',
+                'field' => 'attributes',
+                'title' => 'Accessible entrance',
+                'options' => ['yes', 'no', 'not_sure', 'defer'],
+                'fact_key' => 'attribute:access',
+                'yes_value' => ['confirmed_state' => true],
+                'no_value' => ['confirmed_state' => false],
+            ],
+            [
+                'id' => 'parking',
+                'kind' => 'fact_confirmation',
+                'field' => 'attributes',
+                'title' => 'Parking',
+                'options' => ['yes', 'no', 'not_sure', 'defer'],
+                'fact_key' => 'attribute:parking',
+                'yes_value' => ['confirmed_state' => true],
+                'no_value' => ['confirmed_state' => false],
+            ],
+        ];
+        $request = app(BusinessRequestService::class)->create(
+            $location,
+            'adaptive_profile_review',
+            'Confirm two independent details.',
+            ['input_type' => 'adaptive_review', 'items' => $items],
+        );
+        $recipient = $request->recipients()->where('user_id', $manager->id)->firstOrFail();
+        $service = app(BusinessRequestService::class);
+
+        $service->complete($recipient, ['items' => ['access' => ['decision' => 'yes']]]);
+        $this->assertSame('pending', $request->refresh()->status);
+        $this->assertSame('saved', data_get($request->response, 'items.access.processing_status'));
+        $this->assertSame(1, BusinessFact::query()->whereBelongsTo($location)->where('key', 'attribute:access')->count());
+
+        $service->saveAdaptiveProgress($recipient, ['parking' => ['decision' => 'yes']]);
+        $this->assertSame('saved', data_get($request->refresh()->response, 'items.access.processing_status'));
+        $service->complete($recipient, ['items' => ['parking' => ['decision' => 'no']]]);
+
+        $this->assertSame('completed', $request->refresh()->status);
+        $this->assertSame('saved', data_get($request->response, 'items.parking.processing_status'));
+        $this->assertSame(1, BusinessFact::query()->whereBelongsTo($location)->where('key', 'attribute:access')->count());
+        $this->assertFalse((bool) BusinessFact::query()
+            ->whereBelongsTo($location)->where('key', 'attribute:parking')
+            ->current()->firstOrFail()->value['confirmed_state']);
+    }
+
     public function test_adaptive_review_approves_only_the_exact_selected_subset_and_preserves_defer(): void
     {
         [, $location, $manager] = $this->connectedLocation();
