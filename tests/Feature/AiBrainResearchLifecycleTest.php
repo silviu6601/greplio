@@ -396,6 +396,60 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $this->assertSame(0, $feature->knowledgeVersions()->where('ai_research_run_id', $run->id)->count());
     }
 
+    public function test_a_mixed_finding_with_one_fabricated_source_fails_instead_of_silently_dropping_it(): void
+    {
+        $this->seed(AiBrainSeeder::class);
+        Queue::fake();
+        $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
+        $run = app(ResearchService::class)->request($feature, 'manual', $this->createAdminUser());
+        $verifiedUrl = 'https://support.google.com/business/answer/3474050';
+
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($verifiedUrl): void {
+            $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+                'openai',
+                'research-model',
+                'responses',
+                '{}',
+                [
+                    'summary' => 'One valid and one fabricated citation.',
+                    'no_change' => false,
+                    'findings' => [
+                        [
+                            'finding' => 'Valid guidance.',
+                            'classification' => 'recommendation',
+                            'evidence_strength' => 'strong',
+                            'limitations' => '',
+                            'source_urls' => [$verifiedUrl],
+                        ],
+                        [
+                            'finding' => 'Fabricated guidance.',
+                            'classification' => 'mandatory_policy',
+                            'evidence_strength' => 'strong',
+                            'limitations' => '',
+                            'source_urls' => ['https://evil.example/fake'],
+                        ],
+                    ],
+                    'proposed_knowledge' => ['title' => 'Bad', 'principles' => [], 'limitations' => []],
+                    'prompt_addendum' => null,
+                ],
+                citations: [['url' => $verifiedUrl, 'title' => 'Reply to reviews']],
+                searchCallCount: 1,
+            ));
+        });
+
+        app()->forgetInstance(ResearchService::class);
+
+        try {
+            app(ResearchService::class)->execute($run);
+            $this->fail('Expected a fabricated source inside an otherwise valid finding set to fail.');
+        } catch (AiBrainException $exception) {
+            $this->assertSame('invalid_evidence', $exception->category);
+        }
+
+        $this->assertSame('failed', $run->refresh()->status);
+        $this->assertSame(0, $feature->knowledgeVersions()->where('ai_research_run_id', $run->id)->count());
+    }
+
     public function test_evaluation_approval_activation_and_rollback_are_reversible(): void
     {
         $this->seed(AiBrainSeeder::class);

@@ -525,6 +525,29 @@ class ComprehensiveProfileAuditService
             );
         }
 
+        if ($row['capability_id'] === 'description'
+            && $row['observed_state'] === 'observed') {
+            $confirmed = collect($facts)->firstWhere('key', 'business_description');
+            $proposed = trim((string) data_get($confirmed, 'value.text', ''));
+            $current = trim((string) $row['observed_value']);
+
+            if ($proposed !== '' && ! $this->sameMeaningfulText($current, $proposed)) {
+                return $this->opportunity(
+                    'description',
+                    'Business description',
+                    'improvement_identified',
+                    $current,
+                    $proposed,
+                    'Your confirmed wording is more specific than the current description, so I prepared an accurate replacement for your approval.',
+                    ['authorized_profile.description', 'business_fact.business_description'],
+                    'confirm_business_description',
+                    true,
+                    'search_relevance',
+                    'medium',
+                );
+            }
+        }
+
         $periods = (array) data_get($profile, 'regular_hours.periods', data_get($profile, 'work_hours', []));
 
         if ($row['capability_id'] === 'regular_hours'
@@ -867,5 +890,12 @@ class ComprehensiveProfileAuditService
 
             return ($open === 0 || $open === '00:00') && ($close === 24 || $close === '24:00' || $close === '23:59');
         });
+    }
+
+    private function sameMeaningfulText(string $left, string $right): bool
+    {
+        $normalize = static fn (string $value): string => (string) preg_replace('/\s+/u', ' ', mb_strtolower(trim($value)));
+
+        return $normalize($left) === $normalize($right);
     }
 }

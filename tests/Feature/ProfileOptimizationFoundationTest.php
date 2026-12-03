@@ -39,6 +39,7 @@ use App\Services\ProfileOptimization\ProfileAuthorizationService;
 use App\Services\ProfileOptimization\ProfileChangeExecutionService;
 use App\Services\ProfileOptimization\ProfileChangeValidator;
 use App\Services\ProfileOptimization\ProfileExecutionAuthorizationService;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\ProfileOptimization\ProfileOptimizationService;
 use App\Services\ProfileOptimization\ProfileRetentionService;
 use App\Services\ProfileOptimization\PublicBusinessObservationService;

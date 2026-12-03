@@ -302,10 +302,17 @@ class ResearchService
         return collect((array) ($structured['findings'] ?? []))
             ->flatMap(function (array $finding) use ($citationMap): array {
                 return collect((array) ($finding['source_urls'] ?? []))
-                    ->map(function (string $url) use ($citationMap): ?array {
+                    ->map(function (string $url) use ($citationMap, $finding): array {
                         $citation = $citationMap->get($this->canonicalSourceUrl($url));
 
-                        return $citation === null ? null : [
+                        if ($citation === null) {
+                            throw new AiBrainException(
+                                'invalid_evidence',
+                                'A research finding referenced a source URL that was not returned by the live provider search.',
+                            );
+                        }
+
+                        return [
                             'url' => $citation['url'],
                             'title' => $citation['title'] ?? null,
                             'finding' => Str::limit((string) ($finding['finding'] ?? ''), 1500, ''),
@@ -314,7 +321,6 @@ class ResearchService
                             'limitations' => (string) ($finding['limitations'] ?? ''),
                         ];
                     })
-                    ->filter()
                     ->all();
             })
             ->values()

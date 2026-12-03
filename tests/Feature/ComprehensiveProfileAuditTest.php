@@ -142,6 +142,35 @@ class ComprehensiveProfileAuditTest extends FeatureTest
         $this->assertArrayHasKey('authorized_profile.media_items', $result['evidence_graph']);
     }
 
+    public function test_confirmed_description_different_from_current_produces_prepared_replacement(): void
+    {
+        [$location] = $this->location();
+        $snapshot = $this->snapshot($location, [
+            'description' => 'A cafe.',
+        ]);
+        $facts = [[
+            'key' => 'business_description',
+            'value' => ['text' => 'A neighborhood coffee shop serving single-origin espresso, fresh pastries and light breakfast every day.'],
+            'source_type' => 'customer_confirmed',
+            'source_reference' => 'qa:description',
+            'verification_status' => 'customer_confirmed',
+            'observed_at' => now()->toIso8601String(),
+            'fresh_until' => now()->addYear()->toIso8601String(),
+        ]];
+
+        $result = app(ComprehensiveProfileAuditService::class)->connected($snapshot, $facts, null);
+
+        $this->assertNotEmpty($result['opportunities']);
+        $description = collect($result['opportunities'])->firstWhere('field', 'description');
+        $this->assertSame('improvement_identified', $description['status']);
+        $this->assertSame('A cafe.', $description['current_value']);
+        $this->assertSame(
+            'A neighborhood coffee shop serving single-origin espresso, fresh pastries and light breakfast every day.',
+            $description['proposed_value'],
+        );
+        $this->assertSame('confirm_business_description', $description['action_key']);
+    }
+
     public function test_google_read_retrieves_every_attribute_page_and_does_not_call_http_400_unsupported(): void
     {
         [$location] = $this->location();
