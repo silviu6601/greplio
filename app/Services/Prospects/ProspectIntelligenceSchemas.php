@@ -14,6 +14,7 @@ class ProspectIntelligenceSchemas
             'required' => ['summary', 'strengths', 'opportunities', 'limitations', 'no_material_weakness'],
             'properties' => [
                 'summary' => ['type' => 'string'],
+                'prepared_description' => ['type' => ['string', 'null']],
                 'strengths' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'opportunities' => [
                     'type' => 'array',
@@ -35,6 +36,19 @@ class ProspectIntelligenceSchemas
                             'title' => ['type' => 'string'],
                             'field' => ['type' => 'string'],
                             'action_key' => ['type' => ['string', 'null']],
+                            'prepared_value' => ['type' => ['string', 'null']],
+                            'prepared_services' => [
+                                'type' => ['array', 'null'],
+                                'items' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'name' => ['type' => 'string'],
+                                        'description' => ['type' => 'string'],
+                                    ],
+                                    'required' => ['name', 'description'],
+                                    'additionalProperties' => false,
+                                ],
+                            ],
                             'observed' => ['type' => 'string'],
                             'comparison' => ['type' => 'string'],
                             'why_it_matters' => ['type' => 'string'],

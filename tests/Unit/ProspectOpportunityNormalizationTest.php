@@ -36,6 +36,24 @@ class ProspectOpportunityNormalizationTest extends TestCase
         $this->assertNull($normalized['action_key']);
     }
 
+    public function test_prepared_values_pass_through_normalization(): void
+    {
+        $normalized = $this->normalize([
+            'field' => 'services',
+            'title' => 'Add individual dental services',
+            'observed' => 'The public service list is empty.',
+            'action_key' => 'confirm_services',
+            'prepared_services' => [
+                ['name' => 'Emergency Dentistry', 'description' => 'Same-day relief for dental pain and injuries.'],
+            ],
+        ]);
+
+        $this->assertSame('service_list', $normalized['field']);
+        $this->assertSame('confirm_services', $normalized['action_key']);
+        $this->assertCount(1, $normalized['prepared_services']);
+        $this->assertSame('Emergency Dentistry', $normalized['prepared_services'][0]['name']);
+    }
+
     /**
      * @param  array<string, mixed>  $opportunity
      * @return array<string, mixed>
