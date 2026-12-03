@@ -146,6 +146,7 @@ class ComprehensiveProfileAuditService
             if ($opportunity !== null) {
                 $opportunities[] = $opportunity;
                 $coverage[array_key_last($coverage)]['evaluation'] = $opportunity['status'];
+                $coverage[array_key_last($coverage)]['quality_evaluated'] = true;
                 $coverage[array_key_last($coverage)]['improvement_possible'] = true;
                 $coverage[array_key_last($coverage)]['requires_confirmation'] = (bool) $opportunity['requires_customer_input'];
                 $coverage[array_key_last($coverage)]['action_supported'] = filled($opportunity['action_key'] ?? null);
@@ -167,6 +168,8 @@ class ComprehensiveProfileAuditService
                 'deprecated' => $rows->where('capability_state', 'deprecated')->count(),
                 'needs_confirmation' => $rows->where('evaluation', 'needs_confirmation')->count(),
                 'improvement_identified' => $rows->where('evaluation', 'improvement_identified')->count(),
+                'quality_evaluated' => $rows->where('quality_evaluated', true)->count(),
+                'quality_not_evaluated' => $rows->where('evaluation', 'quality_not_evaluated')->count(),
                 'no_meaningful_action' => $rows->whereIn('evaluation', ['already_appropriate', 'no_meaningful_action_required', 'not_applicable'])->count(),
             ])
             ->values()
@@ -197,6 +200,8 @@ class ComprehensiveProfileAuditService
                 'assessed_definitions' => $assessed,
                 'observed_or_explicit_state' => $observed,
                 'unknown_definitions' => $unknown,
+                'quality_evaluated_definitions' => collect($coverage)->where('quality_evaluated', true)->count(),
+                'quality_not_evaluated_definitions' => collect($coverage)->where('evaluation', 'quality_not_evaluated')->count(),
                 'numerator' => $observed,
                 'denominator' => max(0, count($definitions)),
                 'discovery_complete' => $discoveryComplete,
@@ -209,6 +214,7 @@ class ComprehensiveProfileAuditService
             'limitations' => array_values(array_unique([
                 ...(array) ($website['limitations'] ?? []),
                 'Coverage describes definitions assessed, not a profile quality score.',
+                'Observed or configured values are not automatically high-quality; quality_not_evaluated requires semantic assessment or independent evidence.',
                 $discoveryComplete
                     ? 'The available provider catalogue discovery completed without a known pagination failure.'
                     : 'One or more provider catalogues were partial or unverified, so coverage is incomplete.',
@@ -430,8 +436,9 @@ class ComprehensiveProfileAuditService
             $capabilityState === 'restricted' => 'restricted',
             in_array($capabilityState, ['unsupported', 'not_implemented'], true) => 'unsupported',
             $state === 'unknown' => 'unknown',
-            $state === 'explicit_empty' && $definition['risk'] === 'high' => 'unknown',
-            default => 'already_appropriate',
+            // Presence, absence, and an explicit false are observations, not semantic quality checks.
+            in_array($state, ['observed', 'explicit_empty', 'not_set'], true) => 'quality_not_evaluated',
+            default => 'unknown',
         };
 
         return [
@@ -451,6 +458,7 @@ class ComprehensiveProfileAuditService
             'read_capability' => $definition['read_capability'],
             'update_capability' => $definition['update_capability'],
             'evaluation' => $evaluation,
+            'quality_evaluated' => false,
             'improvement_possible' => false,
             'requires_confirmation' => false,
             'action_supported' => false,
@@ -795,9 +803,9 @@ class ComprehensiveProfileAuditService
         }
 
         return match ($state) {
-            'observed' => 'A value was observed and assessed without treating it as a completeness score.',
-            'explicit_empty' => 'The provider returned an explicit empty value; it is not treated as unknown.',
-            'not_set' => 'The definition is available but no configured value was returned.',
+            'observed' => 'A value was observed, but its semantic quality has not yet been assessed.',
+            'explicit_empty' => 'The provider returned an explicit empty value; whether it needs improvement has not yet been assessed.',
+            'not_set' => 'No configured value was returned for this definition; absence does not prove a missing business setting.',
             default => 'No reliable value was returned, so the field remains unknown.',
         };
     }
