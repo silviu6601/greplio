@@ -483,7 +483,7 @@ class BusinessRequestService
             $resolved = $definitions !== [] && collect($definitions)->every(
                 fn ($id): bool => filled(data_get($responses, $id.'.decision'))
                     && ! in_array((string) data_get($responses, $id.'.processing_status'), [
-                        'draft', 'deferred', 'unknown', 'failed', 'processing', '',
+                        'draft', 'deferred', 'unknown', 'failed', 'processing', 'awaiting_follow_up', '',
                     ], true),
             );
 
@@ -526,7 +526,9 @@ class BusinessRequestService
             ->firstWhere('id', $itemId);
 
         if (! is_array($item)) {
-            return;
+            throw ValidationException::withMessages([
+                'items' => __('This review item is no longer available.'),
+            ]);
         }
 
         $action = BusinessAction::query()
@@ -534,7 +536,13 @@ class BusinessRequestService
             ->whereBelongsTo($request->location)
             ->first();
 
-        if ($action instanceof BusinessAction && ($item['kind'] ?? null) === 'profile_change') {
+        if (($item['kind'] ?? null) === 'profile_change') {
+            if (! $action instanceof BusinessAction) {
+                throw ValidationException::withMessages([
+                    'items' => __('The proposed Google change is no longer available.'),
+                ]);
+            }
+
             if ((string) $submitted['decision'] === 'approve') {
                 $expected = (string) ($item['proposal_fingerprint'] ?? '');
                 $actual = app(ProfileChangeValidator::class)->reviewFingerprint($action);
@@ -564,7 +572,9 @@ class BusinessRequestService
         }
 
         if (($item['kind'] ?? null) !== 'fact_confirmation') {
-            return;
+            throw ValidationException::withMessages([
+                'items' => __('This review item cannot be processed.'),
+            ]);
         }
 
         $decision = (string) $submitted['decision'];
@@ -580,7 +590,16 @@ class BusinessRequestService
         $factKey = (string) ($item['fact_key'] ?? '');
 
         if ($factKey === '') {
-            return;
+            // A promised photo is not an uploaded photo or a confirmed business fact.
+            if ($action?->registry_key === 'upload_business_photo') {
+                $action->forceFill(['status' => 'awaiting_customer'])->save();
+
+                return;
+            }
+
+            throw ValidationException::withMessages([
+                'items' => __('The business fact for this review item is not available.'),
+            ]);
         }
 
         $value = match ($decision) {
@@ -591,7 +610,9 @@ class BusinessRequestService
         };
 
         if (! is_array($value) || ($decision === 'correct' && blank($value['text'] ?? null))) {
-            return;
+            throw ValidationException::withMessages([
+                'items' => __('Please provide a valid answer before saving this fact.'),
+            ]);
         }
 
         $this->context->putFact(
@@ -630,6 +651,7 @@ class BusinessRequestService
             $items[$itemId] = [
                 ...$submitted,
                 'processing_status' => match (true) {
+                    ($item['kind'] ?? null) === 'fact_confirmation' && blank($item['fact_key'] ?? null) => 'awaiting_follow_up',
                     (string) ($submitted['decision'] ?? '') === 'defer' => 'deferred',
                     (string) ($submitted['decision'] ?? '') === 'not_sure' => 'unknown',
                     $action?->status === 'approved' => 'approved_for_future_execution',
