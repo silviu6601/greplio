@@ -14,6 +14,8 @@ use App\Models\Location;
 use App\Models\User;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\ProfileAuthorizationService;
+use App\Services\ProfileOptimization\ProfileChangeValidator;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +44,7 @@ class BusinessRequestService
         ?Collection $recipients = null,
         string $riskLevel = 'low',
     ): BusinessRequest {
+        $requestedInformation = $this->bindDisplayedProposals($location, $type, $requestedInformation, $action);
         $equivalentPending = $this->equivalentPending($location, $type, $requestedInformation);
 
         if ($equivalentPending instanceof BusinessRequest) {
@@ -455,6 +458,18 @@ class BusinessRequestService
             ->first();
 
         if ($action instanceof BusinessAction && ($item['kind'] ?? null) === 'profile_change') {
+            if ((string) $submitted['decision'] === 'approve') {
+                $expected = (string) ($item['proposal_fingerprint'] ?? '');
+                $actual = app(ProfileChangeValidator::class)->reviewFingerprint($action);
+
+                if ($expected === '' || ! hash_equals($expected, $actual)) {
+                    throw new ProfileOptimizationException(
+                        'stale_displayed_proposal',
+                        'This proposal changed after the review was prepared. Please request a fresh approval.',
+                    );
+                }
+            }
+
             app(ProfileAuthorizationService::class)->authorizeAction(
                 $action,
                 $user,
@@ -592,6 +607,61 @@ class BusinessRequestService
     }
 
     /**
+     * Pin the exact proposal presented to the customer, independently of later action edits.
+     *
+     * @param  array<string, mixed>  $requestedInformation
+     * @return array<string, mixed>
+     */
+    private function bindDisplayedProposals(
+        Location $location,
+        string $type,
+        array $requestedInformation,
+        ?BusinessAction $action,
+    ): array {
+        $validator = app(ProfileChangeValidator::class);
+
+        if ($type === 'profile_change_approval' && $action instanceof BusinessAction
+            && $action->location_id === $location->getKey()
+            && $action->tenant_id === $location->tenant_id) {
+            $requestedInformation['proposal_fingerprint'] = $validator->reviewFingerprint($action);
+            $requestedInformation['exact_proposed_value'] = $action->proposed_value;
+            $requestedInformation['current_value_hash'] = $action->current_value_hash;
+        }
+
+        if ($type !== 'adaptive_profile_review') {
+            return $requestedInformation;
+        }
+
+        $requestedInformation['items'] = collect((array) ($requestedInformation['items'] ?? []))
+            ->map(function (mixed $item) use ($location, $validator): mixed {
+                if (! is_array($item) || ($item['kind'] ?? '') !== 'profile_change') {
+                    return $item;
+                }
+
+                $candidate = BusinessAction::query()
+                    ->whereKey($item['action_id'] ?? null)
+                    ->where('tenant_id', $location->tenant_id)
+                    ->where('location_id', $location->getKey())
+                    ->first();
+
+                if (! $candidate instanceof BusinessAction) {
+                    return $item;
+                }
+
+                return [
+                    ...$item,
+                    'proposal_fingerprint' => $validator->reviewFingerprint($candidate),
+                    'exact_proposed_value' => $candidate->proposed_value,
+                    'current_value_hash' => $candidate->current_value_hash,
+                ];
+            })
+            ->values()
+            ->all();
+
+        return $requestedInformation;
+    }
+
+    /**
      * @param  array<string, mixed>  $requestedInformation
      */
     private function dedupeKey(Location $location, string $type, array $requestedInformation): string
@@ -604,6 +674,7 @@ class BusinessRequestService
             'proposed_display',
             'attribute_id',
             'version',
+            'proposal_fingerprint',
             'items',
         ]);
 
@@ -616,7 +687,7 @@ class BusinessRequestService
                 ->map(function (array $item): array {
                     ksort($item);
 
-                    return Arr::only($item, ['id', 'kind', 'action_id', 'field', 'fact_key', 'options']);
+                    return Arr::only($item, ['id', 'kind', 'action_id', 'field', 'fact_key', 'options', 'proposal_fingerprint']);
                 })
                 ->sortBy('id')
                 ->values()
@@ -646,6 +717,7 @@ class BusinessRequestService
             'proposed_display',
             'attribute_id',
             'version',
+            'proposal_fingerprint',
             'items',
         ]);
         $fields = (array) ($candidate['fields'] ?? []);
@@ -653,7 +725,7 @@ class BusinessRequestService
         $candidate['fields'] = $fields;
         $candidate['items'] = collect((array) ($candidate['items'] ?? []))
             ->map(fn (array $item): array => collect($item)
-                ->only(['id', 'kind', 'action_id', 'field', 'fact_key', 'options'])
+                ->only(['id', 'kind', 'action_id', 'field', 'fact_key', 'options', 'proposal_fingerprint'])
                 ->sortKeys()
                 ->all())
             ->sortBy('id')
@@ -674,7 +746,7 @@ class BusinessRequestService
                 $existing['fields'] = $existingFields;
                 $existing['items'] = collect((array) ($existing['items'] ?? []))
                     ->map(fn (array $item): array => collect($item)
-                        ->only(['id', 'kind', 'action_id', 'field', 'fact_key', 'options'])
+                        ->only(['id', 'kind', 'action_id', 'field', 'fact_key', 'options', 'proposal_fingerprint'])
                         ->sortKeys()
                         ->all())
                     ->sortBy('id')
