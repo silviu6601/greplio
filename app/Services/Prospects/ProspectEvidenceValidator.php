@@ -108,6 +108,7 @@ class ProspectEvidenceValidator
             $claim = (string) preg_replace('/\+?\d[\d\s().-]{6,}\d/u', ' phone ', $claim);
             $claim = (string) preg_replace('/\b[1-5][- ]star\b/iu', ' star ', $claim);
             $claim = (string) preg_replace('/\b24\/7\b/u', ' all hours ', $claim);
+            $claim = (string) preg_replace('/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?\b/iu', ' time ', $claim);
             $claim = (string) preg_replace('/\btop\s+\d+\s*[–-]\s*\d+\b/iu', ' top items ', $claim);
             $claim = (string) preg_replace('/(?<=\d),(?=\d{3}\b)/', '', $claim);
             preg_match_all('/\b\d+(?:\.\d+)?\b/', $claim, $matches);
