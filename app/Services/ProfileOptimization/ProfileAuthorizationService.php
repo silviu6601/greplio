@@ -32,6 +32,18 @@ class ProfileAuthorizationService
             return;
         }
 
+        if ((string) ($fields['decision'] ?? '') === 'approve') {
+            $expected = (string) data_get($request->requested_information, 'proposal_fingerprint', '');
+            $actual = $this->validator->reviewFingerprint($action);
+
+            if ($expected === '' || ! hash_equals($expected, $actual)) {
+                throw new ProfileOptimizationException(
+                    'stale_displayed_proposal',
+                    'This proposal changed after the review was prepared. Please request a fresh approval.',
+                );
+            }
+        }
+
         $this->authorizeAction(
             $action,
             $recipient->user,
