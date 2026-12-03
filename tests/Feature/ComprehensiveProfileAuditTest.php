@@ -118,8 +118,21 @@ class ComprehensiveProfileAuditTest extends FeatureTest
 
         $this->assertSame('observed', $paid['observed_state']);
         $this->assertSame([false], $paid['observed_value']);
-        $this->assertSame('already_appropriate', $paid['evaluation']);
+        $this->assertSame('quality_not_evaluated', $paid['evaluation']);
+        $this->assertFalse($paid['quality_evaluated']);
         $this->assertSame('not_set', $vegetarian['observed_state']);
+        $this->assertSame('quality_not_evaluated', $vegetarian['evaluation']);
+        $description = $rows->firstWhere('capability_id', 'description');
+        $this->assertSame('observed', $description['observed_state']);
+        $this->assertSame('quality_not_evaluated', $description['evaluation']);
+        $this->assertFalse($description['quality_evaluated']);
+        $this->assertGreaterThan(0, $result['coverage_summary']['quality_not_evaluated_definitions']);
+        $this->assertSame(
+            collect($result['coverage_ledger'])->where('quality_evaluated', true)->count(),
+            $result['coverage_summary']['quality_evaluated_definitions'],
+        );
+        $prompt = app(ComprehensiveProfileAuditService::class)->promptPayload($result);
+        $this->assertContains('quality_not_evaluated', collect($prompt['coverage_ledger'])->pluck('evaluation')->all());
         $this->assertSame([], $result['opportunities']);
         $this->assertTrue($result['coverage_summary']['catalogue_pages_complete']);
         $this->assertSame(
