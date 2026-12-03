@@ -327,6 +327,41 @@ class ProfileOptimizationFoundationTest extends FeatureTest
         $this->assertNotNull($action->authorized_at);
     }
 
+    public function test_single_approval_error_keeps_request_pending_and_preserves_old_consent_boundary(): void
+    {
+        [, $location, $manager] = $this->connectedLocation();
+        $plan = BusinessGrowthPlan::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'status' => 'active',
+        ]);
+        $action = $this->profileAction($plan, $location, null);
+        $request = app(BusinessRequestService::class)->create(
+            $location,
+            'profile_change_approval',
+            'Approve this exact change?',
+            ['fields' => ['decision', 'comment'], 'input_type' => 'profile_change_approval'],
+            $plan,
+            $action,
+        );
+        $recipient = $request->recipients()->where('user_id', $manager->id)->firstOrFail();
+        $this->assertNotEmpty(data_get($request->requested_information, 'proposal_fingerprint'));
+        $action->forceFill(['proposed_value' => ['text' => 'Unreviewed replacement']])->save();
+
+        try {
+            app(BusinessRequestService::class)->complete($recipient, [
+                'fields' => ['decision' => 'approve'],
+            ]);
+            $this->fail('A stale single approval was incorrectly consumed.');
+        } catch (ProfileOptimizationException $exception) {
+            $this->assertSame('stale_displayed_proposal', $exception->category);
+        }
+
+        $this->assertSame('pending', $request->refresh()->status);
+        $this->assertNotSame('approved', $action->refresh()->status);
+        $this->assertNull($action->approved_by);
+    }
+
     public function test_changed_displayed_proposal_cannot_be_approved_and_request_remains_pending(): void
     {
         [, $location, $manager] = $this->connectedLocation();
