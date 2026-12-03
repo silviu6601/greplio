@@ -1028,25 +1028,56 @@ class ProspectReportService
      */
     private function normalizePublicOpportunity(array $opportunity): array
     {
-        $evidence = mb_strtolower(implode(' ', array_map('strval', (array) ($opportunity['evidence_keys'] ?? []))));
         $text = mb_strtolower(($opportunity['title'] ?? '').' '.($opportunity['observed'] ?? ''));
-        [$field, $action] = match (true) {
-            str_contains($evidence, 'search_visibility') => ['search_visibility', null],
-            str_contains($evidence, 'work_hours') || str_contains($text, 'opening hours') || str_contains($text, 'hours') => ['regular_hours', 'confirm_opening_hours'],
-            str_contains($evidence, 'services') || str_contains($text, 'services') => ['service_list', 'confirm_services'],
-            str_contains($evidence, 'description') || str_contains($text, 'description') => ['business_description', 'confirm_business_description'],
-            str_contains($evidence, 'phone') || str_contains($text, 'phone number') => ['primary_phone', 'confirm_primary_phone'],
-            str_contains($evidence, 'website') || str_contains($evidence, 'business_urls') || str_contains($text, 'website') || str_contains($text, 'order online') || str_contains($text, 'booking') => ['website', 'confirm_website'],
-            str_contains($evidence, 'media') || str_contains($text, 'photo') || str_contains($text, 'media') => ['media', 'upload_business_photo'],
-            str_contains($evidence, 'review') || str_contains($evidence, 'rating') || str_contains($text, 'review') || str_contains($text, 'rating') => ['reviews', null],
-            default => [$opportunity['field'] ?? 'public_profile', $opportunity['action_key'] ?? null],
-        };
+        $field = $this->canonicalOpportunityField((string) ($opportunity['field'] ?? ''), $text);
+        $action = $this->opportunityAction($field, $text);
 
         return [
             ...$opportunity,
             'field' => $field,
             'action_key' => $action,
         ];
+    }
+
+    private function canonicalOpportunityField(string $rawField, string $text): string
+    {
+        $raw = mb_strtolower($rawField);
+
+        if (preg_match('/\b(wifi|wi-fi|patio|outdoor seating|wheelchair|accessible|parking|credit card|contactless|delivery|pickup|takeout|curbside|reservation|appointment|amenity|amenities)\b/iu', $text) === 1) {
+            return 'attributes';
+        }
+
+        return match (true) {
+            str_contains($raw, 'question') || str_contains($raw, 'q&a') || str_contains($raw, 'q and a') => 'questions_and_answers',
+            str_contains($raw, 'description') => 'business_description',
+            str_contains($raw, 'service') || str_contains($raw, 'product') => 'service_list',
+            str_contains($raw, 'hour') || str_contains($raw, 'schedule') => 'regular_hours',
+            str_contains($raw, 'phone') || str_contains($raw, 'contact') => 'primary_phone',
+            str_contains($raw, 'website') || str_contains($raw, 'url') || str_contains($raw, 'link') => 'website',
+            str_contains($raw, 'photo') || str_contains($raw, 'media') || str_contains($raw, 'image') => 'media',
+            str_contains($raw, 'review') || str_contains($raw, 'rating') => 'reviews',
+            str_contains($raw, 'visibility') || str_contains($raw, 'ranking') || str_contains($raw, 'maps') => 'search_visibility',
+            str_contains($raw, 'attribute') || str_contains($raw, 'amenit') => 'attributes',
+            default => 'public_profile',
+        };
+    }
+
+    private function opportunityAction(string $field, string $text): ?string
+    {
+        if (preg_match('/\b(avoid|cleanup|clean up|remove navigation|not a service|navigation label|do not add)\b/iu', $text) === 1) {
+            return null;
+        }
+
+        return match ($field) {
+            'business_description' => 'confirm_business_description',
+            'service_list' => 'confirm_services',
+            'regular_hours' => 'confirm_opening_hours',
+            'primary_phone' => 'confirm_primary_phone',
+            'website' => 'confirm_website',
+            'media' => 'upload_business_photo',
+            'primary_category' => 'confirm_primary_category',
+            default => null,
+        };
     }
 
     /**

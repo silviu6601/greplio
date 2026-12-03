@@ -283,20 +283,6 @@ class ProfileAuditBenchmark extends Command
      */
     private function normalizeOpportunity(array $opportunity): array
     {
-        $evidence = mb_strtolower(implode(' ', array_map('strval', (array) ($opportunity['evidence_keys'] ?? []))));
-        $text = mb_strtolower(($opportunity['title'] ?? '').' '.($opportunity['observed'] ?? ''));
-        [$field, $action] = match (true) {
-            str_contains($evidence, 'search_visibility') => ['search_visibility', null],
-            str_contains($evidence, 'work_hours') || str_contains($text, 'opening hours') || str_contains($text, 'hours') => ['regular_hours', 'confirm_opening_hours'],
-            str_contains($evidence, 'services') || str_contains($text, 'services') => ['service_list', 'confirm_services'],
-            str_contains($evidence, 'description') || str_contains($text, 'description') => ['business_description', 'confirm_business_description'],
-            str_contains($evidence, 'phone') || str_contains($text, 'phone number') => ['primary_phone', 'confirm_primary_phone'],
-            str_contains($evidence, 'website') || str_contains($evidence, 'business_urls') || str_contains($text, 'website') || str_contains($text, 'order online') || str_contains($text, 'booking') => ['website', 'confirm_website'],
-            str_contains($evidence, 'media') || str_contains($text, 'photo') || str_contains($text, 'media') => ['media', 'upload_business_photo'],
-            str_contains($evidence, 'review') || str_contains($evidence, 'rating') || str_contains($text, 'review') || str_contains($text, 'rating') => ['reviews', null],
-            default => [$opportunity['field'] ?? 'public_profile', $opportunity['action_key'] ?? null],
-        };
-
-        return [...$opportunity, 'field' => $field, 'action_key' => $action];
+        return [...$opportunity, 'field' => $opportunity['field'] ?? 'public_profile', 'action_key' => $opportunity['action_key'] ?? null];
     }
 }
