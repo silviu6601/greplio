@@ -93,7 +93,7 @@ class IntelligenceQualityTest extends FeatureTest
         );
         $services = collect($result['services'])->keyBy('id');
 
-        $this->assertSame('existing_appropriate', $services->get($this->serviceSlug('Dental Implants'))['status']);
+        $this->assertSame('not_evaluated', $services->get($this->serviceSlug('Dental Implants'))['status']);
         $this->assertSame('possible_confirmation', $services->get($this->serviceSlug('Emergency Dentistry'))['status']);
         $this->assertSame('market_opportunity', $services->get($this->serviceSlug('affordable dentures'))['status']);
         $this->assertNull($services->get($this->serviceSlug('Free Wi-Fi')));

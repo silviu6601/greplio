@@ -59,9 +59,13 @@ class AttributeOpportunityService
                 continue;
             }
 
-            $keywords = self::RELEVANCE[$group] ?? [];
+            $keywords = self::RELEVANCE[$group] ?? null;
 
-            if ($keywords !== [] && ! $this->matches($haystack, $keywords) && ! $this->matches(mb_strtolower($display), $keywords)) {
+            if ($keywords === null) {
+                continue;
+            }
+
+            if (! $this->matches($haystack, $keywords)) {
                 continue;
             }
 

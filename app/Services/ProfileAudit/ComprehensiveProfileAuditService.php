@@ -12,6 +12,8 @@ class ComprehensiveProfileAuditService
         private readonly ProfileCapabilityRegistry $registry,
         private readonly ControlledWebsiteCollector $websites,
         private readonly DescriptionPreparationService $descriptions,
+        private readonly ServiceDiscoveryService $services,
+        private readonly AttributeOpportunityService $attributes,
     ) {}
 
     /**
@@ -111,6 +113,8 @@ class ComprehensiveProfileAuditService
             'coverage_ledger' => $coverage,
             'coverage_exceptions' => $coverage,
             'deterministic_opportunities' => $audit['opportunities'] ?? [],
+            'service_opportunities' => $audit['service_opportunities'] ?? [],
+            'attribute_opportunities' => $audit['attribute_opportunities'] ?? [],
             'evidence_graph' => $this->compactEvidenceGraph((array) ($audit['evidence_graph'] ?? [])),
             'website_evidence' => $website,
             'limitations' => $audit['limitations'] ?? [],
@@ -155,6 +159,33 @@ class ComprehensiveProfileAuditService
                 $coverage[array_key_last($coverage)]['reason'] = $opportunity['why_it_matters'];
                 $coverage[array_key_last($coverage)]['evidence_keys'] = $opportunity['evidence_keys'];
             }
+        }
+
+        $serviceOpportunities = (array) data_get(
+            $this->services->discover($profile, $facts, $website, $this->keywordEvidence($profile), []),
+            'services',
+            [],
+        );
+        $attributeOpportunities = $this->attributes->opportunities(
+            (array) data_get($profile, 'available_attributes', []),
+            (array) data_get($profile, 'current_attributes', []),
+            [
+                'business_name' => data_get($profile, 'business_name'),
+                'category' => data_get($profile, 'primary_category.displayName', data_get($profile, 'primary_category')),
+                'website_text' => collect((array) ($website['pages'] ?? []))->pluck('text')->implode(' '),
+            ],
+        );
+
+        foreach ($serviceOpportunities as $service) {
+            if (! in_array($service['status'] ?? null, ['missing', 'possible_confirmation', 'needs_improvement'], true)) {
+                continue;
+            }
+
+            $opportunities[] = $this->serviceOpportunity($service);
+        }
+
+        foreach (array_slice((array) ($attributeOpportunities['questions'] ?? []), 0, 8) as $question) {
+            $opportunities[] = $this->attributeOpportunity($question);
         }
 
         $sectionAnalysis = collect($coverage)
@@ -213,6 +244,8 @@ class ComprehensiveProfileAuditService
                 'by_section' => $sectionAnalysis,
             ],
             'opportunities' => $opportunities,
+            'service_opportunities' => $serviceOpportunities,
+            'attribute_opportunities' => $attributeOpportunities,
             'limitations' => array_values(array_unique([
                 ...(array) ($website['limitations'] ?? []),
                 'Coverage describes definitions assessed, not a profile quality score.',
@@ -720,6 +753,83 @@ class ComprehensiveProfileAuditService
             'question' => $question,
             'metadata' => $metadata,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $service
+     * @return array<string, mixed>
+     */
+    private function serviceOpportunity(array $service): array
+    {
+        $name = (string) ($service['name'] ?? '');
+        $status = (string) ($service['status'] ?? 'possible_confirmation');
+
+        return $this->opportunity(
+            'service_list',
+            "Service: {$name}",
+            $status === 'missing' ? 'improvement_identified' : 'needs_confirmation',
+            'This service is not currently visible on the profile.',
+            ['services' => [$name]],
+            $status === 'missing'
+                ? 'This service is customer-confirmed but not visible on the profile.'
+                : 'This service is advertised on the website but not observed on the profile, so I need confirmation.',
+            array_values((array) ($service['evidence'] ?? [])),
+            'confirm_services',
+            true,
+            $status === 'missing' ? 'search_relevance' : 'customer_decision',
+            'medium',
+            $status === 'missing'
+                ? "You already confirmed that you offer {$name}; I can prepare it for your profile."
+                : "Do you currently offer {$name}?",
+            [
+                'service_id' => (string) ($service['id'] ?? ''),
+                'proposed_description' => $service['proposed_description'] ?? $service['description'] ?? null,
+            ],
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $question
+     * @return array<string, mixed>
+     */
+    private function attributeOpportunity(array $question): array
+    {
+        $display = (string) ($question['display_name'] ?? 'attribute');
+
+        return $this->opportunity(
+            'attributes',
+            "Attribute: {$display}",
+            'needs_confirmation',
+            'This attribute is not currently set.',
+            null,
+            (string) ($question['reason'] ?? 'This relevant attribute is not currently set.'),
+            ['capability_matrix.available_attributes', 'authorized_profile.current_attributes'],
+            'confirm_attribute',
+            true,
+            'customer_decision',
+            'medium',
+            (string) ($question['reason'] ?? 'Is this attribute accurate for your business?'),
+            [
+                'attribute_id' => (string) ($question['attribute_id'] ?? ''),
+                'value_type' => (string) ($question['value_type'] ?? 'boolean'),
+                'options' => (array) ($question['options'] ?? []),
+            ],
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $profile
+     * @return array<int, array<string, mixed>>
+     */
+    private function keywordEvidence(array $profile): array
+    {
+        return collect((array) data_get($profile, 'search_keywords', []))
+            ->map(fn (mixed $item): array => is_array($item)
+                ? ['keyword' => (string) ($item['keyword'] ?? $item['query'] ?? ''), 'volume' => $item['monthly_searches'] ?? null]
+                : ['keyword' => (string) $item])
+            ->filter(fn (array $item): bool => filled($item['keyword']))
+            ->values()
+            ->all();
     }
 
     /**

@@ -327,6 +327,8 @@ class ProfileOptimizationService
                         || filled($finding['impact_category'] ?? null))
                     ->values()
                     ->all(),
+                'service_opportunities' => $comprehensive['service_opportunities'] ?? null,
+                'attribute_opportunities' => $comprehensive['attribute_opportunities'] ?? null,
                 'evidence_graph' => $comprehensive['evidence_graph'] ?? null,
                 'website_evidence' => $comprehensive['website_evidence'] ?? null,
                 'limitations' => $output['limitations'] ?? [],
@@ -825,6 +827,8 @@ class ProfileOptimizationService
             'coverage_ledger' => $coverage,
             'coverage_exceptions' => $coverage,
             'deterministic_opportunities' => $comprehensive['opportunities'] ?? [],
+            'service_opportunities' => $comprehensive['service_opportunities'] ?? [],
+            'attribute_opportunities' => $comprehensive['attribute_opportunities'] ?? [],
             'evidence_graph' => $this->compactEvidenceGraph((array) ($comprehensive['evidence_graph'] ?? [])),
             'website_evidence' => $website,
             'limitations' => $comprehensive['limitations'] ?? [],

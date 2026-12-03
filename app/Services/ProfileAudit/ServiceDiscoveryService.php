@@ -65,9 +65,9 @@ class ServiceDiscoveryService
                 'id' => $slug,
                 'name' => $existingService['name'],
                 'description' => $existingService['description'] ?? '',
-                'status' => 'existing_appropriate',
+                'status' => 'not_evaluated',
                 'evidence' => ['authorized_profile.service_items'],
-                'reason' => 'Already listed and no conflicting evidence requires a change.',
+                'reason' => 'Already listed; quality has not yet been semantically assessed.',
             ];
         }
 
@@ -85,6 +85,10 @@ class ServiceDiscoveryService
                     $services[$slug]['proposed_description'] = $candidate['description'];
                     $services[$slug]['reason'] = 'A more specific verified description is available.';
                     $services[$slug]['evidence'] = $candidate['evidence'];
+                } elseif ($services[$slug]['status'] === 'not_evaluated') {
+                    $services[$slug]['status'] = 'existing_appropriate';
+                    $services[$slug]['evidence'] = array_values(array_unique(array_merge((array) $services[$slug]['evidence'], (array) $candidate['evidence'])));
+                    $services[$slug]['reason'] = 'Corroborated by independent website or confirmed evidence.';
                 }
 
                 continue;
@@ -141,6 +145,14 @@ class ServiceDiscoveryService
     private function confirmedServices(array $facts): array
     {
         $fact = collect($facts)->firstWhere('key', 'services');
+
+        if (! is_array($fact)
+            || ! in_array($fact['verification_status'] ?? null, ['customer_confirmed', 'verified'], true)
+            || blank($fact['fresh_until'] ?? null)
+            || strtotime((string) $fact['fresh_until']) <= time()) {
+            return [];
+        }
+
         $names = (array) data_get($fact, 'value.services', data_get($fact, 'value', []));
 
         return collect($names)
@@ -234,7 +246,12 @@ class ServiceDiscoveryService
             return null;
         }
 
-        $sentence = trim((string) preg_replace('/\s+/u', ' ', $text));
+        $sentences = preg_split('/(?<=[.!?])\s+/', trim((string) preg_replace('/\s+/u', ' ', $text))) ?: [];
+        $keywords = $this->tokens($phrase);
+        $match = collect($sentences)->first(function (string $sentence) use ($keywords): bool {
+            return collect($keywords)->contains(fn (string $keyword): bool => str_contains(mb_strtolower($sentence), $keyword));
+        });
+        $sentence = $match ?? ($sentences[0] ?? trim($text));
 
         return mb_substr($sentence, 0, 180) !== '' ? mb_substr($sentence, 0, 180) : null;
     }
@@ -303,8 +320,28 @@ class ServiceDiscoveryService
 
     private function semanticDifference(string $left, string $right): bool
     {
-        $normalize = static fn (string $value): string => (string) preg_replace('/\s+/u', ' ', mb_strtolower(trim($value)));
+        $a = $this->tokens($left);
+        $b = $this->tokens($right);
 
-        return $normalize($left) !== $normalize($right);
+        if ($a === [] || $b === []) {
+            return true;
+        }
+
+        $shared = count(array_intersect($a, $b));
+
+        return $shared / max(1, min(count($a), count($b))) < 0.7;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function tokens(string $value): array
+    {
+        return collect(preg_split('/\s+/', mb_strtolower(trim($value))) ?: [])
+            ->map(fn (string $token): string => (string) preg_replace('/[^a-z0-9]/', '', $token))
+            ->filter(fn (string $token): bool => $token !== '' && mb_strlen($token) > 1)
+            ->unique()
+            ->values()
+            ->all();
     }
 }

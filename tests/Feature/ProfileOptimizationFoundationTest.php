@@ -32,6 +32,7 @@ use App\Services\BusinessManager\BusinessRequestService;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\LocationAccessService;
+use App\Services\ProfileAudit\ControlledWebsiteCollector;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use App\Services\ProfileOptimization\ProfileAnalysisContext;
 use App\Services\ProfileOptimization\ProfileAnalysisEngine;
@@ -167,6 +168,82 @@ class ProfileOptimizationFoundationTest extends FeatureTest
         $this->assertGreaterThanOrEqual(2, $items->count());
         $this->assertTrue($items->contains(fn (array $item): bool => $item['field'] === 'business_description'
             && in_array('approve', $item['options'], true)));
+    }
+
+    public function test_normal_audit_invokes_service_and_attribute_intelligence_and_persists_prepared_actions(): void
+    {
+        [, $location, $manager] = $this->connectedLocation();
+        $authorized = $this->snapshot($location, [
+            'website' => 'https://harborandbean.example',
+            'description' => 'A neighborhood coffee shop serving coffee and baked goods.',
+            'current_attributes' => [],
+            'available_attributes' => [
+                ['parent' => 'attributes/has_wheelchair_accessible_entrance', 'displayName' => 'Wheelchair-accessible entrance', 'groupDisplayName' => 'Accessibility', 'valueType' => 'BOOL'],
+                ['parent' => 'attributes/pay_credit_card', 'displayName' => 'Accepts credit cards', 'groupDisplayName' => 'Payments', 'valueType' => 'BOOL'],
+            ],
+        ]);
+        $public = ProfileSnapshot::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'provider' => 'dataforseo',
+            'status' => 'unavailable',
+            'identity_match_status' => 'unresolved',
+            'normalized' => [],
+            'capability_matrix' => ['business_info_live' => 'unresolved'],
+            'provider_metadata' => ['candidate_count' => 0],
+        ]);
+
+        $this->mock(ControlledWebsiteCollector::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('collect')->once()->andReturn([
+                'status' => 'available',
+                'url' => 'https://harborandbean.example',
+                'pages' => [[
+                    'evidence_key' => 'website.services',
+                    'url' => 'https://harborandbean.example/services',
+                    'title' => 'Services',
+                    'headings' => ['Espresso bar', 'Fresh pastries', 'Free Wi-Fi'],
+                    'text' => 'Our coffee shop serves single-origin espresso and fresh pastries. The entrance is wheelchair accessible and we accept credit cards. Free Wi-Fi is available in the seating area.',
+                    'observed_at' => now()->toIso8601String(),
+                    'fresh_until' => now()->addDay()->toIso8601String(),
+                ]],
+                'page_count' => 1,
+                'observed_at' => now()->toIso8601String(),
+                'fresh_until' => now()->addDay()->toIso8601String(),
+                'limitations' => [],
+            ]));
+        $this->mock(GoogleProfileReadService::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('freshSnapshot')->once()->andReturn($authorized));
+        $this->mock(PublicBusinessObservationService::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('observe')->once()->andReturn($public));
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+                provider: 'openai',
+                model: 'gpt-5.6-terra',
+                protocol: 'responses',
+                content: '{}',
+                structured: [
+                    'summary' => 'Deterministic service and attribute intelligence prepared for review.',
+                    'findings' => [],
+                    'limitations' => [],
+                    'no_action' => true,
+                ],
+                inputTokens: 1000,
+                outputTokens: 200,
+                durationMs: 100,
+                estimatedCost: 0.001,
+            )));
+
+        $service = app(ProfileOptimizationService::class);
+        $audit = $service->requestAudit($location, 'manual', dispatch: false);
+        $audit = $service->run($audit);
+
+        $this->assertSame('completed', $audit->status);
+        $this->assertNotEmpty($audit->service_opportunities);
+        $this->assertNotEmpty($audit->attribute_opportunities);
+        $this->assertTrue(collect($audit->service_opportunities)->contains(fn (array $service): bool => $service['status'] === 'possible_confirmation'));
+        $this->assertTrue(collect($audit->service_opportunities)->doesntContain(fn (array $service): bool => str_contains(mb_strtolower((string) $service['name']), 'wi-fi')));
+        $this->assertTrue($location->businessActions()->where('registry_key', 'confirm_services')->exists());
+        $this->assertTrue($location->businessActions()->where('registry_key', 'confirm_attribute')->exists());
     }
 
     public function test_public_business_identity_uses_corroborating_evidence(): void
