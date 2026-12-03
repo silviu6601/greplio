@@ -159,6 +159,19 @@ class BusinessRequestService
                 ->all();
             $isProfileApproval = $request->request_type === 'profile_change_approval';
 
+            // Authorize while the request is still pending. If the displayed proposal
+            // is stale, roll back without consuming the customer's approval link.
+            if ($isProfileApproval) {
+                if (! in_array($fields['decision'] ?? null, ['approve', 'request_changes', 'defer'], true)) {
+                    throw ValidationException::withMessages([
+                        'decision' => __('Please choose whether to approve or request changes.'),
+                    ]);
+                }
+
+                app(ProfileAuthorizationService::class)
+                    ->handle($request, $lockedRecipient, $fields);
+            }
+
             $request->forceFill([
                 'status' => 'completed',
                 'completed_at' => now(),
@@ -177,13 +190,10 @@ class BusinessRequestService
                 ->lockForUpdate()
                 ->first();
 
-            if ($action instanceof BusinessAction) {
+            if ($action instanceof BusinessAction && ! $isProfileApproval) {
                 $action->forceFill([
-                    'status' => match (true) {
-                        $isProfileApproval => 'awaiting_approval',
-                        $action->registry_key === 'upload_business_photo' => 'awaiting_customer',
-                        default => 'completed',
-                    },
+                    'status' => $action->registry_key === 'upload_business_photo'
+                        ? 'awaiting_customer' : 'completed',
                 ])->save();
             }
 
@@ -242,12 +252,7 @@ class BusinessRequestService
             return [$request->refresh(), $lockedRecipient, $fields];
         });
 
-        [$request, $lockedRecipient, $fields] = $result;
-
-        if ($request->request_type === 'profile_change_approval') {
-            app(ProfileAuthorizationService::class)
-                ->handle($request, $lockedRecipient, $fields);
-        }
+        [$request] = $result;
 
         return $request->refresh();
     }
