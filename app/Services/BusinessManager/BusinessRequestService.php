@@ -613,6 +613,8 @@ class BusinessRequestService
             ($item['input_type'] ?? null) === 'url' && $decision === 'yes' => ['uri' => $submitted['url'] ?? ''],
             ($item['input_type'] ?? null) === 'hours' && $decision === 'confirm' => ['periods' => (array) ($submitted['hours'] ?? [])],
             ($item['input_type'] ?? null) === 'media' && $decision === 'yes' => ['path' => $submitted['media'] ?? null],
+            ($item['input_type'] ?? null) === 'enum' && $decision === 'yes' => ['value' => $submitted['value'] ?? ''],
+            ($item['input_type'] ?? null) === 'multi_enum' && $decision === 'yes' => ['values' => array_values((array) ($submitted['values'] ?? []))],
             in_array($decision, ['yes', 'confirm'], true) => (array) ($item['yes_value'] ?? ['confirmed' => true]),
             $decision === 'no' => (array) ($item['no_value'] ?? ['confirmed' => false]),
             $decision === 'correct' => ['text' => $submitted['correction'] ?? ''],

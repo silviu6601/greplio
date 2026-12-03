@@ -16,7 +16,7 @@
                 @php
                     $inputType = data_get($request->requested_information, 'input_type', 'text');
                 @endphp
-                <form method="POST" action="{{ request()->fullUrl() }}" class="mt-6 space-y-4">
+                <form method="POST" action="{{ request()->fullUrl() }}" enctype="multipart/form-data" class="mt-6 space-y-4">
                     @csrf
                     <input type="hidden" name="request" value="{{ $request->uuid }}">
                     @if (filled(data_get($request->requested_information, 'details')))
@@ -151,6 +151,25 @@
                                         <div class="mt-3">
                                             <label for="{{ $inputId }}-media" class="block text-sm font-semibold">{{ __('Upload a real photo you are authorized to use') }}</label>
                                             <input id="{{ $inputId }}-media" type="file" name="items[{{ $itemId }}][media]" accept="image/*" class="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300">
+                                        </div>
+                                    @endif
+
+                                    @if (in_array($valueType, ['enum', 'multi_enum'], true) && filled($item['allowed_values'] ?? null))
+                                        <div class="mt-3">
+                                            <p class="text-sm font-semibold">{{ $valueType === 'enum' ? __('Select one option') : __('Select all that apply') }}</p>
+                                            @foreach ((array) $item['allowed_values'] as $allowedValue)
+                                                <label class="mt-1 flex min-h-11 items-center gap-3 rounded-lg border border-gray-300 px-3 py-2 dark:border-white/15">
+                                                    <input
+                                                        type="{{ $valueType === 'enum' ? 'radio' : 'checkbox' }}"
+                                                        name="items[{{ $itemId }}]{{ $valueType === 'enum' ? '[value]' : '[values][]' }}"
+                                                        value="{{ $allowedValue }}"
+                                                        class="size-4 accent-primary-600"
+                                                        @if ($valueType === 'enum') @checked(old('items.'.$itemId.'.value', data_get($previousResponses, $itemId.'.value')) === (string) $allowedValue)
+                                                        @else @checked(in_array((string) $allowedValue, (array) data_get($previousResponses, $itemId.'.values', []), true)) @endif
+                                                    >
+                                                    <span>{{ $allowedValue }}</span>
+                                                </label>
+                                            @endforeach
                                         </div>
                                     @endif
                                 </fieldset>
