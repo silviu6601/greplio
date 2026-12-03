@@ -33,6 +33,26 @@ class ProfileChangeValidator
         return hash('sha256', json_encode($this->canonicalize($value), JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * Immutable fingerprint of the proposal displayed for customer approval.
+     * This deliberately excludes later approval metadata.
+     */
+    public function reviewFingerprint(BusinessAction $action): string
+    {
+        return hash('sha256', json_encode([
+            'action_uuid' => (string) $action->uuid,
+            'tenant_id' => $action->tenant_id,
+            'location_id' => $action->location_id,
+            'google_location_id' => (string) $action->location?->google_location_id,
+            'registry_key' => (string) $action->registry_key,
+            'proposal_version' => (int) ($action->proposal_version ?? 1),
+            'current_value_hash' => (string) $action->current_value_hash,
+            'proposed_value' => $this->canonicalize($action->proposed_value),
+            'execution_contract' => $this->canonicalize($action->execution_contract),
+            'approval_requirement' => $action->approval_requirement,
+        ], JSON_THROW_ON_ERROR));
+    }
+
     private function validateDescription(mixed $value): void
     {
         $description = is_array($value) ? (string) ($value['text'] ?? '') : '';
