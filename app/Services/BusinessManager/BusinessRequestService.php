@@ -330,24 +330,16 @@ class BusinessRequestService
      */
     private function completeAdaptiveReview(BusinessRequestRecipient $recipient, array $response): BusinessRequest
     {
-        /** @var array{request: BusinessRequest, user: User, responses: array<string, array<string, string>>} $result */
+        // Persist the intended decisions without claiming that their effects completed.
         $result = DB::transaction(function () use ($recipient, $response): array {
             $lockedRecipient = BusinessRequestRecipient::query()
-                ->whereKey($recipient->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
+                ->whereKey($recipient->getKey())->lockForUpdate()->firstOrFail();
             $request = BusinessRequest::query()
                 ->whereKey($lockedRecipient->business_request_id)
-                ->with('location')
-                ->lockForUpdate()
-                ->firstOrFail();
+                ->with('location')->lockForUpdate()->firstOrFail();
 
             if (! $request->isPending()) {
-                return [
-                    'request' => $request,
-                    'user' => $lockedRecipient->user,
-                    'responses' => [],
-                ];
+                return ['request' => $request, 'user' => null, 'responses' => []];
             }
 
             $user = User::query()->find($lockedRecipient->user_id);
@@ -369,9 +361,12 @@ class BusinessRequestService
             $definitions = collect((array) data_get($request->requested_information, 'items', []))
                 ->filter(fn ($item): bool => is_array($item) && filled($item['id'] ?? null))
                 ->keyBy('id');
-            $responses = [];
+            $stored = (array) data_get($request->response, 'items', []);
+            $submittedItems = (array) ($response['items'] ?? []);
+            $pending = [];
 
-            foreach ((array) ($response['items'] ?? []) as $itemId => $submitted) {
+            // A saved draft becomes actionable on submit; processed items cannot be overwritten.
+            foreach ([...$stored, ...$submittedItems] as $itemId => $submitted) {
                 $definition = $definitions->get((string) $itemId);
 
                 if (! is_array($definition) || ! is_array($submitted)) {
@@ -384,56 +379,120 @@ class BusinessRequestService
                     continue;
                 }
 
-                $responses[(string) $itemId] = [
+                $previous = (array) ($stored[$itemId] ?? []);
+                $previousStatus = (string) ($previous['processing_status'] ?? 'draft');
+
+                if (! in_array($previousStatus, ['draft', 'deferred', 'unknown', 'failed'], true)) {
+                    if ($decision !== (string) ($previous['decision'] ?? '')) {
+                        throw ValidationException::withMessages([
+                            'items' => __('This answer was already processed. Refresh before making another change.'),
+                        ]);
+                    }
+
+                    continue;
+                }
+
+                $pending[(string) $itemId] = [
                     'decision' => $decision,
                     'comment' => mb_substr(trim((string) ($submitted['comment'] ?? '')), 0, 1000),
                     'correction' => mb_substr(trim((string) ($submitted['correction'] ?? '')), 0, 2000),
                 ];
+                $stored[(string) $itemId] = [
+                    ...$pending[(string) $itemId],
+                    'processing_status' => 'draft',
+                ];
             }
 
-            if ($responses === []) {
+            if ($pending === []) {
                 throw ValidationException::withMessages([
-                    'items' => __('Please save at least one decision or skip this review for now.'),
+                    'items' => __('Please save at least one new decision or skip this review for now.'),
                 ]);
             }
 
-            $request->forceFill([
-                'status' => 'completed',
-                'completed_at' => now(),
-                'completed_by' => $user->getKey(),
-                'response' => [
-                    'submitted_at' => now()->toIso8601String(),
-                    'items' => $responses,
-                ],
-            ])->save();
-            $lockedRecipient->forceFill([
-                'delivery_status' => 'completed',
-                'completed_at' => now(),
-            ])->save();
-            $request->recipients()
-                ->whereKeyNot($lockedRecipient->getKey())
-                ->update(['delivery_status' => 'cancelled']);
+            $request->forceFill(['response' => [
+                ...(array) $request->response,
+                'submitted_at' => now()->toIso8601String(),
+                'items' => $stored,
+            ]])->save();
+
+            return ['request' => $request, 'user' => $user, 'responses' => $pending];
+        });
+
+        if (! $result['user'] instanceof User) {
+            return $result['request']->refresh();
+        }
+
+        // Each item is committed independently; a later exception leaves earlier answers durable.
+        foreach ($result['responses'] as $itemId => $submitted) {
+            DB::transaction(function () use ($result, $itemId, $submitted): void {
+                $request = BusinessRequest::query()
+                    ->whereKey($result['request']->getKey())
+                    ->with('location')->lockForUpdate()->firstOrFail();
+                $user = User::query()->find($result['user']->getKey());
+                $location = $request->location;
+                $state = $location instanceof Location
+                    ? BusinessAiState::query()->where('location_id', $location->getKey())->first()
+                    : null;
+
+                if (! $request->isPending() || ! $user instanceof User
+                    || ! $location instanceof Location
+                    || ! $this->access->canManage($user, $location)
+                    || ! $location->isGoogleConnected() || $state?->isPaused()) {
+                    throw ValidationException::withMessages([
+                        'authorization' => __('This review is no longer authorized. No new changes were approved.'),
+                    ]);
+                }
+
+                $prior = (string) data_get($request->response, 'items.'.$itemId.'.processing_status', 'draft');
+
+                if (! in_array($prior, ['draft', 'deferred', 'unknown', 'failed'], true)) {
+                    return;
+                }
+
+                $this->processAdaptiveReviewItem($request, $user, (string) $itemId, $submitted);
+                $this->recordAdaptiveReviewResults($request, [(string) $itemId]);
+            });
+        }
+
+        // A partial submission remains available to other authorized managers.
+        return DB::transaction(function () use ($result): BusinessRequest {
+            $request = BusinessRequest::query()
+                ->whereKey($result['request']->getKey())
+                ->lockForUpdate()->firstOrFail();
+            $definitions = collect((array) data_get($request->requested_information, 'items', []))
+                ->pluck('id')->filter()->values()->all();
+            $responses = (array) data_get($request->response, 'items', []);
+            $resolved = $definitions !== [] && collect($definitions)->every(
+                fn ($id): bool => filled(data_get($responses, $id.'.decision'))
+                    && ! in_array((string) data_get($responses, $id.'.processing_status'), [
+                        'draft', 'deferred', 'unknown', 'failed', 'processing', '',
+                    ], true),
+            );
+
+            if ($resolved && $request->isPending()) {
+                $request->forceFill([
+                    'status' => 'completed',
+                    'completed_at' => now(),
+                    'completed_by' => $result['user']->getKey(),
+                ])->save();
+                $request->recipients()->update([
+                    'delivery_status' => 'completed',
+                    'completed_at' => now(),
+                ]);
+            }
 
             BusinessManagerEvent::query()->create([
                 'tenant_id' => $request->tenant_id,
                 'location_id' => $request->location_id,
-                'actor_id' => $user->getKey(),
-                'event' => 'adaptive_profile_review_completed',
+                'actor_id' => $result['user']->getKey(),
+                'event' => $resolved ? 'adaptive_profile_review_completed' : 'adaptive_profile_review_partially_processed',
                 'subject_type' => $request->getMorphClass(),
                 'subject_id' => $request->getKey(),
-                'data' => ['item_ids' => array_keys($responses)],
+                'data' => ['processed_item_ids' => array_keys($result['responses'])],
             ]);
 
-            return compact('request', 'user', 'responses');
+            return $request->refresh();
         });
-
-        foreach ($result['responses'] as $itemId => $submitted) {
-            $this->processAdaptiveReviewItem($result['request'], $result['user'], $itemId, $submitted);
-        }
-
-        $this->recordAdaptiveReviewResults($result['request'], array_keys($result['responses']));
-
-        return $result['request']->refresh();
     }
 
     /**
