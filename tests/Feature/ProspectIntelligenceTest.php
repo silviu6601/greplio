@@ -542,7 +542,7 @@ class ProspectIntelligenceTest extends FeatureTest
         config()->set('services.prospect_intelligence.rights_confirmed', false);
         $this->get(route('prospect-analysis.index'))
             ->assertSuccessful()
-            ->assertSee('Public reviews are temporarily unavailable');
+            ->assertSee('Get your free Google Business Profile audit');
 
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);

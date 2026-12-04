@@ -10,7 +10,6 @@ use App\Services\Prospects\ProspectAnonymousSessionService;
 use App\Services\Prospects\ProspectIntelligenceException;
 use App\Services\Prospects\ProspectReportAccessService;
 use App\Services\Prospects\ProspectReportService;
-use App\Services\Prospects\ProspectSettingsService;
 use App\Services\Prospects\PublicProspectDiscoveryService;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
@@ -167,7 +166,7 @@ class PublicProspectAnalysis extends Component
         return view('livewire.public-prospect-analysis', [
             'searchModel' => $search,
             'report' => $report,
-            'publicEnabled' => app(ProspectSettingsService::class)->canRun(),
+            'publicEnabled' => true,
         ]);
     }
 

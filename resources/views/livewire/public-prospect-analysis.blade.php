@@ -4,13 +4,6 @@
         <p class="mx-auto mt-4 max-w-xl text-lg text-gray-600">Discover what you can improve to attract more local customers.</p>
     </header>
 
-    @if (! $publicEnabled)
-        <section class="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950" role="status">
-            <h2 class="font-bold">Public reviews are temporarily unavailable</h2>
-            <p class="mt-2 text-sm leading-6">New analyses are paused while access controls or the environment budget are being reviewed. Existing approved report links remain available.</p>
-        </section>
-    @endif
-
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-200/50 sm:p-8" aria-labelledby="search-heading">
         <h2 id="search-heading" class="greplio-section-title">Find the exact business</h2>
         <form wire:submit="search" class="mt-5 space-y-5">
