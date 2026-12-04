@@ -1053,20 +1053,7 @@ class ProspectReportService
     {
         $raw = mb_strtolower($rawField);
 
-        $trustRaw = in_array($raw, [
-            'business_description',
-            'description',
-            'regular_hours',
-            'hours',
-            'primary_phone',
-            'phone',
-            'website',
-            'search_visibility',
-            'visibility',
-            'ranking',
-            'maps',
-            'questions_and_answers',
-        ], true);
+        $trustRaw = $this->rawFieldSupported($raw, $text);
 
         // Text-first semantic classification only overrides ambiguous model
         // labels (media, services, attributes, empty). It must never hijack a
@@ -1085,7 +1072,7 @@ class ProspectReportService
                 return 'search_visibility';
             }
 
-            if (preg_match('/\bservice(?:s)?\s+list\b/iu', $text) === 1) {
+            if (preg_match('/\bservice(?:s)?\s*(?:list|section|menu)\b/iu', $text) === 1) {
                 return 'service_list';
             }
 
@@ -1107,6 +1094,24 @@ class ProspectReportService
             str_contains($raw, 'visibility') || str_contains($raw, 'ranking') || str_contains($raw, 'maps') => 'search_visibility',
             str_contains($raw, 'attribute') || str_contains($raw, 'amenit') => 'attributes',
             default => 'public_profile',
+        };
+    }
+
+    /**
+     * A model label is only trusted when the opportunity text actually
+     * describes that field. Otherwise a mislabelled review, visibility or
+     * description item would be forced into the wrong action.
+     */
+    private function rawFieldSupported(string $raw, string $text): bool
+    {
+        return match (true) {
+            in_array($raw, ['business_description', 'description'], true) => str_contains($text, 'description'),
+            in_array($raw, ['regular_hours', 'hours'], true) => preg_match('/\b(hour|hours|schedule|open|close|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/iu', $text) === 1,
+            in_array($raw, ['primary_phone', 'phone'], true) => preg_match('/\b(phone|call|contact|number)\b/iu', $text) === 1,
+            $raw === 'website' => preg_match('/\b(website|url|link|site|landing page)\b/iu', $text) === 1,
+            in_array($raw, ['search_visibility', 'visibility', 'ranking', 'maps'], true) => preg_match('/\b(maps|visibility|ranking|position|query|querie|discover|search)\b/iu', $text) === 1,
+            $raw === 'questions_and_answers' => preg_match('/\b(q&a|question|answer)\b/iu', $text) === 1,
+            default => false,
         };
     }
 
@@ -1181,6 +1186,13 @@ class ProspectReportService
             && preg_match('/\b(not available|not present|were not available)\b/iu', $text) === 1) {
             $normalized['title'] = 'Verify publicly visible opening hours';
             $normalized['improvement'] = 'Confirm the current regular hours before any update is proposed.';
+        }
+
+        if ($field === 'business_description' && ! filled($normalized['prepared_value'] ?? null)) {
+            $missing = preg_match('/\b(not present|missing|empty|not available)\b/iu', $text) === 1;
+            $normalized['improvement'] = $missing
+                ? 'The public description is missing. After connecting Google, Greplio will draft an owner-approved description from the business website and confirmed facts.'
+                : 'Greplio will prepare a specific owner-approved description from verified public evidence before any change is proposed.';
         }
 
         return $normalized;

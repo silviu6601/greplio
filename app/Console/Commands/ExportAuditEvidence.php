@@ -66,7 +66,7 @@ class ExportAuditEvidence extends Command
             'prompt_version' => $report->prompt_version,
             'knowledge_version' => $report->knowledge_version,
         ]);
-        $this->json("{$folder}/current-profile.json", $this->sanitize($current));
+        $this->json("{$folder}/current-profile.json", $this->fieldSanitize($current));
         $this->json("{$folder}/google-places.json", [
             'place_id' => $report->place_id,
             'cid' => $report->cid,
@@ -74,14 +74,14 @@ class ExportAuditEvidence extends Command
             'address' => $report->address,
             'source' => 'google_places_autocomplete_selection',
         ]);
-        $this->json("{$folder}/dataforseo-profile.json", $this->sanitize([
+        $this->json("{$folder}/dataforseo-profile.json", $this->fieldSanitize([
             'business_snapshot' => $report->business_snapshot,
             'source_metadata' => $report->source_metadata,
         ]));
         if ($report->audit_mode === 'connected') {
             $this->json("{$folder}/connected-profile.json", $this->fieldSanitize($report->profile_snapshot ?? []));
         }
-        $this->json("{$folder}/business-evidence.json", $this->sanitize([
+        $this->json("{$folder}/business-evidence.json", $this->fieldSanitize([
             'evidence_graph' => $report->evidence_graph,
             'website_evidence' => $report->website_evidence,
         ]));
@@ -167,7 +167,7 @@ class ExportAuditEvidence extends Command
 
                         continue;
                     }
-                    if (is_string($item) && preg_match('#(https?://[^\s"]*(lh3\.googleusercontent\.com|googleusercontent|token=)[^\s"]*)#i', $item)) {
+                    if (is_string($item) && preg_match('#(https?://[^\s"]*(lh3\.googleusercontent\.com|googleusercontent|streetviewpixels|ggpht|googleapis\.com/.*/thumbnail|maps\.googleapis\.com|token=)[^\s"]*)#i', $item)) {
                         $out[$key] = '[redacted-media-url]';
 
                         continue;
@@ -421,7 +421,7 @@ class ExportAuditEvidence extends Command
         );
 
         return (string) preg_replace(
-            '#(https?://[^\s"]*(lh3\.googleusercontent\.com|googleusercontent|token=)[^\s"]*)#i',
+            '#(https?://[^\s"]*(lh3\.googleusercontent\.com|googleusercontent|streetviewpixels|ggpht|googleapis\.com/.*/thumbnail|maps\.googleapis\.com|token=)[^\s"]*)#i',
             '[redacted-media-url]',
             $text,
         );

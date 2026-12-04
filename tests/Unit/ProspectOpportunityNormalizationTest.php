@@ -154,6 +154,32 @@ class ProspectOpportunityNormalizationTest extends TestCase
         $this->assertNull($final);
     }
 
+    public function test_review_text_in_description_field_is_reclassified_to_reviews(): void
+    {
+        $normalized = $this->normalize([
+            'field' => 'business_description',
+            'title' => 'Leverage strong review volume advantage in customer-facing copy',
+            'observed' => 'The listing shows 8,582 reviews with a 4.7 rating.',
+            'action_key' => 'confirm_business_description',
+        ]);
+
+        $this->assertSame('reviews', $normalized['field']);
+        $this->assertNull($normalized['action_key']);
+    }
+
+    public function test_services_section_text_maps_to_service_list_not_attributes(): void
+    {
+        $normalized = $this->normalize([
+            'field' => 'attributes',
+            'title' => 'Expand Services section beyond “Appointment”',
+            'observed' => 'Only one service item is visible: Appointment.',
+            'action_key' => null,
+        ]);
+
+        $this->assertSame('service_list', $normalized['field']);
+        $this->assertSame('confirm_services', $normalized['action_key']);
+    }
+
     /**
      * @param  array<string, mixed>  $opportunity
      * @return array<string, mixed>
