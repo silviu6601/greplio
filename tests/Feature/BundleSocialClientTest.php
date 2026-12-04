@@ -99,6 +99,36 @@ class BundleSocialClientTest extends FeatureTest
             && $request['channelId'] === 'location_1');
     }
 
+    public function test_search_keywords_use_the_verified_query_contract(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://bundle.test/api/v1/misc/google-business/location/search-keywords*' => Http::response([
+                'location' => 'locations/123',
+                'range' => ['startMonth' => '2026-10', 'endMonth' => '2026-12'],
+                'searchKeywords' => [
+                    ['searchKeyword' => 'coffee', 'value' => 42, 'threshold' => 15],
+                ],
+            ]),
+        ]);
+
+        $response = app(BundleSocialClient::class)->getGoogleBusinessSearchKeywords(
+            'team_1',
+            '2026-10',
+            '2026-12',
+            20,
+        );
+
+        $this->assertSame('coffee', $response['searchKeywords'][0]['searchKeyword']);
+        $this->assertSame(42, $response['searchKeywords'][0]['value']);
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'GET'
+            && str_contains($request->url(), 'misc/google-business/location/search-keywords')
+            && $request['teamId'] === 'team_1'
+            && $request['startMonth'] === '2026-10'
+            && $request['endMonth'] === '2026-12'
+            && $request['pageSize'] === 20);
+    }
+
     public function test_missing_google_account_and_team_are_treated_as_already_absent(): void
     {
         Http::preventStrayRequests();
