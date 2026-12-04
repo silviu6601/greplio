@@ -1,22 +1,7 @@
 <main class="space-y-8" aria-labelledby="prospect-title">
-    <header class="relative overflow-hidden rounded-[2rem] bg-slate-950 px-5 py-10 text-white shadow-2xl sm:px-10 sm:py-14">
-        <div class="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-primary-500/20 blur-3xl" aria-hidden="true"></div>
-        <div class="relative grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
-            <div>
-                <p class="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-primary-200">Free evidence-backed review</p>
-                <h1 id="prospect-title" class="mt-5 text-4xl font-black tracking-tight sm:text-5xl">See how your business shows up on Google.</h1>
-                <p class="mt-5 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">I’ll review the exact public listing, compare genuinely relevant nearby businesses and show you the clearest opportunities. No login, card or Google access is needed to read the findings.</p>
-            </div>
-            <div class="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-sm">
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary-200">What the review covers</p>
-                <ul class="mt-4 space-y-3 text-sm text-slate-200">
-                    <li class="flex gap-3"><span class="text-primary-300">01</span><span>Public category, rating, reviews and profile signals</span></li>
-                    <li class="flex gap-3"><span class="text-primary-300">02</span><span>Up to three relevant nearby comparisons</span></li>
-                    <li class="flex gap-3"><span class="text-primary-300">03</span><span>Three sampled customer searches, clearly scoped</span></li>
-                    <li class="flex gap-3"><span class="text-primary-300">04</span><span>Priority improvements tied to exact evidence</span></li>
-                </ul>
-            </div>
-        </div>
+    <header class="py-10 text-center sm:py-14">
+        <h1 id="prospect-title" class="mx-auto max-w-3xl text-4xl font-black tracking-tight text-gray-950 sm:text-5xl">Get your free Google Business Profile audit.</h1>
+        <p class="mx-auto mt-4 max-w-xl text-lg text-gray-600">Discover what you can improve to attract more local customers.</p>
     </header>
 
     @if (! $publicEnabled)
