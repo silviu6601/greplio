@@ -210,6 +210,7 @@ return [
         'paused' => (bool) env('PROSPECT_PAUSED', false),
         'access_mode' => env('PROSPECT_ACCESS_MODE', 'public'),
         'access_code' => env('PROSPECT_ACCESS_CODE'),
+        'dev_internal_validation' => (bool) env('PROSPECT_DEV_INTERNAL_VALIDATION', false),
     ],
 
     'profile_guard' => [

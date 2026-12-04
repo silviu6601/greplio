@@ -64,6 +64,7 @@ class PublicProspectAnalysis extends Component
                 $validated['city'] ?? null,
                 filled($validated['mapsUrl'] ?? null) ? $validated['mapsUrl'] : null,
                 app(ProspectAnonymousSessionService::class)->id(request()),
+                internalValidation: (bool) config('services.prospect_intelligence.dev_internal_validation', false),
             );
             $this->searchUuid = $search->uuid;
 
@@ -84,7 +85,15 @@ class PublicProspectAnalysis extends Component
         $search = $this->currentSearch();
 
         try {
-            $report = $reports->queue($search, $listingKey);
+            $report = $reports->queue(
+                $search,
+                $listingKey,
+                dispatch: ! config('services.prospect_intelligence.dev_internal_validation', false),
+            );
+
+            if (config('services.prospect_intelligence.dev_internal_validation', false)) {
+                $report = $reports->buildInternalValidation($report);
+            }
             $this->listingKey = $listingKey;
             $this->reportId = $report->getKey();
 
