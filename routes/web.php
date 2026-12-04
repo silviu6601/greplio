@@ -50,6 +50,8 @@ Route::get('/free-business-analysis', fn () => view('prospects.index'))
     ->middleware(['throttle:30,1', 'sitemapped', EnsureProspectAccess::class])
     ->name('prospect-analysis.index');
 
+Route::redirect('/free-audit', '/free-business-analysis', 302)->name('free-audit');
+
 Route::get('/prospect/report/{token}', [ProspectReportController::class, 'show'])
     ->middleware('throttle:60,1')
     ->name('prospect-reports.show');

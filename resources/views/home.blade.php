@@ -22,6 +22,9 @@
                 <x-button-link.secondary href="#pricing" class="self-center py-3!" elementType="a">
                     {{ __('Get SaaSykit') }}
                 </x-button-link.secondary>
+                <x-button-link.primary-outline href="/free-audit" class="self-center py-3! bg-transparent text-white border-white" rel="nofollow">
+                    {{ __('Free business audit') }}
+                </x-button-link.primary-outline>
                 <x-button-link.primary-outline href="//demo.saasykit.com" class=" bg-transparent self-center py-3! text-white border-white" rel=”nofollow” >
                     {{ __('Check The Demo') }}
                 </x-button-link.primary-outline>
