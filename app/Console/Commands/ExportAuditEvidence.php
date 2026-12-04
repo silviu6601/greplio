@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Models\AiBrainFeature;
 use App\Models\AiBrainPrompt;
+use App\Models\AiEvaluation;
+use App\Models\AiExecution;
 use App\Models\ProspectReport;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Console\Command;
@@ -47,8 +49,8 @@ class ExportAuditEvidence extends Command
         $current = $report->audit_mode === 'connected'
             ? ($report->profile_snapshot ?? [])
             : ($report->business_snapshot ?? []);
-        $proposed = $this->proposedProfile($current, (array) $report->opportunities);
-        $diff = $this->diff($current, (array) $report->opportunities);
+        $proposed = $this->proposedProfile($current, (array) $report->opportunities, $report->audit_mode);
+        $diff = $this->diff($current, (array) $report->opportunities, $report->audit_mode);
 
         $this->json("{$folder}/manifest.json", [
             'audit_id' => $report->uuid,
@@ -76,16 +78,14 @@ class ExportAuditEvidence extends Command
             'business_snapshot' => $report->business_snapshot,
             'source_metadata' => $report->source_metadata,
         ]));
+        if ($report->audit_mode === 'connected') {
+            $this->json("{$folder}/connected-profile.json", $this->fieldSanitize($report->profile_snapshot ?? []));
+        }
         $this->json("{$folder}/business-evidence.json", $this->sanitize([
             'evidence_graph' => $report->evidence_graph,
             'website_evidence' => $report->website_evidence,
         ]));
-        $this->json("{$folder}/source-comparison.json", $report->source_comparison ?: [
-            'sources' => [
-                ['name' => 'Google Places selection', 'status' => 'selected', 'identity' => $report->identity_verification],
-                ['name' => 'DataForSEO', 'status' => 'collected', 'provider' => 'dataforseo'],
-            ],
-        ]);
+        $this->json("{$folder}/source-comparison.json", $this->sourceComparison($report));
         $this->json("{$folder}/business-understanding.json", [
             'business_name' => $report->business_name,
             'category' => $report->category,
@@ -97,7 +97,7 @@ class ExportAuditEvidence extends Command
             'coverage_summary' => $report->coverage_summary,
             'section_analysis' => $report->section_analysis,
         ]);
-        $this->json("{$folder}/suggested-changes.json", $this->sanitize($report->opportunities));
+        $this->json("{$folder}/suggested-changes.json", $this->fieldSanitize((array) $report->opportunities));
         $this->json("{$folder}/proposed-profile.json", $this->fieldSanitize($proposed));
         $this->json("{$folder}/profile-diff.json", $diff);
         $prompt = $report->ai_brain_prompt_id ? AiBrainPrompt::query()->find($report->ai_brain_prompt_id) : null;
@@ -108,6 +108,7 @@ class ExportAuditEvidence extends Command
             'system_template' => $prompt->system_template,
             'user_template' => $prompt->user_template,
             'model_settings' => $prompt->model_settings,
+            'sanitized_effective_input' => $this->effectivePrompt($report),
             'input_tokens' => $report->input_tokens,
             'output_tokens' => $report->output_tokens,
         ] : [
@@ -121,11 +122,7 @@ class ExportAuditEvidence extends Command
             'approved_sources' => $feature->approved_sources,
             'last_research_at' => $feature->last_successful_research_at?->toIso8601String(),
         ] : []);
-        $this->json("{$folder}/evaluation.json", $feature ? [
-            'feature' => $feature->key,
-            'evaluation_status' => $feature->evaluation_status,
-            'research_status' => $feature->research_status,
-        ] : []);
+        $this->json("{$folder}/evaluation.json", $this->evaluation($report, $feature));
         $this->json("{$folder}/costs.json", [
             'provider_cost_usd' => $report->actual_provider_cost_usd,
             'ai_cost_usd' => $report->estimated_ai_cost_usd,
@@ -187,34 +184,81 @@ class ExportAuditEvidence extends Command
         return $walk($data, $walk);
     }
 
-    private function proposedProfile(array $current, array $opportunities): array
+    private function proposedProfile(array $current, array $opportunities, string $mode): array
     {
         $proposed = $current;
+        $exactChanges = [];
+        $unconfirmed = [];
+        $preservedServices = $this->existingServiceNames($current);
 
         foreach ($opportunities as $opportunity) {
-            $field = $opportunity['field'] ?? null;
+            $field = (string) ($opportunity['field'] ?? '');
             $prepared = $opportunity['prepared_value'] ?? null;
             $services = $opportunity['prepared_services'] ?? null;
             $requiresConfirmation = (bool) ($opportunity['requires_confirmation'] ?? true);
 
-            if ($requiresConfirmation) {
+            if ($field === 'service_list' && is_array($services) && $services !== []) {
+                $merged = array_merge(
+                    array_map(fn (string $name): array => ['name' => $name], $preservedServices),
+                    $services,
+                );
+                $entry = [
+                    'field' => 'service_list',
+                    'path' => 'services',
+                    'current' => $preservedServices,
+                    'proposed' => $services,
+                    'exact_prepared' => true,
+                    'requires_confirmation' => $requiresConfirmation,
+                ];
+
+                if ($requiresConfirmation) {
+                    $unconfirmed[] = $entry;
+                } else {
+                    data_set($proposed, 'services', $merged);
+                    $exactChanges[] = $entry;
+                }
+
                 continue;
             }
 
-            if ($field && $prepared !== null && ! is_array($prepared)) {
-                data_set($proposed, $field, $prepared);
-            } elseif ($field === 'service_list' && is_array($services)) {
-                data_set($proposed, $field, $services);
+            $path = $this->proposedFieldPath($field);
+
+            if ($path === null || $prepared === null || is_array($prepared) || $prepared === '') {
+                continue;
+            }
+
+            $entry = [
+                'field' => $field,
+                'path' => $path,
+                'current' => data_get($current, $path, $opportunity['observed'] ?? null),
+                'proposed' => $prepared,
+                'exact_prepared' => true,
+                'requires_confirmation' => $requiresConfirmation,
+            ];
+
+            if ($requiresConfirmation) {
+                $unconfirmed[] = $entry;
+            } else {
+                data_set($proposed, $path, $prepared);
+                $exactChanges[] = $entry;
             }
         }
 
-        return $proposed;
+        return [
+            'basis' => 'current-profile.json',
+            'business_name' => data_get($current, 'business_name', data_get($current, 'title')),
+            'mode' => $mode,
+            'preserved_existing_services' => $preservedServices,
+            'proposed_profile' => $proposed,
+            'exact_prepared_changes' => $exactChanges,
+            'unconfirmed_candidates' => $unconfirmed,
+        ];
     }
 
-    private function diff(array $current, array $opportunities): array
+    private function diff(array $current, array $opportunities, string $mode): array
     {
         return collect($opportunities)->map(function (array $o) use ($current): array {
-            $field = $o['field'] ?? null;
+            $field = (string) ($o['field'] ?? '');
             $prepared = $o['prepared_value'] ?? null;
             $services = $o['prepared_services'] ?? null;
             $proposed = $prepared ?? $services ?? null;
@@ -222,7 +266,7 @@ class ExportAuditEvidence extends Command
             return [
                 'field' => $field,
                 'title' => $o['title'] ?? null,
-                'current' => $o['observed'] ?? data_get($current, (string) $field),
+                'current' => $o['observed'] ?? data_get($current, $this->proposedFieldPath($field) ?? $field),
                 'proposed' => $proposed,
                 'operation_type' => $o['action_key'] ?? null,
                 'evidence' => $o['evidence_keys'] ?? null,
@@ -230,6 +274,157 @@ class ExportAuditEvidence extends Command
                 'why_it_matters' => $o['why_it_matters'] ?? null,
             ];
         })->values()->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function existingServiceNames(array $profile): array
+    {
+        return collect((array) data_get($profile, 'services', data_get($profile, 'service_items', [])))
+            ->map(fn (mixed $service): string => trim((string) (is_array($service) ? ($service['name'] ?? '') : $service)))
+            ->filter(fn (string $name): bool => $name !== '')
+            ->values()
+            ->all();
+    }
+
+    private function proposedFieldPath(string $field): ?string
+    {
+        return match ($field) {
+            'business_description', 'description' => 'description',
+            'primary_phone' => 'phone',
+            'website' => 'website',
+            'primary_category' => 'category',
+            default => null,
+        };
+    }
+
+    private function sourceComparison(ProspectReport $report): array
+    {
+        $sources = [];
+        $selected = data_get($report->source_metadata, 'provider', 'dataforseo');
+        $snapshot = $report->business_snapshot ?? [];
+        $profile = $report->profile_snapshot ?? [];
+
+        $sources[] = [
+            'name' => 'Google Places selection',
+            'role' => 'exact business identity',
+            'status' => 'selected',
+            'identity_verification' => $report->identity_verification,
+            'place_id' => $report->place_id,
+            'cid' => $report->cid,
+        ];
+        $sources[] = [
+            'name' => 'DataForSEO public profile',
+            'role' => 'public business evidence and local market research',
+            'status' => 'collected',
+            'provider' => $selected,
+            'business_name' => data_get($snapshot, 'business_name', $report->business_name),
+            'category' => data_get($snapshot, 'category', $report->category),
+            'rating' => data_get($snapshot, 'rating'),
+            'review_count' => data_get($snapshot, 'review_count'),
+            'has_website' => filled(data_get($snapshot, 'website')),
+            'has_description' => filled(data_get($snapshot, 'description')),
+            'has_hours' => filled(data_get($snapshot, 'work_hours')),
+        ];
+
+        if ($report->audit_mode === 'connected') {
+            $sources[] = [
+                'name' => 'Connected Google Business Profile',
+                'role' => 'authorized private profile read',
+                'status' => 'collected',
+                'business_name' => data_get($profile, 'business_name', $report->business_name),
+                'fields_compared' => ['business_name', 'primary_phone', 'website', 'description', 'regular_hours', 'services', 'attributes'],
+            ];
+        }
+
+        $comparisons = [
+            'identity' => $report->identity_verification,
+            'public_vs_connected' => $report->audit_mode === 'connected'
+                ? $this->fieldComparison(data_get($snapshot, 'business_name'), data_get($profile, 'business_name'), 'business_name')
+                : null,
+        ];
+
+        return [
+            'sources' => $sources,
+            'comparisons' => $comparisons,
+            'note' => 'Collected values are preserved exactly; null means the source did not provide the value rather than a confirmed empty state.',
+        ];
+    }
+
+    private function fieldComparison(mixed $public, mixed $connected, string $field): array
+    {
+        $same = (string) $public === (string) $connected;
+
+        return [
+            'field' => $field,
+            'public' => $public,
+            'connected' => $connected,
+            'matches' => $same,
+            'conflict' => ! $same && filled($public) && filled($connected),
+        ];
+    }
+
+    private function evaluation(ProspectReport $report, ?AiBrainFeature $feature): array
+    {
+        $execution = $report->ai_execution_id
+            ? AiExecution::query()->find($report->ai_execution_id)
+            : null;
+        $evaluation = $execution?->ai_evaluation_id
+            ? AiEvaluation::query()->find($execution->ai_evaluation_id)
+            : null;
+
+        return [
+            'feature' => $feature?->key,
+            'feature_evaluation_status' => $feature?->evaluation_status,
+            'feature_research_status' => $feature?->research_status,
+            'execution' => $execution ? [
+                'status' => $execution->status,
+                'operation' => $execution->operation,
+                'provider' => $execution->provider,
+                'model' => $execution->model,
+                'output_summary' => $execution->output_summary,
+                'input_tokens' => $execution->input_tokens,
+                'output_tokens' => $execution->output_tokens,
+                'estimated_cost' => $execution->estimated_cost,
+            ] : null,
+            'evaluation' => $evaluation ? [
+                'status' => $evaluation->status,
+                'passed' => $evaluation->passed,
+                'summary' => $evaluation->summary,
+                'deterministic_results' => $evaluation->deterministic_results,
+                'ai_results' => $evaluation->ai_results,
+            ] : null,
+        ];
+    }
+
+    private function effectivePrompt(ProspectReport $report): ?array
+    {
+        $effective = data_get($report->source_metadata, 'effective_prompt');
+
+        if (! is_array($effective)) {
+            return null;
+        }
+
+        return [
+            'system' => $this->fieldSanitizeText((string) ($effective['system'] ?? '')),
+            'user' => $this->fieldSanitizeText((string) ($effective['user'] ?? '')),
+        ];
+    }
+
+    private function fieldSanitizeText(string $text): string
+    {
+        $text = (string) preg_replace(
+            '#(sk-[A-Za-z0-9_-]{8,}|[A-Za-z0-9]{20,}_[A-Za-z0-9]{8,})#',
+            '[redacted-credential]',
+            $text,
+        );
+
+        return (string) preg_replace(
+            '#(https?://[^\s"]*(lh3\.googleusercontent\.com|googleusercontent|token=)[^\s"]*)#i',
+            '[redacted-media-url]',
+            $text,
+        );
     }
 
     private function featureFor(ProspectReport $report): ?AiBrainFeature

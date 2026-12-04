@@ -195,6 +195,7 @@ class ProspectReportService
                     'identity_verification' => $business['identity_verification'] ?? null,
                     'provider_checkpoints' => $providerCheckpoints->countBy('status')->all(),
                     'provider_failures' => $providerCheckpoints->whereIn('status', ['failed', 'ambiguous'])->count(),
+                    'effective_prompt' => $analysis['effective_prompt'] ?? null,
                     'comprehensive_audit' => [
                         'registry_version' => $comprehensive['registry_version'],
                         'coverage_summary' => $comprehensive['coverage_summary'],
@@ -982,8 +983,12 @@ class ProspectReportService
                     'summary' => (string) $output['summary'],
                     'strengths' => array_slice(array_values(array_map('strval', (array) $output['strengths'])), 0, 5),
                     'opportunities' => collect((array) $output['opportunities'])
-                        ->take(12)
                         ->map(fn (array $opportunity): array => $this->normalizePublicOpportunity($opportunity))
+                        ->filter(fn (array $opportunity): bool => $this->opportunityIsActionable(
+                            $opportunity,
+                            (array) ($promptAudit['website_evidence'] ?? []),
+                        ))
+                        ->take(12)
                         ->values()
                         ->all(),
                     'limitations' => array_slice(array_values(array_map('strval', (array) $output['limitations'])), 0, 8),
@@ -995,11 +1000,12 @@ class ProspectReportService
                     'input_tokens' => $result->inputTokens,
                     'output_tokens' => $result->outputTokens,
                     'ai_cost' => $result->estimatedCost,
+                    'effective_prompt' => $parts,
                 ]
                 : $fallback;
             $aiCheckpoint->forceFill([
                 'status' => 'succeeded',
-                'result' => ['analysis' => $analysis],
+                'result' => ['analysis' => Arr::except($analysis, ['effective_prompt'])],
                 'cost_usd' => $result->estimatedCost,
                 'cost_basis' => $reservation->cost_basis,
                 'finished_at' => now(),
@@ -1031,17 +1037,32 @@ class ProspectReportService
         $text = mb_strtolower(($opportunity['title'] ?? '').' '.($opportunity['observed'] ?? ''));
         $field = $this->canonicalOpportunityField((string) ($opportunity['field'] ?? ''), $text);
         $action = $this->opportunityAction($field, $text);
+        $preparedValue = $this->sanitizePreparedValue($opportunity['prepared_value'] ?? null);
+        $preparedServices = $this->sanitizePreparedServices($opportunity['prepared_services'] ?? null);
 
         return [
             ...$opportunity,
             'field' => $field,
             'action_key' => $action,
+            'prepared_value' => $preparedValue,
+            'prepared_services' => $preparedServices,
         ];
     }
 
     private function canonicalOpportunityField(string $rawField, string $text): string
     {
         $raw = mb_strtolower($rawField);
+
+        // Text-first semantic classification is more reliable than the model's
+        // self-assigned field label, especially for review/rating and retail
+        // signals that models commonly mislabel as media or services.
+        if (preg_match('/\b(review|rating|reputation|testimonial)\b/iu', $text) === 1) {
+            return 'reviews';
+        }
+
+        if (preg_match('/\b(product|merchandise|inventory|souvenir|costume|apparel|gift)\w*\b/iu', $text) === 1) {
+            return 'products';
+        }
 
         if (preg_match('/\b(wifi|wi-fi|patio|outdoor seating|wheelchair|accessible|parking|credit card|contactless|delivery|pickup|takeout|curbside|reservation|appointment|amenity|amenities)\b/iu', $text) === 1) {
             return 'attributes';
@@ -1050,7 +1071,8 @@ class ProspectReportService
         return match (true) {
             str_contains($raw, 'question') || str_contains($raw, 'q&a') || str_contains($raw, 'q and a') => 'questions_and_answers',
             str_contains($raw, 'description') => 'business_description',
-            str_contains($raw, 'service') || str_contains($raw, 'product') => 'service_list',
+            str_contains($raw, 'product') || str_contains($raw, 'merchandise') => 'products',
+            str_contains($raw, 'service') => 'service_list',
             str_contains($raw, 'hour') || str_contains($raw, 'schedule') => 'regular_hours',
             str_contains($raw, 'phone') || str_contains($raw, 'contact') => 'primary_phone',
             str_contains($raw, 'website') || str_contains($raw, 'url') || str_contains($raw, 'link') => 'website',
@@ -1078,6 +1100,139 @@ class ProspectReportService
             'primary_category' => 'confirm_primary_category',
             default => null,
         };
+    }
+
+    /**
+     * Deterministic filtering keeps unavailable or retired public data out of
+     * the customer-facing improvement list. Unknown information belongs in the
+     * report limitations, not in a task that asks the customer to fix it.
+     *
+     * @param  array<string, mixed>  $opportunity
+     * @param  array<string, mixed>  $websiteEvidence
+     */
+    private function opportunityIsActionable(array $opportunity, array $websiteEvidence): bool
+    {
+        $field = (string) ($opportunity['field'] ?? '');
+        $text = mb_strtolower(
+            (string) ($opportunity['title'] ?? '')
+            .' '.(string) ($opportunity['observed'] ?? '')
+            .' '.(string) ($opportunity['improvement'] ?? ''),
+        );
+
+        if ($field === 'questions_and_answers') {
+            return false;
+        }
+
+        if ($field === 'website' && blank($websiteEvidence['pages'] ?? null)) {
+            return false;
+        }
+
+        if (str_contains($text, 'unknown') && str_contains($text, 'unsupported')) {
+            return false;
+        }
+
+        return ! str_contains($text, 'marked as unknown');
+    }
+
+    /**
+     * Prepared values are publishable content. They must never leak internal
+     * confirmation instructions or read as advice instead of the actual value.
+     */
+    private function sanitizePreparedValue(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return $value === null ? null : (string) $value;
+        }
+
+        $value = trim((string) preg_replace('/\s+/u', ' ', $value));
+        $value = $this->stripConfirmationInstructions($value);
+
+        if ($value === '' || preg_match('/\b(consider|recommend|review|confirm|ensure|we can|greplio)\b/iu', $value) === 1) {
+            return null;
+        }
+
+        return mb_substr($value, 0, 750);
+    }
+
+    /**
+     * @return array<int, array{name: string, description: string|null}>|null
+     */
+    private function sanitizePreparedServices(mixed $services): ?array
+    {
+        if (! is_array($services)) {
+            return null;
+        }
+
+        $cleaned = [];
+
+        foreach ($services as $service) {
+            if (! is_array($service) || blank($service['name'] ?? null)) {
+                continue;
+            }
+
+            $name = trim((string) $service['name']);
+
+            if ($this->isAttributeLikeService($name) || $this->isNavigationLabel($name)) {
+                continue;
+            }
+
+            $description = isset($service['description']) && is_string($service['description'])
+                ? $this->stripConfirmationInstructions(trim((string) preg_replace('/\s+/u', ' ', $service['description'])))
+                : null;
+
+            if (filled($description)
+                && (preg_match('/\b(confirm|verify|pending|subject to|tbd|please|ensure)\b/iu', $description) === 1
+                    || mb_strlen($description) < 28)) {
+                $description = null;
+            }
+
+            $cleaned[] = [
+                'name' => mb_substr($name, 0, 160),
+                'description' => $description !== null && $description !== '' ? mb_substr($description, 0, 240) : null,
+            ];
+        }
+
+        return $cleaned === [] ? null : $cleaned;
+    }
+
+    private function stripConfirmationInstructions(string $value): string
+    {
+        $value = (string) preg_replace('/\s*\(?(confirm|verify|please confirm|subject to confirmation|pending confirmation|tbd|to be confirmed|check with)[^.,)]*\)?/iu', '', $value);
+        $value = (string) preg_replace('/\s{2,}/u', ' ', $value);
+
+        return trim($value, ' ,;:()');
+    }
+
+    private function isAttributeLikeService(string $name): bool
+    {
+        $value = mb_strtolower(trim((string) preg_replace('/[^a-z\s-]/i', ' ', $name)));
+
+        $terms = [
+            'wifi', 'wi-fi', 'free wifi', 'parking', 'free parking', 'patio', 'patio seating',
+            'outdoor seating', 'wheelchair', 'wheelchair accessible', 'accessible entrance', 'restroom',
+            'restrooms', 'credit cards', 'debit cards', 'contactless', 'apple pay', 'google pay',
+            'delivery', 'takeout', 'takeaway', 'pickup', 'curbside', 'reservations', 'reservation',
+            'appointments', 'appointment', 'dine-in', 'dine in', 'outdoor', 'seating', 'tv',
+            'pet-friendly', 'dogs allowed', 'languages', 'breakfast', 'lunch', 'dinner', 'happy hour',
+            'gift cards', 'loyalty', 'order online', 'drive-thru', 'drive thru',
+        ];
+
+        return in_array($value, $terms, true)
+            || collect($terms)->contains(fn (string $term): bool => str_contains($value, $term));
+    }
+
+    private function isNavigationLabel(string $name): bool
+    {
+        $value = mb_strtolower(trim((string) preg_replace('/[^a-z\s-]/i', ' ', $name)));
+
+        $labels = [
+            'about', 'about us', 'contact', 'contact us', 'home', 'testimonials', 'reviews', 'gallery',
+            'blog', 'schedule an appointment', 'schedule appointment', 'book now', 'book online', 'hours',
+            'location', 'directions', 'faq', 'faqs', 'privacy', 'privacy policy', 'terms', 'terms and conditions',
+            'menu', 'our menu', 'order online', 'shop', 'careers', 'jobs', 'new patient', 'patient forms',
+        ];
+
+        return in_array($value, $labels, true);
     }
 
     /**

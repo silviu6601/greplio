@@ -54,6 +54,68 @@ class ProspectOpportunityNormalizationTest extends TestCase
         $this->assertSame('Emergency Dentistry', $normalized['prepared_services'][0]['name']);
     }
 
+    public function test_review_text_in_media_field_maps_to_reviews(): void
+    {
+        $normalized = $this->normalize([
+            'field' => 'media',
+            'title' => 'Strengthen genuine review momentum',
+            'observed' => 'The business has 2889 public reviews in this snapshot.',
+            'evidence_keys' => ['public_observation.review_count'],
+            'action_key' => 'upload_business_photo',
+        ]);
+
+        $this->assertSame('reviews', $normalized['field']);
+        $this->assertNull($normalized['action_key']);
+    }
+
+    public function test_confirmation_instructions_are_removed_from_prepared_service_descriptions(): void
+    {
+        $normalized = $this->normalize([
+            'field' => 'services',
+            'title' => 'Add individual dental services',
+            'observed' => 'The public service list is empty.',
+            'action_key' => 'confirm_services',
+            'prepared_services' => [
+                ['name' => 'Teeth Cleanings', 'description' => 'Routine cleanings (confirm availability at the Loop location).'],
+                ['name' => 'Dental Implants', 'description' => 'Dental implant treatment (confirm availability).'],
+            ],
+        ]);
+
+        $this->assertCount(2, $normalized['prepared_services']);
+        $this->assertNull($normalized['prepared_services'][0]['description']);
+        $this->assertNull($normalized['prepared_services'][1]['description']);
+    }
+
+    public function test_retail_products_map_to_products_not_services(): void
+    {
+        $normalized = $this->normalize([
+            'field' => 'services',
+            'title' => 'Add Services/Products to the public listing',
+            'observed' => 'The description mentions costumes, party supplies and souvenirs.',
+            'action_key' => 'confirm_services',
+        ]);
+
+        $this->assertSame('products', $normalized['field']);
+        $this->assertNull($normalized['action_key']);
+    }
+
+    public function test_amenity_named_services_are_dropped_from_prepared_services(): void
+    {
+        $normalized = $this->normalize([
+            'field' => 'services',
+            'title' => 'Add individual services',
+            'observed' => 'The service list is empty.',
+            'action_key' => 'confirm_services',
+            'prepared_services' => [
+                ['name' => 'Wi-Fi', 'description' => 'Complimentary guest Wi-Fi.'],
+                ['name' => 'Espresso Drinks', 'description' => 'Handcrafted espresso beverages.'],
+            ],
+        ]);
+
+        $this->assertCount(1, $normalized['prepared_services']);
+        $this->assertSame('Espresso Drinks', $normalized['prepared_services'][0]['name']);
+    }
+
     /**
      * @param  array<string, mixed>  $opportunity
      * @return array<string, mixed>

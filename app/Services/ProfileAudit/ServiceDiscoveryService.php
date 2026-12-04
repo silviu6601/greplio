@@ -39,6 +39,51 @@ class ServiceDiscoveryService
     ];
 
     /**
+     * Website navigation and non-service section labels must never become a
+     * proposed Google service item.
+     *
+     * @var array<int, string>
+     */
+    private const NAVIGATION_LIKE = [
+        'about',
+        'about us',
+        'contact',
+        'contact us',
+        'home',
+        'testimonials',
+        'reviews',
+        'gallery',
+        'blog',
+        'news',
+        'faq',
+        'faqs',
+        'privacy',
+        'privacy policy',
+        'terms',
+        'terms and conditions',
+        'schedule an appointment',
+        'schedule appointment',
+        'book now',
+        'book online',
+        'make an appointment',
+        'hours',
+        'location',
+        'locations',
+        'directions',
+        'menu',
+        'our menu',
+        'order online',
+        'shop',
+        'careers',
+        'jobs',
+        'new patient',
+        'patient forms',
+        'insurance',
+        'meet the team',
+        'our team',
+    ];
+
+    /**
      * @param  array<string, mixed>  $profile
      * @param  array<int, array<string, mixed>>  $facts
      * @param  array<string, mixed>  $website
@@ -186,6 +231,10 @@ class ServiceDiscoveryService
                     continue;
                 }
 
+                if ($this->navigationLike($heading)) {
+                    continue;
+                }
+
                 $services[$this->slug($heading)] = [
                     'name' => $heading,
                     'description' => $this->descriptionFor($heading, $text),
@@ -196,7 +245,7 @@ class ServiceDiscoveryService
 
             foreach ([$text] as $chunk) {
                 foreach ($this->servicePhrases((string) $chunk) as $phrase) {
-                    if ($this->attributeLike($phrase)) {
+                    if ($this->attributeLike($phrase) || $this->navigationLike($phrase)) {
                         continue;
                     }
 
@@ -304,6 +353,13 @@ class ServiceDiscoveryService
 
         return in_array($value, self::ATTRIBUTE_LIKE, true)
             || collect(self::ATTRIBUTE_LIKE)->contains(fn (string $term): bool => str_contains($value, $term));
+    }
+
+    private function navigationLike(string $value): bool
+    {
+        $value = mb_strtolower(trim((string) preg_replace('/[^a-z\s-]/i', ' ', $value)));
+
+        return in_array($value, self::NAVIGATION_LIKE, true);
     }
 
     private function slug(string $value): string
