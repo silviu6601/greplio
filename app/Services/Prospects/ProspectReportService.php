@@ -983,11 +983,11 @@ class ProspectReportService
                     'summary' => (string) $output['summary'],
                     'strengths' => array_slice(array_values(array_map('strval', (array) $output['strengths'])), 0, 5),
                     'opportunities' => collect((array) $output['opportunities'])
-                        ->map(fn (array $opportunity): array => $this->normalizePublicOpportunity($opportunity))
-                        ->filter(fn (array $opportunity): bool => $this->opportunityIsActionable(
+                        ->map(fn (array $opportunity): ?array => $this->finalizePublicOpportunity(
                             $opportunity,
                             (array) ($promptAudit['website_evidence'] ?? []),
                         ))
+                        ->filter()
                         ->take(12)
                         ->values()
                         ->all(),
@@ -1053,19 +1053,45 @@ class ProspectReportService
     {
         $raw = mb_strtolower($rawField);
 
-        // Text-first semantic classification is more reliable than the model's
-        // self-assigned field label, especially for review/rating and retail
-        // signals that models commonly mislabel as media or services.
-        if (preg_match('/\b(review|rating|reputation|testimonial)\b/iu', $text) === 1) {
-            return 'reviews';
-        }
+        $trustRaw = in_array($raw, [
+            'business_description',
+            'description',
+            'regular_hours',
+            'hours',
+            'primary_phone',
+            'phone',
+            'website',
+            'search_visibility',
+            'visibility',
+            'ranking',
+            'maps',
+            'questions_and_answers',
+        ], true);
 
-        if (preg_match('/\b(product|merchandise|inventory|souvenir|costume|apparel|gift)\w*\b/iu', $text) === 1) {
-            return 'products';
-        }
+        // Text-first semantic classification only overrides ambiguous model
+        // labels (media, services, attributes, empty). It must never hijack a
+        // correctly labelled description, hours, phone, website or visibility.
+        if (! $trustRaw) {
+            if (preg_match('/\b(review|rating|reputation|testimonial)\b/iu', $text) === 1) {
+                return 'reviews';
+            }
 
-        if (preg_match('/\b(wifi|wi-fi|patio|outdoor seating|wheelchair|accessible|parking|credit card|contactless|delivery|pickup|takeout|curbside|reservation|appointment|amenity|amenities)\b/iu', $text) === 1) {
-            return 'attributes';
+            if (preg_match('/\b(product|merchandise|inventory|souvenir|costume|apparel|gift)\w*\b/iu', $text) === 1) {
+                return 'products';
+            }
+
+            if (preg_match('/\b(maps|discoverability|visibility|ranking|position)\b/iu', $text) === 1
+                && preg_match('/\b(top \d+|sampled|query|queries|depth)\b/iu', $text) === 1) {
+                return 'search_visibility';
+            }
+
+            if (preg_match('/\bservice(?:s)?\s+list\b/iu', $text) === 1) {
+                return 'service_list';
+            }
+
+            if (preg_match('/\b(wifi|wi-fi|patio|outdoor seating|wheelchair|accessible|parking|credit card|contactless|delivery|pickup|takeout|curbside|reservation|appointment|amenity|amenities)\b/iu', $text) === 1) {
+                return 'attributes';
+            }
         }
 
         return match (true) {
@@ -1103,35 +1129,61 @@ class ProspectReportService
     }
 
     /**
-     * Deterministic filtering keeps unavailable or retired public data out of
-     * the customer-facing improvement list. Unknown information belongs in the
-     * report limitations, not in a task that asks the customer to fix it.
+     * Normalise and filter a public AI opportunity. Unknown, unavailable and
+     * retired public data stays out of the customer-facing improvement list;
+     * it belongs in the report limitations instead of a task asking the
+     * customer to fix a data-provider gap.
      *
      * @param  array<string, mixed>  $opportunity
      * @param  array<string, mixed>  $websiteEvidence
+     * @return array<string, mixed>|null
      */
-    private function opportunityIsActionable(array $opportunity, array $websiteEvidence): bool
+    private function finalizePublicOpportunity(array $opportunity, array $websiteEvidence): ?array
     {
-        $field = (string) ($opportunity['field'] ?? '');
+        $normalized = $this->normalizePublicOpportunity($opportunity);
+        $field = (string) ($normalized['field'] ?? '');
         $text = mb_strtolower(
-            (string) ($opportunity['title'] ?? '')
-            .' '.(string) ($opportunity['observed'] ?? '')
-            .' '.(string) ($opportunity['improvement'] ?? ''),
+            (string) ($normalized['title'] ?? '')
+            .' '.(string) ($normalized['observed'] ?? '')
+            .' '.(string) ($normalized['improvement'] ?? ''),
         );
 
         if ($field === 'questions_and_answers') {
-            return false;
+            return null;
         }
 
         if ($field === 'website' && blank($websiteEvidence['pages'] ?? null)) {
-            return false;
+            return null;
         }
 
-        if (str_contains($text, 'unknown') && str_contains($text, 'unsupported')) {
-            return false;
+        if ((str_contains($text, 'unknown') && str_contains($text, 'unsupported'))
+            || str_contains($text, 'marked as unknown')) {
+            return null;
         }
 
-        return ! str_contains($text, 'marked as unknown');
+        // A missing public phone or website is a provider-data limitation, not
+        // proof that the private profile field is missing.
+        if (in_array($field, ['primary_phone', 'website'], true)
+            && ! filled($normalized['prepared_value'] ?? null)) {
+            return null;
+        }
+
+        // Pure "avoid non-service website headings" advice is not a prepared
+        // improvement. Either prepare the genuine services or omit the item.
+        if ($field === 'service_list'
+            && ! filled($normalized['prepared_services'] ?? null)
+            && preg_match('/\b(avoid|remove|exclude|non-service|heading|navigation|testimonial|promotion)\b/iu', $text) === 1) {
+            return null;
+        }
+
+        if ($field === 'regular_hours'
+            && ! filled($normalized['prepared_value'] ?? null)
+            && preg_match('/\b(not available|not present|were not available)\b/iu', $text) === 1) {
+            $normalized['title'] = 'Verify publicly visible opening hours';
+            $normalized['improvement'] = 'Confirm the current regular hours before any update is proposed.';
+        }
+
+        return $normalized;
     }
 
     /**

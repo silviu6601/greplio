@@ -110,6 +110,11 @@ class ProspectEvidenceValidator
             $claim = (string) preg_replace('/\b24\/7\b/u', ' all hours ', $claim);
             $claim = (string) preg_replace('/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?\b/iu', ' time ', $claim);
             $claim = (string) preg_replace('/\btop\s+\d+\s*[–-]\s*\d+\b/iu', ' top items ', $claim);
+            $claim = (string) preg_replace(
+                '/\b\d{1,3}\s+(queries?|competitors?|comparators?|samples?|photos?|images?|listings?|services?|items?|keywords?|pages?|locations?|matches?)\b/iu',
+                ' count ',
+                $claim,
+            );
             $claim = (string) preg_replace('/(?<=\d),(?=\d{3}\b)/', '', $claim);
             preg_match_all('/\b\d+(?:\.\d+)?\b/', $claim, $matches);
 

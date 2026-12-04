@@ -42,4 +42,25 @@ class ProspectEvidenceValidatorTest extends TestCase
         $this->assertFalse($validator->validPriorityOutput($output, ['public_observation.services' => []]));
         $this->assertSame('summary, count or unsafe claim check failed', $validator->lastValidationError);
     }
+
+    public function test_structural_counts_do_not_require_dedicated_numeric_evidence(): void
+    {
+        $validator = app(ProspectEvidenceValidator::class);
+        $registry = [
+            'search_visibility.queries.0.query' => 'Heating contractor in Chicago',
+            'search_visibility.queries.0.status' => 'not_observed_within_sampled_depth',
+            'search_visibility.queries.0.depth' => 20,
+        ];
+        $output = [
+            'summary' => 'Visibility is sampled.',
+            'opportunities' => [[
+                'title' => 'Improve discoverability',
+                'observed' => 'Not observed for three generic queries (depth 20).',
+                'comparison' => 'This is a limited sample (3 queries, depth 20).',
+                'evidence_keys' => ['search_visibility.queries.0.query', 'search_visibility.queries.0.status', 'search_visibility.queries.0.depth'],
+            ]],
+        ];
+
+        $this->assertTrue($validator->validPriorityOutput($output, $registry));
+    }
 }

@@ -116,6 +116,44 @@ class ProspectOpportunityNormalizationTest extends TestCase
         $this->assertSame('Espresso Drinks', $normalized['prepared_services'][0]['name']);
     }
 
+    public function test_maps_discoverability_text_maps_to_search_visibility(): void
+    {
+        $normalized = $this->normalize([
+            'field' => 'attributes',
+            'title' => 'Address sampled Maps discoverability gaps for broad Chicago queries',
+            'observed' => 'Not observed within the top 20 for three queries.',
+            'action_key' => null,
+        ]);
+
+        $this->assertSame('search_visibility', $normalized['field']);
+    }
+
+    public function test_public_phone_without_prepared_value_is_dropped(): void
+    {
+        $final = $this->finalize([
+            'field' => 'primary_phone',
+            'title' => 'Add a publicly visible phone number',
+            'observed' => 'No phone number was available in the selected public data.',
+            'evidence_keys' => ['public_observation.phone'],
+            'action_key' => 'confirm_primary_phone',
+        ], []);
+
+        $this->assertNull($final);
+    }
+
+    public function test_service_list_navigation_advice_without_prepared_services_is_dropped(): void
+    {
+        $final = $this->finalize([
+            'field' => 'service_list',
+            'title' => 'Avoid adding non-service website headings as Services',
+            'observed' => 'Website headings include navigation and UI labels.',
+            'evidence_keys' => ['public_observation.services', 'website.abc'],
+            'action_key' => null,
+        ], []);
+
+        $this->assertNull($final);
+    }
+
     /**
      * @param  array<string, mixed>  $opportunity
      * @return array<string, mixed>
@@ -126,5 +164,16 @@ class ProspectOpportunityNormalizationTest extends TestCase
         $method->setAccessible(true);
 
         return $method->invoke(app(ProspectReportService::class), $opportunity);
+    }
+
+    /**
+     * @param  array<string, mixed>  $websiteEvidence
+     */
+    private function finalize(array $opportunity, array $websiteEvidence): ?array
+    {
+        $method = new ReflectionMethod(ProspectReportService::class, 'finalizePublicOpportunity');
+        $method->setAccessible(true);
+
+        return $method->invoke(app(ProspectReportService::class), $opportunity, $websiteEvidence);
     }
 }

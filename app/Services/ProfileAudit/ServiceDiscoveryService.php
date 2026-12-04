@@ -100,7 +100,7 @@ class ServiceDiscoveryService
     ): array {
         $existing = $this->existingServices($profile);
         $confirmed = $this->confirmedServices($facts);
-        $websiteServices = $this->websiteServices($website);
+        $websiteServices = $this->websiteServices($website, (string) data_get($profile, 'business_name'));
         $candidates = $this->candidates($confirmed, $websiteServices, $keywordEvidence, $competitorEvidence);
         $services = [];
 
@@ -216,9 +216,10 @@ class ServiceDiscoveryService
      * @param  array<string, mixed>  $website
      * @return array<int, array{name: string, description: ?string, evidence: array<int, string>}>
      */
-    private function websiteServices(array $website): array
+    private function websiteServices(array $website, string $businessName): array
     {
         $services = [];
+        $normalizedBusiness = $this->normalize($businessName);
 
         foreach ((array) ($website['pages'] ?? []) as $page) {
             $text = (string) ($page['text'] ?? '');
@@ -231,7 +232,7 @@ class ServiceDiscoveryService
                     continue;
                 }
 
-                if ($this->navigationLike($heading)) {
+                if ($this->navigationLike($heading) || $this->isBusinessTitle($heading, $normalizedBusiness)) {
                     continue;
                 }
 
@@ -360,6 +361,20 @@ class ServiceDiscoveryService
         $value = mb_strtolower(trim((string) preg_replace('/[^a-z\s-]/i', ' ', $value)));
 
         return in_array($value, self::NAVIGATION_LIKE, true);
+    }
+
+    private function isBusinessTitle(string $value, string $normalizedBusiness): bool
+    {
+        if ($normalizedBusiness === '' || mb_strlen($normalizedBusiness) < 8) {
+            return false;
+        }
+
+        return str_starts_with($this->normalize($value), $normalizedBusiness);
+    }
+
+    private function normalize(string $value): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', ' ', $value)));
     }
 
     private function slug(string $value): string
