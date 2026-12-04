@@ -109,6 +109,48 @@ class ProfileChangeExecutionService
     }
 
     /**
+     * Run the deterministic execution contract without calling the real
+     * provider. The caller supplies the simulated read-back value that the
+     * provider would return after applying the change.
+     */
+    public function simulate(BusinessAction $action, mixed $simulatedReadBack): BusinessAction
+    {
+        $lock = Cache::lock('profile-change:'.$action->location_id, 120);
+
+        if (! $lock->get()) {
+            throw new ProfileOptimizationException('change_in_progress', 'Another profile change is already running.');
+        }
+
+        try {
+            $action = DB::transaction(function () use ($action): BusinessAction {
+                $locked = BusinessAction::query()
+                    ->whereKey($action->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $this->authorizations->assertValid($locked);
+                $this->validator->validateForExecution($locked);
+                $this->changeValidator->validate($locked);
+
+                return $locked;
+            });
+            $payload = $this->payloads->build($action);
+            $matches = $this->matches($action->registry_key, $action->proposed_value, $simulatedReadBack);
+            $action->forceFill([
+                'status' => $matches ? 'applied_verified' : 'failed',
+                'execution_status' => $matches ? 'applied_verified_simulated' : 'failed',
+                'verified_at' => $matches ? now() : null,
+                'failure_code' => $matches ? null : 'read_back_mismatch',
+                'failure_message' => $matches ? null : 'The simulated read-back did not match the approved proposal.',
+            ])->save();
+            $this->event($action, $matches ? 'profile_change_verified_simulated' : 'profile_change_failed');
+
+            return $action->refresh();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
      * @param  array{endpoint: string, payload: array<string, mixed>}  $request
      */
     private function send(BusinessAction $action, array $request): void
