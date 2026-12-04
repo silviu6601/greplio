@@ -6,6 +6,7 @@ use App\Services\ProfileOptimization\ProfileOptimizationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Throwable;
 
 class DataForSeoClient
@@ -171,22 +172,24 @@ class DataForSeoClient
 
     public function resolveLocationCode(string $locationName): ?int
     {
-        return Cache::remember('dataforseo:google-location:'.hash('sha256', mb_strtolower($locationName)), now()->addDays(30), function () use ($locationName): ?int {
+        $normalizedKey = mb_strtolower((string) Str::ascii($locationName));
+
+        return Cache::remember('dataforseo:google-location:'.hash('sha256', $normalizedKey), now()->addDays(30), function () use ($normalizedKey): ?int {
             $response = $this->get('v3/serp/google/locations');
-            $normalized = mb_strtolower(trim($locationName));
+            $normalized = $normalizedKey;
             $matches = collect((array) data_get($response, 'tasks.0.result', []))
                 ->filter(function (mixed $location) use ($normalized): bool {
                     if (! is_array($location) || ! is_numeric($location['location_code'] ?? null)) {
                         return false;
                     }
 
-                    $candidate = mb_strtolower(trim((string) ($location['location_name'] ?? '')));
+                    $candidate = mb_strtolower((string) Str::ascii(trim((string) ($location['location_name'] ?? ''))));
 
                     return $candidate === $normalized
                         || ($normalized !== '' && str_starts_with($candidate, $normalized.','));
                 })
                 ->sortBy(function (array $location) use ($normalized): int {
-                    $candidate = mb_strtolower(trim((string) ($location['location_name'] ?? '')));
+                    $candidate = mb_strtolower((string) Str::ascii(trim((string) ($location['location_name'] ?? ''))));
                     $type = mb_strtolower((string) ($location['location_type'] ?? ''));
 
                     return match (true) {
