@@ -8,6 +8,7 @@ use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileCapabilityChange;
 use App\Models\ProfileSnapshot;
+use App\Models\ProspectRightsReview;
 use App\Models\User;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
@@ -404,6 +405,7 @@ class ComprehensiveProfileAuditTest extends FeatureTest
         config()->set('profile_audit.internal_benchmark.daily_limit_usd', 1.00);
         $budget = app(ProspectBudgetService::class);
         $reference = 'internal-budget-'.uniqid();
+        $rightsBefore = ProspectRightsReview::query()->count();
 
         $reserved = $budget->reserve(0.05, $reference, internalValidation: true);
         $budget->settle($reference, 0.01);
@@ -414,7 +416,7 @@ class ComprehensiveProfileAuditTest extends FeatureTest
             'category' => 'internal_provider',
             'status' => 'settled',
         ]);
-        $this->assertDatabaseMissing('prospect_rights_reviews', ['decision' => 'permitted_with_scope']);
+        $this->assertSame($rightsBefore, ProspectRightsReview::query()->count());
     }
 
     public function test_location_resolution_prefers_city_over_dma_region(): void

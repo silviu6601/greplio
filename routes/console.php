@@ -53,6 +53,11 @@ Schedule::command('prospect-intelligence:purge')
     ->withoutOverlapping()
     ->onOneServer();
 
+Schedule::command('free-audit:cleanup')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('profile-guard:dispatch-scans')
     ->everyFifteenMinutes()
     ->withoutOverlapping()

@@ -17,6 +17,7 @@ class FreeAuditConnection extends Model
         'selected_channel_address',
         'last_error',
         'connected_at',
+        'state_consumed_at',
         'expires_at',
     ];
 
@@ -24,6 +25,7 @@ class FreeAuditConnection extends Model
     {
         return [
             'connected_at' => 'datetime',
+            'state_consumed_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
     }

@@ -6,6 +6,7 @@ use App\Models\FreeAuditConnection;
 use App\Models\ProfileSnapshot;
 use App\Models\ProspectReport;
 use App\Services\GoogleBusiness\BundleSocialClient;
+use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\ProfileAudit\ComprehensiveProfileAuditService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use App\Services\ProfileOptimization\ProfileAnalysisEngine;
@@ -13,7 +14,9 @@ use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\Prospects\ConnectedFreeAuditService;
 use App\Services\Prospects\FreeAuditConnectionService;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Mockery;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ConnectedFreeAuditTest extends FeatureTest
 {
@@ -41,11 +44,107 @@ class ConnectedFreeAuditTest extends FeatureTest
         $started = app(FreeAuditConnectionService::class)->start();
 
         $this->assertSame('https://accounts.google.com/o/oauth2/v2/auth?client_id=test', $started['url']);
+        $this->assertTrue(strlen($started['state']) >= 40);
         $this->assertDatabaseHas('free_audit_connections', [
             'id' => $started['connection']->getKey(),
             'team_id' => 'team_free_1',
             'status' => 'pending',
         ]);
+    }
+
+    public function test_callback_state_is_consumed_once_and_bound_to_the_session(): void
+    {
+        $state = Str::random(64);
+        $connection = FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => 'team_state_1',
+            'state_hash' => hash('sha256', $state),
+            'status' => 'pending',
+            'expires_at' => now()->addMinutes(30),
+        ]);
+        $service = app(FreeAuditConnectionService::class);
+
+        $resolved = $service->resolveByState($state, hash('sha256', $state));
+        $this->assertSame($connection->getKey(), $resolved->getKey());
+        $this->assertNotNull($resolved->refresh()->state_consumed_at);
+
+        try {
+            $service->resolveByState($state, hash('sha256', $state));
+            $this->fail('Expected a replayed state to be rejected.');
+        } catch (BundleSocialException) {
+            $this->assertTrue(true);
+        }
+
+        $this->expectException(BundleSocialException::class);
+        $service->resolveByState(Str::random(64), hash('sha256', 'wrong-session'));
+    }
+
+    public function test_select_channel_rejects_a_location_that_already_had_a_free_audit(): void
+    {
+        $channelId = 'accounts/1/locations/111';
+        FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => 'team_completed',
+            'state_hash' => hash('sha256', Str::random(64)),
+            'status' => 'completed',
+            'selected_channel_id' => $channelId,
+            'expires_at' => now()->addMinutes(30),
+        ]);
+        $fresh = FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => 'team_fresh',
+            'state_hash' => hash('sha256', Str::random(64)),
+            'status' => 'connected',
+            'expires_at' => now()->addMinutes(30),
+        ]);
+
+        $this->expectException(ValidationException::class);
+        app(FreeAuditConnectionService::class)->selectChannel($fresh, $channelId);
+    }
+
+    public function test_connected_report_and_activation_require_the_matching_session(): void
+    {
+        $connection = FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => 'team_authz',
+            'state_hash' => hash('sha256', Str::random(64)),
+            'status' => 'completed',
+            'selected_channel_id' => 'locations/1',
+            'selected_channel_name' => 'Authz Cafe',
+            'expires_at' => now()->addMinutes(30),
+        ]);
+        $report = ProspectReport::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'prospect_search_id' => null,
+            'listing_key' => 'connected:'.$connection->uuid,
+            'business_name' => 'Authz Cafe',
+            'category' => 'Coffee shop',
+            'identity_verification' => 'authorized_google',
+            'audit_mode' => 'connected',
+            'connection_id' => $connection->getKey(),
+            'status' => 'completed',
+            'summary' => 'Authorized review.',
+            'public_token_hash' => hash('sha256', Str::random(64)),
+            'expires_at' => now()->addDays(1),
+        ]);
+
+        try {
+            $this->get(route('free-audit.connected.pdf', ['connection' => $connection->uuid, 'report' => $report->getKey()]));
+            $this->fail('Expected an unauthorized connected PDF to be rejected.');
+        } catch (NotFoundHttpException) {
+            $this->assertTrue(true);
+        }
+
+        try {
+            $this->get(route('free-audit.activate', ['connection' => $connection->uuid]));
+            $this->fail('Expected an unauthorized activation to be rejected.');
+        } catch (NotFoundHttpException) {
+            $this->assertTrue(true);
+        }
+
+        $this->withSession(['free_audit_connection_uuid' => $connection->uuid])
+            ->get(route('free-audit.activate', ['connection' => $connection->uuid]))
+            ->assertRedirect(route('plan.start'));
     }
 
     public function test_build_creates_a_connected_report_without_persisting_a_location(): void
@@ -104,6 +203,7 @@ class ConnectedFreeAuditTest extends FeatureTest
             ->andReturn($snapshot);
         $audits = Mockery::mock(ComprehensiveProfileAuditService::class);
         $audits->shouldReceive('connected')->once()->andReturn($comprehensive);
+        $audits->shouldReceive('promptPayload')->andReturn([]);
         $engine = Mockery::mock(ProfileAnalysisEngine::class);
         $engine->shouldReceive('analyze')->andThrow(new ProfileOptimizationException('ai_unavailable', 'AI unavailable in test.'));
 

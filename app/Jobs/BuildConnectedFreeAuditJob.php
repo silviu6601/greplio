@@ -17,7 +17,9 @@ class BuildConnectedFreeAuditJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public int $tries = 1;
+    public int $tries = 2;
+
+    public int $backoff = 5;
 
     public int $timeout = 300;
 
@@ -27,5 +29,17 @@ class BuildConnectedFreeAuditJob implements ShouldQueue
     {
         $connection = FreeAuditConnection::query()->findOrFail($this->connectionId);
         $service->build($connection);
+    }
+
+    public function failed(?\Throwable $exception): void
+    {
+        $connection = FreeAuditConnection::query()->find($this->connectionId);
+
+        if ($connection instanceof FreeAuditConnection) {
+            $connection->forceFill([
+                'status' => 'failed',
+                'last_error' => $exception === null ? null : mb_substr($exception->getMessage(), 0, 500),
+            ])->save();
+        }
     }
 }

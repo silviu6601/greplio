@@ -42,8 +42,16 @@ class ConnectedFreeAuditService
         try {
             $connection->refresh();
 
-            if ($connection->status !== 'selected' || blank($connection->selected_channel_id)) {
+            if (! in_array($connection->status, ['selected', 'failed'], true) || blank($connection->selected_channel_id)) {
                 throw new ProspectIntelligenceException('connection_not_ready', 'Select a Google location to continue.');
+            }
+
+            $existing = $connection->reports()->where('status', '!=', 'failed')->latest('id')->first();
+
+            if ($existing instanceof ProspectReport) {
+                $this->connections->markCompleted($connection);
+
+                return $existing;
             }
 
             $channel = [

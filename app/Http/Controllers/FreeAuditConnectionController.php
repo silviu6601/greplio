@@ -29,6 +29,7 @@ class FreeAuditConnectionController extends Controller
         }
 
         session()->put('free_audit_connection_uuid', $started['connection']->uuid);
+        session()->put('free_audit_state_hash', hash('sha256', $started['state']));
 
         return redirect()->away($started['url']);
     }
@@ -44,7 +45,10 @@ class FreeAuditConnectionController extends Controller
         }
 
         try {
-            $connection = $service->resolveByState($state);
+            $connection = $service->resolveByState(
+                $state,
+                (string) session('free_audit_state_hash', ''),
+            );
             $channels = $service->channels($connection);
             $connection->forceFill([
                 'status' => 'connected',
@@ -58,6 +62,7 @@ class FreeAuditConnectionController extends Controller
         }
 
         session()->put('free_audit_connection_uuid', $connection->uuid);
+        session()->forget('free_audit_state_hash');
         session()->put('free_audit_channels', $channels);
 
         return redirect()->route('free-audit.connected');

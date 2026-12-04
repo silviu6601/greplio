@@ -26,9 +26,12 @@ class ConnectedFreeAuditReportController extends Controller
 
     public function activate(string $connectionUuid): RedirectResponse
     {
+        $this->assertSessionConnection($connectionUuid);
+
         $connection = FreeAuditConnection::query()
             ->where('uuid', $connectionUuid)
             ->where('status', 'completed')
+            ->where('expires_at', '>', now())
             ->first();
 
         abort_unless($connection instanceof FreeAuditConnection, 404);
@@ -46,6 +49,8 @@ class ConnectedFreeAuditReportController extends Controller
 
     private function resolve(string $connectionUuid, int $reportId): ProspectReport
     {
+        $this->assertSessionConnection($connectionUuid);
+
         $report = ProspectReport::query()
             ->whereKey($reportId)
             ->where('audit_mode', 'connected')
@@ -56,5 +61,16 @@ class ConnectedFreeAuditReportController extends Controller
         abort_unless($report instanceof ProspectReport && $report->expires_at->isFuture(), 404, 'This report is unavailable or has expired.');
 
         return $report;
+    }
+
+    private function assertSessionConnection(string $connectionUuid): void
+    {
+        $sessionUuid = (string) session('free_audit_connection_uuid', '');
+
+        abort_unless(
+            $sessionUuid !== '' && hash_equals($sessionUuid, $connectionUuid),
+            404,
+            'This report is unavailable.',
+        );
     }
 }

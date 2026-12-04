@@ -5,7 +5,6 @@ namespace App\Livewire;
 use App\Jobs\BuildConnectedFreeAuditJob;
 use App\Models\FreeAuditConnection;
 use App\Models\ProspectReport;
-use App\Services\Prospects\ConnectedFreeAuditService;
 use App\Services\Prospects\FreeAuditConnectionService;
 use App\Services\Prospects\ProspectIntelligenceException;
 use Illuminate\Support\Facades\RateLimiter;
@@ -56,7 +55,7 @@ class ConnectedFreeAudit extends Component
         }
     }
 
-    public function selectChannel(string $channelId, ConnectedFreeAuditService $audits): void
+    public function selectChannel(string $channelId): void
     {
         $connection = $this->connectionOrFail();
         $rateKey = 'free-audit-select:'.$connection->getKey();
@@ -73,13 +72,7 @@ class ConnectedFreeAudit extends Component
             $this->status = 'running';
             $this->error = '';
 
-            if ($this->internalValidation()) {
-                $report = $audits->build($connection->refresh());
-                $this->reportId = $report->getKey();
-                $this->status = $report->status;
-            } else {
-                BuildConnectedFreeAuditJob::dispatch($connection->getKey())->onQueue('ai');
-            }
+            BuildConnectedFreeAuditJob::dispatch($connection->getKey())->onQueue('ai');
         } catch (ValidationException $exception) {
             $this->error = (string) collect($exception->errors())->flatten()->first();
         } catch (ProspectIntelligenceException $exception) {
@@ -90,6 +83,18 @@ class ConnectedFreeAudit extends Component
     public function refreshReport(): void
     {
         $report = $this->report();
+
+        if (! $report instanceof ProspectReport && $this->connectionId !== null) {
+            $report = ProspectReport::query()
+                ->where('audit_mode', 'connected')
+                ->where('connection_id', $this->connectionId)
+                ->latest('id')
+                ->first();
+
+            if ($report instanceof ProspectReport) {
+                $this->reportId = $report->getKey();
+            }
+        }
 
         if ($report instanceof ProspectReport) {
             $this->status = $report->status;
@@ -137,11 +142,10 @@ class ConnectedFreeAudit extends Component
             throw new ProspectIntelligenceException('connection_expired', 'This Google connection has expired. Please connect Google again.');
         }
 
-        return $connection;
-    }
+        if (! hash_equals((string) $this->connectionUuid, (string) $connection->uuid)) {
+            throw new ProspectIntelligenceException('connection_invalid', 'This Google connection does not match your session.');
+        }
 
-    private function internalValidation(): bool
-    {
-        return (bool) config('services.prospect_intelligence.dev_internal_validation', false);
+        return $connection;
     }
 }

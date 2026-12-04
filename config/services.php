@@ -64,7 +64,7 @@ return [
     ],
 
     'free_audit' => [
-        'enabled' => (bool) env('FREE_AUDIT_CONNECTED_ENABLED', true),
+        'enabled' => (bool) env('FREE_AUDIT_CONNECTED_ENABLED', false),
         'connection_ttl_minutes' => (int) env('FREE_AUDIT_CONNECTION_TTL_MINUTES', 30),
         'one_per_location_period_days' => (int) env('FREE_AUDIT_ONE_PER_LOCATION_PERIOD_DAYS', 30),
     ],

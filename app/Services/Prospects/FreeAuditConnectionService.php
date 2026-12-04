@@ -6,6 +6,7 @@ use App\Models\FreeAuditConnection;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -22,7 +23,7 @@ class FreeAuditConnectionService
     }
 
     /**
-     * @return array{connection: FreeAuditConnection, url: string}
+     * @return array{connection: FreeAuditConnection, url: string, state: string}
      */
     public function start(): array
     {
@@ -57,24 +58,40 @@ class FreeAuditConnectionService
             throw new BundleSocialException(null, 'Google connection could not be started.');
         }
 
-        return ['connection' => $connection, 'url' => $url];
+        return ['connection' => $connection, 'url' => $url, 'state' => $state];
     }
 
-    public function resolveByState(string $state): FreeAuditConnection
+    /**
+     * Atomically consume a callback state and bind it to the originating
+     * authorized session. A state can only be consumed once.
+     */
+    public function resolveByState(string $state, ?string $sessionStateHash = null): FreeAuditConnection
     {
         if (strlen($state) < 40 || strlen($state) > 128) {
             throw new BundleSocialException(null, 'This Google connection request expired or is no longer valid.');
         }
 
-        $connection = FreeAuditConnection::query()
-            ->where('state_hash', hash('sha256', $state))
-            ->first();
+        $stateHash = hash('sha256', $state);
 
-        if (! $connection instanceof FreeAuditConnection || ! $connection->isUsable()) {
-            throw new BundleSocialException(null, 'This Google connection request expired or is no longer valid.');
+        if ($sessionStateHash !== null && ! hash_equals($stateHash, $sessionStateHash)) {
+            throw new BundleSocialException(null, 'This Google connection request does not match your session.');
         }
 
-        return $connection;
+        return DB::transaction(function () use ($stateHash): FreeAuditConnection {
+            $connection = FreeAuditConnection::query()
+                ->where('state_hash', $stateHash)
+                ->whereNull('state_consumed_at')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $connection instanceof FreeAuditConnection || ! $connection->isUsable()) {
+                throw new BundleSocialException(null, 'This Google connection request expired or is no longer valid.');
+            }
+
+            $connection->forceFill(['state_consumed_at' => now()])->save();
+
+            return $connection;
+        });
     }
 
     /**
@@ -97,6 +114,12 @@ class FreeAuditConnectionService
         if ($connection->status === 'completed') {
             throw ValidationException::withMessages([
                 'location' => __('This location already received its free audit.'),
+            ]);
+        }
+
+        if ($this->recentlyCompleted($channelId)) {
+            throw ValidationException::withMessages([
+                'location' => __('This Google location already received a free audit recently. Please activate Greplio to continue.'),
             ]);
         }
 
@@ -151,7 +174,7 @@ class FreeAuditConnectionService
     {
         $expired = FreeAuditConnection::query()
             ->where('expires_at', '<=', now())
-            ->whereNotIn('status', ['completed', 'cleaned_up'])
+            ->whereNotIn('status', ['cleaned_up'])
             ->get();
 
         foreach ($expired as $connection) {
