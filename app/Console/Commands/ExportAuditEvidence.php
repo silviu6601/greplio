@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AiBrainFeature;
+use App\Models\AiBrainPrompt;
 use App\Models\ProspectReport;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Console\Command;
@@ -96,22 +98,34 @@ class ExportAuditEvidence extends Command
             'section_analysis' => $report->section_analysis,
         ]);
         $this->json("{$folder}/suggested-changes.json", $this->sanitize($report->opportunities));
-        $this->json("{$folder}/proposed-profile.json", $this->sanitize($proposed));
+        $this->json("{$folder}/proposed-profile.json", $this->fieldSanitize($proposed));
         $this->json("{$folder}/profile-diff.json", $diff);
-        $this->json("{$folder}/effective-prompts.json", [
-            'prompt_id' => $report->ai_brain_prompt_id,
-            'prompt_version' => $report->prompt_version,
-            'knowledge_version_id' => $report->ai_knowledge_version_id,
-            'knowledge_version' => $report->knowledge_version,
+        $prompt = $report->ai_brain_prompt_id ? AiBrainPrompt::query()->find($report->ai_brain_prompt_id) : null;
+        $this->json("{$folder}/effective-prompts.json", $prompt ? [
+            'prompt_id' => $prompt->getKey(),
+            'prompt_key' => $prompt->key,
+            'prompt_version' => $prompt->version,
+            'system_template' => $prompt->system_template,
+            'user_template' => $prompt->user_template,
+            'model_settings' => $prompt->model_settings,
             'input_tokens' => $report->input_tokens,
             'output_tokens' => $report->output_tokens,
+        ] : [
+            'prompt_id' => $report->ai_brain_prompt_id,
+            'prompt_version' => $report->prompt_version,
         ]);
-        $this->json("{$folder}/research-sources.json", [
-            'note' => 'Grounded research lives in Admin AI Brain knowledge versions; see effective-prompts.json for the active version.',
-        ]);
-        $this->json("{$folder}/evaluation.json", [
-            'note' => 'Per-audit evaluation is recorded in the Admin AI Brain evaluation history.',
-        ]);
+        $feature = $this->featureFor($report);
+        $this->json("{$folder}/research-sources.json", $feature ? [
+            'feature' => $feature->key,
+            'research_status' => $feature->research_status,
+            'approved_sources' => $feature->approved_sources,
+            'last_research_at' => $feature->last_successful_research_at?->toIso8601String(),
+        ] : []);
+        $this->json("{$folder}/evaluation.json", $feature ? [
+            'feature' => $feature->key,
+            'evaluation_status' => $feature->evaluation_status,
+            'research_status' => $feature->research_status,
+        ] : []);
         $this->json("{$folder}/costs.json", [
             'provider_cost_usd' => $report->actual_provider_cost_usd,
             'ai_cost_usd' => $report->estimated_ai_cost_usd,
@@ -142,30 +156,92 @@ class ExportAuditEvidence extends Command
         return json_decode(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), true);
     }
 
+    private function fieldSanitize(array $data): array
+    {
+        $forbidden = ['api_key', 'api-key', 'apikey', 'token', 'password', 'secret', 'authorization', 'x-api-key', 'private_key'];
+
+        $walk = function ($value, callable $self) use (&$walk, $forbidden) {
+            if (is_array($value)) {
+                $out = [];
+                foreach ($value as $key => $item) {
+                    $lower = strtolower((string) $key);
+                    if (in_array($lower, $forbidden, true)) {
+                        $out[$key] = '[redacted]';
+
+                        continue;
+                    }
+                    if (is_string($item) && preg_match('#(https?://[^\s"]*(lh3\.googleusercontent\.com|googleusercontent|token=)[^\s"]*)#i', $item)) {
+                        $out[$key] = '[redacted-media-url]';
+
+                        continue;
+                    }
+                    $out[$key] = $self($item, $self);
+                }
+
+                return $out;
+            }
+
+            return $value;
+        };
+
+        return $walk($data, $walk);
+    }
+
     private function proposedProfile(array $current, array $opportunities): array
     {
+        $proposed = $current;
+
         foreach ($opportunities as $opportunity) {
             $field = $opportunity['field'] ?? null;
-            $proposed = $opportunity['improvement'] ?? null;
+            $prepared = $opportunity['prepared_value'] ?? null;
+            $services = $opportunity['prepared_services'] ?? null;
+            $requiresConfirmation = (bool) ($opportunity['requires_confirmation'] ?? true);
 
-            if ($field && $proposed !== null && $proposed !== 'Confirmation needed before any change is prepared.') {
-                data_set($current, $field, $proposed);
+            if ($requiresConfirmation) {
+                continue;
+            }
+
+            if ($field && $prepared !== null && ! is_array($prepared)) {
+                data_set($proposed, $field, $prepared);
+            } elseif ($field === 'service_list' && is_array($services)) {
+                data_set($proposed, $field, $services);
             }
         }
 
-        return $current;
+        return $proposed;
     }
 
     private function diff(array $current, array $opportunities): array
     {
-        return collect($opportunities)->map(fn (array $o): array => [
-            'field' => $o['field'] ?? null,
-            'title' => $o['title'] ?? null,
-            'current' => $o['observed'] ?? data_get($current, (string) ($o['field'] ?? '')),
-            'proposed' => $o['improvement'] ?? null,
-            'why_it_matters' => $o['why_it_matters'] ?? null,
-            'requires_confirmation' => $o['requires_confirmation'] ?? null,
-        ])->values()->all();
+        return collect($opportunities)->map(function (array $o) use ($current): array {
+            $field = $o['field'] ?? null;
+            $prepared = $o['prepared_value'] ?? null;
+            $services = $o['prepared_services'] ?? null;
+            $proposed = $prepared ?? $services ?? null;
+
+            return [
+                'field' => $field,
+                'title' => $o['title'] ?? null,
+                'current' => $o['observed'] ?? data_get($current, (string) $field),
+                'proposed' => $proposed,
+                'operation_type' => $o['action_key'] ?? null,
+                'evidence' => $o['evidence_keys'] ?? null,
+                'confirmation_required' => (bool) ($o['requires_confirmation'] ?? true),
+                'why_it_matters' => $o['why_it_matters'] ?? null,
+            ];
+        })->values()->all();
+    }
+
+    private function featureFor(ProspectReport $report): ?AiBrainFeature
+    {
+        if ($report->ai_brain_prompt_id) {
+            $prompt = AiBrainPrompt::query()->find($report->ai_brain_prompt_id);
+            if ($prompt) {
+                return $prompt->feature;
+            }
+        }
+
+        return AiBrainFeature::query()->where('key', 'prospect_intelligence')->first();
     }
 
     private function summary(ProspectReport $report, string $folder): string
