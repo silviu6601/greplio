@@ -18,9 +18,13 @@ class PublicProspectAnalysis extends Component
 {
     public string $query = '';
 
-    public string $city = '';
+    public string $placeId = '';
 
-    public string $mapsUrl = '';
+    public string $placeName = '';
+
+    public string $placeAddress = '';
+
+    public string $placeCity = '';
 
     public ?string $searchUuid = null;
 
@@ -45,9 +49,10 @@ class PublicProspectAnalysis extends Component
         $this->ensureAccess();
         $this->resetAnalysis();
         $validated = $this->validate([
-            'query' => ['nullable', 'string', 'max:200'],
-            'city' => ['nullable', 'string', 'max:120'],
-            'mapsUrl' => ['nullable', 'url:http,https', 'max:2000'],
+            'placeId' => ['required', 'string', 'max:255'],
+            'placeName' => ['nullable', 'string', 'max:200'],
+            'placeAddress' => ['nullable', 'string', 'max:300'],
+            'placeCity' => ['nullable', 'string', 'max:120'],
         ]);
         $rateKey = 'public-prospect-search:'.hash('sha256', (string) request()->ip());
 
@@ -59,13 +64,15 @@ class PublicProspectAnalysis extends Component
 
         try {
             $search = $discovery->search(
-                $validated['query'] ?? null,
-                $validated['city'] ?? null,
-                filled($validated['mapsUrl'] ?? null) ? $validated['mapsUrl'] : null,
+                null,
+                filled($validated['placeCity'] ?? null) ? $validated['placeCity'] : null,
+                null,
                 app(ProspectAnonymousSessionService::class)->id(request()),
-                internalValidation: (bool) config('services.prospect_intelligence.dev_internal_validation', false),
+                internalValidation: $this->internalValidationEnabled(),
+                placeId: $validated['placeId'],
             );
             $this->searchUuid = $search->uuid;
+            $this->query = filled($validated['placeName'] ?? null) ? $validated['placeName'] : '';
 
             if ($search->status !== 'completed') {
                 $this->addError('search', $search->error_message ?: 'No matching public businesses were found.');
@@ -87,10 +94,10 @@ class PublicProspectAnalysis extends Component
             $report = $reports->queue(
                 $search,
                 $listingKey,
-                dispatch: ! config('services.prospect_intelligence.dev_internal_validation', false),
+                dispatch: ! $this->internalValidationEnabled(),
             );
 
-            if (config('services.prospect_intelligence.dev_internal_validation', false)) {
+            if ($this->internalValidationEnabled()) {
                 $report = $reports->buildInternalValidation($report);
             }
             $this->listingKey = $listingKey;
@@ -166,8 +173,14 @@ class PublicProspectAnalysis extends Component
         return view('livewire.public-prospect-analysis', [
             'searchModel' => $search,
             'report' => $report,
-            'publicEnabled' => true,
+            'placesApiKey' => config('services.google.maps_browser_key'),
+            'placesEnabled' => filled(config('services.google.maps_browser_key')),
         ]);
+    }
+
+    private function internalValidationEnabled(): bool
+    {
+        return (bool) config('services.prospect_intelligence.dev_internal_validation', false);
     }
 
     private function searchModel(): ?ProspectSearch

@@ -554,6 +554,51 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->get(ProspectDesk::getUrl([], true, 'admin'))->assertSuccessful()->assertSee('Analyze one public business');
     }
 
+    public function test_public_page_renders_a_single_autocomplete_field_without_a_paused_notice(): void
+    {
+        config()->set('services.google.maps_browser_key', 'test-browser-key');
+        $this->get(route('prospect-analysis.index'))
+            ->assertSuccessful()
+            ->assertSee('Get my free audit')
+            ->assertSee('Search for your business by name or address')
+            ->assertDontSee('Public reviews are temporarily unavailable')
+            ->assertDontSee('New analyses are paused');
+    }
+
+    public function test_place_id_search_uses_the_identity_lookup_path(): void
+    {
+        $target = [
+            'title' => 'Autocomplete Dental',
+            'address' => '500 Main St, Chicago, IL 60601',
+            'category' => 'Dentist',
+            'rating' => ['value' => 4.8, 'votes_count' => 30],
+            'place_id' => 'ChIJAutocomplete',
+            'cid' => 'cid-autocomplete',
+        ];
+        $this->mock(DataForSeoClient::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('businessInfoByIdentityLive')->once()->withArgs(
+                fn (string $locationName, ?string $placeId, ?string $cid): bool => $placeId === 'ChIJAutocomplete'
+            )->andReturn([
+                'items' => [$target],
+                'cost_usd' => 0.0054,
+                'raw_status' => 200,
+            ]));
+
+        $search = app(PublicProspectDiscoveryService::class)->search(
+            null,
+            'Chicago',
+            null,
+            'anonymous-place-session',
+            internalValidation: false,
+            placeId: 'ChIJAutocomplete',
+        );
+
+        $this->assertSame('completed', $search->status);
+        $this->assertCount(1, $search->candidates);
+        $this->assertSame('ChIJAutocomplete', $search->candidates[0]['place_id']);
+        $this->assertSame('Autocomplete Dental', $search->candidates[0]['name']);
+    }
+
     public function test_prospect_intelligence_prompts_and_evaluation_spec_are_registered(): void
     {
         $feature = AiBrainFeature::query()->where('key', 'prospect_intelligence')->firstOrFail();

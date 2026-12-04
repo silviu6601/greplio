@@ -24,6 +24,7 @@ class PublicProspectDiscoveryService
         ?string $mapsUrl = null,
         ?string $anonymousSessionId = null,
         bool $internalValidation = false,
+        ?string $placeId = null,
     ): ProspectSearch {
         if ($internalValidation) {
             $this->budgets->assertInternalValidationEnabled();
@@ -31,15 +32,17 @@ class PublicProspectDiscoveryService
             $this->budgets->assertEnabled();
         }
         $parsed = filled($mapsUrl) ? $this->maps->parse((string) $mapsUrl) : null;
+        $placeId = trim((string) ($placeId ?: data_get($parsed, 'place_id'))) ?: null;
+        $cid = data_get($parsed, 'cid');
         $query = trim((string) ($query ?: data_get($parsed, 'query')));
         $city = trim((string) ($city ?: data_get($parsed, 'city')));
         $identityOnly = $query === ''
-            && (filled(data_get($parsed, 'place_id')) || filled(data_get($parsed, 'cid')));
+            && (filled($placeId) || filled($cid));
 
-        if (! $identityOnly && ($query === '' || ($city === '' && data_get($parsed, 'place_id') === null && data_get($parsed, 'cid') === null))) {
+        if (! $identityOnly && ($query === '' || ($city === '' && $placeId === null && $cid === null))) {
             throw new ProspectIntelligenceException(
                 'search_context_missing',
-                'Enter a business name and city, or paste a full supported Google Maps listing link.',
+                'Select a business from the suggestions, or paste a full supported Google Maps listing link.',
             );
         }
 
@@ -61,7 +64,7 @@ class PublicProspectDiscoveryService
                 $search,
                 null,
                 'business_discovery',
-                function () use ($identityOnly, $city, $parsed, $query, $reference, $internalValidation): array {
+                function () use ($identityOnly, $city, $parsed, $placeId, $cid, $query, $reference, $internalValidation): array {
                     $this->budgets->reserve(
                         (float) config('services.prospect_intelligence.estimated_search_cost_usd', 0.012),
                         $reference,
@@ -72,8 +75,8 @@ class PublicProspectDiscoveryService
                         $response = $identityOnly
                             ? $this->client->businessInfoByIdentityLive(
                                 $city !== '' ? $city : 'Google Maps listing',
-                                data_get($parsed, 'place_id'),
-                                data_get($parsed, 'cid'),
+                                $placeId,
+                                $cid,
                             )
                             : $this->client->googleMapsLiveAdvanced(
                                 $query,
@@ -95,8 +98,8 @@ class PublicProspectDiscoveryService
                 ? $this->identityCandidates(
                     $response['items'],
                     $city,
-                    data_get($parsed, 'place_id'),
-                    data_get($parsed, 'cid'),
+                    $placeId,
+                    $cid,
                 )
                 : $this->candidates($response['items'], $query, $city);
 
