@@ -1,0 +1,63 @@
+<div class="space-y-8">
+    <x-section.hero class="w-full mb-8">
+        <div class="mx-auto max-w-3xl px-4 py-10 text-center sm:py-16">
+            <x-heading.h1 class="mt-4 text-primary-50 font-bold">Connect Google for your free audit.</x-heading.h1>
+            <p class="mx-auto mt-4 max-w-xl text-lg text-primary-50/90">Free, no credit card, and I won't change your profile.</p>
+
+            @if ($error)
+                <p class="mx-auto mt-6 max-w-xl rounded-xl bg-red-100 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ $error }}</p>
+                <a href="{{ route('prospect-analysis.index') }}" class="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 py-3 text-base font-bold text-primary-600 shadow-lg hover:bg-primary-50">Back to free audit</a>
+            @endif
+        </div>
+    </x-section.hero>
+
+    @if ($status === 'selecting' && $channels !== [])
+        <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="location-heading">
+            <h2 id="location-heading" class="greplio-section-title">Choose your business</h2>
+            <p class="greplio-body mt-1">Select the Google Business Profile you want me to review. I'll only read the authorized data.</p>
+            <div class="mt-4 space-y-3">
+                @foreach ($channels as $channel)
+                    <button type="button" wire:key="channel-{{ $channel['id'] }}" wire:click="selectChannel('{{ $channel['id'] }}')" wire:loading.attr="disabled" wire:target="selectChannel('{{ $channel['id'] }}')" class="w-full rounded-xl border border-gray-200 p-4 text-left transition hover:border-primary-500 hover:bg-primary-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                        <span class="block font-bold text-gray-950">{{ $channel['name'] }}</span>
+                        @if ($channel['address']) <span class="mt-1 block text-sm text-gray-700">{{ $channel['address'] }}</span> @endif
+                        <span class="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-bold text-white">Run my free audit</span>
+                    </button>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if ($status === 'no_locations')
+        <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
+            <h2 class="greplio-section-title">No Google businesses found</h2>
+            <p class="greplio-body mt-2">I connected to Google, but I couldn't find any businesses this account can manage. Try a different Google account or check again.</p>
+            <a href="{{ route('prospect-analysis.index') }}" class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white">Back to free audit</a>
+        </section>
+    @endif
+
+    @if ($status === 'running')
+        <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" wire:poll.3s="refreshReport" aria-live="polite">
+            <h2 class="greplio-section-title">I'm reviewing your Google profile.</h2>
+            <p class="greplio-body mt-2">I'm reading your authorized profile fields, services, attributes, media and search keywords, then preparing an evidence-backed review. This can take a moment.</p>
+        </section>
+    @endif
+
+    @if ($report && in_array($status, ['completed', 'completed_partial'], true))
+        @php(app(\App\Services\Prospects\ProspectReportAccessService::class)->recordView($report, request(), 'connected_report_viewed'))
+        <section class="mx-auto max-w-5xl" aria-label="Connected audit report">
+            <x-prospects.report-content :report="$report" :token="null" :inline="false" />
+            <div class="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-5 sm:flex-row">
+                <a href="{{ route('free-audit.connected.pdf', ['connection' => $connectionUuid, 'report' => $reportId]) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-5 py-3 font-bold text-gray-900 hover:bg-gray-50">Download PDF</a>
+                <a href="{{ route('free-audit.activate', ['connection' => $connectionUuid]) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700">Activate my AI Manager</a>
+            </div>
+        </section>
+    @endif
+
+    @if ($status === 'failed' || ($report && $status === 'failed'))
+        <section class="mx-auto max-w-3xl rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+            <h2 class="greplio-section-title">I couldn't complete this audit.</h2>
+            <p class="mt-2 text-sm text-red-800" role="alert">{{ $report?->error_message ?: 'The provider data was unavailable.' }}</p>
+            <a href="{{ route('prospect-analysis.index') }}" class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white">Back to free audit</a>
+        </section>
+    @endif
+</div>

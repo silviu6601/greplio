@@ -19,8 +19,13 @@ class ProspectReport extends Model
         'address',
         'category',
         'identity_verification',
+        'audit_mode',
+        'connection_id',
         'status',
         'business_snapshot',
+        'profile_snapshot',
+        'source_comparison',
+        'business_data',
         'registry_version',
         'coverage_summary',
         'section_analysis',
@@ -28,6 +33,7 @@ class ProspectReport extends Model
         'website_evidence',
         'competitor_comparison',
         'search_visibility',
+        'google_search_keywords',
         'strengths',
         'opportunities',
         'summary',
@@ -59,12 +65,16 @@ class ProspectReport extends Model
     {
         return [
             'business_snapshot' => 'array',
+            'profile_snapshot' => 'array',
+            'source_comparison' => 'array',
+            'business_data' => 'array',
             'coverage_summary' => 'array',
             'section_analysis' => 'array',
             'evidence_graph' => 'array',
             'website_evidence' => 'array',
             'competitor_comparison' => 'array',
             'search_visibility' => 'array',
+            'google_search_keywords' => 'array',
             'strengths' => 'array',
             'opportunities' => 'array',
             'limitations' => 'array',
@@ -87,6 +97,11 @@ class ProspectReport extends Model
     public function search(): BelongsTo
     {
         return $this->belongsTo(ProspectSearch::class, 'prospect_search_id');
+    }
+
+    public function connection(): BelongsTo
+    {
+        return $this->belongsTo(FreeAuditConnection::class, 'connection_id');
     }
 
     public function outreachDrafts(): HasMany

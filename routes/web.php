@@ -3,6 +3,8 @@
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BusinessRequestController;
+use App\Http\Controllers\ConnectedFreeAuditReportController;
+use App\Http\Controllers\FreeAuditConnectionController;
 use App\Http\Controllers\GoogleBusinessCallbackController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
@@ -51,6 +53,26 @@ Route::get('/free-business-analysis', fn () => view('prospects.index'))
     ->name('prospect-analysis.index');
 
 Route::redirect('/free-audit', '/free-business-analysis', 302)->name('free-audit');
+
+Route::post('/free-audit/google/connect', [FreeAuditConnectionController::class, 'connect'])
+    ->middleware(['throttle:10,1', EnsureProspectAccess::class])
+    ->name('free-audit.google.connect');
+
+Route::get('/free-audit/google/callback/{state}', [FreeAuditConnectionController::class, 'callback'])
+    ->middleware('throttle:20,1')
+    ->name('free-audit.google.callback');
+
+Route::get('/free-audit/connected', fn () => view('prospects.connected'))
+    ->middleware(['throttle:30,1', EnsureProspectAccess::class])
+    ->name('free-audit.connected');
+
+Route::get('/free-audit/connected/{connection}/pdf/{report}', [ConnectedFreeAuditReportController::class, 'pdf'])
+    ->middleware('throttle:10,1')
+    ->name('free-audit.connected.pdf');
+
+Route::get('/free-audit/activate/{connection}', [ConnectedFreeAuditReportController::class, 'activate'])
+    ->middleware('throttle:10,1')
+    ->name('free-audit.activate');
 
 Route::get('/prospect/report/{token}', [ProspectReportController::class, 'show'])
     ->middleware('throttle:60,1')

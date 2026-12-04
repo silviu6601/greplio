@@ -4,10 +4,10 @@
     <header class="rounded-2xl bg-slate-950 p-5 text-white sm:p-8">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div>
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary-300">Greplio public profile review</p>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary-300">{{ $report->audit_mode === 'connected' ? 'Greplio connected profile review' : 'Greplio public profile review' }}</p>
                 <h2 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{{ $report->business_name }}</h2>
                 <p class="mt-2 text-sm leading-6 text-slate-300">{{ $report->address }}</p>
-                <p class="mt-3 text-xs text-slate-400">Observed {{ $report->observed_at?->format('j F Y, H:i T') }} · Public data only</p>
+                <p class="mt-3 text-xs text-slate-400">Observed {{ $report->observed_at?->format('j F Y, H:i T') }} · {{ $report->audit_mode === 'connected' ? 'Authorized Google data' : 'Public data only' }}</p>
             </div>
             <div class="grid grid-cols-2 gap-2 sm:min-w-56">
                 <div class="rounded-xl border border-white/10 bg-white/5 p-3"><span class="block text-xs text-slate-400">Rating</span><strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</strong></div>
@@ -24,7 +24,7 @@
 
     @if ($report->business_snapshot)
         <section aria-labelledby="profile-overview-heading">
-            <h3 id="profile-overview-heading" class="text-xl font-black">Public profile overview</h3>
+            <h3 id="profile-overview-heading" class="text-xl font-black">Google profile overview</h3>
             <dl class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Category</dt><dd class="mt-2 font-bold">{{ data_get($report->business_snapshot, 'category', 'Not observed') ?: 'Not observed' }}</dd></div>
                 <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Rating</dt><dd class="mt-2 font-bold">{{ data_get($report->business_snapshot, 'rating') ?? 'Not observed' }}</dd><div class="mt-2 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-amber-400" style="width: {{ min(100, max(0, ((float) (data_get($report->business_snapshot, 'rating') ?? 0) / 5) * 100)) }}%"></div></div></div>
@@ -36,8 +36,8 @@
 
     @if ($report->section_analysis)
         <section aria-labelledby="section-analysis-heading">
-            <h3 id="section-analysis-heading" class="text-xl font-black">Section-by-section public review</h3>
-            <p class="greplio-body mt-1">This shows what was assessed in the public snapshot. “Unknown” or “not observed” never means the private management setting is missing.</p>
+            <h3 id="section-analysis-heading" class="text-xl font-black">Section-by-section review</h3>
+            <p class="greplio-body mt-1">This shows what was assessed in the {{ $report->audit_mode === 'connected' ? 'authorized profile' : 'public snapshot' }}. “Unknown” or “not observed” never means a missing private management setting.</p>
             <div class="mt-4 space-y-2">
                 @foreach ($report->section_analysis as $section)
                     <details class="rounded-xl border border-slate-200 bg-white p-4" wire:key="public-section-{{ md5($section['section']) }}">
@@ -52,6 +52,49 @@
                             <div><dt class="text-slate-500">Needs confirmation</dt><dd class="font-bold">{{ $section['needs_confirmation'] }}</dd></div>
                         </dl>
                     </details>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if ($report->audit_mode === 'connected' && data_get($report->profile_snapshot, 'business_name'))
+        <section aria-labelledby="authorized-profile-heading">
+            <h3 id="authorized-profile-heading" class="text-xl font-black">Authorized profile data</h3>
+            <p class="greplio-body mt-1">Collected from your connected Google Business Profile. This is the original information, shown separately from my interpretation.</p>
+            <dl class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Business</dt><dd class="mt-2 font-bold">{{ data_get($report->profile_snapshot, 'business_name', 'Not set') ?: 'Not set' }}</dd></div>
+                <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Category</dt><dd class="mt-2 font-bold">{{ data_get($report->profile_snapshot, 'primary_category.displayName', data_get($report->profile_snapshot, 'primary_category.name', 'Not set')) ?: 'Not set' }}</dd></div>
+                <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Description</dt><dd class="mt-2 font-bold">{{ data_get($report->profile_snapshot, 'description') ? 'Set' : 'Not set' }}</dd></div>
+                <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Website</dt><dd class="mt-2 font-bold">{{ data_get($report->profile_snapshot, 'website', 'Not set') ?: 'Not set' }}</dd></div>
+                <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Phone</dt><dd class="mt-2 font-bold">{{ data_get($report->profile_snapshot, 'primary_phone', 'Not set') ?: 'Not set' }}</dd></div>
+                <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Photos</dt><dd class="mt-2 font-bold">{{ data_get($report->profile_snapshot, 'media_count') !== null ? number_format((int) data_get($report->profile_snapshot, 'media_count')) : 'Not observed' }}</dd></div>
+            </dl>
+        </section>
+    @endif
+
+    @if ($report->audit_mode === 'connected' && filled($report->google_search_keywords))
+        <section aria-labelledby="search-keywords-heading">
+            <h3 id="search-keywords-heading" class="text-xl font-black">Google search keywords</h3>
+            <p class="greplio-body mt-1">Actual authorized Google Business Profile search-keyword impressions for the most recent month. “No value” means Google returned no impressions, not zero.</p>
+            <div class="mt-3 overflow-x-auto">
+                <table class="min-w-full text-left text-sm">
+                    <thead><tr class="border-b border-gray-200"><th class="p-2">Keyword</th><th class="p-2">Impressions</th><th class="p-2">Threshold</th></tr></thead>
+                    <tbody>
+                        @foreach ($report->google_search_keywords as $keyword)
+                            <tr class="border-b border-gray-100"><td class="p-3">{{ $keyword['searchKeyword'] ?? $keyword['keyword'] ?? '—' }}</td><td class="p-3">{{ $keyword['value'] ?? 'No value' }}</td><td class="p-3">{{ $keyword['threshold'] ?? '—' }}</td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
+
+    @if ($report->audit_mode === 'connected' && data_get($report->source_comparison, 'sources'))
+        <section aria-labelledby="sources-heading">
+            <h3 id="sources-heading" class="text-xl font-black">Sources and verification</h3>
+            <div class="mt-3 space-y-2">
+                @foreach (data_get($report->source_comparison, 'sources', []) as $source)
+                    <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="font-bold">{{ $source['name'] }}</p><p class="mt-1 text-sm text-gray-700">Provider: {{ $source['provider'] }} · Status: {{ str_replace('_', ' ', $source['status']) }} · {{ $source['verification'] }}</p></div>
                 @endforeach
             </div>
         </section>
@@ -134,14 +177,16 @@
         </section>
     @endif
 
-    <section class="rounded-xl border border-primary-200 bg-primary-50 p-5" aria-labelledby="cta-heading">
-        <h3 id="cta-heading" class="greplio-section-title">Want me to manage the improvements?</h3>
-        <p class="greplio-body mt-2">After you connect Google, I’ll verify the exact business, retrieve the authorized profile and ask before any public change. Greplio is designed as a $99 per location per month managed service; your current subscription page remains authoritative.</p>
-        <form method="POST" action="{{ $token ? route('prospect-reports.convert', ['token' => $token]) : '#' }}" class="mt-4">
-            @csrf
-            <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700" @disabled(! $token)>Continue with Google</button>
-        </form>
-    </section>
+    @if ($report->audit_mode !== 'connected')
+        <section class="rounded-xl border border-primary-200 bg-primary-50 p-5" aria-labelledby="cta-heading">
+            <h3 id="cta-heading" class="greplio-section-title">Want me to manage the improvements?</h3>
+            <p class="greplio-body mt-2">After you connect Google, I’ll verify the exact business, retrieve the authorized profile and ask before any public change. Greplio is designed as a $99 per location per month managed service; your current subscription page remains authoritative.</p>
+            <form method="POST" action="{{ $token ? route('prospect-reports.convert', ['token' => $token]) : '#' }}" class="mt-4">
+                @csrf
+                <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700" @disabled(! $token)>Continue with Google</button>
+            </form>
+        </section>
+    @endif
 
     @if ($inline)
         <section class="border-t border-gray-200 pt-5" aria-labelledby="contact-heading">

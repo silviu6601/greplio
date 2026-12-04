@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Services\Prospects;
+
+use App\Models\FreeAuditConnection;
+use App\Services\GoogleBusiness\BundleSocialClient;
+use App\Services\GoogleBusiness\BundleSocialException;
+use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class FreeAuditConnectionService
+{
+    public function __construct(
+        private readonly BundleSocialClient $client,
+        private readonly GoogleBusinessConnectionService $connections,
+    ) {}
+
+    public function isConfigured(): bool
+    {
+        return $this->client->isConfigured();
+    }
+
+    /**
+     * @return array{connection: FreeAuditConnection, url: string}
+     */
+    public function start(): array
+    {
+        if (! $this->isConfigured()) {
+            throw new BundleSocialException(null, 'Google connection is not configured.');
+        }
+
+        $team = $this->client->createTeam('Greplio free audit');
+        $teamId = (string) ($team['id'] ?? '');
+
+        if ($teamId === '') {
+            throw new BundleSocialException(null, 'Google connection could not be prepared.');
+        }
+
+        $state = Str::random(64);
+        $connection = FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => $teamId,
+            'state_hash' => hash('sha256', $state),
+            'status' => 'pending',
+            'expires_at' => now()->addMinutes($this->connectionTtlMinutes()),
+        ]);
+        $callback = route('free-audit.google.callback', ['state' => $state]);
+        $authorization = $this->client->connectGoogleBusinessAccount($teamId, $callback);
+        $url = (string) ($authorization['url'] ?? '');
+        $parts = parse_url($url);
+
+        if (
+            ($parts['scheme'] ?? null) !== 'https'
+            || ($parts['host'] ?? null) !== 'accounts.google.com'
+        ) {
+            throw new BundleSocialException(null, 'Google connection could not be started.');
+        }
+
+        return ['connection' => $connection, 'url' => $url];
+    }
+
+    public function resolveByState(string $state): FreeAuditConnection
+    {
+        if (strlen($state) < 40 || strlen($state) > 128) {
+            throw new BundleSocialException(null, 'This Google connection request expired or is no longer valid.');
+        }
+
+        $connection = FreeAuditConnection::query()
+            ->where('state_hash', hash('sha256', $state))
+            ->first();
+
+        if (! $connection instanceof FreeAuditConnection || ! $connection->isUsable()) {
+            throw new BundleSocialException(null, 'This Google connection request expired or is no longer valid.');
+        }
+
+        return $connection;
+    }
+
+    /**
+     * @return array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>
+     */
+    public function channels(FreeAuditConnection $connection): array
+    {
+        return $this->connections->freeAuditChannels((string) $connection->team_id);
+    }
+
+    /**
+     * @return array{id: string, name: string, address: ?string, avatar_url: ?string}
+     */
+    public function selectChannel(FreeAuditConnection $connection, string $channelId): array
+    {
+        if (! $connection->isUsable()) {
+            throw new BundleSocialException(null, 'This Google connection has expired. Please connect Google again.');
+        }
+
+        if ($connection->status === 'completed') {
+            throw ValidationException::withMessages([
+                'location' => __('This location already received its free audit.'),
+            ]);
+        }
+
+        if ($connection->status === 'selected' && filled($connection->selected_channel_id)) {
+            return [
+                'id' => (string) $connection->selected_channel_id,
+                'name' => (string) $connection->selected_channel_name,
+                'address' => $connection->selected_channel_address,
+                'avatar_url' => null,
+            ];
+        }
+
+        $channel = $this->connections->selectFreeAuditChannel((string) $connection->team_id, $channelId);
+        $connection->forceFill([
+            'status' => 'selected',
+            'selected_channel_id' => (string) $channel['id'],
+            'selected_channel_name' => (string) ($channel['name'] ?? 'Google Business Profile'),
+            'selected_channel_address' => $channel['address'] ?? null,
+        ])->save();
+
+        return $channel;
+    }
+
+    public function markError(FreeAuditConnection $connection, ?string $message = null): void
+    {
+        $connection->forceFill([
+            'status' => 'failed',
+            'last_error' => $message === null ? null : mb_substr($message, 0, 500),
+        ])->save();
+    }
+
+    public function markCompleted(FreeAuditConnection $connection): void
+    {
+        $connection->forceFill([
+            'status' => 'completed',
+            'last_error' => null,
+        ])->save();
+    }
+
+    public function recentlyCompleted(string $channelId, ?int $days = null): bool
+    {
+        $days ??= (int) config('services.free_audit.one_per_location_period_days', 30);
+
+        return FreeAuditConnection::query()
+            ->where('selected_channel_id', $channelId)
+            ->where('status', 'completed')
+            ->where('updated_at', '>=', now()->subDays(max(1, $days)))
+            ->exists();
+    }
+
+    public function cleanupExpired(): int
+    {
+        $expired = FreeAuditConnection::query()
+            ->where('expires_at', '<=', now())
+            ->whereNotIn('status', ['completed', 'cleaned_up'])
+            ->get();
+
+        foreach ($expired as $connection) {
+            $this->disconnectTeam($connection);
+            $connection->forceFill(['status' => 'cleaned_up'])->save();
+        }
+
+        return $expired->count();
+    }
+
+    private function disconnectTeam(FreeAuditConnection $connection): void
+    {
+        if (blank($connection->team_id) || ! $this->isConfigured()) {
+            return;
+        }
+
+        try {
+            $this->client->disconnectGoogleBusinessAccount((string) $connection->team_id);
+        } catch (BundleSocialException) {
+            // Cleanup is best effort; the short-lived team expires with the record.
+        }
+    }
+
+    private function connectionTtlMinutes(): int
+    {
+        return max(5, (int) config('services.free_audit.connection_ttl_minutes', 30));
+    }
+}

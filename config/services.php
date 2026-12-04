@@ -63,6 +63,12 @@ return [
         'timeout' => (int) env('BUNDLE_SOCIAL_TIMEOUT', 15),
     ],
 
+    'free_audit' => [
+        'enabled' => (bool) env('FREE_AUDIT_CONNECTED_ENABLED', true),
+        'connection_ttl_minutes' => (int) env('FREE_AUDIT_CONNECTION_TTL_MINUTES', 30),
+        'one_per_location_period_days' => (int) env('FREE_AUDIT_ONE_PER_LOCATION_PERIOD_DAYS', 30),
+    ],
+
     /*
      * Shared Central Admin AI Brain transport. Credentials reuse the existing
      * Greplio provider keys; feature services never select raw models.

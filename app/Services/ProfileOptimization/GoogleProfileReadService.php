@@ -80,135 +80,36 @@ class GoogleProfileReadService
         }
 
         try {
-            $capabilities = [];
-            $errors = [];
             $previous = $location->profileSnapshots()
                 ->where('provider', 'bundle_social')
                 ->where('status', '!=', 'failed')
                 ->latest('captured_at')
                 ->first();
-            $locationData = $this->read(
-                'location',
-                fn (): array => $this->client->getGoogleBusinessLocation(
-                    (string) $location->bundle_team_id,
-                    self::LOCATION_FIELDS,
-                ),
-                $capabilities,
-                $errors,
+            $captured = $this->capture(
+                (string) $location->bundle_team_id,
+                is_array($previous?->normalized) ? (array) $previous->normalized : null,
             );
 
-            if ($locationData === null) {
-                return $this->persistFailure($location, $capabilities, $errors);
+            if ($captured['normalized'] === null) {
+                return $this->persistFailure($location, $captured['capabilities'], $captured['errors']);
             }
 
-            $regionCode = (string) data_get($locationData, 'storefrontAddress.regionCode', 'US');
-            $languageCode = (string) data_get($locationData, 'languageCode', 'en');
-            $primaryCategoryName = data_get($locationData, 'categories.primaryCategory.name');
-            $attributes = $this->read(
-                'current_attributes',
-                fn (): array => $this->client->getGoogleBusinessAttributes((string) $location->bundle_team_id),
-                $capabilities,
-                $errors,
-            );
-            $availableAttributes = $this->availableAttributeCatalogue(
-                (string) $location->bundle_team_id,
-                $languageCode,
-                $regionCode,
-                $capabilities,
-                $errors,
-            );
-            $serviceList = $this->read(
-                'service_list',
-                fn (): array => $this->client->getGoogleBusinessServiceList((string) $location->bundle_team_id),
-                $capabilities,
-                $errors,
-            );
-            $media = $this->mediaCatalogue((string) $location->bundle_team_id, $capabilities, $errors);
-            $foodMenus = data_get($locationData, 'metadata.canHaveFoodMenus') === true
-                ? $this->read(
-                    'food_menus',
-                    fn (): array => $this->client->getGoogleBusinessFoodMenus((string) $location->bundle_team_id),
-                    $capabilities,
-                    $errors,
-                )
-                : null;
-            $categoryValidation = is_string($primaryCategoryName) && $primaryCategoryName !== ''
-                ? $this->read(
-                    'available_categories',
-                    fn (): array => $this->client->getGoogleBusinessAvailableCategories(
-                        (string) $location->bundle_team_id,
-                        $regionCode,
-                        $languageCode,
-                        names: [$primaryCategoryName],
-                    ),
-                    $capabilities,
-                    $errors,
-                )
-                : null;
-            $previousMonth = now()->subMonthNoOverflow()->startOfMonth()->format('Y-m');
-            $searchKeywords = $this->read(
-                'search_keywords',
-                fn (): array => $this->client->getGoogleBusinessSearchKeywords(
-                    (string) $location->bundle_team_id,
-                    $previousMonth,
-                    $previousMonth,
-                ),
-                $capabilities,
-                $errors,
-            );
-            $placeActions = $this->read(
-                'place_actions',
-                fn (): array => $this->client->getGoogleBusinessPlaceActionLinks((string) $location->bundle_team_id),
-                $capabilities,
-                $errors,
-            );
-
-            $normalized = $this->normalize(
-                $locationData,
-                $attributes,
-                $availableAttributes,
-                $serviceList,
-                $media,
-                $foodMenus,
-                $categoryValidation,
-                $searchKeywords,
-                $placeActions,
-            );
-            $this->addFieldCapabilities($normalized, $capabilities, $locationData);
-            $normalized['field_observations'] = $this->fieldObservations($locationData, $capabilities);
-            $normalized['attribute_catalog_complete'] = data_get($capabilities, 'available_attributes_pagination') === 'complete';
-            $this->drift->observe(
-                current: array_values((array) data_get($availableAttributes, 'attributeMetadata', data_get($availableAttributes, 'attributes', []))),
-                previous: array_values((array) data_get($previous?->normalized, 'available_attributes', [])),
-                category: $primaryCategoryName,
-                region: $regionCode,
-                language: $languageCode,
-            );
-            $isPartial = $errors !== [];
             $snapshot = $location->profileSnapshots()->create([
                 'uuid' => (string) Str::uuid(),
                 'tenant_id' => $location->tenant_id,
                 'provider' => 'bundle_social',
-                'status' => $isPartial ? 'partial' : 'completed',
+                'status' => $captured['is_partial'] ? 'partial' : 'completed',
                 'identity_match_status' => 'verified',
-                'normalized' => $normalized,
-                'capability_matrix' => $capabilities,
-                'provider_metadata' => [
-                    'location_name' => data_get($locationData, 'name'),
-                    'place_id' => data_get($locationData, 'metadata.placeId'),
-                    'metadata' => [
-                        'can_modify_service_list' => data_get($locationData, 'metadata.canModifyServiceList'),
-                        'can_have_food_menus' => data_get($locationData, 'metadata.canHaveFoodMenus'),
-                        'place_id_present' => filled(data_get($locationData, 'metadata.placeId')),
-                    ],
-                ],
-                'content_hash' => hash('sha256', json_encode($normalized, JSON_THROW_ON_ERROR)),
+                'normalized' => $captured['normalized'],
+                'capability_matrix' => $captured['capabilities'],
+                'provider_metadata' => $captured['provider_metadata'],
+                'content_hash' => hash('sha256', json_encode($captured['normalized'], JSON_THROW_ON_ERROR)),
                 'captured_at' => now(),
                 'expires_at' => now()->addHours(max(1, (int) config('services.profile_optimization.snapshot_ttl_hours', 24))),
                 'cost_usd' => 0,
                 'cost_basis' => 'no_charge',
-                'error_code' => $isPartial ? 'partial_capabilities' : null,
-                'error_message' => $isPartial ? 'Some optional profile capabilities could not be read.' : null,
+                'error_code' => $captured['is_partial'] ? 'partial_capabilities' : null,
+                'error_message' => $captured['is_partial'] ? 'Some optional profile capabilities could not be read.' : null,
             ]);
 
             ProviderCostEvent::query()->create([
@@ -220,7 +121,7 @@ class GoogleProfileReadService
                 'amount_usd' => 0,
                 'currency' => 'USD',
                 'reference' => $snapshot->uuid,
-                'metadata' => ['capability_errors' => array_keys($errors)],
+                'metadata' => ['capability_errors' => array_keys($captured['errors'])],
                 'occurred_at' => now(),
             ]);
 
@@ -228,6 +129,193 @@ class GoogleProfileReadService
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Read an authorized Google Business Profile for a connected free audit
+     * without persisting a customer-owned Location or tenant record.
+     *
+     * @param  array{id: string, name: string, address: ?string}  $channel
+     */
+    public function transientSnapshot(string $teamId, array $channel): ProfileSnapshot
+    {
+        $captured = $this->capture($teamId, observeDrift: false);
+
+        if ($captured['normalized'] === null) {
+            return new ProfileSnapshot([
+                'uuid' => (string) Str::uuid(),
+                'provider' => 'bundle_social',
+                'status' => 'failed',
+                'identity_match_status' => 'unresolved',
+                'normalized' => [],
+                'capability_matrix' => $captured['capabilities'],
+                'provider_metadata' => [],
+                'content_hash' => hash('sha256', json_encode($captured['errors'], JSON_THROW_ON_ERROR)),
+                'captured_at' => now(),
+                'expires_at' => now()->addDay(),
+                'cost_usd' => 0,
+                'cost_basis' => 'no_charge',
+                'error_code' => 'location_read_failed',
+                'error_message' => 'The connected Google profile could not be read.',
+            ]);
+        }
+
+        $normalized = $captured['normalized'];
+        $normalized['business_name'] = filled($channel['name'] ?? null)
+            ? (string) $channel['name']
+            : data_get($normalized, 'business_name');
+
+        return new ProfileSnapshot([
+            'uuid' => (string) Str::uuid(),
+            'provider' => 'bundle_social',
+            'status' => $captured['is_partial'] ? 'partial' : 'completed',
+            'identity_match_status' => 'verified',
+            'normalized' => $normalized,
+            'capability_matrix' => $captured['capabilities'],
+            'provider_metadata' => $captured['provider_metadata'],
+            'content_hash' => hash('sha256', json_encode($normalized, JSON_THROW_ON_ERROR)),
+            'captured_at' => now(),
+            'expires_at' => now()->addHours(max(1, (int) config('services.profile_optimization.snapshot_ttl_hours', 24))),
+            'cost_usd' => 0,
+            'cost_basis' => 'no_charge',
+            'error_code' => $captured['is_partial'] ? 'partial_capabilities' : null,
+            'error_message' => $captured['is_partial'] ? 'Some optional profile capabilities could not be read.' : null,
+        ]);
+    }
+
+    /**
+     * @return array{
+     *     normalized: array<string, mixed>|null,
+     *     capabilities: array<string, mixed>,
+     *     errors: array<string, string>,
+     *     provider_metadata: array<string, mixed>,
+     *     is_partial: bool
+     * }
+     */
+    private function capture(string $teamId, ?array $previousNormalized = null, bool $observeDrift = true): array
+    {
+        $capabilities = [];
+        $errors = [];
+        $locationData = $this->read(
+            'location',
+            fn (): array => $this->client->getGoogleBusinessLocation($teamId, self::LOCATION_FIELDS),
+            $capabilities,
+            $errors,
+        );
+
+        if ($locationData === null) {
+            return [
+                'normalized' => null,
+                'capabilities' => $capabilities,
+                'errors' => $errors,
+                'provider_metadata' => [],
+                'is_partial' => true,
+            ];
+        }
+
+        $regionCode = (string) data_get($locationData, 'storefrontAddress.regionCode', 'US');
+        $languageCode = (string) data_get($locationData, 'languageCode', 'en');
+        $primaryCategoryName = data_get($locationData, 'categories.primaryCategory.name');
+        $attributes = $this->read(
+            'current_attributes',
+            fn (): array => $this->client->getGoogleBusinessAttributes($teamId),
+            $capabilities,
+            $errors,
+        );
+        $availableAttributes = $this->availableAttributeCatalogue(
+            $teamId,
+            $languageCode,
+            $regionCode,
+            $capabilities,
+            $errors,
+        );
+        $serviceList = $this->read(
+            'service_list',
+            fn (): array => $this->client->getGoogleBusinessServiceList($teamId),
+            $capabilities,
+            $errors,
+        );
+        $media = $this->mediaCatalogue($teamId, $capabilities, $errors);
+        $foodMenus = data_get($locationData, 'metadata.canHaveFoodMenus') === true
+            ? $this->read(
+                'food_menus',
+                fn (): array => $this->client->getGoogleBusinessFoodMenus($teamId),
+                $capabilities,
+                $errors,
+            )
+            : null;
+        $categoryValidation = is_string($primaryCategoryName) && $primaryCategoryName !== ''
+            ? $this->read(
+                'available_categories',
+                fn (): array => $this->client->getGoogleBusinessAvailableCategories(
+                    $teamId,
+                    $regionCode,
+                    $languageCode,
+                    names: [$primaryCategoryName],
+                ),
+                $capabilities,
+                $errors,
+            )
+            : null;
+        $previousMonth = now()->subMonthNoOverflow()->startOfMonth()->format('Y-m');
+        $searchKeywords = $this->read(
+            'search_keywords',
+            fn (): array => $this->client->getGoogleBusinessSearchKeywords(
+                $teamId,
+                $previousMonth,
+                $previousMonth,
+            ),
+            $capabilities,
+            $errors,
+        );
+        $placeActions = $this->read(
+            'place_actions',
+            fn (): array => $this->client->getGoogleBusinessPlaceActionLinks($teamId),
+            $capabilities,
+            $errors,
+        );
+
+        $normalized = $this->normalize(
+            $locationData,
+            $attributes,
+            $availableAttributes,
+            $serviceList,
+            $media,
+            $foodMenus,
+            $categoryValidation,
+            $searchKeywords,
+            $placeActions,
+        );
+        $this->addFieldCapabilities($normalized, $capabilities, $locationData);
+        $normalized['field_observations'] = $this->fieldObservations($locationData, $capabilities);
+        $normalized['attribute_catalog_complete'] = data_get($capabilities, 'available_attributes_pagination') === 'complete';
+        if ($observeDrift) {
+            $this->drift->observe(
+                current: array_values((array) data_get($availableAttributes, 'attributeMetadata', data_get($availableAttributes, 'attributes', []))),
+                previous: $previousNormalized === null
+                    ? []
+                    : array_values((array) data_get($previousNormalized, 'available_attributes', [])),
+                category: $primaryCategoryName,
+                region: $regionCode,
+                language: $languageCode,
+            );
+        }
+
+        return [
+            'normalized' => $normalized,
+            'capabilities' => $capabilities,
+            'errors' => $errors,
+            'provider_metadata' => [
+                'location_name' => data_get($locationData, 'name'),
+                'place_id' => data_get($locationData, 'metadata.placeId'),
+                'metadata' => [
+                    'can_modify_service_list' => data_get($locationData, 'metadata.canModifyServiceList'),
+                    'can_have_food_menus' => data_get($locationData, 'metadata.canHaveFoodMenus'),
+                    'place_id_present' => filled(data_get($locationData, 'metadata.placeId')),
+                ],
+            ],
+            'is_partial' => $errors !== [],
+        ];
     }
 
     /**

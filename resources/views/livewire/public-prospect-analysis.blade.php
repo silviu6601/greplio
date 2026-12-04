@@ -56,6 +56,22 @@
                     <span wire:loading.remove wire:target="search">Get my free audit</span>
                     <span wire:loading wire:target="search">Analyzing your business…</span>
                 </button>
+
+                <div class="mt-6 flex items-center justify-center gap-3 text-sm text-primary-50/80">
+                    <span class="h-px w-12 bg-white/30" aria-hidden="true"></span>
+                    <span>or</span>
+                    <span class="h-px w-12 bg-white/30" aria-hidden="true"></span>
+                </div>
+
+                <form method="POST" action="{{ route('free-audit.google.connect') }}" class="mt-4">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white bg-transparent px-6 py-3 text-base font-bold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto"
+                    >
+                        Connect Google Business Profile
+                    </button>
+                </form>
             </div>
         </div>
     </x-section.hero>

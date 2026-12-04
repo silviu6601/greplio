@@ -27,17 +27,17 @@
     </style>
 </head>
 <body>
-    <div class="brand"><span class="brand-mark">G</span><span class="brand-name">Greplio</span> <span class="muted">Prospect Intelligence</span></div>
+    <div class="brand"><span class="brand-mark">G</span><span class="brand-name">Greplio</span> <span class="muted">{{ $report->audit_mode === 'connected' ? 'Google AI Manager' : 'Prospect Intelligence' }}</span></div>
     <div class="hero">
-        <p>PUBLIC GOOGLE BUSINESS PROFILE REVIEW</p>
+        <p>{{ $report->audit_mode === 'connected' ? 'CONNECTED GOOGLE BUSINESS PROFILE REVIEW' : 'PUBLIC GOOGLE BUSINESS PROFILE REVIEW' }}</p>
         <h1>{{ $report->business_name }}</h1>
         <p>{{ $report->address }}</p>
-        <p class="muted">Observed {{ $report->observed_at?->format('j F Y, H:i T') }} · Public data only</p>
+        <p class="muted">Observed {{ $report->observed_at?->format('j F Y, H:i T') }} · {{ $report->audit_mode === 'connected' ? 'Authorized Google data' : 'Public data only' }}</p>
     </div>
 
     <div class="callout"><strong>What I found</strong><p>{{ $report->summary }}</p></div>
 
-    <h2>Public overview</h2>
+    <h2>Profile overview</h2>
     <div>
         <div class="metric">Category<strong>{{ data_get($report->business_snapshot, 'category', 'Not observed') ?: 'Not observed' }}</strong></div>
         <div class="metric">Rating<strong>{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</strong><div class="bar-bg"><div class="bar" style="width: {{ min(100, max(0, ((float) (data_get($report->business_snapshot, 'rating') ?? 0) / 5) * 100)) }}%;"></div></div></div>
@@ -49,7 +49,7 @@
     <ul>@foreach ($report->strengths ?? [] as $strength)<li>{{ $strength }}</li>@endforeach</ul>
 
     @if ($report->section_analysis)
-        <h2>Section-by-section public review</h2>
+        <h2>Section-by-section review</h2>
         <table>
             <thead><tr><th>Section</th><th>Assessed</th><th>Observed</th><th>Unknown</th><th>Confirmation</th></tr></thead>
             <tbody>
@@ -64,7 +64,7 @@
                 @endforeach
             </tbody>
         </table>
-        <p class="muted">Counts describe assessed definitions, not a profile quality score. Public unknowns do not prove a private setting is missing.</p>
+        <p class="muted">Counts describe assessed definitions, not a profile quality score. Unknowns do not prove a private setting is missing.</p>
     @endif
 
     @if (data_get($report->competitor_comparison, 'competitors'))
@@ -103,6 +103,6 @@
     <div class="page-break"></div>
     <h2>Scope and limitations</h2>
     <ul>@foreach ($report->limitations ?? [] as $limitation)<li>{{ $limitation }}</li>@endforeach</ul>
-    <p class="muted">Data sources: Google Maps public results sampled via DataForSEO. Positions are not universal rankings. This report does not claim ownership verification or access to private profile settings.</p>
+    <p class="muted">{{ $report->audit_mode === 'connected' ? 'Data source: the authorized Google Business Profile read via bundle.social. No profile changes were made.' : 'Data sources: Google Maps public results sampled via DataForSEO. Positions are not universal rankings. This report does not claim ownership verification or access to private profile settings.' }}</p>
 </body>
 </html>

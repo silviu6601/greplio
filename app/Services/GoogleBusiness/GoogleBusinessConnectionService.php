@@ -247,6 +247,46 @@ class GoogleBusinessConnectionService
     }
 
     /**
+     * List the authorized Google locations for a guest free-audit team.
+     *
+     * @return array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>
+     */
+    public function freeAuditChannels(string $teamId): array
+    {
+        $account = $this->client->getGoogleBusinessAccount($teamId);
+
+        if ($account === null) {
+            return [];
+        }
+
+        $this->assertAccountMatchesTeam($account, $teamId);
+
+        return is_array($account['channels'] ?? null)
+            ? $this->normaliseChannels($account['channels'])
+            : [];
+    }
+
+    /**
+     * @return array{id: string, name: string, address: ?string, avatar_url: ?string}
+     */
+    public function selectFreeAuditChannel(string $teamId, string $channelId): array
+    {
+        $channels = $this->freeAuditChannels($teamId);
+        $channel = collect($channels)->firstWhere('id', $channelId);
+
+        if ($channel === null) {
+            throw ValidationException::withMessages([
+                'location' => __("I couldn't find that Google location. Please try again."),
+            ]);
+        }
+
+        $result = $this->client->setGoogleBusinessChannel($teamId, $channelId);
+        $this->assertVerifiedSelection($result, $teamId, $channelId);
+
+        return $channel;
+    }
+
+    /**
      * @return array<int, array{id: string, name: string, address: ?string, avatar_url: ?string}>
      */
     public function onboardingChannels(LocationOnboarding $onboarding): array

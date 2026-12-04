@@ -281,6 +281,17 @@ class BundleSocialClient
     /**
      * @return array<string, mixed>
      */
+    public function unsetGoogleBusinessChannel(string $teamId): array
+    {
+        return $this->request('post', 'social-account/unset-channel', [
+            'type' => 'GOOGLE_BUSINESS',
+            'teamId' => $teamId,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public function deleteTeam(string $teamId): array
     {
         return $this->request('delete', 'team/'.rawurlencode($teamId), allowNotFound: true);
