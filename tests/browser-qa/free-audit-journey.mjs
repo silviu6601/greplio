@@ -21,7 +21,7 @@ async function main() {
 
   for (const [label, width, height] of VIEWPORTS) {
     const context = await browser.newContext({ viewport: { width, height } });
-    await context.tracing.start({ screenshots: true, snapshots: true });
+    await context.tracing.start({ screenshots: false, snapshots: false });
     const page = await context.newPage();
     page.on('console', (message) => {
       if (message.type() === 'error') report.consoleErrors.push(`${label}: ${message.text().slice(0, 300)}`);
