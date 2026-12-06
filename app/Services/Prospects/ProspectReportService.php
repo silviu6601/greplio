@@ -476,15 +476,39 @@ class ProspectReportService
             ->map(fn ($item): string => is_array($item)
                 ? trim((string) ($item['name'] ?? $item['title'] ?? $item['description'] ?? ''))
                 : trim((string) $item))
-            ->first(fn (string $item): bool => $item !== '');
+            ->first(fn (string $item): bool => $item !== '' && $this->isServiceQueryable($item));
         $queries = array_values(array_unique([
-            $service ? trim($service.' in '.$city) : null,
             trim($category.' in '.$city),
             trim('best '.$category.' in '.$city),
             trim($category.' near '.$city),
+            $service ? trim($service.' in '.$city) : null,
         ]));
 
         return array_slice(array_values(array_filter($queries)), 0, max(1, (int) config('services.prospect_intelligence.query_limit', 3)));
+    }
+
+    /**
+     * A selectable Google service is a genuine offering, not an attribute,
+     * booking action, facility feature or website navigation label. Attribute
+     * and navigation terms must never become ranking keywords.
+     */
+    private function isServiceQueryable(string $name): bool
+    {
+        $value = mb_strtolower(trim((string) preg_replace('/[^a-z\s-]/i', ' ', $name)));
+        $terms = [
+            'appointment', 'appointments', 'book', 'booking', 'reservation', 'reservations', 'order online',
+            'wifi', 'wi-fi', 'parking', 'free parking', 'patio', 'outdoor seating', 'wheelchair', 'accessible',
+            'restroom', 'restrooms', 'credit cards', 'debit cards', 'contactless', 'delivery', 'takeout',
+            'takeaway', 'pickup', 'curbside', 'dine-in', 'dine in', 'languages', 'breakfast', 'lunch',
+            'dinner', 'happy hour', 'gift cards', 'loyalty', 'drive-thru', 'drive thru', 'tv', 'seating',
+            'pet-friendly', 'dogs allowed',
+        ];
+
+        if ($value === '' || in_array($value, $terms, true)) {
+            return false;
+        }
+
+        return ! collect($terms)->contains(fn (string $term): bool => str_contains($value, $term));
     }
 
     /**
@@ -891,7 +915,7 @@ class ProspectReportService
             'approved_knowledge' => $feature->activeKnowledgeVersion()?->content ?? [],
             'comprehensive_audit' => Arr::only(
                 $promptAudit,
-                ['registry_version', 'coverage_summary', 'coverage_ledger', 'deterministic_opportunities', 'limitations'],
+                ['registry_version', 'coverage_summary', 'coverage_ledger', 'deterministic_opportunities', 'service_opportunities', 'limitations'],
             ),
             'section_analysis' => $comprehensive['section_analysis'] ?? [],
             'website_evidence' => $promptAudit['website_evidence'] ?? [],
@@ -1039,6 +1063,7 @@ class ProspectReportService
         $action = $this->opportunityAction($field, $text);
         $preparedValue = $this->sanitizePreparedValue($opportunity['prepared_value'] ?? null);
         $preparedServices = $this->sanitizePreparedServices($opportunity['prepared_services'] ?? null);
+        $preparedProducts = $this->sanitizePreparedProducts($opportunity['prepared_products'] ?? null);
 
         return [
             ...$opportunity,
@@ -1046,6 +1071,7 @@ class ProspectReportService
             'action_key' => $action,
             'prepared_value' => $preparedValue,
             'prepared_services' => $preparedServices,
+            'prepared_products' => $preparedProducts,
         ];
     }
 
@@ -1063,13 +1089,14 @@ class ProspectReportService
                 return 'reviews';
             }
 
-            if (preg_match('/\b(product|merchandise|inventory|souvenir|costume|apparel|gift)\w*\b/iu', $text) === 1) {
-                return 'products';
-            }
-
             if (preg_match('/\b(maps|discoverability|visibility|ranking|position)\b/iu', $text) === 1
                 && preg_match('/\b(top \d+|sampled|query|queries|depth)\b/iu', $text) === 1) {
                 return 'search_visibility';
+            }
+
+            if (preg_match('/\b(merchandise|inventory|souvenir|costume|apparel|gift)\w*\b/iu', $text) === 1
+                || preg_match('/(?<!services\/)(?<!services )\bproduct\w*\b/iu', $text) === 1) {
+                return 'products';
             }
 
             if (preg_match('/\bservice(?:s)?\s*(?:list|section|menu)\b/iu', $text) === 1) {
@@ -1247,6 +1274,42 @@ class ProspectReportService
             if (filled($description)
                 && (preg_match('/\b(confirm|verify|pending|subject to|tbd|please|ensure)\b/iu', $description) === 1
                     || mb_strlen($description) < 28)) {
+                $description = null;
+            }
+
+            $cleaned[] = [
+                'name' => mb_substr($name, 0, 160),
+                'description' => $description !== null && $description !== '' ? mb_substr($description, 0, 240) : null,
+            ];
+        }
+
+        return $cleaned === [] ? null : $cleaned;
+    }
+
+    /**
+     * @return array<int, array{name: string, description: string|null}>|null
+     */
+    private function sanitizePreparedProducts(mixed $products): ?array
+    {
+        if (! is_array($products)) {
+            return null;
+        }
+
+        $cleaned = [];
+
+        foreach ($products as $product) {
+            if (! is_array($product) || blank($product['name'] ?? null)) {
+                continue;
+            }
+
+            $name = trim((string) $product['name']);
+            $description = isset($product['description']) && is_string($product['description'])
+                ? $this->stripConfirmationInstructions(trim((string) preg_replace('/\s+/u', ' ', $product['description'])))
+                : null;
+
+            if (filled($description)
+                && (preg_match('/\b(confirm|verify|pending|subject to|tbd|please|ensure)\b/iu', $description) === 1
+                    || mb_strlen($description) < 20)) {
                 $description = null;
             }
 

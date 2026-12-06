@@ -180,6 +180,18 @@ class ProspectOpportunityNormalizationTest extends TestCase
         $this->assertSame('confirm_services', $normalized['action_key']);
     }
 
+    public function test_services_products_title_does_not_map_to_products(): void
+    {
+        $normalized = $this->normalize([
+            'field' => 'services',
+            'title' => 'Add a services/products list to the profile',
+            'observed' => 'The services list is empty in the public snapshot.',
+            'action_key' => 'confirm_services',
+        ]);
+
+        $this->assertSame('service_list', $normalized['field']);
+    }
+
     /**
      * @param  array<string, mixed>  $opportunity
      * @return array<string, mixed>

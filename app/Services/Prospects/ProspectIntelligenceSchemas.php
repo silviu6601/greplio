@@ -49,6 +49,18 @@ class ProspectIntelligenceSchemas
                                     'additionalProperties' => false,
                                 ],
                             ],
+                            'prepared_products' => [
+                                'type' => ['array', 'null'],
+                                'items' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'name' => ['type' => 'string'],
+                                        'description' => ['type' => 'string'],
+                                    ],
+                                    'required' => ['name', 'description'],
+                                    'additionalProperties' => false,
+                                ],
+                            ],
                             'observed' => ['type' => 'string'],
                             'comparison' => ['type' => 'string'],
                             'why_it_matters' => ['type' => 'string'],

@@ -221,6 +221,28 @@ class ExportAuditEvidence extends Command
                 continue;
             }
 
+            $products = $opportunity['prepared_products'] ?? null;
+
+            if ($field === 'products' && is_array($products) && $products !== []) {
+                $entry = [
+                    'field' => 'products',
+                    'path' => 'products',
+                    'current' => null,
+                    'proposed' => $products,
+                    'exact_prepared' => true,
+                    'requires_confirmation' => $requiresConfirmation,
+                ];
+
+                if ($requiresConfirmation) {
+                    $unconfirmed[] = $entry;
+                } else {
+                    data_set($proposed, 'products', $products);
+                    $exactChanges[] = $entry;
+                }
+
+                continue;
+            }
+
             $path = $this->proposedFieldPath($field);
 
             if ($path === null || $prepared === null || is_array($prepared) || $prepared === '') {
@@ -261,7 +283,8 @@ class ExportAuditEvidence extends Command
             $field = (string) ($o['field'] ?? '');
             $prepared = $o['prepared_value'] ?? null;
             $services = $o['prepared_services'] ?? null;
-            $proposed = $prepared ?? $services ?? null;
+            $products = $o['prepared_products'] ?? null;
+            $proposed = $prepared ?? $services ?? $products ?? null;
 
             return [
                 'field' => $field,
@@ -301,55 +324,81 @@ class ExportAuditEvidence extends Command
 
     private function sourceComparison(ProspectReport $report): array
     {
-        $sources = [];
-        $selected = data_get($report->source_metadata, 'provider', 'dataforseo');
         $snapshot = $report->business_snapshot ?? [];
         $profile = $report->profile_snapshot ?? [];
-
-        $sources[] = [
-            'name' => 'Google Places selection',
-            'role' => 'exact business identity',
-            'status' => 'selected',
-            'identity_verification' => $report->identity_verification,
-            'place_id' => $report->place_id,
-            'cid' => $report->cid,
+        $candidate = $this->selectedCandidate($report);
+        $places = [
+            'business_name' => $candidate['name'] ?? null,
+            'category' => $candidate['category'] ?? null,
+            'address' => $candidate['address'] ?? null,
+            'rating' => $candidate['rating'] ?? null,
+            'review_count' => $candidate['review_count'] ?? null,
+            'place_id' => $candidate['place_id'] ?? $report->place_id,
         ];
-        $sources[] = [
-            'name' => 'DataForSEO public profile',
-            'role' => 'public business evidence and local market research',
-            'status' => 'collected',
-            'provider' => $selected,
-            'business_name' => data_get($snapshot, 'business_name', $report->business_name),
-            'category' => data_get($snapshot, 'category', $report->category),
+        $dataforseo = [
+            'business_name' => data_get($snapshot, 'business_name'),
+            'category' => data_get($snapshot, 'category'),
+            'address' => data_get($snapshot, 'address'),
             'rating' => data_get($snapshot, 'rating'),
             'review_count' => data_get($snapshot, 'review_count'),
-            'has_website' => filled(data_get($snapshot, 'website')),
-            'has_description' => filled(data_get($snapshot, 'description')),
-            'has_hours' => filled(data_get($snapshot, 'work_hours')),
+            'website' => data_get($snapshot, 'website'),
+            'phone' => data_get($snapshot, 'phone'),
+            'description' => data_get($snapshot, 'description'),
+            'work_hours' => data_get($snapshot, 'work_hours'),
+            'services' => data_get($snapshot, 'services'),
+            'place_id' => data_get($snapshot, 'place_id', $report->place_id),
         ];
+        $fieldComparisons = [];
 
-        if ($report->audit_mode === 'connected') {
-            $sources[] = [
-                'name' => 'Connected Google Business Profile',
-                'role' => 'authorized private profile read',
-                'status' => 'collected',
-                'business_name' => data_get($profile, 'business_name', $report->business_name),
-                'fields_compared' => ['business_name', 'primary_phone', 'website', 'description', 'regular_hours', 'services', 'attributes'],
-            ];
+        foreach (['business_name', 'category', 'address', 'rating', 'review_count', 'place_id'] as $field) {
+            $fieldComparisons[] = $this->fieldComparison($places[$field] ?? null, $dataforseo[$field] ?? null, $field);
         }
 
-        $comparisons = [
-            'identity' => $report->identity_verification,
-            'public_vs_connected' => $report->audit_mode === 'connected'
-                ? $this->fieldComparison(data_get($snapshot, 'business_name'), data_get($profile, 'business_name'), 'business_name')
-                : null,
-        ];
+        $connectedComparison = [];
+        if ($report->audit_mode === 'connected') {
+            foreach (['business_name', 'primary_phone', 'website', 'description', 'regular_hours'] as $field) {
+                $publicValue = match ($field) {
+                    'business_name' => $dataforseo['business_name'],
+                    'primary_phone' => $dataforseo['phone'],
+                    default => $dataforseo[$field] ?? null,
+                };
+                $connectedComparison[] = $this->fieldComparison($publicValue, data_get($profile, $field), $field);
+            }
+        }
 
         return [
-            'sources' => $sources,
-            'comparisons' => $comparisons,
+            'identity_verification' => $report->identity_verification,
+            'sources' => [
+                ['name' => 'Google Places selection', 'role' => 'exact business identity', 'status' => 'selected', ...$places],
+                ['name' => 'DataForSEO public profile', 'role' => 'public business evidence and local market research', 'status' => 'collected', ...$dataforseo],
+                ...($report->audit_mode === 'connected' ? [[
+                    'name' => 'Connected Google Business Profile',
+                    'role' => 'authorized private profile read',
+                    'status' => 'collected',
+                    'business_name' => data_get($profile, 'business_name', $report->business_name),
+                    'primary_phone' => data_get($profile, 'primary_phone'),
+                    'website' => data_get($profile, 'website'),
+                    'description' => data_get($profile, 'description'),
+                    'regular_hours' => data_get($profile, 'regular_hours'),
+                ]] : []),
+            ],
+            'google_places_vs_dataforseo' => $fieldComparisons,
+            'public_vs_connected' => $connectedComparison,
             'note' => 'Collected values are preserved exactly; null means the source did not provide the value rather than a confirmed empty state.',
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function selectedCandidate(ProspectReport $report): array
+    {
+        $candidates = (array) ($report->search?->candidates ?? []);
+
+        return collect($candidates)
+            ->first(fn (array $candidate): bool => (string) ($candidate['key'] ?? '') === (string) $report->listing_key)
+            ?? collect($candidates)->first()
+            ?? [];
     }
 
     private function fieldComparison(mixed $public, mixed $connected, string $field): array
