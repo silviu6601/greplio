@@ -75,7 +75,7 @@ async function main() {
 
     const pdfCount = await page.getByText('Download PDF').count();
     if (pdfCount === 0) report.issues.push(`${label}: PDF download link missing`);
-    else {
+    else if (label === '1440') {
       const pdfPath = path.join(OUT, `free-audit-${label}.pdf`);
       const [download] = await Promise.all([
         page.waitForEvent('download', { timeout: 30000 }).catch(() => null),

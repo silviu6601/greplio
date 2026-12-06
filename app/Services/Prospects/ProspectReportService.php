@@ -1214,6 +1214,10 @@ class ProspectReportService
             return null;
         }
 
+        if ($field === 'products' && ! filled($normalized['prepared_products'] ?? null)) {
+            return null;
+        }
+
         if ($field === 'regular_hours'
             && ! filled($normalized['prepared_value'] ?? null)
             && preg_match('/\b(not available|not present|were not available)\b/iu', $text) === 1) {
