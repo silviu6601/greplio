@@ -21,6 +21,7 @@ async function main() {
 
   for (const [label, width, height] of VIEWPORTS) {
     const context = await browser.newContext({ viewport: { width, height } });
+    await context.tracing.start({ screenshots: true, snapshots: true });
     const page = await context.newPage();
     page.on('console', (message) => {
       if (message.type() === 'error') report.consoleErrors.push(`${label}: ${message.text().slice(0, 300)}`);
@@ -59,6 +60,8 @@ async function main() {
 
     try {
       await page.getByRole('button', { name: /Generate my audit/i }).first().waitFor({ state: 'visible', timeout: 30000 });
+      const candidateName = await page.locator('section[aria-labelledby="matches-heading"] .font-bold').first().textContent().catch(() => '');
+      if (candidateName.trim() === '') report.issues.push(`${label}: candidate name missing`);
       await page.getByRole('button', { name: /Generate my audit/i }).first().click();
     } catch {
       report.issues.push(`${label}: candidate list did not appear`);
@@ -72,9 +75,34 @@ async function main() {
 
     const pdfCount = await page.getByText('Download PDF').count();
     if (pdfCount === 0) report.issues.push(`${label}: PDF download link missing`);
+    else {
+      const pdfPath = path.join(OUT, `free-audit-${label}.pdf`);
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 30000 }).catch(() => null),
+        page.getByText('Download PDF').first().click(),
+      ]);
+      if (download) {
+        await download.saveAs(pdfPath);
+        const pdfHeader = fs.readFileSync(pdfPath).subarray(0, 5).toString('ascii');
+        if (pdfHeader !== '%PDF-') report.issues.push(`${label}: downloaded file is not a valid PDF (${pdfHeader})`);
+        else {
+          const pdfBytes = fs.statSync(pdfPath).size;
+          if (pdfBytes < 500) report.issues.push(`${label}: downloaded PDF is suspiciously small (${pdfBytes} bytes)`);
+        }
+      } else {
+        report.issues.push(`${label}: PDF download did not start`);
+      }
+    }
 
     await page.screenshot({ path: path.join(OUT, `free-audit-${label}.png`), fullPage: true });
-    report.pages.push({ viewport: label, screenshot: path.relative(ROOT, path.join(OUT, `free-audit-${label}.png`)), overflow, pdfLink: pdfCount > 0 });
+    await context.tracing.stop({ path: path.join(OUT, `free-audit-${label}-trace.zip`) });
+    report.pages.push({
+      viewport: label,
+      screenshot: path.relative(ROOT, path.join(OUT, `free-audit-${label}.png`)),
+      trace: path.relative(ROOT, path.join(OUT, `free-audit-${label}-trace.zip`)),
+      overflow,
+      pdfLink: pdfCount > 0,
+    });
 
     await context.close();
   }

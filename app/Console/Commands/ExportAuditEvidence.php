@@ -403,14 +403,16 @@ class ExportAuditEvidence extends Command
 
     private function fieldComparison(mixed $public, mixed $connected, string $field): array
     {
-        $same = (string) $public === (string) $connected;
+        $publicScalar = is_array($public) ? json_encode($public, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : (is_scalar($public) ? $public : null);
+        $connectedScalar = is_array($connected) ? json_encode($connected, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : (is_scalar($connected) ? $connected : null);
+        $same = $publicScalar === $connectedScalar;
 
         return [
             'field' => $field,
             'public' => $public,
             'connected' => $connected,
             'matches' => $same,
-            'conflict' => ! $same && filled($public) && filled($connected),
+            'conflict' => ! $same && $publicScalar !== null && $connectedScalar !== null,
         ];
     }
 
