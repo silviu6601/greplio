@@ -81,6 +81,18 @@ class ProfileAuditBenchmark extends Command
                     (string) $business['city'],
                     internalValidation: true,
                 );
+                $search->forceFill([
+                    'source_metadata' => [
+                        ...(array) $search->source_metadata,
+                        'google_places_selection' => [
+                            'place_id' => $business['place_id'] ?? null,
+                            'name' => (string) $business['name'],
+                            'city' => (string) $business['city'],
+                            'source' => 'google_places_autocomplete_selection',
+                            'observed_at' => now()->toIso8601String(),
+                        ],
+                    ],
+                ])->save();
                 $candidate = $this->selectCandidate((array) $search->candidates, $business);
 
                 if ($candidate === null) {

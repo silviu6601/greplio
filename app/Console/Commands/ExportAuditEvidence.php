@@ -326,7 +326,11 @@ class ExportAuditEvidence extends Command
     {
         $snapshot = $report->business_snapshot ?? [];
         $profile = $report->profile_snapshot ?? [];
-        $placesSelection = data_get($report->source_metadata, 'google_places_selection', []);
+        $placesSelection = data_get(
+            $report->search?->source_metadata ?? [],
+            'google_places_selection',
+            data_get($report->source_metadata, 'google_places_selection', []),
+        );
         $places = [
             'business_name' => data_get($placesSelection, 'name'),
             'address' => data_get($placesSelection, 'address'),
