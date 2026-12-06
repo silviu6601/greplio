@@ -88,7 +88,7 @@ class ProfileAuditBenchmark extends Command
                             'place_id' => $business['place_id'] ?? null,
                             'name' => (string) $business['name'],
                             'city' => (string) $business['city'],
-                            'source' => 'google_places_autocomplete_selection',
+                            'source' => 'benchmark_input',
                             'observed_at' => now()->toIso8601String(),
                         ],
                     ],

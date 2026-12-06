@@ -67,12 +67,20 @@ class ExportAuditEvidence extends Command
             'knowledge_version' => $report->knowledge_version,
         ]);
         $this->json("{$folder}/current-profile.json", $this->fieldSanitize($current));
+        $placesSelection = data_get(
+            $report->search?->source_metadata ?? [],
+            'google_places_selection',
+            data_get($report->source_metadata, 'google_places_selection', []),
+        );
         $this->json("{$folder}/google-places.json", [
             'place_id' => $report->place_id,
             'cid' => $report->cid,
             'business_name' => $report->business_name,
             'address' => $report->address,
-            'source' => 'google_places_autocomplete_selection',
+            'source' => data_get($placesSelection, 'source', $report->search?->source_metadata['provider'] ?? 'dataforseo') === 'google_places_autocomplete'
+                ? 'google_places_autocomplete'
+                : 'benchmark_input',
+            'note' => 'Benchmark inputs are the exact business identities supplied for internal validation, not Google Places API observations. Web-generated audits record the actual Google Places autocomplete selection.',
         ]);
         $this->json("{$folder}/dataforseo-profile.json", $this->fieldSanitize([
             'business_snapshot' => $report->business_snapshot,
@@ -373,7 +381,9 @@ class ExportAuditEvidence extends Command
         return [
             'identity_verification' => $report->identity_verification,
             'sources' => [
-                ['name' => 'Google Places selection', 'role' => 'exact business identity', 'status' => 'selected', ...$places],
+                $places['source'] === 'google_places_autocomplete'
+                    ? ['name' => 'Google Places autocomplete', 'role' => 'exact business identity', 'status' => 'selected', ...$places]
+                    : ['name' => 'Benchmark business identity input', 'role' => 'exact business identity supplied for internal validation', 'status' => 'configured', ...$places],
                 ['name' => 'DataForSEO public profile', 'role' => 'public business evidence and local market research', 'status' => 'collected', ...$dataforseo],
                 ...($report->audit_mode === 'connected' ? [[
                     'name' => 'Connected Google Business Profile',
