@@ -172,13 +172,18 @@ class ProspectReportService
             $hasProviderFailure = collect(data_get($visibility, 'queries', []))
                 ->contains(fn (array $query): bool => ($query['status'] ?? null) === 'provider_failure');
             $providerCheckpoints = $report->providerCalls()->get();
+            [$coverageSummary, $sectionAnalysis] = $this->markQualityEvaluated(
+                (array) $comprehensive['coverage_summary'],
+                (array) $comprehensive['section_analysis'],
+                (array) $analysis['opportunities'],
+            );
 
             $report->forceFill([
                 'status' => $hasProviderFailure ? 'completed_partial' : 'completed',
                 'business_snapshot' => $business,
                 'registry_version' => $comprehensive['registry_version'],
-                'coverage_summary' => $comprehensive['coverage_summary'],
-                'section_analysis' => $comprehensive['section_analysis'],
+                'coverage_summary' => $coverageSummary,
+                'section_analysis' => $sectionAnalysis,
                 'evidence_graph' => $comprehensive['evidence_graph'],
                 'website_evidence' => $comprehensive['website_evidence'],
                 'competitor_comparison' => $comparison,
@@ -1010,6 +1015,7 @@ class ProspectReportService
                         ->map(fn (array $opportunity): ?array => $this->finalizePublicOpportunity(
                             $opportunity,
                             (array) ($promptAudit['website_evidence'] ?? []),
+                            $business,
                         ))
                         ->filter()
                         ->take(12)
@@ -1170,7 +1176,7 @@ class ProspectReportService
      * @param  array<string, mixed>  $websiteEvidence
      * @return array<string, mixed>|null
      */
-    private function finalizePublicOpportunity(array $opportunity, array $websiteEvidence): ?array
+    private function finalizePublicOpportunity(array $opportunity, array $websiteEvidence, array $business): ?array
     {
         $normalized = $this->normalizePublicOpportunity($opportunity);
         $field = (string) ($normalized['field'] ?? '');
@@ -1216,13 +1222,108 @@ class ProspectReportService
         }
 
         if ($field === 'business_description' && ! filled($normalized['prepared_value'] ?? null)) {
+            $fallback = $this->fallbackDescription($business);
             $missing = preg_match('/\b(not present|missing|empty|not available)\b/iu', $text) === 1;
+
+            if ($fallback !== null) {
+                $normalized['prepared_value'] = $fallback;
+            }
+
             $normalized['improvement'] = $missing
-                ? 'The public description is missing. After connecting Google, Greplio will draft an owner-approved description from the business website and confirmed facts.'
+                ? 'The public description is missing. After connecting Google, Greplio will finalize this owner-approved description.'
                 : 'Greplio will prepare a specific owner-approved description from verified public evidence before any change is proposed.';
         }
 
         return $normalized;
+    }
+
+    /**
+     * A deterministic, factual fallback description composed only from the
+     * observed business name, category, city and genuine services. It is never
+     * invented and keeps a description opportunity useful when the model fails
+     * to prepare one.
+     *
+     * @param  array<string, mixed>  $business
+     */
+    private function fallbackDescription(array $business): ?string
+    {
+        $name = trim((string) ($business['business_name'] ?? ''));
+        $category = mb_strtolower(trim((string) ($business['category'] ?? '')));
+
+        if ($name === '' || $category === '') {
+            return null;
+        }
+
+        $city = $this->displayCity((string) ($business['address'] ?? ''), '');
+        $lead = $name.' is a '.$category.($city !== '' ? ' in '.$city : '').'.';
+        $services = collect((array) ($business['services'] ?? []))
+            ->map(fn (mixed $service): string => is_array($service)
+                ? trim((string) ($service['name'] ?? ''))
+                : trim((string) $service))
+            ->filter(fn (string $service): bool => $service !== ''
+                && ! $this->isAttributeLikeService($service)
+                && ! $this->isNavigationLabel($service))
+            ->unique()
+            ->take(3)
+            ->values()
+            ->all();
+        $sentence = $lead;
+
+        if ($services !== []) {
+            $sentence .= ' Services include '.implode(', ', $services).'.';
+        }
+
+        return mb_substr($sentence, 0, 750);
+    }
+
+    /**
+     * The AI semantically evaluates the fields it actually prioritises. Mark
+     * those sections as quality-evaluated so the coverage ledger does not
+     * report zero evaluation when the report contains recommendations.
+     *
+     * @param  array<string, mixed>  $coverageSummary
+     * @param  array<int, array<string, mixed>>  $sectionAnalysis
+     * @param  array<int, array<string, mixed>>  $opportunities
+     * @return array{0: array<string, mixed>, 1: array<int, array<string, mixed>>}
+     */
+    private function markQualityEvaluated(array $coverageSummary, array $sectionAnalysis, array $opportunities): array
+    {
+        $fieldSections = [
+            'business_description' => 'Business description',
+            'primary_category' => 'Categories',
+            'service_list' => 'Services and products',
+            'products' => 'Services and products',
+            'attributes' => 'Services and products',
+            'regular_hours' => 'Opening hours',
+            'primary_phone' => 'Contact and conversion',
+            'website' => 'Contact and conversion',
+            'media' => 'Photos and video',
+            'reviews' => 'Reviews and reputation',
+        ];
+        $evaluated = collect($opportunities)
+            ->map(fn (array $opportunity): ?string => $fieldSections[$opportunity['field'] ?? ''] ?? null)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $sectionAnalysis = collect($sectionAnalysis)
+            ->map(function (array $section) use ($evaluated): array {
+                if (in_array($section['section'] ?? null, $evaluated, true)) {
+                    $section['quality_evaluated'] = max(1, (int) ($section['quality_evaluated'] ?? 0));
+                    $section['quality_not_evaluated'] = max(0, (int) ($section['quality_not_evaluated'] ?? 0) - 1);
+                }
+
+                return $section;
+            })
+            ->values()
+            ->all();
+        $coverageSummary['quality_evaluated_definitions'] = count($evaluated);
+        $coverageSummary['quality_not_evaluated_definitions'] = max(
+            0,
+            (int) ($coverageSummary['assessed_definitions'] ?? 0) - count($evaluated),
+        );
+
+        return [$coverageSummary, $sectionAnalysis];
     }
 
     /**
@@ -1271,6 +1372,10 @@ class ProspectReportService
                 ? $this->stripConfirmationInstructions(trim((string) preg_replace('/\s+/u', ' ', $service['description'])))
                 : null;
 
+            if ($description !== null && $this->isEvidenceMeta($description)) {
+                continue;
+            }
+
             if (filled($description)
                 && (preg_match('/\b(confirm|verify|pending|subject to|tbd|please|ensure)\b/iu', $description) === 1
                     || mb_strlen($description) < 28)) {
@@ -1307,6 +1412,10 @@ class ProspectReportService
                 ? $this->stripConfirmationInstructions(trim((string) preg_replace('/\s+/u', ' ', $product['description'])))
                 : null;
 
+            if ($description !== null && $this->isEvidenceMeta($description)) {
+                continue;
+            }
+
             if (filled($description)
                 && (preg_match('/\b(confirm|verify|pending|subject to|tbd|please|ensure)\b/iu', $description) === 1
                     || mb_strlen($description) < 20)) {
@@ -1328,6 +1437,14 @@ class ProspectReportService
         $value = (string) preg_replace('/\s{2,}/u', ' ', $value);
 
         return trim($value, ' ,;:()');
+    }
+
+    private function isEvidenceMeta(string $value): bool
+    {
+        return preg_match(
+            '/\b(referenced on the site|stated as part of|listed under|included among|mentioned in the|available in-store|available at this location|as part of the clinic|as part of the profile)\b/iu',
+            $value,
+        ) === 1;
     }
 
     private function isAttributeLikeService(string $name): bool

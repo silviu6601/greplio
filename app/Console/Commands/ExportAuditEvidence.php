@@ -326,14 +326,14 @@ class ExportAuditEvidence extends Command
     {
         $snapshot = $report->business_snapshot ?? [];
         $profile = $report->profile_snapshot ?? [];
-        $candidate = $this->selectedCandidate($report);
+        $placesSelection = data_get($report->source_metadata, 'google_places_selection', []);
         $places = [
-            'business_name' => $candidate['name'] ?? null,
-            'category' => $candidate['category'] ?? null,
-            'address' => $candidate['address'] ?? null,
-            'rating' => $candidate['rating'] ?? null,
-            'review_count' => $candidate['review_count'] ?? null,
-            'place_id' => $candidate['place_id'] ?? $report->place_id,
+            'business_name' => data_get($placesSelection, 'name'),
+            'address' => data_get($placesSelection, 'address'),
+            'city' => data_get($placesSelection, 'city'),
+            'place_id' => data_get($placesSelection, 'place_id', $report->place_id),
+            'source' => data_get($placesSelection, 'source', 'google_places_autocomplete'),
+            'observed_at' => data_get($placesSelection, 'observed_at'),
         ];
         $dataforseo = [
             'business_name' => data_get($snapshot, 'business_name'),
@@ -350,7 +350,7 @@ class ExportAuditEvidence extends Command
         ];
         $fieldComparisons = [];
 
-        foreach (['business_name', 'category', 'address', 'rating', 'review_count', 'place_id'] as $field) {
+        foreach (['business_name', 'address', 'place_id'] as $field) {
             $fieldComparisons[] = $this->fieldComparison($places[$field] ?? null, $dataforseo[$field] ?? null, $field);
         }
 
@@ -386,19 +386,6 @@ class ExportAuditEvidence extends Command
             'public_vs_connected' => $connectedComparison,
             'note' => 'Collected values are preserved exactly; null means the source did not provide the value rather than a confirmed empty state.',
         ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function selectedCandidate(ProspectReport $report): array
-    {
-        $candidates = (array) ($report->search?->candidates ?? []);
-
-        return collect($candidates)
-            ->first(fn (array $candidate): bool => (string) ($candidate['key'] ?? '') === (string) $report->listing_key)
-            ?? collect($candidates)->first()
-            ?? [];
     }
 
     private function fieldComparison(mixed $public, mixed $connected, string $field): array

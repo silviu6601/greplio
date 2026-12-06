@@ -192,6 +192,23 @@ class ProspectOpportunityNormalizationTest extends TestCase
         $this->assertSame('service_list', $normalized['field']);
     }
 
+    public function test_evidence_meta_service_descriptions_are_nulled(): void
+    {
+        $normalized = $this->normalize([
+            'field' => 'services',
+            'title' => 'Add individual services',
+            'observed' => 'The service list is empty.',
+            'action_key' => 'confirm_services',
+            'prepared_services' => [
+                ['name' => 'Furnace Repair', 'description' => 'Furnace repair services referenced on the site under Furnace Repairs.'],
+                ['name' => 'AC Repair', 'description' => 'Fast and reliable air conditioning repair for Chicago homes.'],
+            ],
+        ]);
+
+        $this->assertCount(1, $normalized['prepared_services']);
+        $this->assertSame('AC Repair', $normalized['prepared_services'][0]['name']);
+    }
+
     /**
      * @param  array<string, mixed>  $opportunity
      * @return array<string, mixed>
@@ -212,6 +229,10 @@ class ProspectOpportunityNormalizationTest extends TestCase
         $method = new ReflectionMethod(ProspectReportService::class, 'finalizePublicOpportunity');
         $method->setAccessible(true);
 
-        return $method->invoke(app(ProspectReportService::class), $opportunity, $websiteEvidence);
+        return $method->invoke(app(ProspectReportService::class), $opportunity, $websiteEvidence, [
+            'business_name' => 'Example Business',
+            'category' => 'Service provider',
+            'address' => '123 Main St, Example City, IL 60601',
+        ]);
     }
 }

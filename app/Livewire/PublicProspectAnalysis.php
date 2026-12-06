@@ -71,6 +71,19 @@ class PublicProspectAnalysis extends Component
                 internalValidation: $this->internalValidationEnabled(),
                 placeId: $validated['placeId'],
             );
+            $search->forceFill([
+                'source_metadata' => [
+                    ...(array) $search->source_metadata,
+                    'google_places_selection' => [
+                        'place_id' => $validated['placeId'],
+                        'name' => filled($validated['placeName'] ?? null) ? $validated['placeName'] : null,
+                        'address' => filled($validated['placeAddress'] ?? null) ? $validated['placeAddress'] : null,
+                        'city' => filled($validated['placeCity'] ?? null) ? $validated['placeCity'] : null,
+                        'source' => 'google_places_autocomplete',
+                        'observed_at' => now()->toIso8601String(),
+                    ],
+                ],
+            ])->save();
             $this->searchUuid = $search->uuid;
             $this->query = filled($validated['placeName'] ?? null) ? $validated['placeName'] : '';
 
