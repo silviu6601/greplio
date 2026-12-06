@@ -13,6 +13,7 @@ use App\Models\AiResearchSource;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -158,10 +159,10 @@ class ResearchService
             $currentPayload = $activeKnowledge?->content ?? [];
             $noChange = (bool) ($structured['no_change'] ?? false)
                 || $this->knowledgeHash($currentPayload) === $this->knowledgeHash($proposed);
-            $sourceReferences = $this->sourceReferences($structured, $citations);
+            $sourceReferences = $this->sourceReferences($structured, $result->citations, $allowedDomains);
             $knowledgeReferences = $noChange
                 ? []
-                : $this->knowledgeSourceReferences($proposed, $citations);
+                : $this->knowledgeSourceReferences($proposed, $result->citations, $allowedDomains);
             $sourceReferences = $this->mergeSourceReferences($sourceReferences, $knowledgeReferences);
 
             if ($sourceReferences === [] && $noChange) {
@@ -293,21 +294,21 @@ class ResearchService
     /**
      * @param  array<string, mixed>  $structured
      * @param  array<int, array{id: string, url: string, title: ?string}>  $citations
+     * @param  array<int, string>  $allowedDomains
      * @return array<int, array<string, mixed>>
      */
-    private function sourceReferences(array $structured, array $citations): array
+    private function sourceReferences(array $structured, array $citations, array $allowedDomains): array
     {
         $citationById = collect($citations)->keyBy('id');
         $citationByUrl = collect($citations)->keyBy(fn (array $citation): string => $this->canonicalSourceUrl($citation['url']));
 
         return collect((array) ($structured['findings'] ?? []))
-            ->flatMap(function (array $finding) use ($citationById, $citationByUrl): array {
+            ->flatMap(function (array $finding) use ($citationById, $citationByUrl, $allowedDomains): array {
                 $references = (array) ($finding['source_ids'] ?? $finding['source_urls'] ?? []);
 
                 return collect($references)
-                    ->map(function (string $reference) use ($citationById, $citationByUrl, $finding): array {
-                        $citation = $citationById->get($reference)
-                            ?? $citationByUrl->get($this->canonicalSourceUrl($reference));
+                    ->map(function (string $reference) use ($citationById, $citationByUrl, $finding, $allowedDomains): array {
+                        $citation = $this->resolveCitation($reference, $citationById, $citationByUrl, $allowedDomains);
 
                         if ($citation === null) {
                             throw new AiBrainException(
@@ -327,9 +328,10 @@ class ResearchService
     /**
      * @param  array<string, mixed>  $knowledge
      * @param  array<int, array{id: string, url: string, title: ?string}>  $citations
+     * @param  array<int, string>  $allowedDomains
      * @return array<int, array<string, mixed>>
      */
-    private function knowledgeSourceReferences(array $knowledge, array $citations): array
+    private function knowledgeSourceReferences(array $knowledge, array $citations, array $allowedDomains): array
     {
         $citationById = collect($citations)->keyBy('id');
         $citationByUrl = collect($citations)->keyBy(fn (array $citation): string => $this->canonicalSourceUrl($citation['url']));
@@ -345,8 +347,7 @@ class ResearchService
                     continue;
                 }
 
-                $citation = $citationById->get($reference)
-                    ?? $citationByUrl->get($this->canonicalSourceUrl($reference));
+                $citation = $this->resolveCitation($reference, $citationById, $citationByUrl, $allowedDomains);
 
                 if ($citation === null) {
                     throw new AiBrainException('invalid_evidence', 'Proposed knowledge referenced a source identifier or URL that was not returned by the live provider search.');
@@ -360,6 +361,50 @@ class ResearchService
         }
 
         return array_values($references);
+    }
+
+    /**
+     * Resolve a model-supplied source reference against the complete set of
+     * citations returned by the live provider search. Source identifiers are
+     * resolved in code so the model only ever references an existing,
+     * permitted citation; a hallucinated identifier or an out-of-policy domain
+     * remains a grounding failure.
+     *
+     * @param  Collection<string, array{id: string, url: string, title: ?string}>  $citationById
+     * @param  Collection<string, array{id: string, url: string, title: ?string}>  $citationByUrl
+     * @param  array<int, string>  $allowedDomains
+     * @return array{id: string, url: string, title: ?string}|null
+     */
+    private function resolveCitation(
+        string $reference,
+        $citationById,
+        $citationByUrl,
+        array $allowedDomains,
+    ): ?array {
+        $reference = trim($reference);
+        $citation = $citationById->get($reference)
+            ?? $citationByUrl->get($this->canonicalSourceUrl($reference));
+
+        if ($citation === null && preg_match('/^s(\d+)$/i', $reference, $matches) === 1) {
+            $index = (int) $matches[1] - 1;
+            $ordered = $citationById->values();
+            $citation = $ordered->get($index);
+        }
+
+        if ($citation === null) {
+            return null;
+        }
+
+        $host = parse_url($citation['url'], PHP_URL_HOST);
+        $allowed = is_string($host) && collect($allowedDomains)->contains(
+            fn (string $allowed): bool => $host === $allowed || str_ends_with($host, '.'.$allowed),
+        );
+
+        if (! $allowed) {
+            throw new AiBrainException('invalid_evidence', 'A research finding referenced a source outside the approved source registry.');
+        }
+
+        return $citation;
     }
 
     /**

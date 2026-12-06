@@ -275,8 +275,8 @@ class EvaluationService
         AiEvaluation $evaluation,
         string $operation,
     ): array {
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
+        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
         $composed = $this->prompts->composeParts($prompt, [
             'business_name' => $fixture['business_name'],
             'authorized_profile' => $fixture['authorized_profile'],
@@ -837,8 +837,8 @@ class EvaluationService
             $operation,
             $provider,
             is_string($model) ? $model : null,
-            1400,
-            projectedInputTokens: 5000,
+            6000,
+            projectedInputTokens: 12000,
         );
 
         try {
@@ -849,7 +849,7 @@ class EvaluationService
                 [
                     'schema' => ProspectIntelligenceSchemas::prioritization(),
                     'schema_name' => 'prospect_opportunity_prioritization',
-                    'max_output_tokens' => 1400,
+                    'max_output_tokens' => 6000,
                     'reasoning_effort' => 'low',
                     'timeout' => 90,
                 ],
@@ -939,7 +939,7 @@ class EvaluationService
             'prospect_evaluation_judge',
             $provider,
             is_string($model) ? $model : null,
-            1600,
+            4000,
             projectedInputTokens: 4000,
         );
 
@@ -951,7 +951,7 @@ class EvaluationService
                 [
                     'schema' => $spec['evaluation_schema'],
                     'schema_name' => 'prospect_intelligence_evaluation',
-                    'max_output_tokens' => 1600,
+                    'max_output_tokens' => 4000,
                     'reasoning_effort' => 'low',
                     'timeout' => 90,
                 ],
