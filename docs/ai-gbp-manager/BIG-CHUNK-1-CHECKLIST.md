@@ -73,3 +73,7 @@ done unless it was actually verified in the running application or test suite.
 - [x] V6 evidence ZIP built and pushed (app c04801ad, evidence e054818) with
       adaptive keyword comparison, geo scan budget reconciliation, full cost
       reconciliation, and the unseen Blue Bottle Coffee report.
+- [x] V7 premium UI/UX evidence built and pushed (app a00b7632, evidence
+      44f9988) with the connected Dental Clinic Demo Postify report, circular
+      readiness gauge, semantic opportunity cards, improved calculator,
+      redesigned PDF, and connected search-demand authorization fix.
