@@ -718,6 +718,7 @@ class ConnectedFreeAuditService
             'google_search_keywords' => (array) data_get($normalized, 'search_keywords', []),
             'search_demand' => (array) ($research['search_demand'] ?? []),
             'search_intelligence' => (array) ($research['search_intelligence'] ?? []),
+            'prepared_work' => app(PreparedWorkService::class)->build($normalized, $publicObservation, $comprehensive),
             'management_plan' => (array) ($research['management_plan'] ?? []),
             'strengths' => $synthesis['strengths'],
             'opportunities' => $synthesis['opportunities'],

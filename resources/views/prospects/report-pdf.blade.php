@@ -46,6 +46,36 @@
         <div class="callout"><strong>Activate AI Manager</strong><p>For $99/month per location, Greplio prepares the improvements, asks before any public change, and keeps this profile moving forward every month.</p></div>
     @endif
 
+    @php
+        $preparedWork = is_array($report->prepared_work) ? $report->prepared_work : [];
+    @endphp
+    @if ($preparedWork)
+        <h2>What Greplio has already prepared</h2>
+        @if (filled(data_get($preparedWork, 'description.text')))
+            <p><strong>Business description:</strong> {{ data_get($preparedWork, 'description.text') }} <span class="badge ready">{{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'Ready for approval' : 'Needs confirmation' }}</span></p>
+        @endif
+        @if (filled(data_get($preparedWork, 'services')))
+            <h3>Relevant services</h3>
+            @foreach (data_get($preparedWork, 'services') as $service)
+                <p><strong>{{ $service['name'] }}</strong> — {{ $service['description'] }}</p>
+            @endforeach
+        @endif
+        @if (filled(data_get($preparedWork, 'google_posts')))
+            <h3>First Google posts</h3>
+            @foreach (data_get($preparedWork, 'google_posts') as $post)
+                <p><strong>{{ $post['title'] }}</strong> — {{ $post['body'] }}</p>
+            @endforeach
+        @endif
+        @if (filled(data_get($preparedWork, 'photo_shot_list')))
+            <h3>Photography shot list</h3>
+            <ul>@foreach (data_get($preparedWork, 'photo_shot_list') as $shot)<li>{{ $shot }}</li>@endforeach</ul>
+        @endif
+        @if (filled(data_get($preparedWork, 'review_growth_plan.steps')))
+            <h3>Review growth plan</h3>
+            <ol>@foreach (data_get($preparedWork, 'review_growth_plan.steps') as $step)<li>{{ $step }}</li>@endforeach</ol>
+        @endif
+    @endif
+
     <h2>Profile readiness</h2>
     @if ($readiness['score'] !== null)
         <p><span class="score" style="color: {{ $scoreHex }}">{{ $readiness['score'] }}</span>/100 — <strong style="color: {{ $scoreHex }}">{{ $readiness['label'] }}</strong></p>

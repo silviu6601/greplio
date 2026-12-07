@@ -1,5 +1,16 @@
 @props(['report', 'token' => null, 'inline' => false, 'contactSaved' => false])
 
+@php
+    $preparedWork = is_array($report->prepared_work) ? $report->prepared_work : [];
+    $preparedCount = collect([
+        filled(data_get($preparedWork, 'description.text')),
+        filled(data_get($preparedWork, 'services')),
+        filled(data_get($preparedWork, 'google_posts')),
+        filled(data_get($preparedWork, 'photo_shot_list')),
+        filled(data_get($preparedWork, 'review_growth_plan.steps')),
+    ])->filter()->count();
+@endphp
+
 <article class="space-y-8">
     <header class="rounded-2xl bg-slate-950 p-5 text-white sm:p-8">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
@@ -33,6 +44,72 @@
             @endif
         </div>
     </section>
+
+    @if ($preparedWork)
+        <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 sm:p-6" aria-labelledby="prepared-heading">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                    <h3 id="prepared-heading" class="text-xl font-black">What Greplio has already prepared</h3>
+                    <p class="mt-1 text-sm leading-6">Drafts are prepared from your authorized profile and public evidence. Nothing goes live without your approval.</p>
+                </div>
+                <span class="rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">{{ $preparedCount }} prepared area{{ $preparedCount === 1 ? '' : 's' }}</span>
+            </div>
+
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                @if (filled(data_get($preparedWork, 'description.text')))
+                    <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                        <h4 class="font-bold">Business description</h4>
+                        <p class="mt-2 text-sm leading-6 text-gray-800">{{ data_get($preparedWork, 'description.text') }}</p>
+                        <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-emerald-700">{{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'Ready for approval' : 'Needs confirmation' }}</p>
+                    </div>
+                @endif
+
+                @if (filled(data_get($preparedWork, 'services')))
+                    <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                        <h4 class="font-bold">Relevant services</h4>
+                        <ul class="mt-2 space-y-2 text-sm text-gray-800">
+                            @foreach (data_get($preparedWork, 'services') as $service)
+                                <li><strong>{{ $service['name'] }}</strong> — {{ $service['description'] }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if (filled(data_get($preparedWork, 'google_posts')))
+                    <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                        <h4 class="font-bold">First Google posts</h4>
+                        <ul class="mt-2 space-y-2 text-sm text-gray-800">
+                            @foreach (data_get($preparedWork, 'google_posts') as $post)
+                                <li><strong>{{ $post['title'] }}</strong><br>{{ $post['body'] }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if (filled(data_get($preparedWork, 'photo_shot_list')))
+                    <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                        <h4 class="font-bold">Photography shot list</h4>
+                        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-800">
+                            @foreach (data_get($preparedWork, 'photo_shot_list') as $shot)
+                                <li>{{ $shot }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if (filled(data_get($preparedWork, 'review_growth_plan.steps')))
+                    <div class="rounded-xl border border-emerald-200 bg-white p-4 sm:col-span-2">
+                        <h4 class="font-bold">Review growth plan</h4>
+                        <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-gray-800">
+                            @foreach (data_get($preparedWork, 'review_growth_plan.steps') as $step)
+                                <li>{{ $step }}</li>
+                            @endforeach
+                        </ol>
+                    </div>
+                @endif
+            </div>
+        </section>
+    @endif
 
     @php
         $readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report);
