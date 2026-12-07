@@ -26,7 +26,7 @@ class AiBrainTest extends FeatureTest
             ->assertSee('Review replies')
             ->assertSee(__('Open module'));
 
-        $this->assertSame(16, AiBrainFeature::query()->count());
+        $this->assertSame(17, AiBrainFeature::query()->count());
         $this->assertDatabaseHas('ai_brain_features', ['key' => 'business_manager']);
         $this->assertDatabaseHas('ai_brain_features', ['key' => 'communication_engagement']);
         $this->assertDatabaseHas('ai_brain_features', ['key' => 'ui_ux_accessibility']);
@@ -61,7 +61,7 @@ class AiBrainTest extends FeatureTest
         $this->seed(AiBrainSeeder::class);
         $this->seed(AiBrainSeeder::class);
 
-        $this->assertSame(16, AiBrainFeature::query()->count());
+        $this->assertSame(17, AiBrainFeature::query()->count());
         $this->assertSame(55, AiBrainPrompt::query()->where('version', 1)->count());
         $this->assertSame(5, AiKnowledgeVersion::query()->where('version', 1)->count());
     }

@@ -3,6 +3,7 @@
 namespace App\Services\Prospects;
 
 use App\Models\ProspectReport;
+use App\Services\ProfileOptimization\DescriptionPreparationService;
 
 /**
  * Deterministic, explainable Greplio Profile Readiness Score.
@@ -98,9 +99,29 @@ class ProfileReadinessScore
         }
 
         $description = (string) data_get($source, 'description');
-        $length = mb_strlen(trim($description));
 
-        return $length === 0 ? 0.0 : min(100.0, 40 + ($length / 750) * 60);
+        if (trim($description) === '') {
+            return 0.0;
+        }
+
+        $quality = app(DescriptionPreparationService::class)->assessQuality(
+            $description,
+            [
+                'business_name' => data_get($source, 'business_name'),
+                'category' => data_get($source, 'primary_category.displayName', data_get($source, 'primary_category.name', data_get($source, 'category'))),
+                'services' => collect((array) data_get($source, 'service_items', data_get($source, 'services', [])))
+                    ->map(fn (mixed $service): string => is_array($service) ? (string) ($service['name'] ?? '') : (string) $service)
+                    ->filter()
+                    ->values()
+                    ->all(),
+            ],
+        )['status'];
+
+        return match ($quality) {
+            'strong' => 100.0,
+            'medium' => 65.0,
+            default => 30.0,
+        };
     }
 
     private function contactScore(array $source): ?float
@@ -132,9 +153,9 @@ class ProfileReadinessScore
 
         return match (true) {
             $count <= 0 => 0.0,
-            $count <= 3 => 40.0,
-            $count <= 8 => 75.0,
-            default => 100.0,
+            $count <= 3 => 50.0,
+            $count <= 8 => 80.0,
+            default => 90.0,
         };
     }
 
@@ -142,15 +163,18 @@ class ProfileReadinessScore
     {
         $rating = data_get($report->business_snapshot, 'rating');
         $reviews = data_get($report->business_snapshot, 'review_count');
+        $competitorMedian = data_get($report->competitor_comparison, 'review_count.competitor_median');
 
         if ($rating === null && $reviews === null) {
             return null;
         }
 
         $ratingScore = is_numeric($rating) ? min(1.0, ((float) $rating) / 5) : 0.5;
-        $reviewScore = is_numeric($reviews)
-            ? min(1.0, ((int) $reviews) / 50)
-            : 0.5;
+        $reviewScore = 0.5;
+
+        if (is_numeric($reviews) && is_numeric($competitorMedian) && (int) $competitorMedian > 0) {
+            $reviewScore = min(1.0, ((int) $reviews) / ((int) $competitorMedian));
+        }
 
         return (($ratingScore * 0.6) + ($reviewScore * 0.4)) * 100;
     }
