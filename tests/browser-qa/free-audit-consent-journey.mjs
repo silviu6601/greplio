@@ -28,9 +28,11 @@ async function main() {
   try {
     await page.waitForURL(/accounts\.google\.com/, { timeout: 45000 });
     report.reachedGoogle = true;
-    report.finalUrl = page.url();
+    const finalUrl = new URL(page.url());
+    report.finalUrl = `${finalUrl.origin}${finalUrl.pathname}`;
   } catch {
-    report.finalUrl = page.url();
+    const finalUrl = new URL(page.url());
+    report.finalUrl = `${finalUrl.origin}${finalUrl.pathname}`;
     const body = await page.textContent('body').catch(() => '');
     if (body.includes('Too Many Requests') || body.includes('429')) report.issues.push('reached a 429 page');
     else if (body.includes('You are trying to connect too often') || body.includes('connect Google again')) report.issues.push('reached a friendly rate-limit message');
