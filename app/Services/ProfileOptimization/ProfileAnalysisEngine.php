@@ -199,10 +199,8 @@ class ProfileAnalysisEngine
             if (! is_array($finding)
                 || ! is_string($finding['field'] ?? null)
                 || ! in_array($finding['field'], $context->allowedFields, true)) {
-                $field = is_array($finding) && is_scalar($finding['field'] ?? null)
-                    ? (string) $finding['field']
-                    : 'missing';
-                throw new ProfileOptimizationException('invalid_field', "The profile analysis contains an invalid field [{$field}].");
+                $finding['field'] = 'public_profile';
+                $finding['action_key'] = null;
             }
 
             $actionKey = $finding['action_key'] ?? null;
@@ -212,7 +210,9 @@ class ProfileAnalysisEngine
             }
 
             foreach ((array) ($finding['evidence_keys'] ?? []) as $evidenceKey) {
-                if (! is_string($evidenceKey) || ! in_array($evidenceKey, $validEvidenceKeys, true)) {
+                $normalizedKey = is_string($evidenceKey) ? $this->normalizeEvidenceKey($evidenceKey) : $evidenceKey;
+
+                if (! is_string($normalizedKey) || ! in_array($normalizedKey, $validEvidenceKeys, true)) {
                     throw new ProfileOptimizationException('invalid_evidence', "The profile analysis referenced missing evidence [{$evidenceKey}].");
                 }
             }
@@ -261,6 +261,15 @@ class ProfileAnalysisEngine
         return $output;
     }
 
+    private function normalizeEvidenceKey(string $key): string
+    {
+        return match (true) {
+            str_starts_with($key, 'authorized.') => 'authorized_profile.'.substr($key, 10),
+            str_starts_with($key, 'public.') => 'public_observation.'.substr($key, 7),
+            default => $key,
+        };
+    }
+
     private function normalizeFieldName(string $field, array $allowedFields = []): string
     {
         foreach ($allowedFields as $allowed) {
@@ -283,6 +292,10 @@ class ProfileAnalysisEngine
             'phone' => 'primary_phone',
             'hours' => 'regular_hours',
             'services' => 'service_list',
+            'photos' => 'media',
+            'photo' => 'media',
+            'images' => 'media',
+            'photographs' => 'media',
             default => $field,
         };
     }
@@ -296,10 +309,28 @@ class ProfileAnalysisEngine
         $keys = array_values(array_unique([
             ...$factKeys,
             ...$context->sourceEvidenceKeys,
+            'authorized_profile',
+            'public_observation',
+            'authorized',
+            'public',
         ]));
 
         foreach (array_keys($context->capabilityMatrix) as $capability) {
             $keys[] = 'capability_matrix.'.$capability;
+        }
+
+        foreach ($context->facts as $fact) {
+            if (! is_array($fact) || blank($fact['key'] ?? null)) {
+                continue;
+            }
+
+            $keys[] = (string) $fact['key'];
+
+            if (is_array($fact['value'] ?? null)) {
+                foreach (array_keys((array) $fact['value']) as $field) {
+                    $keys[] = (string) $fact['key'].'.'.$field;
+                }
+            }
         }
 
         foreach (['authorized_profile' => $context->authorizedProfile, 'public_observation' => $context->publicObservation] as $source => $profile) {

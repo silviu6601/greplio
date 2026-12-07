@@ -280,6 +280,14 @@ class GoogleBusinessConnectionService
             ]);
         }
 
+        try {
+            $this->client->unsetGoogleBusinessChannel($teamId);
+        } catch (BundleSocialException $exception) {
+            if ($exception->status !== 400) {
+                throw $exception;
+            }
+        }
+
         $result = $this->client->setGoogleBusinessChannel($teamId, $channelId);
         $this->assertVerifiedSelection($result, $teamId, $channelId);
 

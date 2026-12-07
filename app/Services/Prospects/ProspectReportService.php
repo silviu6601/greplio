@@ -160,6 +160,7 @@ class ProspectReportService
                 'report-detail:'.$report->uuid,
                 $candidate,
                 $providerCost,
+                $this->internalValidation,
             );
             $comprehensive = $this->comprehensiveAudit->public($business);
             $locationName = $this->locationName($business, $report);
@@ -175,6 +176,7 @@ class ProspectReportService
                     $query,
                     $locationName,
                     $providerCost,
+                    $this->internalValidation,
                 );
             }
 
@@ -294,10 +296,11 @@ class ProspectReportService
         string $reference,
         array $candidate,
         float &$providerCost,
+        bool $internalValidation = false,
     ): array {
         $estimate = (float) config('services.prospect_intelligence.estimated_detail_cost_usd', 0.0054);
-        $callback = function () use ($report, $candidate, $reference, $estimate): array {
-            $this->budgets->reserve($estimate, $reference, internalValidation: $this->internalValidation);
+        $callback = function () use ($report, $candidate, $reference, $estimate, $internalValidation): array {
+            $this->budgets->reserve($estimate, $reference, internalValidation: $internalValidation);
 
             try {
                 $response = $this->client->businessInfoByIdentityLive(
@@ -350,7 +353,7 @@ class ProspectReportService
      * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}}  $identity
      * @return array{business: array<string, mixed>|null, queries: array<int, string>, sightings: array<int, array<string, mixed>>, competitors: array<int, array<string, mixed>>, visibility: array<string, mixed>, comparison: array<string, mixed>, cost_usd: float, identity: string, limitations: array<int, string>}
      */
-    public function researchConnected(array $identity, string $reference): array
+    public function researchConnected(array $identity, string $reference, bool $internalValidation = false): array
     {
         $unavailable = fn (string $reason): array => [
             'business' => null,
@@ -368,14 +371,20 @@ class ProspectReportService
             return $unavailable('External public research was not available because the public data provider is not configured.');
         }
 
-        if (! $this->settings->canRun()) {
+        if ($internalValidation) {
+            try {
+                $this->budgets->assertInternalValidationEnabled();
+            } catch (Throwable) {
+                return $unavailable('External public research was not authorized for internal validation.');
+            }
+        } elseif (! $this->settings->canRun()) {
             return $unavailable('External public research was not authorized in this environment.');
         }
 
         $providerCost = 0.0;
 
         try {
-            $business = $this->connectedBusinessDetail($identity, $reference, $providerCost);
+            $business = $this->connectedBusinessDetail($identity, $reference, $providerCost, $internalValidation);
         } catch (Throwable $exception) {
             return $unavailable('The public listing could not be matched confidently, so external research is unavailable: '.mb_substr($exception->getMessage(), 0, 180));
         }
@@ -411,14 +420,16 @@ class ProspectReportService
      * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}}  $identity
      * @return array<string, mixed>|null
      */
-    private function connectedBusinessDetail(array $identity, string $reference, float &$providerCost): ?array
+    private function connectedBusinessDetail(array $identity, string $reference, float &$providerCost, bool $internalValidation = false): ?array
     {
         $placeId = filled($identity['place_id'] ?? null) ? (string) $identity['place_id'] : null;
         $cid = filled($identity['cid'] ?? null) ? (string) $identity['cid'] : null;
-        $locationName = $this->locationNameFromAddress((string) ($identity['address'] ?? ''));
+        $locationName = filled($identity['locality'] ?? null)
+            ? (string) $identity['locality']
+            : $this->locationNameFromAddress((string) ($identity['address'] ?? ''));
 
         if ($placeId === null && $cid === null) {
-            [$placeId, $cid] = $this->resolveConnectedPlaceId($identity, $locationName, $reference, $providerCost);
+            [$placeId, $cid] = $this->resolveConnectedPlaceId($identity, $locationName, $reference, $providerCost, $internalValidation);
 
             if ($placeId === null && $cid === null) {
                 return null;
@@ -435,14 +446,14 @@ class ProspectReportService
             'location' => $identity['location'] ?? null,
         ];
 
-        return $this->businessDetail(null, null, $reference, $candidate, $providerCost);
+        return $this->businessDetail(null, null, $reference, $candidate, $providerCost, $internalValidation);
     }
 
     /**
      * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}}  $identity
      * @return array{0: ?string, 1: ?string}
      */
-    private function resolveConnectedPlaceId(array $identity, string $locationName, string $reference, float &$providerCost): array
+    private function resolveConnectedPlaceId(array $identity, string $locationName, string $reference, float &$providerCost, bool $internalValidation = false): array
     {
         $estimate = (float) config('services.prospect_intelligence.estimated_search_cost_usd', 0.012);
         $budgetReference = $reference.'|identity-search';
@@ -450,8 +461,8 @@ class ProspectReportService
             null,
             $reference,
             'connected_identity_search',
-            function () use ($identity, $locationName, $budgetReference, $estimate): array {
-                $this->budgets->reserve($estimate, $budgetReference, internalValidation: $this->internalValidation);
+            function () use ($identity, $locationName, $budgetReference, $estimate, $internalValidation): array {
+                $this->budgets->reserve($estimate, $budgetReference, internalValidation: $internalValidation);
 
                 try {
                     $response = $this->client->businessListingsSearchLive(
@@ -512,11 +523,12 @@ class ProspectReportService
         string $query,
         string $locationName,
         float &$providerCost,
+        bool $internalValidation = false,
     ): array {
         $estimate = (float) config('services.prospect_intelligence.estimated_maps_cost_usd', 0.002);
         try {
-            $callback = function () use ($query, $locationName, $business, $reference, $estimate, $report): array {
-                $this->budgets->reserve($estimate, $reference.':'.hash('sha256', $query), internalValidation: $this->internalValidation);
+            $callback = function () use ($query, $locationName, $business, $reference, $estimate, $report, $internalValidation): array {
+                $this->budgets->reserve($estimate, $reference.':'.hash('sha256', $query), internalValidation: $internalValidation);
 
                 try {
                     $response = $this->client->googleMapsLiveAdvanced(

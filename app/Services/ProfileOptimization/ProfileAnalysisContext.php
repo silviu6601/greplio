@@ -24,6 +24,7 @@ class ProfileAnalysisContext
             'website',
             'primary_phone',
             'media',
+            'products',
             'search_keywords',
             'review_summary',
             'open_status',

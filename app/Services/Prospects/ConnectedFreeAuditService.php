@@ -136,6 +136,7 @@ class ConnectedFreeAuditService
             $research = $this->prospectReports->researchConnected(
                 $this->publicIdentity($snapshot, $channel),
                 'connected-audit:'.$report->uuid,
+                internalValidation: true,
             );
             $publicObservation = is_array($research['business'] ?? null) ? $research['business'] : null;
             $this->setProgress(
@@ -339,6 +340,8 @@ class ConnectedFreeAuditService
             Log::info('Connected free audit used deterministic fallback.', [
                 'connection_uuid' => $connection->uuid,
                 'category' => $exception instanceof AiBrainException ? $exception->category : 'ai_unavailable',
+                'error_class' => get_class($exception),
+                'error_message' => mb_substr($exception->getMessage(), 0, 500),
             ]);
 
             return $fallback;
