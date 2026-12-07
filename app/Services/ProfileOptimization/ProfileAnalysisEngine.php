@@ -10,6 +10,7 @@ use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
+use App\Services\Prospects\PhoneNormalizer;
 use Illuminate\Support\Arr;
 use Throwable;
 
@@ -137,9 +138,11 @@ class ProfileAnalysisEngine
         $conflicts = [];
 
         if ($authorizedFields !== null && $publicFields !== null) {
+            $region = (string) data_get($context->authorizedProfile, 'address.regionCode', 'US');
+
             foreach (['primary_category', 'primary_phone', 'website'] as $field) {
                 $comparison = $field === 'primary_phone'
-                    ? $this->comparablePhone($authorizedFields[$field]) !== $this->comparablePhone($publicFields[$field])
+                    ? $this->comparablePhone($authorizedFields[$field], $region) !== $this->comparablePhone($publicFields[$field], $region)
                     : $this->comparable($authorizedFields[$field]) !== $this->comparable($publicFields[$field]);
 
                 if (filled($authorizedFields[$field] ?? null)
@@ -213,13 +216,24 @@ class ProfileAnalysisEngine
                 throw new ProfileOptimizationException('invalid_action', 'The profile analysis proposed an unregistered action.');
             }
 
+            $evidence = [];
+
             foreach ((array) ($finding['evidence_keys'] ?? []) as $evidenceKey) {
                 $normalizedKey = is_string($evidenceKey) ? $this->normalizeEvidenceKey($evidenceKey) : $evidenceKey;
 
-                if (! is_string($normalizedKey) || ! in_array($normalizedKey, $validEvidenceKeys, true)) {
-                    throw new ProfileOptimizationException('invalid_evidence', "The profile analysis referenced missing evidence [{$evidenceKey}].");
+                if (is_string($normalizedKey) && in_array($normalizedKey, $validEvidenceKeys, true)) {
+                    $evidence[] = $normalizedKey;
                 }
             }
+
+            // Bounded repair: drop unsupported references instead of throwing
+            // away the entire analysis. A finding with no supported evidence
+            // is discarded, while valid findings are preserved.
+            if ($evidence === []) {
+                continue;
+            }
+
+            $finding['evidence_keys'] = array_values(array_unique($evidence));
 
             $this->validateSemanticSupport($finding, $context);
 
@@ -569,10 +583,8 @@ class ProfileAnalysisEngine
      * Compare telephone numbers by their local subscriber digits so equivalent
      * local and international formats do not become false conflicts.
      */
-    private function comparablePhone(mixed $value): string
+    private function comparablePhone(mixed $value, string $region = 'US'): string
     {
-        $digits = (string) preg_replace('/[^0-9]/', '', (string) $value);
-
-        return strlen($digits) > 9 ? substr($digits, -9) : $digits;
+        return app(PhoneNormalizer::class)->normalize((string) $value, $region);
     }
 }

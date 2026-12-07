@@ -192,10 +192,9 @@ class ProspectIntelligenceTest extends FeatureTest
                 estimatedCost: 0.000001,
             )));
 
-        $this->expectException(ProfileOptimizationException::class);
-        $this->expectExceptionMessage('missing evidence');
+        $result = app(ProfileAnalysisEngine::class)->analyze($feature, $prompt, null, $context);
 
-        app(ProfileAnalysisEngine::class)->analyze($feature, $prompt, null, $context);
+        $this->assertSame([], $result->output['findings']);
     }
 
     public function test_maps_url_parser_accepts_direct_google_links_and_rejects_short_or_arbitrary_urls(): void

@@ -968,6 +968,7 @@ class ConnectedFreeAuditService
     private function fieldComparison(ProfileSnapshot $snapshot, ?array $publicObservation): array
     {
         $normalized = (array) $snapshot->normalized;
+        $region = (string) data_get($normalized, 'address.regionCode', 'US');
 
         $fields = [
             'business_name' => [data_get($normalized, 'business_name'), $publicObservation['business_name'] ?? null],
@@ -985,18 +986,16 @@ class ConnectedFreeAuditService
                 'authorized' => $values[0],
                 'public' => $values[1],
                 'conflict' => filled($values[0]) && filled($values[1])
-                    && $this->fieldComparisonValue($field, $values[0]) !== $this->fieldComparisonValue($field, $values[1]),
+                    && $this->fieldComparisonValue($field, $values[0], $region) !== $this->fieldComparisonValue($field, $values[1], $region),
             ])
             ->values()
             ->all();
     }
 
-    private function fieldComparisonValue(string $field, mixed $value): string
+    private function fieldComparisonValue(string $field, mixed $value, string $region = 'US'): string
     {
         if ($field === 'primary_phone') {
-            $digits = (string) preg_replace('/[^0-9]/', '', (string) $value);
-
-            return strlen($digits) > 9 ? substr($digits, -9) : $digits;
+            return app(PhoneNormalizer::class)->normalize((string) $value, $region);
         }
 
         return $this->comparisonValue($value);
