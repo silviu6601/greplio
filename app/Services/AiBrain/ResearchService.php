@@ -159,12 +159,12 @@ class ResearchService
             $currentPayload = $activeKnowledge?->content ?? [];
             $noChange = (bool) ($structured['no_change'] ?? false)
                 || $this->knowledgeHash($currentPayload) === $this->knowledgeHash($proposed);
-            $proposed = $this->filterUnsupportedKnowledge($proposed, $result->citations, $allowedDomains);
+            $proposed = $this->filterUnsupportedKnowledge($proposed, $citations, $allowedDomains);
             $noChange = $noChange || $this->knowledgeHash($currentPayload) === $this->knowledgeHash($proposed);
-            $sourceReferences = $this->sourceReferences($structured, $result->citations, $allowedDomains);
+            $sourceReferences = $this->sourceReferences($structured, $citations, $allowedDomains);
             $knowledgeReferences = $noChange
                 ? []
-                : $this->knowledgeSourceReferences($proposed, $result->citations, $allowedDomains);
+                : $this->knowledgeSourceReferences($proposed, $citations, $allowedDomains);
             $sourceReferences = $this->mergeSourceReferences($sourceReferences, $knowledgeReferences);
 
             if ($sourceReferences === [] && $noChange) {
@@ -433,6 +433,16 @@ class ResearchService
         }
 
         if ($citation === null) {
+            foreach ($this->extractSourceUrls($reference) as $url) {
+                $citation = $citationByUrl->get($this->canonicalSourceUrl($url));
+
+                if ($citation !== null) {
+                    break;
+                }
+            }
+        }
+
+        if ($citation === null) {
             return null;
         }
 
@@ -446,6 +456,21 @@ class ResearchService
         }
 
         return $citation;
+    }
+
+    /**
+     * Providers may surface web-search sources as markdown links or
+     * parenthesised annotations rather than the plain identifiers requested by
+     * the prompt. Extract any embedded URL candidates so those references can
+     * still be resolved against the verified citation registry.
+     *
+     * @return array<int, string>
+     */
+    private function extractSourceUrls(string $reference): array
+    {
+        preg_match_all('/https?:\/\/[^\s()\[\]<>"\'`]+/i', $reference, $matches);
+
+        return array_values(array_unique($matches[0] ?? []));
     }
 
     /**

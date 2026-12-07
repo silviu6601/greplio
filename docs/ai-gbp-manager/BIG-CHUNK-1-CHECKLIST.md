@@ -23,15 +23,21 @@ done unless it was actually verified in the running application or test suite.
 
 - [x] Localized commercial keyword discovery (country/language/locality aware).
 - [ ] AI Brain preference for business-specific search terms with deterministic
-      fallback (reduce hardcoded category translation dependence). Not yet
-      wired; live research remains an external provider dependency.
+      fallback (reduce hardcoded category translation dependence). Search
+      intelligence still uses the deterministic category-term fallback; the
+      adaptive discovery path is not yet wired end-to-end.
 - [x] Country-level keyword demand labelled separately from local Maps demand.
 - [x] Evidence-driven 30-day management plan with benefit and approval fields.
 - [x] Explainable readiness score with neutral unknowns and no arbitrary photo
       count rewards.
 - [x] Bounded geographic ranking scan service, command and heatmap rendering
-      implemented and unit-tested. Live execution pending a coordinate-bearing
-      business and authorized budget.
+      implemented and unit-tested.
+- [x] Live bounded geographic scan executed for The Berghoff Restaurant
+      (5 coordinate points, 1000m radius) and rendered in HTML and PDF.
+- [x] Live Scoring Intelligence research grounded against actually retrieved
+      sources (run 157, source_count=1, no_change=true).
+- [x] Scoring Intelligence evaluation, approval, activation, rollback and
+      re-activation lifecycle recorded.
 
 ## Customer-facing report
 
@@ -39,9 +45,11 @@ done unless it was actually verified in the running application or test suite.
       improvements, competitor comparison, demand charts and calculator.
 - [x] Geographic ranking heatmap rendering (renders only when real
       coordinate observations exist).
-- [x] Six representative HTML/PDF reports re-rendered (v4) from real
-      snapshots; visual inspection deferred to independent review (contact
-      sheets provided).
+- [x] Seven representative HTML/PDF reports re-rendered (v5) from real
+      snapshots; report rendering verified at 320/390/768/1440 with zero
+      overflow and zero console/page errors. Image-level visual inspection
+      remains dependent on independent review because this environment cannot
+      render images directly.
 - [x] ALL-IMAGES.jpg and BEFORE-AFTER.jpg regenerated from actual rendered PDF
       pages.
 
@@ -56,7 +64,7 @@ done unless it was actually verified in the running application or test suite.
 
 ## Delivery
 
-- [x] App and evidence repositories pushed.
-- [x] Evidence ZIP built with SUMMARY.txt, ALL-IMAGES.jpg, BEFORE-AFTER.jpg,
+- [ ] App and evidence repositories pushed for V5.
+- [x] V5 evidence ZIP built with SUMMARY.txt, ALL-IMAGES.jpg, BEFORE-AFTER.jpg,
       reports, screenshots, sanitized traces, cost ledger, regression results.
-- [x] Archive size, SHA-256, integrity and secret-scan results recorded.
+- [x] Archive size, SHA-256, integrity and secret-scan results recorded for V5.

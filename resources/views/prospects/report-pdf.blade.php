@@ -76,6 +76,25 @@
         <p>No sampled search data was available.</p>
     @endforelse
 
+    @php($heatmap = data_get($report->search_visibility, 'heatmap'))
+    @if (filled(data_get($heatmap, 'points')))
+        <h2>Nearby geographic visibility</h2>
+        <p>Bounded coordinate scan for "{{ data_get($heatmap, 'keyword') }}" within {{ data_get($heatmap, 'radius_meters') }} metres. Sampled on {{ \Illuminate\Support\Str::limit(data_get($heatmap, 'observed_at'), 10, '') }}.</p>
+        <table>
+            <thead><tr><th>Latitude</th><th>Longitude</th><th>Sampled position</th></tr></thead>
+            <tbody>
+                @foreach (data_get($heatmap, 'points', []) as $point)
+                    <tr>
+                        <td>{{ $point['lat'] ?? '—' }}</td>
+                        <td>{{ $point['lng'] ?? '—' }}</td>
+                        <td>{{ ($point['status'] ?? '') === 'provider_failure' ? 'Not available' : (is_numeric($point['position'] ?? null) ? 'Position '.$point['position'] : 'Not observed') }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <p class="muted">This is a sampled snapshot, not a guarantee of future visibility.</p>
+    @endif
+
     @if (data_get($report->search_demand, 'keywords'))
         <h2>What customers search for online</h2>
         <p class="muted">Country-level Google keyword estimates, not Google Business Profile impressions or guaranteed customers.</p>

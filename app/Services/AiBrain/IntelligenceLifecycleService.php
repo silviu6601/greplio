@@ -18,8 +18,8 @@ class IntelligenceLifecycleService
         DB::transaction(function () use ($proposal, $actor, $notes): void {
             $locked = AiImprovementProposal::query()->whereKey($proposal->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($locked->status !== 'evaluated' || $locked->evaluation_status !== 'passed') {
-                throw new LogicException('Only proposals with a passing evaluation can be approved.');
+            if (! in_array($locked->status, ['evaluated', 'rolled_back'], true) || $locked->evaluation_status !== 'passed') {
+                throw new LogicException('Only evaluated or rolled-back proposals with a passing evaluation can be approved.');
             }
 
             $locked->knowledgeVersion->forceFill([
