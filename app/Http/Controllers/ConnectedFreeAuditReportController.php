@@ -30,11 +30,15 @@ class ConnectedFreeAuditReportController extends Controller
 
         $connection = FreeAuditConnection::query()
             ->where('uuid', $connectionUuid)
-            ->where('status', 'completed')
             ->where('expires_at', '>', now())
             ->first();
 
         abort_unless($connection instanceof FreeAuditConnection, 404);
+        abort_unless(
+            $connection->reports()->whereIn('status', ['completed', 'completed_partial'])->exists(),
+            404,
+            'This connection does not have a completed audit yet.',
+        );
 
         session()->put('free_audit_conversion', [
             'connection_uuid' => $connection->uuid,

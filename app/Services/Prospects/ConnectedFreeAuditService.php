@@ -2,6 +2,7 @@
 
 namespace App\Services\Prospects;
 
+use App\Jobs\BuildConnectedFreeAuditJob;
 use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Models\FreeAuditConnection;
@@ -34,41 +35,104 @@ class ConnectedFreeAuditService
 
     public function build(FreeAuditConnection $connection): ProspectReport
     {
-        $lock = Cache::lock('connected-free-audit:'.$connection->getKey(), 300);
+        $report = $this->queue($connection, (string) $connection->selected_channel_id, fresh: true, dispatch: false);
+
+        return $this->buildReport($report);
+    }
+
+    /**
+     * Create an immutable queued report for one intentional audit run. An
+     * accidental duplicate while a run is already in progress returns that
+     * in-progress report; an explicit fresh run always creates a new report.
+     */
+    public function queue(
+        FreeAuditConnection $connection,
+        string $channelId,
+        bool $fresh = false,
+        bool $dispatch = true,
+    ): ProspectReport {
+        if (! $fresh && $this->connections->hasInProgressReport($connection)) {
+            return $connection->reports()
+                ->whereIn('status', ['queued', 'running'])
+                ->latest('id')
+                ->firstOrFail();
+        }
+
+        $channel = $this->connections->selectChannel($connection, $channelId);
+
+        $report = ProspectReport::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'prospect_search_id' => null,
+            'listing_key' => 'connected:'.Str::uuid(),
+            'anonymous_session_hash' => null,
+            'business_name' => (string) ($channel['name'] ?? 'Google Business Profile'),
+            'address' => $channel['address'] ?? null,
+            'category' => null,
+            'identity_verification' => null,
+            'audit_mode' => 'connected',
+            'connection_id' => $connection->getKey(),
+            'status' => 'queued',
+            'source_metadata' => [
+                'channel_id' => (string) $channel['id'],
+                'channel_name' => (string) ($channel['name'] ?? ''),
+                'channel_address' => $channel['address'] ?? null,
+            ],
+            'public_token_hash' => hash('sha256', Str::random(64)),
+            'expires_at' => now()->addDays(app(ProspectSettingsService::class)->reportTtlDays()),
+            'analysis_status' => 'pending',
+            'cost_basis' => 'estimated',
+        ]);
+
+        if ($dispatch) {
+            BuildConnectedFreeAuditJob::dispatch($report->getKey())->onQueue('ai');
+        }
+
+        return $report;
+    }
+
+    public function buildReport(ProspectReport $report): ProspectReport
+    {
+        $connection = $report->connection;
+
+        if ($connection === null || $report->audit_mode !== 'connected') {
+            throw new ProspectIntelligenceException('connection_not_ready', 'This report is not a connected audit.');
+        }
+
+        $lock = Cache::lock('connected-free-audit:report:'.$report->getKey(), 300);
 
         if (! $lock->get()) {
             throw new ProspectIntelligenceException('analysis_in_progress', 'This connected audit is already being generated.');
         }
 
         try {
-            $connection->refresh();
+            $report->refresh();
 
-            if (! in_array($connection->status, ['selected', 'failed'], true) || blank($connection->selected_channel_id)) {
+            if (in_array($report->status, ['completed', 'completed_partial', 'failed', 'revoked'], true)) {
+                return $report;
+            }
+
+            $report->forceFill(['status' => 'running', 'analysis_status' => 'running'])->save();
+            $metadata = (array) ($report->source_metadata ?? []);
+            $channelId = (string) ($metadata['channel_id'] ?? $connection->selected_channel_id ?? '');
+
+            if ($channelId === '') {
                 throw new ProspectIntelligenceException('connection_not_ready', 'Select a Google location to continue.');
             }
 
-            $existing = $connection->reports()->where('status', '!=', 'failed')->latest('id')->first();
-
-            if ($existing instanceof ProspectReport) {
-                $this->connections->markCompleted($connection);
-
-                return $existing;
-            }
-
             $channel = [
-                'id' => (string) $connection->selected_channel_id,
-                'name' => (string) ($connection->selected_channel_name ?: 'Google Business Profile'),
-                'address' => $connection->selected_channel_address,
+                'id' => $channelId,
+                'name' => (string) ($metadata['channel_name'] ?? $connection->selected_channel_name ?? 'Google Business Profile'),
+                'address' => $metadata['channel_address'] ?? $connection->selected_channel_address,
             ];
             $snapshot = $this->profiles->transientSnapshot((string) $connection->team_id, $channel);
 
             if ($snapshot->status === 'failed') {
-                return $this->persistFailed($connection, $channel, $snapshot);
+                return $this->persistFailed($report, $connection, $channel, $snapshot);
             }
 
             $research = $this->prospectReports->researchConnected(
                 $this->publicIdentity($snapshot, $channel),
-                'connected-audit:'.$connection->uuid,
+                'connected-audit:'.$report->uuid,
             );
             $publicObservation = is_array($research['business'] ?? null) ? $research['business'] : null;
             $publicSnapshot = $publicObservation === null ? null : new ProfileSnapshot([
@@ -100,17 +164,24 @@ class ConnectedFreeAuditService
             $comprehensive = $this->comprehensiveAudit->connected($snapshot, [], $publicSnapshot);
             $deterministic = $this->reportOpportunities($comprehensive);
             $synthesis = $this->synthesize($connection, $snapshot, $comprehensive, $deterministic, $research, $facts);
-            $report = $this->persistCompleted($connection, $channel, $snapshot, $comprehensive, $deterministic, $synthesis, $research, $publicObservation);
+            $built = $this->persistCompleted($report, $connection, $channel, $snapshot, $comprehensive, $deterministic, $synthesis, $research, $publicObservation);
             $this->connections->markCompleted($connection);
 
-            return $report;
+            return $built;
         } catch (Throwable $exception) {
             $category = $exception instanceof ProspectIntelligenceException
                 ? $exception->category
                 : ($exception instanceof ProfileOptimizationException ? $exception->category : 'analysis_failed');
+            $report->forceFill([
+                'status' => 'failed',
+                'analysis_status' => 'failed',
+                'error_code' => $category,
+                'error_message' => mb_substr($exception->getMessage(), 0, 1000),
+            ])->save();
             $this->connections->markError($connection, $exception->getMessage());
             Log::warning('Connected free audit failed.', [
                 'connection_uuid' => $connection->uuid,
+                'report_uuid' => $report->uuid,
                 'category' => $category,
             ]);
 
@@ -487,6 +558,7 @@ class ConnectedFreeAuditService
      * @param  array<string, mixed>|null  $publicObservation
      */
     private function persistCompleted(
+        ProspectReport $report,
         FreeAuditConnection $connection,
         array $channel,
         ProfileSnapshot $snapshot,
@@ -499,19 +571,13 @@ class ConnectedFreeAuditService
         $normalized = (array) $snapshot->normalized;
         $providerCost = (float) ($research['cost_usd'] ?? 0);
 
-        return ProspectReport::query()->create([
-            'uuid' => (string) Str::uuid(),
-            'prospect_search_id' => null,
-            'listing_key' => 'connected:'.$connection->uuid,
-            'anonymous_session_hash' => null,
+        $report->forceFill([
             'place_id' => data_get($snapshot->provider_metadata, 'place_id') ?: ($publicObservation['place_id'] ?? null),
             'cid' => $publicObservation['cid'] ?? null,
             'business_name' => (string) data_get($normalized, 'business_name', $channel['name']),
             'address' => $this->displayAddress($normalized, $channel),
             'category' => (string) data_get($normalized, 'primary_category.displayName', data_get($normalized, 'primary_category.name', '')),
             'identity_verification' => $publicObservation === null ? 'authorized_google' : 'authorized_google_plus_public_match',
-            'audit_mode' => 'connected',
-            'connection_id' => $connection->getKey(),
             'status' => 'completed',
             'business_snapshot' => $this->businessSnapshot($normalized, $publicObservation),
             'profile_snapshot' => $normalized,
@@ -546,7 +612,6 @@ class ConnectedFreeAuditService
                     'provider' => 'dataforseo',
                 ],
             ],
-            'public_token_hash' => hash('sha256', Str::random(64)),
             'public_token_encrypted' => null,
             'observed_at' => now(),
             'expires_at' => now()->addDays(app(ProspectSettingsService::class)->reportTtlDays()),
@@ -562,28 +627,25 @@ class ConnectedFreeAuditService
             'actual_provider_cost_usd' => $providerCost,
             'cost_basis' => $providerCost > 0 ? 'provider_reported_or_worst_case' : 'not_charged',
             'retention_expires_at' => now()->addDays(app(ProspectSettingsService::class)->retentionDays()),
-        ]);
+        ])->save();
+
+        return $report->refresh();
     }
 
     /**
      * @param  array{id: string, name: string, address: ?string}  $channel
      */
     private function persistFailed(
+        ProspectReport $report,
         FreeAuditConnection $connection,
         array $channel,
         ProfileSnapshot $snapshot,
     ): ProspectReport {
-        return ProspectReport::query()->create([
-            'uuid' => (string) Str::uuid(),
-            'prospect_search_id' => null,
-            'listing_key' => 'connected:'.$connection->uuid,
-            'anonymous_session_hash' => null,
+        $report->forceFill([
             'business_name' => $channel['name'],
             'address' => $channel['address'],
             'category' => null,
             'identity_verification' => 'authorized_google',
-            'audit_mode' => 'connected',
-            'connection_id' => $connection->getKey(),
             'status' => 'failed',
             'business_snapshot' => [],
             'profile_snapshot' => (array) $snapshot->normalized,
@@ -601,7 +663,6 @@ class ConnectedFreeAuditService
             'summary' => 'The authorized Google profile could not be read.',
             'limitations' => [$snapshot->error_message ?: 'The provider did not return a readable profile.'],
             'source_metadata' => ['provider' => 'bundle_social', 'connection_uuid' => $connection->uuid],
-            'public_token_hash' => hash('sha256', Str::random(64)),
             'public_token_encrypted' => null,
             'observed_at' => now(),
             'expires_at' => now()->addDay(),
@@ -609,7 +670,9 @@ class ConnectedFreeAuditService
             'error_code' => $snapshot->error_code ?: 'profile_read_failed',
             'error_message' => $snapshot->error_message,
             'retention_expires_at' => now()->addDay(),
-        ]);
+        ])->save();
+
+        return $report->refresh();
     }
 
     /**
@@ -712,18 +775,22 @@ class ConnectedFreeAuditService
 
     /**
      * @param  array{id: string, name: string, address: ?string}  $channel
-     * @return array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array<string, mixed>}
+     * @return array{place_id: ?string, cid: ?string, business_name: string, address: ?string, postal_code: ?string, locality: ?string, administrative_area: ?string, phone: ?string, website: ?string, category: ?string, location: ?array<string, mixed>}
      */
     private function publicIdentity(ProfileSnapshot $snapshot, array $channel): array
     {
         $normalized = (array) $snapshot->normalized;
         $coordinates = data_get($normalized, 'coordinates');
+        $address = data_get($normalized, 'address');
 
         return [
             'place_id' => data_get($snapshot->provider_metadata, 'place_id'),
             'cid' => null,
             'business_name' => (string) data_get($normalized, 'business_name', $channel['name']),
             'address' => $this->displayAddress($normalized, $channel),
+            'postal_code' => is_array($address) ? data_get($address, 'postalCode') : null,
+            'locality' => is_array($address) ? data_get($address, 'locality') : null,
+            'administrative_area' => is_array($address) ? data_get($address, 'administrativeArea') : null,
             'phone' => data_get($normalized, 'primary_phone'),
             'website' => data_get($normalized, 'website'),
             'category' => (string) data_get($normalized, 'primary_category.displayName', data_get($normalized, 'primary_category.name', '')),

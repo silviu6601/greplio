@@ -182,10 +182,10 @@ class ComprehensiveProfileAuditService
             }
 
             // Website-derived candidates are semantic raw material for the AI,
-            // not deterministic actions. They are kept in service_opportunities
-            // for the AI to interpret, but must not crowd out the final report
-            // with unverified marketing headings.
-            if ($mode === 'public' && ($service['status'] ?? null) === 'possible_confirmation') {
+            // not deterministic actions. They stay in service_opportunities for
+            // the AI to classify and prepare, rather than becoming a raw
+            // confirmation question in either audit mode.
+            if (($service['status'] ?? null) === 'possible_confirmation') {
                 continue;
             }
 

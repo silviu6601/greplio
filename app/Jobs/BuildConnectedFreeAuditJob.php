@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\FreeAuditConnection;
+use App\Models\ProspectReport;
 use App\Services\Prospects\ConnectedFreeAuditService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,17 +24,29 @@ class BuildConnectedFreeAuditJob implements ShouldQueue
 
     public int $timeout = 300;
 
-    public function __construct(public int $connectionId) {}
+    public function __construct(public int $reportId) {}
 
     public function handle(ConnectedFreeAuditService $service): void
     {
-        $connection = FreeAuditConnection::query()->findOrFail($this->connectionId);
-        $service->build($connection);
+        $report = ProspectReport::query()->findOrFail($this->reportId);
+        abort_if($report->audit_mode !== 'connected' || $report->connection_id === null, 404, 'This report is not a connected audit.');
+        $service->buildReport($report);
     }
 
     public function failed(?\Throwable $exception): void
     {
-        $connection = FreeAuditConnection::query()->find($this->connectionId);
+        $report = ProspectReport::query()->find($this->reportId);
+
+        if ($report instanceof ProspectReport) {
+            $report->forceFill([
+                'status' => 'failed',
+                'analysis_status' => 'failed',
+                'error_code' => 'job_failed',
+                'error_message' => $exception === null ? null : mb_substr($exception->getMessage(), 0, 500),
+            ])->save();
+        }
+
+        $connection = $report?->connection;
 
         if ($connection instanceof FreeAuditConnection) {
             $connection->forceFill([

@@ -22,6 +22,11 @@ class FreeAuditConnectionService
         return $this->client->isConfigured();
     }
 
+    public function regenerationAllowed(): bool
+    {
+        return (bool) config('services.free_audit.allow_regeneration', false);
+    }
+
     /**
      * @return array{connection: FreeAuditConnection, url: string, state: string}
      */
@@ -151,19 +156,13 @@ class FreeAuditConnectionService
             throw new BundleSocialException(null, 'This Google connection has expired. Please connect Google again.');
         }
 
-        if ($connection->status === 'completed') {
-            throw ValidationException::withMessages([
-                'location' => __('This location already received its free audit.'),
-            ]);
-        }
-
-        if ($this->recentlyCompleted($channelId)) {
+        if (! $this->regenerationAllowed() && $this->recentlyCompleted($channelId)) {
             throw ValidationException::withMessages([
                 'location' => __('This Google location already received a free audit recently. Please activate Greplio to continue.'),
             ]);
         }
 
-        if ($connection->status === 'selected' && filled($connection->selected_channel_id)) {
+        if ($connection->selected_channel_id === $channelId && filled($connection->selected_channel_name)) {
             return [
                 'id' => (string) $connection->selected_channel_id,
                 'name' => (string) $connection->selected_channel_name,
@@ -181,6 +180,13 @@ class FreeAuditConnectionService
         ])->save();
 
         return $channel;
+    }
+
+    public function hasInProgressReport(FreeAuditConnection $connection): bool
+    {
+        return $connection->reports()
+            ->whereIn('status', ['queued', 'running'])
+            ->exists();
     }
 
     public function markError(FreeAuditConnection $connection, ?string $message = null): void

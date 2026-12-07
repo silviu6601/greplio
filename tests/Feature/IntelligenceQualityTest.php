@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\ProfileSnapshot;
 use App\Services\ProfileAudit\AttributeOpportunityService;
 use App\Services\ProfileAudit\ComprehensiveProfileAuditService;
+use App\Services\ProfileAudit\ControlledWebsiteCollector;
 use App\Services\ProfileAudit\ServiceDiscoveryService;
 use App\Services\ProfileOptimization\DescriptionPreparationService;
+use Mockery;
 
 class IntelligenceQualityTest extends FeatureTest
 {
@@ -145,6 +147,54 @@ class IntelligenceQualityTest extends FeatureTest
         $this->assertNotContains('a future space for something truly spectacular', $names);
         $this->assertNotContains('your trusted local partner', $names);
         $this->assertNotContains('coming soon', $names);
+    }
+
+    public function test_non_english_service_headings_are_candidates_but_not_forced_confirmations(): void
+    {
+        $discovery = app(ServiceDiscoveryService::class)->discover(
+            ['service_items' => []],
+            [],
+            [
+                'pages' => [[
+                    'evidence_key' => 'website.services',
+                    'headings' => ['Zahnreinigung', 'Implantate'],
+                    'text' => 'Wir bieten professionelle Zahnreinigung und Implantate an.',
+                ]],
+            ],
+        );
+        $this->assertContains('Zahnreinigung', collect($discovery['services'])->pluck('name')->all());
+
+        $snapshot = ProfileSnapshot::factory()->create([
+            'normalized' => [
+                'business_name' => 'Zahnarzt Muster',
+                'description' => null,
+                'website' => 'https://zahnarzt.example',
+                'primary_category' => ['displayName' => 'Zahnarzt'],
+                'service_items' => [],
+            ],
+            'capability_matrix' => ['service_list' => 'available'],
+        ]);
+        $websites = Mockery::mock(ControlledWebsiteCollector::class);
+        $websites->shouldReceive('collect')
+            ->once()
+            ->with('https://zahnarzt.example')
+            ->andReturn([
+                'pages' => [[
+                    'evidence_key' => 'website.services',
+                    'headings' => ['Zahnreinigung', 'Implantate'],
+                    'text' => 'Wir bieten professionelle Zahnreinigung und Implantate an.',
+                ]],
+                'limitations' => [],
+            ]);
+        $this->app->instance(ControlledWebsiteCollector::class, $websites);
+
+        $audit = app(ComprehensiveProfileAuditService::class)->connected($snapshot, [], null);
+
+        $this->assertEmpty(collect($audit['opportunities'])
+            ->filter(fn (array $opportunity): bool => str_contains((string) ($opportunity['title'] ?? ''), 'Service:'))
+            ->all());
+        $this->assertTrue(collect($audit['service_opportunities'])
+            ->contains(fn (array $service): bool => ($service['name'] ?? null) === 'Zahnreinigung'));
     }
 
     private function serviceSlug(string $name): string

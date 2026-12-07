@@ -17,10 +17,10 @@
             <p class="greplio-body mt-1">Select the Google Business Profile you want me to review. I'll only read the authorized data.</p>
             <div class="mt-4 space-y-3">
                 @foreach ($channels as $channel)
-                    <button type="button" wire:key="channel-{{ $channel['id'] }}" wire:click="selectChannel('{{ $channel['id'] }}')" wire:loading.attr="disabled" wire:target="selectChannel('{{ $channel['id'] }}')" class="w-full rounded-xl border border-gray-200 p-4 text-left transition hover:border-primary-500 hover:bg-primary-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                    <button type="button" wire:key="channel-{{ $channel['id'] }}" wire:click="selectChannel('{{ $channel['id'] }}')" wire:loading.attr="disabled" wire:target="selectChannel('{{ $channel['id'] }}')" @disabled($generating) class="w-full rounded-xl border border-gray-200 p-4 text-left transition hover:border-primary-500 hover:bg-primary-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60">
                         <span class="block font-bold text-gray-950">{{ $channel['name'] }}</span>
                         @if ($channel['address']) <span class="mt-1 block text-sm text-gray-700">{{ $channel['address'] }}</span> @endif
-                        <span class="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-bold text-white">Run my free audit</span>
+                        <span class="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-bold text-white">{{ $generating ? 'Preparing...' : 'Run my free audit' }}</span>
                     </button>
                 @endforeach
             </div>
@@ -47,9 +47,29 @@
         <section class="mx-auto max-w-5xl" aria-label="Connected audit report">
             <x-prospects.report-content :report="$report" :token="null" :inline="false" />
             <div class="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-5 sm:flex-row">
+                <button type="button" wire:click="regenerate" wire:loading.attr="disabled" @disabled($generating) class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60">
+                    {{ $generating ? 'Generating...' : 'Generate a new audit' }}
+                </button>
                 <a href="{{ route('free-audit.connected.pdf', ['connection' => $connectionUuid, 'report' => $reportId]) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-5 py-3 font-bold text-gray-900 hover:bg-gray-50">Download PDF</a>
                 <a href="{{ route('free-audit.activate', ['connection' => $connectionUuid]) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700">Activate my AI Manager</a>
             </div>
+
+            @if ($this->previousReports()->isNotEmpty())
+                <section class="mt-8" aria-labelledby="previous-reports-heading">
+                    <h2 id="previous-reports-heading" class="greplio-section-title">Previous audits</h2>
+                    <ul class="mt-3 divide-y divide-gray-200 border-y border-gray-200">
+                        @foreach ($this->previousReports() as $previous)
+                            <li class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <p class="font-bold text-gray-950">{{ $previous->business_name }}</p>
+                                    <p class="text-sm text-gray-600">{{ $previous->observed_at?->format('j F Y, H:i') }} · {{ str_replace('_', ' ', $previous->status) }}</p>
+                                </div>
+                                <a href="{{ route('free-audit.connected.pdf', ['connection' => $connectionUuid, 'report' => $previous->getKey()]) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-bold text-gray-900 hover:bg-gray-50">Download PDF</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
         </section>
     @endif
 
@@ -57,6 +77,9 @@
         <section class="mx-auto max-w-3xl rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
             <h2 class="greplio-section-title">I couldn't complete this audit.</h2>
             <p class="mt-2 text-sm text-red-800" role="alert">{{ $report?->error_message ?: 'The provider data was unavailable.' }}</p>
+            @if ($this->connectionId)
+                <button type="button" wire:click="regenerate" wire:loading.attr="disabled" @disabled($generating) class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60">Try again</button>
+            @endif
             <a href="{{ route('prospect-analysis.index') }}" class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white">Back to free audit</a>
         </section>
     @endif

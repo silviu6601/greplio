@@ -22,38 +22,83 @@
         <p class="mt-3 text-base leading-7">{{ $report->summary }}</p>
     </section>
 
+    @if ($report->strengths)
+        <section aria-labelledby="strengths-heading">
+            <h3 id="strengths-heading" class="greplio-section-title">What’s already working</h3>
+            <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+                @foreach ($report->strengths as $strength)
+                    <li class="flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm leading-6 text-emerald-950"><span aria-hidden="true" class="font-bold">✓</span><span>{{ $strength }}</span></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    <section aria-labelledby="opportunities-heading">
+        <h3 id="opportunities-heading" class="text-xl font-black">The most useful next steps</h3>
+        @forelse ($report->opportunities ?? [] as $opportunity)
+            <article class="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <span class="text-xs font-black uppercase tracking-[0.16em] text-primary-700">Priority {{ $loop->iteration }}</span>
+                <h4 class="mt-2 text-lg font-black text-gray-950">{{ $opportunity['title'] }}</h4>
+                <p class="mt-2 text-sm leading-6 text-gray-700"><strong>Observed:</strong> {{ $opportunity['observed'] }}</p>
+                <p class="mt-1 text-sm leading-6 text-gray-700"><strong>Comparison:</strong> {{ $opportunity['comparison'] }}</p>
+                <p class="mt-1 text-sm leading-6 text-gray-700"><strong>Why it matters:</strong> {{ $opportunity['why_it_matters'] }}</p>
+                <p class="mt-1 text-sm leading-6 text-gray-700"><strong>What to improve:</strong> {{ $opportunity['improvement'] }}</p>
+                <p class="mt-1 text-sm leading-6 text-gray-700"><strong>How I can help:</strong> {{ $opportunity['greplio_can_help'] }}</p>
+                @if (filled($opportunity['confidence'] ?? null) || filled($opportunity['impact_category'] ?? null))
+                    <p class="mt-2 text-xs font-semibold text-slate-500">
+                        @if (filled($opportunity['confidence'] ?? null)) Evidence confidence: {{ $opportunity['confidence'] }}. @endif
+                        @if (filled($opportunity['impact_category'] ?? null)) Benefit: {{ str_replace('_', ' ', $opportunity['impact_category']) }}. @endif
+                    </p>
+                @endif
+                @if ($opportunity['requires_confirmation'] ?? false)
+                    <p class="mt-2 text-xs font-semibold text-amber-800">This requires owner confirmation or authorized access.</p>
+                @endif
+            </article>
+        @empty
+            <p class="greplio-body mt-2">I did not find a substantial immediate weakness in the public information I could verify. I won’t invent one to create a sales opportunity.</p>
+        @endforelse
+    </section>
+
+    @if (data_get($report->competitor_comparison, 'competitors'))
+        <section aria-labelledby="comparison-heading">
+            @php($maxReviews = max(1, collect(data_get($report->competitor_comparison, 'competitors', []))->pluck('review_count')->filter()->push(data_get($report->business_snapshot, 'review_count'))->max() ?? 1))
+            <h3 id="comparison-heading" class="text-xl font-black">Nearby comparison</h3>
+            <p class="greplio-body mt-1">These businesses were selected from the sampled Maps results by category and market overlap, not by review count alone.</p>
+            <div class="mt-3 overflow-x-auto">
+                <table class="min-w-full text-left text-sm">
+                    <thead><tr class="border-b border-gray-200"><th class="p-2">Business</th><th class="p-2">Category</th><th class="p-2">Rating</th><th class="p-2">Reviews</th><th class="p-2">Best sampled position</th></tr></thead>
+                    <tbody>
+                        <tr class="border-b border-primary-100 bg-primary-50"><th class="p-3">{{ $report->business_name }}</th><td class="p-3">{{ $report->category ?: 'Not observed' }}</td><td class="p-3">{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</td><td class="p-3"><div class="flex items-center gap-2"><span>{{ data_get($report->business_snapshot, 'review_count') ?? '—' }}</span><span class="h-2 w-16 rounded-full bg-primary-100"><span class="block h-2 rounded-full bg-primary-600" style="width: {{ min(100, ((int) (data_get($report->business_snapshot, 'review_count') ?? 0) / $maxReviews) * 100) }}%"></span></span></div></td><td class="p-3">Your listing</td></tr>
+                        @foreach (data_get($report->competitor_comparison, 'competitors', []) as $competitor)
+                            <tr class="border-b border-gray-100"><th class="p-3 font-medium">{{ $competitor['name'] }}</th><td class="p-3">{{ $competitor['category'] ?: 'Not observed' }}</td><td class="p-3">{{ $competitor['rating'] ?? '—' }}</td><td class="p-3"><div class="flex items-center gap-2"><span>{{ $competitor['review_count'] ?? '—' }}</span><span class="h-2 w-16 rounded-full bg-slate-100"><span class="block h-2 rounded-full bg-slate-500" style="width: {{ min(100, ((int) ($competitor['review_count'] ?? 0) / $maxReviews) * 100) }}%"></span></span></div></td><td class="p-3">{{ $competitor['sampled_best_position'] ?? '—' }}</td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
+
+    @if (data_get($report->search_visibility, 'queries'))
+        <section aria-labelledby="visibility-heading">
+            <h3 id="visibility-heading" class="greplio-section-title">Sampled Google Maps visibility</h3>
+            <p class="greplio-body mt-1">These are sampled positions for the exact queries below, not a universal ranking.</p>
+            <ul class="mt-3 space-y-2">
+                @foreach (data_get($report->search_visibility, 'queries') as $query)
+                    <li class="rounded-xl border border-slate-200 p-3 text-sm"><strong>{{ $query['query'] }}</strong><span class="ml-2 text-slate-600">{{ $query['status'] === 'provider_failure' ? 'provider result unavailable — not treated as a ranking observation' : ($query['position'] ? 'shown at sampled position '.$query['position'] : 'not observed within the sampled depth') }}</span></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if ($report->business_snapshot)
         <section aria-labelledby="profile-overview-heading">
-            <h3 id="profile-overview-heading" class="text-xl font-black">Google profile overview</h3>
+            <h3 id="profile-overview-heading" class="text-xl font-black">Business overview</h3>
             <dl class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Category</dt><dd class="mt-2 font-bold">{{ data_get($report->business_snapshot, 'category', 'Not observed') ?: 'Not observed' }}</dd></div>
                 <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Rating</dt><dd class="mt-2 font-bold">{{ data_get($report->business_snapshot, 'rating') ?? 'Not observed' }}</dd><div class="mt-2 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-amber-400" style="width: {{ min(100, max(0, ((float) (data_get($report->business_snapshot, 'rating') ?? 0) / 5) * 100)) }}%"></div></div></div>
                 <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Reviews</dt><dd class="mt-2 font-bold">{{ data_get($report->business_snapshot, 'review_count') !== null ? number_format((int) data_get($report->business_snapshot, 'review_count')) : 'Not observed' }}</dd></div>
                 <div class="rounded-xl border border-slate-200 bg-white p-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Website</dt><dd class="mt-2 font-bold">{{ data_get($report->business_snapshot, 'website') ? 'Observed' : 'Not observed' }}</dd></div>
             </dl>
-        </section>
-    @endif
-
-    @if ($report->section_analysis)
-        <section aria-labelledby="section-analysis-heading">
-            <h3 id="section-analysis-heading" class="text-xl font-black">Section-by-section review</h3>
-            <p class="greplio-body mt-1">This shows what was assessed in the {{ $report->audit_mode === 'connected' ? 'authorized profile' : 'public snapshot' }}. “Unknown” or “not observed” never means a missing private management setting.</p>
-            <div class="mt-4 space-y-2">
-                @foreach ($report->section_analysis as $section)
-                    <details class="rounded-xl border border-slate-200 bg-white p-4" wire:key="public-section-{{ md5($section['section']) }}">
-                        <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-bold">
-                            <span>{{ $section['section'] }}</span>
-                            <span class="text-xs font-semibold text-slate-500">{{ $section['assessed'] }} checked</span>
-                        </summary>
-                        <dl class="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                            <div><dt class="text-slate-500">Observed</dt><dd class="font-bold">{{ $section['observed'] }}</dd></div>
-                            <div><dt class="text-slate-500">Explicit empty</dt><dd class="font-bold">{{ $section['explicit_empty'] }}</dd></div>
-                            <div><dt class="text-slate-500">Unknown</dt><dd class="font-bold">{{ $section['unknown'] }}</dd></div>
-                            <div><dt class="text-slate-500">Needs confirmation</dt><dd class="font-bold">{{ $section['needs_confirmation'] }}</dd></div>
-                        </dl>
-                    </details>
-                @endforeach
-            </div>
         </section>
     @endif
 
@@ -89,6 +134,29 @@
         </section>
     @endif
 
+    @if ($report->section_analysis)
+        <section aria-labelledby="section-analysis-heading">
+            <h3 id="section-analysis-heading" class="text-xl font-black">Expandable audit coverage</h3>
+            <p class="greplio-body mt-1">This shows what was assessed in the {{ $report->audit_mode === 'connected' ? 'authorized profile' : 'public snapshot' }}. “Unknown” or “not observed” never means a missing private management setting.</p>
+            <div class="mt-4 space-y-2">
+                @foreach ($report->section_analysis as $section)
+                    <details class="rounded-xl border border-slate-200 bg-white p-4" wire:key="public-section-{{ md5($section['section']) }}">
+                        <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-bold">
+                            <span>{{ $section['section'] }}</span>
+                            <span class="text-xs font-semibold text-slate-500">{{ $section['assessed'] }} checked</span>
+                        </summary>
+                        <dl class="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                            <div><dt class="text-slate-500">Observed</dt><dd class="font-bold">{{ $section['observed'] }}</dd></div>
+                            <div><dt class="text-slate-500">Explicit empty</dt><dd class="font-bold">{{ $section['explicit_empty'] }}</dd></div>
+                            <div><dt class="text-slate-500">Unknown</dt><dd class="font-bold">{{ $section['unknown'] }}</dd></div>
+                            <div><dt class="text-slate-500">Needs confirmation</dt><dd class="font-bold">{{ $section['needs_confirmation'] }}</dd></div>
+                        </dl>
+                    </details>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($report->audit_mode === 'connected' && data_get($report->source_comparison, 'sources'))
         <section aria-labelledby="sources-heading">
             <h3 id="sources-heading" class="text-xl font-black">Sources and verification</h3>
@@ -99,74 +167,6 @@
             </div>
         </section>
     @endif
-
-    @if ($report->strengths)
-        <section aria-labelledby="strengths-heading">
-            <h3 id="strengths-heading" class="greplio-section-title">What’s already working</h3>
-            <ul class="mt-4 grid gap-3 sm:grid-cols-2">
-                @foreach ($report->strengths as $strength)
-                    <li class="flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm leading-6 text-emerald-950"><span aria-hidden="true" class="font-bold">✓</span><span>{{ $strength }}</span></li>
-                @endforeach
-            </ul>
-        </section>
-    @endif
-
-    @if (data_get($report->competitor_comparison, 'competitors'))
-        <section aria-labelledby="comparison-heading">
-            @php($maxReviews = max(1, collect(data_get($report->competitor_comparison, 'competitors', []))->pluck('review_count')->filter()->push(data_get($report->business_snapshot, 'review_count'))->max() ?? 1))
-            <h3 id="comparison-heading" class="text-xl font-black">Nearby comparison</h3>
-            <p class="greplio-body mt-1">These businesses were selected from the sampled Maps results by category and market overlap, not by review count alone.</p>
-            <div class="mt-3 overflow-x-auto">
-                <table class="min-w-full text-left text-sm">
-                    <thead><tr class="border-b border-gray-200"><th class="p-2">Business</th><th class="p-2">Category</th><th class="p-2">Rating</th><th class="p-2">Reviews</th><th class="p-2">Best sampled position</th></tr></thead>
-                    <tbody>
-                        <tr class="border-b border-primary-100 bg-primary-50"><th class="p-3">{{ $report->business_name }}</th><td class="p-3">{{ $report->category ?: 'Not observed' }}</td><td class="p-3">{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</td><td class="p-3"><div class="flex items-center gap-2"><span>{{ data_get($report->business_snapshot, 'review_count') ?? '—' }}</span><span class="h-2 w-16 rounded-full bg-primary-100"><span class="block h-2 rounded-full bg-primary-600" style="width: {{ min(100, ((int) (data_get($report->business_snapshot, 'review_count') ?? 0) / $maxReviews) * 100) }}%"></span></span></div></td><td class="p-3">Your listing</td></tr>
-                        @foreach (data_get($report->competitor_comparison, 'competitors', []) as $competitor)
-                            <tr class="border-b border-gray-100"><th class="p-3 font-medium">{{ $competitor['name'] }}</th><td class="p-3">{{ $competitor['category'] ?: 'Not observed' }}</td><td class="p-3">{{ $competitor['rating'] ?? '—' }}</td><td class="p-3"><div class="flex items-center gap-2"><span>{{ $competitor['review_count'] ?? '—' }}</span><span class="h-2 w-16 rounded-full bg-slate-100"><span class="block h-2 rounded-full bg-slate-500" style="width: {{ min(100, ((int) ($competitor['review_count'] ?? 0) / $maxReviews) * 100) }}%"></span></span></div></td><td class="p-3">{{ $competitor['sampled_best_position'] ?? '—' }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    @endif
-
-    @if (data_get($report->search_visibility, 'queries'))
-        <section aria-labelledby="visibility-heading">
-            <h3 id="visibility-heading" class="greplio-section-title">Sampled Google Maps visibility</h3>
-            <p class="greplio-body mt-1">These are sampled positions for the exact queries below, not a universal ranking.</p>
-            <ul class="mt-3 space-y-2">
-                @foreach (data_get($report->search_visibility, 'queries') as $query)
-                    <li class="rounded-xl border border-slate-200 p-3 text-sm"><strong>{{ $query['query'] }}</strong><span class="ml-2 text-slate-600">{{ $query['status'] === 'provider_failure' ? 'provider result unavailable — not treated as a ranking observation' : ($query['position'] ? 'shown at sampled position '.$query['position'] : 'not observed within the sampled depth') }}</span></li>
-                @endforeach
-            </ul>
-        </section>
-    @endif
-
-    <section aria-labelledby="opportunities-heading">
-        <h3 id="opportunities-heading" class="text-xl font-black">The most useful next steps</h3>
-        @forelse ($report->opportunities ?? [] as $opportunity)
-            <article class="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <span class="text-xs font-black uppercase tracking-[0.16em] text-primary-700">Priority {{ $loop->iteration }}</span>
-                <h4 class="mt-2 text-lg font-black text-gray-950">{{ $opportunity['title'] }}</h4>
-                <p class="mt-2 text-sm leading-6 text-gray-700"><strong>Observed:</strong> {{ $opportunity['observed'] }}</p>
-                <p class="mt-1 text-sm leading-6 text-gray-700"><strong>Comparison:</strong> {{ $opportunity['comparison'] }}</p>
-                <p class="mt-1 text-sm leading-6 text-gray-700"><strong>Why it matters:</strong> {{ $opportunity['why_it_matters'] }}</p>
-                <p class="mt-1 text-sm leading-6 text-gray-700"><strong>What to improve:</strong> {{ $opportunity['improvement'] }}</p>
-                <p class="mt-1 text-sm leading-6 text-gray-700"><strong>How I can help:</strong> {{ $opportunity['greplio_can_help'] }}</p>
-                @if (filled($opportunity['confidence'] ?? null) || filled($opportunity['impact_category'] ?? null))
-                    <p class="mt-2 text-xs font-semibold text-slate-500">
-                        @if (filled($opportunity['confidence'] ?? null)) Evidence confidence: {{ $opportunity['confidence'] }}. @endif
-                        @if (filled($opportunity['impact_category'] ?? null)) Benefit: {{ str_replace('_', ' ', $opportunity['impact_category']) }}. @endif
-                    </p>
-                @endif
-                @if ($opportunity['requires_confirmation'] ?? false)
-                    <p class="mt-2 text-xs font-semibold text-amber-800">This requires owner confirmation or authorized access.</p>
-                @endif
-            </article>
-        @empty
-            <p class="greplio-body mt-2">I did not find a substantial immediate weakness in the public information I could verify. I won’t invent one to create a sales opportunity.</p>
-        @endforelse
-    </section>
 
     @if ($report->limitations)
         <section aria-labelledby="limitations-heading">

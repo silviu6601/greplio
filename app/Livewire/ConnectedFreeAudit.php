@@ -2,11 +2,13 @@
 
 namespace App\Livewire;
 
-use App\Jobs\BuildConnectedFreeAuditJob;
 use App\Models\FreeAuditConnection;
 use App\Models\ProspectReport;
+use App\Services\GoogleBusiness\BundleSocialException;
+use App\Services\Prospects\ConnectedFreeAuditService;
 use App\Services\Prospects\FreeAuditConnectionService;
 use App\Services\Prospects\ProspectIntelligenceException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -23,6 +25,8 @@ class ConnectedFreeAudit extends Component
     public ?string $selectedChannelId = null;
 
     public ?int $reportId = null;
+
+    public bool $generating = false;
 
     public string $status = 'idle';
 
@@ -57,26 +61,73 @@ class ConnectedFreeAudit extends Component
 
     public function selectChannel(string $channelId): void
     {
-        $connection = $this->connectionOrFail();
-        $rateKey = 'free-audit-select:'.$connection->getKey();
+        if ($this->generating) {
+            return;
+        }
 
-        if (! RateLimiter::attempt($rateKey, 3, fn (): bool => true, 3600)) {
-            $this->error = __('Too many attempts. Please connect Google again.');
+        $connection = $this->connectionOrFail();
+
+        if (! app(FreeAuditConnectionService::class)->regenerationAllowed()) {
+            $rateKey = 'free-audit-select:'.$connection->getKey();
+
+            if (! RateLimiter::attempt($rateKey, 3, fn (): bool => true, 3600)) {
+                $this->error = __('Too many selection attempts. Please wait before trying again.');
+
+                return;
+            }
+        }
+
+        $this->error = '';
+        $this->generating = true;
+
+        try {
+            $report = app(ConnectedFreeAuditService::class)->queue($connection, $channelId);
+            $this->selectedChannelId = (string) data_get($report->source_metadata, 'channel_id', $channelId);
+            $this->reportId = $report->getKey();
+            $this->status = $report->status;
+        } catch (ValidationException $exception) {
+            $this->error = (string) collect($exception->errors())->flatten()->first();
+            $this->generating = false;
+        } catch (ProspectIntelligenceException $exception) {
+            $this->error = $exception->getMessage();
+            $this->generating = false;
+        } catch (BundleSocialException $exception) {
+            $this->error = $exception->getMessage();
+            $this->generating = false;
+        }
+    }
+
+    public function regenerate(): void
+    {
+        if ($this->generating) {
+            return;
+        }
+
+        $connection = $this->connectionOrFail();
+
+        if (blank($connection->selected_channel_id)) {
+            $this->error = __('Choose a Google location first.');
 
             return;
         }
 
-        try {
-            $channel = app(FreeAuditConnectionService::class)->selectChannel($connection, $channelId);
-            $this->selectedChannelId = (string) $channel['id'];
-            $this->status = 'running';
-            $this->error = '';
+        $this->error = '';
+        $this->generating = true;
 
-            BuildConnectedFreeAuditJob::dispatch($connection->getKey())->onQueue('ai');
+        try {
+            $report = app(ConnectedFreeAuditService::class)->queue(
+                $connection,
+                (string) $connection->selected_channel_id,
+                fresh: true,
+            );
+            $this->reportId = $report->getKey();
+            $this->status = $report->status;
         } catch (ValidationException $exception) {
             $this->error = (string) collect($exception->errors())->flatten()->first();
-        } catch (ProspectIntelligenceException $exception) {
+            $this->generating = false;
+        } catch (ProspectIntelligenceException|BundleSocialException $exception) {
             $this->error = $exception->getMessage();
+            $this->generating = false;
         }
     }
 
@@ -98,7 +149,29 @@ class ConnectedFreeAudit extends Component
 
         if ($report instanceof ProspectReport) {
             $this->status = $report->status;
+
+            if (in_array($report->status, ['completed', 'completed_partial', 'failed', 'revoked'], true)) {
+                $this->generating = false;
+            }
         }
+    }
+
+    /**
+     * @return Collection<int, ProspectReport>
+     */
+    public function previousReports(): Collection
+    {
+        if ($this->connectionId === null) {
+            return new Collection;
+        }
+
+        return ProspectReport::query()
+            ->where('audit_mode', 'connected')
+            ->where('connection_id', $this->connectionId)
+            ->when($this->reportId !== null, fn ($query) => $query->whereKeyNot($this->reportId))
+            ->whereIn('status', ['completed', 'completed_partial'])
+            ->latest('id')
+            ->get();
     }
 
     public function render()

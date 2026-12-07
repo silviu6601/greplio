@@ -30,6 +30,7 @@ class ProspectReportService
 
     public function __construct(
         private readonly DataForSeoClient $client,
+        private readonly ConnectedIdentityMatcher $identityMatcher,
         private readonly ProfileAnalysisEngine $analysis,
         private readonly ProspectBudgetService $budgets,
         private readonly ProspectProviderCheckpointService $checkpoints,
@@ -472,7 +473,7 @@ class ProspectReportService
         $providerCost += $response['cost_usd'] ?? $estimate;
         $matches = array_values(array_filter(
             $this->flattenProviderItems($response['items']),
-            fn (array $item): bool => $this->connectedIdentityMatches($identity, $item),
+            fn (array $item): bool => $this->identityMatcher->matches($identity, $item),
         ));
 
         if (count($matches) !== 1) {
@@ -483,25 +484,6 @@ class ProspectReportService
             filled($matches[0]['place_id'] ?? null) ? (string) $matches[0]['place_id'] : null,
             filled($matches[0]['cid'] ?? null) ? (string) $matches[0]['cid'] : null,
         ];
-    }
-
-    /**
-     * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}}  $identity
-     */
-    private function connectedIdentityMatches(array $identity, array $item): bool
-    {
-        if ($this->normalize((string) ($identity['business_name'] ?? '')) !== $this->normalize((string) ($item['title'] ?? ''))) {
-            return false;
-        }
-
-        $targetCity = $this->city((string) ($identity['address'] ?? ''));
-        $cityMatches = $targetCity !== '' && $targetCity === $this->city((string) ($item['address'] ?? ''));
-        $phone = $this->normalizePhone($identity['phone'] ?? null);
-        $phoneMatches = $phone !== '' && $phone === $this->normalizePhone($item['phone'] ?? null);
-        $website = $this->normalizeWebsite($identity['website'] ?? null);
-        $websiteMatches = $website !== '' && $website === $this->normalizeWebsite($item['url'] ?? $item['website'] ?? null);
-
-        return $cityMatches || $phoneMatches || $websiteMatches;
     }
 
     /**
@@ -516,18 +498,6 @@ class ProspectReportService
         return is_numeric($latitude) && is_numeric($longitude)
             ? [(float) $latitude, (float) $longitude]
             : null;
-    }
-
-    private function normalizePhone(?string $value): string
-    {
-        return (string) preg_replace('/[^0-9]/', '', (string) $value);
-    }
-
-    private function normalizeWebsite(?string $value): string
-    {
-        $value = mb_strtolower(trim((string) $value));
-
-        return (string) preg_replace('#^https?://(www\.)?#', '', $value);
     }
 
     /**

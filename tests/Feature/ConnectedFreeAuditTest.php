@@ -7,6 +7,7 @@ use App\Models\ProfileSnapshot;
 use App\Models\ProspectReport;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\GoogleBusiness\BundleSocialException;
+use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\ProfileAudit\ComprehensiveProfileAuditService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use App\Services\ProfileOptimization\ProfileAnalysisEngine;
@@ -243,7 +244,7 @@ class ConnectedFreeAuditTest extends FeatureTest
             'team_id' => 'team_connected_research',
             'state_hash' => hash('sha256', Str::random(64)),
             'status' => 'selected',
-            'selected_channel_id' => 'locations/9074792219385707227',
+            'selected_channel_id' => 'locations/9074792219385707228',
             'selected_channel_name' => 'Harbor & Bean Coffee Co.',
             'selected_channel_address' => '123 W Lake St, Chicago, IL 60601, USA',
             'expires_at' => now()->addMinutes(30),
@@ -299,7 +300,7 @@ class ConnectedFreeAuditTest extends FeatureTest
             ->once()
             ->with(
                 Mockery::on(fn (array $identity): bool => ($identity['place_id'] ?? null) === 'ChIJtest'),
-                'connected-audit:'.$connection->uuid,
+                Mockery::on(fn (string $reference): bool => str_starts_with($reference, 'connected-audit:')),
             )
             ->andReturn([
                 'business' => $public,
@@ -365,5 +366,66 @@ class ConnectedFreeAuditTest extends FeatureTest
         $this->assertNotEmpty($report->competitor_comparison);
         $this->assertSame(4.7, data_get($report->business_snapshot, 'rating'));
         $this->assertSame('collected', data_get($report->source_comparison, 'sources.1.status'));
+    }
+
+    public function test_select_channel_allows_repeated_audits_when_regeneration_is_authorized(): void
+    {
+        config()->set('services.free_audit.allow_regeneration', true);
+
+        $channelId = 'locations/111';
+        FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => 'team_completed_again',
+            'state_hash' => hash('sha256', Str::random(64)),
+            'status' => 'completed',
+            'selected_channel_id' => $channelId,
+            'selected_channel_name' => 'Prior Cafe',
+            'expires_at' => now()->addMinutes(30),
+        ]);
+        $fresh = FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => 'team_fresh_again',
+            'state_hash' => hash('sha256', Str::random(64)),
+            'status' => 'connected',
+            'expires_at' => now()->addMinutes(30),
+        ]);
+
+        $connections = Mockery::mock(GoogleBusinessConnectionService::class);
+        $connections->shouldReceive('selectFreeAuditChannel')
+            ->once()
+            ->with('team_fresh_again', $channelId)
+            ->andReturn(['id' => $channelId, 'name' => 'Prior Cafe', 'address' => '123 Main St']);
+        $this->app->instance(GoogleBusinessConnectionService::class, $connections);
+
+        $selected = app(FreeAuditConnectionService::class)->selectChannel($fresh, $channelId);
+
+        $this->assertSame($channelId, $selected['id']);
+        $this->assertSame('selected', $fresh->refresh()->status);
+    }
+
+    public function test_queue_distinguishes_in_progress_duplicate_from_intentional_fresh_run(): void
+    {
+        config()->set('services.free_audit.allow_regeneration', true);
+
+        $channelId = 'locations/222';
+        $connection = FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => 'team_repeat',
+            'state_hash' => hash('sha256', Str::random(64)),
+            'status' => 'selected',
+            'selected_channel_id' => $channelId,
+            'selected_channel_name' => 'Repeat Cafe',
+            'expires_at' => now()->addMinutes(30),
+        ]);
+        $service = app(ConnectedFreeAuditService::class);
+
+        $first = $service->queue($connection, $channelId, fresh: false, dispatch: false);
+        $first->forceFill(['status' => 'running'])->save();
+        $duplicate = $service->queue($connection, $channelId, fresh: false, dispatch: false);
+        $fresh = $service->queue($connection, $channelId, fresh: true, dispatch: false);
+
+        $this->assertSame($first->getKey(), $duplicate->getKey());
+        $this->assertNotSame($first->getKey(), $fresh->getKey());
+        $this->assertSame(2, ProspectReport::query()->where('connection_id', $connection->getKey())->count());
     }
 }

@@ -37,35 +37,20 @@
 
     <div class="callout"><strong>What I found</strong><p>{{ $report->summary }}</p></div>
 
-    <h2>Profile overview</h2>
-    <div>
-        <div class="metric">Category<strong>{{ data_get($report->business_snapshot, 'category', 'Not observed') ?: 'Not observed' }}</strong></div>
-        <div class="metric">Rating<strong>{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</strong><div class="bar-bg"><div class="bar" style="width: {{ min(100, max(0, ((float) (data_get($report->business_snapshot, 'rating') ?? 0) / 5) * 100)) }}%;"></div></div></div>
-        <div class="metric">Reviews<strong>{{ data_get($report->business_snapshot, 'review_count') ?? '—' }}</strong></div>
-        <div class="metric">Website<strong>{{ data_get($report->business_snapshot, 'website') ? 'Observed' : 'Not observed' }}</strong></div>
-    </div>
-
     <h2>What is already working</h2>
     <ul>@foreach ($report->strengths ?? [] as $strength)<li>{{ $strength }}</li>@endforeach</ul>
 
-    @if ($report->section_analysis)
-        <h2>Section-by-section review</h2>
-        <table>
-            <thead><tr><th>Section</th><th>Assessed</th><th>Observed</th><th>Unknown</th><th>Confirmation</th></tr></thead>
-            <tbody>
-                @foreach ($report->section_analysis as $section)
-                    <tr>
-                        <th>{{ $section['section'] }}</th>
-                        <td>{{ $section['assessed'] }}</td>
-                        <td>{{ $section['observed'] }}</td>
-                        <td>{{ $section['unknown'] }}</td>
-                        <td>{{ $section['needs_confirmation'] }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-        <p class="muted">Counts describe assessed definitions, not a profile quality score. Unknowns do not prove a private setting is missing.</p>
-    @endif
+    <h2>Priority opportunities</h2>
+    @forelse ($report->opportunities ?? [] as $opportunity)
+        <h3>{{ $opportunity['title'] }}</h3>
+        <p><strong>Observed:</strong> {{ $opportunity['observed'] }}</p>
+        <p><strong>Comparison:</strong> {{ $opportunity['comparison'] }}</p>
+        <p><strong>Why it matters:</strong> {{ $opportunity['why_it_matters'] }}</p>
+        <p><strong>What to improve:</strong> {{ $opportunity['improvement'] }}</p>
+        <p><strong>How Greplio can help:</strong> {{ $opportunity['greplio_can_help'] }}</p>
+    @empty
+        <p>No substantial immediate public-profile weakness was verified.</p>
+    @endforelse
 
     @if (data_get($report->competitor_comparison, 'competitors'))
         <h2>Nearby comparison</h2>
@@ -88,17 +73,32 @@
     @endforelse
 
     <div class="page-break"></div>
-    <h2>Priority opportunities</h2>
-    @forelse ($report->opportunities ?? [] as $opportunity)
-        <h3>{{ $opportunity['title'] }}</h3>
-        <p><strong>Observed:</strong> {{ $opportunity['observed'] }}</p>
-        <p><strong>Comparison:</strong> {{ $opportunity['comparison'] }}</p>
-        <p><strong>Why it matters:</strong> {{ $opportunity['why_it_matters'] }}</p>
-        <p><strong>What to improve:</strong> {{ $opportunity['improvement'] }}</p>
-        <p><strong>How Greplio can help:</strong> {{ $opportunity['greplio_can_help'] }}</p>
-    @empty
-        <p>No substantial immediate public-profile weakness was verified.</p>
-    @endforelse
+    <h2>Business overview</h2>
+    <div>
+        <div class="metric">Category<strong>{{ data_get($report->business_snapshot, 'category', 'Not observed') ?: 'Not observed' }}</strong></div>
+        <div class="metric">Rating<strong>{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</strong><div class="bar-bg"><div class="bar" style="width: {{ min(100, max(0, ((float) (data_get($report->business_snapshot, 'rating') ?? 0) / 5) * 100)) }}%;"></div></div></div>
+        <div class="metric">Reviews<strong>{{ data_get($report->business_snapshot, 'review_count') ?? '—' }}</strong></div>
+        <div class="metric">Website<strong>{{ data_get($report->business_snapshot, 'website') ? 'Observed' : 'Not observed' }}</strong></div>
+    </div>
+
+    @if ($report->section_analysis)
+        <h2>Expandable audit coverage</h2>
+        <table>
+            <thead><tr><th>Section</th><th>Assessed</th><th>Observed</th><th>Unknown</th><th>Confirmation</th></tr></thead>
+            <tbody>
+                @foreach ($report->section_analysis as $section)
+                    <tr>
+                        <th>{{ $section['section'] }}</th>
+                        <td>{{ $section['assessed'] }}</td>
+                        <td>{{ $section['observed'] }}</td>
+                        <td>{{ $section['unknown'] }}</td>
+                        <td>{{ $section['needs_confirmation'] }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <p class="muted">Counts describe assessed definitions, not a profile quality score. Unknowns do not prove a private setting is missing.</p>
+    @endif
 
     <div class="page-break"></div>
     <h2>Scope and limitations</h2>
