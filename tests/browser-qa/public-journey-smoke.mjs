@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ headless: true });
+const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+await p.goto('https://dev.greplio.com/free-business-analysis', { waitUntil: 'networkidle', timeout: 40000 });
+await p.fill('#prospect-place', 'Cabinet stomatologic Iasi');
+await p.waitForTimeout(2500);
+const pac = await p.locator('.pac-container .pac-item').count();
+await p.screenshot({ path: 'public/build/smoke-390.png' });
+console.log('PAC_ITEMS', pac);
+await b.close();
