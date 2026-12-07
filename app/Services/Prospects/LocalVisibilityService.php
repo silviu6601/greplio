@@ -20,7 +20,17 @@ class LocalVisibilityService
      */
     public function compute(array $searchVisibility): array
     {
-        $queries = (array) ($searchVisibility['queries'] ?? []);
+        $heatmapPoints = (array) data_get($searchVisibility, 'heatmap.points', []);
+        $queries = $heatmapPoints !== []
+            ? collect($heatmapPoints)
+                ->map(fn (array $point): array => [
+                    'query' => (string) ($point['query'] ?? $searchVisibility['heatmap']['keyword'] ?? ''),
+                    'position' => is_numeric($point['position'] ?? null) ? (int) $point['position'] : null,
+                    'status' => (string) ($point['status'] ?? 'not_observed_within_sampled_depth'),
+                ])
+                ->values()
+                ->all()
+            : (array) ($searchVisibility['queries'] ?? []);
         $valid = [];
         $providerFailures = 0;
 
