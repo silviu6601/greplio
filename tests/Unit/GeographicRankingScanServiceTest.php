@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\Prospects\GeographicRankingScanService;
+use App\Services\Prospects\ProspectBudgetService;
 use Mockery;
 use Tests\TestCase;
 
@@ -26,7 +27,11 @@ class GeographicRankingScanServiceTest extends TestCase
                 ];
             });
 
-        $service = new GeographicRankingScanService($client);
+        $budgets = Mockery::mock(ProspectBudgetService::class);
+        $budgets->shouldReceive('reserve')->once()->andReturn(0.01);
+        $budgets->shouldReceive('settle')->once();
+
+        $service = new GeographicRankingScanService($client, $budgets);
         $result = $service->scan(
             'cabinet stomatologic Iasi',
             'Iasi',
@@ -51,7 +56,11 @@ class GeographicRankingScanServiceTest extends TestCase
         $client->shouldReceive('googleMapsLiveAdvanced')
             ->andThrow(new \RuntimeException('provider unavailable'));
 
-        $service = new GeographicRankingScanService($client);
+        $budgets = Mockery::mock(ProspectBudgetService::class);
+        $budgets->shouldReceive('reserve')->once()->andReturn(0.01);
+        $budgets->shouldReceive('settle')->once();
+
+        $service = new GeographicRankingScanService($client, $budgets);
         $result = $service->scan(
             'dentist Chicago',
             'Chicago',

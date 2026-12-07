@@ -12,7 +12,7 @@ done unless it was actually verified in the running application or test suite.
 
 ## Regression
 
-- [x] Full PHPUnit suite green (670 passed, 0 failed) after fixing the test
+- [x] Full PHPUnit suite green (673 passed, 0 failed) after fixing the test
       bootstrap. Root cause: `ScoringIntelligenceLifecycleTest` used
       `RefreshDatabase`, wiping the shared seeded testing database mid-suite.
 - [x] Pint (pass).
@@ -22,16 +22,18 @@ done unless it was actually verified in the running application or test suite.
 ## Intelligence
 
 - [x] Localized commercial keyword discovery (country/language/locality aware).
-- [ ] AI Brain preference for business-specific search terms with deterministic
-      fallback (reduce hardcoded category translation dependence). Search
-      intelligence still uses the deterministic category-term fallback; the
-      adaptive discovery path is not yet wired end-to-end.
+- [x] AI Brain preference for business-specific search terms with deterministic
+      fallback. Adaptive `keyword_discovery` is the primary path through the
+      Admin AI Brain local_search module; the category dictionary remains the
+      fallback and is validated by `discoverQueries`.
 - [x] Country-level keyword demand labelled separately from local Maps demand.
 - [x] Evidence-driven 30-day management plan with benefit and approval fields.
 - [x] Explainable readiness score with neutral unknowns and no arbitrary photo
       count rewards.
 - [x] Bounded geographic ranking scan service, command and heatmap rendering
       implemented and unit-tested.
+- [x] Geographic scan provider budget reservation and settlement wired through
+      ProspectBudgetService with max point/radius/depth enforcement.
 - [x] Live bounded geographic scan executed for The Berghoff Restaurant
       (5 coordinate points, 1000m radius) and rendered in HTML and PDF.
 - [x] Live Scoring Intelligence research grounded against actually retrieved

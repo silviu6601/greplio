@@ -65,4 +65,25 @@ class SearchIntelligenceServiceTest extends TestCase
         $this->assertNotEmpty($queries);
         $this->assertStringStartsWith('cabinet stomatologic', $queries[0]);
     }
+
+    public function test_adaptive_discovery_uses_the_deterministic_fallback_when_ai_brain_is_disabled(): void
+    {
+        config()->set('services.ai_brain.enabled', false);
+        $service = app(SearchIntelligenceService::class);
+
+        $result = $service->discoverQueries(
+            ['category' => 'Dentist', 'services' => []],
+            'Chicago',
+            'United States',
+            'en',
+        );
+
+        $this->assertSame('fallback', $result['intelligence']['mode']);
+        $this->assertContains($result['intelligence']['reason'], ['ai_brain_disabled', 'prompt_unavailable']);
+        $this->assertSame([
+            'Dentist in Chicago',
+            'best Dentist in Chicago',
+            'Dentist near Chicago',
+        ], $result['queries']);
+    }
 }

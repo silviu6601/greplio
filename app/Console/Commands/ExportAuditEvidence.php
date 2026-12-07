@@ -72,6 +72,7 @@ class ExportAuditEvidence extends Command
             'visibility_score' => $readiness['visibility_score'],
             'evidence_coverage' => $readiness['evidence_coverage'],
             'search_demand_status' => data_get($report->search_demand, 'status'),
+            'search_intelligence_mode' => data_get($report->search_intelligence, 'mode'),
             'management_plan_weeks' => count((array) $report->management_plan),
         ]);
         $this->json("{$folder}/current-profile.json", $this->fieldSanitize($current));
@@ -114,6 +115,7 @@ class ExportAuditEvidence extends Command
             'section_analysis' => $report->section_analysis,
         ]);
         $this->json("{$folder}/search-demand.json", $this->fieldSanitize((array) ($report->search_demand ?? [])));
+        $this->json("{$folder}/search-intelligence.json", $this->fieldSanitize((array) ($report->search_intelligence ?? [])));
         $this->json("{$folder}/management-plan.json", $this->fieldSanitize((array) ($report->management_plan ?? [])));
         $this->json("{$folder}/suggested-changes.json", $this->fieldSanitize((array) $report->opportunities));
         $this->json("{$folder}/proposed-profile.json", $this->fieldSanitize($proposed));

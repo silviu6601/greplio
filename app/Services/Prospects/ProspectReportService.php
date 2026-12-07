@@ -172,7 +172,13 @@ class ProspectReportService
                 $locationName,
                 (string) ($business['address'] ?? ''),
             );
-            $queries = $this->queries($business, $locationName, $context['language'], $context['country']);
+            $discovery = $this->searchIntelligence->discoverQueries(
+                $business,
+                $locationName,
+                $context['country'],
+                $context['language'],
+            );
+            $queries = $discovery['queries'];
             $sightings = [];
 
             foreach ($queries as $query) {
@@ -224,6 +230,7 @@ class ProspectReportService
                 'competitor_comparison' => $comparison,
                 'search_visibility' => $visibility,
                 'search_demand' => $searchDemand,
+                'search_intelligence' => $discovery['intelligence'],
                 'management_plan' => $managementPlan,
                 'strengths' => $analysis['strengths'],
                 'opportunities' => $analysis['opportunities'],
@@ -427,7 +434,13 @@ class ProspectReportService
             $locationName,
             (string) ($business['address'] ?? (string) ($identity['address'] ?? '')),
         );
-        $queries = $this->queries($business, $locationName, $context['language'], $context['country']);
+        $discovery = $this->searchIntelligence->discoverQueries(
+            $business,
+            $locationName,
+            $context['country'],
+            $context['language'],
+        );
+        $queries = $discovery['queries'];
         $sightings = [];
 
         foreach ($queries as $query) {
@@ -453,6 +466,7 @@ class ProspectReportService
             'competitors' => $competitors,
             'visibility' => $visibility,
             'search_demand' => $searchDemand,
+            'search_intelligence' => $discovery['intelligence'],
             'management_plan' => $this->managementPlan($business, $this->comparison($business, $competitors), $visibility, []),
             'comparison' => $this->comparison($business, $competitors),
             'cost_usd' => round($providerCost, 6),

@@ -65,6 +65,9 @@ class ScanGeoRankings extends Command
             (int) $this->option('radius'),
             (int) $this->option('per-ring'),
             (int) $this->option('rings'),
+            depth: (int) config('services.prospect_intelligence.geo_scan_max_depth', 20),
+            internalValidation: true,
+            reference: 'geo-scan:report-'.$report->getKey().':'.now()->timestamp,
         );
         $visibility = is_array($report->search_visibility) ? $report->search_visibility : [];
         $visibility['heatmap'] = $heatmap;

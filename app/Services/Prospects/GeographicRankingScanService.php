@@ -16,7 +16,10 @@ use Throwable;
  */
 class GeographicRankingScanService
 {
-    public function __construct(private readonly DataForSeoClient $client) {}
+    public function __construct(
+        private readonly DataForSeoClient $client,
+        private readonly ProspectBudgetService $budgets,
+    ) {}
 
     /**
      * @param  array{0: float, 1: float}  $center
@@ -33,19 +36,44 @@ class GeographicRankingScanService
         int $perRing = 4,
         int $rings = 1,
         int $depth = 20,
+        bool $internalValidation = false,
+        ?string $reference = null,
     ): array {
+        $radiusMeters = max(250, min((int) config('services.prospect_intelligence.geo_scan_max_radius_meters', 5000), $radiusMeters));
+        $perRing = max(1, min((int) config('services.prospect_intelligence.geo_scan_max_per_ring', 8), $perRing));
+        $rings = max(1, min((int) config('services.prospect_intelligence.geo_scan_max_rings', 3), $rings));
+        $depth = max(10, min((int) config('services.prospect_intelligence.geo_scan_max_depth', 20), $depth));
         $points = $this->grid($center, $radiusMeters, $rings, $perRing);
+
+        if (count($points) > (int) config('services.prospect_intelligence.geo_scan_max_points', 25)) {
+            throw new ProspectIntelligenceException('geo_scan_too_large', 'The requested geographic scan exceeds the maximum point budget.');
+        }
+
+        $estimate = (float) config('services.prospect_intelligence.estimated_geo_scan_cost_usd', 0.0134);
+        $reservation = (string) ($reference ?? 'geo-scan:'.hash('sha256', $keyword.'|'.$locationName.'|'.count($points)));
+        $this->budgets->reserve($estimate * count($points), $reservation, 'geo_scan', $internalValidation);
+        $actualCost = 0.0;
         $observations = [];
 
-        foreach ($points as $point) {
-            $observations[] = $this->observe(
-                $keyword,
-                $locationName,
-                $language,
-                $depth,
-                $point,
-                $business,
-            );
+        try {
+            foreach ($points as $point) {
+                [$observation, $cost] = $this->observe(
+                    $keyword,
+                    $locationName,
+                    $language,
+                    $depth,
+                    $point,
+                    $business,
+                );
+                $observations[] = $observation;
+                $actualCost += $cost;
+            }
+
+            $this->budgets->settle($reservation, $actualCost > 0 ? $actualCost : null);
+        } catch (Throwable $exception) {
+            $this->budgets->settle($reservation, null);
+
+            throw $exception;
         }
 
         return [
@@ -55,6 +83,7 @@ class GeographicRankingScanService
             'radius_meters' => $radiusMeters,
             'scope' => 'Bounded DataForSEO Maps coordinate scan; sampled observations, not a universal ranking.',
             'points' => $observations,
+            'cost_usd' => round($actualCost, 6),
         ];
     }
 
@@ -107,6 +136,7 @@ class GeographicRankingScanService
             );
             $items = $this->flattenProviderItems($response['items']);
             $position = null;
+            $cost = is_numeric($response['cost_usd'] ?? null) ? (float) $response['cost_usd'] : 0.0;
 
             foreach ($items as $index => $item) {
                 if ($this->matches($business, $item)) {
@@ -115,22 +145,22 @@ class GeographicRankingScanService
                 }
             }
 
-            return [
+            return [[
                 'lat' => $point['lat'],
                 'lng' => $point['lng'],
                 'query' => $keyword,
                 'position' => $position,
                 'status' => 'observed',
-            ];
+            ], $cost];
         } catch (Throwable $exception) {
-            return [
+            return [[
                 'lat' => $point['lat'],
                 'lng' => $point['lng'],
                 'query' => $keyword,
                 'position' => null,
                 'status' => 'provider_failure',
                 'error' => mb_substr($exception->getMessage(), 0, 300),
-            ];
+            ], 0.0];
         }
     }
 

@@ -106,4 +106,36 @@ class ProspectIntelligenceSchemas
             'additionalProperties' => false,
         ];
     }
+
+    /**
+     * Adaptive commercial keyword discovery schema.
+     *
+     * @return array<string, mixed>
+     */
+    public static function keywords(): array
+    {
+        return [
+            'type' => 'object',
+            'required' => ['rationale', 'queries', 'no_material_terms'],
+            'properties' => [
+                'rationale' => ['type' => 'string'],
+                'queries' => [
+                    'type' => 'array',
+                    'maxItems' => 8,
+                    'items' => [
+                        'type' => 'object',
+                        'required' => ['query', 'intent', 'supported_by'],
+                        'properties' => [
+                            'query' => ['type' => 'string'],
+                            'intent' => ['type' => 'string'],
+                            'supported_by' => ['type' => 'array', 'items' => ['type' => 'string']],
+                        ],
+                        'additionalProperties' => false,
+                    ],
+                ],
+                'no_material_terms' => ['type' => 'boolean'],
+            ],
+            'additionalProperties' => false,
+        ];
+    }
 }

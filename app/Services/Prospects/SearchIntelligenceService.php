@@ -2,6 +2,11 @@
 
 namespace App\Services\Prospects;
 
+use App\Models\AiBrainFeature;
+use App\Services\AiBrain\AiBrainException;
+use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\BudgetGuard;
+use App\Services\AiBrain\PromptRegistryService;
 use App\Services\DataForSeo\DataForSeoClient;
 use Illuminate\Support\Str;
 use Throwable;
@@ -151,7 +156,12 @@ class SearchIntelligenceService
         ],
     ];
 
-    public function __construct(private readonly DataForSeoClient $client) {}
+    public function __construct(
+        private readonly DataForSeoClient $client,
+        private readonly AiProviderRouter $router,
+        private readonly PromptRegistryService $prompts,
+        private readonly BudgetGuard $aiBudgets,
+    ) {}
 
     /**
      * @return array{country: string, language: string, locality: string}
@@ -224,6 +234,117 @@ class SearchIntelligenceService
         $queries = array_values(array_unique($queries));
 
         return array_slice($queries, 0, max(1, (int) config('services.prospect_intelligence.query_limit', 3)));
+    }
+
+    /**
+     * Adaptive commercial keyword discovery with the deterministic category
+     * dictionary retained as a safe fallback. The Admin AI Brain local_search
+     * module supplies the generation prompt; the result is validated in code
+     * before any query is used for provider calls.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array{queries: array<int, string>, intelligence: array<string, mixed>}
+     */
+    public function discoverQueries(array $business, string $locality, string $country, string $language): array
+    {
+        $fallback = $this->localizedQueries($business, $locality, $country, $language);
+        $feature = AiBrainFeature::query()->where('key', 'local_search')->first();
+        $prompt = $feature?->prompts()
+            ->where('key', 'keyword_discovery')
+            ->where('status', 'active')
+            ->where('is_active', true)
+            ->latest('version')
+            ->first();
+
+        if ($feature === null || $prompt === null || ! config('services.ai_brain.enabled', true)) {
+            return [
+                'queries' => $fallback,
+                'intelligence' => [
+                    'mode' => 'fallback',
+                    'reason' => $feature === null || $prompt === null ? 'prompt_unavailable' : 'ai_brain_disabled',
+                ],
+            ];
+        }
+
+        $parts = $this->prompts->composeParts($prompt, [
+            'business' => json_encode($this->businessSummary($business), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'locality' => trim($locality),
+            'country' => $country,
+            'language' => $language,
+            'fallback_queries' => implode("\n", $fallback),
+        ]);
+        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
+        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $maxOutputTokens = (int) config('services.ai_brain.generation_max_output_tokens', 2000);
+        $reservation = null;
+
+        try {
+            $reservation = $this->aiBudgets->reserve(
+                $feature,
+                'search_keyword_discovery',
+                $provider,
+                is_string($model) ? $model : null,
+                $maxOutputTokens,
+                projectedInputTokens: 12000,
+                operationCap: (float) config('services.prospect_intelligence.keyword_ai_cost_limit_usd', 0.02),
+            );
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                ['instructions' => $parts['system'], 'prompt' => $parts['user']],
+                [
+                    'schema' => ProspectIntelligenceSchemas::keywords(),
+                    'schema_name' => 'search_keyword_discovery',
+                    'max_output_tokens' => $maxOutputTokens,
+                    'reasoning_effort' => 'low',
+                    'timeout' => 90,
+                ],
+            );
+            $this->aiBudgets->settleSuccess($reservation, $result);
+            $candidates = (array) ($result->structured['queries'] ?? []);
+            $selected = $this->validateAdaptiveQueries($candidates, $business, $locality, $language);
+            $queries = $selected === [] ? $fallback : $selected;
+
+            return [
+                'queries' => $queries,
+                'intelligence' => [
+                    'mode' => $selected === [] ? 'fallback' : 'adaptive',
+                    'prompt_id' => $prompt->getKey(),
+                    'prompt_version' => $prompt->version,
+                    'knowledge_version' => $feature->activeKnowledgeVersion()?->version,
+                    'provider' => $result->provider,
+                    'model' => $result->model,
+                    'rationale' => (string) ($result->structured['rationale'] ?? ''),
+                    'candidates' => array_values(array_map(
+                        fn (array $candidate): array => [
+                            'query' => (string) ($candidate['query'] ?? ''),
+                            'intent' => (string) ($candidate['intent'] ?? ''),
+                            'supported_by' => array_values(array_map('strval', (array) ($candidate['supported_by'] ?? []))),
+                        ],
+                        $candidates,
+                    )),
+                    'selected' => $queries,
+                    'input_tokens' => $result->inputTokens,
+                    'output_tokens' => $result->outputTokens,
+                    'estimated_cost' => $result->estimatedCost,
+                    'cost_basis' => $reservation->cost_basis,
+                ],
+            ];
+        } catch (Throwable $exception) {
+            if ($reservation !== null) {
+                $this->aiBudgets->settleFailure($reservation, $exception);
+            }
+
+            return [
+                'queries' => $fallback,
+                'intelligence' => [
+                    'mode' => 'fallback',
+                    'reason' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+                    'prompt_id' => $prompt->getKey(),
+                    'prompt_version' => $prompt->version,
+                ],
+            ];
+        }
     }
 
     /**
@@ -333,6 +454,95 @@ class SearchIntelligenceService
             ->all();
 
         return array_slice($terms, 0, 2);
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array{category: ?string, services: array<int, string>, business_name: string}
+     */
+    private function businessSummary(array $business): array
+    {
+        return [
+            'business_name' => (string) ($business['business_name'] ?? ''),
+            'category' => $this->categoryKey($business),
+            'services' => $this->eligibleServiceTerms($business),
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    private function validateAdaptiveQueries(array $candidates, array $business, string $locality, string $language): array
+    {
+        $selected = [];
+        $seen = [];
+        $allowedTerms = array_values(array_filter([
+            $this->categoryKey($business),
+            trim((string) (
+                $business['category']
+                ?? $business['primary_category']['displayName']
+                ?? $business['primary_category']['name']
+                ?? ''
+            )),
+            ...$this->eligibleServiceTerms($business),
+        ], fn ($term): bool => is_string($term) && $term !== ''));
+
+        foreach ($candidates as $candidate) {
+            if (! is_array($candidate)) {
+                continue;
+            }
+
+            $query = trim((string) ($candidate['query'] ?? ''));
+            $supportedBy = array_values(array_map('trim', array_map('strval', (array) ($candidate['supported_by'] ?? []))));
+
+            if ($query === '' || $supportedBy === [] || isset($seen[$this->canonicalQuery($query, $language)])) {
+                continue;
+            }
+
+            if (! $this->isGroundedQuery($query, $locality, $language, $allowedTerms, $supportedBy)) {
+                continue;
+            }
+
+            $selected[] = $query;
+            $seen[$this->canonicalQuery($query, $language)] = true;
+        }
+
+        return array_slice($selected, 0, max(1, (int) config('services.prospect_intelligence.query_limit', 3)));
+    }
+
+    private function canonicalQuery(string $query, string $language): string
+    {
+        return hash('sha256', mb_strtolower(trim(Str::ascii($query))));
+    }
+
+    /**
+     * @param  array<int, string>  $allowedTerms
+     * @param  array<int, string>  $supportedBy
+     */
+    private function isGroundedQuery(string $query, string $locality, string $language, array $allowedTerms, array $supportedBy): bool
+    {
+        $normalizedQuery = mb_strtolower(trim(Str::ascii($query)));
+        $normalizedLocality = mb_strtolower(trim(Str::ascii($locality)));
+
+        if ($normalizedLocality === '' || ! str_contains($normalizedQuery, $normalizedLocality)) {
+            return false;
+        }
+
+        $normalizedAllowed = collect($allowedTerms)
+            ->map(fn ($term): string => mb_strtolower(trim(Str::ascii((string) $term))))
+            ->filter()
+            ->values();
+        $normalizedSupported = collect($supportedBy)
+            ->map(fn ($term): string => mb_strtolower(trim(Str::ascii((string) $term))))
+            ->filter()
+            ->values();
+
+        return $normalizedSupported->contains(function (string $term) use ($normalizedAllowed, $normalizedQuery): bool {
+            return $normalizedAllowed->contains(fn (string $allowed): bool => $allowed !== ''
+                    && (str_contains($normalizedQuery, $allowed) || str_contains($term, $allowed) || str_contains($allowed, $term)));
+        });
     }
 
     private function isAttributeTerm(string $term): bool
