@@ -70,3 +70,6 @@ done unless it was actually verified in the running application or test suite.
 - [x] V5 evidence ZIP built with SUMMARY.txt, ALL-IMAGES.jpg, BEFORE-AFTER.jpg,
       reports, screenshots, sanitized traces, cost ledger, regression results.
 - [x] Archive size, SHA-256, integrity and secret-scan results recorded for V5.
+- [x] V6 evidence ZIP built and pushed (app c04801ad, evidence e054818) with
+      adaptive keyword comparison, geo scan budget reconciliation, full cost
+      reconciliation, and the unseen Blue Bottle Coffee report.
