@@ -29,6 +29,7 @@ class ConnectedFreeAuditService
         private readonly ProfileAnalysisEngine $analysisEngine,
         private readonly BusinessActionRegistry $actions,
         private readonly FreeAuditConnectionService $connections,
+        private readonly ProspectReportService $prospectReports,
     ) {}
 
     public function build(FreeAuditConnection $connection): ProspectReport
@@ -65,10 +66,41 @@ class ConnectedFreeAuditService
                 return $this->persistFailed($connection, $channel, $snapshot);
             }
 
-            $comprehensive = $this->comprehensiveAudit->connected($snapshot, [], null);
+            $research = $this->prospectReports->researchConnected(
+                $this->publicIdentity($snapshot, $channel),
+                'connected-audit:'.$connection->uuid,
+            );
+            $publicObservation = is_array($research['business'] ?? null) ? $research['business'] : null;
+            $publicSnapshot = $publicObservation === null ? null : new ProfileSnapshot([
+                'uuid' => (string) Str::uuid(),
+                'provider' => 'dataforseo',
+                'status' => 'completed',
+                'identity_match_status' => 'matched',
+                'normalized' => $publicObservation,
+                'capability_matrix' => (array) ($publicObservation['capability_matrix'] ?? ['public_observation' => 'available']),
+                'provider_metadata' => [
+                    'place_id' => $publicObservation['place_id'] ?? null,
+                    'cid' => $publicObservation['cid'] ?? null,
+                    'observed_at' => $publicObservation['observed_at'] ?? now()->toIso8601String(),
+                ],
+                'content_hash' => hash('sha256', json_encode($publicObservation, JSON_THROW_ON_ERROR)),
+                'captured_at' => now(),
+                'expires_at' => now()->addDay(),
+                'cost_usd' => (float) ($research['cost_usd'] ?? 0),
+                'cost_basis' => 'provider_reported_or_worst_case',
+            ]);
+            $facts = $publicObservation === null ? [] : [[
+                'key' => 'public_listing',
+                'value' => $publicObservation,
+                'source_type' => 'dataforseo',
+                'source_reference' => 'google_my_business_info_live',
+                'verification_status' => 'observed',
+                'observed_at' => $publicObservation['observed_at'] ?? now()->toIso8601String(),
+            ]];
+            $comprehensive = $this->comprehensiveAudit->connected($snapshot, [], $publicSnapshot);
             $deterministic = $this->reportOpportunities($comprehensive);
-            $synthesis = $this->synthesize($connection, $snapshot, $comprehensive, $deterministic);
-            $report = $this->persistCompleted($connection, $channel, $snapshot, $comprehensive, $deterministic, $synthesis);
+            $synthesis = $this->synthesize($connection, $snapshot, $comprehensive, $deterministic, $research, $facts);
+            $report = $this->persistCompleted($connection, $channel, $snapshot, $comprehensive, $deterministic, $synthesis, $research, $publicObservation);
             $this->connections->markCompleted($connection);
 
             return $report;
@@ -118,7 +150,10 @@ class ConnectedFreeAuditService
         ProfileSnapshot $snapshot,
         array $comprehensive,
         array $deterministic,
+        array $research,
+        array $facts,
     ): array {
+        $publicObservation = is_array($research['business'] ?? null) ? $research['business'] : null;
         $fallback = [
             'mode' => 'deterministic',
             'summary' => $this->deterministicSummary($snapshot, $deterministic),
@@ -146,8 +181,8 @@ class ConnectedFreeAuditService
             mode: ProfileAnalysisContext::CONNECTED,
             businessName: (string) data_get($snapshot->normalized, 'business_name'),
             authorizedProfile: $this->authorizedProfileForAi($snapshot),
-            publicObservation: null,
-            facts: [],
+            publicObservation: $publicObservation === null ? null : $this->compactPublicObservation($publicObservation),
+            facts: $facts,
             capabilityMatrix: (array) $snapshot->capability_matrix,
             actionRegistry: $this->registeredActions(),
             approvedKnowledge: $knowledge?->content ?? [],
@@ -448,6 +483,8 @@ class ConnectedFreeAuditService
      * @param  array<string, mixed>  $comprehensive
      * @param  array<int, array<string, mixed>>  $deterministic
      * @param  array<string, mixed>  $synthesis
+     * @param  array<string, mixed>  $research
+     * @param  array<string, mixed>|null  $publicObservation
      */
     private function persistCompleted(
         FreeAuditConnection $connection,
@@ -456,39 +493,45 @@ class ConnectedFreeAuditService
         array $comprehensive,
         array $deterministic,
         array $synthesis,
+        array $research,
+        ?array $publicObservation,
     ): ProspectReport {
         $normalized = (array) $snapshot->normalized;
+        $providerCost = (float) ($research['cost_usd'] ?? 0);
 
         return ProspectReport::query()->create([
             'uuid' => (string) Str::uuid(),
             'prospect_search_id' => null,
             'listing_key' => 'connected:'.$connection->uuid,
             'anonymous_session_hash' => null,
-            'place_id' => data_get($snapshot->provider_metadata, 'place_id'),
-            'cid' => null,
+            'place_id' => data_get($snapshot->provider_metadata, 'place_id') ?: ($publicObservation['place_id'] ?? null),
+            'cid' => $publicObservation['cid'] ?? null,
             'business_name' => (string) data_get($normalized, 'business_name', $channel['name']),
             'address' => $this->displayAddress($normalized, $channel),
             'category' => (string) data_get($normalized, 'primary_category.displayName', data_get($normalized, 'primary_category.name', '')),
-            'identity_verification' => 'authorized_google',
+            'identity_verification' => $publicObservation === null ? 'authorized_google' : 'authorized_google_plus_public_match',
             'audit_mode' => 'connected',
             'connection_id' => $connection->getKey(),
             'status' => 'completed',
-            'business_snapshot' => $this->businessSnapshot($normalized),
+            'business_snapshot' => $this->businessSnapshot($normalized, $publicObservation),
             'profile_snapshot' => $normalized,
-            'source_comparison' => $this->sourceComparison($snapshot),
-            'business_data' => $this->businessData($snapshot),
+            'source_comparison' => $this->sourceComparison($snapshot, $publicObservation),
+            'business_data' => $this->businessData($snapshot, $publicObservation),
             'registry_version' => $comprehensive['registry_version'] ?? null,
             'coverage_summary' => $comprehensive['coverage_summary'] ?? [],
             'section_analysis' => $comprehensive['section_analysis'] ?? [],
             'evidence_graph' => $comprehensive['evidence_graph'] ?? [],
             'website_evidence' => $comprehensive['website_evidence'] ?? [],
-            'competitor_comparison' => [],
-            'search_visibility' => [],
+            'competitor_comparison' => (array) ($research['comparison'] ?? []),
+            'search_visibility' => (array) ($research['visibility'] ?? []),
             'google_search_keywords' => (array) data_get($normalized, 'search_keywords', []),
             'strengths' => $synthesis['strengths'],
             'opportunities' => $synthesis['opportunities'],
             'summary' => (string) $synthesis['summary'],
-            'limitations' => $synthesis['limitations'],
+            'limitations' => array_values(array_unique([
+                ...(array) $synthesis['limitations'],
+                ...(array) ($research['limitations'] ?? []),
+            ])),
             'source_metadata' => [
                 'provider' => 'bundle_social',
                 'observed_at' => now()->toIso8601String(),
@@ -496,6 +539,12 @@ class ConnectedFreeAuditService
                 'provider_metadata' => (array) $snapshot->provider_metadata,
                 'connection_uuid' => $connection->uuid,
                 'audit_mode' => 'connected',
+                'public_research' => [
+                    'identity' => $research['identity'] ?? 'not_resolved',
+                    'queries' => (array) ($research['queries'] ?? []),
+                    'competitor_count' => count((array) ($research['competitors'] ?? [])),
+                    'provider' => 'dataforseo',
+                ],
             ],
             'public_token_hash' => hash('sha256', Str::random(64)),
             'public_token_encrypted' => null,
@@ -510,8 +559,8 @@ class ConnectedFreeAuditService
             'input_tokens' => $synthesis['input_tokens'],
             'output_tokens' => $synthesis['output_tokens'],
             'estimated_ai_cost_usd' => $synthesis['ai_cost'],
-            'actual_provider_cost_usd' => 0,
-            'cost_basis' => 'not_charged',
+            'actual_provider_cost_usd' => $providerCost,
+            'cost_basis' => $providerCost > 0 ? 'provider_reported_or_worst_case' : 'not_charged',
             'retention_expires_at' => now()->addDays(app(ProspectSettingsService::class)->retentionDays()),
         ]);
     }
@@ -565,9 +614,10 @@ class ConnectedFreeAuditService
 
     /**
      * @param  array<string, mixed>  $normalized
+     * @param  array<string, mixed>|null  $publicObservation
      * @return array<string, mixed>
      */
-    private function businessSnapshot(array $normalized): array
+    private function businessSnapshot(array $normalized, ?array $publicObservation): array
     {
         return [
             'business_name' => data_get($normalized, 'business_name'),
@@ -579,14 +629,21 @@ class ConnectedFreeAuditService
             'work_hours' => data_get($normalized, 'regular_hours'),
             'services' => data_get($normalized, 'service_items'),
             'total_photos' => data_get($normalized, 'media_count'),
+            'rating' => data_get($normalized, 'rating', $publicObservation['rating'] ?? null),
+            'review_count' => data_get($normalized, 'review_count', $publicObservation['review_count'] ?? null),
+            'public_rating' => $publicObservation['rating'] ?? null,
+            'public_review_count' => $publicObservation['review_count'] ?? null,
+            'public_description' => $publicObservation['description'] ?? null,
+            'public_website' => $publicObservation['website'] ?? null,
             'source' => 'authorized_google',
         ];
     }
 
     /**
+     * @param  array<string, mixed>|null  $publicObservation
      * @return array<string, mixed>
      */
-    private function sourceComparison(ProfileSnapshot $snapshot): array
+    private function sourceComparison(ProfileSnapshot $snapshot, ?array $publicObservation): array
     {
         return [
             'sources' => [
@@ -600,10 +657,14 @@ class ConnectedFreeAuditService
                 [
                     'name' => 'Public Google listing',
                     'provider' => 'dataforseo',
-                    'status' => 'not_collected_in_this_mode',
-                    'verification' => 'Use “Find my business” to compare the public listing.',
+                    'status' => $publicObservation === null ? 'not_collected' : 'collected',
+                    'observed_at' => $publicObservation['observed_at'] ?? null,
+                    'verification' => $publicObservation === null
+                        ? 'External public research was unavailable for this connected audit.'
+                        : 'public_observation',
                 ],
             ],
+            'field_comparison' => $this->fieldComparison($snapshot, $publicObservation),
             'fields' => collect((array) data_get($snapshot->normalized, 'field_observations', []))
                 ->map(fn (array $observation, string $field): array => [
                     'field' => $field,
@@ -617,9 +678,10 @@ class ConnectedFreeAuditService
     }
 
     /**
+     * @param  array<string, mixed>|null  $publicObservation
      * @return array<string, mixed>
      */
-    private function businessData(ProfileSnapshot $snapshot): array
+    private function businessData(ProfileSnapshot $snapshot, ?array $publicObservation): array
     {
         $normalized = (array) $snapshot->normalized;
 
@@ -641,10 +703,114 @@ class ConnectedFreeAuditService
             ]),
             'capability_matrix' => (array) $snapshot->capability_matrix,
             'search_keywords' => (array) data_get($normalized, 'search_keywords', []),
+            'public_profile' => $publicObservation,
             'source' => 'bundle_social',
             'observed_at' => $snapshot->captured_at?->toIso8601String(),
             'verification_status' => 'authorized_management_read',
         ];
+    }
+
+    /**
+     * @param  array{id: string, name: string, address: ?string}  $channel
+     * @return array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array<string, mixed>}
+     */
+    private function publicIdentity(ProfileSnapshot $snapshot, array $channel): array
+    {
+        $normalized = (array) $snapshot->normalized;
+        $coordinates = data_get($normalized, 'coordinates');
+
+        return [
+            'place_id' => data_get($snapshot->provider_metadata, 'place_id'),
+            'cid' => null,
+            'business_name' => (string) data_get($normalized, 'business_name', $channel['name']),
+            'address' => $this->displayAddress($normalized, $channel),
+            'phone' => data_get($normalized, 'primary_phone'),
+            'website' => data_get($normalized, 'website'),
+            'category' => (string) data_get($normalized, 'primary_category.displayName', data_get($normalized, 'primary_category.name', '')),
+            'location' => $this->normalizeCoordinates($coordinates),
+        ];
+    }
+
+    /**
+     * @return array{latitude: float, longitude: float}|null
+     */
+    private function normalizeCoordinates(mixed $coordinates): ?array
+    {
+        if (! is_array($coordinates)) {
+            return null;
+        }
+
+        $latitude = data_get($coordinates, 'latitude', data_get($coordinates, 'lat'));
+        $longitude = data_get($coordinates, 'longitude', data_get($coordinates, 'lng'));
+
+        return is_numeric($latitude) && is_numeric($longitude)
+            ? ['latitude' => (float) $latitude, 'longitude' => (float) $longitude]
+            : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function compactPublicObservation(array $business): array
+    {
+        return [
+            'business_name' => $business['business_name'] ?? null,
+            'category' => $business['category'] ?? null,
+            'address' => $business['address'] ?? null,
+            'rating' => $business['rating'] ?? null,
+            'review_count' => $business['review_count'] ?? null,
+            'description' => mb_substr((string) ($business['description'] ?? ''), 0, 750),
+            'website' => $business['website'] ?? null,
+            'phone' => $business['phone'] ?? null,
+            'work_hours' => $business['work_hours'] ?? null,
+            'services' => array_slice((array) ($business['services'] ?? []), 0, 12),
+            'total_photos' => $business['total_photos'] ?? null,
+            'place_id' => $business['place_id'] ?? null,
+            'cid' => $business['cid'] ?? null,
+            'is_claimed' => $business['is_claimed'] ?? null,
+            'observed_at' => $business['observed_at'] ?? null,
+            'source' => $business['source'] ?? null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $publicObservation
+     * @return array<int, array<string, mixed>>
+     */
+    private function fieldComparison(ProfileSnapshot $snapshot, ?array $publicObservation): array
+    {
+        $normalized = (array) $snapshot->normalized;
+
+        $fields = [
+            'business_name' => [data_get($normalized, 'business_name'), $publicObservation['business_name'] ?? null],
+            'address' => [$this->displayAddress($normalized, ['id' => '', 'name' => '', 'address' => null]), $publicObservation['address'] ?? null],
+            'category' => [data_get($normalized, 'primary_category.displayName', data_get($normalized, 'primary_category.name')), $publicObservation['category'] ?? null],
+            'primary_phone' => [data_get($normalized, 'primary_phone'), $publicObservation['phone'] ?? null],
+            'website' => [data_get($normalized, 'website'), $publicObservation['website'] ?? null],
+            'rating' => [null, $publicObservation['rating'] ?? null],
+            'review_count' => [null, $publicObservation['review_count'] ?? null],
+        ];
+
+        return collect($fields)
+            ->map(fn (array $values, string $field): array => [
+                'field' => $field,
+                'authorized' => $values[0],
+                'public' => $values[1],
+                'conflict' => filled($values[0]) && filled($values[1])
+                    && $this->comparisonValue($values[0]) !== $this->comparisonValue($values[1]),
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function comparisonValue(mixed $value): string
+    {
+        if (is_array($value)) {
+            return mb_strtolower((string) preg_replace('/\s+/u', ' ', json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)));
+        }
+
+        return mb_strtolower((string) preg_replace('/[^a-z0-9]+/i', ' ', (string) $value));
     }
 
     /**

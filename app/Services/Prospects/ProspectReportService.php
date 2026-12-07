@@ -153,14 +153,28 @@ class ProspectReportService
             }
 
             $providerCost = (float) data_get($report->search->source_metadata, 'cost_usd', 0);
-            $business = $this->businessDetail($report, $candidate, $providerCost);
+            $business = $this->businessDetail(
+                $report->search,
+                $report,
+                'report-detail:'.$report->uuid,
+                $candidate,
+                $providerCost,
+            );
             $comprehensive = $this->comprehensiveAudit->public($business);
             $locationName = $this->locationName($business, $report);
             $queries = $this->queries($business, $locationName);
             $sightings = [];
 
             foreach ($queries as $query) {
-                $sightings[] = $this->mapsSearch($report, $business, $query, $locationName, $providerCost);
+                $sightings[] = $this->mapsSearch(
+                    $report->search,
+                    $report,
+                    'report-maps:'.$report->uuid,
+                    $business,
+                    $query,
+                    $locationName,
+                    $providerCost,
+                );
             }
 
             $competitors = $this->competitors($business, $sightings);
@@ -273,33 +287,35 @@ class ProspectReportService
      * @param  array<string, mixed>  $candidate
      * @return array<string, mixed>
      */
-    private function businessDetail(ProspectReport $report, array $candidate, float &$providerCost): array
-    {
-        $reference = 'report-detail:'.$report->uuid;
+    private function businessDetail(
+        ?ProspectSearch $search,
+        ?ProspectReport $report,
+        string $reference,
+        array $candidate,
+        float &$providerCost,
+    ): array {
         $estimate = (float) config('services.prospect_intelligence.estimated_detail_cost_usd', 0.0054);
-        $response = $this->checkpoints->run(
-            $report->search,
-            $report,
-            'exact_business_detail',
-            function () use ($report, $candidate, $reference, $estimate): array {
-                $this->budgets->reserve($estimate, $reference, internalValidation: $this->internalValidation);
+        $callback = function () use ($report, $candidate, $reference, $estimate): array {
+            $this->budgets->reserve($estimate, $reference, internalValidation: $this->internalValidation);
 
-                try {
-                    $response = $this->client->businessInfoByIdentityLive(
-                        (string) ($candidate['search_context']['city'] ?? $this->locationNameFromAddress($report->address)),
-                        $candidate['place_id'] ?? null,
-                        $candidate['cid'] ?? null,
-                    );
-                    $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate, $report);
+            try {
+                $response = $this->client->businessInfoByIdentityLive(
+                    (string) ($candidate['search_context']['city'] ?? $this->locationNameFromAddress($report?->address)),
+                    $candidate['place_id'] ?? null,
+                    $candidate['cid'] ?? null,
+                );
+                $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate, $report);
 
-                    return $response;
-                } catch (Throwable $exception) {
-                    $this->budgets->settle($reference, null, $report);
+                return $response;
+            } catch (Throwable $exception) {
+                $this->budgets->settle($reference, null, $report);
 
-                    throw $exception;
-                }
-            },
-        );
+                throw $exception;
+            }
+        };
+        $response = $search instanceof ProspectSearch
+            ? $this->checkpoints->run($search, $report, 'exact_business_detail', $callback)
+            : $this->checkpoints->runWithoutSearch($report, $reference, 'exact_business_detail', $callback);
         $providerCost += $response['cost_usd'] ?? $estimate;
         $items = $this->flattenProviderItems($response['items']);
         $item = $items[0] ?? null;
@@ -316,9 +332,202 @@ class ProspectReportService
         }
 
         $normalized['identity_verification'] = $verificationMethod;
-        $report->forceFill(['identity_verification' => $verificationMethod])->save();
+
+        if ($report instanceof ProspectReport) {
+            $report->forceFill(['identity_verification' => $verificationMethod])->save();
+        }
 
         return $normalized;
+    }
+
+    /**
+     * Reuse the public DataForSEO research engine for an authorized connected
+     * audit. Authorized profile data remains authoritative; public research is
+     * advisory and never overwrites it. Returns an unavailable result when
+     * identity matching or public provider access is not available.
+     *
+     * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}}  $identity
+     * @return array{business: array<string, mixed>|null, queries: array<int, string>, sightings: array<int, array<string, mixed>>, competitors: array<int, array<string, mixed>>, visibility: array<string, mixed>, comparison: array<string, mixed>, cost_usd: float, identity: string, limitations: array<int, string>}
+     */
+    public function researchConnected(array $identity, string $reference): array
+    {
+        $unavailable = fn (string $reason): array => [
+            'business' => null,
+            'queries' => [],
+            'sightings' => [],
+            'competitors' => [],
+            'visibility' => ['scope' => 'Public Maps research was not available for this connected audit.', 'queries' => []],
+            'comparison' => [],
+            'cost_usd' => 0.0,
+            'identity' => 'not_resolved',
+            'limitations' => [$reason],
+        ];
+
+        if (! $this->client->isConfigured()) {
+            return $unavailable('External public research was not available because the public data provider is not configured.');
+        }
+
+        if (! $this->settings->canRun()) {
+            return $unavailable('External public research was not authorized in this environment.');
+        }
+
+        $providerCost = 0.0;
+
+        try {
+            $business = $this->connectedBusinessDetail($identity, $reference, $providerCost);
+        } catch (Throwable $exception) {
+            return $unavailable('The public listing could not be matched confidently, so external research is unavailable: '.mb_substr($exception->getMessage(), 0, 180));
+        }
+
+        if ($business === null) {
+            return $unavailable('The authorized listing could not be matched to a public listing with confidence.');
+        }
+
+        $locationName = $this->locationNameFromAddress((string) ($business['address'] ?? ''));
+        $queries = $this->queries($business, $locationName);
+        $sightings = [];
+
+        foreach ($queries as $query) {
+            $sightings[] = $this->mapsSearch(null, null, $reference, $business, $query, $locationName, $providerCost);
+        }
+
+        $competitors = $this->competitors($business, $sightings);
+
+        return [
+            'business' => $business,
+            'queries' => $queries,
+            'sightings' => $sightings,
+            'competitors' => $competitors,
+            'visibility' => $this->visibility($queries, $sightings, $business),
+            'comparison' => $this->comparison($business, $competitors),
+            'cost_usd' => round($providerCost, 6),
+            'identity' => (string) ($business['identity_verification'] ?? 'resolved'),
+            'limitations' => [],
+        ];
+    }
+
+    /**
+     * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}}  $identity
+     * @return array<string, mixed>|null
+     */
+    private function connectedBusinessDetail(array $identity, string $reference, float &$providerCost): ?array
+    {
+        $placeId = filled($identity['place_id'] ?? null) ? (string) $identity['place_id'] : null;
+        $cid = filled($identity['cid'] ?? null) ? (string) $identity['cid'] : null;
+        $locationName = $this->locationNameFromAddress((string) ($identity['address'] ?? ''));
+
+        if ($placeId === null && $cid === null) {
+            [$placeId, $cid] = $this->resolveConnectedPlaceId($identity, $locationName, $reference, $providerCost);
+
+            if ($placeId === null && $cid === null) {
+                return null;
+            }
+        }
+
+        $candidate = [
+            'place_id' => $placeId,
+            'cid' => $cid,
+            'name' => (string) ($identity['business_name'] ?? ''),
+            'address' => (string) ($identity['address'] ?? ''),
+            'category' => (string) ($identity['category'] ?? ''),
+            'search_context' => ['city' => $locationName, 'query' => null],
+            'location' => $identity['location'] ?? null,
+        ];
+
+        return $this->businessDetail(null, null, $reference, $candidate, $providerCost);
+    }
+
+    /**
+     * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}}  $identity
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function resolveConnectedPlaceId(array $identity, string $locationName, string $reference, float &$providerCost): array
+    {
+        $estimate = (float) config('services.prospect_intelligence.estimated_search_cost_usd', 0.012);
+        $budgetReference = $reference.'|identity-search';
+        $response = $this->checkpoints->runWithoutSearch(
+            null,
+            $reference,
+            'connected_identity_search',
+            function () use ($identity, $locationName, $budgetReference, $estimate): array {
+                $this->budgets->reserve($estimate, $budgetReference, internalValidation: $this->internalValidation);
+
+                try {
+                    $response = $this->client->businessListingsSearchLive(
+                        (string) $identity['business_name'],
+                        $locationName !== '' ? $locationName : (string) $identity['business_name'],
+                        limit: 8,
+                        coordinates: $this->identityCoordinates($identity),
+                    );
+                    $this->budgets->settle($budgetReference, $response['cost_usd'] ?? $estimate);
+
+                    return $response;
+                } catch (Throwable $exception) {
+                    $this->budgets->settle($budgetReference, null);
+
+                    throw $exception;
+                }
+            },
+        );
+        $providerCost += $response['cost_usd'] ?? $estimate;
+        $matches = array_values(array_filter(
+            $this->flattenProviderItems($response['items']),
+            fn (array $item): bool => $this->connectedIdentityMatches($identity, $item),
+        ));
+
+        if (count($matches) !== 1) {
+            return [null, null];
+        }
+
+        return [
+            filled($matches[0]['place_id'] ?? null) ? (string) $matches[0]['place_id'] : null,
+            filled($matches[0]['cid'] ?? null) ? (string) $matches[0]['cid'] : null,
+        ];
+    }
+
+    /**
+     * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}}  $identity
+     */
+    private function connectedIdentityMatches(array $identity, array $item): bool
+    {
+        if ($this->normalize((string) ($identity['business_name'] ?? '')) !== $this->normalize((string) ($item['title'] ?? ''))) {
+            return false;
+        }
+
+        $targetCity = $this->city((string) ($identity['address'] ?? ''));
+        $cityMatches = $targetCity !== '' && $targetCity === $this->city((string) ($item['address'] ?? ''));
+        $phone = $this->normalizePhone($identity['phone'] ?? null);
+        $phoneMatches = $phone !== '' && $phone === $this->normalizePhone($item['phone'] ?? null);
+        $website = $this->normalizeWebsite($identity['website'] ?? null);
+        $websiteMatches = $website !== '' && $website === $this->normalizeWebsite($item['url'] ?? $item['website'] ?? null);
+
+        return $cityMatches || $phoneMatches || $websiteMatches;
+    }
+
+    /**
+     * @param  array{location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}}  $identity
+     * @return array{0: float, 1: float}|null
+     */
+    private function identityCoordinates(array $identity): ?array
+    {
+        $latitude = data_get($identity, 'location.latitude', data_get($identity, 'location.lat'));
+        $longitude = data_get($identity, 'location.longitude', data_get($identity, 'location.lng'));
+
+        return is_numeric($latitude) && is_numeric($longitude)
+            ? [(float) $latitude, (float) $longitude]
+            : null;
+    }
+
+    private function normalizePhone(?string $value): string
+    {
+        return (string) preg_replace('/[^0-9]/', '', (string) $value);
+    }
+
+    private function normalizeWebsite(?string $value): string
+    {
+        $value = mb_strtolower(trim((string) $value));
+
+        return (string) preg_replace('#^https?://(www\.)?#', '', $value);
     }
 
     /**
@@ -326,39 +535,38 @@ class ProspectReportService
      * @return array<string, mixed>
      */
     private function mapsSearch(
-        ProspectReport $report,
+        ?ProspectSearch $search,
+        ?ProspectReport $report,
+        string $reference,
         array $business,
         string $query,
         string $locationName,
         float &$providerCost,
     ): array {
-        $reference = 'report-maps:'.$report->uuid.':'.hash('sha256', $query);
         $estimate = (float) config('services.prospect_intelligence.estimated_maps_cost_usd', 0.002);
         try {
-            $response = $this->checkpoints->run(
-                $report->search,
-                $report,
-                'maps:'.hash('sha256', $query),
-                function () use ($query, $locationName, $business, $reference, $estimate, $report): array {
-                    $this->budgets->reserve($estimate, $reference, internalValidation: $this->internalValidation);
+            $callback = function () use ($query, $locationName, $business, $reference, $estimate, $report): array {
+                $this->budgets->reserve($estimate, $reference.':'.hash('sha256', $query), internalValidation: $this->internalValidation);
 
-                    try {
-                        $response = $this->client->googleMapsLiveAdvanced(
-                            $query,
-                            $locationName,
-                            depth: (int) config('services.prospect_intelligence.search_depth', 20),
-                            coordinates: $this->coordinates($business),
-                        );
-                        $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate, $report);
+                try {
+                    $response = $this->client->googleMapsLiveAdvanced(
+                        $query,
+                        $locationName,
+                        depth: (int) config('services.prospect_intelligence.search_depth', 20),
+                        coordinates: $this->coordinates($business),
+                    );
+                    $this->budgets->settle($reference.':'.hash('sha256', $query), $response['cost_usd'] ?? $estimate, $report);
 
-                        return $response;
-                    } catch (Throwable $exception) {
-                        $this->budgets->settle($reference, null, $report);
+                    return $response;
+                } catch (Throwable $exception) {
+                    $this->budgets->settle($reference.':'.hash('sha256', $query), null, $report);
 
-                        throw $exception;
-                    }
-                },
-            );
+                    throw $exception;
+                }
+            };
+            $response = $search instanceof ProspectSearch
+                ? $this->checkpoints->run($search, $report, 'maps:'.hash('sha256', $query), $callback)
+                : $this->checkpoints->runWithoutSearch($report, $reference, 'maps:'.hash('sha256', $query), $callback);
             $providerCost += $response['cost_usd'] ?? $estimate;
 
             return [

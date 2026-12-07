@@ -21,13 +21,44 @@ class ProspectProviderCheckpointService
         string $operation,
         Closure $callback,
     ): array {
+        return $this->execute($search, $report, 'search:'.$search->getKey(), $operation, $callback);
+    }
+
+    /**
+     * Run a paid provider operation for a connected audit, which has no
+     * ProspectSearch record yet. Idempotency is keyed by the caller-supplied
+     * connection reference instead of a search identifier.
+     *
+     * @param  Closure(): array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status?: int}  $callback
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status?: int}
+     */
+    public function runWithoutSearch(
+        ?ProspectReport $report,
+        string $reference,
+        string $operation,
+        Closure $callback,
+    ): array {
+        return $this->execute(null, $report, $reference, $operation, $callback);
+    }
+
+    /**
+     * @param  Closure(): array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status?: int}  $callback
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status?: int}
+     */
+    private function execute(
+        ?ProspectSearch $search,
+        ?ProspectReport $report,
+        string $reference,
+        string $operation,
+        Closure $callback,
+    ): array {
         $key = hash('sha256', implode('|', [
-            'search:'.$search->getKey(),
+            $reference,
             'report:'.($report?->getKey() ?? 'none'),
             $operation,
         ]));
         $inserted = ProspectProviderCall::query()->insertOrIgnore([
-            'prospect_search_id' => $search->getKey(),
+            'prospect_search_id' => $search?->getKey(),
             'prospect_report_id' => $report?->getKey(),
             'operation' => $operation,
             'idempotency_key' => $key,

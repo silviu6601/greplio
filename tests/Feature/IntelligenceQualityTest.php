@@ -121,6 +121,32 @@ class IntelligenceQualityTest extends FeatureTest
         $this->assertContains('attributes/women_owned', $result['sensitive_excluded']);
     }
 
+    public function test_service_discovery_rejects_placeholders_slogans_and_promotional_headings(): void
+    {
+        $result = app(ServiceDiscoveryService::class)->discover(
+            ['service_items' => []],
+            [],
+            [
+                'pages' => [[
+                    'evidence_key' => 'website.services',
+                    'headings' => [
+                        'A future space for something truly spectacular.',
+                        'Your trusted local partner',
+                        'Coming soon',
+                        'Teeth Whitening',
+                    ],
+                    'text' => 'We provide teeth whitening treatments and are proud to be your trusted local partner.',
+                ]],
+            ],
+        );
+        $names = collect($result['services'])->pluck('name')->map(fn (string $name): string => mb_strtolower($name))->all();
+
+        $this->assertContains('teeth whitening', $names);
+        $this->assertNotContains('a future space for something truly spectacular', $names);
+        $this->assertNotContains('your trusted local partner', $names);
+        $this->assertNotContains('coming soon', $names);
+    }
+
     private function serviceSlug(string $name): string
     {
         $tokens = collect(preg_split('/\s+/', mb_strtolower(trim($name))) ?: [])

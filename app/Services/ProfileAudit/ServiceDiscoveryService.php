@@ -84,6 +84,52 @@ class ServiceDiscoveryService
     ];
 
     /**
+     * Placeholder and coming-soon markers that are never a real service.
+     *
+     * @var array<int, string>
+     */
+    private const PLACEHOLDER_LIKE = [
+        'coming soon',
+        'under construction',
+        'placeholder',
+        'lorem ipsum',
+        'to be announced',
+        'tbd',
+        'something',
+        'future space',
+        'future',
+        'page not found',
+    ];
+
+    /**
+     * Promotional and slogan markers that must not become a service when no
+     * concrete service signal is present.
+     *
+     * @var array<int, string>
+     */
+    private const SLOGAN_LIKE = [
+        'our',
+        'your',
+        'we',
+        'best',
+        'quality',
+        'experience',
+        'welcome',
+        'discover',
+        'trusted',
+        'professional',
+        'amazing',
+        'spectacular',
+        'truly',
+        'world class',
+        'premier',
+        'finest',
+        'great',
+        'excellent',
+        'modern',
+    ];
+
+    /**
      * @param  array<string, mixed>  $profile
      * @param  array<int, array<string, mixed>>  $facts
      * @param  array<string, mixed>  $website
@@ -228,7 +274,7 @@ class ServiceDiscoveryService
             foreach ($headings as $heading) {
                 $heading = trim((string) $heading);
 
-                if ($heading === '' || $this->attributeLike($heading) || mb_strlen($heading) > 80) {
+                if ($heading === '' || $this->attributeLike($heading) || $this->nonServiceLike($heading) || mb_strlen($heading) > 80) {
                     continue;
                 }
 
@@ -246,7 +292,7 @@ class ServiceDiscoveryService
 
             foreach ([$text] as $chunk) {
                 foreach ($this->servicePhrases((string) $chunk) as $phrase) {
-                    if ($this->attributeLike($phrase) || $this->navigationLike($phrase)) {
+                    if ($this->attributeLike($phrase) || $this->navigationLike($phrase) || $this->nonServiceLike($phrase)) {
                         continue;
                     }
 
@@ -361,6 +407,33 @@ class ServiceDiscoveryService
         $value = mb_strtolower(trim((string) preg_replace('/[^a-z\s-]/i', ' ', $value)));
 
         return in_array($value, self::NAVIGATION_LIKE, true);
+    }
+
+    /**
+     * A heading or phrase that reads as a placeholder, slogan or promotional
+     * statement rather than a concrete, selectable service.
+     */
+    private function nonServiceLike(string $value): bool
+    {
+        $value = mb_strtolower(trim((string) preg_replace('/[^a-z\s-]/i', ' ', $value)));
+
+        if ($value === '') {
+            return true;
+        }
+
+        foreach (self::PLACEHOLDER_LIKE as $term) {
+            if (str_contains($value, $term)) {
+                return true;
+            }
+        }
+
+        $hasServiceSignal = preg_match(
+            '/\b(service|services|repair|install|installation|clean|cleaning|restore|restoration|design|designing|build|building|diagnos|therapy|exam|examination|consult|consultation|care|treatment|filling|crown|implant|extraction|whitening|orthodontic|root canal|pediatric|surgery|oil change|brake|tire|alignment|inspection|engine|transmission|heating|cooling|ac repair|furnace|plumbing|drain|sewer|water heater|roof|siding|window|door|electrical|wiring|lighting)\b/i',
+            $value,
+        ) === 1;
+
+        return ! $hasServiceSignal
+            && collect(self::SLOGAN_LIKE)->contains(fn (string $term): bool => str_contains($value, $term));
     }
 
     private function isBusinessTitle(string $value, string $normalizedBusiness): bool

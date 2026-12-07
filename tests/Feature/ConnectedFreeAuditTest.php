@@ -13,6 +13,7 @@ use App\Services\ProfileOptimization\ProfileAnalysisEngine;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\Prospects\ConnectedFreeAuditService;
 use App\Services\Prospects\FreeAuditConnectionService;
+use App\Services\Prospects\ProspectReportService;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Mockery;
@@ -233,5 +234,136 @@ class ConnectedFreeAuditTest extends FeatureTest
         $this->get(route('free-audit.connected'))
             ->assertSuccessful()
             ->assertSee('Connect Google for your free audit');
+    }
+
+    public function test_build_reuses_public_research_for_a_connected_audit(): void
+    {
+        $connection = FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => 'team_connected_research',
+            'state_hash' => hash('sha256', Str::random(64)),
+            'status' => 'selected',
+            'selected_channel_id' => 'locations/9074792219385707227',
+            'selected_channel_name' => 'Harbor & Bean Coffee Co.',
+            'selected_channel_address' => '123 W Lake St, Chicago, IL 60601, USA',
+            'expires_at' => now()->addMinutes(30),
+        ]);
+
+        $snapshot = new ProfileSnapshot([
+            'uuid' => (string) Str::uuid(),
+            'provider' => 'bundle_social',
+            'status' => 'completed',
+            'identity_match_status' => 'verified',
+            'normalized' => [
+                'business_name' => 'Harbor & Bean Coffee Co.',
+                'description' => 'A neighborhood coffee shop on Lake Street.',
+                'website' => 'https://harborandbean.example',
+                'primary_phone' => '+13125550123',
+                'address' => ['locality' => 'Chicago', 'administrativeArea' => 'IL'],
+                'primary_category' => ['displayName' => 'Coffee shop'],
+                'regular_hours' => ['periods' => []],
+                'service_items' => [],
+                'media_count' => 0,
+                'search_keywords' => [['searchKeyword' => 'coffee shop', 'value' => 18, 'threshold' => 15]],
+            ],
+            'capability_matrix' => ['location' => 'available'],
+            'provider_metadata' => ['place_id' => 'ChIJtest'],
+            'captured_at' => now(),
+            'cost_usd' => 0,
+            'cost_basis' => 'no_charge',
+        ]);
+
+        $public = [
+            'business_name' => 'Harbor & Bean Coffee Co.',
+            'address' => '123 W Lake St, Chicago, IL 60601, USA',
+            'category' => 'Coffee shop',
+            'rating' => 4.7,
+            'review_count' => 184,
+            'description' => 'A neighborhood coffee shop on Lake Street.',
+            'website' => 'https://harborandbean.example',
+            'phone' => '+13125550123',
+            'work_hours' => [],
+            'services' => [['name' => 'Espresso']],
+            'total_photos' => 12,
+            'place_id' => 'ChIJtest',
+            'cid' => null,
+            'is_claimed' => true,
+            'observed_at' => now()->toIso8601String(),
+            'source' => 'public_observation',
+            'identity_verification' => 'place_id_exact',
+            'capability_matrix' => ['public_observation' => 'available'],
+        ];
+
+        $research = Mockery::mock(ProspectReportService::class);
+        $research->shouldReceive('researchConnected')
+            ->once()
+            ->with(
+                Mockery::on(fn (array $identity): bool => ($identity['place_id'] ?? null) === 'ChIJtest'),
+                'connected-audit:'.$connection->uuid,
+            )
+            ->andReturn([
+                'business' => $public,
+                'queries' => ['coffee shop in Chicago'],
+                'sightings' => [],
+                'competitors' => [],
+                'visibility' => [
+                    'scope' => 'Sampled Google Maps search positions.',
+                    'queries' => [[
+                        'query' => 'coffee shop in Chicago',
+                        'status' => 'observed',
+                        'position' => 3,
+                    ]],
+                ],
+                'comparison' => [
+                    'business' => ['rating' => 4.7, 'review_count' => 184],
+                    'competitors' => [],
+                ],
+                'cost_usd' => 0.01,
+                'identity' => 'place_id_exact',
+                'limitations' => [],
+            ]);
+
+        $comprehensive = [
+            'registry_version' => 3,
+            'coverage_summary' => ['assessed_definitions' => 12],
+            'section_analysis' => [],
+            'evidence_graph' => [],
+            'website_evidence' => [],
+            'opportunities' => [],
+            'service_opportunities' => [],
+            'attribute_opportunities' => [],
+            'limitations' => ['Read-only review.'],
+        ];
+
+        $profiles = Mockery::mock(GoogleProfileReadService::class);
+        $profiles->shouldReceive('transientSnapshot')->once()->andReturn($snapshot);
+        $audits = Mockery::mock(ComprehensiveProfileAuditService::class);
+        $audits->shouldReceive('connected')
+            ->once()
+            ->with(
+                Mockery::on(fn (ProfileSnapshot $authorized): bool => $authorized->normalized['business_name'] === 'Harbor & Bean Coffee Co.'),
+                Mockery::on(fn (array $facts): bool => $facts === []),
+                Mockery::on(fn (?ProfileSnapshot $publicSnapshot): bool => $publicSnapshot instanceof ProfileSnapshot
+                    && $publicSnapshot->normalized['business_name'] === 'Harbor & Bean Coffee Co.'
+                    && $publicSnapshot->normalized['rating'] === 4.7),
+            )
+            ->andReturn($comprehensive);
+        $audits->shouldReceive('promptPayload')->andReturn([]);
+        $engine = Mockery::mock(ProfileAnalysisEngine::class);
+        $engine->shouldReceive('analyze')->andThrow(new ProfileOptimizationException('ai_unavailable', 'AI unavailable in test.'));
+
+        $this->app->instance(ProspectReportService::class, $research);
+        $this->app->instance(GoogleProfileReadService::class, $profiles);
+        $this->app->instance(ComprehensiveProfileAuditService::class, $audits);
+        $this->app->instance(ProfileAnalysisEngine::class, $engine);
+
+        $report = app(ConnectedFreeAuditService::class)->build($connection);
+
+        $this->assertSame('authorized_google_plus_public_match', $report->identity_verification);
+        $this->assertSame(0.01, (float) $report->actual_provider_cost_usd);
+        $this->assertSame('observed', data_get($report->search_visibility, 'queries.0.status'));
+        $this->assertNotEmpty($report->competitor_comparison);
+        $this->assertSame(4.7, data_get($report->business_snapshot, 'rating'));
+        $this->assertSame('collected', data_get($report->source_comparison, 'sources.1.status'));
     }
 }
