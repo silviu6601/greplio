@@ -36,12 +36,19 @@
         <p class="muted">Observed {{ $report->observed_at?->format('j F Y, H:i T') }} · {{ $report->audit_mode === 'connected' ? 'Authorized Google data' : 'Public data only' }}</p>
     </div>
 
-    @php($readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report))
+    @php
+        $readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report);
+        $score = $readiness['score'];
+        $scoreHex = $score === null ? '#94a3b8' : ($score < 50 ? '#dc2626' : ($score < 75 ? '#d97706' : '#059669'));
+    @endphp
     <div class="callout"><strong>What I found</strong><p>{{ $report->summary }}</p></div>
+    @if ($report->audit_mode === 'connected')
+        <div class="callout"><strong>Activate AI Manager</strong><p>For $99/month per location, Greplio prepares the improvements, asks before any public change, and keeps this profile moving forward every month.</p></div>
+    @endif
 
     <h2>Profile readiness</h2>
     @if ($readiness['score'] !== null)
-        <p><span class="score">{{ $readiness['score'] }}</span>/100 — {{ $readiness['label'] }}</p>
+        <p><span class="score" style="color: {{ $scoreHex }}">{{ $readiness['score'] }}</span>/100 — <strong style="color: {{ $scoreHex }}">{{ $readiness['label'] }}</strong></p>
     @else
         <p><strong>Not enough evidence</strong></p>
     @endif
@@ -56,9 +63,25 @@
     <ul>@foreach ($report->strengths ?? [] as $strength)<li>{{ $strength }}</li>@endforeach</ul>
 
     <div class="page-break"></div>
+    @php
+        $priorityMap = [
+            'search_relevance' => 0,
+            'trust_reputation' => 1,
+            'customer_decision' => 2,
+            'customer_experience' => 3,
+            'accuracy' => 4,
+            'measurement' => 5,
+        ];
+        $sortedOpportunities = collect($report->opportunities ?? [])
+            ->sortBy(fn (array $opportunity): array => [
+                $priorityMap[$opportunity['impact_category'] ?? 'customer_experience'] ?? 3,
+                ($opportunity['requires_confirmation'] ?? false) ? 1 : 0,
+            ])
+            ->values();
+    @endphp
     <h2>Priority opportunities</h2>
-    @forelse ($report->opportunities ?? [] as $opportunity)
-        <h3>{{ $loop->iteration }}. {{ $opportunity['title'] }} <span class="badge {{ ($opportunity['requires_confirmation'] ?? false) ? 'needs' : 'ready' }}">{{ ($opportunity['requires_confirmation'] ?? false) ? 'Needs your input' : 'I can prepare this' }}</span></h3>
+    @forelse ($sortedOpportunities as $opportunity)
+        <h3>{{ $opportunity['title'] }} <span class="badge {{ ($opportunity['requires_confirmation'] ?? false) ? 'needs' : 'ready' }}">{{ ($opportunity['requires_confirmation'] ?? false) ? 'Needs your input' : 'I can prepare this' }}</span></h3>
         <p><strong>What I found:</strong> {{ $opportunity['observed'] }}</p>
         <p><strong>Why it matters:</strong> {{ $opportunity['why_it_matters'] }}</p>
         @if (filled($opportunity['improvement'] ?? null) && ($opportunity['improvement'] ?? null) !== 'Confirmation needed before any change is prepared.')

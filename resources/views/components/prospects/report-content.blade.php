@@ -9,30 +9,60 @@
                 <p class="mt-2 text-sm leading-6 text-slate-300">{{ $report->address }}</p>
                 <p class="mt-3 text-xs text-slate-400">Observed {{ $report->observed_at?->format('j F Y, H:i T') }} · {{ $report->audit_mode === 'connected' ? 'Authorized Google data' : 'Public data only' }}</p>
             </div>
-            <div class="grid grid-cols-2 gap-2 sm:min-w-56">
-                <div class="rounded-xl border border-white/10 bg-white/5 p-3"><span class="block text-xs text-slate-400">Rating</span><strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</strong></div>
-                <div class="rounded-xl border border-white/10 bg-white/5 p-3"><span class="block text-xs text-slate-400">Reviews</span><strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'review_count') !== null ? number_format((int) data_get($report->business_snapshot, 'review_count')) : '—' }}</strong></div>
+            <div class="flex flex-col gap-3">
+                <div class="grid grid-cols-2 gap-2 sm:min-w-56">
+                    <div class="rounded-xl border border-white/10 bg-white/5 p-3"><span class="block text-xs text-slate-400">Rating</span><strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</strong></div>
+                    <div class="rounded-xl border border-white/10 bg-white/5 p-3"><span class="block text-xs text-slate-400">Reviews</span><strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'review_count') !== null ? number_format((int) data_get($report->business_snapshot, 'review_count')) : '—' }}</strong></div>
+                </div>
+                @if ($report->audit_mode === 'connected')
+                    <a href="#activate" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager</a>
+                @endif
             </div>
         </div>
     </header>
 
     <section class="rounded-2xl border border-primary-200 bg-primary-50 p-5 text-primary-950 sm:p-6" aria-labelledby="report-summary-heading">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-primary-700">Executive summary</p>
-        <h3 id="report-summary-heading" class="mt-2 text-xl font-black">What I found</h3>
-        <p class="mt-3 text-base leading-7">{{ $report->summary }}</p>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="max-w-3xl">
+                <p class="text-xs font-bold uppercase tracking-[0.16em] text-primary-700">Executive summary</p>
+                <h3 id="report-summary-heading" class="mt-2 text-xl font-black">What I found</h3>
+                <p class="mt-3 text-base leading-7">{{ $report->summary }}</p>
+            </div>
+            @if ($report->audit_mode === 'connected')
+                <a href="#activate" class="shrink-0 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-primary-700">Activate AI Manager</a>
+            @endif
+        </div>
     </section>
 
-    @php($readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report))
+    @php
+        $readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report);
+        $score = $readiness['score'];
+        $scoreColor = $score === null ? 'text-slate-400' : ($score < 50 ? 'text-red-600' : ($score < 75 ? 'text-amber-600' : 'text-emerald-600'));
+        $scoreRing = $score === null ? '#cbd5e1' : ($score < 50 ? '#dc2626' : ($score < 75 ? '#d97706' : '#059669'));
+        $scoreDash = $score === null ? 0 : (int) round(($score / 100) * 282.74);
+    @endphp
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="readiness-heading">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div class="max-w-3xl">
                 <h3 id="readiness-heading" class="text-xl font-black">Profile readiness</h3>
                 <p class="mt-1 text-sm leading-6 text-gray-700">{{ $readiness['explanation'] }}</p>
             </div>
             @if ($readiness['score'] !== null)
-                <div class="text-center">
-                    <div class="text-4xl font-black text-primary-700">{{ $readiness['score'] }}<span class="text-lg text-gray-400">/100</span></div>
-                    <div class="mt-1 text-xs font-bold uppercase tracking-wide text-gray-500">{{ $readiness['label'] }}</div>
+                <div class="flex min-w-0 flex-col items-center gap-4 sm:flex-row">
+                    <div class="relative shrink-0" style="width: 7rem; height: 7rem;" role="img" aria-label="Profile readiness score {{ $score }} out of 100">
+                        <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+                            <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+                            <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $scoreRing }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - $scoreDash }}"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="text-3xl font-black {{ $scoreColor }}">{{ $score }}</span>
+                            <span class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">/100</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-lg font-black {{ $scoreColor }}">{{ $readiness['label'] }}</div>
+                        <p class="mt-1 max-w-[13rem] text-xs leading-5 text-gray-600">{{ $readiness['explanation'] }}</p>
+                    </div>
                 </div>
             @else
                 <div class="rounded-lg bg-slate-100 px-4 py-3 text-sm font-semibold text-gray-700">Not enough evidence</div>
@@ -41,14 +71,17 @@
 
         <div class="mt-5 grid gap-3 sm:grid-cols-2">
             @foreach ($readiness['components'] as $component)
-                @php($width = $component['score'] === null ? 0 : max(0, min(100, (int) $component['score'])))
+                @php
+                    $width = $component['score'] === null ? 0 : max(0, min(100, (int) $component['score']));
+                    $componentColor = $component['score'] === null ? 'bg-slate-200' : ($component['score'] < 50 ? 'bg-red-500' : ($component['score'] < 75 ? 'bg-amber-500' : 'bg-emerald-500'));
+                @endphp
                 <div class="rounded-xl border border-slate-200 p-3">
                     <div class="flex items-center justify-between gap-3">
-                        <span class="font-bold text-gray-950">{{ $component['label'] }}</span>
-                        <span class="text-sm font-semibold text-gray-500">{{ $component['score'] === null ? 'Not observed' : $component['score'].'%' }}</span>
+                        <span class="font-semibold text-gray-950">{{ $component['label'] }}</span>
+                        <span class="text-sm font-semibold {{ $component['score'] === null ? 'text-gray-500' : 'text-gray-700' }}">{{ $component['score'] === null ? 'Not observed' : $component['score'].'%' }}</span>
                     </div>
                     <div class="mt-2 h-2 rounded-full bg-slate-100">
-                        <div class="h-2 rounded-full bg-primary-600" style="width: {{ $width }}%"></div>
+                        <div class="h-2 rounded-full {{ $componentColor }}" style="width: {{ $width }}%"></div>
                     </div>
                     <p class="mt-2 text-xs leading-5 text-gray-600">{{ $component['explanation'] }}</p>
                 </div>
@@ -69,25 +102,55 @@
         </section>
     @endif
 
+    @php
+        $priorityMap = [
+            'search_relevance' => 0,
+            'trust_reputation' => 1,
+            'customer_decision' => 2,
+            'customer_experience' => 3,
+            'accuracy' => 4,
+            'measurement' => 5,
+        ];
+        $sortedOpportunities = collect($report->opportunities ?? [])
+            ->sortBy(fn (array $opportunity): array => [
+                $priorityMap[$opportunity['impact_category'] ?? 'customer_experience'] ?? 3,
+                ($opportunity['requires_confirmation'] ?? false) ? 1 : 0,
+            ])
+            ->values();
+    @endphp
     <section aria-labelledby="opportunities-heading">
         <h3 id="opportunities-heading" class="text-xl font-black">The most valuable opportunities</h3>
-        @forelse ($report->opportunities ?? [] as $opportunity)
+        @forelse ($sortedOpportunities as $opportunity)
+            @php
+                $impact = $opportunity['impact_category'] ?? 'customer_experience';
+                $isConfirmation = (bool) ($opportunity['requires_confirmation'] ?? false);
+                $accent = match ($impact) {
+                    'search_relevance' => 'text-emerald-700 border-emerald-200',
+                    'trust_reputation' => 'text-amber-700 border-amber-200',
+                    'customer_decision' => 'text-blue-700 border-blue-200',
+                    'accuracy' => 'text-red-700 border-red-200',
+                    default => 'text-gray-700 border-gray-200',
+                };
+            @endphp
             <article class="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-black uppercase tracking-[0.16em] text-primary-700">Priority {{ $loop->iteration }}</span>
-                    @if ($opportunity['requires_confirmation'] ?? false)
-                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">Needs your input</span>
+                    <span class="rounded-full bg-primary-600 px-2.5 py-1 text-xs font-bold text-white">Top priority</span>
+                    @if ($isConfirmation)
+                        <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">Needs your input</span>
                     @else
-                        <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">I can prepare this</span>
+                        <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">Prepared by Greplio</span>
                     @endif
+                    <span class="text-xs font-semibold {{ $accent }}">{{ str_replace('_', ' ', $impact) }}</span>
                 </div>
                 <h4 class="mt-2 text-lg font-black text-gray-950">{{ $opportunity['title'] }}</h4>
-                <p class="mt-2 text-sm leading-6 text-gray-700"><strong>What I found:</strong> {{ $opportunity['observed'] }}</p>
-                <p class="mt-1 text-sm leading-6 text-gray-700"><strong>Why it matters:</strong> {{ $opportunity['why_it_matters'] }}</p>
-                @if (filled($opportunity['improvement'] ?? null) && ($opportunity['improvement'] ?? null) !== 'Confirmation needed before any change is prepared.')
-                    <p class="mt-1 text-sm leading-6 text-gray-700"><strong>What I prepared:</strong> {{ $opportunity['improvement'] }}</p>
-                @endif
-                <p class="mt-1 text-sm leading-6 text-gray-700"><strong>How Greplio helps:</strong> {{ $opportunity['greplio_can_help'] ?? 'I can prepare and manage this with your approval.' }}</p>
+                <div class="mt-3 grid gap-3 text-sm leading-6 text-gray-700 sm:grid-cols-2">
+                    <div><p class="font-bold text-gray-900">What I found</p>{{ $opportunity['observed'] }}</div>
+                    <div><p class="font-bold text-gray-900">Why it matters</p>{{ $opportunity['why_it_matters'] }}</div>
+                    @if (filled($opportunity['improvement'] ?? null) && ($opportunity['improvement'] ?? null) !== 'Confirmation needed before any change is prepared.')
+                        <div><p class="font-bold text-gray-900">What I prepared</p>{{ $opportunity['improvement'] }}</div>
+                    @endif
+                    <div><p class="font-bold text-gray-900">How Greplio helps</p>{{ $opportunity['greplio_can_help'] ?? 'I can prepare and manage this with your approval.' }}</div>
+                </div>
             </article>
         @empty
             <p class="mt-2 text-sm text-gray-600">I did not find a substantial immediate weakness in the information I could verify, and I won't invent one.</p>
@@ -227,10 +290,10 @@
         <h3 id="calculator-heading" class="text-xl font-black">Explore the possible upside</h3>
         <p class="mt-1 text-sm text-gray-600">This is an illustrative scenario, not a forecast. Adjust the assumptions to see a hypothetical outcome compared with the $99/month service.</p>
         <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <label class="block text-sm"><span class="font-semibold">Additional profile visits / month</span><input type="number" min="0" max="100000" step="1" inputmode="numeric" x-model="visits" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-sm"><span class="font-semibold">Enquiry rate (%)</span><input type="number" min="0" max="100" step="1" inputmode="numeric" x-model="enquiryPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-sm"><span class="font-semibold">Customer conversion rate (%)</span><input type="number" min="0" max="100" step="1" inputmode="numeric" x-model="conversionPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-sm"><span class="font-semibold">Average customer value (USD)</span><input type="number" min="0" max="1000000" step="1" inputmode="numeric" x-model="value" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
+            <label class="block text-sm"><span class="font-semibold">Additional profile visits / month</span><input type="range" min="0" max="5000" step="50" x-model="visits" class="mt-2 w-full accent-primary-600"><input type="number" min="0" max="100000" step="1" inputmode="numeric" x-model="visits" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
+            <label class="block text-sm"><span class="font-semibold">Enquiry rate (%)</span><input type="range" min="0" max="20" step="0.5" x-model="enquiryPct" class="mt-2 w-full accent-primary-600"><input type="number" min="0" max="100" step="0.5" inputmode="decimal" x-model="enquiryPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
+            <label class="block text-sm"><span class="font-semibold">Customer conversion rate (%)</span><input type="range" min="0" max="100" step="1" x-model="conversionPct" class="mt-2 w-full accent-primary-600"><input type="number" min="0" max="100" step="1" inputmode="numeric" x-model="conversionPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
+            <label class="block text-sm"><span class="font-semibold">Average customer value (USD)</span><input type="range" min="0" max="2000" step="10" x-model="value" class="mt-2 w-full accent-primary-600"><input type="number" min="0" max="1000000" step="1" inputmode="numeric" x-model="value" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
         </div>
         <div class="mt-4 rounded-xl bg-primary-50 p-4 text-sm text-primary-950">
             <p>In this scenario you could gain about <strong x-text="fmt(enquiries)">$0</strong> in enquiries and <strong x-text="fmt(revenue)">$0</strong> in revenue, compared with the <strong>$99/month</strong> Greplio service.</p>
@@ -243,9 +306,10 @@
         @if (data_get($report, 'management_plan'))
             <ol class="mt-4 space-y-4">
                 @foreach ($report->management_plan as $week)
-                    <li class="rounded-xl border border-slate-100 p-3">
+                    @php($weekAccent = match ((int) ($week['week'] ?? 1)) { 1 => 'border-emerald-400', 2 => 'border-primary-400', 3 => 'border-amber-400', default => 'border-slate-300' })
+                    <li class="rounded-xl border border-slate-100 border-l-4 {{ $weekAccent }} bg-white p-4">
                         <div class="flex items-center gap-2">
-                            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white">{{ $week['week'] }}</span>
+                            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white">Week {{ $week['week'] }}</span>
                             <h4 class="text-sm font-black text-gray-950">{{ $week['title'] }}</h4>
                         </div>
                         <p class="mt-2 text-sm leading-6 text-gray-700">{{ $week['detail'] }}</p>
@@ -269,6 +333,17 @@
         @endif
         <p class="mt-3 text-sm text-gray-600">Greplio is a done-for-you Google Business Profile manager at $99/month per location. I prepare the work and only make a change after you approve it.</p>
     </section>
+
+    @if ($report->audit_mode === 'connected')
+        <section id="activate" class="rounded-2xl bg-slate-950 p-6 text-white sm:p-8" aria-labelledby="activate-heading">
+            <h3 id="activate-heading" class="text-2xl font-black">Let Greplio manage the improvements</h3>
+            <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-300">For $99/month per location, I prepare the improvements, ask before any public change, and keep your profile moving forward every month.</p>
+            <div class="mt-5 flex flex-col gap-3 sm:flex-row">
+                <a href="/plan/start" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-6 py-3 font-bold text-white hover:bg-primary-700">Activate AI Manager</a>
+                <a href="#readiness-heading" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-6 py-3 font-bold text-white hover:bg-white/10">Review my score</a>
+            </div>
+        </section>
+    @endif
 
     <details class="rounded-xl border border-slate-200 bg-white p-4">
         <summary class="cursor-pointer font-bold">Expandable technical details</summary>

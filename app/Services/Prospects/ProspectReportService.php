@@ -203,6 +203,7 @@ class ProspectReportService
                     $context['country'],
                     $context['language'],
                     'report-demand:'.$report->uuid,
+                    $this->internalValidation,
                 )
                 : $this->unavailableSearchDemand('Keyword demand research is not enabled for public reports.');
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
@@ -456,6 +457,7 @@ class ProspectReportService
                 $context['country'],
                 $context['language'],
                 $reference.':demand',
+                $internalValidation,
             )
             : $this->unavailableSearchDemand('Keyword demand research is not enabled for connected audits.');
 
@@ -928,12 +930,12 @@ class ProspectReportService
      * @param  array<string, mixed>  $business
      * @return array<string, mixed>
      */
-    private function searchDemandResearch(array $business, string $locality, string $country, string $language, string $reference): array
+    private function searchDemandResearch(array $business, string $locality, string $country, string $language, string $reference, bool $internalValidation = false): array
     {
         $estimate = (float) config('services.prospect_intelligence.estimated_keywords_cost_usd', 0.012);
 
         try {
-            $this->budgets->reserve($estimate, $reference, internalValidation: $this->internalValidation);
+            $this->budgets->reserve($estimate, $reference, internalValidation: $internalValidation);
         } catch (Throwable $exception) {
             return $this->unavailableSearchDemand('Keyword demand was not authorized: '.mb_substr($exception->getMessage(), 0, 180));
         }
