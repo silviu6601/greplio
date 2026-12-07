@@ -7,6 +7,7 @@ use App\Models\AiBrainPrompt;
 use App\Models\AiEvaluation;
 use App\Models\AiExecution;
 use App\Models\ProspectReport;
+use App\Services\Prospects\ProfileReadinessScore;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -51,7 +52,7 @@ class ExportAuditEvidence extends Command
             : ($report->business_snapshot ?? []);
         $proposed = $this->proposedProfile($current, (array) $report->opportunities, $report->audit_mode);
         $diff = $this->diff($current, (array) $report->opportunities, $report->audit_mode);
-        $readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report);
+        $readiness = app(ProfileReadinessScore::class)->compute($report);
 
         $this->json("{$folder}/manifest.json", [
             'audit_id' => $report->uuid,
@@ -70,6 +71,8 @@ class ExportAuditEvidence extends Command
             'readiness_methodology_version' => $readiness['methodology_version'],
             'visibility_score' => $readiness['visibility_score'],
             'evidence_coverage' => $readiness['evidence_coverage'],
+            'search_demand_status' => data_get($report->search_demand, 'status'),
+            'management_plan_weeks' => count((array) $report->management_plan),
         ]);
         $this->json("{$folder}/current-profile.json", $this->fieldSanitize($current));
         $placesSelection = data_get(
@@ -110,6 +113,8 @@ class ExportAuditEvidence extends Command
             'coverage_summary' => $report->coverage_summary,
             'section_analysis' => $report->section_analysis,
         ]);
+        $this->json("{$folder}/search-demand.json", $this->fieldSanitize((array) ($report->search_demand ?? [])));
+        $this->json("{$folder}/management-plan.json", $this->fieldSanitize((array) ($report->management_plan ?? [])));
         $this->json("{$folder}/suggested-changes.json", $this->fieldSanitize((array) $report->opportunities));
         $this->json("{$folder}/proposed-profile.json", $this->fieldSanitize($proposed));
         $this->json("{$folder}/profile-diff.json", $diff);

@@ -716,6 +716,8 @@ class ConnectedFreeAuditService
             'competitor_comparison' => (array) ($research['comparison'] ?? []),
             'search_visibility' => (array) ($research['visibility'] ?? []),
             'google_search_keywords' => (array) data_get($normalized, 'search_keywords', []),
+            'search_demand' => (array) ($research['search_demand'] ?? []),
+            'management_plan' => (array) ($research['management_plan'] ?? []),
             'strengths' => $synthesis['strengths'],
             'opportunities' => $synthesis['opportunities'],
             'summary' => (string) $synthesis['summary'],
@@ -783,6 +785,8 @@ class ConnectedFreeAuditService
             'competitor_comparison' => [],
             'search_visibility' => [],
             'google_search_keywords' => [],
+            'search_demand' => [],
+            'management_plan' => [],
             'strengths' => [],
             'opportunities' => [],
             'summary' => 'The authorized Google profile could not be read.',
@@ -900,7 +904,7 @@ class ConnectedFreeAuditService
 
     /**
      * @param  array{id: string, name: string, address: ?string}  $channel
-     * @return array{place_id: ?string, cid: ?string, business_name: string, address: ?string, postal_code: ?string, locality: ?string, administrative_area: ?string, phone: ?string, website: ?string, category: ?string, location: ?array<string, mixed>}
+     * @return array{place_id: ?string, cid: ?string, business_name: string, address: ?string, postal_code: ?string, locality: ?string, administrative_area: ?string, phone: ?string, website: ?string, category: ?string, location: ?array<string, mixed>, country_code: ?string, language_code: ?string}
      */
     private function publicIdentity(ProfileSnapshot $snapshot, array $channel): array
     {
@@ -920,6 +924,8 @@ class ConnectedFreeAuditService
             'website' => data_get($normalized, 'website'),
             'category' => (string) data_get($normalized, 'primary_category.displayName', data_get($normalized, 'primary_category.name', '')),
             'location' => $this->normalizeCoordinates($coordinates),
+            'country_code' => is_array($address) ? data_get($address, 'regionCode') : null,
+            'language_code' => is_array($address) ? data_get($address, 'languageCode') : null,
         ];
     }
 

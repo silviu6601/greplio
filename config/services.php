@@ -214,6 +214,8 @@ return [
         'estimated_search_cost_usd' => (float) env('PROSPECT_SEARCH_COST_USD', 0.012),
         'estimated_detail_cost_usd' => (float) env('PROSPECT_DETAIL_COST_USD', 0.0054),
         'estimated_maps_cost_usd' => (float) env('PROSPECT_MAPS_COST_USD', 0.002),
+        'estimated_keywords_cost_usd' => (float) env('PROSPECT_KEYWORDS_COST_USD', 0.012),
+        'search_demand_enabled' => (bool) env('PROSPECT_SEARCH_DEMAND_ENABLED', false),
         'ai_enabled' => (bool) env('PROSPECT_AI_ENABLED', false),
         'ai_cost_limit_usd' => (float) env('PROSPECT_AI_COST_LIMIT_USD', 1.00),
         'paused' => (bool) env('PROSPECT_PAUSED', false),

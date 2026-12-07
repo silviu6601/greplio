@@ -111,6 +111,35 @@
         </section>
     @endif
 
+    @if (data_get($report->search_demand, 'keywords'))
+        <section aria-labelledby="search-demand-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 id="search-demand-heading" class="text-xl font-black">What customers search for online</h3>
+            <p class="mt-1 text-sm text-gray-600">Country-level Google keyword estimates for {{ data_get($report->search_demand, 'country') ?? 'the business market' }}. These are search-volume estimates, not Google Business Profile impressions or guaranteed customers.</p>
+            @php($maxVolume = max(1, (int) collect(data_get($report->search_demand, 'keywords'))->max('search_volume')))
+            <ul class="mt-4 space-y-3">
+                @foreach (collect(data_get($report->search_demand, 'keywords'))->sortByDesc('search_volume')->take(8) as $keyword)
+                    <li class="text-sm">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-semibold text-gray-900">{{ $keyword['keyword'] }}</span>
+                            <span class="text-gray-600">{{ is_numeric($keyword['search_volume']) ? number_format((int) $keyword['search_volume']).' monthly searches' : 'No volume estimate' }}</span>
+                        </div>
+                        <div class="mt-1 h-2 rounded-full bg-slate-100">
+                            <div class="h-2 rounded-full bg-primary-600" style="width: {{ is_numeric($keyword['search_volume']) ? max(0, min(100, (int) round(((int) $keyword['search_volume'] / $maxVolume) * 100))) : 0 }}%"></div>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+            @if (data_get($report->search_demand, 'limitations'))
+                <p class="mt-3 text-xs text-gray-500">{{ implode(' ', data_get($report->search_demand, 'limitations')) }}</p>
+            @endif
+        </section>
+    @elseif (data_get($report->search_demand, 'status'))
+        <section aria-labelledby="search-demand-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 id="search-demand-heading" class="text-xl font-black">What customers search for online</h3>
+            <p class="mt-2 text-sm text-gray-600">{{ implode(' ', data_get($report->search_demand, 'limitations', ['Search-demand estimates were not available for this report.'])) }}</p>
+        </section>
+    @endif
+
     @if (data_get($report->competitor_comparison, 'competitors'))
         <section aria-labelledby="comparison-heading">
             <h3 id="comparison-heading" class="text-xl font-black">How you compare nearby</h3>
@@ -126,30 +155,83 @@
                     </tbody>
                 </table>
             </div>
+            <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                <div>
+                    <h4 class="text-sm font-bold text-gray-900">Rating</h4>
+                    @php($yourRating = is_numeric(data_get($report->business_snapshot, 'rating')) ? (float) data_get($report->business_snapshot, 'rating') : null)
+                    @foreach (array_merge([['name' => $report->business_name, 'rating' => $yourRating]], collect(data_get($report->competitor_comparison, 'competitors', []))->map(fn ($c) => ['name' => $c['name'], 'rating' => is_numeric($c['rating'] ?? null) ? (float) $c['rating'] : null])->all()) as $ratingRow)
+                        <div class="mt-2">
+                            <div class="flex justify-between text-xs text-gray-700"><span>{{ $ratingRow['name'] }}</span><span>{{ $ratingRow['rating'] === null ? '—' : number_format($ratingRow['rating'], 1) }}</span></div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: {{ $ratingRow['rating'] === null ? 0 : min(100, (int) round(($ratingRow['rating'] / 5) * 100)) }}%"></div></div>
+                        </div>
+                    @endforeach
+                </div>
+                <div>
+                    <h4 class="text-sm font-bold text-gray-900">Review volume</h4>
+                    @php($maxReviews = max(1, (int) data_get($report->business_snapshot, 'review_count'), ...collect(data_get($report->competitor_comparison, 'competitors', []))->map(fn ($c) => (int) ($c['review_count'] ?? 0))->all()))
+                    @foreach (array_merge([['name' => $report->business_name, 'reviews' => (int) data_get($report->business_snapshot, 'review_count')]], collect(data_get($report->competitor_comparison, 'competitors', []))->map(fn ($c) => ['name' => $c['name'], 'reviews' => (int) ($c['review_count'] ?? 0)])->all()) as $reviewRow)
+                        <div class="mt-2">
+                            <div class="flex justify-between text-xs text-gray-700"><span>{{ $reviewRow['name'] }}</span><span>{{ $reviewRow['reviews'] > 0 ? number_format($reviewRow['reviews']) : '—' }}</span></div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: {{ $reviewRow['reviews'] > 0 ? min(100, (int) round(($reviewRow['reviews'] / $maxReviews) * 100)) : 0 }}%"></div></div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
         </section>
     @endif
 
-    <section x-data="{ visits: 500, enquiryPct: 5, conversionPct: 25, value: 80 }" aria-labelledby="calculator-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section x-data="{
+        visits: 500,
+        enquiryPct: 5,
+        conversionPct: 25,
+        value: 80,
+        clamp(n, min, max) { return Math.min(max, Math.max(min, Number(n) || 0)); },
+        get safeVisits() { return this.clamp(this.visits, 0, 100000); },
+        get safeEnquiry() { return this.clamp(this.enquiryPct, 0, 100); },
+        get safeConversion() { return this.clamp(this.conversionPct, 0, 100); },
+        get safeValue() { return this.clamp(this.value, 0, 1000000); },
+        get enquiries() { return Math.round(this.safeVisits * (this.safeEnquiry / 100)); },
+        get customers() { return Math.round(this.enquiries * (this.safeConversion / 100)); },
+        get revenue() { return Math.round(this.customers * this.safeValue); },
+        fmt(n) { return '$' + new Intl.NumberFormat('en-US').format(n); }
+    }" aria-labelledby="calculator-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h3 id="calculator-heading" class="text-xl font-black">Explore the possible upside</h3>
         <p class="mt-1 text-sm text-gray-600">This is an illustrative scenario, not a forecast. Adjust the assumptions to see a hypothetical outcome compared with the $99/month service.</p>
         <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <label class="block text-sm"><span class="font-semibold">Additional profile visits / month</span><input type="number" x-model="visits" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-sm"><span class="font-semibold">Enquiry rate (%)</span><input type="number" min="0" max="100" x-model="enquiryPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-sm"><span class="font-semibold">Customer conversion rate (%)</span><input type="number" min="0" max="100" x-model="conversionPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-sm"><span class="font-semibold">Average customer value</span><input type="number" x-model="value" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
+            <label class="block text-sm"><span class="font-semibold">Additional profile visits / month</span><input type="number" min="0" max="100000" step="1" inputmode="numeric" x-model="visits" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
+            <label class="block text-sm"><span class="font-semibold">Enquiry rate (%)</span><input type="number" min="0" max="100" step="1" inputmode="numeric" x-model="enquiryPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
+            <label class="block text-sm"><span class="font-semibold">Customer conversion rate (%)</span><input type="number" min="0" max="100" step="1" inputmode="numeric" x-model="conversionPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
+            <label class="block text-sm"><span class="font-semibold">Average customer value (USD)</span><input type="number" min="0" max="1000000" step="1" inputmode="numeric" x-model="value" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
         </div>
-        <div class="mt-4 rounded-xl bg-primary-50 p-4 text-sm text-primary-950" x-text="'Enquiries: ' + Math.round(visits * (enquiryPct/100)) + ' · Customers: ' + Math.round(visits * (enquiryPct/100) * (conversionPct/100)) + ' · Revenue: $' + Math.round(visits * (enquiryPct/100) * (conversionPct/100) * value) + ' vs $99/month Greplio'"></div>
-        <p class="mt-2 text-xs text-gray-500">All values are editable assumptions. Actual performance depends on the market and the changes Greplio manages with your approval.</p>
+        <div class="mt-4 rounded-xl bg-primary-50 p-4 text-sm text-primary-950">
+            <p>In this scenario you could gain about <strong x-text="fmt(enquiries)">$0</strong> in enquiries and <strong x-text="fmt(revenue)">$0</strong> in revenue, compared with the <strong>$99/month</strong> Greplio service.</p>
+        </div>
+        <p class="mt-2 text-xs text-gray-500">Every value is an editable assumption. Greplio does not guarantee additional visits, customers or revenue; actual performance depends on the market and the changes Greplio manages with your approval.</p>
     </section>
 
     <section aria-labelledby="plan-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h3 id="plan-heading" class="text-xl font-black">Your first 30 days with Greplio</h3>
-        <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-gray-700">
-            <li>I verify the key business facts and prepare the exact description, services and contact details that are missing or unclear.</li>
-            <li>You approve only what needs your input, and I keep a read-only watch on everything else.</li>
-            <li>I monitor local visibility and reputation signals, then report what changed and what to work on next.</li>
-            <li>You get a clear monthly report and can approve or pause my work at any time.</li>
-        </ol>
+        @if (data_get($report, 'management_plan'))
+            <ol class="mt-4 space-y-4">
+                @foreach ($report->management_plan as $week)
+                    <li class="rounded-xl border border-slate-100 p-3">
+                        <div class="flex items-center gap-2">
+                            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white">{{ $week['week'] }}</span>
+                            <h4 class="text-sm font-black text-gray-950">{{ $week['title'] }}</h4>
+                        </div>
+                        <p class="mt-2 text-sm leading-6 text-gray-700">{{ $week['detail'] }}</p>
+                        <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $week['owner'] }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        @else
+            <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-gray-700">
+                <li>I verify the key business facts and prepare the exact description, services and contact details that are missing or unclear.</li>
+                <li>You approve only what needs your input, and I keep a read-only watch on everything else.</li>
+                <li>I monitor local visibility and reputation signals, then report what changed and what to work on next.</li>
+                <li>You get a clear monthly report and can approve or pause my work at any time.</li>
+            </ol>
+        @endif
         <p class="mt-3 text-sm text-gray-600">Greplio is a done-for-you Google Business Profile manager at $99/month per location. I prepare the work and only make a change after you approve it.</p>
     </section>
 

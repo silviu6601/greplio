@@ -76,6 +76,14 @@
         <p>No sampled search data was available.</p>
     @endforelse
 
+    @if (data_get($report->search_demand, 'keywords'))
+        <h2>What customers search for online</h2>
+        <p class="muted">Country-level Google keyword estimates, not Google Business Profile impressions or guaranteed customers.</p>
+        @foreach (collect(data_get($report->search_demand, 'keywords'))->sortByDesc('search_volume')->take(8) as $keyword)
+            <p><strong>{{ $keyword['keyword'] }}</strong> — {{ is_numeric($keyword['search_volume']) ? number_format((int) $keyword['search_volume']).' monthly searches' : 'No volume estimate' }}</p>
+        @endforeach
+    @endif
+
     @if (data_get($report->competitor_comparison, 'competitors'))
         <h2>Nearby comparison</h2>
         <table>
@@ -87,20 +95,39 @@
                 @endforeach
             </tbody>
         </table>
+        @php($yourRating = is_numeric(data_get($report->business_snapshot, 'rating')) ? (float) data_get($report->business_snapshot, 'rating') : null)
+        <h3>Rating and review volume</h3>
+        <table>
+            <thead><tr><th>Business</th><th>Rating / 5</th><th>Reviews</th></tr></thead>
+            <tbody>
+                <tr><th>{{ $report->business_name }}</th><td>{{ $yourRating === null ? '—' : number_format($yourRating, 1) }}</td><td>{{ data_get($report->business_snapshot, 'review_count') ?? '—' }}</td></tr>
+                @foreach (data_get($report->competitor_comparison, 'competitors') as $competitor)
+                    <tr><th>{{ $competitor['name'] }}</th><td>{{ is_numeric($competitor['rating'] ?? null) ? number_format((float) $competitor['rating'], 1) : '—' }}</td><td>{{ $competitor['review_count'] ?? '—' }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
     @endif
 
     <div class="page-break"></div>
     <h2>Your first 30 days with Greplio</h2>
-    <ol>
-        <li>I verify the key business facts and prepare exact missing or unclear description, services and contact details.</li>
-        <li>You approve only what needs your input; I keep a read-only watch on everything else.</li>
-        <li>I monitor local visibility and reputation signals and report what changed.</li>
-        <li>You receive a clear monthly report and can approve or pause my work at any time.</li>
-    </ol>
+    @if (data_get($report, 'management_plan'))
+        @foreach ($report->management_plan as $week)
+            <h3>Week {{ $week['week'] }} — {{ $week['title'] }}</h3>
+            <p>{{ $week['detail'] }}</p>
+            <p class="muted">{{ $week['owner'] }}</p>
+        @endforeach
+    @else
+        <ol>
+            <li>I verify the key business facts and prepare exact missing or unclear description, services and contact details.</li>
+            <li>You approve only what needs your input; I keep a read-only watch on everything else.</li>
+            <li>I monitor local visibility and reputation signals and report what changed.</li>
+            <li>You receive a clear monthly report and can approve or pause my work at any time.</li>
+        </ol>
+    @endif
     <p>Greplio is a done-for-you Google Business Profile manager at $99/month per location. I prepare the work and only make a change after you approve it.</p>
 
     <h2>Explore the possible upside</h2>
-    <p>This is an illustrative scenario, not a forecast. With editable assumptions for additional visits, enquiry rate, conversion rate and average customer value, the interactive report estimates hypothetical enquiries, customers and revenue and compares them with the $99/month service.</p>
+    <p>This is an illustrative scenario, not a forecast. In the interactive report you can adjust additional visits, enquiry rate, conversion rate and average customer value to estimate hypothetical enquiries, customers and revenue and compare them with the $99/month service.</p>
     <p class="muted">Actual performance depends on your market and the changes Greplio manages with your approval. Greplio does not guarantee additional visitors, customers or revenue.</p>
 
     <h2>Technical details</h2>

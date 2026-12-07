@@ -37,6 +37,8 @@ class ProspectReportService
         private readonly ProspectEvidenceValidator $evidence,
         private readonly ProspectSettingsService $settings,
         private readonly ComprehensiveProfileAuditService $comprehensiveAudit,
+        private readonly SearchIntelligenceService $searchIntelligence,
+        private readonly ManagementPlanService $managementPlans,
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $aiBudgets,
@@ -164,7 +166,13 @@ class ProspectReportService
             );
             $comprehensive = $this->comprehensiveAudit->public($business);
             $locationName = $this->locationName($business, $report);
-            $queries = $this->queries($business, $locationName);
+            $context = $this->searchIntelligence->resolveContext(
+                null,
+                null,
+                $locationName,
+                (string) ($business['address'] ?? ''),
+            );
+            $queries = $this->queries($business, $locationName, $context['language'], $context['country']);
             $sightings = [];
 
             foreach ($queries as $query) {
@@ -181,9 +189,19 @@ class ProspectReportService
             }
 
             $competitors = $this->competitors($business, $sightings);
-            $visibility = $this->visibility($queries, $sightings, $business);
+            $visibility = $this->visibility($queries, $sightings, $business, $context['language']);
+            $searchDemand = $this->enabledSearchDemand()
+                ? $this->searchDemandResearch(
+                    $business,
+                    $locationName,
+                    $context['country'],
+                    $context['language'],
+                    'report-demand:'.$report->uuid,
+                )
+                : $this->unavailableSearchDemand('Keyword demand research is not enabled for public reports.');
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
+            $managementPlan = $this->managementPlan($business, $comparison, $visibility, $deterministic);
             $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive);
             $summary = $this->summary($business, $competitors, $analysis['summary']);
             $hasProviderFailure = collect(data_get($visibility, 'queries', []))
@@ -205,6 +223,8 @@ class ProspectReportService
                 'website_evidence' => $comprehensive['website_evidence'],
                 'competitor_comparison' => $comparison,
                 'search_visibility' => $visibility,
+                'search_demand' => $searchDemand,
+                'management_plan' => $managementPlan,
                 'strengths' => $analysis['strengths'],
                 'opportunities' => $analysis['opportunities'],
                 'summary' => $summary,
@@ -355,8 +375,8 @@ class ProspectReportService
      * advisory and never overwrites it. Returns an unavailable result when
      * identity matching or public provider access is not available.
      *
-     * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}}  $identity
-     * @return array{business: array<string, mixed>|null, queries: array<int, string>, sightings: array<int, array<string, mixed>>, competitors: array<int, array<string, mixed>>, visibility: array<string, mixed>, comparison: array<string, mixed>, cost_usd: float, identity: string, limitations: array<int, string>}
+     * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}, country_code: ?string, language_code: ?string}  $identity
+     * @return array{business: array<string, mixed>|null, queries: array<int, string>, sightings: array<int, array<string, mixed>>, competitors: array<int, array<string, mixed>>, visibility: array<string, mixed>, search_demand: array<string, mixed>, management_plan: array<string, mixed>, comparison: array<string, mixed>, cost_usd: float, identity: string, limitations: array<int, string>}
      */
     public function researchConnected(array $identity, string $reference, bool $internalValidation = false): array
     {
@@ -366,6 +386,8 @@ class ProspectReportService
             'sightings' => [],
             'competitors' => [],
             'visibility' => ['scope' => 'Public Maps research was not available for this connected audit.', 'queries' => []],
+            'search_demand' => ['scope' => 'Country-scoped Google keyword dataset; not local Maps demand.', 'status' => 'unavailable', 'keywords' => []],
+            'management_plan' => [],
             'comparison' => [],
             'cost_usd' => 0.0,
             'identity' => 'not_resolved',
@@ -399,7 +421,13 @@ class ProspectReportService
         }
 
         $locationName = $this->connectedLocationName($identity);
-        $queries = $this->queries($business, $locationName);
+        $context = $this->searchIntelligence->resolveContext(
+            $identity['country_code'] ?? null,
+            $identity['language_code'] ?? null,
+            $locationName,
+            (string) ($business['address'] ?? (string) ($identity['address'] ?? '')),
+        );
+        $queries = $this->queries($business, $locationName, $context['language'], $context['country']);
         $sightings = [];
 
         foreach ($queries as $query) {
@@ -407,13 +435,25 @@ class ProspectReportService
         }
 
         $competitors = $this->competitors($business, $sightings);
+        $visibility = $this->visibility($queries, $sightings, $business, $context['language']);
+        $searchDemand = $this->enabledSearchDemand()
+            ? $this->searchDemandResearch(
+                $business,
+                $locationName,
+                $context['country'],
+                $context['language'],
+                $reference.':demand',
+            )
+            : $this->unavailableSearchDemand('Keyword demand research is not enabled for connected audits.');
 
         return [
             'business' => $business,
             'queries' => $queries,
             'sightings' => $sightings,
             'competitors' => $competitors,
-            'visibility' => $this->visibility($queries, $sightings, $business),
+            'visibility' => $visibility,
+            'search_demand' => $searchDemand,
+            'management_plan' => $this->managementPlan($business, $this->comparison($business, $competitors), $visibility, []),
             'comparison' => $this->comparison($business, $competitors),
             'cost_usd' => round($providerCost, 6),
             'identity' => (string) ($business['identity_verification'] ?? 'resolved'),
@@ -680,7 +720,7 @@ class ProspectReportService
      * @param  array<string, mixed>  $business
      * @return array<int, string>
      */
-    private function queries(array $business, string $locationName): array
+    private function queries(array $business, string $locationName, string $language = 'en', string $country = 'United States'): array
     {
         $category = trim((string) ($business['category'] ?? ''));
         $city = trim($locationName);
@@ -689,19 +729,7 @@ class ProspectReportService
             return [];
         }
 
-        $service = collect((array) ($business['services'] ?? []))
-            ->map(fn ($item): string => is_array($item)
-                ? trim((string) ($item['name'] ?? $item['title'] ?? $item['description'] ?? ''))
-                : trim((string) $item))
-            ->first(fn (string $item): bool => $item !== '' && $this->isServiceQueryable($item));
-        $queries = array_values(array_unique([
-            trim($category.' in '.$city),
-            trim('best '.$category.' in '.$city),
-            trim($category.' near '.$city),
-            $service ? trim($service.' in '.$city) : null,
-        ]));
-
-        return array_slice(array_values(array_filter($queries)), 0, max(1, (int) config('services.prospect_intelligence.query_limit', 3)));
+        return $this->searchIntelligence->localizedQueries($business, $city, $country, $language);
     }
 
     /**
@@ -828,7 +856,7 @@ class ProspectReportService
      * @param  array<string, mixed>  $business
      * @return array<string, mixed>
      */
-    private function visibility(array $queries, array $sightings, array $business): array
+    private function visibility(array $queries, array $sightings, array $business, string $language = 'en'): array
     {
         $results = [];
 
@@ -847,7 +875,7 @@ class ProspectReportService
             $results[] = [
                 'query' => $query,
                 'search_origin' => 'Google Maps via DataForSEO',
-                'language_code' => 'en',
+                'language_code' => $language,
                 'observed_at' => $sightings[$index]['observed_at'] ?? now()->toIso8601String(),
                 'depth' => (int) config('services.prospect_intelligence.search_depth', 20),
                 'position' => $position,
@@ -862,6 +890,57 @@ class ProspectReportService
             'scope' => 'Sampled Google Maps search positions; not a universal ranking.',
             'queries' => $results,
         ];
+    }
+
+    private function enabledSearchDemand(): bool
+    {
+        return (bool) config('services.prospect_intelligence.search_demand_enabled', false);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function unavailableSearchDemand(string $reason): array
+    {
+        return [
+            'scope' => 'Country-scoped Google keyword dataset; not local Maps demand.',
+            'status' => 'unavailable',
+            'keywords' => [],
+            'limitations' => [$reason],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function searchDemandResearch(array $business, string $locality, string $country, string $language, string $reference): array
+    {
+        $estimate = (float) config('services.prospect_intelligence.estimated_keywords_cost_usd', 0.012);
+
+        try {
+            $this->budgets->reserve($estimate, $reference, internalValidation: $this->internalValidation);
+        } catch (Throwable $exception) {
+            return $this->unavailableSearchDemand('Keyword demand was not authorized: '.mb_substr($exception->getMessage(), 0, 180));
+        }
+
+        try {
+            return $this->searchIntelligence->searchDemand($business, $locality, $country, $language, $reference);
+        } finally {
+            $this->budgets->settle($reference, null);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $comparison
+     * @param  array<string, mixed>  $visibility
+     * @param  array<string, mixed>  $deterministic
+     * @return array<int, array<string, mixed>>
+     */
+    private function managementPlan(array $business, array $comparison, array $visibility, array $deterministic): array
+    {
+        return $this->managementPlans->build($business, $comparison, $visibility, $deterministic);
     }
 
     /**

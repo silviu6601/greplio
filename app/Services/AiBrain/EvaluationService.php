@@ -8,11 +8,13 @@ use App\Models\AiBrainPrompt;
 use App\Models\AiEvaluation;
 use App\Models\AiExecution;
 use App\Models\AiImprovementProposal;
+use App\Models\ProspectReport;
 use App\Models\User;
 use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessManagerSchemas;
 use App\Services\ProfileGuard\ProfileGuardSchemas;
 use App\Services\ProfileOptimization\ProfileOptimizationSchemas;
+use App\Services\Prospects\ProfileReadinessScore;
 use App\Services\Prospects\ProspectIntelligenceSchemas;
 use Illuminate\Support\Str;
 use Throwable;
@@ -57,6 +59,10 @@ class EvaluationService
 
         if ($spec['key'] === 'policy_guard') {
             return $this->executeProfileGuard($evaluation, $proposal, $feature, $spec);
+        }
+
+        if ($spec['key'] === 'scoring_intelligence') {
+            return $this->executeScoringIntelligence($evaluation, $proposal, $feature, $spec);
         }
 
         $this->budgets->assertResearchCanRun($feature);
@@ -548,6 +554,114 @@ class EvaluationService
     /**
      * @param  array<string, mixed>  $spec
      */
+    /**
+     * @param  array<string, mixed>  $spec
+     */
+    private function executeScoringIntelligence(
+        AiEvaluation $evaluation,
+        AiImprovementProposal $proposal,
+        AiBrainFeature $feature,
+        array $spec,
+    ): AiEvaluation {
+        $evaluation->forceFill([
+            'status' => 'running',
+            'evaluation_spec' => $spec['key'],
+            'started_at' => now(),
+        ])->save();
+
+        try {
+            $scoreService = app(ProfileReadinessScore::class);
+            $results = [];
+
+            foreach ((array) $spec['fixtures'] as $fixture) {
+                $report = new ProspectReport([
+                    'audit_mode' => 'public',
+                    'business_snapshot' => [
+                        'business_name' => $fixture['business_name'],
+                        'category' => $fixture['category'],
+                        'address' => $fixture['address'],
+                        'phone' => $fixture['phone'],
+                        'website' => $fixture['website'],
+                        'description' => $fixture['description'],
+                        'services' => $fixture['services'],
+                        'total_photos' => $fixture['total_photos'],
+                        'rating' => $fixture['rating'],
+                        'review_count' => $fixture['review_count'],
+                    ],
+                    'search_visibility' => ['queries' => $fixture['visibility']],
+                    'competitor_comparison' => ['review_count' => ['competitor_median' => 40]],
+                ]);
+                $current = $scoreService->compute($report);
+                $legacy = $scoreService->computeLegacyV2($report);
+                $visual = collect($current['components'])->firstWhere('key', 'visuals');
+                $results[] = [
+                    'fixture' => $fixture['key'],
+                    'current' => [
+                        'score' => $current['score'],
+                        'insufficient_evidence' => $current['insufficient_evidence'],
+                        'visual_score' => $visual['score'] ?? null,
+                    ],
+                    'legacy_v2' => [
+                        'score' => $legacy['score'],
+                        'insufficient_evidence' => $legacy['insufficient_evidence'],
+                        'visual_score' => collect($legacy['components'])->firstWhere('key', 'visuals')['score'] ?? null,
+                    ],
+                    'checks' => $this->scoringChecks($current, $fixture),
+                ];
+            }
+
+            $passed = collect($results)->every(fn (array $result): bool => ! in_array(false, $result['checks'], true));
+            $evaluation->forceFill([
+                'status' => 'completed',
+                'passed' => $passed,
+                'deterministic_results' => $results,
+                'ai_results' => [],
+                'summary' => $passed
+                    ? 'Scoring methodology v'.ProfileReadinessScore::METHODOLOGY_VERSION.' passed held-out fixture checks. Unknown evidence is neutral, photo count is not over-rewarded and insufficient evidence suppresses a numerical score.'
+                    : 'The scoring methodology failed one or more held-out fixture checks.',
+                'input_tokens' => 0,
+                'output_tokens' => 0,
+                'estimated_cost' => 0,
+                'cost_basis' => 'deterministic_no_ai',
+                'finished_at' => now(),
+            ])->save();
+            $proposal->forceFill([
+                'evaluation_status' => $passed ? 'passed' : 'failed',
+                'status' => $proposal->status === 'active' ? 'active' : ($passed ? 'evaluated' : 'needs_attention'),
+            ])->save();
+            $feature->forceFill(['evaluation_status' => $passed ? 'passed' : 'failed'])->save();
+        } catch (Throwable $exception) {
+            $evaluation->forceFill([
+                'status' => 'failed',
+                'passed' => false,
+                'error_category' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+                'error_message' => Str::limit($exception->getMessage(), 1000, ''),
+                'finished_at' => now(),
+            ])->save();
+            $proposal->forceFill(['evaluation_status' => 'failed', 'status' => 'needs_attention'])->save();
+
+            throw $exception;
+        }
+
+        return $evaluation->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $score
+     * @param  array<string, mixed>  $fixture
+     * @return array<string, bool>
+     */
+    private function scoringChecks(array $score, array $fixture): array
+    {
+        $visual = collect($score['components'])->firstWhere('key', 'visuals');
+
+        return [
+            'unknown_fields_neutral' => $fixture['key'] !== 'incomplete' || $score['insufficient_evidence'] === true,
+            'photo_count_not_full_score' => ($visual['score'] ?? 0) === null || ($visual['score'] ?? 0) < 100,
+            'insufficient_evidence_suppresses_number' => $fixture['key'] !== 'incomplete' || $score['score'] === null,
+        ];
+    }
+
     private function executeProfileGuard(
         AiEvaluation $evaluation,
         AiImprovementProposal $proposal,

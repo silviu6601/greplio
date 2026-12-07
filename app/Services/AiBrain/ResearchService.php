@@ -159,6 +159,8 @@ class ResearchService
             $currentPayload = $activeKnowledge?->content ?? [];
             $noChange = (bool) ($structured['no_change'] ?? false)
                 || $this->knowledgeHash($currentPayload) === $this->knowledgeHash($proposed);
+            $proposed = $this->filterUnsupportedKnowledge($proposed, $result->citations, $allowedDomains);
+            $noChange = $noChange || $this->knowledgeHash($currentPayload) === $this->knowledgeHash($proposed);
             $sourceReferences = $this->sourceReferences($structured, $result->citations, $allowedDomains);
             $knowledgeReferences = $noChange
                 ? []
@@ -305,21 +307,21 @@ class ResearchService
         return collect((array) ($structured['findings'] ?? []))
             ->flatMap(function (array $finding) use ($citationById, $citationByUrl, $allowedDomains): array {
                 $references = (array) ($finding['source_ids'] ?? $finding['source_urls'] ?? []);
+                $valid = [];
 
-                return collect($references)
-                    ->map(function (string $reference) use ($citationById, $citationByUrl, $finding, $allowedDomains): array {
-                        $citation = $this->resolveCitation($reference, $citationById, $citationByUrl, $allowedDomains);
+                foreach ($references as $reference) {
+                    if (! is_string($reference)) {
+                        continue;
+                    }
 
-                        if ($citation === null) {
-                            throw new AiBrainException(
-                                'invalid_evidence',
-                                'A research finding referenced a source identifier or URL that was not returned by the live provider search.',
-                            );
-                        }
+                    $citation = $this->resolveCitation($reference, $citationById, $citationByUrl, $allowedDomains);
 
-                        return $this->sourceReference($citation, (string) ($finding['finding'] ?? ''), $finding);
-                    })
-                    ->all();
+                    if ($citation !== null) {
+                        $valid[] = $this->sourceReference($citation, (string) ($finding['finding'] ?? ''), $finding);
+                    }
+                }
+
+                return $valid;
             })
             ->values()
             ->all();
@@ -350,7 +352,7 @@ class ResearchService
                 $citation = $this->resolveCitation($reference, $citationById, $citationByUrl, $allowedDomains);
 
                 if ($citation === null) {
-                    throw new AiBrainException('invalid_evidence', 'Proposed knowledge referenced a source identifier or URL that was not returned by the live provider search.');
+                    continue;
                 }
 
                 $references[$this->canonicalSourceUrl($citation['url'])] = [
@@ -361,6 +363,45 @@ class ResearchService
         }
 
         return array_values($references);
+    }
+
+    /**
+     * Bounded repair: keep proposed knowledge principles that cite at least
+     * one verified source and drop the rest, so a single invalid reference
+     * never discards otherwise supported research.
+     *
+     * @param  array<string, mixed>  $knowledge
+     * @param  array<int, array{id: string, url: string, title: ?string}>  $citations
+     * @param  array<int, string>  $allowedDomains
+     * @return array<string, mixed>
+     */
+    private function filterUnsupportedKnowledge(array $knowledge, array $citations, array $allowedDomains): array
+    {
+        if (! is_array($knowledge['principles'] ?? null)) {
+            return $knowledge;
+        }
+
+        $citationById = collect($citations)->keyBy('id');
+        $citationByUrl = collect($citations)->keyBy(fn (array $citation): string => $this->canonicalSourceUrl($citation['url']));
+        $knowledge['principles'] = array_values(array_filter(
+            (array) $knowledge['principles'],
+            function (mixed $principle) use ($citationById, $citationByUrl, $allowedDomains): bool {
+                if (! is_array($principle)) {
+                    return false;
+                }
+
+                foreach ((array) ($principle['source_ids'] ?? $principle['source_urls'] ?? []) as $reference) {
+                    if (is_string($reference)
+                        && $this->resolveCitation($reference, $citationById, $citationByUrl, $allowedDomains) !== null) {
+                        return true;
+                    }
+                }
+
+                return false;
+            },
+        ));
+
+        return $knowledge;
     }
 
     /**

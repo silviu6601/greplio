@@ -342,7 +342,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $this->assertSame($before->id, $feature->activeKnowledgeVersion()->id);
     }
 
-    public function test_proposed_knowledge_cannot_cite_a_url_not_returned_by_provider_search(): void
+    public function test_unsupported_knowledge_principle_is_dropped_without_discarding_valid_findings(): void
     {
         $this->seed(AiBrainSeeder::class);
         Queue::fake();
@@ -385,18 +385,16 @@ class AiBrainResearchLifecycleTest extends FeatureTest
 
         app()->forgetInstance(ResearchService::class);
 
-        try {
-            app(ResearchService::class)->execute($run);
-            $this->fail('Expected unverified proposed knowledge evidence to fail.');
-        } catch (AiBrainException $exception) {
-            $this->assertSame('invalid_evidence', $exception->category);
-        }
+        app(ResearchService::class)->execute($run);
 
-        $this->assertSame('failed', $run->refresh()->status);
-        $this->assertSame(0, $feature->knowledgeVersions()->where('ai_research_run_id', $run->id)->count());
+        $this->assertSame('completed', $run->refresh()->status);
+        $this->assertSame(1, $feature->knowledgeVersions()->where('status', 'draft')->count());
+        $draft = $feature->knowledgeVersions()->where('status', 'draft')->first();
+        $this->assertSame([], data_get($draft, 'content.principles'));
+        $this->assertSame(1, $run->source_count);
     }
 
-    public function test_a_mixed_finding_with_one_fabricated_source_fails_instead_of_silently_dropping_it(): void
+    public function test_a_mixed_finding_keeps_the_valid_source_and_drops_the_fabricated_one(): void
     {
         $this->seed(AiBrainSeeder::class);
         Queue::fake();
@@ -439,15 +437,15 @@ class AiBrainResearchLifecycleTest extends FeatureTest
 
         app()->forgetInstance(ResearchService::class);
 
-        try {
-            app(ResearchService::class)->execute($run);
-            $this->fail('Expected a fabricated source inside an otherwise valid finding set to fail.');
-        } catch (AiBrainException $exception) {
-            $this->assertSame('invalid_evidence', $exception->category);
-        }
+        app(ResearchService::class)->execute($run);
 
-        $this->assertSame('failed', $run->refresh()->status);
-        $this->assertSame(0, $feature->knowledgeVersions()->where('ai_research_run_id', $run->id)->count());
+        $this->assertSame('completed', $run->refresh()->status);
+        $this->assertSame(1, $run->source_count);
+        $this->assertSame(1, $feature->knowledgeVersions()->where('ai_research_run_id', $run->id)->count());
+        $this->assertDatabaseHas('ai_research_sources', [
+            'ai_research_run_id' => $run->id,
+            'url' => $verifiedUrl,
+        ]);
     }
 
     public function test_evaluation_approval_activation_and_rollback_are_reversible(): void

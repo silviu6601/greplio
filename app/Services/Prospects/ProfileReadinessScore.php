@@ -14,7 +14,7 @@ use App\Services\ProfileOptimization\DescriptionPreparationService;
  */
 class ProfileReadinessScore
 {
-    public const METHODOLOGY_VERSION = 2;
+    public const METHODOLOGY_VERSION = 3;
 
     /**
      * @return array<string, mixed>
@@ -29,13 +29,14 @@ class ProfileReadinessScore
             $this->component('offerings', 'Offerings', $this->offeringsScore($source), 20, 'A clear category and relevant services help customers understand what the business offers.'),
             $this->component('description', 'Description', $this->descriptionScore($source), 12, 'A useful description explains the business and its value to prospective customers.'),
             $this->component('contact', 'Contact readiness', $this->contactScore($source), 12, 'Visible phone, website and accurate hours make it easy to get in touch.'),
-            $this->component('visuals', 'Photos and content', $this->visualScore($source), 12, 'Authentic, current photos help customers know what to expect.'),
+            $this->component('visuals', 'Photos and content', $this->visualScore($source), 12, 'Photos help customers know what to expect; their authenticity and quality are not assumed from a count alone.'),
             $this->component('reputation', 'Reviews and reputation', $this->reputationScore($report), 16, 'A healthy review presence builds trust with nearby customers.'),
             $this->component('visibility', 'Local visibility', $this->visibilityScore($report), 16, 'Sampled Maps observations show how discoverable the business is for relevant searches.'),
         ];
 
         $assessed = $this->sumAssessed($components);
-        $score = $assessed === 0 ? null : (int) round($this->weightedScore($components));
+        $insufficientEvidence = $this->insufficientEvidence($components);
+        $score = ($assessed === 0 || $insufficientEvidence) ? null : (int) round($this->weightedScore($components));
         $visibility = collect($components)->firstWhere('key', 'visibility');
 
         return [
@@ -44,11 +45,96 @@ class ProfileReadinessScore
             'visibility_score' => $visibility['score'] ?? null,
             'evidence_coverage' => $this->sumAssessed($components) / max(1, count($components)),
             'label' => $this->label($score),
-            'insufficient_evidence' => $this->insufficientEvidence($components),
+            'insufficient_evidence' => $insufficientEvidence,
             'explanation' => $this->explanation($score, $components),
             'components' => $components,
             'disclaimer' => 'This is a Greplio product-readiness summary based on the evidence collected, not an official Google ranking score.',
         ];
+    }
+
+    /**
+     * Reference implementation of methodology v2 used to compare against the
+     * current methodology during Admin AI Brain evaluation. It intentionally
+     * keeps the previous arbitrary photo tiers and flat description fallback.
+     *
+     * @return array<string, mixed>
+     */
+    public function computeLegacyV2(ProspectReport $report): array
+    {
+        $snapshot = is_array($report->business_snapshot) ? $report->business_snapshot : [];
+        $profile = is_array($report->profile_snapshot) ? $report->profile_snapshot : [];
+        $source = $report->audit_mode === 'connected' ? $profile : $snapshot;
+        $components = [
+            $this->component('identity', 'Business identity', $this->identityScore($source), 12, ''),
+            $this->component('offerings', 'Offerings', $this->legacyOfferings($source), 20, ''),
+            $this->component('description', 'Description', $this->legacyDescription($source), 12, ''),
+            $this->component('contact', 'Contact readiness', $this->contactScore($source), 12, ''),
+            $this->component('visuals', 'Photos and content', $this->legacyVisual($source), 12, ''),
+            $this->component('reputation', 'Reviews and reputation', $this->reputationScore($report), 16, ''),
+            $this->component('visibility', 'Local visibility', $this->visibilityScore($report), 16, ''),
+        ];
+        $assessed = $this->sumAssessed($components);
+        $score = $assessed === 0 ? null : (int) round($this->weightedScore($components));
+
+        return [
+            'methodology_version' => 2,
+            'score' => $score,
+            'insufficient_evidence' => $assessed < 3,
+            'components' => $components,
+        ];
+    }
+
+    private function legacyOfferings(array $source): ?float
+    {
+        $category = data_get($source, 'primary_category.displayName', data_get($source, 'primary_category.name', data_get($source, 'category')));
+        $services = data_get($source, 'service_items', data_get($source, 'services'));
+        $serviceCount = is_array($services) ? count(array_filter($services)) : 0;
+
+        if ($category === null && $services === null) {
+            return null;
+        }
+
+        return (filled($category) ? 0.6 : 0.0) * 100 + ($serviceCount > 0 ? 40.0 : 0.0);
+    }
+
+    private function legacyDescription(array $source): ?float
+    {
+        if (! array_key_exists('description', $source)) {
+            return null;
+        }
+
+        $description = (string) data_get($source, 'description');
+
+        if (trim($description) === '') {
+            return 0.0;
+        }
+
+        $quality = app(DescriptionPreparationService::class)->assessQuality(
+            $description,
+            ['business_name' => data_get($source, 'business_name'), 'category' => data_get($source, 'category'), 'services' => []],
+        )['status'];
+
+        return match ($quality) {
+            'strong' => 100.0,
+            'medium' => 65.0,
+            default => 30.0,
+        };
+    }
+
+    private function legacyVisual(array $source): ?float
+    {
+        $photos = data_get($source, 'media_count', data_get($source, 'total_photos'));
+
+        if ($photos === null) {
+            return null;
+        }
+
+        return match (true) {
+            (int) $photos <= 0 => 0.0,
+            (int) $photos <= 3 => 50.0,
+            (int) $photos <= 8 => 80.0,
+            default => 90.0,
+        };
     }
 
     private function component(string $key, string $label, ?float $score, int $weight, string $explanation): array
@@ -83,14 +169,19 @@ class ProfileReadinessScore
     {
         $category = data_get($source, 'primary_category.displayName', data_get($source, 'primary_category.name', data_get($source, 'category')));
         $services = data_get($source, 'service_items', data_get($source, 'services'));
-        $serviceCount = is_array($services) ? count(array_filter($services)) : 0;
+        $eligibleServices = collect(is_array($services) ? $services : [])
+            ->map(fn ($item): string => is_array($item)
+                ? (string) ($item['name'] ?? $item['title'] ?? $item['description'] ?? '')
+                : (string) $item)
+            ->filter(fn (string $service): bool => $this->isEligibleService($service))
+            ->count();
 
         if ($category === null && $services === null) {
             return null;
         }
 
         $points = filled($category) ? 0.6 : 0.0;
-        $points += $serviceCount > 0 ? 0.4 : 0.0;
+        $points += $eligibleServices > 0 ? 0.4 : 0.0;
 
         return $points * 100;
     }
@@ -122,8 +213,11 @@ class ProfileReadinessScore
 
         return match ($quality) {
             'strong' => 100.0,
-            'medium' => 65.0,
-            default => 30.0,
+            'acceptable', 'medium' => 65.0,
+            'too_long' => 50.0,
+            'weak' => 35.0,
+            'missing' => 0.0,
+            default => 35.0,
         };
     }
 
@@ -156,10 +250,27 @@ class ProfileReadinessScore
 
         return match (true) {
             $count <= 0 => 0.0,
-            $count <= 3 => 50.0,
-            $count <= 8 => 80.0,
-            default => 90.0,
+            default => 60.0,
         };
+    }
+
+    private function isEligibleService(string $service): bool
+    {
+        $value = mb_strtolower(trim((string) preg_replace('/[^a-z\s-]/i', ' ', $service)));
+        $attributeTerms = [
+            'appointment', 'appointments', 'book', 'booking', 'reservation', 'reservations', 'order online',
+            'wifi', 'wi-fi', 'parking', 'free parking', 'patio', 'outdoor seating', 'wheelchair', 'accessible',
+            'restroom', 'restrooms', 'credit cards', 'debit cards', 'contactless', 'delivery', 'takeout',
+            'takeaway', 'pickup', 'curbside', 'dine-in', 'dine in', 'languages', 'breakfast', 'lunch',
+            'dinner', 'happy hour', 'gift cards', 'loyalty', 'drive-thru', 'drive thru', 'tv', 'seating',
+            'pet-friendly', 'dogs allowed', 'accepts new patients',
+        ];
+
+        if ($value === '' || in_array($value, $attributeTerms, true)) {
+            return false;
+        }
+
+        return ! collect($attributeTerms)->contains(fn (string $term): bool => str_contains($value, $term));
     }
 
     private function reputationScore(ProspectReport $report): ?float
