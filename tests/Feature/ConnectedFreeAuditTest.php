@@ -222,6 +222,10 @@ class ConnectedFreeAuditTest extends FeatureTest
         $this->assertSame('Harbor & Bean Coffee Co.', $report->business_name);
         $this->assertSame('authorized_google', $report->identity_verification);
         $this->assertSame('completed', $connection->refresh()->status);
+        $stages = collect($report->progress['stages'])->keyBy('key');
+        $this->assertSame('completed', $stages['generating_report']['status']);
+        $this->assertSame('skipped', $stages['ai_understanding']['status']);
+        $this->assertSame('skipped', $stages['collecting_dataforseo']['status']);
         $this->assertDatabaseHas('prospect_reports', [
             'id' => $report->getKey(),
             'audit_mode' => 'connected',

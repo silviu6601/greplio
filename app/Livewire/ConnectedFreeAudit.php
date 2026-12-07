@@ -79,6 +79,7 @@ class ConnectedFreeAudit extends Component
 
         $this->error = '';
         $this->generating = true;
+        $this->status = 'submitting';
 
         try {
             $report = app(ConnectedFreeAuditService::class)->queue($connection, $channelId);
@@ -113,6 +114,7 @@ class ConnectedFreeAudit extends Component
 
         $this->error = '';
         $this->generating = true;
+        $this->status = 'submitting';
 
         try {
             $report = app(ConnectedFreeAuditService::class)->queue(
@@ -176,6 +178,20 @@ class ConnectedFreeAudit extends Component
             ->whereIn('status', ['completed', 'completed_partial'])
             ->latest('id')
             ->get();
+    }
+
+    /**
+     * @return array{current: ?string, updated_at: ?string, stages: array<int, array{key: string, label: string, status: string}>}
+     */
+    public function progress(): array
+    {
+        $report = $this->report();
+
+        if (! $report instanceof ProspectReport || ! is_array($report->progress)) {
+            return ['current' => null, 'updated_at' => null, 'stages' => []];
+        }
+
+        return $report->progress;
     }
 
     public function render()

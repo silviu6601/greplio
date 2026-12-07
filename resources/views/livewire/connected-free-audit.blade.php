@@ -6,10 +6,17 @@
 
             @if ($error)
                 <p class="mx-auto mt-6 max-w-xl rounded-xl bg-red-100 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ $error }}</p>
-                <a href="{{ route('prospect-analysis.index') }}" class="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 py-3 text-base font-bold text-primary-600 shadow-lg hover:bg-primary-50">Back to free audit</a>
             @endif
         </div>
     </x-section.hero>
+
+    @if ($status === 'expired')
+        <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
+            <h2 class="greplio-section-title">Your Google connection has expired</h2>
+            <p class="greplio-body mt-2">Connect Google again to continue. No changes were made to your profile.</p>
+            <a href="{{ route('prospect-analysis.index') }}" class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white">Connect Google again</a>
+        </section>
+    @endif
 
     @if ($status === 'selecting' && $channels !== [])
         <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="location-heading">
@@ -27,18 +34,53 @@
         </section>
     @endif
 
+    @if ($status === 'selected' && $selectedChannelId)
+        @php($selectedChannel = collect($channels)->firstWhere('id', $selectedChannelId))
+        <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h2 class="greplio-section-title">{{ $selectedChannel['name'] ?? 'Your selected business' }}</h2>
+            @if (filled($selectedChannel['address'] ?? null)) <p class="greplio-body mt-1">{{ $selectedChannel['address'] }}</p> @endif
+            <button type="button" wire:click="selectChannel('{{ $selectedChannelId }}')" wire:loading.attr="disabled" @disabled($generating) class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60">Run my free audit</button>
+        </section>
+    @endif
+
+    @if (in_array($status, ['submitting', 'queued', 'running'], true))
+        @php($progress = $this->progress())
+        <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" wire:poll.2s="refreshReport" aria-live="polite">
+            <h2 class="greplio-section-title">{{ $status === 'submitting' ? 'Preparing your audit' : 'Your audit is in progress' }}</h2>
+            <p class="greplio-body mt-2">{{ $report?->business_name ?? 'Your selected business' }}</p>
+
+            <div class="mt-5 space-y-2">
+                @forelse ($progress['stages'] ?? [] as $stage)
+                    @php($state = $stage['status'] ?? 'pending')
+                    <div class="flex items-center gap-3 text-sm">
+                        <span class="flex h-5 w-5 shrink-0 items-center justify-center">
+                            @if ($state === 'completed')
+                                <span class="text-emerald-600">✓</span>
+                            @elseif ($state === 'active')
+                                <span class="h-3 w-3 animate-pulse rounded-full bg-primary-600"></span>
+                            @elseif ($state === 'skipped')
+                                <span class="text-slate-400">—</span>
+                            @else
+                                <span class="h-3 w-3 rounded-full border border-slate-300"></span>
+                            @endif
+                        </span>
+                        <span class="{{ $state === 'completed' ? 'text-gray-700' : ($state === 'active' ? 'font-semibold text-gray-950' : 'text-gray-500') }}">
+                            {{ $stage['label'] }}
+                            @if ($state === 'skipped') <span class="text-xs text-slate-400">(not available)</span> @endif
+                        </span>
+                    </div>
+                @empty
+                    <p class="text-sm text-gray-600">I've accepted your request and am preparing the audit.</p>
+                @endforelse
+            </div>
+        </section>
+    @endif
+
     @if ($status === 'no_locations')
         <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
             <h2 class="greplio-section-title">No Google businesses found</h2>
             <p class="greplio-body mt-2">I connected to Google, but I couldn't find any businesses this account can manage. Try a different Google account or check again.</p>
             <a href="{{ route('prospect-analysis.index') }}" class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white">Back to free audit</a>
-        </section>
-    @endif
-
-    @if ($status === 'running')
-        <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" wire:poll.3s="refreshReport" aria-live="polite">
-            <h2 class="greplio-section-title">I'm reviewing your Google profile.</h2>
-            <p class="greplio-body mt-2">I'm reading your authorized profile fields, services, attributes, media and search keywords, then preparing an evidence-backed review. This can take a moment.</p>
         </section>
     @endif
 
@@ -73,14 +115,22 @@
         </section>
     @endif
 
-    @if ($status === 'failed' || ($report && $status === 'failed'))
+    @if ($status === 'failed')
         <section class="mx-auto max-w-3xl rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
             <h2 class="greplio-section-title">I couldn't complete this audit.</h2>
             <p class="mt-2 text-sm text-red-800" role="alert">{{ $report?->error_message ?: 'The provider data was unavailable.' }}</p>
-            @if ($this->connectionId)
+            @if ($selectedChannelId)
                 <button type="button" wire:click="regenerate" wire:loading.attr="disabled" @disabled($generating) class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60">Try again</button>
             @endif
             <a href="{{ route('prospect-analysis.index') }}" class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white">Back to free audit</a>
+        </section>
+    @endif
+
+    @if ($status === 'revoked')
+        <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
+            <h2 class="greplio-section-title">This audit is no longer available</h2>
+            <p class="greplio-body mt-2">Please connect Google again to run a new audit.</p>
+            <a href="{{ route('prospect-analysis.index') }}" class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white">Connect Google</a>
         </section>
     @endif
 </div>

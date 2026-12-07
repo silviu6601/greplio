@@ -80,6 +80,7 @@ class ConnectedFreeAuditService
             'public_token_hash' => hash('sha256', Str::random(64)),
             'expires_at' => now()->addDays(app(ProspectSettingsService::class)->reportTtlDays()),
             'analysis_status' => 'pending',
+            'progress' => $this->initialProgress(),
             'cost_basis' => 'estimated',
         ]);
 
@@ -119,6 +120,7 @@ class ConnectedFreeAuditService
                 throw new ProspectIntelligenceException('connection_not_ready', 'Select a Google location to continue.');
             }
 
+            $this->setProgress($report, 'collecting_authorized_profile');
             $channel = [
                 'id' => $channelId,
                 'name' => (string) ($metadata['channel_name'] ?? $connection->selected_channel_name ?? 'Google Business Profile'),
@@ -130,11 +132,22 @@ class ConnectedFreeAuditService
                 return $this->persistFailed($report, $connection, $channel, $snapshot);
             }
 
+            $this->setProgress($report, 'identifying_public_listing', complete: ['collecting_authorized_profile']);
             $research = $this->prospectReports->researchConnected(
                 $this->publicIdentity($snapshot, $channel),
                 'connected-audit:'.$report->uuid,
             );
             $publicObservation = is_array($research['business'] ?? null) ? $research['business'] : null;
+            $this->setProgress(
+                $report,
+                'researching_website',
+                complete: $publicObservation === null
+                    ? []
+                    : ['identifying_public_listing', 'collecting_dataforseo', 'researching_keywords_competitors', 'analyzing_visibility'],
+                skip: $publicObservation === null
+                    ? ['identifying_public_listing', 'collecting_dataforseo', 'researching_keywords_competitors', 'analyzing_visibility']
+                    : [],
+            );
             $publicSnapshot = $publicObservation === null ? null : new ProfileSnapshot([
                 'uuid' => (string) Str::uuid(),
                 'provider' => 'dataforseo',
@@ -163,8 +176,17 @@ class ConnectedFreeAuditService
             ]];
             $comprehensive = $this->comprehensiveAudit->connected($snapshot, [], $publicSnapshot);
             $deterministic = $this->reportOpportunities($comprehensive);
+            $this->setProgress($report, 'ai_understanding', complete: ['researching_website']);
             $synthesis = $this->synthesize($connection, $snapshot, $comprehensive, $deterministic, $research, $facts);
+            $this->setProgress(
+                $report,
+                'preparing_improvements',
+                complete: ($synthesis['mode'] ?? null) === 'completed_with_ai' ? ['ai_understanding'] : [],
+                skip: ($synthesis['mode'] ?? null) === 'completed_with_ai' ? [] : ['ai_understanding'],
+            );
+            $this->setProgress($report, 'generating_report', complete: ['preparing_improvements']);
             $built = $this->persistCompleted($report, $connection, $channel, $snapshot, $comprehensive, $deterministic, $synthesis, $research, $publicObservation);
+            $this->setProgress($report, null, complete: ['generating_report']);
             $this->connections->markCompleted($connection);
 
             return $built;
@@ -547,6 +569,91 @@ class ConnectedFreeAuditService
         return collect($this->actions->all())
             ->filter(fn (array $definition): bool => in_array($definition['allowed_operation'] ?? null, ['profile_update', 'request_information'], true))
             ->all();
+    }
+
+    /**
+     * Ordered, persisted execution stages for the connected audit. Stages are
+     * honest boundaries of the real pipeline; unavailable stages are marked
+     * skipped rather than given a fake percentage.
+     *
+     * @return array<string, string>
+     */
+    private function stages(): array
+    {
+        return [
+            'queued' => 'Audit queued',
+            'collecting_authorized_profile' => 'Collecting authorized Google profile data',
+            'identifying_public_listing' => 'Identifying the public listing',
+            'collecting_dataforseo' => 'Collecting DataForSEO business information',
+            'researching_website' => 'Researching the website and business offerings',
+            'researching_keywords_competitors' => 'Researching keywords and competitors',
+            'analyzing_visibility' => 'Analyzing local Maps visibility',
+            'ai_understanding' => 'AI business understanding',
+            'preparing_improvements' => 'Preparing profile improvements',
+            'generating_report' => 'Generating the final report',
+        ];
+    }
+
+    /**
+     * @return array{current: string, updated_at: string, stages: array<int, array{key: string, label: string, status: string}>}
+     */
+    private function initialProgress(): array
+    {
+        return $this->progressSnapshot(null, complete: ['queued']);
+    }
+
+    /**
+     * @param  array<int, string>  $complete
+     * @param  array<int, string>  $skip
+     */
+    private function setProgress(ProspectReport $report, ?string $current, array $complete = [], array $skip = []): void
+    {
+        $report->forceFill([
+            'progress' => $this->progressSnapshot($current, $complete, $skip, $report->progress),
+        ])->save();
+    }
+
+    /**
+     * @param  array<int, string>  $complete
+     * @param  array<int, string>  $skip
+     * @return array{current: ?string, updated_at: string, stages: array<int, array{key: string, label: string, status: string}>}
+     */
+    private function progressSnapshot(?string $current, array $complete = [], array $skip = [], mixed $previous = null): array
+    {
+        $definitions = $this->stages();
+        $map = [];
+
+        foreach ((array) (is_array($previous) ? ($previous['stages'] ?? []) : []) as $stage) {
+            if (is_array($stage) && isset($stage['key'])) {
+                $map[$stage['key']] = $stage;
+            }
+        }
+
+        $now = now()->toIso8601String();
+
+        foreach ($complete as $key) {
+            $map[$key] = ['key' => $key, 'label' => $definitions[$key] ?? $key, 'status' => 'completed', 'at' => $now];
+        }
+
+        foreach ($skip as $key) {
+            $map[$key] = ['key' => $key, 'label' => $definitions[$key] ?? $key, 'status' => 'skipped', 'at' => $now];
+        }
+
+        if ($current !== null && isset($definitions[$current])) {
+            $map[$current] = ['key' => $current, 'label' => $definitions[$current], 'status' => 'active', 'at' => $now];
+        }
+
+        $stages = [];
+
+        foreach (array_keys($definitions) as $key) {
+            $stages[] = $map[$key] ?? ['key' => $key, 'label' => $definitions[$key], 'status' => 'pending'];
+        }
+
+        return [
+            'current' => $current,
+            'updated_at' => $now,
+            'stages' => $stages,
+        ];
     }
 
     /**
