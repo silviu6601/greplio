@@ -49,6 +49,18 @@
     @php
         $preparedWork = is_array($report->prepared_work) ? $report->prepared_work : [];
     @endphp
+    @php
+        $localVisibility = app(\App\Services\Prospects\LocalVisibilityService::class)->computeForReport($report);
+    @endphp
+    @if ($localVisibility['sufficient_evidence'])
+        <h2>Local visibility</h2>
+        <p><strong>{{ $localVisibility['score'] }}%</strong> of valid sampled observations appeared in positions 1–3.</p>
+        <p>Average observed rank: {{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }} · Top 10: {{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }} · Not found: {{ $localVisibility['not_found_within_sampled_depth'] }}</p>
+        <p class="muted">{{ $localVisibility['disclaimer'] }}</p>
+    @else
+        <h2>Local visibility</h2>
+        <p>Not enough evidence yet for a reliable local visibility score.</p>
+    @endif
     @if ($preparedWork)
         <h2>What Greplio has already prepared</h2>
         @if (filled(data_get($preparedWork, 'description.text')))
@@ -76,7 +88,7 @@
         @endif
     @endif
 
-    <h2>Profile readiness</h2>
+    <h2>Profile optimization</h2>
     @if ($readiness['score'] !== null)
         <p><span class="score" style="color: {{ $scoreHex }}">{{ $readiness['score'] }}</span>/100 — <strong style="color: {{ $scoreHex }}">{{ $readiness['label'] }}</strong></p>
     @else
@@ -129,7 +141,9 @@
         <p>No sampled search data was available.</p>
     @endforelse
 
-    @php($heatmap = data_get($report->search_visibility, 'heatmap'))
+    @php
+        $heatmap = data_get($report->search_visibility, 'heatmap');
+    @endphp
     @if (filled(data_get($heatmap, 'points')))
         <h2>Nearby geographic visibility</h2>
         <p>Bounded coordinate scan for "{{ data_get($heatmap, 'keyword') }}" within {{ data_get($heatmap, 'radius_meters') }} metres. Sampled on {{ \Illuminate\Support\Str::limit(data_get($heatmap, 'observed_at'), 10, '') }}.</p>
@@ -167,7 +181,9 @@
                 @endforeach
             </tbody>
         </table>
-        @php($yourRating = is_numeric(data_get($report->business_snapshot, 'rating')) ? (float) data_get($report->business_snapshot, 'rating') : null)
+        @php
+            $yourRating = is_numeric(data_get($report->business_snapshot, 'rating')) ? (float) data_get($report->business_snapshot, 'rating') : null;
+        @endphp
         <h3>Rating and review volume</h3>
         <table>
             <thead><tr><th>Business</th><th>Rating / 5</th><th>Reviews</th></tr></thead>

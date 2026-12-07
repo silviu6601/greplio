@@ -7,6 +7,11 @@
     $scoreColor = $score === null ? 'text-slate-700' : ($score < 60 ? 'text-red-600' : ($score <= 90 ? 'text-amber-600' : 'text-emerald-600'));
     $scoreRing = $score === null ? '#94a3b8' : ($score < 60 ? '#dc2626' : ($score <= 90 ? '#d97706' : '#059669'));
     $scoreDash = $score === null ? 0 : (int) round(($score / 100) * 282.74);
+    $localVisibility = app(\App\Services\Prospects\LocalVisibilityService::class)->computeForReport($report);
+    $lvScore = $localVisibility['score'];
+    $lvColor = $lvScore === null ? 'text-slate-700' : ($lvScore < 60 ? 'text-red-600' : ($lvScore <= 90 ? 'text-amber-600' : 'text-emerald-600'));
+    $lvRing = $lvScore === null ? '#94a3b8' : ($lvScore < 60 ? '#dc2626' : ($lvScore <= 90 ? '#d97706' : '#059669'));
+    $lvDash = $lvScore === null ? 0 : (int) round(($lvScore / 100) * 282.74);
     $preparedCount = collect([
         filled(data_get($preparedWork, 'description.text')),
         filled(data_get($preparedWork, 'services')),
@@ -30,21 +35,21 @@
                     <div class="rounded-xl border border-white/10 bg-white/5 p-3"><span class="block text-xs text-slate-400">Rating</span><strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</strong></div>
                     <div class="rounded-xl border border-white/10 bg-white/5 p-3"><span class="block text-xs text-slate-400">Reviews</span><strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'review_count') !== null ? number_format((int) data_get($report->business_snapshot, 'review_count')) : '—' }}</strong></div>
                 </div>
-                @if ($score !== null)
+                @if ($localVisibility['sufficient_evidence'])
                     <div class="flex items-center gap-3">
-                        <div class="relative shrink-0" style="width: 6rem; height: 6rem;" role="img" aria-label="Profile readiness score {{ $score }} out of 100">
+                        <div class="relative shrink-0" style="width: 6rem; height: 6rem;" role="img" aria-label="Local visibility {{ $lvScore }} out of 100">
                             <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
                                 <circle cx="60" cy="60" r="45" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="10"></circle>
-                                <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $scoreRing }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - $scoreDash }}"></circle>
+                                <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $lvRing }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - $lvDash }}"></circle>
                             </svg>
                             <div class="absolute inset-0 flex flex-col items-center justify-center">
-                                <span class="text-2xl font-bold {{ $scoreColor }}">{{ $score }}</span>
+                                <span class="text-2xl font-bold {{ $lvColor }}">{{ $lvScore }}</span>
                                 <span class="text-[11px] font-semibold text-slate-300">/100</span>
                             </div>
                         </div>
                         <div>
-                            <div class="text-[15px] font-semibold {{ $scoreColor }}">{{ $readiness['label'] }}</div>
-                            <p class="mt-1 max-w-[11rem] text-xs leading-5 text-slate-300">Profile readiness is separate from local visibility.</p>
+                            <div class="text-[15px] font-semibold {{ $lvColor }}">Local visibility</div>
+                            <p class="mt-1 max-w-[11rem] text-xs leading-5 text-slate-300">Top-three sampled Maps presence.</p>
                         </div>
                     </div>
                 @endif
@@ -54,6 +59,42 @@
             </div>
         </div>
     </header>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="local-visibility-heading">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <h3 id="local-visibility-heading" class="text-xl font-semibold">Local visibility</h3>
+                <p class="mt-1 text-[15px] leading-6 text-slate-800">How often this business appeared in the top three sampled Google Maps results for its commercial searches.</p>
+            </div>
+            @if ($localVisibility['sufficient_evidence'])
+                <div class="rounded-xl bg-slate-50 p-4 text-slate-800">
+                    <p class="text-2xl font-bold {{ $lvColor }}">{{ $lvScore }}%</p>
+                    <p class="mt-1 text-[15px] text-slate-700">{{ $localVisibility['top_three_observations'] }} of {{ $localVisibility['valid_observations'] }} valid observations in top 3</p>
+                </div>
+            @else
+                <p class="rounded-lg bg-slate-100 px-4 py-3 text-[15px] font-semibold text-slate-800">Not enough evidence</p>
+            @endif
+        </div>
+
+        @if ($localVisibility['sufficient_evidence'])
+            <div class="mt-4 grid gap-3 sm:grid-cols-3">
+                <div class="rounded-xl border border-slate-200 p-3">
+                    <p class="text-[15px] font-semibold">Average rank</p>
+                    <p class="mt-1 text-2xl font-bold text-slate-900">{{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }}</p>
+                </div>
+                <div class="rounded-xl border border-slate-200 p-3">
+                    <p class="text-[15px] font-semibold">Top 10 coverage</p>
+                    <p class="mt-1 text-2xl font-bold text-slate-900">{{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</p>
+                </div>
+                <div class="rounded-xl border border-slate-200 p-3">
+                    <p class="text-[15px] font-semibold">Not found</p>
+                    <p class="mt-1 text-2xl font-bold text-slate-900">{{ $localVisibility['not_found_within_sampled_depth'] }}</p>
+                </div>
+            </div>
+        @endif
+
+        <p class="mt-3 text-[15px] leading-6 text-slate-700">{{ $localVisibility['disclaimer'] }}</p>
+    </section>
 
     <section class="rounded-2xl border border-primary-200 bg-primary-50 p-5 text-primary-950 sm:p-6" aria-labelledby="report-summary-heading">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -137,7 +178,7 @@
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="readiness-heading">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="max-w-3xl">
-                <h3 id="readiness-heading" class="text-xl font-semibold">Profile readiness</h3>
+                <h3 id="readiness-heading" class="text-xl font-semibold">Profile optimization</h3>
                 <p class="mt-1 text-[15px] leading-6 text-slate-800">{{ $readiness['explanation'] }}</p>
             </div>
             @if ($readiness['score'] !== null)
@@ -433,7 +474,7 @@
             <p class="mt-3 max-w-2xl text-[15px] leading-6 text-slate-300">For $99/month per location, I prepare the improvements, ask before any public change, and keep your profile moving forward every month.</p>
             <div class="mt-5 flex flex-col gap-3 sm:flex-row">
                 <a href="/plan/start" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-6 py-3 font-bold text-white hover:bg-primary-700">Activate AI Manager</a>
-                <a href="#readiness-heading" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-6 py-3 font-bold text-white hover:bg-white/10">Review my score</a>
+                <a href="#local-visibility-heading" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-6 py-3 font-bold text-white hover:bg-white/10">Review my visibility</a>
             </div>
         </section>
     @endif

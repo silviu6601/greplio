@@ -715,6 +715,7 @@ class ConnectedFreeAuditService
             'website_evidence' => $comprehensive['website_evidence'] ?? [],
             'competitor_comparison' => (array) ($research['comparison'] ?? []),
             'search_visibility' => (array) ($research['visibility'] ?? []),
+            'local_visibility' => (array) ($research['local_visibility'] ?? []),
             'google_search_keywords' => (array) data_get($normalized, 'search_keywords', []),
             'search_demand' => (array) ($research['search_demand'] ?? []),
             'search_intelligence' => (array) ($research['search_intelligence'] ?? []),

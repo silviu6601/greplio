@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Services\Prospects;
+
+use App\Models\ProspectReport;
+
+/**
+ * Deterministic local visibility measurement.
+ *
+ * Local Visibility is the percentage of valid sampled Google Maps
+ * observations where the business appeared in positions 1-3. Provider
+ * failures are excluded from the denominator, but successful not-found
+ * observations count as a valid observation below the top three.
+ */
+class LocalVisibilityService
+{
+    /**
+     * @param  array<string, mixed>  $searchVisibility
+     * @return array<string, mixed>
+     */
+    public function compute(array $searchVisibility): array
+    {
+        $queries = (array) ($searchVisibility['queries'] ?? []);
+        $valid = [];
+        $providerFailures = 0;
+
+        foreach ($queries as $query) {
+            if (! is_array($query)) {
+                continue;
+            }
+
+            if (($query['status'] ?? null) === 'provider_failure') {
+                $providerFailures++;
+
+                continue;
+            }
+
+            $position = is_numeric($query['position'] ?? null) ? (int) $query['position'] : null;
+            $valid[] = [
+                'query' => (string) ($query['query'] ?? ''),
+                'position' => $position,
+                'status' => (string) ($query['status'] ?? ($position === null ? 'not_observed_within_sampled_depth' : 'observed')),
+            ];
+        }
+
+        $topThree = collect($valid)->filter(fn (array $row): bool => is_int($row['position']) && $row['position'] >= 1 && $row['position'] <= 3)->count();
+        $topTen = collect($valid)->filter(fn (array $row): bool => is_int($row['position']) && $row['position'] >= 1 && $row['position'] <= 10)->count();
+        $observedPositions = collect($valid)
+            ->pluck('position')
+            ->filter(fn ($position): bool => is_int($position))
+            ->values();
+        $foundPositions = $observedPositions->all();
+        $notFound = collect($valid)->filter(fn (array $row): bool => $row['position'] === null)->count();
+        $averageRank = $foundPositions === [] ? null : round($observedPositions->avg(), 2);
+        $searchDepth = (int) ($searchVisibility['search_depth'] ?? 20);
+        $penalizedTotal = $foundPositions === []
+            ? ($notFound > 0 ? $searchDepth + 1 : null)
+            : round(
+                ($observedPositions->sum() + ($notFound * ($searchDepth + 1)))
+                / max(1, count($valid)),
+                2,
+            );
+        $visibilityPercent = count($valid) === 0
+            ? null
+            : (int) round(($topThree / count($valid)) * 100);
+
+        return [
+            'metric' => 'local_visibility',
+            'score' => $visibilityPercent,
+            'sufficient_evidence' => count($valid) >= 1,
+            'valid_observations' => count($valid),
+            'provider_failures' => $providerFailures,
+            'top_three_observations' => $topThree,
+            'top_ten_observations' => $topTen,
+            'position_one' => collect($valid)->filter(fn (array $row): bool => $row['position'] === 1)->count(),
+            'position_two' => collect($valid)->filter(fn (array $row): bool => $row['position'] === 2)->count(),
+            'position_three' => collect($valid)->filter(fn (array $row): bool => $row['position'] === 3)->count(),
+            'lower_observed_positions' => collect($valid)->filter(fn (array $row): bool => is_int($row['position']) && $row['position'] > 3)->count(),
+            'not_found_within_sampled_depth' => $notFound,
+            'average_observed_rank' => $averageRank,
+            'average_total_rank_penalized' => $penalizedTotal,
+            'search_depth' => $searchDepth,
+            'disclaimer' => 'This is a sampled Google Maps visibility measurement, not the percentage of all customers who see the business.',
+        ];
+    }
+
+    public function computeForReport(ProspectReport $report): array
+    {
+        return $this->compute((array) $report->search_visibility);
+    }
+}
