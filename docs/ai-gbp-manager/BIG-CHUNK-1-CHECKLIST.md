@@ -81,3 +81,7 @@ done unless it was actually verified in the running application or test suite.
       evidence 627a1f5): business description, services, categories,
       attributes, Google posts, photo shot list and review growth plan are now
       generated and displayed from authorized evidence.
+- [x] V8 typography/score pass pushed (app c972bd6a, evidence 66bfa42):
+      near-black primary text, 15px body, semibold headings, score-first
+      circular gauge with red/amber/green ranges, and 0 overflow at all
+      viewports.
