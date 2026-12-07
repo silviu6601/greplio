@@ -14,7 +14,7 @@ use App\Services\ProfileOptimization\DescriptionPreparationService;
  */
 class ProfileReadinessScore
 {
-    public const METHODOLOGY_VERSION = 1;
+    public const METHODOLOGY_VERSION = 2;
 
     /**
      * @return array<string, mixed>
@@ -36,10 +36,13 @@ class ProfileReadinessScore
 
         $assessed = $this->sumAssessed($components);
         $score = $assessed === 0 ? null : (int) round($this->weightedScore($components));
+        $visibility = collect($components)->firstWhere('key', 'visibility');
 
         return [
             'methodology_version' => self::METHODOLOGY_VERSION,
             'score' => $score,
+            'visibility_score' => $visibility['score'] ?? null,
+            'evidence_coverage' => $this->sumAssessed($components) / max(1, count($components)),
             'label' => $this->label($score),
             'insufficient_evidence' => $this->insufficientEvidence($components),
             'explanation' => $this->explanation($score, $components),

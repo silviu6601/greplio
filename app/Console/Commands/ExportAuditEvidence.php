@@ -51,6 +51,7 @@ class ExportAuditEvidence extends Command
             : ($report->business_snapshot ?? []);
         $proposed = $this->proposedProfile($current, (array) $report->opportunities, $report->audit_mode);
         $diff = $this->diff($current, (array) $report->opportunities, $report->audit_mode);
+        $readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report);
 
         $this->json("{$folder}/manifest.json", [
             'audit_id' => $report->uuid,
@@ -65,6 +66,10 @@ class ExportAuditEvidence extends Command
             'prompt_id' => $report->ai_brain_prompt_id,
             'prompt_version' => $report->prompt_version,
             'knowledge_version' => $report->knowledge_version,
+            'readiness_score' => $readiness['score'],
+            'readiness_methodology_version' => $readiness['methodology_version'],
+            'visibility_score' => $readiness['visibility_score'],
+            'evidence_coverage' => $readiness['evidence_coverage'],
         ]);
         $this->json("{$folder}/current-profile.json", $this->fieldSanitize($current));
         $placesSelection = data_get(
