@@ -22,6 +22,42 @@
         <p class="mt-3 text-base leading-7">{{ $report->summary }}</p>
     </section>
 
+    @php($readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report))
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="readiness-heading">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h3 id="readiness-heading" class="text-xl font-black">Profile readiness</h3>
+                <p class="mt-1 text-sm leading-6 text-gray-700">{{ $readiness['explanation'] }}</p>
+            </div>
+            @if ($readiness['score'] !== null)
+                <div class="text-center">
+                    <div class="text-4xl font-black text-primary-700">{{ $readiness['score'] }}<span class="text-lg text-gray-400">/100</span></div>
+                    <div class="mt-1 text-xs font-bold uppercase tracking-wide text-gray-500">{{ $readiness['label'] }}</div>
+                </div>
+            @else
+                <div class="rounded-lg bg-slate-100 px-4 py-3 text-sm font-semibold text-gray-700">Not enough evidence</div>
+            @endif
+        </div>
+
+        <div class="mt-5 grid gap-3 sm:grid-cols-2">
+            @foreach ($readiness['components'] as $component)
+                @php($width = $component['score'] === null ? 0 : max(0, min(100, (int) $component['score'])))
+                <div class="rounded-xl border border-slate-200 p-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="font-bold text-gray-950">{{ $component['label'] }}</span>
+                        <span class="text-sm font-semibold text-gray-500">{{ $component['score'] === null ? 'Not observed' : $component['score'].'%' }}</span>
+                    </div>
+                    <div class="mt-2 h-2 rounded-full bg-slate-100">
+                        <div class="h-2 rounded-full bg-primary-600" style="width: {{ $width }}%"></div>
+                    </div>
+                    <p class="mt-2 text-xs leading-5 text-gray-600">{{ $component['explanation'] }}</p>
+                </div>
+            @endforeach
+        </div>
+
+        <p class="mt-4 text-xs text-gray-500">{{ $readiness['disclaimer'] }}</p>
+    </section>
+
     @if ($report->strengths)
         <section aria-labelledby="strengths-heading">
             <h3 id="strengths-heading" class="greplio-section-title">What’s already working</h3>
