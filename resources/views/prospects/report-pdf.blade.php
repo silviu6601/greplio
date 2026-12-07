@@ -39,7 +39,7 @@
     @php
         $readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report);
         $score = $readiness['score'];
-        $scoreHex = $score === null ? '#94a3b8' : ($score < 50 ? '#dc2626' : ($score < 75 ? '#d97706' : '#059669'));
+        $scoreHex = $score === null ? '#64748b' : ($score < 60 ? '#dc2626' : ($score <= 90 ? '#d97706' : '#059669'));
     @endphp
     <div class="callout"><strong>What I found</strong><p>{{ $report->summary }}</p></div>
     @if ($report->audit_mode === 'connected')
