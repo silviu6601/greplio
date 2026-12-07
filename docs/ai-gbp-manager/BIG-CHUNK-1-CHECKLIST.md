@@ -85,3 +85,7 @@ done unless it was actually verified in the running application or test suite.
       near-black primary text, 15px body, semibold headings, score-first
       circular gauge with red/amber/green ranges, and 0 overflow at all
       viewports.
+- [x] V9 local-visibility-first pass pushed (app dfe2fa1e, evidence 960da4e):
+      deterministic Local Visibility percentage, ranking metrics, top-3/top-10
+      coverage, provider-failure exclusion, and Profile Optimization retained
+      as the secondary diagnostic.
