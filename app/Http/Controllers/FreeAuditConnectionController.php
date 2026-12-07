@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FreeAuditConnection;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\Prospects\FreeAuditConnectionService;
 use Illuminate\Http\RedirectResponse;
@@ -21,17 +22,42 @@ class FreeAuditConnectionController extends Controller
         }
 
         try {
-            $started = $service->start();
+            $existing = $this->reusablePendingConnection();
+            $started = $existing instanceof FreeAuditConnection
+                ? $service->resume($existing)
+                : $service->start();
         } catch (BundleSocialException $exception) {
-            session()->flash('free_audit_error', $exception->getMessage());
+            // A stale pending team may have been disconnected upstream.
+            // Recover by starting a fresh connection instead of blocking the
+            // visitor behind an expired bundle.social team.
+            try {
+                $started = $service->start();
+            } catch (BundleSocialException $freshException) {
+                session()->flash('free_audit_error', $freshException->getMessage());
 
-            return redirect()->route('prospect-analysis.index');
+                return redirect()->route('prospect-analysis.index');
+            }
         }
 
         session()->put('free_audit_connection_uuid', $started['connection']->uuid);
         session()->put('free_audit_state_hash', hash('sha256', $started['state']));
 
         return redirect()->away($started['url']);
+    }
+
+    private function reusablePendingConnection(): ?FreeAuditConnection
+    {
+        $uuid = session('free_audit_connection_uuid');
+
+        if (! is_string($uuid) || $uuid === '') {
+            return null;
+        }
+
+        return FreeAuditConnection::query()
+            ->where('uuid', $uuid)
+            ->where('status', 'pending')
+            ->where('expires_at', '>', now())
+            ->first();
     }
 
     public function callback(Request $request, string $state, FreeAuditConnectionService $service): RedirectResponse

@@ -62,6 +62,46 @@ class FreeAuditConnectionService
     }
 
     /**
+     * Reuse an existing pending connection instead of creating a new
+     * bundle.social team on every duplicate submit. A fresh one-time OAuth
+     * state is issued for the same team.
+     *
+     * @return array{connection: FreeAuditConnection, url: string, state: string}
+     */
+    public function resume(FreeAuditConnection $connection): array
+    {
+        if (! $this->isConfigured()) {
+            throw new BundleSocialException(null, 'Google connection is not configured.');
+        }
+
+        if (blank($connection->team_id)) {
+            return $this->start();
+        }
+
+        $state = Str::random(64);
+        $connection->forceFill([
+            'state_hash' => hash('sha256', $state),
+            'status' => 'pending',
+            'state_consumed_at' => null,
+            'last_error' => null,
+            'expires_at' => now()->addMinutes($this->connectionTtlMinutes()),
+        ])->save();
+        $callback = route('free-audit.google.callback', ['state' => $state]);
+        $authorization = $this->client->connectGoogleBusinessAccount((string) $connection->team_id, $callback);
+        $url = (string) ($authorization['url'] ?? '');
+        $parts = parse_url($url);
+
+        if (
+            ($parts['scheme'] ?? null) !== 'https'
+            || ($parts['host'] ?? null) !== 'accounts.google.com'
+        ) {
+            throw new BundleSocialException(null, 'Google connection could not be started.');
+        }
+
+        return ['connection' => $connection, 'url' => $url, 'state' => $state];
+    }
+
+    /**
      * Atomically consume a callback state and bind it to the originating
      * authorized session. A state can only be consumed once.
      */
