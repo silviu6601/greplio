@@ -64,7 +64,7 @@ done unless it was actually verified in the running application or test suite.
 
 ## Delivery
 
-- [ ] App and evidence repositories pushed for V5.
+- [x] App and evidence repositories pushed for V5 (app 848dcc3f, evidence 8a3b0a8).
 - [x] V5 evidence ZIP built with SUMMARY.txt, ALL-IMAGES.jpg, BEFORE-AFTER.jpg,
       reports, screenshots, sanitized traces, cost ledger, regression results.
 - [x] Archive size, SHA-256, integrity and secret-scan results recorded for V5.
