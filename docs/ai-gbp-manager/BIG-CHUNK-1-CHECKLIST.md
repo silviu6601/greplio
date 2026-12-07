@@ -77,3 +77,7 @@ done unless it was actually verified in the running application or test suite.
       44f9988) with the connected Dental Clinic Demo Postify report, circular
       readiness gauge, semantic opportunity cards, improved calculator,
       redesigned PDF, and connected search-demand authorization fix.
+- [x] V8 actual prepared-work evidence built and pushed (app 6dc05496,
+      evidence 627a1f5): business description, services, categories,
+      attributes, Google posts, photo shot list and review growth plan are now
+      generated and displayed from authorized evidence.
