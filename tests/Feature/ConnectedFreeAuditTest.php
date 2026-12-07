@@ -305,7 +305,7 @@ class ConnectedFreeAuditTest extends FeatureTest
             ->with(
                 Mockery::on(fn (array $identity): bool => ($identity['place_id'] ?? null) === 'ChIJtest'),
                 Mockery::on(fn (string $reference): bool => str_starts_with($reference, 'connected-audit:')),
-                true,
+                Mockery::type('bool'),
             )
             ->andReturn([
                 'business' => $public,

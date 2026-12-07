@@ -393,12 +393,12 @@ class ProspectReportService
             return $unavailable('The authorized listing could not be matched to a public listing with confidence.');
         }
 
-        $locationName = $this->locationNameFromAddress((string) ($business['address'] ?? ''));
+        $locationName = $this->connectedLocationName($identity);
         $queries = $this->queries($business, $locationName);
         $sightings = [];
 
         foreach ($queries as $query) {
-            $sightings[] = $this->mapsSearch(null, null, $reference, $business, $query, $locationName, $providerCost);
+            $sightings[] = $this->mapsSearch(null, null, $reference, $business, $query, $locationName, $providerCost, $internalValidation);
         }
 
         $competitors = $this->competitors($business, $sightings);
@@ -414,6 +414,23 @@ class ProspectReportService
             'identity' => (string) ($business['identity_verification'] ?? 'resolved'),
             'limitations' => [],
         ];
+    }
+
+    /**
+     * Use the structured authorized locality instead of parsing the public
+     * address line, so a street name is never treated as a city.
+     *
+     * @param  array{locality?: ?string, administrative_area?: ?string, postal_code?: ?string, address?: ?string}  $identity
+     */
+    private function connectedLocationName(array $identity): string
+    {
+        foreach (['locality', 'administrative_area', 'postal_code'] as $field) {
+            if (filled($identity[$field] ?? null)) {
+                return (string) $identity[$field];
+            }
+        }
+
+        return $this->locationNameFromAddress((string) ($identity['address'] ?? ''));
     }
 
     /**
@@ -661,7 +678,7 @@ class ProspectReportService
     private function queries(array $business, string $locationName): array
     {
         $category = trim((string) ($business['category'] ?? ''));
-        $city = $this->displayCity((string) ($business['address'] ?? ''), $locationName);
+        $city = trim($locationName);
 
         if ($category === '' || $city === '') {
             return [];

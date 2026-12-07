@@ -136,7 +136,7 @@ class ConnectedFreeAuditService
             $research = $this->prospectReports->researchConnected(
                 $this->publicIdentity($snapshot, $channel),
                 'connected-audit:'.$report->uuid,
-                internalValidation: true,
+                internalValidation: $this->internalValidationAuthorized(),
             );
             $publicObservation = is_array($research['business'] ?? null) ? $research['business'] : null;
             $this->setProgress(
@@ -575,6 +575,16 @@ class ConnectedFreeAuditService
     }
 
     /**
+     * Connected public research may use the internal-validation budget only
+     * when that benchmark is explicitly enabled server-side. Production relies
+     * on the normal public prospect spending authorization instead.
+     */
+    private function internalValidationAuthorized(): bool
+    {
+        return (bool) config('profile_audit.internal_benchmark.enabled', false);
+    }
+
+    /**
      * Ordered, persisted execution stages for the connected audit. Stages are
      * honest boundaries of the real pipeline; unavailable stages are marked
      * skipped rather than given a fake percentage.
@@ -975,10 +985,21 @@ class ConnectedFreeAuditService
                 'authorized' => $values[0],
                 'public' => $values[1],
                 'conflict' => filled($values[0]) && filled($values[1])
-                    && $this->comparisonValue($values[0]) !== $this->comparisonValue($values[1]),
+                    && $this->fieldComparisonValue($field, $values[0]) !== $this->fieldComparisonValue($field, $values[1]),
             ])
             ->values()
             ->all();
+    }
+
+    private function fieldComparisonValue(string $field, mixed $value): string
+    {
+        if ($field === 'primary_phone') {
+            $digits = (string) preg_replace('/[^0-9]/', '', (string) $value);
+
+            return strlen($digits) > 9 ? substr($digits, -9) : $digits;
+        }
+
+        return $this->comparisonValue($value);
     }
 
     private function comparisonValue(mixed $value): string

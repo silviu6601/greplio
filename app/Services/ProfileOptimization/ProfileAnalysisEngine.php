@@ -138,9 +138,13 @@ class ProfileAnalysisEngine
 
         if ($authorizedFields !== null && $publicFields !== null) {
             foreach (['primary_category', 'primary_phone', 'website'] as $field) {
+                $comparison = $field === 'primary_phone'
+                    ? $this->comparablePhone($authorizedFields[$field]) !== $this->comparablePhone($publicFields[$field])
+                    : $this->comparable($authorizedFields[$field]) !== $this->comparable($publicFields[$field]);
+
                 if (filled($authorizedFields[$field] ?? null)
                     && filled($publicFields[$field] ?? null)
-                    && $this->comparable($authorizedFields[$field]) !== $this->comparable($publicFields[$field])) {
+                    && $comparison) {
                     $conflicts[] = [
                         'field' => $field,
                         'authorized' => $authorizedFields[$field],
@@ -266,6 +270,7 @@ class ProfileAnalysisEngine
         return match (true) {
             str_starts_with($key, 'authorized.') => 'authorized_profile.'.substr($key, 10),
             str_starts_with($key, 'public.') => 'public_observation.'.substr($key, 7),
+            str_starts_with($key, 'provider_capability.') => 'capability_matrix.'.substr($key, 20),
             default => $key,
         };
     }
@@ -558,5 +563,16 @@ class ProfileAnalysisEngine
     private function comparable(mixed $value): string
     {
         return mb_strtolower(trim(preg_replace('/[^\pL\pN]+/u', ' ', is_array($value) ? json_encode($value) : (string) $value) ?? ''));
+    }
+
+    /**
+     * Compare telephone numbers by their local subscriber digits so equivalent
+     * local and international formats do not become false conflicts.
+     */
+    private function comparablePhone(mixed $value): string
+    {
+        $digits = (string) preg_replace('/[^0-9]/', '', (string) $value);
+
+        return strlen($digits) > 9 ? substr($digits, -9) : $digits;
     }
 }
