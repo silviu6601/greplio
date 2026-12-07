@@ -189,8 +189,13 @@ class ConnectedFreeAuditService
             $built = $this->persistCompleted($report, $connection, $channel, $snapshot, $comprehensive, $deterministic, $synthesis, $research, $publicObservation);
             $this->setProgress($report, null, complete: ['generating_report']);
             $this->connections->markCompleted($connection);
+            $readiness = app(ProfileReadinessScore::class)->compute($built);
+            $built->forceFill([
+                'readiness_score' => $readiness['score'],
+                'readiness_score_methodology' => $readiness['methodology_version'],
+            ])->save();
 
-            return $built;
+            return $built->refresh();
         } catch (Throwable $exception) {
             $category = $exception instanceof ProspectIntelligenceException
                 ? $exception->category

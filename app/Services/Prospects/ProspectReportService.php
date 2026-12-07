@@ -252,6 +252,11 @@ class ProspectReportService
                     'provider_cost_usd' => round($providerCost, 6),
                 ],
             ]);
+            $readiness = app(ProfileReadinessScore::class)->compute($report);
+            $report->forceFill([
+                'readiness_score' => $readiness['score'],
+                'readiness_score_methodology' => $readiness['methodology_version'],
+            ])->save();
 
             return $report->refresh();
         } catch (Throwable $exception) {
