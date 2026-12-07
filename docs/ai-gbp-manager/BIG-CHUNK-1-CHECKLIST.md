@@ -89,3 +89,6 @@ done unless it was actually verified in the running application or test suite.
       deterministic Local Visibility percentage, ranking metrics, top-3/top-10
       coverage, provider-failure exclusion, and Profile Optimization retained
       as the secondary diagnostic.
+- [x] V10 automatic geographic visibility pass pushed (app 84419896, evidence
+      5ec4627): 3-keyword, 9-point geographic scans now run automatically in
+      public and connected audits with verified coordinates and budget limits.
