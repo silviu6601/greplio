@@ -69,4 +69,25 @@ class ConnectedIdentityMatcherTest extends TestCase
             ],
         ));
     }
+
+    public function test_shared_contact_signals_do_not_match_a_different_branch_street(): void
+    {
+        $matcher = new ConnectedIdentityMatcher;
+
+        $this->assertFalse($matcher->matches(
+            [
+                'business_name' => 'Starbucks',
+                'address' => '1 Main St, Chicago, IL',
+                'postal_code' => '60601',
+                'phone' => '+1 312 555 0123',
+                'website' => 'https://starbucks.example',
+            ],
+            [
+                'title' => 'Starbucks',
+                'address' => '500 Lake St, Chicago, IL 60601',
+                'phone' => '(312) 555-0123',
+                'url' => 'https://starbucks.example',
+            ],
+        ));
+    }
 }

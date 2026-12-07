@@ -36,7 +36,7 @@ class ConnectedFreeAudit extends Component
     {
         $this->connectionUuid = (string) session('free_audit_connection_uuid', '');
         $this->channels = (array) session('free_audit_channels', []);
-        $connection = $this->connection();
+        $connection = $this->authorizedConnection();
 
         if ($connection === null) {
             $this->status = 'expired';
@@ -135,10 +135,12 @@ class ConnectedFreeAudit extends Component
     {
         $report = $this->report();
 
-        if (! $report instanceof ProspectReport && $this->connectionId !== null) {
+        $connection = $this->authorizedConnection();
+
+        if (! $report instanceof ProspectReport && $connection !== null) {
             $report = ProspectReport::query()
                 ->where('audit_mode', 'connected')
-                ->where('connection_id', $this->connectionId)
+                ->where('connection_id', $connection->getKey())
                 ->latest('id')
                 ->first();
 
@@ -161,13 +163,15 @@ class ConnectedFreeAudit extends Component
      */
     public function previousReports(): Collection
     {
-        if ($this->connectionId === null) {
+        $connection = $this->authorizedConnection();
+
+        if ($connection === null) {
             return new Collection;
         }
 
         return ProspectReport::query()
             ->where('audit_mode', 'connected')
-            ->where('connection_id', $this->connectionId)
+            ->where('connection_id', $connection->getKey())
             ->when($this->reportId !== null, fn ($query) => $query->whereKeyNot($this->reportId))
             ->whereIn('status', ['completed', 'completed_partial'])
             ->latest('id')
@@ -189,34 +193,38 @@ class ConnectedFreeAudit extends Component
             return null;
         }
 
+        $connection = $this->authorizedConnection();
+
+        if ($connection === null) {
+            return null;
+        }
+
         return ProspectReport::query()
             ->whereKey($this->reportId)
             ->where('audit_mode', 'connected')
-            ->where('connection_id', $this->connectionId)
+            ->where('connection_id', $connection->getKey())
             ->first();
     }
 
-    private function connection(): ?FreeAuditConnection
+    private function authorizedConnection(): ?FreeAuditConnection
     {
-        if (! $this->connectionUuid) {
+        $uuid = (string) session('free_audit_connection_uuid', '');
+
+        if ($uuid === '') {
             return null;
         }
 
         return FreeAuditConnection::query()
-            ->where('uuid', $this->connectionUuid)
+            ->where('uuid', $uuid)
             ->first();
     }
 
     private function connectionOrFail(): FreeAuditConnection
     {
-        $connection = $this->connection();
+        $connection = $this->authorizedConnection();
 
         if (! $connection instanceof FreeAuditConnection || ! $connection->isUsable()) {
             throw new ProspectIntelligenceException('connection_expired', 'This Google connection has expired. Please connect Google again.');
-        }
-
-        if (! hash_equals((string) $this->connectionUuid, (string) $connection->uuid)) {
-            throw new ProspectIntelligenceException('connection_invalid', 'This Google connection does not match your session.');
         }
 
         return $connection;

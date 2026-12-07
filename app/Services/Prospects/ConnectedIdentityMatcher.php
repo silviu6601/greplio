@@ -4,9 +4,9 @@ namespace App\Services\Prospects;
 
 /**
  * Strict identity matching for connected audits that do not have an exact
- * Google Place ID. Name and city alone are intentionally insufficient for
- * multi-location businesses; a postal-code match or a city match corroborated
- * by phone or website is required.
+ * Google Place ID. A street-level address match plus at least one of postal
+ * code, phone or website is required, because those signals are frequently
+ * shared between branches.
  */
 class ConnectedIdentityMatcher
 {
@@ -20,16 +20,19 @@ class ConnectedIdentityMatcher
             return false;
         }
 
+        $streetMatches = $this->street((string) ($identity['address'] ?? '')) !== ''
+            && $this->street((string) ($identity['address'] ?? '')) === $this->street((string) ($item['address'] ?? ''));
         $postal = (string) ($identity['postal_code'] ?? '');
         $postalMatches = $postal !== '' && $postal === $this->postalCode((string) ($item['address'] ?? ''));
-        $targetCity = $this->city((string) ($identity['address'] ?? ''));
-        $cityMatches = $targetCity !== '' && $targetCity === $this->city((string) ($item['address'] ?? ''));
         $phone = $this->normalizePhone($identity['phone'] ?? null);
         $phoneMatches = $phone !== '' && $phone === $this->normalizePhone($item['phone'] ?? null);
         $website = $this->normalizeWebsite($identity['website'] ?? null);
         $websiteMatches = $website !== '' && $website === $this->normalizeWebsite($item['url'] ?? $item['website'] ?? null);
 
-        return $postalMatches || ($cityMatches && ($phoneMatches || $websiteMatches));
+        // Phone, website and postal codes are frequently shared between
+        // branches, so the street-level address must also match before any
+        // corroborating signal is trusted.
+        return $streetMatches && ($postalMatches || $phoneMatches || $websiteMatches);
     }
 
     public function postalCode(?string $address): string
@@ -47,14 +50,9 @@ class ConnectedIdentityMatcher
         return '';
     }
 
-    private function city(?string $address): string
+    private function street(?string $address): string
     {
-        $segments = array_map(
-            fn (string $segment): string => $this->normalize($segment),
-            explode(',', (string) $address),
-        );
-
-        return $segments[count($segments) >= 2 ? count($segments) - 2 : 0] ?? '';
+        return $this->normalize(explode(',', (string) $address)[0] ?? '');
     }
 
     private function normalize(?string $value): string
