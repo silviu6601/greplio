@@ -60,6 +60,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - `UI-UX-PRINCIPLES.md` — KISS, mobile-first, SaaSykit/Filament-first rules.
 - `TENANCY-NOTIFICATIONS-MOBILE.md` — tenancy, notifications and mobile spec.
 - `TARGET-ARCHITECTURE.md` — target architecture and roadmap.
+- `COMPETITOR-REFERENCE.md` — Paige/Merchynt observation, Greplio direction,
+  implementation status and scope control.
 
 ## Phase 1 evidence
 
