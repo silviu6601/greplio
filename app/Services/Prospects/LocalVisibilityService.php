@@ -20,7 +20,13 @@ class LocalVisibilityService
      */
     public function compute(array $searchVisibility): array
     {
-        $heatmapPoints = (array) data_get($searchVisibility, 'heatmap.points', []);
+        $geographicScans = (array) data_get($searchVisibility, 'geographic', []);
+        $heatmapPoints = $geographicScans !== []
+            ? collect($geographicScans)
+                ->flatMap(fn (array $scan): array => (array) ($scan['points'] ?? []))
+                ->values()
+                ->all()
+            : (array) data_get($searchVisibility, 'heatmap.points', []);
         $queries = $heatmapPoints !== []
             ? collect($heatmapPoints)
                 ->map(fn (array $point): array => [

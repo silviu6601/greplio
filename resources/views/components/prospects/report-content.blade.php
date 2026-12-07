@@ -308,7 +308,7 @@
         </section>
     @endif
 
-    @php($heatmap = data_get($report->search_visibility, 'heatmap'))
+    @php($heatmap = data_get($report->search_visibility, 'geographic.0', data_get($report->search_visibility, 'heatmap')))
     @if (filled(data_get($heatmap, 'points')))
         <section aria-labelledby="heatmap-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 id="heatmap-heading" class="text-xl font-semibold">Where your business is visible nearby</h3>

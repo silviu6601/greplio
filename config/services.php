@@ -219,6 +219,7 @@ return [
         'keyword_ai_cost_limit_usd' => (float) env('PROSPECT_KEYWORD_AI_COST_LIMIT_USD', 0.02),
         'geo_scan_max_points' => (int) env('PROSPECT_GEO_SCAN_MAX_POINTS', 25),
         'geo_scan_max_radius_meters' => (int) env('PROSPECT_GEO_SCAN_MAX_RADIUS_METERS', 5000),
+        'geo_scan_radius_meters' => (int) env('PROSPECT_GEO_SCAN_RADIUS_METERS', 1000),
         'geo_scan_max_per_ring' => (int) env('PROSPECT_GEO_SCAN_MAX_PER_RING', 8),
         'geo_scan_max_rings' => (int) env('PROSPECT_GEO_SCAN_MAX_RINGS', 3),
         'geo_scan_max_depth' => (int) env('PROSPECT_GEO_SCAN_MAX_DEPTH', 20),

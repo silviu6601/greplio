@@ -38,6 +38,7 @@ class ProspectReportService
         private readonly ProspectSettingsService $settings,
         private readonly ComprehensiveProfileAuditService $comprehensiveAudit,
         private readonly SearchIntelligenceService $searchIntelligence,
+        private readonly GeographicRankingScanService $geographicScan,
         private readonly ManagementPlanService $managementPlans,
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
@@ -196,6 +197,14 @@ class ProspectReportService
 
             $competitors = $this->competitors($business, $sightings);
             $visibility = $this->visibility($queries, $sightings, $business, $context['language']);
+            $visibility = $this->addGeographicVisibility(
+                $business,
+                $visibility,
+                array_slice($queries, 0, 3),
+                $context['language'],
+                'geo-scan:'.$report->uuid,
+                $this->internalValidation,
+            );
             $searchDemand = $this->enabledSearchDemand()
                 ? $this->searchDemandResearch(
                     $business,
@@ -451,6 +460,14 @@ class ProspectReportService
 
         $competitors = $this->competitors($business, $sightings);
         $visibility = $this->visibility($queries, $sightings, $business, $context['language']);
+        $visibility = $this->addGeographicVisibility(
+            $business,
+            $visibility,
+            array_slice($queries, 0, 3),
+            $context['language'],
+            'geo-scan:'.$reference,
+            $internalValidation,
+        );
         $searchDemand = $this->enabledSearchDemand()
             ? $this->searchDemandResearch(
                 $business,
@@ -908,6 +925,52 @@ class ProspectReportService
             'scope' => 'Sampled Google Maps search positions; not a universal ranking.',
             'queries' => $results,
         ];
+    }
+
+    /**
+     * Bounded automatic geographic scan for the top commercial keywords.
+     *
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $visibility
+     * @param  array<int, string>  $queries
+     * @return array<string, mixed>
+     */
+    private function addGeographicVisibility(
+        array $business,
+        array $visibility,
+        array $queries,
+        string $language,
+        string $reference,
+        bool $internalValidation,
+    ): array {
+        $coordinates = $this->coordinates($business);
+
+        if ($coordinates === null || $queries === []) {
+            return $visibility;
+        }
+
+        $locationName = $this->locationNameFromAddress((string) ($business['address'] ?? ''));
+        $scans = [];
+
+        foreach (array_slice($queries, 0, 3) as $query) {
+            $scans[] = $this->geographicScan->scan(
+                $query,
+                $locationName !== '' ? $locationName : $query,
+                $coordinates,
+                $business,
+                $language,
+                radiusMeters: (int) config('services.prospect_intelligence.geo_scan_radius_meters', 1000),
+                perRing: 8,
+                rings: 1,
+                depth: (int) config('services.prospect_intelligence.geo_scan_max_depth', 20),
+                internalValidation: $internalValidation,
+                reference: $reference.':'.hash('sha256', $query),
+            );
+        }
+
+        $visibility['geographic'] = $scans;
+
+        return $visibility;
     }
 
     private function enabledSearchDemand(): bool

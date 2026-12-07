@@ -38,6 +38,7 @@ use App\Services\ProfileOptimization\ProfileChangeValidator;
 use App\Services\ProfileOptimization\ProfileExecutionAuthorizationService;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\Prospects\MapsUrlParser;
+use App\Services\Prospects\GeographicRankingScanService;
 use App\Services\Prospects\ProspectBudgetService;
 use App\Services\Prospects\ProspectIntelligenceException;
 use App\Services\Prospects\ProspectOutreachService;
@@ -441,6 +442,9 @@ class ProspectIntelligenceTest extends FeatureTest
                     'query' => $query,
                 ],
             );
+        });
+        $this->mock(GeographicRankingScanService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('scan')->andReturn(['points' => []]);
         });
 
         $search = app(PublicProspectDiscoveryService::class)->search('Northside Dental Care', 'Chicago');

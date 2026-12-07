@@ -184,7 +184,7 @@ class PublicProspectDiscoveryService
             'review_count' => is_numeric($rating['votes_count'] ?? null) ? (int) $rating['votes_count'] : null,
             'place_id' => filled($item['place_id'] ?? null) ? (string) $item['place_id'] : null,
             'cid' => filled($item['cid'] ?? null) ? (string) $item['cid'] : null,
-            'location' => $item['location'] ?? null,
+            'location' => $this->location($item),
             'search_context' => ['query' => null, 'city' => $city],
         ]];
     }
@@ -219,12 +219,26 @@ class PublicProspectDiscoveryService
                     : null,
                 'place_id' => filled($candidate['place_id'] ?? null) ? (string) $candidate['place_id'] : null,
                 'cid' => filled($candidate['cid'] ?? null) ? (string) $candidate['cid'] : null,
-                'location' => $candidate['location'] ?? null,
+                'location' => $this->location($candidate),
                 'search_context' => ['query' => $query, 'city' => $city],
             ];
         }
 
         return array_slice(array_values($normalized), 0, (int) config('services.prospect_intelligence.search_limit', 8));
+    }
+
+    /**
+     * @param  array<string, mixed>  $candidate
+     * @return array{latitude: float, longitude: float}|null
+     */
+    private function location(array $candidate): ?array
+    {
+        $latitude = data_get($candidate, 'latitude', data_get($candidate, 'location.latitude', data_get($candidate, 'location.lat')));
+        $longitude = data_get($candidate, 'longitude', data_get($candidate, 'location.longitude', data_get($candidate, 'location.lng')));
+
+        return is_numeric($latitude) && is_numeric($longitude)
+            ? ['latitude' => (float) $latitude, 'longitude' => (float) $longitude]
+            : null;
     }
 
     /**
