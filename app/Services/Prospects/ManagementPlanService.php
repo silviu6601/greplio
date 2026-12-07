@@ -14,117 +14,193 @@ class ManagementPlanService
      * @param  array<string, mixed>  $comparison
      * @param  array<string, mixed>  $visibility
      * @param  array<string, mixed>  $deterministic
-     * @return array<int, array{week: int, title: string, detail: string, owner: string}>
+     * @return array<int, array{week: int, title: string, detail: string, owner: string, benefit: string, requires: string}>
      */
     public function build(array $business, array $comparison, array $visibility, array $deterministic): array
     {
-        $category = mb_strtolower(trim((string) (
-            $business['category'] ?? $business['primary_category']['displayName'] ?? $business['primary_category']['name'] ?? ''
-        )));
-        $weeks = [];
+        $category = $this->category($business);
+        $opportunities = (array) ($deterministic['opportunities'] ?? []);
+        $prepared = $this->prepared($opportunities);
+        $confirmations = $this->confirmations($opportunities);
+        $observedQueries = collect((array) data_get($visibility, 'queries', []))
+            ->filter(fn (array $query): bool => ($query['status'] ?? null) === 'observed')
+            ->count();
+        $competitorCount = count((array) data_get($comparison, 'competitors', []));
+        $reviewBelowMedian = $this->reviewBelowMedian($comparison);
+        $topTitle = $this->topOpportunityTitle($opportunities);
 
-        $weeks[] = [
-            'week' => 1,
-            'title' => 'Verify and prepare the profile foundation',
-            'detail' => $this->weekOne($business, $category),
-            'owner' => 'Greplio prepares, you approve',
+        return [
+            $this->weekOne($business, $category, $confirmations),
+            $this->weekTwo($business, $prepared, $confirmations),
+            $this->weekThree($observedQueries, $competitorCount, $reviewBelowMedian),
+            $this->weekFour($prepared, $confirmations, $topTitle),
         ];
-
-        $weeks[] = [
-            'week' => 2,
-            'title' => 'Improve what customers see first',
-            'detail' => $this->weekTwo($business, $category, $deterministic),
-            'owner' => 'Greplio manages after approval',
-        ];
-
-        $weeks[] = [
-            'week' => 3,
-            'title' => 'Strengthen local trust and visibility',
-            'detail' => $this->weekThree($business, $comparison, $visibility),
-            'owner' => 'Greplio monitors and reports',
-        ];
-
-        $weeks[] = [
-            'week' => 4,
-            'title' => 'Review and decide what comes next',
-            'detail' => $this->weekFour($category),
-            'owner' => 'You review, Greplio supports',
-        ];
-
-        return $weeks;
     }
 
     /**
      * @param  array<string, mixed>  $business
      */
-    private function weekOne(array $business, string $category): string
+    private function weekOne(array $business, string $category, int $confirmations): array
     {
-        $items = [];
+        $gaps = [];
 
         if (blank($business['description'] ?? null)) {
-            $items[] = 'prepare a clear description that explains what the business offers and why customers choose it';
+            $gaps[] = 'prepare a clear description that explains what the business offers and why customers choose it';
         }
 
         if (blank($business['category'] ?? null)) {
-            $items[] = 'confirm the most accurate primary category';
+            $gaps[] = 'confirm the most accurate primary category';
         }
 
-        if (blank($business['phone'] ?? null) || blank($business['website'] ?? null)) {
-            $items[] = 'fill in the missing contact details that customers need to reach the business';
+        if (blank($business['phone'] ?? null) || blank($business['website'] ?? null) || blank($business['work_hours'] ?? null)) {
+            $gaps[] = 'fill in the missing contact details and opening hours that customers need';
         }
 
-        if ($items === []) {
-            $items[] = 'verify the current profile facts so any later change stays accurate';
-        }
+        $action = $gaps === []
+            ? 'verify the current profile facts so any later change stays accurate'
+            : implode(' and ', $gaps);
 
-        return 'I '.implode(' and ', $items).', then ask you to confirm anything I could not establish from the available evidence.';
+        return [
+            'week' => 1,
+            'title' => 'Set the '.$category.' profile foundation',
+            'detail' => 'I '.$action.', then ask you to confirm only what the available evidence cannot establish.',
+            'owner' => 'Greplio prepares, you approve',
+            'benefit' => 'A complete, accurate profile makes it easier for customers to recognise the business and get in touch.',
+            'requires' => $confirmations > 0
+                ? 'Your approval of the few facts that need confirmation.'
+                : 'No input needed unless a fact cannot be verified.',
+        ];
     }
 
     /**
      * @param  array<string, mixed>  $business
-     * @param  array<string, mixed>  $deterministic
      */
-    private function weekTwo(array $business, string $category, array $deterministic): string
+    private function weekTwo(array $business, int $prepared, int $confirmations): array
     {
-        $prepared = collect((array) ($deterministic['opportunities'] ?? []))
+        if ($prepared > 0) {
+            $detail = 'I apply the prepared description, service and category improvements only after your approval, keeping the voice of the business rather than a generic template.';
+        } else {
+            $services = collect((array) ($business['services'] ?? $business['service_items'] ?? []))->count();
+            $detail = $services === 0
+                ? 'I prepare the most relevant services for this type of business and present them for your confirmation before anything is made public.'
+                : 'I review the existing services and descriptions and prepare only the specific changes the evidence supports.';
+        }
+
+        return [
+            'week' => 2,
+            'title' => 'Prepare what customers see first',
+            'detail' => $detail,
+            'owner' => 'Greplio manages after approval',
+            'benefit' => 'Relevant services and a clear description help customers understand the offer and decide to contact the business.',
+            'requires' => $confirmations > 0
+                ? 'Approval of prepared content before anything is published.'
+                : 'Approval of the final wording before it goes live.',
+        ];
+    }
+
+    private function weekThree(int $observedQueries, int $competitorCount, bool $reviewBelowMedian): array
+    {
+        $parts = ['keep a read-only watch on nearby visibility and reputation signals'];
+
+        if ($observedQueries > 0) {
+            $parts[] = 'for the searches where the business was observed';
+        }
+
+        if ($competitorCount > 0) {
+            $parts[] = 'and compare how the business is doing against nearby competitors';
+        }
+
+        if ($reviewBelowMedian) {
+            $parts[] = 'while the business asks genuine recent customers for honest reviews, without gating or incentives';
+        }
+
+        $detail = 'I '.implode(' ', $parts).', then report what changed and what is worth working on next. I do not claim that any single change causes a ranking improvement.';
+
+        return [
+            'week' => 3,
+            'title' => 'Strengthen trust and local visibility',
+            'detail' => $detail,
+            'owner' => 'Greplio monitors and reports',
+            'benefit' => 'Better local signals and genuine review momentum give prospective customers more reason to trust the business.',
+            'requires' => 'Nothing unless the business chooses to request reviews through its own review-request process.',
+        ];
+    }
+
+    private function weekFour(int $prepared, int $confirmations, ?string $topTitle): array
+    {
+        $focus = $topTitle !== null && $topTitle !== ''
+            ? ' the clearest next step is '.mb_strtolower($topTitle).'.'
+            : '';
+
+        return [
+            'week' => 4,
+            'title' => 'Review, approve and keep improving',
+            'detail' => 'You receive a clear summary of what Greplio prepared, what changed and what needs your decision;'.$focus.' You can approve more work, adjust the plan or pause at any time.',
+            'owner' => 'You review, Greplio supports',
+            'benefit' => 'You stay in control while Greplio keeps the profile moving forward month to month.',
+            'requires' => $confirmations > 0
+                ? 'Your decision on the remaining prepared improvements.'
+                : 'A quick review of the summary before the next cycle.',
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $opportunities
+     */
+    private function prepared(array $opportunities): int
+    {
+        return collect($opportunities)
             ->filter(fn (array $opportunity): bool => ! ($opportunity['requires_confirmation'] ?? false)
                 && filled($opportunity['improvement'] ?? null)
                 && $opportunity['improvement'] !== 'Confirmation needed before any change is prepared.')
             ->count();
+    }
 
-        if ($prepared > 0) {
-            return 'I apply the prepared description, service and category improvements only after your approval, keeping the voice of the business rather than a generic template.';
-        }
+    /**
+     * @param  array<int, array<string, mixed>>  $opportunities
+     */
+    private function confirmations(array $opportunities): int
+    {
+        return collect($opportunities)
+            ->filter(fn (array $opportunity): bool => (bool) ($opportunity['requires_confirmation'] ?? false))
+            ->count();
+    }
 
-        $services = collect((array) ($business['services'] ?? $business['service_items'] ?? []))->count();
+    /**
+     * @param  array<int, array<string, mixed>>  $opportunities
+     */
+    private function topOpportunityTitle(array $opportunities): ?string
+    {
+        $titles = collect($opportunities)
+            ->pluck('title')
+            ->filter()
+            ->map(fn ($title): string => (string) $title)
+            ->values()
+            ->all();
 
-        if ($services === 0) {
-            return 'I prepare the most relevant services for this type of business and present them for your confirmation before anything is made public.';
-        }
-
-        return 'I review the existing services and descriptions and prepare only the specific changes that the evidence supports.';
+        return $titles[0] ?? null;
     }
 
     /**
      * @param  array<string, mixed>  $business
-     * @param  array<string, mixed>  $comparison
-     * @param  array<string, mixed>  $visibility
      */
-    private function weekThree(array $business, array $comparison, array $visibility): string
+    private function category(array $business): string
     {
-        $queries = collect((array) data_get($visibility, 'queries', []))
-            ->filter(fn (array $query): bool => ($query['status'] ?? null) === 'observed')
-            ->count();
-        $competitors = count((array) data_get($comparison, 'competitors', []));
+        $category = mb_strtolower(trim((string) (
+            $business['category'] ?? $business['primary_category']['displayName'] ?? $business['primary_category']['name'] ?? ''
+        )));
 
-        return 'I keep a read-only watch on nearby visibility and reputation signals'
-            .($queries > 0 ? ' for the searches where the business was observed' : '')
-            .($competitors > 0 ? ' and compare how the business is doing against nearby competitors' : '')
-            .', then report what changed and what is worth working on next. I do not claim that any single change causes a ranking improvement.';
+        return $category !== '' ? $category : 'business';
     }
 
-    private function weekFour(string $category): string
+    /**
+     * @param  array<string, mixed>  $comparison
+     */
+    private function reviewBelowMedian(array $comparison): bool
     {
-        return 'You receive a clear summary of what Greplio prepared, what changed and what needs your decision. You can approve more work, adjust the plan or pause at any time.';
+        $target = data_get($comparison, 'review_count.target');
+        $median = data_get($comparison, 'review_count.competitor_median');
+
+        return is_numeric($target) && is_numeric($median) && (int) $target < (int) $median;
     }
 }

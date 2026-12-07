@@ -111,6 +111,35 @@
         </section>
     @endif
 
+    @php($heatmap = data_get($report->search_visibility, 'heatmap'))
+    @if (filled(data_get($heatmap, 'points')))
+        <section aria-labelledby="heatmap-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 id="heatmap-heading" class="text-xl font-black">Where your business is visible nearby</h3>
+            <p class="mt-1 text-sm text-gray-600">A bounded scan of "{{ data_get($heatmap, 'keyword') }}" around the business location. Dots show where the listing was observed in sampled Maps results on {{ \Illuminate\Support\Str::of(data_get($heatmap, 'observed_at'))->limit(10, '') }}.</p>
+            @php($points = collect(data_get($heatmap, 'points', []))->filter(fn ($p) => is_numeric(data_get($p, 'lat')) && is_numeric(data_get($p, 'lng'))))
+            @if ($points->isNotEmpty())
+                @php($latMin = (float) $points->min('lat'))
+                @php($latMax = (float) $points->max('lat'))
+                @php($lngMin = (float) $points->min('lng'))
+                @php($lngMax = (float) $points->max('lng'))
+                @php($latSpan = max(0.0001, $latMax - $latMin))
+                @php($lngSpan = max(0.0001, $lngMax - $lngMin))
+                <svg viewBox="0 0 320 180" role="img" aria-label="Geographic visibility heatmap" class="mt-4 h-auto w-full rounded-lg border border-slate-200">
+                    @foreach ($points as $point)
+                        @php($x = 20 + (($point['lng'] - $lngMin) / $lngSpan) * 280)
+                        @php($y = 150 - (($point['lat'] - $latMin) / $latSpan) * 120)
+                        @php($position = data_get($point, 'position'))
+                        @php($color = ($point['status'] ?? null) === 'provider_failure' ? '#ef4444' : ($position !== null && $position <= 3 ? '#059669' : ($position !== null && $position <= 10 ? '#d97706' : '#9ca3af')))
+                        <circle cx="{{ round($x, 1) }}" cy="{{ round($y, 1) }}" r="7" fill="{{ $color }}" stroke="#fff" stroke-width="1.5">
+                            <title>{{ 'lat '.$point['lat'].', lng '.$point['lng'].' — '.($position !== null ? 'position '.$position : 'not observed') }}</title>
+                        </circle>
+                    @endforeach
+                </svg>
+                <p class="mt-2 text-xs text-gray-500">Green = shown in the top 3 · Amber = shown in the top 10 · Grey = not observed in the sampled depth · Red = unavailable for that point. This is a snapshot, not a guarantee of future visibility.</p>
+            @endif
+        </section>
+    @endif
+
     @if (data_get($report->search_demand, 'keywords'))
         <section aria-labelledby="search-demand-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 id="search-demand-heading" class="text-xl font-black">What customers search for online</h3>
@@ -220,6 +249,12 @@
                             <h4 class="text-sm font-black text-gray-950">{{ $week['title'] }}</h4>
                         </div>
                         <p class="mt-2 text-sm leading-6 text-gray-700">{{ $week['detail'] }}</p>
+                        @if (filled($week['benefit'] ?? null))
+                            <p class="mt-1 text-sm leading-6 text-gray-600"><strong>Why it matters:</strong> {{ $week['benefit'] }}</p>
+                        @endif
+                        @if (filled($week['requires'] ?? null))
+                            <p class="mt-1 text-sm leading-6 text-gray-600"><strong>What you need to do:</strong> {{ $week['requires'] }}</p>
+                        @endif
                         <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $week['owner'] }}</p>
                     </li>
                 @endforeach

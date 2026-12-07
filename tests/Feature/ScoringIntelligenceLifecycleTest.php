@@ -9,15 +9,11 @@ use App\Services\AiBrain\EvaluationService;
 use App\Services\AiBrain\IntelligenceLifecycleService;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\AiBrain\ResearchService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Tests\TestCase;
 
-class ScoringIntelligenceLifecycleTest extends TestCase
+class ScoringIntelligenceLifecycleTest extends FeatureTest
 {
-    use RefreshDatabase;
-
     private function admin(): User
     {
         return User::factory()->create(['is_admin' => true]);
