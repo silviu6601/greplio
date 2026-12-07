@@ -129,16 +129,16 @@
         </section>
     @endif
 
-    <section x-data="{ visits: 500, enquiry: 0.05, conversion: 0.25, value: 80 }" aria-labelledby="calculator-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section x-data="{ visits: 500, enquiryPct: 5, conversionPct: 25, value: 80 }" aria-labelledby="calculator-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h3 id="calculator-heading" class="text-xl font-black">Explore the possible upside</h3>
         <p class="mt-1 text-sm text-gray-600">This is an illustrative scenario, not a forecast. Adjust the assumptions to see a hypothetical outcome compared with the $99/month service.</p>
         <div class="mt-4 grid gap-3 sm:grid-cols-2">
             <label class="block text-sm"><span class="font-semibold">Additional profile visits / month</span><input type="number" x-model="visits" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-sm"><span class="font-semibold">Enquiry rate</span><input type="number" step="0.01" x-model="enquiry" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-sm"><span class="font-semibold">Customer conversion rate</span><input type="number" step="0.01" x-model="conversion" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
+            <label class="block text-sm"><span class="font-semibold">Enquiry rate (%)</span><input type="number" min="0" max="100" x-model="enquiryPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
+            <label class="block text-sm"><span class="font-semibold">Customer conversion rate (%)</span><input type="number" min="0" max="100" x-model="conversionPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
             <label class="block text-sm"><span class="font-semibold">Average customer value</span><input type="number" x-model="value" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
         </div>
-        <div class="mt-4 rounded-xl bg-primary-50 p-4 text-sm text-primary-950" x-text="'Enquiries: ' + Math.round(visits * enquiry) + ' · Customers: ' + Math.round(visits * enquiry * conversion) + ' · Revenue: $' + Math.round(visits * enquiry * conversion * value) + ' vs $99/month Greplio'"></div>
+        <div class="mt-4 rounded-xl bg-primary-50 p-4 text-sm text-primary-950" x-text="'Enquiries: ' + Math.round(visits * (enquiryPct/100)) + ' · Customers: ' + Math.round(visits * (enquiryPct/100) * (conversionPct/100)) + ' · Revenue: $' + Math.round(visits * (enquiryPct/100) * (conversionPct/100) * value) + ' vs $99/month Greplio'"></div>
         <p class="mt-2 text-xs text-gray-500">All values are editable assumptions. Actual performance depends on the market and the changes Greplio manages with your approval.</p>
     </section>
 
