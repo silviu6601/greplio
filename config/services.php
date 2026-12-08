@@ -226,6 +226,7 @@ return [
         'search_demand_enabled' => (bool) env('PROSPECT_SEARCH_DEMAND_ENABLED', false),
         'ai_enabled' => (bool) env('PROSPECT_AI_ENABLED', false),
         'ai_cost_limit_usd' => (float) env('PROSPECT_AI_COST_LIMIT_USD', 1.00),
+        'prepared_work_ai_cost_limit_usd' => (float) env('PROSPECT_PREPARED_AI_COST_LIMIT_USD', 0.15),
         'paused' => (bool) env('PROSPECT_PAUSED', false),
         'access_mode' => env('PROSPECT_ACCESS_MODE', 'public'),
         'access_code' => env('PROSPECT_ACCESS_CODE'),

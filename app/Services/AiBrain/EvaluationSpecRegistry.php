@@ -203,7 +203,7 @@ class EvaluationSpecRegistry
                         'website' => null,
                         'description' => null,
                         'services' => [],
-                        'total_photos' => 0,
+                        'total_photos' => null,
                         'rating' => null,
                         'review_count' => null,
                         'visibility' => [],

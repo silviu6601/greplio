@@ -14,7 +14,7 @@ use App\Services\ProfileOptimization\DescriptionPreparationService;
  */
 class ProfileReadinessScore
 {
-    public const METHODOLOGY_VERSION = 3;
+    public const METHODOLOGY_VERSION = 4;
 
     /**
      * @return array<string, mixed>
@@ -31,18 +31,15 @@ class ProfileReadinessScore
             $this->component('contact', 'Contact readiness', $this->contactScore($source), 12, 'Visible phone, website and accurate hours make it easy to get in touch.'),
             $this->component('visuals', 'Photos and content', $this->visualScore($source), 12, 'Photos help customers know what to expect; their authenticity and quality are not assumed from a count alone.'),
             $this->component('reputation', 'Reviews and reputation', $this->reputationScore($report), 16, 'A healthy review presence builds trust with nearby customers.'),
-            $this->component('visibility', 'Local visibility', $this->visibilityScore($report), 16, 'Sampled Maps observations show how discoverable the business is for relevant searches.'),
         ];
 
         $assessed = $this->sumAssessed($components);
         $insufficientEvidence = $this->insufficientEvidence($components);
         $score = ($assessed === 0 || $insufficientEvidence) ? null : (int) round($this->weightedScore($components));
-        $visibility = collect($components)->firstWhere('key', 'visibility');
 
         return [
             'methodology_version' => self::METHODOLOGY_VERSION,
             'score' => $score,
-            'visibility_score' => $visibility['score'] ?? null,
             'evidence_coverage' => $this->sumAssessed($components) / max(1, count($components)),
             'label' => $this->label($score),
             'insufficient_evidence' => $insufficientEvidence,

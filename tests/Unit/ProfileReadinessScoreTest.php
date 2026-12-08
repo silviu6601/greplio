@@ -79,4 +79,19 @@ class ProfileReadinessScoreTest extends TestCase
         $this->assertNull($result['score']);
         $this->assertTrue($result['insufficient_evidence']);
     }
+
+    public function test_local_visibility_is_not_part_of_profile_optimization(): void
+    {
+        $service = app(ProfileReadinessScore::class);
+
+        $result = $service->compute($this->report([
+            'business_name' => 'Northside Dental',
+            'category' => 'Dentist',
+            'description' => 'Family dentist in Chicago offering preventive care and fillings.',
+        ]));
+
+        $this->assertSame(4, $result['methodology_version']);
+        $this->assertNull(collect($result['components'])->firstWhere('key', 'visibility'));
+        $this->assertArrayNotHasKey('visibility_score', $result);
+    }
 }

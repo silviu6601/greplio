@@ -55,10 +55,27 @@ class PreparedWorkServiceTest extends TestCase
                 'displayName' => 'Marketing agency',
                 'serviceTypes' => [['displayName' => 'QR code marketing']],
             ],
+            'service_items' => [],
             'address' => ['locality' => 'Chicago'],
             'available_attributes' => [
                 ['displayName' => 'Credit cards'],
                 ['displayName' => 'Online appointments'],
+            ],
+        ];
+    }
+
+    private function profileWithConfiguredService(): array
+    {
+        return [
+            'business_name' => 'NeoQRcode',
+            'primary_category' => [
+                'displayName' => 'Marketing agency',
+                'serviceTypes' => [['displayName' => 'QR code marketing'], ['displayName' => 'Email marketing']],
+            ],
+            'service_items' => [['name' => 'QR code marketing']],
+            'address' => ['locality' => 'Chicago'],
+            'available_attributes' => [
+                ['displayName' => 'Credit cards'],
             ],
         ];
     }
@@ -123,10 +140,52 @@ class PreparedWorkServiceTest extends TestCase
         $serviceNames = collect($prepared['services'])->pluck('name')->all();
         $this->assertContains('QR code marketing', $serviceNames);
         $this->assertNotContains('Botox injections', $serviceNames);
+        $this->assertSame('needs_confirmation', collect($prepared['services'])->firstWhere('name', 'QR code marketing')['status']);
 
         $attributeNames = collect($prepared['attributes'])->pluck('name')->all();
         $this->assertContains('Credit cards', $attributeNames);
         $this->assertNotContains('Free Wi-Fi', $attributeNames);
+    }
+
+    public function test_configured_service_is_ready_but_catalog_candidate_needs_confirmation(): void
+    {
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+                provider: 'deepseek',
+                model: 'deepseek-flash',
+                protocol: 'responses',
+                content: '{}',
+                structured: [
+                    'description' => [
+                        'text' => 'NeoQRcode is a marketing agency in Chicago offering QR code marketing.',
+                        'status' => 'ready_for_approval',
+                        'evidence' => 'Configured service.',
+                    ],
+                    'services' => [
+                        ['name' => 'QR code marketing', 'description' => 'QR code campaigns that connect print to digital.', 'status' => 'ready_for_approval'],
+                        ['name' => 'Email marketing', 'description' => 'Email campaigns for local businesses.', 'status' => 'ready_for_approval'],
+                    ],
+                    'categories' => ['primary' => 'Marketing agency', 'secondary' => []],
+                    'attributes' => [],
+                    'google_posts' => [
+                        ['title' => 'Welcome to NeoQRcode', 'body' => 'We offer QR code marketing that is easy to measure.', 'status' => 'ready_for_approval'],
+                        ['title' => 'Get in touch', 'body' => 'Contact NeoQRcode about QR code marketing.', 'status' => 'ready_for_approval'],
+                        ['title' => 'Plan your campaign', 'body' => 'Talk to us about your next campaign.', 'status' => 'ready_for_approval'],
+                    ],
+                    'photo_shot_list' => ['Office entrance photo.', 'A sample QR campaign with no client information.'],
+                    'review_growth_plan' => ['steps' => ['Ask genuine recent customers for reviews.'], 'status' => 'ready_for_approval'],
+                    'rationale' => 'Configured service is confirmed; catalog candidate requires confirmation.',
+                ],
+                inputTokens: 50,
+                outputTokens: 60,
+                durationMs: 1,
+                estimatedCost: 0.000001,
+            )));
+
+        $prepared = app(PreparedWorkService::class)->build($this->profileWithConfiguredService(), null, []);
+
+        $this->assertSame('ready_for_approval', collect($prepared['services'])->firstWhere('name', 'QR code marketing')['status']);
+        $this->assertSame('needs_confirmation', collect($prepared['services'])->firstWhere('name', 'Email marketing')['status']);
     }
 
     public function test_adaptive_output_with_banned_claims_falls_back_to_deterministic(): void

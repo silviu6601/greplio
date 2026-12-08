@@ -59,8 +59,8 @@ class PreparedWorkService
                 $provider,
                 is_string($model) ? $model : null,
                 $maxOutputTokens,
-                projectedInputTokens: 9000,
-                operationCap: (float) config('services.prospect_intelligence.prepared_work_ai_cost_limit_usd', 0.03),
+                projectedInputTokens: 5000,
+                operationCap: (float) config('services.prospect_intelligence.prepared_work_ai_cost_limit_usd', 0.15),
             );
             $result = $this->router->run(
                 $provider,
@@ -108,6 +108,33 @@ class PreparedWorkService
     }
 
     /**
+     * Public audits have no authorized profile. Treat the public observation
+     * as the only business source so prepared work stays conservative and every
+     * website/category-derived offering is marked needs_confirmation.
+     *
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $comprehensive
+     * @return array<string, mixed>
+     */
+    public function buildPublic(array $business, array $comprehensive): array
+    {
+        $syntheticProfile = [
+            'business_name' => (string) ($business['business_name'] ?? ''),
+            'primary_category' => ['displayName' => (string) ($business['category'] ?? '')],
+            'address' => (string) ($business['address'] ?? ''),
+            'phone' => (string) ($business['phone'] ?? ''),
+            'website' => (string) ($business['website'] ?? ''),
+            'service_items' => [],
+        ];
+
+        if (! config('services.prospect_intelligence.ai_enabled', false)) {
+            return ['mode' => 'deterministic', 'reason' => 'public_ai_disabled', ...$this->deterministicBuild($syntheticProfile)];
+        }
+
+        return $this->build($syntheticProfile, $business, $comprehensive);
+    }
+
+    /**
      * @param  array<string, mixed>  $authorizedProfile
      * @return array<string, mixed>
      */
@@ -150,7 +177,8 @@ class PreparedWorkService
             'address' => $this->scalarText(data_get($authorizedProfile, 'address', '')),
             'phone' => $this->scalarText(data_get($authorizedProfile, 'phone', '')),
             'website' => $this->scalarText(data_get($authorizedProfile, 'website', '')),
-            'confirmed_services' => $this->services($authorizedProfile),
+            'configured_services' => $this->services($authorizedProfile),
+            'service_candidates' => $this->catalogServiceCandidates($authorizedProfile),
             'available_attributes' => $this->availableAttributeNames($authorizedProfile),
             'public_observation' => [
                 'description' => $this->scalarText(data_get($publicObservation, 'description', '')),
@@ -192,7 +220,11 @@ class PreparedWorkService
             return null;
         }
 
-        $confirmed = collect((array) ($grounding['confirmed_services'] ?? []))
+        $configured = collect((array) ($grounding['configured_services'] ?? []))
+            ->map(fn ($service): string => mb_strtolower(trim((string) $service)))
+            ->filter()
+            ->values();
+        $candidates = collect((array) ($grounding['service_candidates'] ?? []))
             ->map(fn ($service): string => mb_strtolower(trim((string) $service)))
             ->filter()
             ->values();
@@ -204,7 +236,7 @@ class PreparedWorkService
             ->values();
 
         $services = collect((array) data_get($output, 'services', []))
-            ->map(function (array $service) use ($confirmed, $category, $websiteText): ?array {
+            ->map(function (array $service) use ($configured, $candidates, $category, $websiteText): ?array {
                 $name = $this->clean((string) ($service['name'] ?? ''));
 
                 if ($name === '') {
@@ -212,10 +244,14 @@ class PreparedWorkService
                 }
 
                 $normalized = mb_strtolower($name);
-                $grounded = $confirmed->contains(fn (string $known): bool => $normalized === $known
+                $isConfigured = $configured->contains(fn (string $known): bool => $normalized === $known
                     || str_contains($normalized, $known) || str_contains($known, $normalized));
+                $isCatalogCandidate = $candidates->contains(fn (string $known): bool => $normalized === $known
+                    || str_contains($normalized, $known) || str_contains($known, $normalized));
+                $isWebsiteSupported = str_contains($websiteText, $normalized);
+                $isCategorySupported = $category !== '' && str_contains($category, $normalized);
 
-                if (! $grounded && $category !== '' && str_contains($category, $normalized) === false && ! str_contains($websiteText, $normalized)) {
+                if (! $isConfigured && ! $isCatalogCandidate && ! $isWebsiteSupported && ! $isCategorySupported) {
                     return null;
                 }
 
@@ -228,7 +264,7 @@ class PreparedWorkService
                 return [
                     'name' => $name,
                     'description' => $description,
-                    'status' => $grounded ? 'ready_for_approval' : 'needs_confirmation',
+                    'status' => $isConfigured ? 'ready_for_approval' : 'needs_confirmation',
                 ];
             })
             ->filter()
@@ -369,15 +405,13 @@ class PreparedWorkService
     }
 
     /**
+     * Currently configured services only. A Google service catalog entry is a
+     * suggestion, not proof that the business offers that service.
+     *
      * @return array<int, string>
      */
     private function services(array $authorizedProfile): array
     {
-        $fromServiceTypes = collect((array) data_get($authorizedProfile, 'primary_category.serviceTypes', []))
-            ->pluck('displayName')
-            ->filter()
-            ->map(fn ($name): string => (string) $name)
-            ->values();
         $fromServiceItems = collect((array) data_get($authorizedProfile, 'service_items', []))
             ->map(fn ($item): string => is_array($item)
                 ? (string) ($item['name'] ?? $item['title'] ?? $item['description'] ?? '')
@@ -386,7 +420,23 @@ class PreparedWorkService
             ->map(fn ($name): string => (string) $name)
             ->values();
 
-        return $fromServiceTypes->merge($fromServiceItems)->unique()->values()->all();
+        return $fromServiceItems->unique()->values()->all();
+    }
+
+    /**
+     * Google predefined service candidates for the primary category. These are
+     * never treated as confirmed offerings.
+     *
+     * @return array<int, string>
+     */
+    private function catalogServiceCandidates(array $authorizedProfile): array
+    {
+        return collect((array) data_get($authorizedProfile, 'primary_category.serviceTypes', []))
+            ->pluck('displayName')
+            ->filter()
+            ->map(fn ($name): string => (string) $name)
+            ->values()
+            ->all();
     }
 
     /**

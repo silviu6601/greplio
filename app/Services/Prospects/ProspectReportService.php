@@ -43,6 +43,7 @@ class ProspectReportService
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $aiBudgets,
+        private readonly PreparedWorkService $preparedWork,
     ) {}
 
     public function queue(
@@ -220,6 +221,7 @@ class ProspectReportService
             $managementPlan = $this->managementPlan($business, $comparison, $visibility, $deterministic);
             $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive);
             $summary = $this->summary($business, $competitors, $analysis['summary']);
+            $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive);
             $hasProviderFailure = collect(data_get($visibility, 'queries', []))
                 ->contains(fn (array $query): bool => ($query['status'] ?? null) === 'provider_failure');
             $providerCheckpoints = $report->providerCalls()->get();
@@ -243,6 +245,7 @@ class ProspectReportService
                 'search_demand' => $searchDemand,
                 'search_intelligence' => $discovery['intelligence'],
                 'management_plan' => $managementPlan,
+                'prepared_work' => $preparedWork,
                 'strengths' => $analysis['strengths'],
                 'opportunities' => $analysis['opportunities'],
                 'summary' => $summary,

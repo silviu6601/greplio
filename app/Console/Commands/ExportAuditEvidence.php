@@ -7,6 +7,7 @@ use App\Models\AiBrainPrompt;
 use App\Models\AiEvaluation;
 use App\Models\AiExecution;
 use App\Models\ProspectReport;
+use App\Services\Prospects\LocalVisibilityService;
 use App\Services\Prospects\ProfileReadinessScore;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Console\Command;
@@ -53,6 +54,7 @@ class ExportAuditEvidence extends Command
         $proposed = $this->proposedProfile($current, (array) $report->opportunities, $report->audit_mode);
         $diff = $this->diff($current, (array) $report->opportunities, $report->audit_mode);
         $readiness = app(ProfileReadinessScore::class)->compute($report);
+        $visibility = app(LocalVisibilityService::class)->computeForReport($report);
 
         $this->json("{$folder}/manifest.json", [
             'audit_id' => $report->uuid,
@@ -69,7 +71,7 @@ class ExportAuditEvidence extends Command
             'knowledge_version' => $report->knowledge_version,
             'readiness_score' => $readiness['score'],
             'readiness_methodology_version' => $readiness['methodology_version'],
-            'visibility_score' => $readiness['visibility_score'],
+            'visibility_score' => $visibility['score'],
             'evidence_coverage' => $readiness['evidence_coverage'],
             'search_demand_status' => data_get($report->search_demand, 'status'),
             'search_intelligence_mode' => data_get($report->search_intelligence, 'mode'),

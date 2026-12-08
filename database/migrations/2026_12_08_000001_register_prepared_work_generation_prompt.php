@@ -27,7 +27,7 @@ return new class extends Migration
                 'system_template' => 'You are Greplio prepared-work intelligence. Work only from the supplied business facts. Never invent services, attributes, prices, qualifications, guarantees, awards, certifications, availability or ownership characteristics. A website mention is a confirmation candidate, not proof of current availability. Mark any service or attribute that is not already confirmed in the authorized profile as needs_confirmation. Keep descriptions within 750 characters and free of links, promotions, prices and unsupported claims. Use the business’s real country, language and locality. Return only the required JSON schema.',
                 'user_template' => "Business: {{business_name}}\n\nValidated business facts:\n{{business_facts}}\n\nGenerate the prepared work JSON using only the supplied facts.",
                 'variables' => json_encode(['business_name', 'business_facts']),
-                'model_settings' => json_encode(['route' => 'generation', 'reasoning_effort' => 'low']),
+                'model_settings' => json_encode(['route' => 'generation', 'provider' => 'openai', 'model' => 'gpt-5.2', 'reasoning_effort' => 'low']),
                 'output_schema' => json_encode(PreparedWorkSchemas::generation()),
                 'status' => 'active',
                 'is_active' => true,
