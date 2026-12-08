@@ -138,6 +138,8 @@ class DataForSeoClient
         string $countryName = 'United States',
         string $languageCode = 'en',
         int $limit = 20,
+        ?array $filters = null,
+        ?array $orderBy = null,
     ): array {
         $keywords = collect($keywords)
             ->filter(fn ($keyword): bool => is_string($keyword) && trim($keyword) !== '')
@@ -160,14 +162,99 @@ class DataForSeoClient
             );
         }
 
-        return $this->post('v3/dataforseo_labs/google/keyword_ideas/live', [[
+        $payload = [
             'keywords' => $keywords,
             'location_code' => $locationCode,
             'language_code' => $languageCode,
             'include_serp_info' => false,
             'ignore_synonyms' => false,
             'limit' => max(1, min(100, $limit)),
+        ];
+
+        if (is_array($filters) && $filters !== []) {
+            $payload['filters'] = $filters;
+        }
+
+        if (is_array($orderBy) && $orderBy !== []) {
+            $payload['order_by'] = $orderBy;
+        }
+
+        return $this->post('v3/dataforseo_labs/google/keyword_ideas/live', [$payload]);
+    }
+
+    /**
+     * City-level Google Ads keyword search volume. This is the only supported
+     * local (city) demand measurement and must be labelled separately from the
+     * country-level Labs dataset.
+     *
+     * @param  array<int, string>  $keywords
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function keywordSearchVolumeLive(
+        array $keywords,
+        string $cityName,
+        string $countryName = 'United States',
+        string $languageCode = 'en',
+    ): array {
+        $keywords = collect($keywords)
+            ->filter(fn ($keyword): bool => is_string($keyword) && trim($keyword) !== '')
+            ->map(fn (string $keyword): string => mb_substr(trim($keyword), 0, 80))
+            ->unique()
+            ->take(200)
+            ->values()
+            ->all();
+
+        if ($keywords === []) {
+            throw new ProfileOptimizationException('keyword_missing', 'At least one keyword is required.');
+        }
+
+        $locationCode = $this->resolveAdsLocationCode($cityName, $countryName);
+
+        if ($locationCode === null) {
+            throw new ProfileOptimizationException(
+                'location_unresolved',
+                'A DataForSEO Google Ads city location could not be resolved.',
+            );
+        }
+
+        return $this->post('v3/keywords_data/google_ads/search_volume/live', [[
+            'keywords' => $keywords,
+            'location_code' => $locationCode,
+            'language_code' => $languageCode,
+            'sort_by' => 'search_volume',
         ]]);
+    }
+
+    public function resolveAdsLocationCode(string $cityName, string $countryName = 'United States'): ?int
+    {
+        $normalizedCity = mb_strtolower(trim((string) Str::ascii($cityName)));
+        $normalizedCountry = mb_strtolower(trim((string) Str::ascii($countryName)));
+
+        if ($normalizedCity === '') {
+            return null;
+        }
+
+        return Cache::remember('dataforseo:ads-location:'.hash('sha256', $normalizedCity.'|'.$normalizedCountry), now()->addDays(30), function () use ($normalizedCity, $normalizedCountry): ?int {
+            $response = $this->get('v3/keywords_data/google_ads/locations');
+            $matches = collect((array) data_get($response, 'tasks.0.result', []))
+                ->filter(function (mixed $location) use ($normalizedCity, $normalizedCountry): bool {
+                    if (! is_array($location) || ! is_numeric($location['location_code'] ?? null)) {
+                        return false;
+                    }
+
+                    $candidate = mb_strtolower((string) Str::ascii(trim((string) ($location['location_name'] ?? ''))));
+                    $type = mb_strtolower((string) ($location['location_type'] ?? ''));
+
+                    return $type === 'city'
+                        && $candidate !== ''
+                        && str_starts_with($candidate, $normalizedCity.',')
+                        && ($normalizedCountry === '' || str_contains($candidate, $normalizedCountry));
+                })
+                ->sortBy(fn (array $location): int => mb_strlen((string) ($location['location_name'] ?? '')))
+                ->values();
+
+            return $matches->isEmpty() ? null : (int) $matches->first()['location_code'];
+        });
     }
 
     public function resolveLocationCode(string $locationName): ?int

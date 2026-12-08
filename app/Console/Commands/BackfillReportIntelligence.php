@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\ProspectReport;
+use App\Services\Prospects\KeywordIntelligenceService;
 use App\Services\Prospects\ManagementPlanService;
 use App\Services\Prospects\ProspectBudgetService;
 use App\Services\Prospects\SearchIntelligenceService;
@@ -20,6 +21,7 @@ class BackfillReportIntelligence extends Command
     public function handle(
         ManagementPlanService $plans,
         SearchIntelligenceService $searchIntelligence,
+        KeywordIntelligenceService $keywordIntelligence,
         ProspectBudgetService $budgets,
     ): int {
         $query = ProspectReport::query()->whereIn('status', ['completed', 'completed_partial']);
@@ -42,7 +44,7 @@ class BackfillReportIntelligence extends Command
 
             if ($this->option('search-demand')) {
                 $report->forceFill([
-                    'search_demand' => $this->searchDemand($report, $business, $searchIntelligence, $budgets),
+                    'search_demand' => $this->searchDemand($report, $business, $searchIntelligence, $keywordIntelligence, $budgets),
                 ]);
             }
 
@@ -83,6 +85,7 @@ class BackfillReportIntelligence extends Command
         ProspectReport $report,
         array $business,
         SearchIntelligenceService $searchIntelligence,
+        KeywordIntelligenceService $keywordIntelligence,
         ProspectBudgetService $budgets,
     ): array {
         $profile = (array) ($report->profile_snapshot ?? []);
@@ -94,7 +97,8 @@ class BackfillReportIntelligence extends Command
             (string) ($report->address ?? ''),
         );
         $reference = 'backfill-demand:'.$report->uuid;
-        $estimate = (float) config('services.prospect_intelligence.estimated_keywords_cost_usd', 0.012);
+        $estimate = (float) config('services.prospect_intelligence.estimated_keywords_cost_usd', 0.012)
+            + (float) config('services.prospect_intelligence.estimated_ads_volume_cost_usd', 0.01);
 
         try {
             $budgets->reserve($estimate, $reference, internalValidation: true);
@@ -108,7 +112,7 @@ class BackfillReportIntelligence extends Command
         }
 
         try {
-            return $searchIntelligence->searchDemand(
+            return $keywordIntelligence->buildPortfolio(
                 $business,
                 $context['locality'],
                 $context['country'],

@@ -201,4 +201,54 @@ class ProspectIntelligenceSchemas
             'additionalProperties' => false,
         ];
     }
+
+    /**
+     * Business-specific keyword classification schema. The AI returns a
+     * relevance verdict and a stable classification for every candidate term,
+     * which the deterministic layer then validates before anything reaches a
+     * customer-facing report.
+     *
+     * @return array<string, mixed>
+     */
+    public static function keywordClassification(): array
+    {
+        return [
+            'type' => 'object',
+            'required' => ['rationale', 'classifications'],
+            'properties' => [
+                'rationale' => ['type' => 'string'],
+                'classifications' => [
+                    'type' => 'array',
+                    'maxItems' => 40,
+                    'items' => [
+                        'type' => 'object',
+                        'required' => ['keyword', 'classification', 'relevance', 'why_it_matters', 'supported_by'],
+                        'properties' => [
+                            'keyword' => ['type' => 'string'],
+                            'classification' => [
+                                'type' => 'string',
+                                'enum' => [
+                                    'acquisition',
+                                    'informational',
+                                    'own_brand',
+                                    'competitor_brand',
+                                    'product',
+                                    'employment',
+                                    'navigational',
+                                    'unrelated',
+                                    'candidate_service',
+                                ],
+                            ],
+                            'relevance' => ['type' => 'string', 'enum' => ['relevant', 'candidate', 'irrelevant']],
+                            'why_it_matters' => ['type' => 'string'],
+                            'supported_by' => ['type' => 'array', 'items' => ['type' => 'string']],
+                            'requires_confirmation' => ['type' => 'boolean'],
+                        ],
+                        'additionalProperties' => false,
+                    ],
+                ],
+            ],
+            'additionalProperties' => false,
+        ];
+    }
 }

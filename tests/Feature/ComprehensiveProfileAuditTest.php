@@ -514,6 +514,50 @@ class ComprehensiveProfileAuditTest extends FeatureTest
             && data_get($request->data(), '0.limit') === 100);
     }
 
+    public function test_google_ads_search_volume_uses_a_city_location_and_flat_items(): void
+    {
+        config()->set('services.dataforseo.login', 'test-login');
+        config()->set('services.dataforseo.password', 'test-password');
+        config()->set('services.dataforseo.base_url', 'https://dataforseo.test');
+        Cache::forget('dataforseo:ads-location:'.hash('sha256', 'chicago|united states'));
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://dataforseo.test/v3/keywords_data/google_ads/locations' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'result' => [
+                        ['location_code' => 1016367, 'location_name' => 'Chicago,Illinois,United States', 'location_type' => 'City'],
+                    ],
+                ]],
+            ]),
+            'https://dataforseo.test/v3/keywords_data/google_ads/search_volume/live' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'cost' => 0.09,
+                    'result' => [
+                        ['keyword' => 'dentist near me', 'search_volume' => 27100],
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $result = app(DataForSeoClient::class)->keywordSearchVolumeLive(
+            ['dentist near me'],
+            'Chicago',
+            'United States',
+            'en',
+        );
+
+        $this->assertSame(0.09, $result['cost_usd']);
+        $this->assertSame('dentist near me', data_get($result, 'items.0.keyword'));
+        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/v3/keywords_data/google_ads/search_volume/live')
+            && data_get($request->data(), '0.location_code') === 1016367
+            && data_get($request->data(), '0.keywords') === ['dentist near me']
+            && data_get($request->data(), '0.sort_by') === 'search_volume');
+    }
+
     public function test_repeated_audits_reuse_an_equivalent_pending_owner_question(): void
     {
         [$location, $manager] = $this->location();

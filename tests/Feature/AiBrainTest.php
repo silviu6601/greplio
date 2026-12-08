@@ -35,7 +35,7 @@ class AiBrainTest extends FeatureTest
         $this->assertDatabaseHas('ai_brain_features', ['key' => 'prospect_intelligence']);
         $this->assertSame(1, AiBrainFeature::query()->where('status', 'deferred')->count());
         $this->assertGreaterThanOrEqual(46, AiBrainPrompt::query()->count());
-        $this->assertSame(58, AiBrainPrompt::query()->where('version', 1)->count());
+        $this->assertSame(59, AiBrainPrompt::query()->where('version', 1)->count());
         $this->assertGreaterThanOrEqual(56, AiBrainPrompt::query()->where('version', 1)->where('is_active', true)->count());
         $this->assertSame(5, AiKnowledgeVersion::query()->where('status', 'active')->count());
         $this->assertStringContainsString('Direct Google OAuth', (string) AiBrainFeature::query()->where('key', 'onboarding')->value('description'));
@@ -62,7 +62,7 @@ class AiBrainTest extends FeatureTest
         $this->seed(AiBrainSeeder::class);
 
         $this->assertSame(17, AiBrainFeature::query()->count());
-        $this->assertSame(58, AiBrainPrompt::query()->where('version', 1)->count());
+        $this->assertSame(59, AiBrainPrompt::query()->where('version', 1)->count());
         $this->assertSame(5, AiKnowledgeVersion::query()->where('version', 1)->count());
     }
 

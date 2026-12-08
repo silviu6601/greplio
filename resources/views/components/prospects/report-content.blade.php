@@ -218,31 +218,30 @@
 
     @if (data_get($report->search_demand, 'keywords'))
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="search-demand-heading">
-            <h2 id="search-demand-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($magnify) !!}What customers search for online</h2>
-            <p class="mt-2 text-base text-slate-700">Country-level Google keyword estimates for {{ data_get($report->search_demand, 'country') ?? 'this market' }}. These are not Google Business Profile impressions or guaranteed customers, and brand-name searches are shown as context rather than opportunities.</p>
+            <h2 id="search-demand-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($magnify) !!}What potential customers search for</h2>
+            <p class="mt-2 text-base text-slate-700">Relevant searches for {{ data_get($report->search_demand, 'country') ?? 'this market' }}, with demand shown separately for city and country where measured. These are estimates, not Google Business Profile impressions or guaranteed customers.</p>
             @php
-                $maxVolume = max(1, (int) collect(data_get($report->search_demand, 'keywords'))->max('search_volume'));
-                $known = collect(data_get($report->search_demand, 'keywords'))->filter(fn ($k) => is_numeric($k['search_volume'] ?? null))->sortByDesc('search_volume')->take(8);
-                $unknown = collect(data_get($report->search_demand, 'keywords'))->filter(fn ($k) => ! is_numeric($k['search_volume'] ?? null))->values();
+                $portfolio = collect(data_get($report->search_demand, 'keywords'));
             @endphp
             <div class="mt-5 space-y-3">
-                @foreach ($known as $keyword)
+                @foreach ($portfolio as $keyword)
                     <div class="rounded-xl border border-slate-200 p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-semibold text-slate-900">{{ $keyword['keyword'] }}</span>
-                            <span class="text-sm text-slate-600">{{ number_format((int) $keyword['search_volume']).' monthly searches (country estimate)' }}</span>
+                            @if (is_numeric($keyword['search_volume_local'] ?? null))
+                                <span class="text-sm text-slate-600">{{ number_format((int) $keyword['search_volume_local']).' monthly searches (city estimate)' }}</span>
+                            @elseif (is_numeric($keyword['search_volume_national'] ?? null))
+                                <span class="text-sm text-slate-600">{{ number_format((int) $keyword['search_volume_national']).' monthly searches (country estimate)' }}</span>
+                            @else
+                                <span class="text-sm text-slate-500">No volume estimate</span>
+                            @endif
                         </div>
-                        <div class="mt-2 h-2 rounded-full bg-slate-100">
-                            <div class="h-2 rounded-full bg-primary-600" style="width: {{ max(0, min(100, (int) round(((int) $keyword['search_volume'] / $maxVolume) * 100))) }}%"></div>
-                        </div>
-                    </div>
-                @endforeach
-                @foreach ($unknown as $keyword)
-                    <div class="rounded-xl border border-slate-200 p-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-semibold text-slate-900">{{ $keyword['keyword'] }}</span>
-                            <span class="text-sm text-slate-500">No volume estimate</span>
-                        </div>
+                        @if (filled($keyword['why_it_matters'] ?? null))
+                            <p class="mt-1 text-base leading-6 text-slate-700">{{ $keyword['why_it_matters'] }}</p>
+                        @endif
+                        @if (($keyword['requires_confirmation'] ?? false) === true)
+                            <p class="mt-1 text-sm font-medium text-amber-700">Needs owner confirmation before use.</p>
+                        @endif
                     </div>
                 @endforeach
             </div>

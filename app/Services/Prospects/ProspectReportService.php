@@ -38,6 +38,7 @@ class ProspectReportService
         private readonly ProspectSettingsService $settings,
         private readonly ComprehensiveProfileAuditService $comprehensiveAudit,
         private readonly SearchIntelligenceService $searchIntelligence,
+        private readonly KeywordIntelligenceService $keywordIntelligence,
         private readonly GeographicRankingScanService $geographicScan,
         private readonly ManagementPlanService $managementPlans,
         private readonly PromptRegistryService $prompts,
@@ -1003,7 +1004,8 @@ class ProspectReportService
      */
     private function searchDemandResearch(array $business, string $locality, string $country, string $language, string $reference, bool $internalValidation = false): array
     {
-        $estimate = (float) config('services.prospect_intelligence.estimated_keywords_cost_usd', 0.012);
+        $estimate = (float) config('services.prospect_intelligence.estimated_keywords_cost_usd', 0.012)
+            + (float) config('services.prospect_intelligence.estimated_ads_volume_cost_usd', 0.01);
 
         try {
             $this->budgets->reserve($estimate, $reference, internalValidation: $internalValidation);
@@ -1012,7 +1014,7 @@ class ProspectReportService
         }
 
         try {
-            return $this->searchIntelligence->searchDemand($business, $locality, $country, $language, $reference);
+            return $this->keywordIntelligence->buildPortfolio($business, $locality, $country, $language, $reference);
         } finally {
             $this->budgets->settle($reference, null);
         }

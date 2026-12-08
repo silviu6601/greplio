@@ -162,17 +162,22 @@
 
     @if (data_get($report->search_demand, 'keywords'))
         <div class="section">
-            <h2>What customers search for online</h2>
-            <p class="muted">Country-level Google keyword estimates for {{ data_get($report->search_demand, 'country') ?? 'this market' }}. Brand-name searches are shown as context, not opportunities.</p>
-            @php
-                $known = collect(data_get($report->search_demand, 'keywords'))->filter(fn ($k) => is_numeric($k['search_volume'] ?? null))->sortByDesc('search_volume')->take(8);
-                $unknown = collect(data_get($report->search_demand, 'keywords'))->filter(fn ($k) => ! is_numeric($k['search_volume'] ?? null))->values();
-            @endphp
-            @foreach ($known as $keyword)
-                <p><strong>{{ $keyword['keyword'] }}</strong> — {{ number_format((int) $keyword['search_volume']).' monthly searches (country estimate)' }}</p>
-            @endforeach
-            @foreach ($unknown as $keyword)
-                <p><strong>{{ $keyword['keyword'] }}</strong> — No volume estimate</p>
+            <h2>What potential customers search for</h2>
+            <p class="muted">Relevant searches for {{ data_get($report->search_demand, 'country') ?? 'this market' }}, with demand shown separately for city and country where measured. Estimates are not Google Business Profile impressions or guaranteed customers.</p>
+            @foreach (collect(data_get($report->search_demand, 'keywords')) as $keyword)
+                @if (is_numeric($keyword['search_volume_local'] ?? null))
+                    <p><strong>{{ $keyword['keyword'] }}</strong> — {{ number_format((int) $keyword['search_volume_local']).' monthly searches (city estimate)' }}</p>
+                @elseif (is_numeric($keyword['search_volume_national'] ?? null))
+                    <p><strong>{{ $keyword['keyword'] }}</strong> — {{ number_format((int) $keyword['search_volume_national']).' monthly searches (country estimate)' }}</p>
+                @else
+                    <p><strong>{{ $keyword['keyword'] }}</strong> — No volume estimate</p>
+                @endif
+                @if (filled($keyword['why_it_matters'] ?? null))
+                    <p class="muted">{{ $keyword['why_it_matters'] }}</p>
+                @endif
+                @if (($keyword['requires_confirmation'] ?? false) === true)
+                    <p class="muted">Needs owner confirmation before use.</p>
+                @endif
             @endforeach
             @if (data_get($report->search_demand, 'limitations'))
                 <p class="muted">{{ implode(' ', data_get($report->search_demand, 'limitations')) }}</p>
