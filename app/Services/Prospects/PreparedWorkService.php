@@ -2,17 +2,30 @@
 
 namespace App\Services\Prospects;
 
+use App\Models\AiBrainFeature;
+use App\Services\AiBrain\AiBrainException;
+use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\BudgetGuard;
+use App\Services\AiBrain\PromptRegistryService;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
- * Builds conservative, evidence-backed prepared work for connected audits.
+ * Builds evidence-backed prepared work for connected audits.
  *
- * Every draft is either grounded in the authorized profile (category, service
- * types, attributes) or explicitly marked as needing owner confirmation.
- * Nothing here is published automatically.
+ * The primary path uses the Admin AI Brain (profile_optimisation /
+ * prepared_work_generation) to draft descriptions, services, posts,
+ * photography and review growth guidance from validated business evidence.
+ * Deterministic templates are retained only as a conservative fallback.
  */
 class PreparedWorkService
 {
+    public function __construct(
+        private readonly AiProviderRouter $router,
+        private readonly PromptRegistryService $prompts,
+        private readonly BudgetGuard $aiBudgets,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $authorizedProfile
      * @param  array<string, mixed>|null  $publicObservation
@@ -20,6 +33,85 @@ class PreparedWorkService
      * @return array<string, mixed>
      */
     public function build(array $authorizedProfile, ?array $publicObservation, array $comprehensive): array
+    {
+        $fallback = $this->deterministicBuild($authorizedProfile);
+        $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->first();
+        $prompt = $feature === null ? null : $this->prompts->activeFor($feature, 'prepared_work_generation');
+
+        if ($feature === null || $prompt === null || ! config('services.ai_brain.enabled', true)) {
+            return ['mode' => 'deterministic', 'reason' => 'prompt_unavailable', ...$fallback];
+        }
+
+        $grounding = $this->grounding($authorizedProfile, $publicObservation, $comprehensive);
+        $parts = $this->prompts->composeParts($prompt, [
+            'business_name' => (string) ($grounding['name'] ?? ''),
+            'business_facts' => json_encode($grounding, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        ]);
+        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
+        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $maxOutputTokens = (int) config('services.ai_brain.generation_max_output_tokens', 3000);
+        $reservation = null;
+
+        try {
+            $reservation = $this->aiBudgets->reserve(
+                $feature,
+                'prepared_work_generation',
+                $provider,
+                is_string($model) ? $model : null,
+                $maxOutputTokens,
+                projectedInputTokens: 9000,
+                operationCap: (float) config('services.prospect_intelligence.prepared_work_ai_cost_limit_usd', 0.03),
+            );
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                ['instructions' => $parts['system'], 'prompt' => $parts['user']],
+                [
+                    'schema' => PreparedWorkSchemas::generation(),
+                    'schema_name' => 'prepared_work_generation',
+                    'max_output_tokens' => $maxOutputTokens,
+                    'reasoning_effort' => 'low',
+                    'timeout' => 90,
+                ],
+            );
+            $this->aiBudgets->settleSuccess($reservation, $result);
+            $prepared = $this->validateAdaptive((array) $result->structured, $grounding);
+
+            if ($prepared === null) {
+                return ['mode' => 'deterministic', 'reason' => 'invalid_adaptive_output', ...$fallback];
+            }
+
+            return [
+                'mode' => 'adaptive',
+                ...$prepared,
+                'intelligence' => [
+                    'prompt_id' => $prompt->getKey(),
+                    'prompt_version' => $prompt->version,
+                    'provider' => $result->provider,
+                    'model' => $result->model,
+                    'input_tokens' => $result->inputTokens,
+                    'output_tokens' => $result->outputTokens,
+                    'estimated_cost' => $result->estimatedCost,
+                ],
+            ];
+        } catch (Throwable $exception) {
+            if ($reservation !== null) {
+                $this->aiBudgets->settleFailure($reservation, $exception);
+            }
+
+            return [
+                'mode' => 'deterministic',
+                'reason' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+                ...$fallback,
+            ];
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $authorizedProfile
+     * @return array<string, mixed>
+     */
+    private function deterministicBuild(array $authorizedProfile): array
     {
         $name = (string) data_get($authorizedProfile, 'business_name', '');
         $category = (string) data_get($authorizedProfile, 'primary_category.displayName', data_get($authorizedProfile, 'primary_category.name', ''));
@@ -38,7 +130,211 @@ class PreparedWorkService
     }
 
     /**
-     * @return array{text: string, status: string}
+     * @param  array<string, mixed>  $authorizedProfile
+     * @param  array<string, mixed>|null  $publicObservation
+     * @param  array<string, mixed>  $comprehensive
+     * @return array<string, mixed>
+     */
+    private function grounding(array $authorizedProfile, ?array $publicObservation, array $comprehensive): array
+    {
+        $category = (string) data_get($authorizedProfile, 'primary_category.displayName', data_get($authorizedProfile, 'primary_category.name', ''));
+        $websiteText = collect((array) data_get($comprehensive, 'website_evidence.pages', []))
+            ->map(fn (array $page): string => trim((string) ($page['title'] ?? '').' '.implode(' ', (array) ($page['headings'] ?? [])).' '.mb_substr((string) ($page['text'] ?? ''), 0, 2500)))
+            ->filter()
+            ->implode(' ');
+
+        return [
+            'name' => (string) data_get($authorizedProfile, 'business_name', ''),
+            'category' => $category,
+            'locality' => $this->locality($authorizedProfile),
+            'address' => $this->scalarText(data_get($authorizedProfile, 'address', '')),
+            'phone' => $this->scalarText(data_get($authorizedProfile, 'phone', '')),
+            'website' => $this->scalarText(data_get($authorizedProfile, 'website', '')),
+            'confirmed_services' => $this->services($authorizedProfile),
+            'available_attributes' => $this->availableAttributeNames($authorizedProfile),
+            'public_observation' => [
+                'description' => $this->scalarText(data_get($publicObservation, 'description', '')),
+                'category' => $this->scalarText(data_get($publicObservation, 'category', '')),
+            ],
+            'website_text' => mb_substr($websiteText, 0, 4000),
+        ];
+    }
+
+    private function scalarText(mixed $value): string
+    {
+        if (is_string($value) || is_numeric($value)) {
+            return (string) $value;
+        }
+
+        if (is_array($value)) {
+            $locality = (string) ($value['locality'] ?? $value['city'] ?? '');
+
+            if ($locality !== '') {
+                return $locality;
+            }
+
+            return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
+        }
+
+        return '';
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     * @param  array<string, mixed>  $grounding
+     * @return array<string, mixed>|null
+     */
+    private function validateAdaptive(array $output, array $grounding): ?array
+    {
+        $descriptionText = $this->clean((string) data_get($output, 'description.text', ''));
+
+        if ($descriptionText === '' || mb_strlen($descriptionText) > 750 || $this->bannedClaims($descriptionText)) {
+            return null;
+        }
+
+        $confirmed = collect((array) ($grounding['confirmed_services'] ?? []))
+            ->map(fn ($service): string => mb_strtolower(trim((string) $service)))
+            ->filter()
+            ->values();
+        $category = mb_strtolower(trim((string) ($grounding['category'] ?? '')));
+        $websiteText = mb_strtolower((string) ($grounding['website_text'] ?? ''));
+        $attributeNames = collect((array) ($grounding['available_attributes'] ?? []))
+            ->map(fn ($attribute): string => mb_strtolower(trim((string) $attribute)))
+            ->filter()
+            ->values();
+
+        $services = collect((array) data_get($output, 'services', []))
+            ->map(function (array $service) use ($confirmed, $category, $websiteText): ?array {
+                $name = $this->clean((string) ($service['name'] ?? ''));
+
+                if ($name === '') {
+                    return null;
+                }
+
+                $normalized = mb_strtolower($name);
+                $grounded = $confirmed->contains(fn (string $known): bool => $normalized === $known
+                    || str_contains($normalized, $known) || str_contains($known, $normalized));
+
+                if (! $grounded && $category !== '' && str_contains($category, $normalized) === false && ! str_contains($websiteText, $normalized)) {
+                    return null;
+                }
+
+                $description = $this->clean((string) ($service['description'] ?? ''));
+
+                if ($description === '' || $this->bannedClaims($description)) {
+                    return null;
+                }
+
+                return [
+                    'name' => $name,
+                    'description' => $description,
+                    'status' => $grounded ? 'ready_for_approval' : 'needs_confirmation',
+                ];
+            })
+            ->filter()
+            ->take(6)
+            ->values()
+            ->all();
+
+        $attributes = collect((array) data_get($output, 'attributes', []))
+            ->filter(fn (array $attribute): bool => $attributeNames->contains(mb_strtolower(trim((string) ($attribute['name'] ?? '')))))
+            ->map(fn (array $attribute): array => [
+                'name' => $this->clean((string) ($attribute['name'] ?? '')),
+                'value' => (bool) ($attribute['value'] ?? true),
+                'status' => 'needs_confirmation',
+            ])
+            ->take(8)
+            ->values()
+            ->all();
+
+        $posts = collect((array) data_get($output, 'google_posts', []))
+            ->map(function (array $post): ?array {
+                $title = $this->clean((string) ($post['title'] ?? ''));
+                $body = $this->clean((string) ($post['body'] ?? ''));
+
+                if ($title === '' || $body === '' || $this->bannedClaims($title.' '.$body)) {
+                    return null;
+                }
+
+                return ['title' => $title, 'body' => $body, 'status' => 'ready_for_approval'];
+            })
+            ->filter()
+            ->take(3)
+            ->values()
+            ->all();
+
+        $shots = collect((array) data_get($output, 'photo_shot_list', []))
+            ->map(fn (mixed $shot): ?string => $this->clean((string) $shot))
+            ->filter(fn (string $shot): bool => $shot !== '' && ! $this->bannedClaims($shot))
+            ->take(6)
+            ->values()
+            ->all();
+
+        $steps = collect((array) data_get($output, 'review_growth_plan.steps', []))
+            ->map(fn (mixed $step): ?string => $this->clean((string) $step))
+            ->filter(fn (string $step): bool => $step !== '' && ! $this->bannedClaims($step))
+            ->take(5)
+            ->values()
+            ->all();
+
+        if ($steps === [] || $shots === [] || $posts === []) {
+            return null;
+        }
+
+        return [
+            'description' => [
+                'text' => $descriptionText,
+                'status' => $this->clean((string) data_get($output, 'description.status', 'needs_confirmation')),
+                'evidence' => $this->clean((string) data_get($output, 'description.evidence', '')),
+            ],
+            'services' => $services,
+            'categories' => [
+                'primary' => $category !== '' ? $category : null,
+                'secondary' => array_values(array_slice(collect((array) data_get($output, 'categories.secondary', []))
+                    ->map(fn (mixed $item): ?string => $this->clean((string) $item))
+                    ->filter()
+                    ->all(), 0, 3)),
+            ],
+            'attributes' => $attributes,
+            'google_posts' => $posts,
+            'photo_shot_list' => $shots,
+            'review_growth_plan' => ['steps' => $steps, 'status' => 'ready_for_approval'],
+        ];
+    }
+
+    private function bannedClaims(string $text): bool
+    {
+        $lower = mb_strtolower($text);
+
+        return preg_match('/\b(guaranteed?|best|#1|number one|top rated|award-winning|certified|licensed|insured)\b/u', $lower) === 1
+            || preg_match('/[$€£]\s?\d/u', $text) === 1
+            || preg_match('/\b\d+\s*(years? of experience|% off)\b/u', $lower) === 1;
+    }
+
+    private function clean(string $value): string
+    {
+        $value = trim((string) preg_replace('/\s+/u', ' ', $value));
+
+        return trim($value, " \t\n\r\0\x0B\"'");
+    }
+
+    /**
+     * @param  array<string, mixed>  $authorizedProfile
+     * @return array<int, string>
+     */
+    private function availableAttributeNames(array $authorizedProfile): array
+    {
+        return collect((array) data_get($authorizedProfile, 'available_attributes', []))
+            ->merge((array) data_get($authorizedProfile, 'current_attributes', []))
+            ->map(fn ($attribute): string => is_array($attribute) ? (string) ($attribute['displayName'] ?? $attribute['name'] ?? '') : (string) $attribute)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array{text: string, status: string, evidence: string}
      */
     private function description(string $name, string $category, string $locality, array $services): array
     {

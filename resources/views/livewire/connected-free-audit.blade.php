@@ -88,28 +88,6 @@
         @php(app(\App\Services\Prospects\ProspectReportAccessService::class)->recordView($report, request(), 'connected_report_viewed'))
         <section class="mx-auto max-w-5xl" aria-label="Connected audit report">
             <x-prospects.report-content :report="$report" :token="null" :inline="false" :pdf-url="route('free-audit.connected.pdf', ['connection' => $connectionUuid, 'report' => $reportId])" :activate-url="route('free-audit.activate', ['connection' => $connectionUuid])" />
-            <div class="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-5 sm:flex-row">
-                <button type="button" wire:click="regenerate" wire:loading.attr="disabled" @disabled($generating) class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60">
-                    {{ $generating ? 'Generating...' : 'Generate a new audit' }}
-                </button>
-            </div>
-
-            @if ($this->previousReports()->isNotEmpty())
-                <section class="mt-8" aria-labelledby="previous-reports-heading">
-                    <h2 id="previous-reports-heading" class="greplio-section-title">Previous audits</h2>
-                    <ul class="mt-3 divide-y divide-gray-200 border-y border-gray-200">
-                        @foreach ($this->previousReports() as $previous)
-                            <li class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <p class="font-bold text-gray-950">{{ $previous->business_name }}</p>
-                                    <p class="text-sm text-gray-600">{{ $previous->observed_at?->format('j F Y, H:i') }} · {{ str_replace('_', ' ', $previous->status) }}</p>
-                                </div>
-                                <a href="{{ route('free-audit.connected.pdf', ['connection' => $connectionUuid, 'report' => $previous->getKey()]) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-bold text-gray-900 hover:bg-gray-50">Download PDF</a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </section>
-            @endif
         </section>
     @endif
 

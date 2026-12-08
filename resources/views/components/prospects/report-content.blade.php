@@ -19,482 +19,475 @@
         filled(data_get($preparedWork, 'photo_shot_list')),
         filled(data_get($preparedWork, 'review_growth_plan.steps')),
     ])->filter()->count();
+    $activateIsLink = $report->audit_mode === 'connected' && filled($activateUrl);
+    $activateFormAction = $activateIsLink
+        ? null
+        : ($token ? route('prospect-reports.convert', ['token' => $token]) : route('free-audit.google.connect'));
 @endphp
 
-<article class="space-y-8">
-    <header class="sticky top-3 z-20 rounded-2xl bg-slate-950 p-4 text-white shadow-lg sm:p-5">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div class="min-w-0">
-                <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-300">{{ $report->audit_mode === 'connected' ? 'Greplio growth audit' : 'Greplio free growth audit' }}</p>
-                <h2 class="mt-1 truncate text-2xl font-bold tracking-tight sm:text-3xl">{{ $report->business_name }}</h2>
-                <p class="mt-1 truncate text-sm leading-5 text-slate-300">{{ $report->address }}</p>
-                <p class="mt-1 text-xs text-slate-400">Observed {{ $report->observed_at?->format('j F Y, H:i') }} · {{ $report->audit_mode === 'connected' ? 'Authorized Google data' : 'Public data only' }}</p>
-            </div>
-            <div class="flex shrink-0 flex-wrap items-center gap-2">
-                @if ($pdfUrl)
-                    <a href="{{ $pdfUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-4 py-2.5 text-[15px] font-bold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Download PDF</a>
-                @endif
-                @if ($report->audit_mode === 'connected' && $activateUrl)
-                    <a href="{{ $activateUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 text-[15px] font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager — $99/mo</a>
-                @else
-                    <a href="#activate" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 text-[15px] font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager — $99/mo</a>
-                @endif
+<article class="lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-8">
+    <aside class="space-y-5 lg:sticky lg:top-6" aria-label="Business summary">
+        <div class="rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
+            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-300">{{ $report->audit_mode === 'connected' ? 'Greplio growth audit' : 'Greplio free growth audit' }}</p>
+            <h1 class="mt-2 break-words text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{{ $report->business_name }}</h1>
+            <p class="mt-2 break-words text-[15px] leading-6 text-slate-300">{{ $report->address }}</p>
+            <p class="mt-2 text-xs text-slate-400">Observed {{ $report->observed_at?->format('j F Y, H:i') }} · {{ $report->audit_mode === 'connected' ? 'Authorized Google data' : 'Public data only' }}</p>
+
+            <div class="mt-4 grid grid-cols-2 gap-2">
+                <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                    <span class="block text-xs text-slate-400">Rating</span>
+                    <strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</strong>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                    <span class="block text-xs text-slate-400">Reviews</span>
+                    <strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'review_count') !== null ? number_format((int) data_get($report->business_snapshot, 'review_count')) : '—' }}</strong>
+                </div>
             </div>
         </div>
-    </header>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="local-visibility-heading">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-                <h3 id="local-visibility-heading" class="text-xl font-semibold">Local visibility</h3>
-                <p class="mt-1 text-[15px] leading-6 text-slate-800">How often this business appeared in the top three sampled Google Maps results for its commercial searches.</p>
-            </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 class="text-base font-bold text-slate-950">Local visibility</h2>
             @if ($localVisibility['sufficient_evidence'])
-                <div class="flex items-center gap-4">
-                    <div class="relative shrink-0" style="width: 7.5rem; height: 7.5rem;" role="img" aria-label="Local visibility {{ $lvScore }} out of 100">
+                <div class="mt-4 flex flex-col items-center">
+                    <div class="relative shrink-0" style="width: 9rem; height: 9rem;" role="img" aria-label="Local visibility {{ $lvScore }} out of 100">
                         <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
                             <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
                             <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $lvRing }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - $lvDash }}"></circle>
                         </svg>
                         <div class="absolute inset-0 flex flex-col items-center justify-center">
-                            <span class="text-3xl font-bold {{ $lvColor }}">{{ $lvScore }}%</span>
-                            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-700">visibility</span>
+                            <span class="text-4xl font-bold {{ $lvColor }}">{{ $lvScore }}%</span>
+                            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-600">top 3 sampled</span>
                         </div>
                     </div>
-                    <div class="max-w-[16rem]">
-                        <p class="text-[15px] font-semibold {{ $lvColor }}">{{ $localVisibility['top_three_observations'] }} of {{ $localVisibility['valid_observations'] }} valid observations in the top 3</p>
-                        <p class="mt-1 text-sm leading-5 text-slate-700">Sampled Maps positions, not a guarantee of future visibility.</p>
+                    <p class="mt-3 text-center text-sm leading-5 text-slate-700">{{ $localVisibility['top_three_observations'] }} of {{ $localVisibility['valid_observations'] }} valid sampled observations appeared in positions 1–3.</p>
+                </div>
+                <dl class="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-600">Average rank</dt>
+                        <dd class="font-bold text-slate-950">{{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-600">Best rank</dt>
+                        <dd class="font-bold text-slate-950">{{ $localVisibility['best_position'] ?? '—' }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-600">Top 10 coverage</dt>
+                        <dd class="font-bold text-slate-950">{{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</dd>
+                    </div>
+                </dl>
+            @else
+                <p class="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-[15px] font-semibold text-slate-800">Not enough evidence for a reliable visibility score.</p>
+            @endif
+            <p class="mt-4 text-xs leading-5 text-slate-600">{{ $localVisibility['disclaimer'] }}</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-center text-2xl font-bold text-slate-950">$99<span class="text-sm font-semibold text-slate-600">/month per location</span></p>
+            <p class="mt-2 text-center text-sm leading-5 text-slate-700">Done-for-you Google Business Profile management. Nothing goes live without your approval.</p>
+            <div class="mt-4 space-y-2">
+                @if ($activateIsLink)
+                    <a href="{{ $activateUrl }}" class="flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-4 py-3 text-[15px] font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager</a>
+                @else
+                    <form method="POST" action="{{ $activateFormAction }}" class="m-0">
+                        @csrf
+                        <button type="submit" class="flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-4 py-3 text-[15px] font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager</button>
+                    </form>
+                @endif
+                @if ($pdfUrl)
+                    <a href="{{ $pdfUrl }}" class="flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-300 px-4 py-3 text-[15px] font-bold text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">Download PDF</a>
+                @endif
+            </div>
+        </div>
+    </aside>
+
+    <div class="mt-8 space-y-8 lg:mt-0">
+        <section class="rounded-2xl border border-primary-200 bg-primary-50 p-5 text-primary-950 sm:p-6" aria-labelledby="report-summary-heading">
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-primary-700">Executive summary</p>
+            <h2 id="report-summary-heading" class="mt-2 text-xl font-semibold">What I found</h2>
+            <p class="mt-3 text-base leading-7">{{ $report->summary }}</p>
+        </section>
+
+        @if ($preparedWork)
+            <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 sm:p-6" aria-labelledby="prepared-heading">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <h2 id="prepared-heading" class="text-xl font-semibold">What Greplio has already prepared</h2>
+                        <p class="mt-1 text-[15px] leading-6">Drafts are prepared from your authorized profile and public evidence. Nothing goes live without your approval.</p>
+                    </div>
+                    <span class="w-fit rounded-full bg-emerald-100 px-3 py-1 text-[15px] font-bold text-emerald-800">{{ $preparedCount }} prepared area{{ $preparedCount === 1 ? '' : 's' }}</span>
+                </div>
+
+                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    @if (filled(data_get($preparedWork, 'description.text')))
+                        <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                            <h3 class="font-bold">Business description</h3>
+                            <p class="mt-2 text-[15px] leading-6 text-slate-800">{{ data_get($preparedWork, 'description.text') }}</p>
+                            <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-emerald-700">{{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'Ready for approval' : 'Needs confirmation' }}</p>
+                        </div>
+                    @endif
+
+                    @if (filled(data_get($preparedWork, 'services')))
+                        <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                            <h3 class="font-bold">Relevant services</h3>
+                            <ul class="mt-2 space-y-2 text-[15px] text-slate-800">
+                                @foreach (data_get($preparedWork, 'services') as $service)
+                                    <li><strong>{{ $service['name'] }}</strong> — {{ $service['description'] }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    @if (filled(data_get($preparedWork, 'google_posts')))
+                        <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                            <h3 class="font-bold">First Google posts</h3>
+                            <ul class="mt-2 space-y-2 text-[15px] text-slate-800">
+                                @foreach (data_get($preparedWork, 'google_posts') as $post)
+                                    <li><strong>{{ $post['title'] }}</strong><br>{{ $post['body'] }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    @if (filled(data_get($preparedWork, 'photo_shot_list')))
+                        <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                            <h3 class="font-bold">Photography shot list</h3>
+                            <ul class="mt-2 list-disc space-y-1 pl-5 text-[15px] text-slate-800">
+                                @foreach (data_get($preparedWork, 'photo_shot_list') as $shot)
+                                    <li>{{ $shot }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    @if (filled(data_get($preparedWork, 'review_growth_plan.steps')))
+                        <div class="rounded-xl border border-emerald-200 bg-white p-4 sm:col-span-2">
+                            <h3 class="font-bold">Review growth plan</h3>
+                            <ol class="mt-2 list-decimal space-y-1 pl-5 text-[15px] text-slate-800">
+                                @foreach (data_get($preparedWork, 'review_growth_plan.steps') as $step)
+                                    <li>{{ $step }}</li>
+                                @endforeach
+                            </ol>
+                        </div>
+                    @endif
+                </div>
+            </section>
+        @endif
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="ranking-heading">
+            <h2 id="ranking-heading" class="text-xl font-semibold">How your business ranks nearby</h2>
+            <p class="mt-1 text-[15px] leading-6 text-slate-800">Sampled Google Maps positions for the searches shown below. The percentage score is in the summary panel.</p>
+            @if ($localVisibility['sufficient_evidence'])
+                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div class="rounded-xl border border-slate-200 p-3">
+                        <p class="text-[15px] font-semibold">Top 3 coverage</p>
+                        <p class="mt-1 text-2xl font-bold text-slate-900">{{ $localVisibility['top_three_observations'] }}/{{ $localVisibility['valid_observations'] }}</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-3">
+                        <p class="text-[15px] font-semibold">Top 10 coverage</p>
+                        <p class="mt-1 text-2xl font-bold text-slate-900">{{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-3">
+                        <p class="text-[15px] font-semibold">Average observed rank</p>
+                        <p class="mt-1 text-2xl font-bold text-slate-900">{{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }}</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-3">
+                        <p class="text-[15px] font-semibold">Not found in sampled depth</p>
+                        <p class="mt-1 text-2xl font-bold text-slate-900">{{ $localVisibility['not_found_within_sampled_depth'] }}</p>
                     </div>
                 </div>
             @else
-                <p class="rounded-lg bg-slate-100 px-4 py-3 text-[15px] font-semibold text-slate-800">Not enough evidence</p>
+                <p class="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-[15px] font-semibold text-slate-800">Not enough sampled evidence for ranking details.</p>
             @endif
-        </div>
+        </section>
 
-        @if ($localVisibility['sufficient_evidence'])
-            <div class="mt-4 grid gap-3 sm:grid-cols-3">
-                <div class="rounded-xl border border-slate-200 p-3">
-                    <p class="text-[15px] font-semibold">Average rank</p>
-                    <p class="mt-1 text-2xl font-bold text-slate-900">{{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }}</p>
-                </div>
-                <div class="rounded-xl border border-slate-200 p-3">
-                    <p class="text-[15px] font-semibold">Top 10 coverage</p>
-                    <p class="mt-1 text-2xl font-bold text-slate-900">{{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</p>
-                </div>
-                <div class="rounded-xl border border-slate-200 p-3">
-                    <p class="text-[15px] font-semibold">Not found</p>
-                    <p class="mt-1 text-2xl font-bold text-slate-900">{{ $localVisibility['not_found_within_sampled_depth'] }}</p>
-                </div>
-            </div>
+        @if (data_get($report->search_visibility, 'queries'))
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="queries-heading">
+                <h2 id="queries-heading" class="text-xl font-semibold">Sampled search positions</h2>
+                <p class="mt-1 text-[15px] text-slate-700">These are sampled Google Maps positions for the exact searches below, not a universal ranking.</p>
+                <ul class="mt-3 space-y-2">
+                    @foreach (data_get($report->search_visibility, 'queries') as $query)
+                        <li class="rounded-xl border border-slate-200 p-3 text-[15px]">
+                            <strong>{{ $query['query'] }}</strong>
+                            <span class="ml-2 text-slate-700">{{ $query['status'] === 'provider_failure' ? 'Not available right now.' : ($query['position'] ? 'Shown at sampled position '.$query['position'].'.' : 'Not observed in the sampled results.') }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
         @endif
 
-        <p class="mt-3 text-[15px] leading-6 text-slate-700">{{ $localVisibility['disclaimer'] }}</p>
-    </section>
-
-    <section class="rounded-2xl border border-primary-200 bg-primary-50 p-5 text-primary-950 sm:p-6" aria-labelledby="report-summary-heading">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div class="max-w-3xl">
-                <p class="text-xs font-bold uppercase tracking-[0.16em] text-primary-700">Executive summary</p>
-                <h3 id="report-summary-heading" class="mt-2 text-xl font-semibold">What I found</h3>
-                <p class="mt-3 text-base leading-7">{{ $report->summary }}</p>
-            </div>
-        </div>
-    </section>
-
-    @if ($preparedWork)
-        <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 sm:p-6" aria-labelledby="prepared-heading">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                    <h3 id="prepared-heading" class="text-xl font-semibold">What Greplio has already prepared</h3>
-                    <p class="mt-1 text-[15px] leading-6">Drafts are prepared from your authorized profile and public evidence. Nothing goes live without your approval.</p>
-                </div>
-                <span class="rounded-full bg-emerald-100 px-3 py-1 text-[15px] font-bold text-emerald-800">{{ $preparedCount }} prepared area{{ $preparedCount === 1 ? '' : 's' }}</span>
-            </div>
-
-            <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                @if (filled(data_get($preparedWork, 'description.text')))
-                    <div class="rounded-xl border border-emerald-200 bg-white p-4">
-                        <h4 class="font-bold">Business description</h4>
-                        <p class="mt-2 text-[15px] leading-6 text-gray-800">{{ data_get($preparedWork, 'description.text') }}</p>
-                        <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-emerald-700">{{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'Ready for approval' : 'Needs confirmation' }}</p>
-                    </div>
+        @php
+            $heatmap = data_get($report->search_visibility, 'geographic.0', data_get($report->search_visibility, 'heatmap'));
+        @endphp
+        @if (filled(data_get($heatmap, 'points')))
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="heatmap-heading">
+                <h2 id="heatmap-heading" class="text-xl font-semibold">Where your business is visible nearby</h2>
+                <p class="mt-1 text-[15px] text-slate-700">A bounded scan of "{{ data_get($heatmap, 'keyword') }}" around the business location. Dots show where the listing was observed in sampled Maps results on {{ \Illuminate\Support\Str::of(data_get($heatmap, 'observed_at'))->limit(10, '') }}.</p>
+                @php
+                    $points = collect(data_get($heatmap, 'points', []))->filter(fn ($p) => is_numeric(data_get($p, 'lat')) && is_numeric(data_get($p, 'lng')));
+                @endphp
+                @if ($points->isNotEmpty())
+                    @php
+                        $latMin = (float) $points->min('lat');
+                        $latMax = (float) $points->max('lat');
+                        $lngMin = (float) $points->min('lng');
+                        $lngMax = (float) $points->max('lng');
+                        $latSpan = max(0.0001, $latMax - $latMin);
+                        $lngSpan = max(0.0001, $lngMax - $lngMin);
+                    @endphp
+                    <svg viewBox="0 0 320 180" role="img" aria-label="Geographic visibility heatmap" class="mt-4 h-auto w-full rounded-lg border border-slate-200">
+                        @foreach ($points as $point)
+                            @php
+                                $x = 20 + (($point['lng'] - $lngMin) / $lngSpan) * 280;
+                                $y = 150 - (($point['lat'] - $latMin) / $latSpan) * 120;
+                                $position = data_get($point, 'position');
+                                $color = ($point['status'] ?? null) === 'provider_failure' ? '#ef4444' : ($position !== null && $position <= 3 ? '#059669' : ($position !== null && $position <= 10 ? '#d97706' : '#9ca3af'));
+                            @endphp
+                            <circle cx="{{ round($x, 1) }}" cy="{{ round($y, 1) }}" r="7" fill="{{ $color }}" stroke="#fff" stroke-width="1.5">
+                                <title>{{ 'lat '.$point['lat'].', lng '.$point['lng'].' — '.($position !== null ? 'position '.$position : 'not observed') }}</title>
+                            </circle>
+                        @endforeach
+                    </svg>
+                    <p class="mt-2 text-xs text-slate-700">Green = shown in the top 3 · Amber = shown in the top 10 · Grey = not observed in the sampled depth · Red = unavailable for that point. This is a snapshot, not a guarantee of future visibility.</p>
                 @endif
+            </section>
+        @endif
 
-                @if (filled(data_get($preparedWork, 'services')))
-                    <div class="rounded-xl border border-emerald-200 bg-white p-4">
-                        <h4 class="font-bold">Relevant services</h4>
-                        <ul class="mt-2 space-y-2 text-[15px] text-gray-800">
-                            @foreach (data_get($preparedWork, 'services') as $service)
-                                <li><strong>{{ $service['name'] }}</strong> — {{ $service['description'] }}</li>
-                            @endforeach
-                        </ul>
+        @php
+            $priorityMap = [
+                'search_relevance' => 0,
+                'trust_reputation' => 1,
+                'customer_decision' => 2,
+                'customer_experience' => 3,
+                'accuracy' => 4,
+                'measurement' => 5,
+            ];
+            $sortedOpportunities = collect($report->opportunities ?? [])
+                ->sortBy(fn (array $opportunity): array => [
+                    $priorityMap[$opportunity['impact_category'] ?? 'customer_experience'] ?? 3,
+                    ($opportunity['requires_confirmation'] ?? false) ? 1 : 0,
+                ])
+                ->values();
+        @endphp
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="opportunities-heading">
+            <h2 id="opportunities-heading" class="text-xl font-semibold">The most valuable opportunities</h2>
+            @forelse ($sortedOpportunities as $opportunity)
+                @php
+                    $impact = $opportunity['impact_category'] ?? 'customer_experience';
+                    $isConfirmation = (bool) ($opportunity['requires_confirmation'] ?? false);
+                    $accent = match ($impact) {
+                        'search_relevance' => 'text-emerald-700 border-emerald-200',
+                        'trust_reputation' => 'text-amber-700 border-amber-200',
+                        'customer_decision' => 'text-blue-700 border-blue-200',
+                        'accuracy' => 'text-red-700 border-red-200',
+                        default => 'text-slate-800 border-gray-200',
+                    };
+                @endphp
+                <article class="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="rounded-full bg-primary-600 px-2.5 py-1 text-xs font-bold text-white">Top priority</span>
+                        @if ($isConfirmation)
+                            <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">Needs your input</span>
+                        @else
+                            <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">Prepared by Greplio</span>
+                        @endif
+                        <span class="text-xs font-semibold {{ $accent }}">{{ str_replace('_', ' ', $impact) }}</span>
                     </div>
-                @endif
-
-                @if (filled(data_get($preparedWork, 'google_posts')))
-                    <div class="rounded-xl border border-emerald-200 bg-white p-4">
-                        <h4 class="font-bold">First Google posts</h4>
-                        <ul class="mt-2 space-y-2 text-[15px] text-gray-800">
-                            @foreach (data_get($preparedWork, 'google_posts') as $post)
-                                <li><strong>{{ $post['title'] }}</strong><br>{{ $post['body'] }}</li>
-                            @endforeach
-                        </ul>
+                    <h3 class="mt-2 text-lg font-semibold text-slate-950">{{ $opportunity['title'] }}</h3>
+                    <div class="mt-3 grid gap-3 text-[15px] leading-6 text-slate-800 sm:grid-cols-2">
+                        <div><p class="font-bold text-slate-900">What I found</p>{{ $opportunity['observed'] }}</div>
+                        <div><p class="font-bold text-slate-900">Why it matters</p>{{ $opportunity['why_it_matters'] }}</div>
+                        @if (filled($opportunity['improvement'] ?? null) && ($opportunity['improvement'] ?? null) !== 'Confirmation needed before any change is prepared.')
+                            <div><p class="font-bold text-slate-900">What I prepared</p>{{ $opportunity['improvement'] }}</div>
+                        @endif
+                        <div><p class="font-bold text-slate-900">How Greplio helps</p>{{ $opportunity['greplio_can_help'] ?? 'I can prepare and manage this with your approval.' }}</div>
                     </div>
-                @endif
-
-                @if (filled(data_get($preparedWork, 'photo_shot_list')))
-                    <div class="rounded-xl border border-emerald-200 bg-white p-4">
-                        <h4 class="font-bold">Photography shot list</h4>
-                        <ul class="mt-2 list-disc space-y-1 pl-5 text-[15px] text-gray-800">
-                            @foreach (data_get($preparedWork, 'photo_shot_list') as $shot)
-                                <li>{{ $shot }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                @if (filled(data_get($preparedWork, 'review_growth_plan.steps')))
-                    <div class="rounded-xl border border-emerald-200 bg-white p-4 sm:col-span-2">
-                        <h4 class="font-bold">Review growth plan</h4>
-                        <ol class="mt-2 list-decimal space-y-1 pl-5 text-[15px] text-gray-800">
-                            @foreach (data_get($preparedWork, 'review_growth_plan.steps') as $step)
-                                <li>{{ $step }}</li>
-                            @endforeach
-                        </ol>
-                    </div>
-                @endif
-            </div>
+                </article>
+            @empty
+                <p class="mt-2 text-[15px] text-slate-700">I did not find a substantial immediate weakness in the information I could verify, and I won't invent one.</p>
+            @endforelse
         </section>
-    @endif
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="readiness-heading">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div class="max-w-3xl">
-                <h3 id="readiness-heading" class="text-xl font-semibold">Profile optimization</h3>
-                <p class="mt-1 text-[15px] leading-6 text-slate-800">{{ $readiness['explanation'] }}</p>
-            </div>
-            @if ($readiness['score'] !== null)
-                <div class="flex min-w-0 flex-col items-center gap-4 sm:flex-row">
-                    <div class="relative shrink-0" style="width: 7rem; height: 7rem;" role="img" aria-label="Profile readiness score {{ $score }} out of 100">
-                        <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
-                            <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
-                            <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $scoreRing }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - $scoreDash }}"></circle>
-                        </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center">
-                            <span class="text-3xl font-semibold {{ $scoreColor }}">{{ $score }}</span>
-                            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-700">/100</span>
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="readiness-heading">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="max-w-3xl">
+                    <h2 id="readiness-heading" class="text-xl font-semibold">Profile optimization</h2>
+                    <p class="mt-1 text-[15px] leading-6 text-slate-800">{{ $readiness['explanation'] }}</p>
+                </div>
+                @if ($readiness['score'] !== null)
+                    <div class="flex min-w-0 flex-col items-center gap-4 sm:flex-row">
+                        <div class="relative shrink-0" style="width: 7rem; height: 7rem;" role="img" aria-label="Profile optimization score {{ $score }} out of 100">
+                            <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+                                <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+                                <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $scoreRing }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - $scoreDash }}"></circle>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span class="text-3xl font-semibold {{ $scoreColor }}">{{ $score }}</span>
+                                <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-700">/100</span>
+                            </div>
                         </div>
+                        <div>
+                            <div class="text-lg font-semibold {{ $scoreColor }}">{{ $readiness['label'] }}</div>
+                            <p class="mt-1 max-w-[13rem] text-xs leading-5 text-slate-700">{{ $readiness['explanation'] }}</p>
+                        </div>
+                    </div>
+                @else
+                    <div class="rounded-lg bg-slate-100 px-4 py-3 text-[15px] font-semibold text-slate-800">Not enough evidence</div>
+                @endif
+            </div>
+
+            <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                @foreach ($readiness['components'] as $component)
+                    @php
+                        $width = $component['score'] === null ? 0 : max(0, min(100, (int) $component['score']));
+                        $componentColor = $component['score'] === null ? 'bg-slate-300' : ($component['score'] < 60 ? 'bg-red-500' : ($component['score'] <= 90 ? 'bg-amber-500' : 'bg-emerald-500'));
+                    @endphp
+                    <div class="rounded-xl border border-slate-200 p-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-semibold text-slate-950">{{ $component['label'] }}</span>
+                            <span class="text-[15px] font-semibold {{ $component['score'] === null ? 'text-slate-700' : 'text-slate-800' }}">{{ $component['score'] === null ? 'Not observed' : $component['score'].'%' }}</span>
+                        </div>
+                        <div class="mt-2 h-2 rounded-full bg-slate-100">
+                            <div class="h-2 rounded-full {{ $componentColor }}" style="width: {{ $width }}%"></div>
+                        </div>
+                        <p class="mt-2 text-xs leading-5 text-slate-700">{{ $component['explanation'] }}</p>
+                    </div>
+                @endforeach
+            </div>
+
+            @if ($report->strengths)
+                <div class="mt-5 border-t border-slate-100 pt-5">
+                    <h3 class="text-[15px] font-bold text-slate-950">What's already working</h3>
+                    <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+                        @foreach ($report->strengths as $strength)
+                            <li class="flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-sm leading-6 text-emerald-950"><span aria-hidden="true" class="font-bold">✓</span><span>{{ $strength }}</span></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+        </section>
+
+        @if (data_get($report->competitor_comparison, 'competitors'))
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="comparison-heading">
+                <h2 id="comparison-heading" class="text-xl font-semibold">How you compare nearby</h2>
+                <p class="mt-1 text-[15px] text-slate-700">Selected from the sampled Maps results by category and market overlap, not by review count alone.</p>
+                <div class="mt-3 overflow-x-auto">
+                    <table class="min-w-full text-left text-[15px]">
+                        <thead><tr class="border-b border-gray-200"><th class="p-2">Business</th><th class="p-2">Rating</th><th class="p-2">Reviews</th><th class="p-2">Best sampled position</th></tr></thead>
+                        <tbody>
+                            <tr class="border-b border-primary-100 bg-primary-50"><th class="p-3">{{ $report->business_name }}</th><td class="p-3">{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</td><td class="p-3">{{ data_get($report->business_snapshot, 'review_count') ?? '—' }}</td><td class="p-3">Your listing</td></tr>
+                            @foreach (data_get($report->competitor_comparison, 'competitors', []) as $competitor)
+                                <tr class="border-b border-gray-100"><th class="p-3 font-medium">{{ $competitor['name'] }}</th><td class="p-3">{{ $competitor['rating'] ?? '—' }}</td><td class="p-3">{{ $competitor['review_count'] ?? '—' }}</td><td class="p-3">{{ $competitor['sampled_best_position'] ?? '—' }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <h3 class="text-[15px] font-bold text-slate-900">Rating</h3>
+                        @php
+                            $yourRating = is_numeric(data_get($report->business_snapshot, 'rating')) ? (float) data_get($report->business_snapshot, 'rating') : null;
+                        @endphp
+                        @foreach (array_merge([['name' => $report->business_name, 'rating' => $yourRating]], collect(data_get($report->competitor_comparison, 'competitors', []))->map(fn ($c) => ['name' => $c['name'], 'rating' => is_numeric($c['rating'] ?? null) ? (float) $c['rating'] : null])->all()) as $ratingRow)
+                            <div class="mt-2">
+                                <div class="flex justify-between text-xs text-slate-800"><span>{{ $ratingRow['name'] }}</span><span>{{ $ratingRow['rating'] === null ? '—' : number_format($ratingRow['rating'], 1) }}</span></div>
+                                <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: {{ $ratingRow['rating'] === null ? 0 : min(100, (int) round(($ratingRow['rating'] / 5) * 100)) }}%"></div></div>
+                            </div>
+                        @endforeach
                     </div>
                     <div>
-                        <div class="text-lg font-semibold {{ $scoreColor }}">{{ $readiness['label'] }}</div>
-                        <p class="mt-1 max-w-[13rem] text-xs leading-5 text-slate-700">{{ $readiness['explanation'] }}</p>
-                    </div>
-                </div>
-            @else
-                <div class="rounded-lg bg-slate-100 px-4 py-3 text-[15px] font-semibold text-slate-800">Not enough evidence</div>
-            @endif
-        </div>
-
-        <div class="mt-5 grid gap-3 sm:grid-cols-2">
-            @foreach ($readiness['components'] as $component)
-                @php
-                    $width = $component['score'] === null ? 0 : max(0, min(100, (int) $component['score']));
-                    $componentColor = $component['score'] === null ? 'bg-slate-300' : ($component['score'] < 60 ? 'bg-red-500' : ($component['score'] <= 90 ? 'bg-amber-500' : 'bg-emerald-500'));
-                @endphp
-                <div class="rounded-xl border border-slate-200 p-3">
-                    <div class="flex items-center justify-between gap-3">
-                        <span class="font-semibold text-gray-950">{{ $component['label'] }}</span>
-                        <span class="text-[15px] font-semibold {{ $component['score'] === null ? 'text-slate-700' : 'text-slate-800' }}">{{ $component['score'] === null ? 'Not observed' : $component['score'].'%' }}</span>
-                    </div>
-                    <div class="mt-2 h-2 rounded-full bg-slate-100">
-                        <div class="h-2 rounded-full {{ $componentColor }}" style="width: {{ $width }}%"></div>
-                    </div>
-                    <p class="mt-2 text-xs leading-5 text-slate-700">{{ $component['explanation'] }}</p>
-                </div>
-            @endforeach
-        </div>
-
-        <p class="mt-4 text-xs text-slate-700">{{ $readiness['disclaimer'] }}</p>
-    </section>
-
-    @if ($report->strengths)
-        <section aria-labelledby="strengths-heading">
-            <h3 id="strengths-heading" class="text-xl font-semibold">What's already working</h3>
-            <ul class="mt-4 grid gap-3 sm:grid-cols-2">
-                @foreach ($report->strengths as $strength)
-                    <li class="flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[15px] leading-6 text-emerald-950"><span aria-hidden="true" class="font-bold">✓</span><span>{{ $strength }}</span></li>
-                @endforeach
-            </ul>
-        </section>
-    @endif
-
-    @php
-        $priorityMap = [
-            'search_relevance' => 0,
-            'trust_reputation' => 1,
-            'customer_decision' => 2,
-            'customer_experience' => 3,
-            'accuracy' => 4,
-            'measurement' => 5,
-        ];
-        $sortedOpportunities = collect($report->opportunities ?? [])
-            ->sortBy(fn (array $opportunity): array => [
-                $priorityMap[$opportunity['impact_category'] ?? 'customer_experience'] ?? 3,
-                ($opportunity['requires_confirmation'] ?? false) ? 1 : 0,
-            ])
-            ->values();
-    @endphp
-    <section aria-labelledby="opportunities-heading">
-        <h3 id="opportunities-heading" class="text-xl font-semibold">The most valuable opportunities</h3>
-        @forelse ($sortedOpportunities as $opportunity)
-            @php
-                $impact = $opportunity['impact_category'] ?? 'customer_experience';
-                $isConfirmation = (bool) ($opportunity['requires_confirmation'] ?? false);
-                $accent = match ($impact) {
-                    'search_relevance' => 'text-emerald-700 border-emerald-200',
-                    'trust_reputation' => 'text-amber-700 border-amber-200',
-                    'customer_decision' => 'text-blue-700 border-blue-200',
-                    'accuracy' => 'text-red-700 border-red-200',
-                    default => 'text-slate-800 border-gray-200',
-                };
-            @endphp
-            <article class="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="rounded-full bg-primary-600 px-2.5 py-1 text-xs font-bold text-white">Top priority</span>
-                    @if ($isConfirmation)
-                        <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">Needs your input</span>
-                    @else
-                        <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">Prepared by Greplio</span>
-                    @endif
-                    <span class="text-xs font-semibold {{ $accent }}">{{ str_replace('_', ' ', $impact) }}</span>
-                </div>
-                <h4 class="mt-2 text-lg font-semibold text-gray-950">{{ $opportunity['title'] }}</h4>
-                <div class="mt-3 grid gap-3 text-[15px] leading-6 text-slate-800 sm:grid-cols-2">
-                    <div><p class="font-bold text-gray-900">What I found</p>{{ $opportunity['observed'] }}</div>
-                    <div><p class="font-bold text-gray-900">Why it matters</p>{{ $opportunity['why_it_matters'] }}</div>
-                    @if (filled($opportunity['improvement'] ?? null) && ($opportunity['improvement'] ?? null) !== 'Confirmation needed before any change is prepared.')
-                        <div><p class="font-bold text-gray-900">What I prepared</p>{{ $opportunity['improvement'] }}</div>
-                    @endif
-                    <div><p class="font-bold text-gray-900">How Greplio helps</p>{{ $opportunity['greplio_can_help'] ?? 'I can prepare and manage this with your approval.' }}</div>
-                </div>
-            </article>
-        @empty
-            <p class="mt-2 text-[15px] text-slate-700">I did not find a substantial immediate weakness in the information I could verify, and I won't invent one.</p>
-        @endforelse
-    </section>
-
-    @if (data_get($report->search_visibility, 'queries'))
-        <section aria-labelledby="demand-heading">
-            <h3 id="demand-heading" class="text-xl font-semibold">What nearby customers search for</h3>
-            <p class="mt-1 text-[15px] text-slate-700">These are sampled Google Maps positions for the exact searches below, not a universal ranking.</p>
-            <ul class="mt-3 space-y-2">
-                @foreach (data_get($report->search_visibility, 'queries') as $query)
-                    <li class="rounded-xl border border-slate-200 p-3 text-[15px]">
-                        <strong>{{ $query['query'] }}</strong>
-                        <span class="ml-2 text-slate-700">
-                            {{ $query['status'] === 'provider_failure' ? 'Not available right now.' : ($query['position'] ? 'Shown at sampled position '.$query['position'].'.' : 'Not observed in the sampled results.') }}
-                        </span>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
-    @endif
-
-    @php($heatmap = data_get($report->search_visibility, 'geographic.0', data_get($report->search_visibility, 'heatmap')))
-    @if (filled(data_get($heatmap, 'points')))
-        <section aria-labelledby="heatmap-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h3 id="heatmap-heading" class="text-xl font-semibold">Where your business is visible nearby</h3>
-            <p class="mt-1 text-[15px] text-slate-700">A bounded scan of "{{ data_get($heatmap, 'keyword') }}" around the business location. Dots show where the listing was observed in sampled Maps results on {{ \Illuminate\Support\Str::of(data_get($heatmap, 'observed_at'))->limit(10, '') }}.</p>
-            @php($points = collect(data_get($heatmap, 'points', []))->filter(fn ($p) => is_numeric(data_get($p, 'lat')) && is_numeric(data_get($p, 'lng'))))
-            @if ($points->isNotEmpty())
-                @php($latMin = (float) $points->min('lat'))
-                @php($latMax = (float) $points->max('lat'))
-                @php($lngMin = (float) $points->min('lng'))
-                @php($lngMax = (float) $points->max('lng'))
-                @php($latSpan = max(0.0001, $latMax - $latMin))
-                @php($lngSpan = max(0.0001, $lngMax - $lngMin))
-                <svg viewBox="0 0 320 180" role="img" aria-label="Geographic visibility heatmap" class="mt-4 h-auto w-full rounded-lg border border-slate-200">
-                    @foreach ($points as $point)
-                        @php($x = 20 + (($point['lng'] - $lngMin) / $lngSpan) * 280)
-                        @php($y = 150 - (($point['lat'] - $latMin) / $latSpan) * 120)
-                        @php($position = data_get($point, 'position'))
-                        @php($color = ($point['status'] ?? null) === 'provider_failure' ? '#ef4444' : ($position !== null && $position <= 3 ? '#059669' : ($position !== null && $position <= 10 ? '#d97706' : '#9ca3af')))
-                        <circle cx="{{ round($x, 1) }}" cy="{{ round($y, 1) }}" r="7" fill="{{ $color }}" stroke="#fff" stroke-width="1.5">
-                            <title>{{ 'lat '.$point['lat'].', lng '.$point['lng'].' — '.($position !== null ? 'position '.$position : 'not observed') }}</title>
-                        </circle>
-                    @endforeach
-                </svg>
-                <p class="mt-2 text-xs text-slate-700">Green = shown in the top 3 · Amber = shown in the top 10 · Grey = not observed in the sampled depth · Red = unavailable for that point. This is a snapshot, not a guarantee of future visibility.</p>
-            @endif
-        </section>
-    @endif
-
-    @if (data_get($report->search_demand, 'keywords'))
-        <section aria-labelledby="search-demand-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h3 id="search-demand-heading" class="text-xl font-semibold">What customers search for online</h3>
-            <p class="mt-1 text-[15px] text-slate-700">Country-level Google keyword estimates for {{ data_get($report->search_demand, 'country') ?? 'the business market' }}. These are search-volume estimates, not Google Business Profile impressions or guaranteed customers.</p>
-            @php($maxVolume = max(1, (int) collect(data_get($report->search_demand, 'keywords'))->max('search_volume')))
-            <ul class="mt-4 space-y-3">
-                @foreach (collect(data_get($report->search_demand, 'keywords'))->sortByDesc('search_volume')->take(8) as $keyword)
-                    <li class="text-[15px]">
-                        <div class="flex items-center justify-between gap-3">
-                            <span class="font-semibold text-gray-900">{{ $keyword['keyword'] }}</span>
-                            <span class="text-slate-700">{{ is_numeric($keyword['search_volume']) ? number_format((int) $keyword['search_volume']).' monthly searches' : 'No volume estimate' }}</span>
-                        </div>
-                        <div class="mt-1 h-2 rounded-full bg-slate-100">
-                            <div class="h-2 rounded-full bg-primary-600" style="width: {{ is_numeric($keyword['search_volume']) ? max(0, min(100, (int) round(((int) $keyword['search_volume'] / $maxVolume) * 100))) : 0 }}%"></div>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-            @if (data_get($report->search_demand, 'limitations'))
-                <p class="mt-3 text-xs text-slate-700">{{ implode(' ', data_get($report->search_demand, 'limitations')) }}</p>
-            @endif
-        </section>
-    @elseif (data_get($report->search_demand, 'status'))
-        <section aria-labelledby="search-demand-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h3 id="search-demand-heading" class="text-xl font-semibold">What customers search for online</h3>
-            <p class="mt-2 text-[15px] text-slate-700">{{ implode(' ', data_get($report->search_demand, 'limitations', ['Search-demand estimates were not available for this report.'])) }}</p>
-        </section>
-    @endif
-
-    @if (data_get($report->competitor_comparison, 'competitors'))
-        <section aria-labelledby="comparison-heading">
-            <h3 id="comparison-heading" class="text-xl font-semibold">How you compare nearby</h3>
-            <p class="mt-1 text-[15px] text-slate-700">Selected from the sampled Maps results by category and market overlap, not by review count alone.</p>
-            <div class="mt-3 overflow-x-auto">
-                <table class="min-w-full text-left text-[15px]">
-                    <thead><tr class="border-b border-gray-200"><th class="p-2">Business</th><th class="p-2">Rating</th><th class="p-2">Reviews</th><th class="p-2">Best sampled position</th></tr></thead>
-                    <tbody>
-                        <tr class="border-b border-primary-100 bg-primary-50"><th class="p-3">{{ $report->business_name }}</th><td class="p-3">{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</td><td class="p-3">{{ data_get($report->business_snapshot, 'review_count') ?? '—' }}</td><td class="p-3">Your listing</td></tr>
-                        @foreach (data_get($report->competitor_comparison, 'competitors', []) as $competitor)
-                            <tr class="border-b border-gray-100"><th class="p-3 font-medium">{{ $competitor['name'] }}</th><td class="p-3">{{ $competitor['rating'] ?? '—' }}</td><td class="p-3">{{ $competitor['review_count'] ?? '—' }}</td><td class="p-3">{{ $competitor['sampled_best_position'] ?? '—' }}</td></tr>
+                        <h3 class="text-[15px] font-bold text-slate-900">Review volume</h3>
+                        @php
+                            $maxReviews = max(1, (int) data_get($report->business_snapshot, 'review_count'), ...collect(data_get($report->competitor_comparison, 'competitors', []))->map(fn ($c) => (int) ($c['review_count'] ?? 0))->all());
+                        @endphp
+                        @foreach (array_merge([['name' => $report->business_name, 'reviews' => (int) data_get($report->business_snapshot, 'review_count')]], collect(data_get($report->competitor_comparison, 'competitors', []))->map(fn ($c) => ['name' => $c['name'], 'reviews' => (int) ($c['review_count'] ?? 0)])->all()) as $reviewRow)
+                            <div class="mt-2">
+                                <div class="flex justify-between text-xs text-slate-800"><span>{{ $reviewRow['name'] }}</span><span>{{ $reviewRow['reviews'] > 0 ? number_format($reviewRow['reviews']) : '—' }}</span></div>
+                                <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: {{ $reviewRow['reviews'] > 0 ? min(100, (int) round(($reviewRow['reviews'] / $maxReviews) * 100)) : 0 }}%"></div></div>
+                            </div>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-            <div class="mt-5 grid gap-4 sm:grid-cols-2">
-                <div>
-                    <h4 class="text-[15px] font-bold text-gray-900">Rating</h4>
-                    @php($yourRating = is_numeric(data_get($report->business_snapshot, 'rating')) ? (float) data_get($report->business_snapshot, 'rating') : null)
-                    @foreach (array_merge([['name' => $report->business_name, 'rating' => $yourRating]], collect(data_get($report->competitor_comparison, 'competitors', []))->map(fn ($c) => ['name' => $c['name'], 'rating' => is_numeric($c['rating'] ?? null) ? (float) $c['rating'] : null])->all()) as $ratingRow)
-                        <div class="mt-2">
-                            <div class="flex justify-between text-xs text-slate-800"><span>{{ $ratingRow['name'] }}</span><span>{{ $ratingRow['rating'] === null ? '—' : number_format($ratingRow['rating'], 1) }}</span></div>
-                            <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: {{ $ratingRow['rating'] === null ? 0 : min(100, (int) round(($ratingRow['rating'] / 5) * 100)) }}%"></div></div>
-                        </div>
-                    @endforeach
-                </div>
-                <div>
-                    <h4 class="text-[15px] font-bold text-gray-900">Review volume</h4>
-                    @php($maxReviews = max(1, (int) data_get($report->business_snapshot, 'review_count'), ...collect(data_get($report->competitor_comparison, 'competitors', []))->map(fn ($c) => (int) ($c['review_count'] ?? 0))->all()))
-                    @foreach (array_merge([['name' => $report->business_name, 'reviews' => (int) data_get($report->business_snapshot, 'review_count')]], collect(data_get($report->competitor_comparison, 'competitors', []))->map(fn ($c) => ['name' => $c['name'], 'reviews' => (int) ($c['review_count'] ?? 0)])->all()) as $reviewRow)
-                        <div class="mt-2">
-                            <div class="flex justify-between text-xs text-slate-800"><span>{{ $reviewRow['name'] }}</span><span>{{ $reviewRow['reviews'] > 0 ? number_format($reviewRow['reviews']) : '—' }}</span></div>
-                            <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: {{ $reviewRow['reviews'] > 0 ? min(100, (int) round(($reviewRow['reviews'] / $maxReviews) * 100)) : 0 }}%"></div></div>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </section>
-    @endif
-
-    <section aria-labelledby="plan-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h3 id="plan-heading" class="text-xl font-semibold">Your first 30 days with Greplio</h3>
-        @if (data_get($report, 'management_plan'))
-            <ol class="mt-4 space-y-4">
-                @foreach ($report->management_plan as $week)
-                    @php($weekAccent = match ((int) ($week['week'] ?? 1)) { 1 => 'border-emerald-400', 2 => 'border-primary-400', 3 => 'border-amber-400', default => 'border-slate-300' })
-                    <li class="rounded-xl border border-slate-100 border-l-4 {{ $weekAccent }} bg-white p-4">
-                        <div class="flex items-center gap-2">
-                            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white">Week {{ $week['week'] }}</span>
-                            <h4 class="text-[15px] font-semibold text-gray-950">{{ $week['title'] }}</h4>
-                        </div>
-                        <p class="mt-2 text-[15px] leading-6 text-slate-800">{{ $week['detail'] }}</p>
-                        @if (filled($week['benefit'] ?? null))
-                            <p class="mt-1 text-[15px] leading-6 text-slate-700"><strong>Why it matters:</strong> {{ $week['benefit'] }}</p>
-                        @endif
-                        @if (filled($week['requires'] ?? null))
-                            <p class="mt-1 text-[15px] leading-6 text-slate-700"><strong>What you need to do:</strong> {{ $week['requires'] }}</p>
-                        @endif
-                        <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-700">{{ $week['owner'] }}</p>
-                    </li>
-                @endforeach
-            </ol>
-        @else
-            <ol class="mt-4 list-decimal space-y-2 pl-5 text-[15px] text-slate-800">
-                <li>I verify the key business facts and prepare the exact description, services and contact details that are missing or unclear.</li>
-                <li>You approve only what needs your input, and I keep a read-only watch on everything else.</li>
-                <li>I monitor local visibility and reputation signals, then report what changed and what to work on next.</li>
-                <li>You get a clear monthly report and can approve or pause my work at any time.</li>
-            </ol>
-        @endif
-        <p class="mt-3 text-[15px] text-slate-700">Greplio is a done-for-you Google Business Profile manager at $99/month per location. I prepare the work and only make a change after you approve it.</p>
-    </section>
-
-    <section id="activate" class="rounded-2xl bg-slate-950 p-6 text-white sm:p-8" aria-labelledby="activate-heading">
-        <h3 id="activate-heading" class="text-2xl font-bold">Activate your AI Manager</h3>
-        <p class="mt-3 max-w-2xl text-[15px] leading-6 text-slate-300">Greplio prepares the improvements, asks before any public change and keeps your profile moving forward every month — $99/month per location.</p>
-        <div class="mt-5 flex flex-col gap-3 sm:flex-row">
-            @if ($report->audit_mode === 'connected' && $activateUrl)
-                <a href="{{ $activateUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-6 py-3 font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager — $99/month</a>
-            @elseif ($token)
-                <form method="POST" action="{{ route('prospect-reports.convert', ['token' => $token]) }}" class="inline-flex">
-                    @csrf
-                    <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-6 py-3 font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager — $99/month</button>
-                </form>
-            @else
-                <form method="POST" action="{{ route('free-audit.google.connect') }}" class="inline-flex">
-                    @csrf
-                    <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-6 py-3 font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager — $99/month</button>
-                </form>
-            @endif
-            @if ($pdfUrl)
-                <a href="{{ $pdfUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-6 py-3 font-bold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Download PDF</a>
-            @endif
-        </div>
-    </section>
-
-    <details class="rounded-xl border border-slate-200 bg-white p-4">
-        <summary class="cursor-pointer font-bold">Expandable technical details</summary>
-        @if ($report->section_analysis)
-            <div class="mt-4 space-y-2">
-                @foreach ($report->section_analysis as $section)
-                    <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
-                        <p class="font-semibold">{{ $section['section'] }}</p>
-                        <p class="text-slate-700">{{ $section['assessed'] }} checked · {{ $section['observed'] }} observed · {{ $section['unknown'] }} unknown · {{ $section['needs_confirmation'] }} need confirmation</p>
                     </div>
-                @endforeach
-            </div>
+                </div>
+            </section>
         @endif
-        @if ($report->audit_mode === 'connected' && data_get($report->source_comparison, 'sources'))
-            <div class="mt-4 space-y-2">
-                @foreach (data_get($report->source_comparison, 'sources', []) as $source)
-                    <p class="text-[15px] text-slate-800"><strong>{{ $source['name'] }}</strong> — {{ $source['provider'] }} · {{ str_replace('_', ' ', $source['status']) }}</p>
-                @endforeach
-            </div>
-        @endif
-        @if ($report->limitations)
-            <ul class="mt-4 list-disc space-y-1 pl-5 text-[15px] text-slate-700">
-                @foreach ($report->limitations as $limitation)<li>{{ $limitation }}</li>@endforeach
-            </ul>
-        @endif
-    </details>
 
-    @if ($inline)
-        <section class="border-t border-gray-200 pt-5" aria-labelledby="contact-heading">
-            <h3 id="contact-heading" class="text-xl font-semibold">Get this report by email</h3>
-            <p class="mt-1 text-[15px] text-slate-700">Optional. You can keep using the report without sharing contact details.</p>
-            @if ($contactSaved)
-                <p class="mt-2 text-[15px] font-semibold text-emerald-700">Thank you. I've saved that email for this report only.</p>
-            @else
-                <form wire:submit="saveContact" class="mt-4 space-y-3">
-                    <label for="prospect-email" class="block text-[15px] font-semibold">Email</label>
-                    <input id="prospect-email" wire:model="email" type="email" autocomplete="email" class="min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2">
-                    @error('email') <p class="text-[15px] text-red-600">{{ $message }}</p> @enderror
-                    <label class="flex items-start gap-3 text-[15px]"><input wire:model="contactConsent" type="checkbox" class="mt-1 h-4 w-4 rounded border-gray-300 text-primary-600"> <span>I agree that Greplio may use this email to follow up about this report.</span></label>
-                    <button type="submit" class="min-h-11 rounded-lg border border-gray-300 px-5 py-3 font-bold text-gray-900 hover:bg-gray-50">{{ $contactSaved ? 'Saved' : 'Save email' }}</button>
-                </form>
-            @endif
+        @if (data_get($report->search_demand, 'keywords'))
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="search-demand-heading">
+                <h2 id="search-demand-heading" class="text-xl font-semibold">What customers search for online</h2>
+                <p class="mt-1 text-[15px] text-slate-700">Country-level Google keyword estimates for {{ data_get($report->search_demand, 'country') ?? 'the business market' }}. These are search-volume estimates, not Google Business Profile impressions or guaranteed customers.</p>
+                @php
+                    $maxVolume = max(1, (int) collect(data_get($report->search_demand, 'keywords'))->max('search_volume'));
+                @endphp
+                <ul class="mt-4 space-y-3">
+                    @foreach (collect(data_get($report->search_demand, 'keywords'))->sortByDesc('search_volume')->take(8) as $keyword)
+                        <li class="text-[15px]">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="font-semibold text-slate-900">{{ $keyword['keyword'] }}</span>
+                                <span class="text-slate-700">{{ is_numeric($keyword['search_volume']) ? number_format((int) $keyword['search_volume']).' monthly searches' : 'No volume estimate' }}</span>
+                            </div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100">
+                                <div class="h-2 rounded-full bg-primary-600" style="width: {{ is_numeric($keyword['search_volume']) ? max(0, min(100, (int) round(((int) $keyword['search_volume'] / $maxVolume) * 100))) : 0 }}%"></div>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+                @if (data_get($report->search_demand, 'limitations'))
+                    <p class="mt-3 text-xs text-slate-700">{{ implode(' ', data_get($report->search_demand, 'limitations')) }}</p>
+                @endif
+            </section>
+        @endif
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="service-heading">
+            <h2 id="service-heading" class="text-xl font-semibold">What Greplio manages for $99/month</h2>
+            <ul class="mt-3 space-y-3 text-[15px] leading-6 text-slate-800">
+                <li>I prepare the exact description, services, posts and photography your profile needs, and only change it after you approve.</li>
+                <li>I keep an eye on sampled local visibility, reviews and nearby competitors, and tell you what is worth working on next.</li>
+                <li>You approve or pause my work at any time. I never publish posts, replies or profile changes without your go-ahead.</li>
+            </ul>
+            <p class="mt-3 text-sm leading-6 text-slate-600">Greplio is a done-for-you Google Business Profile manager. Prepared improvements are drafts until you approve them.</p>
         </section>
-    @endif
+
+        <details class="rounded-xl border border-slate-200 bg-white p-4">
+            <summary class="cursor-pointer font-bold">Expandable technical details</summary>
+            @if ($report->section_analysis)
+                <div class="mt-4 space-y-2">
+                    @foreach ($report->section_analysis as $section)
+                        <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">{{ $section['section'] }}</p>
+                            <p class="text-slate-700">{{ $section['assessed'] }} checked · {{ $section['observed'] }} observed · {{ $section['unknown'] }} unknown · {{ $section['needs_confirmation'] }} need confirmation</p>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            @if ($report->audit_mode === 'connected' && data_get($report->source_comparison, 'sources'))
+                <div class="mt-4 space-y-2">
+                    @foreach (data_get($report->source_comparison, 'sources', []) as $source)
+                        <p class="text-[15px] text-slate-800"><strong>{{ $source['name'] }}</strong> — {{ $source['provider'] }} · {{ str_replace('_', ' ', $source['status']) }}</p>
+                    @endforeach
+                </div>
+            @endif
+            @if ($report->limitations)
+                <ul class="mt-4 list-disc space-y-1 pl-5 text-[15px] text-slate-700">
+                    @foreach ($report->limitations as $limitation)<li>{{ $limitation }}</li>@endforeach
+                </ul>
+            @endif
+        </details>
+
+        @if ($inline)
+            <section class="border-t border-gray-200 pt-5" aria-labelledby="contact-heading">
+                <h2 id="contact-heading" class="text-xl font-semibold">Get this report by email</h2>
+                <p class="mt-1 text-[15px] text-slate-700">Optional. You can keep using the report without sharing contact details.</p>
+                @if ($contactSaved)
+                    <p class="mt-2 text-[15px] font-semibold text-emerald-700">Thank you. I've saved that email for this report only.</p>
+                @else
+                    <form wire:submit="saveContact" class="mt-4 space-y-3">
+                        <label for="prospect-email" class="block text-[15px] font-semibold">Email</label>
+                        <input id="prospect-email" wire:model="email" type="email" autocomplete="email" class="min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2">
+                        @error('email') <p class="text-[15px] text-red-600">{{ $message }}</p> @enderror
+                        <label class="flex items-start gap-3 text-[15px]"><input wire:model="contactConsent" type="checkbox" class="mt-1 h-4 w-4 rounded border-gray-300 text-primary-600"> <span>I agree that Greplio may use this email to follow up about this report.</span></label>
+                        <button type="submit" class="min-h-11 rounded-lg border border-gray-300 px-5 py-3 font-bold text-slate-900 hover:bg-gray-50">{{ $contactSaved ? 'Saved' : 'Save email' }}</button>
+                    </form>
+                @endif
+            </section>
+        @endif
+    </div>
 </article>

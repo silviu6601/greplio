@@ -101,11 +101,6 @@
             @elseif (in_array($report->status, ['completed', 'completed_partial'], true))
                 @php(app(\App\Services\Prospects\ProspectReportAccessService::class)->recordView($report, request(), 'inline_report_viewed'))
                 <x-prospects.report-content :report="$report" :token="null" :inline="true" :contact-saved="$contactSaved" :pdf-url="$shareUrl ? route('prospect-reports.pdf', ['token' => basename($shareUrl)]) : null" />
-                @if ($shareUrl)
-                    <div class="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-5 sm:flex-row">
-                        <a href="{{ $shareUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Open shareable report</a>
-                    </div>
-                @endif
             @else
                 <h2 class="greplio-section-title">I couldn’t complete this public review.</h2>
                 <p class="mt-2 text-sm text-red-800" role="alert">{{ $report->error_message ?: 'The provider data was unavailable.' }}</p>

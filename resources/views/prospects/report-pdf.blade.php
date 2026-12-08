@@ -25,6 +25,8 @@
         .badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: bold; }
         .needs { background: #fef3c7; color: #92400e; }
         .ready { background: #d1fae5; color: #065f46; }
+        .vis-box { border-radius: 10px; padding: 12px; margin: 10px 0; }
+        .vis-score { font-size: 30px; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -41,7 +43,21 @@
         $score = $readiness['score'];
         $scoreHex = $score === null ? '#64748b' : ($score < 60 ? '#dc2626' : ($score <= 90 ? '#d97706' : '#059669'));
     @endphp
+    @php
+        $localVisibility = app(\App\Services\Prospects\LocalVisibilityService::class)->computeForReport($report);
+        $lvHex = $localVisibility['score'] === null ? '#64748b' : ($localVisibility['score'] < 60 ? '#dc2626' : ($localVisibility['score'] <= 90 ? '#d97706' : '#059669'));
+    @endphp
     <div class="callout"><strong>What I found</strong><p>{{ $report->summary }}</p></div>
+    @if ($localVisibility['sufficient_evidence'])
+        <div class="vis-box" style="background: {{ $lvHex === '#dc2626' ? '#fef2f2' : ($lvHex === '#d97706' ? '#fffbeb' : ($lvHex === '#059669' ? '#ecfdf5' : '#f1f5f9')) }}; border-left: 4px solid {{ $lvHex }};">
+            <strong style="color: {{ $lvHex }};">Local visibility: <span class="vis-score">{{ $localVisibility['score'] }}%</span></strong>
+            <p>Top-three sampled Maps presence. {{ $localVisibility['top_three_observations'] }} of {{ $localVisibility['valid_observations'] }} valid observations appeared in positions 1–3.</p>
+        </div>
+    @else
+        <div class="vis-box" style="background: #f1f5f9; border-left: 4px solid #64748b;">
+            <strong>Local visibility: not enough evidence</strong>
+        </div>
+    @endif
     @if ($report->audit_mode === 'connected')
         <div class="callout"><strong>Activate AI Manager</strong><p>For $99/month per location, Greplio prepares the improvements, asks before any public change, and keeps this profile moving forward every month.</p></div>
     @endif
@@ -49,17 +65,10 @@
     @php
         $preparedWork = is_array($report->prepared_work) ? $report->prepared_work : [];
     @endphp
-    @php
-        $localVisibility = app(\App\Services\Prospects\LocalVisibilityService::class)->computeForReport($report);
-    @endphp
     @if ($localVisibility['sufficient_evidence'])
-        <h2>Local visibility</h2>
-        <p><strong>{{ $localVisibility['score'] }}%</strong> of valid sampled observations appeared in positions 1–3.</p>
-        <p>Average observed rank: {{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }} · Top 10: {{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }} · Not found: {{ $localVisibility['not_found_within_sampled_depth'] }}</p>
+        <h2>Ranking details</h2>
+        <p>Average observed rank: {{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }} · Best rank: {{ $localVisibility['best_position'] ?? '—' }} · Top 10: {{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }} · Not found: {{ $localVisibility['not_found_within_sampled_depth'] }}</p>
         <p class="muted">{{ $localVisibility['disclaimer'] }}</p>
-    @else
-        <h2>Local visibility</h2>
-        <p>Not enough evidence yet for a reliable local visibility score.</p>
     @endif
     @if ($preparedWork)
         <h2>What Greplio has already prepared</h2>
@@ -197,21 +206,12 @@
     @endif
 
     <div class="page-break"></div>
-    <h2>Your first 30 days with Greplio</h2>
-    @if (data_get($report, 'management_plan'))
-        @foreach ($report->management_plan as $week)
-            <h3>Week {{ $week['week'] }} — {{ $week['title'] }}</h3>
-            <p>{{ $week['detail'] }}</p>
-            <p class="muted">{{ $week['owner'] }}</p>
-        @endforeach
-    @else
-        <ol>
-            <li>I verify the key business facts and prepare exact missing or unclear description, services and contact details.</li>
-            <li>You approve only what needs your input; I keep a read-only watch on everything else.</li>
-            <li>I monitor local visibility and reputation signals and report what changed.</li>
-            <li>You receive a clear monthly report and can approve or pause my work at any time.</li>
-        </ol>
-    @endif
+    <h2>What Greplio manages for $99/month</h2>
+    <ul>
+        <li>I prepare the exact description, services, posts and photography your profile needs, and only change it after you approve.</li>
+        <li>I keep an eye on sampled local visibility, reviews and nearby competitors, and tell you what is worth working on next.</li>
+        <li>You approve or pause my work at any time. I never publish posts, replies or profile changes without your go-ahead.</li>
+    </ul>
     <p>Greplio is a done-for-you Google Business Profile manager at $99/month per location. I prepare the work and only make a change after you approve it.</p>
 
     <h2>Technical details</h2>

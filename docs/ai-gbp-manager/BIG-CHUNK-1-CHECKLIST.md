@@ -99,3 +99,10 @@ done unless it was actually verified in the running application or test suite.
       with a sticky desktop business summary, and made prepared work
       category-aware so healthcare phrasing is no longer applied to
       non-healthcare businesses (photo shot list, Google posts and attributes).
+- [x] V12 adaptive intelligence and premium layout pushed: PreparedWorkService
+      now uses the Admin AI Brain prepared_work_generation prompt as its primary
+      path with deterministic grounding/validation and a conservative fallback;
+      the report uses a persistent desktop sidebar with a prominent Local
+      Visibility gauge and exactly two customer actions; the 30-day plan was
+      replaced with a concise service explanation; and the PDF gained a
+      prominent semantic-color visibility score.

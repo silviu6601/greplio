@@ -2,69 +2,172 @@
 
 namespace Tests\Unit;
 
+use App\Models\AiBrainFeature;
+use App\Services\AiBrain\AiProviderResult;
+use App\Services\AiBrain\AiProviderRouter;
+use App\Services\Prospects\PreparedWorkSchemas;
 use App\Services\Prospects\PreparedWorkService;
+use Illuminate\Support\Facades\DB;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 class PreparedWorkServiceTest extends TestCase
 {
-    private function buildFor(string $category, array $overrides = []): array
+    protected function setUp(): void
     {
-        $profile = array_replace_recursive([
-            'business_name' => 'Test Business',
-            'primary_category' => ['displayName' => $category],
-            'address' => ['locality' => 'Chicago'],
-            'primary_category.serviceTypes' => [],
-            'service_items' => [],
-            'available_attributes' => [
-                ['displayName' => 'Wheelchair accessible entrance'],
-                ['displayName' => 'Credit cards'],
-                ['displayName' => 'Appointment required'],
+        parent::setUp();
+
+        config()->set('services.ai_brain.enabled', true);
+        $this->ensurePrompt();
+    }
+
+    private function ensurePrompt(): void
+    {
+        $feature = AiBrainFeature::query()->firstOrCreate(
+            ['key' => 'profile_optimisation'],
+            ['name' => 'Profile optimisation', 'status' => 'foundation'],
+        );
+
+        DB::table('ai_brain_prompts')->updateOrInsert(
+            ['ai_brain_feature_id' => $feature->getKey(), 'key' => 'prepared_work_generation', 'version' => 1],
+            [
+                'title' => 'Adaptive prepared work generation',
+                'body' => 'Generate prepared work from validated business evidence.',
+                'system_template' => 'Use only supplied business facts. Return only the required JSON schema.',
+                'user_template' => "Business: {{business_name}}\n\nValidated business facts:\n{{business_facts}}",
+                'variables' => json_encode(['business_name', 'business_facts']),
+                'model_settings' => json_encode(['route' => 'generation']),
+                'output_schema' => json_encode(PreparedWorkSchemas::generation()),
+                'status' => 'active',
+                'is_active' => true,
+                'approved_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
             ],
-        ], $overrides);
-
-        return app(PreparedWorkService::class)->build($profile, null, []);
+        );
     }
 
-    public function test_non_healthcare_business_receives_no_patient_language_in_photo_plan(): void
+    private function profile(): array
     {
-        $prepared = $this->buildFor('Marketing agency');
-        $shotList = implode(' ', $prepared['photo_shot_list']);
-
-        $this->assertStringNotContainsString('patient', mb_strtolower($shotList));
-        $this->assertStringNotContainsString('treatment', mb_strtolower($shotList));
-    }
-
-    public function test_restaurant_posts_do_not_assume_appointments_or_gentle_care(): void
-    {
-        $prepared = $this->buildFor('Restaurant');
-        $titles = collect($prepared['google_posts'])->pluck('title')->all();
-        $bodies = collect($prepared['google_posts'])->pluck('body')->implode(' ');
-
-        $this->assertNotContains('Book your appointment', $titles);
-        $this->assertStringNotContainsString('gentle care', mb_strtolower($bodies));
-    }
-
-    public function test_healthcare_business_keeps_appropriate_patient_language(): void
-    {
-        $prepared = $this->buildFor('Dental clinic');
-        $shotList = implode(' ', $prepared['photo_shot_list']);
-        $titles = collect($prepared['google_posts'])->pluck('title')->all();
-
-        $this->assertStringContainsString('patients', mb_strtolower($shotList));
-        $this->assertContains('Book your appointment', $titles);
-    }
-
-    public function test_service_descriptions_are_clean_drafts_without_meta_wording(): void
-    {
-        $prepared = $this->buildFor('Dental clinic', [
+        return [
+            'business_name' => 'NeoQRcode',
             'primary_category' => [
-                'displayName' => 'Dental clinic',
-                'serviceTypes' => [['displayName' => 'Teeth whitening']],
+                'displayName' => 'Marketing agency',
+                'serviceTypes' => [['displayName' => 'QR code marketing']],
             ],
-        ]);
-        $description = (string) $prepared['services'][0]['description'];
+            'address' => ['locality' => 'Chicago'],
+            'available_attributes' => [
+                ['displayName' => 'Credit cards'],
+                ['displayName' => 'Online appointments'],
+            ],
+        ];
+    }
 
-        $this->assertSame('We offer teeth whitening.', $description);
-        $this->assertStringNotContainsString('Greplio prepared', $description);
+    private function adaptiveResult(): AiProviderResult
+    {
+        return new AiProviderResult(
+            provider: 'deepseek',
+            model: 'deepseek-flash',
+            protocol: 'responses',
+            content: '{}',
+            structured: [
+                'description' => [
+                    'text' => 'NeoQRcode is a marketing agency in Chicago that helps local businesses create QR code marketing campaigns.',
+                    'status' => 'ready_for_approval',
+                    'evidence' => 'Authorized primary category and service type.',
+                ],
+                'services' => [
+                    ['name' => 'QR code marketing', 'description' => 'QR code campaigns that connect printed materials to a digital destination.', 'status' => 'ready_for_approval'],
+                    ['name' => 'Botox injections', 'description' => 'A service that is not supported by this business.', 'status' => 'needs_confirmation'],
+                ],
+                'categories' => ['primary' => 'Marketing agency', 'secondary' => []],
+                'attributes' => [
+                    ['name' => 'Credit cards', 'value' => true, 'status' => 'needs_confirmation'],
+                    ['name' => 'Free Wi-Fi', 'value' => true, 'status' => 'needs_confirmation'],
+                ],
+                'google_posts' => [
+                    ['title' => 'Welcome to NeoQRcode', 'body' => 'We create QR code marketing that is easy to use and easy to measure.', 'status' => 'ready_for_approval'],
+                    ['title' => 'How QR marketing works', 'body' => 'We connect your printed materials to a simple digital destination.', 'status' => 'ready_for_approval'],
+                    ['title' => 'Get in touch', 'body' => 'Contact NeoQRcode to talk about QR code marketing.', 'status' => 'ready_for_approval'],
+                ],
+                'photo_shot_list' => [
+                    'A clean photo of the office or storefront entrance.',
+                    'A photo of a recent QR code campaign, with no client information in frame.',
+                ],
+                'review_growth_plan' => [
+                    'steps' => [
+                        'Ask genuine recent customers for honest reviews through the business review process.',
+                        'Never offer incentives or gate reviews.',
+                    ],
+                    'status' => 'ready_for_approval',
+                ],
+                'rationale' => 'Grounded in the authorized marketing category and QR code marketing service type.',
+            ],
+            inputTokens: 50,
+            outputTokens: 60,
+            durationMs: 1,
+            estimatedCost: 0.000001,
+        );
+    }
+
+    public function test_adaptive_prepared_work_is_grounded_and_drops_unsupported_services_and_attributes(): void
+    {
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->once()->andReturn($this->adaptiveResult()));
+
+        $prepared = app(PreparedWorkService::class)->build($this->profile(), null, []);
+
+        $this->assertSame('adaptive', $prepared['mode']);
+        $this->assertSame('NeoQRcode is a marketing agency in Chicago that helps local businesses create QR code marketing campaigns.', $prepared['description']['text']);
+
+        $serviceNames = collect($prepared['services'])->pluck('name')->all();
+        $this->assertContains('QR code marketing', $serviceNames);
+        $this->assertNotContains('Botox injections', $serviceNames);
+
+        $attributeNames = collect($prepared['attributes'])->pluck('name')->all();
+        $this->assertContains('Credit cards', $attributeNames);
+        $this->assertNotContains('Free Wi-Fi', $attributeNames);
+    }
+
+    public function test_adaptive_output_with_banned_claims_falls_back_to_deterministic(): void
+    {
+        $result = $this->adaptiveResult();
+        $structured = $result->structured;
+        $structured['description']['text'] = 'The best, guaranteed #1 marketing agency in Chicago.';
+        $banned = new AiProviderResult(
+            provider: $result->provider,
+            model: $result->model,
+            protocol: $result->protocol,
+            content: $result->content,
+            structured: $structured,
+            citations: $result->citations,
+            searchCallCount: $result->searchCallCount,
+            inputTokens: $result->inputTokens,
+            outputTokens: $result->outputTokens,
+            durationMs: $result->durationMs,
+            estimatedCost: $result->estimatedCost,
+            requestId: $result->requestId,
+        );
+
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->once()->andReturn($banned));
+
+        $prepared = app(PreparedWorkService::class)->build($this->profile(), null, []);
+
+        $this->assertSame('deterministic', $prepared['mode']);
+        $this->assertSame('invalid_adaptive_output', $prepared['reason']);
+    }
+
+    public function test_deterministic_fallback_does_not_leak_healthcare_language_into_a_marketing_business(): void
+    {
+        config()->set('services.ai_brain.enabled', false);
+
+        $prepared = app(PreparedWorkService::class)->build($this->profile(), null, []);
+        $shotList = implode(' ', $prepared['photo_shot_list']);
+        $postBodies = collect($prepared['google_posts'])->pluck('body')->implode(' ');
+
+        $this->assertSame('deterministic', $prepared['mode']);
+        $this->assertStringNotContainsString('patient', mb_strtolower($shotList));
+        $this->assertStringNotContainsString('gentle care', mb_strtolower($postBodies));
     }
 }
