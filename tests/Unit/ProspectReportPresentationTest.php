@@ -21,6 +21,40 @@ class ProspectReportPresentationTest extends TestCase
         $this->assertStringNotContainsString('deterministic', strtolower($summary));
     }
 
+    public function test_executive_summary_composes_a_structured_growth_assessment(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+        $report = new ProspectReport([
+            'business_name' => 'Acme Dental',
+            'business_understanding' => [
+                'dimensions' => [
+                    'summary' => 'Acme Dental is a dental clinic in Chicago offering general and cosmetic dentistry.',
+                    'gaps' => [
+                        ['kind' => 'missing', 'detail' => 'The authorized profile has no business description.'],
+                    ],
+                ],
+            ],
+            'strengths' => ['Primary category is set.'],
+            'opportunities' => [
+                [
+                    'title' => 'Add a business description',
+                    'why_it_matters' => 'A clear description helps customers choose with confidence.',
+                    'impact_category' => 'search_relevance',
+                    'requires_confirmation' => true,
+                ],
+            ],
+            'limitations' => ['Public data cannot confirm ownership.'],
+        ]);
+
+        $summary = $service->executiveSummary($report);
+
+        $this->assertSame('Acme Dental is a dental clinic in Chicago offering general and cosmetic dentistry.', $summary['lead']);
+        $this->assertSame(['Primary category is set.'], $summary['strengths']);
+        $this->assertSame('Add a business description', $summary['opportunities'][0]['title']);
+        $this->assertContains('The authorized profile has no business description.', $summary['uncertainties']);
+        $this->assertNotEmpty($summary['next']);
+    }
+
     public function test_prepared_work_filters_sentiment_selective_review_steps(): void
     {
         $service = app(ProspectReportPresentation::class);

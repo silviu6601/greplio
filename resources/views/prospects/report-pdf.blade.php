@@ -111,7 +111,36 @@
 
     <div class="section">
         <h2>What I found</h2>
-        <p>{{ $presentation['summary'] }}</p>
+        <p>{{ $presentation['executive_summary']['lead'] }}</p>
+
+        @if ($presentation['executive_summary']['strengths'] !== [])
+            <h3>What's already working well</h3>
+            <ul>
+                @foreach ($presentation['executive_summary']['strengths'] as $strength)
+                    <li>{{ $strength }}</li>
+                @endforeach
+            </ul>
+        @endif
+
+        @if ($presentation['executive_summary']['opportunities'] !== [])
+            <h3>The most important opportunities</h3>
+            <ol>
+                @foreach ($presentation['executive_summary']['opportunities'] as $opportunity)
+                    <li><strong>{{ $opportunity['title'] }}</strong> — {{ $opportunity['detail'] }}</li>
+                @endforeach
+            </ol>
+        @endif
+
+        @if ($presentation['executive_summary']['uncertainties'] !== [])
+            <h3>What's still uncertain</h3>
+            <ul>
+                @foreach ($presentation['executive_summary']['uncertainties'] as $uncertainty)
+                    <li>{{ $uncertainty }}</li>
+                @endforeach
+            </ul>
+        @endif
+
+        <p>{{ $presentation['executive_summary']['next'] }}</p>
     </div>
 
     @if (data_get($report->search_demand, 'keywords'))

@@ -143,7 +143,39 @@
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="report-summary-heading">
         <h2 id="report-summary-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}What I found</h2>
-        <p class="mt-4 text-base leading-7 text-slate-800">{{ $presentation['summary'] }}</p>
+        <p class="mt-4 text-base leading-7 text-slate-800">{{ $presentation['executive_summary']['lead'] }}</p>
+
+        @if ($presentation['executive_summary']['strengths'] !== [])
+            <h3 class="mt-5 text-lg font-semibold text-slate-950">What's already working well</h3>
+            <ul class="mt-2 space-y-2 text-base leading-6 text-slate-800">
+                @foreach ($presentation['executive_summary']['strengths'] as $strength)
+                    <li class="flex gap-2"><span aria-hidden="true" class="font-semibold text-emerald-700">✓</span><span>{{ $strength }}</span></li>
+                @endforeach
+            </ul>
+        @endif
+
+        @if ($presentation['executive_summary']['opportunities'] !== [])
+            <h3 class="mt-5 text-lg font-semibold text-slate-950">The most important opportunities</h3>
+            <ol class="mt-2 space-y-3 text-base leading-6 text-slate-800">
+                @foreach ($presentation['executive_summary']['opportunities'] as $opportunity)
+                    <li>
+                        <p class="font-semibold text-slate-900">{{ $opportunity['title'] }}</p>
+                        <p class="text-slate-700">{{ $opportunity['detail'] }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+
+        @if ($presentation['executive_summary']['uncertainties'] !== [])
+            <h3 class="mt-5 text-lg font-semibold text-slate-950">What's still uncertain</h3>
+            <ul class="mt-2 list-disc space-y-1 pl-5 text-base leading-6 text-slate-700">
+                @foreach ($presentation['executive_summary']['uncertainties'] as $uncertainty)
+                    <li>{{ $uncertainty }}</li>
+                @endforeach
+            </ul>
+        @endif
+
+        <p class="mt-5 border-t border-slate-100 pt-4 text-base font-medium leading-7 text-slate-900">{{ $presentation['executive_summary']['next'] }}</p>
     </section>
 
     @if (data_get($report->search_demand, 'keywords'))

@@ -220,6 +220,35 @@ class ConnectedFreeAuditService
     }
 
     /**
+     * Recompute deterministic connected-audit findings from an already-read
+     * profile snapshot without a new provider read. This is used to repair
+     * existing reports after deterministic audit rules are corrected.
+     *
+     * @param  array<string, mixed>  $normalized
+     * @param  array<string, mixed>|null  $publicObservation
+     * @param  array<string, mixed>  $comprehensive
+     * @return array{opportunities: array<int, array<string, mixed>>, business_understanding: array<string, mixed>, summary: string}
+     */
+    public function recomputeDeterministic(array $normalized, ?array $publicObservation, array $comprehensive): array
+    {
+        $opportunities = $this->reportOpportunities($comprehensive);
+        $snapshot = new ProfileSnapshot([
+            'normalized' => $normalized,
+            'status' => 'completed',
+        ]);
+
+        return [
+            'opportunities' => $opportunities,
+            'business_understanding' => $this->businessUnderstanding(
+                $normalized,
+                $publicObservation,
+                (array) ($comprehensive['website_evidence'] ?? []),
+            ),
+            'summary' => $this->deterministicSummary($snapshot, $opportunities),
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $comprehensive
      * @return array<int, array<string, mixed>>
      */
@@ -535,6 +564,180 @@ class ConnectedFreeAuditService
     }
 
     /**
+     * Deterministic, evidence-grounded business understanding for connected
+     * audits. This is intentionally conservative: it only claims what the
+     * authorized profile or collected website evidence actually supports.
+     *
+     * @param  array<string, mixed>  $normalized
+     * @param  array<string, mixed>|null  $publicObservation
+     * @param  array<string, mixed>  $websiteEvidence
+     * @return array<string, mixed>
+     */
+    private function businessUnderstanding(array $normalized, ?array $publicObservation, array $websiteEvidence): array
+    {
+        $name = (string) data_get($normalized, 'business_name', 'this business');
+        $category = (string) data_get($normalized, 'primary_category.displayName', data_get($normalized, 'primary_category.name', ''));
+        $website = (string) data_get($normalized, 'website', '');
+        $address = data_get($normalized, 'address');
+        $addressParts = is_array($address)
+            ? array_values(array_filter([
+                data_get($address, 'addressLines.0'),
+                data_get($address, 'locality'),
+                data_get($address, 'regionCode'),
+                data_get($address, 'postalCode'),
+            ], fn (mixed $value): bool => filled($value)))
+            : [];
+        $location = implode(', ', array_map('strval', $addressParts));
+        $regionCode = is_array($address) ? (string) data_get($address, 'regionCode', '') : '';
+        $languageCode = is_array($address) ? (string) data_get($address, 'languageCode', '') : '';
+        $description = trim((string) data_get($normalized, 'description', ''));
+        $serviceItems = (array) data_get($normalized, 'service_items', []);
+        $serviceTypes = (array) data_get($normalized, 'primary_category.serviceTypes', []);
+        $serviceNames = array_values(array_filter(array_map(
+            fn (mixed $service): string => is_array($service) ? (string) ($service['name'] ?? $service['displayName'] ?? '') : (string) $service,
+            $serviceItems,
+        ), fn (string $service): bool => trim($service) !== ''));
+
+        if ($serviceNames === []) {
+            $serviceNames = array_values(array_filter(array_map(
+                fn (mixed $service): string => is_array($service) ? (string) ($service['displayName'] ?? '') : (string) $service,
+                $serviceTypes,
+            ), fn (string $service): bool => trim($service) !== ''));
+        }
+
+        $serviceNames = array_values(array_unique($serviceNames));
+        $mediaCount = (int) data_get($normalized, 'media_count', 0);
+        $gaps = [];
+
+        if ($description === '') {
+            $gaps[] = ['kind' => 'missing', 'detail' => 'The authorized Google profile does not currently have a business description.'];
+        }
+
+        if ($serviceNames === []) {
+            $gaps[] = ['kind' => 'missing', 'detail' => 'The authorized Google profile does not list structured services.'];
+        }
+
+        if ($mediaCount === 0) {
+            $gaps[] = ['kind' => 'missing', 'detail' => 'The authorized Google profile has no photos.'];
+        }
+
+        $websiteText = trim(implode(' ', array_map(
+            fn (array $page): string => trim((string) ($page['text'] ?? '')),
+            (array) ($websiteEvidence['pages'] ?? []),
+        )));
+
+        if ($websiteText === '' || preg_match('/hosting|cpanel|a future space|placeholder|coming soon|under construction/i', $websiteText) === 1) {
+            $gaps[] = [
+                'kind' => 'contradictory',
+                'detail' => 'The website at '.($website !== '' ? $website : 'the profile URL').' did not provide usable business information, so it could not be used as evidence of the actual services.',
+            ];
+        }
+
+        return [
+            'mode' => 'deterministic_connected',
+            'prompt_id' => null,
+            'prompt_version' => null,
+            'execution_id' => null,
+            'provider' => null,
+            'model' => null,
+            'input_tokens' => null,
+            'output_tokens' => null,
+            'estimated_ai_cost_usd' => null,
+            'dimensions' => [
+                'business_identity' => [
+                    'value' => $name,
+                    'status' => 'confirmed_fact',
+                    'note' => 'Business identity was supplied by the authorized Google Business Profile.',
+                ],
+                'services_products' => [
+                    'value' => $serviceNames,
+                    'status' => $serviceNames === [] ? 'unknown' : 'observed_evidence',
+                    'note' => $serviceNames === []
+                        ? 'No structured services are listed; the category service types may indicate possible offerings.'
+                        : 'Derived from the authorized profile service list and category service types.',
+                ],
+                'category' => [
+                    'value' => $category !== '' ? $category : null,
+                    'status' => $category !== '' ? 'observed_evidence' : 'unknown',
+                    'note' => 'Authorized primary category.',
+                ],
+                'target_customers' => [
+                    'value' => null,
+                    'status' => 'unknown',
+                    'note' => 'Not derived from the authorized profile without further evidence.',
+                ],
+                'business_model' => [
+                    'value' => null,
+                    'status' => 'unknown',
+                    'note' => 'Not derived from the authorized profile without further evidence.',
+                ],
+                'geographic_market' => [
+                    'value' => $location !== '' ? $location : null,
+                    'status' => $location !== '' ? 'observed_evidence' : 'unknown',
+                    'note' => 'Authorized profile address.',
+                ],
+                'language_country' => [
+                    'value' => $this->languageCountry($regionCode, $languageCode),
+                    'status' => ($regionCode !== '' || $languageCode !== '') ? 'observed_evidence' : 'unknown',
+                    'note' => 'Authorized profile country and language.',
+                ],
+                'differentiators' => [
+                    'value' => null,
+                    'status' => 'unknown',
+                    'note' => 'No differentiators could be verified from the available profile or website evidence.',
+                ],
+                'gaps' => $gaps,
+                'summary' => $this->deterministicUnderstandingSummary(
+                    $name,
+                    $category,
+                    $location,
+                    $serviceNames,
+                    $description,
+                    $gaps,
+                ),
+            ],
+        ];
+    }
+
+    private function languageCountry(string $regionCode, string $languageCode): ?string
+    {
+        if ($regionCode === '' && $languageCode === '') {
+            return null;
+        }
+
+        if ($regionCode !== '' && $languageCode !== '') {
+            return strtoupper($languageCode).'; '.strtoupper($regionCode);
+        }
+
+        return strtoupper($regionCode !== '' ? $regionCode : $languageCode);
+    }
+
+    /**
+     * @param  array<int, string>  $serviceNames
+     * @param  array<int, array{kind: string, detail: string}>  $gaps
+     */
+    private function deterministicUnderstandingSummary(
+        string $name,
+        string $category,
+        string $location,
+        array $serviceNames,
+        string $description,
+        array $gaps,
+    ): string {
+        $categoryPhrase = $category !== '' ? 'a '.$category : 'a business';
+        $locationPhrase = $location !== '' ? ' in '.$location : '';
+        $opening = "{$name} is {$categoryPhrase}{$locationPhrase}.";
+        $offerings = $serviceNames === []
+            ? 'The authorized profile does not yet list structured services.'
+            : 'The authorized profile indicates '.implode(', ', $serviceNames).'.';
+        $missing = $gaps === []
+            ? 'No material information gaps were identified from the available profile data.'
+            : 'Key gaps include: '.implode('; ', array_map(fn (array $gap): string => $gap['detail'], $gaps)).'.';
+
+        return trim($opening.' '.$offerings.' '.$missing);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function authorizedProfileForAi(ProfileSnapshot $snapshot): array
@@ -724,6 +927,11 @@ class ConnectedFreeAuditService
             'strengths' => $synthesis['strengths'],
             'opportunities' => $synthesis['opportunities'],
             'summary' => (string) $synthesis['summary'],
+            'business_understanding' => $this->businessUnderstanding(
+                $normalized,
+                $publicObservation,
+                (array) ($comprehensive['website_evidence'] ?? []),
+            ),
             'limitations' => array_values(array_unique([
                 ...(array) $synthesis['limitations'],
                 ...(array) ($research['limitations'] ?? []),

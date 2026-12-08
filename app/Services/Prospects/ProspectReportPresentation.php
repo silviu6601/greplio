@@ -20,6 +20,7 @@ class ProspectReportPresentation
     {
         return [
             'summary' => $this->customerSummary($report),
+            'executive_summary' => $this->executiveSummary($report),
             'prepared_work' => $this->sanitizedPreparedWork((array) $report->prepared_work),
             'local_visibility' => app(LocalVisibilityService::class)->computeForReport($report),
             'profile_readiness' => app(ProfileReadinessScore::class)->compute($report),
@@ -47,7 +48,147 @@ class ProspectReportPresentation
             $summary = preg_replace('/\b'.preg_quote($from, '/').'\b/i', $to, $summary) ?? $summary;
         }
 
-        return trim($summary) !== '' ? $summary : 'I reviewed the publicly visible listing and could not identify a substantial immediate weakness in the information I could verify.';
+        if (trim($summary) === '' || preg_match('/no additional business-specific/i', $summary) === 1) {
+            return $this->composedCustomerSummary($report);
+        }
+
+        return trim($summary);
+    }
+
+    /**
+     * Structured, plain-language business growth assessment. It is composed
+     * deterministically from the immutable report snapshot so HTML and PDF
+     * always show the same narrative without a second AI call.
+     *
+     * @return array{lead: string, strengths: array<int, string>, opportunities: array<int, array{title: string, detail: string}>, uncertainties: array<int, string>, next: string}
+     */
+    public function executiveSummary(ProspectReport $report): array
+    {
+        $dimensions = (array) data_get($report->business_understanding, 'dimensions', []);
+        $opportunities = $this->executiveOpportunities($report);
+
+        return [
+            'lead' => $this->executiveLead($report, $dimensions),
+            'strengths' => $this->executiveStrengths($report),
+            'opportunities' => $opportunities,
+            'uncertainties' => $this->executiveUncertainties($report, $dimensions),
+            'next' => $this->executiveNext($report, $opportunities),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $dimensions
+     */
+    private function executiveLead(ProspectReport $report, array $dimensions): string
+    {
+        $understanding = trim((string) ($dimensions['summary'] ?? ''));
+
+        if ($understanding !== '') {
+            return $understanding;
+        }
+
+        return $this->customerSummary($report);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function executiveStrengths(ProspectReport $report): array
+    {
+        return collect((array) $report->strengths)
+            ->map(fn (mixed $strength): string => trim((string) $strength))
+            ->filter(fn (string $strength): bool => $strength !== '')
+            ->take(5)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{title: string, detail: string}>
+     */
+    private function executiveOpportunities(ProspectReport $report): array
+    {
+        $priority = [
+            'search_relevance' => 0,
+            'trust_reputation' => 1,
+            'customer_decision' => 2,
+            'customer_experience' => 3,
+            'accuracy' => 4,
+            'measurement' => 5,
+        ];
+
+        return collect((array) $report->opportunities)
+            ->sortBy(fn (array $opportunity): array => [
+                $priority[$opportunity['impact_category'] ?? 'customer_experience'] ?? 3,
+                ($opportunity['requires_confirmation'] ?? false) ? 1 : 0,
+            ])
+            ->map(fn (array $opportunity): ?array => [
+                'title' => trim((string) ($opportunity['title'] ?? '')),
+                'detail' => trim((string) ($opportunity['why_it_matters'] ?? '')),
+            ])
+            ->filter(fn (?array $opportunity): bool => is_array($opportunity)
+                && $opportunity['title'] !== ''
+                && $opportunity['detail'] !== '')
+            ->take(4)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $dimensions
+     * @return array<int, string>
+     */
+    private function executiveUncertainties(ProspectReport $report, array $dimensions): array
+    {
+        $gaps = collect((array) ($dimensions['gaps'] ?? []))
+            ->map(fn (mixed $gap): string => trim((string) (is_array($gap) ? ($gap['detail'] ?? '') : $gap)))
+            ->filter(fn (string $gap): bool => $gap !== '')
+            ->take(4);
+
+        $limitations = collect((array) $report->limitations)
+            ->map(fn (mixed $limitation): string => trim((string) $limitation))
+            ->filter(fn (string $limitation): bool => $limitation !== '')
+            ->take(3);
+
+        return $gaps->merge($limitations)
+            ->unique()
+            ->take(5)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, array{title: string, detail: string}>  $opportunities
+     */
+    private function executiveNext(ProspectReport $report, array $opportunities): string
+    {
+        if ($opportunities === []) {
+            return 'No material weakness was verified, so Greplio would focus on monitoring rather than inventing changes.';
+        }
+
+        $preparedCount = collect((array) $report->prepared_work)->filter(
+            fn (mixed $value, string $key): bool => in_array($key, ['description', 'services', 'google_posts', 'photo_shot_list'], true)
+                && filled($value),
+        )->count();
+
+        if ($preparedCount > 0) {
+            return 'Greplio has prepared draft improvements from this evidence and will apply them only after you approve.';
+        }
+
+        return 'Greplio can prepare these improvements as soon as the missing details are confirmed.';
+    }
+
+    private function composedCustomerSummary(ProspectReport $report): string
+    {
+        $name = trim((string) $report->business_name);
+        $name = $name !== '' ? $name : 'this business';
+        $opportunities = collect((array) $report->opportunities)->count();
+
+        if ($opportunities === 0) {
+            return "I reviewed the available evidence for {$name} and did not identify a material weakness that is supported by that evidence.";
+        }
+
+        return "I reviewed the available evidence for {$name} and found ".$opportunities.' evidence-backed improvement(s) worth your attention.';
     }
 
     /**

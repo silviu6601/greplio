@@ -172,6 +172,29 @@ class ComprehensiveProfileAuditTest extends FeatureTest
         $this->assertSame('confirm_business_description', $description['action_key']);
     }
 
+    public function test_connected_audit_turns_empty_description_media_and_services_into_opportunities(): void
+    {
+        [$location] = $this->location();
+        $snapshot = $this->snapshot($location, [
+            'description' => '',
+            'media_count' => 0,
+            'media_items' => [],
+            'service_items' => [],
+            'metadata' => ['canModifyServiceList' => true],
+        ]);
+
+        $result = app(ComprehensiveProfileAuditService::class)->connected($snapshot, [], null);
+        $fields = collect($result['opportunities'])->pluck('field')->all();
+
+        $this->assertContains('description', $fields);
+        $this->assertContains('media', $fields);
+        $this->assertContains('service_list', $fields);
+
+        $description = collect($result['opportunities'])->firstWhere('field', 'description');
+        $this->assertSame('needs_confirmation', $description['status']);
+        $this->assertSame('Add a business description', $description['title']);
+    }
+
     public function test_google_read_retrieves_every_attribute_page_and_does_not_call_http_400_unsupported(): void
     {
         [$location] = $this->location();

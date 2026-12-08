@@ -548,6 +548,22 @@ class ComprehensiveProfileAuditService
                     'medium',
                 );
             }
+
+            if ($mode === 'connected') {
+                return $this->opportunity(
+                    'description',
+                    'Add a business description',
+                    'needs_confirmation',
+                    'No description is currently visible on the Google profile.',
+                    null,
+                    'A clear description explains what the business offers and helps prospective customers choose with confidence.',
+                    ['authorized_profile.description', 'authorized_profile.primary_category'],
+                    'confirm_business_description',
+                    true,
+                    'search_relevance',
+                    'medium',
+                );
+            }
         }
 
         if ($row['capability_id'] === 'description'
@@ -655,12 +671,12 @@ class ComprehensiveProfileAuditService
         }
 
         if ($row['capability_id'] === 'services'
-            && in_array($row['observed_state'], ['not_set', 'explicit_empty'], true)
-            && data_get($profile, 'metadata.canModifyServiceList') !== false) {
+            && in_array($row['observed_state'], ['not_set', 'explicit_empty'], true)) {
+            $canModifyServiceList = data_get($profile, 'metadata.canModifyServiceList');
             $fact = collect($facts)->firstWhere('key', 'services');
             $services = trim((string) data_get($fact, 'value.text', ''));
 
-            if ($services !== '') {
+            if ($services !== '' && $canModifyServiceList !== false) {
                 return $this->opportunity(
                     'service_list',
                     'Services',
@@ -676,24 +692,59 @@ class ComprehensiveProfileAuditService
                     'Do these services accurately describe what you currently offer?',
                 );
             }
+
+            if ($mode === 'connected' && (bool) $canModifyServiceList === true) {
+                return $this->opportunity(
+                    'service_list',
+                    'List the services you offer',
+                    'needs_confirmation',
+                    'No structured services are currently visible on the Google profile.',
+                    null,
+                    'A clear service list helps customers understand your genuine core offerings and decide whether to contact you.',
+                    ['authorized_profile.service_items', 'authorized_profile.primary_category'],
+                    'confirm_services',
+                    true,
+                    'search_relevance',
+                    'medium',
+                    'Which services do you currently offer?',
+                );
+            }
         }
 
-        if ($row['capability_id'] === 'media'
-            && $row['observed_state'] === 'observed'
-            && (int) data_get($profile, 'media_count', count((array) data_get($profile, 'media_items', []))) <= 1) {
-            return $this->opportunity(
-                'media',
-                'Photographs',
-                'improvement_identified',
-                'The available media inventory does not show useful interior, team or product imagery.',
-                null,
-                'Authentic photos help customers recognise the business and understand what to expect. I can ask only for the most useful missing view.',
-                ['authorized_profile.media_items'],
-                'upload_business_photo',
-                true,
-                'customer_experience',
-                'low',
-            );
+        if ($row['capability_id'] === 'media') {
+            $mediaCount = (int) data_get($profile, 'media_count', count((array) data_get($profile, 'media_items', [])));
+
+            if ($row['observed_state'] === 'observed' && $mediaCount <= 1) {
+                return $this->opportunity(
+                    'media',
+                    'Photographs',
+                    'improvement_identified',
+                    'The available media inventory does not show useful interior, team or product imagery.',
+                    null,
+                    'Authentic photos help customers recognise the business and understand what to expect. I can ask only for the most useful missing view.',
+                    ['authorized_profile.media_items'],
+                    'upload_business_photo',
+                    true,
+                    'customer_experience',
+                    'low',
+                );
+            }
+
+            if ($mode === 'connected' && in_array($row['observed_state'], ['not_set', 'explicit_empty'], true)) {
+                return $this->opportunity(
+                    'media',
+                    'Add photographs',
+                    'needs_confirmation',
+                    'No photos are currently visible on the Google profile.',
+                    null,
+                    'Authentic photos help customers recognise the business and understand what to expect before they visit.',
+                    ['authorized_profile.media_items'],
+                    'upload_business_photo',
+                    true,
+                    'customer_experience',
+                    'low',
+                );
+            }
         }
 
         $attributes = collect((array) data_get($profile, 'available_attributes', []));
