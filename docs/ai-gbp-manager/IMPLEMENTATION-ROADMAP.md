@@ -2,6 +2,14 @@
 
 Date: 2026-11-30. Proposed; gated on Phase 0 acceptance.
 
+## Permanent market decision (2026-12-08)
+
+The United States is Greplio's primary target market. Use US businesses,
+American English, USD, miles and relevant US local commercial searches.
+Existing international capabilities remain supported where they already work,
+but no additional market development is funded without owner approval. See
+`AGENTS.md` and `US-MARKET-STRATEGY.md`.
+
 ## Phase 0 (this phase)
 
 Backup, restore verification, security investigation, codebase/database/env/

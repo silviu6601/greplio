@@ -1,6 +1,11 @@
 <div class="space-y-8">
     <x-section.hero class="w-full mb-8">
         <div class="mx-auto max-w-3xl px-4 py-10 text-center sm:py-16">
+            @if (session('free_audit_error'))
+                <div class="mx-auto mb-6 max-w-xl rounded-xl bg-red-100 px-4 py-3 text-left text-base text-red-900" role="alert">
+                    <p>{{ session('free_audit_error') }}</p>
+                </div>
+            @endif
             <x-heading.h1 class="mt-4 text-primary-50 font-bold">Get your free Google Business Profile audit.</x-heading.h1>
             <p class="mx-auto mt-4 max-w-xl text-lg text-primary-50/90">Discover what you can improve to attract more local customers.</p>
 

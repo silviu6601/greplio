@@ -5,6 +5,12 @@ Keep token usage low.
 ## Product rules
 - Greplio is a personal, proactive, done-for-you AI growth manager for Google
   Business Profile, built for multi-location businesses.
+- Greplio's primary target market is the United States: American English,
+  USD, miles, relevant US local commercial searches, real US benchmark
+  businesses and US AI-visibility measurements. Existing international
+  capabilities may be preserved where they already work, but no additional
+  development time is allocated to other markets without explicit owner
+  approval. (Owner decision, recorded 2026-12-08.)
 - No fake reviews, incentives, review gating, or auto-posted AI replies.
 - AI replies are drafts only. A human must review and publish.
 - Official Google rating/review count comes from latest Google profile data, not synced review rows.
