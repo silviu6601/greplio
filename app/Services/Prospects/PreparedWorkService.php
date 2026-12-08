@@ -180,6 +180,7 @@ class PreparedWorkService
             'configured_services' => $this->services($authorizedProfile),
             'service_candidates' => $this->catalogServiceCandidates($authorizedProfile),
             'available_attributes' => $this->availableAttributeNames($authorizedProfile),
+            'applicable_categories' => $this->applicableCategories($authorizedProfile, $category),
             'public_observation' => [
                 'description' => $this->scalarText(data_get($publicObservation, 'description', '')),
                 'category' => $this->scalarText(data_get($publicObservation, 'category', '')),
@@ -226,6 +227,10 @@ class PreparedWorkService
             ->values();
         $candidates = collect((array) ($grounding['service_candidates'] ?? []))
             ->map(fn ($service): string => mb_strtolower(trim((string) $service)))
+            ->filter()
+            ->values();
+        $applicableCategories = collect((array) ($grounding['applicable_categories'] ?? []))
+            ->map(fn ($categoryName): string => mb_strtolower(trim((string) $categoryName)))
             ->filter()
             ->values();
         $category = mb_strtolower(trim((string) ($grounding['category'] ?? '')));
@@ -328,7 +333,8 @@ class PreparedWorkService
                 'primary' => $category !== '' ? $category : null,
                 'secondary' => array_values(array_slice(collect((array) data_get($output, 'categories.secondary', []))
                     ->map(fn (mixed $item): ?string => $this->clean((string) $item))
-                    ->filter()
+                    ->filter(fn (?string $item): bool => $item !== null
+                        && $applicableCategories->contains(fn (string $allowed): bool => $item !== '' && $this->normalizeCategory($item) === $this->normalizeCategory($allowed)))
                     ->all(), 0, 3)),
             ],
             'attributes' => $attributes,
@@ -343,6 +349,9 @@ class PreparedWorkService
         $lower = mb_strtolower($text);
 
         return preg_match('/\b(guaranteed?|best|#1|number one|top rated|award-winning|certified|licensed|insured)\b/u', $lower) === 1
+            || preg_match('/\b(award|winner|expert|specialist|qualified|established|since|est\.)\b/u', $lower) === 1
+            || preg_match('/\b(24\/7|always open|free|discount|limited time|special offer|promo)\b/u', $lower) === 1
+            || preg_match('/\b(19|20)\d{2}\b/u', $text) === 1
             || preg_match('/[$€£]\s?\d/u', $text) === 1
             || preg_match('/\b\d+\s*(years? of experience|% off)\b/u', $lower) === 1;
     }
@@ -367,6 +376,38 @@ class PreparedWorkService
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function applicableCategories(array $authorizedProfile, string $primary): array
+    {
+        $primary = trim($primary);
+        $fromValidation = collect((array) data_get($authorizedProfile, 'category_validation', []))
+            ->map(fn ($category): string => is_array($category)
+                ? (string) ($category['displayName'] ?? $category['name'] ?? '')
+                : (string) $category)
+            ->filter()
+            ->values();
+        $fromSecondary = collect((array) data_get($authorizedProfile, 'secondary_categories', []))
+            ->map(fn ($category): string => is_array($category)
+                ? (string) ($category['displayName'] ?? $category['name'] ?? '')
+                : (string) $category)
+            ->filter()
+            ->values();
+
+        return $fromValidation->merge($fromSecondary)
+            ->push($primary)
+            ->filter(fn (string $category): bool => trim($category) !== '')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function normalizeCategory(string $category): string
+    {
+        return preg_replace('/[^a-z0-9]+/u', ' ', mb_strtolower(trim($category))) ?? mb_strtolower(trim($category));
     }
 
     /**

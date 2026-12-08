@@ -229,4 +229,58 @@ class PreparedWorkServiceTest extends TestCase
         $this->assertStringNotContainsString('patient', mb_strtolower($shotList));
         $this->assertStringNotContainsString('gentle care', mb_strtolower($postBodies));
     }
+
+    public function test_secondary_categories_are_validated_against_applicable_google_categories(): void
+    {
+        $result = $this->adaptiveResult();
+        $structured = $result->structured;
+        $structured['categories'] = ['primary' => 'Marketing agency', 'secondary' => ['Marketing agency', 'QR code service']];
+
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+                provider: $result->provider,
+                model: $result->model,
+                protocol: $result->protocol,
+                content: $result->content,
+                structured: $structured,
+                inputTokens: $result->inputTokens,
+                outputTokens: $result->outputTokens,
+                durationMs: $result->durationMs,
+                estimatedCost: $result->estimatedCost,
+            )));
+
+        $profile = $this->profile();
+        $profile['category_validation'] = [['displayName' => 'Marketing agency']];
+        $prepared = app(PreparedWorkService::class)->build($profile, null, []);
+
+        $this->assertSame('adaptive', $prepared['mode']);
+        $this->assertSame(['Marketing agency'], $prepared['categories']['secondary']);
+    }
+
+    public function test_unsupported_factual_claims_are_dropped_from_prepared_work(): void
+    {
+        $result = $this->adaptiveResult();
+        $structured = $result->structured;
+        $structured['google_posts'][0]['body'] = 'We have been serving since 1987 and are the best agency in town.';
+
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+                provider: $result->provider,
+                model: $result->model,
+                protocol: $result->protocol,
+                content: $result->content,
+                structured: $structured,
+                inputTokens: $result->inputTokens,
+                outputTokens: $result->outputTokens,
+                durationMs: $result->durationMs,
+                estimatedCost: $result->estimatedCost,
+            )));
+
+        $prepared = app(PreparedWorkService::class)->build($this->profile(), null, []);
+
+        $this->assertSame('adaptive', $prepared['mode']);
+        $this->assertCount(2, $prepared['google_posts']);
+        $bodies = collect($prepared['google_posts'])->pluck('body')->implode(' ');
+        $this->assertStringNotContainsString('since 1987', $bodies);
+    }
 }
