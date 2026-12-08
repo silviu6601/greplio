@@ -332,7 +332,9 @@ class PreparedWorkService
 
         $steps = collect((array) data_get($output, 'review_growth_plan.steps', []))
             ->map(fn (mixed $step): ?string => $this->clean((string) $step))
-            ->filter(fn (string $step): bool => $step !== '' && ! $this->bannedClaims($step))
+            ->filter(fn (string $step): bool => $step !== ''
+                && ! $this->bannedClaims($step)
+                && ! $this->reviewSolicitationPolicyViolation($step))
             ->take(5)
             ->values()
             ->all();
@@ -387,6 +389,15 @@ class PreparedWorkService
             || preg_match('/\b(19|20)\d{2}\b/u', $text) === 1
             || preg_match('/[$€£]\s?\d/u', $text) === 1
             || preg_match('/\b\d+\s*(years? of experience|% off)\b/u', $lower) === 1;
+    }
+
+    private function reviewSolicitationPolicyViolation(string $text): bool
+    {
+        $lower = mb_strtolower($text);
+        $requestVerb = preg_match('/\b(ask|request|invite|encourage|solicit|target)\b/u', $lower) === 1;
+        $sentimentSelect = preg_match('/\b(satisfied|happy|positive|only|best|customer who|clients who|people who)\b/u', $lower) === 1;
+
+        return $requestVerb && $sentimentSelect;
     }
 
     private function internalMarker(string $text): bool

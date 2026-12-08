@@ -217,6 +217,43 @@ class PreparedWorkServiceTest extends TestCase
         $this->assertSame('invalid_adaptive_output', $prepared['reason']);
     }
 
+    public function test_review_growth_steps_are_neutral_and_do_not_select_by_sentiment(): void
+    {
+        $result = $this->adaptiveResult();
+        $structured = $result->structured;
+        $structured['review_growth_plan'] = [
+            'steps' => [
+                'Ask satisfied patients for positive reviews.',
+                'Ask genuine recent customers for honest reviews.',
+            ],
+            'status' => 'ready_for_approval',
+        ];
+        $adaptive = new AiProviderResult(
+            provider: $result->provider,
+            model: $result->model,
+            protocol: $result->protocol,
+            content: $result->content,
+            structured: $structured,
+            citations: $result->citations,
+            searchCallCount: $result->searchCallCount,
+            inputTokens: $result->inputTokens,
+            outputTokens: $result->outputTokens,
+            durationMs: $result->durationMs,
+            estimatedCost: $result->estimatedCost,
+            requestId: $result->requestId,
+        );
+
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->once()->andReturn($adaptive));
+
+        $prepared = app(PreparedWorkService::class)->build($this->profile(), null, []);
+        $steps = mb_strtolower(implode(' ', $prepared['review_growth_plan']['steps']));
+
+        $this->assertStringNotContainsString('satisfied', $steps);
+        $this->assertStringNotContainsString('positive reviews', $steps);
+        $this->assertStringContainsString('genuine recent customers', $steps);
+    }
+
     public function test_deterministic_fallback_does_not_leak_healthcare_language_into_a_marketing_business(): void
     {
         config()->set('services.ai_brain.enabled', false);

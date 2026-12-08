@@ -4,23 +4,23 @@
     <meta charset="utf-8">
     <style>
         body { font-family: DejaVu Sans, sans-serif; color: #111827; font-size: 10.5px; line-height: 1.5; }
-        .brand { border-bottom: 2px solid #0f766e; padding-bottom: 8px; margin-bottom: 14px; }
-        .brand-mark { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 7px; background: #0f766e; color: white; font-weight: bold; margin-right: 8px; }
-        .hero { background: #0f172a; color: white; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-        .hero h1 { color: white; margin: 0; font-size: 23px; }
-        .hero p { color: #cbd5e1; margin: 2px 0; }
+        .brand { border-bottom: 2px solid #6523d0; padding-bottom: 8px; margin-bottom: 14px; }
+        .brand-mark { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 7px; background: #6523d0; color: white; font-weight: bold; margin-right: 8px; }
+        .hero { background: #f1e9fc; color: white; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+        .hero h1 { color: #0f172a; margin: 0; font-size: 23px; }
+        .hero p { color: #334155; margin: 2px 0; }
         h1 { font-size: 22px; margin: 0 0 4px; }
-        h2 { font-size: 15px; margin: 18px 0 8px; color: #0f766e; }
+        h2 { font-size: 15px; margin: 18px 0 8px; color: #6523d0; }
         h3 { font-size: 12px; margin: 12px 0 4px; }
         p { margin: 3px 0; }
         ul, ol { margin: 4px 0 8px 18px; padding: 0; }
         table { width: 100%; border-collapse: collapse; margin-top: 6px; }
         th, td { border-bottom: 1px solid #e5e7eb; padding: 5px; text-align: left; vertical-align: top; }
         .muted { color: #6b7280; }
-        .callout { background: #ecfdf5; border-left: 4px solid #0f766e; padding: 10px; margin: 10px 0; }
-        .score { font-size: 30px; font-weight: bold; color: #0f766e; }
+        .callout { background: #ecfdf5; border-left: 4px solid #6523d0; padding: 10px; margin: 10px 0; }
+        .score { font-size: 30px; font-weight: bold; color: #6523d0; }
         .bar-bg { background: #e2e8f0; height: 6px; border-radius: 3px; margin-top: 3px; }
-        .bar { background: #0f766e; height: 6px; border-radius: 3px; }
+        .bar { background: #6523d0; height: 6px; border-radius: 3px; }
         .page-break { page-break-before: always; }
         .badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: bold; }
         .needs { background: #fef3c7; color: #92400e; }
@@ -36,6 +36,13 @@
         <h1>{{ $report->business_name }}</h1>
         <p>{{ $report->address }}</p>
         <p class="muted">Observed {{ $report->observed_at?->format('j F Y, H:i T') }} · {{ $report->audit_mode === 'connected' ? 'Authorized Google data' : 'Public data only' }}</p>
+        <table>
+            <tr><td><strong>Category</strong></td><td>{{ $report->category ?: 'Not available' }}</td></tr>
+            <tr><td><strong>Website</strong></td><td>{{ data_get($report->business_snapshot, 'website') ?: 'Not available' }}</td></tr>
+            <tr><td><strong>Telephone</strong></td><td>{{ data_get($report->business_snapshot, 'phone') ?: 'Not available' }}</td></tr>
+            <tr><td><strong>Google rating</strong></td><td>{{ data_get($report->business_snapshot, 'rating') ?? 'Not available' }}</td></tr>
+            <tr><td><strong>Review count</strong></td><td>{{ data_get($report->business_snapshot, 'review_count') !== null ? number_format((int) data_get($report->business_snapshot, 'review_count')) : 'Not available' }}</td></tr>
+        </table>
     </div>
 
     @php
