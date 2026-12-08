@@ -120,7 +120,11 @@
     <p>{{ $readiness['explanation'] }}</p>
     @foreach ($readiness['components'] as $component)
         <p><strong>{{ $component['label'] }}</strong> — {{ $component['score'] === null ? 'Not observed' : $component['score'].'%' }}</p>
-        @php($componentBar = $component['score'] === null ? '#94a3b8' : ($component['score'] < 60 ? '#b91c1c' : ($component['score'] <= 90 ? '#92400e' : '#15803d')))
+        @php
+            $componentBar = $component['score'] === null
+                ? '#94a3b8'
+                : ($component['score'] < 60 ? '#b91c1c' : ($component['score'] <= 90 ? '#92400e' : '#15803d'));
+        @endphp
         <div class="bar-bg"><div class="bar" style="width: {{ $component['score'] === null ? 0 : min(100, max(0, (int) $component['score'])) }}%; background: {{ $componentBar }}"></div></div>
     @endforeach
     <p class="muted">{{ $readiness['disclaimer'] }}</p>
