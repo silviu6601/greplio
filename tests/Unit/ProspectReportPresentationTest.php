@@ -181,4 +181,14 @@ class ProspectReportPresentationTest extends TestCase
 
         $this->assertStringContainsString('keep its recommendations up to date', $service->aiManagerTrustStatement());
     }
+
+    public function test_profile_guard_is_not_marked_available_until_fully_verified(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+        $profileGuard = collect($service->aiManagerFeatures())
+            ->firstWhere('id', 'profile_guard');
+
+        $this->assertNotNull($profileGuard);
+        $this->assertNotSame('live', $profileGuard['status']);
+    }
 }

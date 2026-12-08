@@ -61,9 +61,9 @@ return [
             'title' => 'Profile Guard',
             'what' => 'Monitors your profile for unwanted edits and potential policy problems.',
             'why' => 'Helps you identify problems before they cause further disruption.',
-            'status' => 'live',
+            'status' => 'partial',
             'intelligence_module' => 'policy_guard',
-            'limitation' => 'Read-only monitoring is operational; it never automatically changes your profile.',
+            'limitation' => 'Read-only monitoring is operational for connected Google locations; AI-supported policy assessment and alerting are not yet fully verified.',
         ],
         [
             'id' => 'google_maps_rankings',

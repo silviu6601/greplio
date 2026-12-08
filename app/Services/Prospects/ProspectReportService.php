@@ -699,7 +699,8 @@ class ProspectReportService
             'work_hours' => data_get($item, 'work_time.work_hours.timetable', $item['work_hours'] ?? null),
             'services' => (array) ($item['services'] ?? []),
             'current_attributes' => (array) ($item['attribute'] ?? $item['current_attributes'] ?? []),
-            'available_attributes' => (array) ($item['available_attributes'] ?? []),
+            'available_attributes' => (array) ($item['available_attributes'] ?? data_get($item, 'attributes.available_attributes', [])),
+            'additional_categories' => (array) ($item['additional_categories'] ?? []),
             'total_photos' => is_numeric($item['total_photos'] ?? null) ? (int) $item['total_photos'] : null,
             'photo_urls' => array_values((array) ($item['photos'] ?? data_get($item, 'main_image', []))),
             'rating_distribution' => (array) ($item['rating_distribution'] ?? []),
@@ -715,7 +716,7 @@ class ProspectReportService
             'capability_matrix' => [
                 'public_observation' => 'available',
                 'current_attributes' => $item['attribute'] ?? $item['current_attributes'] ?? null,
-                'available_attributes' => $item['available_attributes'] ?? null,
+                'available_attributes' => $item['available_attributes'] ?? data_get($item, 'attributes.available_attributes'),
             ],
         ];
     }

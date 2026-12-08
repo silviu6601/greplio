@@ -351,7 +351,7 @@
 
     <div class="section">
         <h2>Greplio AI Manager</h2>
-        <p>Greplio is a done-for-you Google Business Profile manager at <strong>${{ number_format($aiPrice) }}/month per location</strong>. It prepares improvements, keeps watch on your profile and reviews, and only changes your profile after you approve.</p>
+        <p>Greplio is a done-for-you Google Business Profile manager, planned at <strong>${{ number_format($aiPrice) }}/month per location</strong>. It prepares improvements, keeps watch on your profile and reviews, and only changes your profile after you approve.</p>
 
         @foreach ($aiFeatures as $feature)
             <div class="recommendation">
@@ -365,7 +365,7 @@
         @endforeach
 
         <p>{{ $trustStatement }}</p>
-        <p><strong>Activate My AI Manager — ${{ number_format($aiPrice) }}/month per location.</strong></p>
+        <p><strong>Get started with Greplio.</strong> The ${{ number_format($aiPrice) }}/month AI Manager plan is not available to purchase yet. Getting started takes you to create your free Greplio account.</p>
     </div>
 </body>
 </html>

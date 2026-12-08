@@ -100,11 +100,11 @@
 
         <div class="mt-5 flex flex-col gap-3 sm:flex-row">
             @if ($activateIsLink)
-                <a href="{{ $activateUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate My AI Manager — $99/month</a>
+                <a href="{{ $activateUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Get started with Greplio</a>
             @else
                 <form method="POST" action="{{ $activateFormAction }}" class="m-0">
                     @csrf
-                    <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 sm:w-auto">Activate My AI Manager — $99/month</button>
+                    <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 sm:w-auto">Get started with Greplio</button>
                 </form>
             @endif
             @if ($pdfUrl)
@@ -621,7 +621,7 @@
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="service-heading">
         <h2 id="service-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}Greplio AI Manager</h2>
-        <p class="mt-3 text-base leading-7 text-slate-800">Greplio is a done-for-you Google Business Profile manager at <strong>${{ number_format($aiPrice) }}/month per location</strong>. It prepares improvements, keeps watch on your profile and reviews, and only changes your profile after you approve.</p>
+        <p class="mt-3 text-base leading-7 text-slate-800">Greplio is a done-for-you Google Business Profile manager, planned at <strong>${{ number_format($aiPrice) }}/month per location</strong>. It prepares improvements, keeps watch on your profile and reviews, and only changes your profile after you approve.</p>
 
         <div class="mt-6 space-y-3">
             @foreach ($aiFeatures as $feature)
@@ -647,17 +647,18 @@
 
         <div class="mt-6 flex flex-col gap-3 sm:flex-row">
             @if ($activateIsLink)
-                <a href="{{ $activateUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate My AI Manager — ${{ number_format($aiPrice) }}/month</a>
+                <a href="{{ $activateUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Get started with Greplio</a>
             @else
                 <form method="POST" action="{{ $activateFormAction }}" class="m-0">
                     @csrf
-                    <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 sm:w-auto">Activate My AI Manager — ${{ number_format($aiPrice) }}/month</button>
+                    <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 sm:w-auto">Get started with Greplio</button>
                 </form>
             @endif
             @if ($pdfUrl)
                 <a href="{{ $pdfUrl }}" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-3 text-base font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">{!! $icon($download, 'inline h-5 w-5 text-slate-600') !!}Download PDF</a>
             @endif
         </div>
+        <p class="mt-2 text-sm leading-6 text-slate-600">The ${{ number_format($aiPrice) }}/month AI Manager plan is not available to purchase yet. Getting started takes you to create your free Greplio account.</p>
     </section>
 
     @if ($inline)

@@ -422,6 +422,12 @@ class ProspectIntelligenceTest extends FeatureTest
             'place_id' => 'place-target',
             'cid' => 'cid-target',
             'location' => ['latitude' => 41.88, 'longitude' => -87.63],
+            'additional_categories' => ['Cosmetic dentist', 'Dentist'],
+            'attributes' => [
+                'available_attributes' => [
+                    'accessibility' => ['has_wheelchair_accessible_entrance'],
+                ],
+            ],
         ];
         $competitors = [
             ['title' => 'Nearby Dental', 'address' => '101 Main St, Chicago, IL 60601', 'category' => 'Dentist', 'rating' => ['value' => 4.8, 'votes_count' => 80], 'place_id' => 'place-a', 'cid' => 'cid-a'],
@@ -462,6 +468,8 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertSame('place_id_exact', $report->identity_verification);
         $this->assertSame(9, data_get($report->business_snapshot, 'work_hours.monday.0.open.hour'));
         $this->assertSame(17, data_get($report->business_snapshot, 'work_hours.monday.0.close.hour'));
+        $this->assertSame(['Cosmetic dentist', 'Dentist'], $report->business_snapshot['additional_categories']);
+        $this->assertSame(['accessibility' => ['has_wheelchair_accessible_entrance']], $report->business_snapshot['available_attributes']);
         $this->assertSame([
             'Dentist in Chicago',
             'best Dentist in Chicago',

@@ -64,3 +64,8 @@ Schedule::command('profile-guard:dispatch-scans')
     ->onOneServer();
 
 Schedule::command('horizon:snapshot')->everyFiveMinutes();
+
+Schedule::command('maintenance:monitor-tmp-space')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();

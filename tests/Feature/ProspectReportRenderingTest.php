@@ -96,4 +96,32 @@ class ProspectReportRenderingTest extends TestCase
         $this->assertStringContainsString('What could more customers mean for your business?', $html);
         $this->assertStringContainsString('Average revenue per new customer', $html);
     }
+
+    public function test_ai_manager_activation_does_not_misrepresent_paid_subscription(): void
+    {
+        $report = $this->reportWithSelectiveReviewStep();
+        $html = Blade::render('<x-prospects.report-content :report="$report" :token="null" :inline="false" :pdf-url="null" />', [
+            'report' => $report,
+        ]);
+
+        $this->assertStringContainsString('Get started with Greplio', $html);
+        $this->assertStringNotContainsString('Activate My AI Manager — $99/month', $html);
+        $this->assertStringContainsString('not available to purchase yet', $html);
+    }
+
+    public function test_pdf_ai_manager_activation_is_honest(): void
+    {
+        $report = $this->reportWithSelectiveReviewStep();
+        $pdf = app(ProspectReportPdf::class)->configure(Pdf::loadView('prospects.report-pdf', compact('report')), $report);
+        $output = $pdf->output();
+
+        $textFile = tempnam(sys_get_temp_dir(), 'greplio-pdf-').'.txt';
+        file_put_contents($textFile, $output);
+        $text = (string) shell_exec('pdftotext -layout '.escapeshellarg($textFile).' - 2>/dev/null');
+        unlink($textFile);
+
+        $this->assertStringContainsString('Get started with Greplio', $text);
+        $this->assertStringContainsString('not available to purchase yet', $text);
+        $this->assertStringNotContainsString('Activate My AI Manager', $text);
+    }
 }
