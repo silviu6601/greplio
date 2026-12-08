@@ -1,0 +1,138 @@
+[
+    {
+        "key": "business_manager",
+        "name": "Business AI Manager",
+        "implementation_status": "foundation",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "review_replies",
+        "name": "Review replies",
+        "implementation_status": "pilot",
+        "research_status": "idle",
+        "evaluation_status": "passed",
+        "research_enabled": true
+    },
+    {
+        "key": "profile_optimisation",
+        "name": "Google Business Profile optimization and comprehensive audit",
+        "implementation_status": "foundation",
+        "research_status": "failed",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "scoring_intelligence",
+        "name": "Profile readiness scoring",
+        "implementation_status": "implemented",
+        "research_status": "idle",
+        "evaluation_status": "passed",
+        "research_enabled": true
+    },
+    {
+        "key": "prospect_intelligence",
+        "name": "Prospect Intelligence",
+        "implementation_status": "pilot",
+        "research_status": "idle",
+        "evaluation_status": "passed",
+        "research_enabled": true
+    },
+    {
+        "key": "local_search",
+        "name": "Local search",
+        "implementation_status": "planned",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "competitors",
+        "name": "Competitors",
+        "implementation_status": "planned",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "content",
+        "name": "Content and seasonal",
+        "implementation_status": "planned",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "visuals",
+        "name": "Visuals",
+        "implementation_status": "planned",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "review_growth",
+        "name": "Review growth",
+        "implementation_status": "planned",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "reputation",
+        "name": "Reputation",
+        "implementation_status": "planned",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "policy_guard",
+        "name": "Profile Guard / Google Policy Intelligence",
+        "implementation_status": "foundation",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "reporting",
+        "name": "Reporting",
+        "implementation_status": "planned",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "onboarding",
+        "name": "Onboarding",
+        "implementation_status": "active",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "communication_engagement",
+        "name": "Communication & engagement",
+        "implementation_status": "active",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "ui_ux_accessibility",
+        "name": "UI/UX & accessibility",
+        "implementation_status": "active",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": true
+    },
+    {
+        "key": "messaging",
+        "name": "Messaging and integrations",
+        "implementation_status": "deferred",
+        "research_status": "idle",
+        "evaluation_status": "not_evaluated",
+        "research_enabled": false
+    }
+]

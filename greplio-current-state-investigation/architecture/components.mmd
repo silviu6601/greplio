@@ -1,0 +1,37 @@
+flowchart TB
+  subgraph Public["Public acquisition"]
+    H["Home /"] --> PA["Prospect access /free-business-analysis"]
+    PA --> GP["Google Places autocomplete"]
+    GP --> PD["PublicProspectDiscoveryService"]
+    PD --> PR["ProspectReportService"]
+    PR --> Q["Horizon queue"]
+    Q --> PR
+    PR --> RPT["HTML report + PDF"]
+  end
+  subgraph Connected["Connected audit"]
+    FA["FreeAuditConnectionController"] --> BS["bundle.social OAuth"]
+    BS --> CS["Channel selection"]
+    CS --> CAS["ConnectedFreeAuditService"]
+    CAS --> RPT
+  end
+  subgraph Providers["Providers"]
+    PD --> DFS["DataForSEO"]
+    CAS --> DFS
+    PR --> DFS
+    PR --> AI["Admin AI Brain"]
+    AI --> OA["OpenAI"]
+    AI --> DS["DeepSeek"]
+    BS --> BUND["bundle.social API"]
+  end
+  subgraph Paid["Paid manager foundation"]
+    DB["Dashboard panel"] --> LOC["Locations / access"]
+    LOC --> GBP["GoogleBusinessConnectionService"]
+    GBP --> BUND
+    DB --> OPT["ProfileOptimizationService"]
+    DB --> PG["ProfileGuardService"]
+    DB --> BM["BusinessManager"]
+  end
+  subgraph Admin["Admin"]
+    ADM["Admin panel"] --> AIB["Admin AI Brain"]
+    ADM --> PDESK["Prospect Desk"]
+  end

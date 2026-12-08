@@ -1,0 +1,36 @@
+{
+  "base": "https://dev.greplio.com",
+  "pages": [
+    {
+      "viewport": "320",
+      "screenshot": "storage/app/greplio/exports/free-audit-journey-v2-dental/free-audit-320.png",
+      "trace": "storage/app/greplio/exports/free-audit-journey-v2-dental/free-audit-320-trace.zip",
+      "overflow": 0,
+      "pdfLink": true
+    },
+    {
+      "viewport": "390",
+      "screenshot": "storage/app/greplio/exports/free-audit-journey-v2-dental/free-audit-390.png",
+      "trace": "storage/app/greplio/exports/free-audit-journey-v2-dental/free-audit-390-trace.zip",
+      "overflow": 0,
+      "pdfLink": true
+    },
+    {
+      "viewport": "768",
+      "screenshot": "storage/app/greplio/exports/free-audit-journey-v2-dental/free-audit-768.png",
+      "trace": "storage/app/greplio/exports/free-audit-journey-v2-dental/free-audit-768-trace.zip",
+      "overflow": 0,
+      "pdfLink": true
+    },
+    {
+      "viewport": "1440",
+      "screenshot": "storage/app/greplio/exports/free-audit-journey-v2-dental/free-audit-1440.png",
+      "trace": "storage/app/greplio/exports/free-audit-journey-v2-dental/free-audit-1440-trace.zip",
+      "overflow": 0,
+      "pdfLink": true
+    }
+  ],
+  "issues": [],
+  "consoleErrors": [],
+  "pageErrors": []
+}

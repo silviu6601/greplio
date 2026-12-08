@@ -1,0 +1,17 @@
+Greplio verification results — 2026-12-08 (branch refactor/ai-gbp-manager, HEAD d8c4ec82)
+
+$ php artisan test --compact
+Tests: 685 passed (2796 assertions)
+Duration: 123.43s
+
+$ vendor/bin/pint --dirty --format agent
+{"tool":"pint","result":"passed"}
+
+$ composer validate --no-check-publish
+./composer.json is valid
+
+$ npm run build
+vite v7.3.3 — built in 4.46s (209 modules; one chunk-size warning, not an error)
+
+No external provider calls were made during these runs. Tests use the dedicated
+greplio_testing database (phpunit.xml).

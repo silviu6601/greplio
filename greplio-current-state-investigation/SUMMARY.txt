@@ -1,0 +1,59 @@
+Greplio current-state investigation (STEP 00)
+============================================
+
+Date: 2026-12-08
+Repository: silviu6601/greplio, branch refactor/ai-gbp-manager
+HEAD: d8c4ec82 "feat(growth-audit): harden Maps autocomplete init and codify visual-acceptance rules"
+Evidence repo: silviu6601/dentalpostify-evidence (dedicated Greplio directory)
+
+Verdict in one paragraph
+------------------------
+Greplio is a functioning, well-tested Laravel 13 / Filament 5 application whose
+main demonstrable product today is the no-login public Growth Audit (V1-V14)
+plus a connected Google-authorized variant. That journey is real, evidence-driven,
+and mostly verified end-to-end. The paid "$99/month done-for-you AI Manager" that
+was the original product vision is only partially built: its foundation (multi-
+location access, onboarding, Admin AI Brain, profile audit/optimization, profile
+guard, business manager) exists in code with passing tests, but the live DEV
+database contains zero locations, zero subscriptions, zero plans, and the Stripe
+test keys plus a $99 plan are absent, so the paid journey has never been exercised
+as a connected customer flow in the current environment. AI intelligence is
+architected through a real Admin AI Brain, but in production Growth Audit runs it
+has almost always fallen back to deterministic behaviour (empty provider responses
+for keyword discovery, deterministic structural review for prepared work). No
+actual Google profile modifications or publications are performed anywhere; all
+execution paths are gated behind human approval and currently read-only.
+
+What is fully implemented and verified
+--------------------------------------
+- Public Growth Audit: Google Places autocomplete -> business selection -> bounded
+  DataForSEO research -> Livewire progress -> completed HTML report + PDF at
+  320/390/768/1440 with zero horizontal overflow.
+- Local Visibility percentage (deterministic, sampled Google Maps positions 1-3),
+  ranking metrics, top-3/top-10 coverage, provider-failure exclusion.
+- Geographic visibility heatmap from real coordinate observations.
+- Competitor comparison table, search-demand dataset, prepared work
+  (description/services/categories/attributes/posts/photo shot list/review plan).
+- Signed, expiring, noindex report links and PDF download.
+- Connected Growth Audit via bundle.social OAuth (one-time state, session-bound).
+- Admin AI Brain: feature registry, versioned prompts, research/knowledge/
+  evaluation lifecycle, budget guard, provider router (OpenAI + DeepSeek), rollback.
+- Multi-location / multi-user access foundation (locations, access levels, teams).
+- SaaSykit foundation: auth, tenancy, billing scaffolding, Filament admin/dashboard.
+
+What is partially implemented
+-----------------------------
+- Paid AI Manager onboarding and profile optimization (code + tests, no live data).
+- Business AI Manager (assessments, growth plans, requests) (code + tests, no data).
+- Profile Guard (code + tests, no live scans).
+- Prepared work intelligence (adaptive prompt exists; production runs fall back).
+
+What is missing / blocked
+-------------------------
+- $99/month plan, product, price and Stripe test checkout (keys absent in DEV).
+- Customer-editable keyword selection and geographic area (only displayed).
+- AI visibility observations (Google-first scope, intentionally excluded for now).
+- Live connected Google-consent journey end-to-end (human OAuth gate; never
+  completed as a customer flow in this investigation).
+
+See CURRENT-STATE.md for the full honest assessment with P0-P3 priorities.

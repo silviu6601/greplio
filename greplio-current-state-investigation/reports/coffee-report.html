@@ -1,0 +1,618 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="U30lpN8tJfB35xx75UpB1stnrP9djYkiSIIbmOeZ">
+    <meta name="description" content="A free, evidence-backed public Google Business Profile review from Greplio.">
+    <title>Public business profile report | Greplio</title>
+    <link rel="shortcut icon" type="image/x-icon" href="https://dev.greplio.com/images/favicon.ico">
+    <link rel="preload" as="style" href="https://dev.greplio.com/build/assets/app-BFQlruEU.css"><link rel="stylesheet" href="https://dev.greplio.com/build/assets/app-BFQlruEU.css" data-navigate-track="reload">        <meta name="robots" content="noindex, nofollow, noarchive">
+    <!-- Livewire Styles --><style>[wire\:loading][wire\:loading], [wire\:loading\.delay][wire\:loading\.delay], [wire\:loading\.list-item][wire\:loading\.list-item], [wire\:loading\.inline-block][wire\:loading\.inline-block], [wire\:loading\.inline][wire\:loading\.inline], [wire\:loading\.block][wire\:loading\.block], [wire\:loading\.flex][wire\:loading\.flex], [wire\:loading\.table][wire\:loading\.table], [wire\:loading\.grid][wire\:loading\.grid], [wire\:loading\.inline-flex][wire\:loading\.inline-flex] {display: none;}[wire\:loading\.delay\.none][wire\:loading\.delay\.none], [wire\:loading\.delay\.shortest][wire\:loading\.delay\.shortest], [wire\:loading\.delay\.shorter][wire\:loading\.delay\.shorter], [wire\:loading\.delay\.short][wire\:loading\.delay\.short], [wire\:loading\.delay\.default][wire\:loading\.delay\.default], [wire\:loading\.delay\.long][wire\:loading\.delay\.long], [wire\:loading\.delay\.longer][wire\:loading\.delay\.longer], [wire\:loading\.delay\.longest][wire\:loading\.delay\.longest] {display: none;}[wire\:offline][wire\:offline] {display: none;}[wire\:dirty]:not(textarea):not(input):not(select) {display: none;}:root {--livewire-progress-bar-color: #2299dd;}[x-cloak="x-cloak"],[x-cloak=""] {display: none !important;}[wire\:cloak="wire:cloak"],[wire\:cloak=""] {display: none !important;}dialog#livewire-error::backdrop {background-color: rgba(0, 0, 0, .6);}</style>
+<style>/* Make clicks pass-through */
+
+    #nprogress {
+      pointer-events: none;
+
+      /* NProgress fades out by setting opacity here, which creates a stacking context... */
+      position: relative;
+      z-index: 1031;
+    }
+
+    #nprogress .bar {
+      background: var(--livewire-progress-bar-color, #29d);
+
+      position: fixed;
+      z-index: 1031;
+      top: 0;
+      left: 0;
+
+      width: 100%;
+      height: 2px;
+    }
+
+    /* Fancy blur effect */
+    #nprogress .peg {
+      display: block;
+      position: absolute;
+      right: 0px;
+      width: 100px;
+      height: 100%;
+      box-shadow: 0 0 10px var(--livewire-progress-bar-color, #29d), 0 0 5px var(--livewire-progress-bar-color, #29d);
+      opacity: 1.0;
+
+      -webkit-transform: rotate(3deg) translate(0px, -4px);
+          -ms-transform: rotate(3deg) translate(0px, -4px);
+              transform: rotate(3deg) translate(0px, -4px);
+    }
+
+    /* Remove these to get rid of the spinner */
+    #nprogress .spinner {
+      display: block;
+      position: fixed;
+      z-index: 1031;
+      top: 15px;
+      right: 15px;
+    }
+
+    #nprogress .spinner-icon {
+      width: 18px;
+      height: 18px;
+      box-sizing: border-box;
+
+      border: solid 2px transparent;
+      border-top-color: var(--livewire-progress-bar-color, #29d);
+      border-left-color: var(--livewire-progress-bar-color, #29d);
+      border-radius: 50%;
+
+      -webkit-animation: nprogress-spinner 400ms linear infinite;
+              animation: nprogress-spinner 400ms linear infinite;
+    }
+
+    .nprogress-custom-parent {
+      overflow: hidden;
+      position: relative;
+    }
+
+    .nprogress-custom-parent #nprogress .spinner,
+    .nprogress-custom-parent #nprogress .bar {
+      position: absolute;
+    }
+
+    @-webkit-keyframes nprogress-spinner {
+      0%   { -webkit-transform: rotate(0deg); }
+      100% { -webkit-transform: rotate(360deg); }
+    }
+    @keyframes nprogress-spinner {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    </style></head>
+<body class="min-h-screen bg-slate-50 text-slate-950 antialiased">
+    <header class="border-b border-slate-200/80 bg-white/90 backdrop-blur">
+        <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+            <a href="https://dev.greplio.com/free-business-analysis" class="inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-700" aria-label="Greplio home">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600 font-black text-white shadow-sm">G</span>
+                <span>
+                    <span class="block text-lg font-black tracking-tight">Greplio</span>
+                    <span class="block text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Prospect Intelligence</span>
+                </span>
+            </a>
+            <div class="flex items-center gap-3">
+                                    <a href="https://dev.greplio.com/login" class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Sign in</a>
+                    <a href="https://dev.greplio.com/plan/start" class="hidden rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-primary-700 sm:inline-flex">Get started</a>
+                            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12"><article class="lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-8">
+    <aside class="space-y-5 lg:sticky lg:top-6" aria-label="Business summary">
+        <div class="rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
+            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-300">Greplio free growth audit</p>
+            <h1 class="mt-2 break-words text-2xl font-bold leading-tight tracking-tight sm:text-3xl">Blue Bottle Coffee</h1>
+            <p class="mt-2 break-words text-[15px] leading-6 text-slate-300">313 W Wolf Point Plaza, Chicago, IL 60654</p>
+            <p class="mt-2 text-xs text-slate-400">Observed 7 December 2026, 21:06 · Public data only</p>
+
+            <div class="mt-4 grid grid-cols-2 gap-2">
+                <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                    <span class="block text-xs text-slate-400">Rating</span>
+                    <strong class="mt-1 block text-2xl">4.3</strong>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                    <span class="block text-xs text-slate-400">Reviews</span>
+                    <strong class="mt-1 block text-2xl">936</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 class="text-base font-bold text-slate-950">Local visibility</h2>
+                            <div class="mt-4 flex flex-col items-center">
+                    <div class="relative shrink-0" style="width: 9rem; height: 9rem;" role="img" aria-label="Local visibility 12 out of 100">
+                        <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+                            <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+                            <circle cx="60" cy="60" r="45" fill="none" stroke="#dc2626" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="248.74"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="text-4xl font-bold text-red-600">12%</span>
+                            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-600">top 3 sampled</span>
+                        </div>
+                    </div>
+                    <p class="mt-3 text-center text-sm leading-5 text-slate-700">3 of 26 valid sampled observations appeared in positions 1–3.</p>
+                </div>
+                <dl class="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-600">Average rank</dt>
+                        <dd class="font-bold text-slate-950">12.3</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-600">Best rank</dt>
+                        <dd class="font-bold text-slate-950">—</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-600">Top 10 coverage</dt>
+                        <dd class="font-bold text-slate-950">5/26</dd>
+                    </div>
+                </dl>
+                        <p class="mt-4 text-xs leading-5 text-slate-600">This is a sampled Google Maps visibility measurement, not the percentage of all customers who see the business.</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-center text-2xl font-bold text-slate-950">$99<span class="text-sm font-semibold text-slate-600">/month per location</span></p>
+            <p class="mt-2 text-center text-sm leading-5 text-slate-700">Done-for-you Google Business Profile management. Nothing goes live without your approval.</p>
+            <div class="mt-4 space-y-2">
+                                    <form method="POST" action="https://dev.greplio.com/prospect/report/ox8vOUR4RxWqSgzNJ8EG0gE6twa2dT60ZfBFtyAXGxxu8V4mOujHCIc12Gmn6x2Q/continue" class="m-0">
+                        <input type="hidden" name="_token" value="U30lpN8tJfB35xx75UpB1stnrP9djYkiSIIbmOeZ" autocomplete="off" style="">                        <button type="submit" class="flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-4 py-3 text-[15px] font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager</button>
+                    </form>
+                                                    <a href="https://dev.greplio.com/prospect/report/ox8vOUR4RxWqSgzNJ8EG0gE6twa2dT60ZfBFtyAXGxxu8V4mOujHCIc12Gmn6x2Q/pdf" class="flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-300 px-4 py-3 text-[15px] font-bold text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">Download PDF</a>
+                            </div>
+        </div>
+    </aside>
+
+    <div class="mt-8 space-y-8 lg:mt-0">
+        <section class="rounded-2xl border border-primary-200 bg-primary-50 p-5 text-primary-950 sm:p-6" aria-labelledby="report-summary-heading">
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-primary-700">Executive summary</p>
+            <h2 id="report-summary-heading" class="mt-2 text-xl font-semibold">What I found</h2>
+            <p class="mt-3 text-base leading-7">I compared Blue Bottle Coffee with 3 nearby public business listing(s). The public profile has no substantial immediate weakness in the information I could verify.</p>
+        </section>
+
+                    <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 sm:p-6" aria-labelledby="prepared-heading">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <h2 id="prepared-heading" class="text-xl font-semibold">Prepared drafts and requests</h2>
+                        <p class="mt-1 text-[15px] leading-6">Publication-ready drafts are shown in green; anything that still needs your answer is shown in amber. Nothing goes live without your approval.</p>
+                    </div>
+                    <span class="w-fit rounded-full bg-emerald-100 px-3 py-1 text-[15px] font-bold text-emerald-800">4 prepared areas</span>
+                </div>
+
+                                    <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+                        <h3 class="font-bold">Needs your input</h3>
+                        <ul class="mt-2 space-y-2 text-[15px] leading-6">
+                                                            <li><strong>Offerings</strong> — At this Chicago (Wolf Point Plaza) location, do you serve pastries and other food items? If yes, what are the main categories (e.g., pastries, sandwiches)?</li>
+                                                            <li><strong>Retail</strong> — Do you sell whole bean coffee and/or brewing equipment in-store at this location?</li>
+                                                            <li><strong>Ordering &amp; fulfillment</strong> — Do you offer takeout, dine-in, and/or delivery at this location?</li>
+                                                            <li><strong>Hours</strong> — What are the current daily hours of operation for this café?</li>
+                                                            <li><strong>Accessibility</strong> — Is the café wheelchair accessible (entrance and seating)?</li>
+                                                            <li><strong>Payments &amp; amenities</strong> — Do you offer free Wi‑Fi and what payment types are accepted (card, cash, mobile pay)?</li>
+                                                    </ul>
+                    </div>
+                
+                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                                            <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                            <h3 class="font-bold">Business description</h3>
+                            <p class="mt-2 text-[15px] leading-6 text-slate-800">Blue Bottle Coffee at Wolf Point Plaza in Chicago serves coffee drinks and café favorites in a modern setting—stop in for a cup to enjoy on-site or take with you.</p>
+                            <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-amber-700">Needs confirmation</p>
+                        </div>
+                    
+                    
+                    
+                                            <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                            <h3 class="font-bold">Photography shot list</h3>
+                            <ul class="mt-2 list-disc space-y-1 pl-5 text-[15px] text-slate-800">
+                                                                    <li>Storefront/exterior at 313 W Wolf Point Plaza (include signage)</li>
+                                                                    <li>Interior wide shot showing seating/ordering area</li>
+                                                                    <li>Close-up of featured coffee drink on counter/table</li>
+                                                                    <li>Pastry/food display case (if offered)</li>
+                                                                    <li>Retail shelf/counter area (if beans or merchandise are sold)</li>
+                                                                    <li>Team/member at bar preparing a drink (with permission)</li>
+                                                            </ul>
+                        </div>
+                    
+                                            <div class="rounded-xl border border-emerald-200 bg-white p-4 sm:col-span-2">
+                            <h3 class="font-bold">Review growth plan</h3>
+                            <ol class="mt-2 list-decimal space-y-1 pl-5 text-[15px] text-slate-800">
+                                                                    <li>Create a short review link (Google review short link) and add it to receipts, post-visit emails, and QR code signage near the exit.</li>
+                                                                    <li>Train baristas to ask satisfied guests at handoff: “If you enjoyed your drink today, would you mind leaving us a quick Google review?”</li>
+                                                                    <li>Respond to all new reviews weekly (thank-yous for positive reviews; calm, solution-focused replies for critical reviews).</li>
+                                                                    <li>Add a small tabletop sign with a QR code: “Share your experience on Google.”</li>
+                                                                    <li>Monitor review themes monthly (speed, friendliness, drink quality) and share top feedback with the team for improvement.</li>
+                                                            </ol>
+                        </div>
+                                    </div>
+            </section>
+        
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="ranking-heading">
+            <h2 id="ranking-heading" class="text-xl font-semibold">How your business ranks nearby</h2>
+            <p class="mt-1 text-[15px] leading-6 text-slate-800">Sampled Google Maps positions for the searches shown below. The percentage score is in the summary panel.</p>
+                            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div class="rounded-xl border border-slate-200 p-3">
+                        <p class="text-[15px] font-semibold">Top 3 coverage</p>
+                        <p class="mt-1 text-2xl font-bold text-slate-900">3/26</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-3">
+                        <p class="text-[15px] font-semibold">Top 10 coverage</p>
+                        <p class="mt-1 text-2xl font-bold text-slate-900">5/26</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-3">
+                        <p class="text-[15px] font-semibold">Average observed rank</p>
+                        <p class="mt-1 text-2xl font-bold text-slate-900">12.3</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-3">
+                        <p class="text-[15px] font-semibold">Not found in sampled depth</p>
+                        <p class="mt-1 text-2xl font-bold text-slate-900">6</p>
+                    </div>
+                </div>
+                    </section>
+
+                    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="queries-heading">
+                <h2 id="queries-heading" class="text-xl font-semibold">Sampled search positions</h2>
+                <p class="mt-1 text-[15px] text-slate-700">These are sampled Google Maps positions for the exact searches below, not a universal ranking.</p>
+                <ul class="mt-3 space-y-2">
+                                            <li class="rounded-xl border border-slate-200 p-3 text-[15px]">
+                            <strong>Coffee shop in Chicago</strong>
+                            <span class="ml-2 text-slate-700">Shown at sampled position 1.</span>
+                        </li>
+                                            <li class="rounded-xl border border-slate-200 p-3 text-[15px]">
+                            <strong>best Coffee shop in Chicago</strong>
+                            <span class="ml-2 text-slate-700">Shown at sampled position 1.</span>
+                        </li>
+                                            <li class="rounded-xl border border-slate-200 p-3 text-[15px]">
+                            <strong>Coffee shop near Chicago</strong>
+                            <span class="ml-2 text-slate-700">Shown at sampled position 1.</span>
+                        </li>
+                                    </ul>
+            </section>
+        
+                            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="heatmap-heading">
+                <h2 id="heatmap-heading" class="text-xl font-semibold">Where your business is visible nearby</h2>
+                <p class="mt-1 text-[15px] text-slate-700">A bounded scan of "Coffee shop in Chicago" around the business location. Dots show where the listing was observed in sampled Maps results on 2026-12-07.</p>
+                                                                        <svg viewBox="0 0 320 180" role="img" aria-label="Geographic visibility heatmap" class="mt-4 h-auto w-full rounded-lg border border-slate-200">
+                                                                                <circle cx="160" cy="90" r="7" fill="#059669" stroke="#fff" stroke-width="1.5">
+                                <title>lat 41.8877819, lng -87.6365323 — position 1</title>
+                            </circle>
+                                                                                <circle cx="160" cy="30" r="7" fill="#9ca3af" stroke="#fff" stroke-width="1.5">
+                                <title>lat 41.896765, lng -87.636532 — position 13</title>
+                            </circle>
+                                                                                <circle cx="259" cy="47.6" r="7" fill="#9ca3af" stroke="#fff" stroke-width="1.5">
+                                <title>lat 41.894134, lng -87.628 — position 15</title>
+                            </circle>
+                                                                                <circle cx="300" cy="90" r="7" fill="#9ca3af" stroke="#fff" stroke-width="1.5">
+                                <title>lat 41.887782, lng -87.624466 — position 15</title>
+                            </circle>
+                                                                                <circle cx="259" cy="132.4" r="7" fill="#9ca3af" stroke="#fff" stroke-width="1.5">
+                                <title>lat 41.88143, lng -87.628 — position 20</title>
+                            </circle>
+                                                                                <circle cx="160" cy="150" r="7" fill="#9ca3af" stroke="#fff" stroke-width="1.5">
+                                <title>lat 41.878799, lng -87.636532 — position 11</title>
+                            </circle>
+                                                                                <circle cx="61" cy="132.4" r="7" fill="#9ca3af" stroke="#fff" stroke-width="1.5">
+                                <title>lat 41.88143, lng -87.645065 — position 12</title>
+                            </circle>
+                                                                                <circle cx="20" cy="90" r="7" fill="#9ca3af" stroke="#fff" stroke-width="1.5">
+                                <title>lat 41.887782, lng -87.648599 — position 11</title>
+                            </circle>
+                                                                                <circle cx="61" cy="47.6" r="7" fill="#d97706" stroke="#fff" stroke-width="1.5">
+                                <title>lat 41.894134, lng -87.645065 — position 5</title>
+                            </circle>
+                                            </svg>
+                    <p class="mt-2 text-xs text-slate-700">Green = shown in the top 3 · Amber = shown in the top 10 · Grey = not observed in the sampled depth · Red = unavailable for that point. This is a snapshot, not a guarantee of future visibility.</p>
+                            </section>
+        
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="opportunities-heading">
+            <h2 id="opportunities-heading" class="text-xl font-semibold">The most valuable opportunities</h2>
+                            <p class="mt-2 text-[15px] text-slate-700">I did not find a substantial immediate weakness in the information I could verify, and I won't invent one.</p>
+                    </section>
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="readiness-heading">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="max-w-3xl">
+                    <h2 id="readiness-heading" class="text-xl font-semibold">Profile optimization</h2>
+                    <p class="mt-1 text-[15px] leading-6 text-slate-800">The profile readiness score is 78 out of 100.</p>
+                </div>
+                                    <div class="flex min-w-0 flex-col items-center gap-4 sm:flex-row">
+                        <div class="relative shrink-0" style="width: 7rem; height: 7rem;" role="img" aria-label="Profile optimization score 78 out of 100">
+                            <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+                                <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+                                <circle cx="60" cy="60" r="45" fill="none" stroke="#d97706" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="61.74"></circle>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span class="text-3xl font-semibold text-amber-600">78</span>
+                                <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-700">/100</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-lg font-semibold text-amber-600">Developing</div>
+                            <p class="mt-1 max-w-[13rem] text-xs leading-5 text-slate-700">The profile readiness score is 78 out of 100.</p>
+                        </div>
+                    </div>
+                            </div>
+
+            <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                                                        <div class="rounded-xl border border-slate-200 p-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-semibold text-slate-950">Business identity</span>
+                            <span class="text-[15px] font-semibold text-slate-800">100%</span>
+                        </div>
+                        <div class="mt-2 h-2 rounded-full bg-slate-100">
+                            <div class="h-2 rounded-full bg-emerald-500" style="width: 100%"></div>
+                        </div>
+                        <p class="mt-2 text-xs leading-5 text-slate-700">A complete, accurate identity helps customers recognise and contact the business.</p>
+                    </div>
+                                                        <div class="rounded-xl border border-slate-200 p-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-semibold text-slate-950">Offerings</span>
+                            <span class="text-[15px] font-semibold text-slate-800">60%</span>
+                        </div>
+                        <div class="mt-2 h-2 rounded-full bg-slate-100">
+                            <div class="h-2 rounded-full bg-amber-500" style="width: 60%"></div>
+                        </div>
+                        <p class="mt-2 text-xs leading-5 text-slate-700">A clear category and relevant services help customers understand what the business offers.</p>
+                    </div>
+                                                        <div class="rounded-xl border border-slate-200 p-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-semibold text-slate-950">Description</span>
+                            <span class="text-[15px] font-semibold text-slate-800">65%</span>
+                        </div>
+                        <div class="mt-2 h-2 rounded-full bg-slate-100">
+                            <div class="h-2 rounded-full bg-amber-500" style="width: 65%"></div>
+                        </div>
+                        <p class="mt-2 text-xs leading-5 text-slate-700">A useful description explains the business and its value to prospective customers.</p>
+                    </div>
+                                                        <div class="rounded-xl border border-slate-200 p-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-semibold text-slate-950">Contact readiness</span>
+                            <span class="text-[15px] font-semibold text-slate-800">100%</span>
+                        </div>
+                        <div class="mt-2 h-2 rounded-full bg-slate-100">
+                            <div class="h-2 rounded-full bg-emerald-500" style="width: 100%"></div>
+                        </div>
+                        <p class="mt-2 text-xs leading-5 text-slate-700">Visible phone, website and accurate hours make it easy to get in touch.</p>
+                    </div>
+                                                        <div class="rounded-xl border border-slate-200 p-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-semibold text-slate-950">Photos and content</span>
+                            <span class="text-[15px] font-semibold text-slate-800">60%</span>
+                        </div>
+                        <div class="mt-2 h-2 rounded-full bg-slate-100">
+                            <div class="h-2 rounded-full bg-amber-500" style="width: 60%"></div>
+                        </div>
+                        <p class="mt-2 text-xs leading-5 text-slate-700">Photos help customers know what to expect; their authenticity and quality are not assumed from a count alone.</p>
+                    </div>
+                                                        <div class="rounded-xl border border-slate-200 p-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-semibold text-slate-950">Reviews and reputation</span>
+                            <span class="text-[15px] font-semibold text-slate-800">91.6%</span>
+                        </div>
+                        <div class="mt-2 h-2 rounded-full bg-slate-100">
+                            <div class="h-2 rounded-full bg-emerald-500" style="width: 91%"></div>
+                        </div>
+                        <p class="mt-2 text-xs leading-5 text-slate-700">A healthy review presence builds trust with nearby customers.</p>
+                    </div>
+                            </div>
+
+                            <div class="mt-5 border-t border-slate-100 pt-5">
+                    <h3 class="text-[15px] font-bold text-slate-950">What's already working</h3>
+                    <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+                                                    <li class="flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-sm leading-6 text-emerald-950"><span aria-hidden="true" class="font-bold">✓</span><span>A public business category is visible.</span></li>
+                                                    <li class="flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-sm leading-6 text-emerald-950"><span aria-hidden="true" class="font-bold">✓</span><span>A public website is present.</span></li>
+                                                    <li class="flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-sm leading-6 text-emerald-950"><span aria-hidden="true" class="font-bold">✓</span><span>A public phone number is present.</span></li>
+                                                    <li class="flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-sm leading-6 text-emerald-950"><span aria-hidden="true" class="font-bold">✓</span><span>Opening hours are visible in the public data.</span></li>
+                                            </ul>
+                </div>
+                    </section>
+
+                    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="comparison-heading">
+                <h2 id="comparison-heading" class="text-xl font-semibold">How you compare nearby</h2>
+                <p class="mt-1 text-[15px] text-slate-700">Selected from the sampled Maps results by category and market overlap, not by review count alone.</p>
+                <div class="mt-3 overflow-x-auto">
+                    <table class="min-w-full text-left text-[15px]">
+                        <thead><tr class="border-b border-gray-200"><th class="p-2">Business</th><th class="p-2">Rating</th><th class="p-2">Reviews</th><th class="p-2">Best sampled position</th></tr></thead>
+                        <tbody>
+                            <tr class="border-b border-primary-100 bg-primary-50"><th class="p-3">Blue Bottle Coffee</th><td class="p-3">4.3</td><td class="p-3">936</td><td class="p-3">Your listing</td></tr>
+                                                            <tr class="border-b border-gray-100"><th class="p-3 font-medium">Caffe Umbria</th><td class="p-3">4.6</td><td class="p-3">1135</td><td class="p-3">2</td></tr>
+                                                            <tr class="border-b border-gray-100"><th class="p-3 font-medium">Mojo Coffee</th><td class="p-3">4.7</td><td class="p-3">148</td><td class="p-3">3</td></tr>
+                                                            <tr class="border-b border-gray-100"><th class="p-3 font-medium">Brewlée Coffee</th><td class="p-3">4.8</td><td class="p-3">109</td><td class="p-3">4</td></tr>
+                                                    </tbody>
+                    </table>
+                </div>
+                <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <h3 class="text-[15px] font-bold text-slate-900">Rating</h3>
+                                                                            <div class="mt-2">
+                                <div class="flex justify-between text-xs text-slate-800"><span>Blue Bottle Coffee</span><span>4.3</span></div>
+                                <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: 86%"></div></div>
+                            </div>
+                                                    <div class="mt-2">
+                                <div class="flex justify-between text-xs text-slate-800"><span>Caffe Umbria</span><span>4.6</span></div>
+                                <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: 92%"></div></div>
+                            </div>
+                                                    <div class="mt-2">
+                                <div class="flex justify-between text-xs text-slate-800"><span>Mojo Coffee</span><span>4.7</span></div>
+                                <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: 94%"></div></div>
+                            </div>
+                                                    <div class="mt-2">
+                                <div class="flex justify-between text-xs text-slate-800"><span>Brewlée Coffee</span><span>4.8</span></div>
+                                <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: 96%"></div></div>
+                            </div>
+                                            </div>
+                    <div>
+                        <h3 class="text-[15px] font-bold text-slate-900">Review volume</h3>
+                                                                            <div class="mt-2">
+                                <div class="flex justify-between text-xs text-slate-800"><span>Blue Bottle Coffee</span><span>936</span></div>
+                                <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: 82%"></div></div>
+                            </div>
+                                                    <div class="mt-2">
+                                <div class="flex justify-between text-xs text-slate-800"><span>Caffe Umbria</span><span>1,135</span></div>
+                                <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: 100%"></div></div>
+                            </div>
+                                                    <div class="mt-2">
+                                <div class="flex justify-between text-xs text-slate-800"><span>Mojo Coffee</span><span>148</span></div>
+                                <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: 13%"></div></div>
+                            </div>
+                                                    <div class="mt-2">
+                                <div class="flex justify-between text-xs text-slate-800"><span>Brewlée Coffee</span><span>109</span></div>
+                                <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-primary-600" style="width: 10%"></div></div>
+                            </div>
+                                            </div>
+                </div>
+            </section>
+        
+                    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="search-demand-heading">
+                <h2 id="search-demand-heading" class="text-xl font-semibold">What customers search for online</h2>
+                <p class="mt-1 text-[15px] text-slate-700">Country-level Google keyword estimates for United States. These are search-volume estimates, not Google Business Profile impressions or guaranteed customers.</p>
+                                <ul class="mt-4 space-y-3">
+                                            <li class="text-[15px]">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="font-semibold text-slate-900">coffee near me</span>
+                                <span class="text-slate-700">16,600,000 monthly searches</span>
+                            </div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100">
+                                <div class="h-2 rounded-full bg-primary-600" style="width: 100%"></div>
+                            </div>
+                        </li>
+                                            <li class="text-[15px]">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="font-semibold text-slate-900">starbucks coffee company</span>
+                                <span class="text-slate-700">11,100,000 monthly searches</span>
+                            </div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100">
+                                <div class="h-2 rounded-full bg-primary-600" style="width: 67%"></div>
+                            </div>
+                        </li>
+                                            <li class="text-[15px]">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="font-semibold text-slate-900">coffee</span>
+                                <span class="text-slate-700">6,120,000 monthly searches</span>
+                            </div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100">
+                                <div class="h-2 rounded-full bg-primary-600" style="width: 37%"></div>
+                            </div>
+                        </li>
+                                            <li class="text-[15px]">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="font-semibold text-slate-900">coffee shops</span>
+                                <span class="text-slate-700">2,740,000 monthly searches</span>
+                            </div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100">
+                                <div class="h-2 rounded-full bg-primary-600" style="width: 17%"></div>
+                            </div>
+                        </li>
+                                            <li class="text-[15px]">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="font-semibold text-slate-900">peet's coffee</span>
+                                <span class="text-slate-700">450,000 monthly searches</span>
+                            </div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100">
+                                <div class="h-2 rounded-full bg-primary-600" style="width: 3%"></div>
+                            </div>
+                        </li>
+                                            <li class="text-[15px]">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="font-semibold text-slate-900">7 brew coffee near me</span>
+                                <span class="text-slate-700">450,000 monthly searches</span>
+                            </div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100">
+                                <div class="h-2 rounded-full bg-primary-600" style="width: 3%"></div>
+                            </div>
+                        </li>
+                                            <li class="text-[15px]">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="font-semibold text-slate-900">haraz coffee house</span>
+                                <span class="text-slate-700">368,000 monthly searches</span>
+                            </div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100">
+                                <div class="h-2 rounded-full bg-primary-600" style="width: 2%"></div>
+                            </div>
+                        </li>
+                                            <li class="text-[15px]">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="font-semibold text-slate-900">starbucks coffee</span>
+                                <span class="text-slate-700">301,000 monthly searches</span>
+                            </div>
+                            <div class="mt-1 h-2 rounded-full bg-slate-100">
+                                <div class="h-2 rounded-full bg-primary-600" style="width: 2%"></div>
+                            </div>
+                        </li>
+                                    </ul>
+                                    <p class="mt-3 text-xs text-slate-700">Search volume is a country-level keyword estimate, not Google Business Profile impressions or local demand.</p>
+                            </section>
+        
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="service-heading">
+            <h2 id="service-heading" class="text-xl font-semibold">What Greplio manages for $99/month</h2>
+            <ul class="mt-3 space-y-3 text-[15px] leading-6 text-slate-800">
+                <li>I prepare the exact description, services, posts and photography your profile needs, and only change it after you approve.</li>
+                <li>I keep an eye on sampled local visibility, reviews and nearby competitors, and tell you what is worth working on next.</li>
+                <li>You approve or pause my work at any time. I never publish posts, replies or profile changes without your go-ahead.</li>
+            </ul>
+            <p class="mt-3 text-sm leading-6 text-slate-600">Greplio is a done-for-you Google Business Profile manager. Prepared improvements are drafts until you approve them.</p>
+        </section>
+
+        <details class="rounded-xl border border-slate-200 bg-white p-4">
+            <summary class="cursor-pointer font-bold">Expandable technical details</summary>
+                            <div class="mt-4 space-y-2">
+                                            <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">Business identity</p>
+                            <p class="text-slate-700">3 checked · 3 observed · 0 unknown · 0 need confirmation</p>
+                        </div>
+                                            <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">Categories</p>
+                            <p class="text-slate-700">1 checked · 1 observed · 0 unknown · 0 need confirmation</p>
+                        </div>
+                                            <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">Business description</p>
+                            <p class="text-slate-700">1 checked · 1 observed · 0 unknown · 0 need confirmation</p>
+                        </div>
+                                            <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">Contact and conversion</p>
+                            <p class="text-slate-700">2 checked · 2 observed · 0 unknown · 0 need confirmation</p>
+                        </div>
+                                            <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">Opening hours</p>
+                            <p class="text-slate-700">1 checked · 1 observed · 0 unknown · 0 need confirmation</p>
+                        </div>
+                                            <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">Services and products</p>
+                            <p class="text-slate-700">1 checked · 0 observed · 0 unknown · 0 need confirmation</p>
+                        </div>
+                                            <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">Photos and video</p>
+                            <p class="text-slate-700">1 checked · 1 observed · 0 unknown · 0 need confirmation</p>
+                        </div>
+                                            <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">Reviews and reputation</p>
+                            <p class="text-slate-700">1 checked · 1 observed · 0 unknown · 0 need confirmation</p>
+                        </div>
+                                            <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">Questions and answers</p>
+                            <p class="text-slate-700">1 checked · 0 observed · 1 unknown · 0 need confirmation</p>
+                        </div>
+                                            <div class="rounded-lg border border-slate-100 p-3 text-[15px]">
+                            <p class="font-semibold">Website evidence</p>
+                            <p class="text-slate-700">1 checked · 0 observed · 1 unknown · 0 need confirmation</p>
+                        </div>
+                                    </div>
+                                                    <ul class="mt-4 list-disc space-y-1 pl-5 text-[15px] text-slate-700">
+                    <li>This is a public-data snapshot and cannot confirm private profile settings or ownership.</li><li>Google Maps positions vary by location, language, device and time.</li>                </ul>
+                    </details>
+
+            </div>
+</article></main>
+
+    <footer class="border-t border-slate-200 bg-white">
+        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p>Greplio uses publicly observable information; selecting a listing does not verify ownership.</p>
+            <p>No ranked outcome, revenue or customer growth is guaranteed.</p>
+        </div>
+    </footer>
+    <script src="https://dev.greplio.com/livewire-7ac45295/livewire.min.js?id=eb714c1b" data-csrf="U30lpN8tJfB35xx75UpB1stnrP9djYkiSIIbmOeZ" data-module-url="https://dev.greplio.com/livewire-7ac45295" data-update-uri="https://dev.greplio.com/livewire-7ac45295/update" data-navigate-once="true"></script>
+
+
+</body></html>

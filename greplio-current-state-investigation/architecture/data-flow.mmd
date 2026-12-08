@@ -1,0 +1,24 @@
+sequenceDiagram
+  participant U as Visitor
+  participant LW as PublicProspectAnalysis (Livewire)
+  participant PD as PublicProspectDiscoveryService
+  participant DFS as DataForSEO
+  participant PR as ProspectReportService
+  participant AI as Admin AI Brain
+  participant Q as Horizon Queue
+  participant DB as MySQL
+  U->>LW: type + select Google Places result
+  LW->>PD: search(placeId, ...)
+  PD->>DFS: business info / listings / maps
+  DFS-->>PD: listing candidates
+  PD-->>LW: ProspectSearch (completed)
+  U->>LW: Generate my audit
+  LW->>PR: queue(search, listingKey)
+  PR->>Q: BuildProspectReportJob
+  Q->>PR: build(report)
+  PR->>DFS: business info, maps, keyword ideas
+  PR->>AI: keyword discovery / prepared work / report synthesis
+  AI-->>PR: output or fallback
+  PR->>DB: persist report + progress
+  PR-->>LW: completed report
+  LW-->>U: share URL + PDF

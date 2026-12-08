@@ -1,0 +1,41 @@
+{
+  "investigation": "greplio-current-state-investigation",
+  "generated_at": "2026-12-08",
+  "repository": "silviu6601/greplio",
+  "branch": "refactor/ai-gbp-manager",
+  "head": "d8c4ec82",
+  "evidence_repository": "silviu6601/dentalpostify-evidence",
+  "documents": [
+    {"file": "START-HERE.html", "role": "navigable overview"},
+    {"file": "SUMMARY.txt", "role": "one-page summary"},
+    {"file": "CURRENT-STATE.md", "role": "current-state assessment"},
+    {"file": "FEATURE-INVENTORY.md", "role": "feature inventory"},
+    {"file": "AI-INTELLIGENCE-INVENTORY.md", "role": "AI intelligence inventory"},
+    {"file": "PROVIDER-INVENTORY.md", "role": "provider integrations"},
+    {"file": "UI-UX-INVENTORY.md", "role": "UI/UX inventory"},
+    {"file": "TEST-INVENTORY.md", "role": "test and verification"},
+    {"file": "COST-AND-OPERATIONS.md", "role": "cost and operations"},
+    {"file": "COMPETITIVE-MATRIX.md", "role": "competitive matrix"},
+    {"file": "IMPLEMENTATION-ROADMAP.md", "role": "proposed roadmap"},
+    {"file": "ARCHITECTURE.md", "role": "architecture and data flow"},
+    {"file": "SECURITY-REVIEW.md", "role": "security review"},
+    {"file": "index.json", "role": "machine-readable index"}
+  ],
+  "evidence_directories": [
+    "architecture/",
+    "reports/",
+    "screenshots/",
+    "ai-outputs/",
+    "tests/",
+    "traces/",
+    "cost-ledger/"
+  ],
+  "status_summary": {
+    "public_growth_audit": "implemented_and_verified",
+    "connected_growth_audit": "implemented_and_verified_up_to_human_oauth_gate",
+    "paid_ai_manager": "partially_implemented",
+    "ai_intelligence": "architected_but_mostly_deterministic_fallback_in_production",
+    "conversion_checkout": "blocked_missing_plan_and_stripe_keys",
+    "tests": "685_passed_2796_assertions"
+  }
+}

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greplio current-state investigation — START HERE</title>
+<style>
+  :root { --ink:#0f172a; --muted:#475569; --accent:#0e7490; --line:#e2e8f0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:#f8fafc; }
+  header { background:linear-gradient(135deg,#0f172a,#0e7490); color:#fff; padding:2.5rem 1.5rem; }
+  header h1 { margin:0 0 .4rem; font-size:1.6rem; }
+  header p { margin:0; color:#cbd5e1; max-width:70ch; }
+  main { max-width:960px; margin:0 auto; padding:1.5rem; }
+  h2 { font-size:1.2rem; margin:2rem 0 .75rem; padding-bottom:.35rem; border-bottom:1px solid var(--line); }
+  a { color:var(--accent); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:.65rem; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:.9rem; }
+  .card a { font-weight:600; text-decoration:none; }
+  .card p { margin:.3rem 0 0; color:var(--muted); font-size:.85rem; }
+  .badge { display:inline-block; padding:.1rem .5rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+  .ok { background:#dcfce7; color:#166534; }
+  .warn { background:#fef3c7; color:#92400e; }
+  .block { background:#fee2e2; color:#991b1b; }
+  code { background:#e2e8f0; padding:.1rem .35rem; border-radius:5px; font-size:.85em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Greplio current-state investigation</h1>
+  <p>Evidence-based assessment of the application on 2026-12-08. Repository
+  <code>silviu6601/greplio</code>, branch <code>refactor/ai-gbp-manager</code>,
+  HEAD <code>d8c4ec82</code>. This is an investigation and planning step — no
+  product code was changed.</p>
+</header>
+<main>
+  <h2>Read first</h2>
+  <div class="grid">
+    <div class="card"><a href="CURRENT-STATE.md">CURRENT-STATE.md</a><p>Executive summary, what works, what doesn't, P0-P3 priorities.</p></div>
+    <div class="card"><a href="SUMMARY.txt">SUMMARY.txt</a><p>One-page verdict.</p></div>
+    <div class="card"><a href="IMPLEMENTATION-ROADMAP.md">IMPLEMENTATION-ROADMAP.md</a><p>Proposed next steps (not started).</p></div>
+  </div>
+
+  <h2>Full documents</h2>
+  <div class="grid">
+    <div class="card"><a href="FEATURE-INVENTORY.md">FEATURE-INVENTORY.md</a><p>Every capability with status and evidence.</p></div>
+    <div class="card"><a href="AI-INTELLIGENCE-INVENTORY.md">AI-INTELLIGENCE-INVENTORY.md</a><p>Admin AI Brain, prompts, adaptive vs fallback.</p></div>
+    <div class="card"><a href="PROVIDER-INVENTORY.md">PROVIDER-INVENTORY.md</a><p>bundle.social, DataForSEO, OpenAI, DeepSeek, Stripe.</p></div>
+    <div class="card"><a href="UI-UX-INVENTORY.md">UI-UX-INVENTORY.md</a><p>Screens, statuses, screenshot mapping.</p></div>
+    <div class="card"><a href="TEST-INVENTORY.md">TEST-INVENTORY.md</a><p>Test suite results and coverage gaps.</p></div>
+    <div class="card"><a href="COST-AND-OPERATIONS.md">COST-AND-OPERATIONS.md</a><p>Reconciled spend, limits, operations.</p></div>
+    <div class="card"><a href="COMPETITIVE-MATRIX.md">COMPETITIVE-MATRIX.md</a><p>Greplio vs Paige.</p></div>
+    <div class="card"><a href="ARCHITECTURE.md">ARCHITECTURE.md</a><p>Architecture and data-flow diagrams.</p></div>
+    <div class="card"><a href="SECURITY-REVIEW.md">SECURITY-REVIEW.md</a><p>Security findings by severity.</p></div>
+    <div class="card"><a href="index.json">index.json</a><p>Machine-readable index.</p></div>
+  </div>
+
+  <h2>Evidence</h2>
+  <div class="grid">
+    <div class="card"><a href="reports/report-index.json">reports/report-index.json</a><p>205 completed reports with category and score.</p></div>
+    <div class="card"><a href="reports/dental-report.pdf">reports/dental-report.pdf</a><p>Rendered dental clinic report (PDF).</p></div>
+    <div class="card"><a href="reports/coffee-report.html">reports/coffee-report.html</a><p>Rendered coffee shop report (HTML).</p></div>
+    <div class="card"><a href="reports/plumbing-report.pdf">reports/plumbing-report.pdf</a><p>Rendered plumbing report (PDF).</p></div>
+    <div class="card"><a href="reports/marketing-report.pdf">reports/marketing-report.pdf</a><p>Rendered marketing report (PDF).</p></div>
+    <div class="card"><a href="ai-outputs/ai-brain-features.json">ai-outputs/ai-brain-features.json</a><p>17 registered AI features.</p></div>
+    <div class="card"><a href="ai-outputs/ai-brain-prompts.json">ai-outputs/ai-brain-prompts.json</a><p>59 active prompts.</p></div>
+    <div class="card"><a href="ai-outputs/intelligence-fallback-analysis.json">ai-outputs/intelligence-fallback-analysis.json</a><p>Fallback-rate analysis.</p></div>
+    <div class="card"><a href="cost-ledger/cost-summary.json">cost-ledger/cost-summary.json</a><p>Reconciled cost ledger.</p></div>
+    <div class="card"><a href="tests/results.txt">tests/results.txt</a><p>Verification command results.</p></div>
+    <div class="card"><a href="ALL-IMAGES.jpg">ALL-IMAGES.jpg</a><p>Contact sheet of rendered reports.</p></div>
+  </div>
+
+  <h2>Headline status</h2>
+  <p>
+    <span class="badge ok">Public Growth Audit — verified</span>
+    <span class="badge ok">Connected audit — verified (up to human OAuth gate)</span>
+    <span class="badge warn">Paid AI Manager — partially implemented</span>
+    <span class="badge warn">AI intelligence — mostly deterministic fallback in production</span>
+    <span class="badge block">Checkout — blocked (no $99 plan / Stripe test keys)</span>
+  </p>
+  <p>Tests: 685 passed (2,796 assertions). Visual acceptance is pending independent
+  ChatGPT review; Codex/DeepSeek did not claim image interpretation.</p>
+</main>
+</body>
+</html>

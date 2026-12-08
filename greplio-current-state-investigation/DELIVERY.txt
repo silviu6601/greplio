@@ -1,0 +1,32 @@
+Greplio current-state investigation — delivery record
+=====================================================
+
+Package: greplio-current-state-investigation.zip
+Size and SHA-256: see the accompanying greplio-current-state-investigation.zip.sha256
+(recorded outside the archive so the checksum remains self-consistent).
+
+Signed download (7-day expiry, dev.greplio.com, served from private evidence
+storage; requires the signed URL, no permanent unauthenticated access):
+ZIP: https://dev.greplio.com/evidence/download/greplio-current-state-investigation.zip?expires=1797336326&signature=9a20ca1ae02a2e2a9c33ad7b87dcab9cc5666f0855b74735b325d664bc94bbb9
+SHA: https://dev.greplio.com/evidence/download/greplio-current-state-investigation.zip.sha256?expires=1797336326&signature=9ad723b4e008582a2eeade024de7650c84ea43cd335c632ff18b9300566c7170
+
+Commit-pinned private GitHub archive links (see final handoff for exact commit
+IDs; require repository access):
+App: https://github.com/silviu6601/greplio/archive/<APP_COMMIT>.zip
+Evidence: https://github.com/silviu6601/dentalpostify-evidence/archive/<EVIDENCE_COMMIT>.zip
+
+Integrity verification
+----------------------
+- ZIP integrity test passed (`unzip -t`).
+- Remote download re-verified against the local SHA-256 (match confirmed).
+
+Secret scan
+-----------
+No credentials, API keys, tokens, passwords, or private keys found in the
+package. The only long value matched by a strict scan is a public Google Place
+ID test fixture (`GREPLIO_PROVIDER_VERIFICATION_EXPECTED_PLACE_ID`), which is a
+public identifier, not a secret.
+
+Contents
+--------
+See index.json and START-HERE.html for the full navigable index.

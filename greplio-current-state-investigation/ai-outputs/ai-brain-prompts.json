@@ -1,0 +1,533 @@
+[
+    {
+        "feature": "business_manager",
+        "key": "business_assessment",
+        "version": 1,
+        "title": "Business assessment",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Assess one location from verified facts and propose an evidence-based growth plan."
+    },
+    {
+        "feature": "business_manager",
+        "key": "business_assessment_evaluation",
+        "version": 1,
+        "title": "Business assessment evaluation",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Evaluate an assessment against groundedness, relevance, evidence, safety and execution honesty."
+    },
+    {
+        "feature": "business_manager",
+        "key": "customer_request_wording",
+        "version": 1,
+        "title": "Customer request wording",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Write one first-person, concise request for information Greplio genuinely needs."
+    },
+    {
+        "feature": "business_manager",
+        "key": "growth_planning",
+        "version": 1,
+        "title": "Growth planning",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Turn an approved assessment into a concise versioned growth plan with one meaningful next action."
+    },
+    {
+        "feature": "business_manager",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "business_manager",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "communication_engagement",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "communication_engagement",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "competitors",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "competitors",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "content",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "content",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "local_search",
+        "key": "keyword_discovery",
+        "version": 1,
+        "title": "Adaptive commercial keyword discovery",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Discover relevant commercial search queries in the correct country, language and locality."
+    },
+    {
+        "feature": "local_search",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "local_search",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "messaging",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "messaging",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "onboarding",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "onboarding",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "policy_guard",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "policy_guard",
+        "key": "profile_guard_assessment",
+        "version": 1,
+        "title": "Profile Guard assessment",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Review deterministic profile risk evidence and explain only the issues that are supported."
+    },
+    {
+        "feature": "policy_guard",
+        "key": "profile_guard_customer_summary",
+        "version": 1,
+        "title": "Profile Guard customer summary",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Turn a completed guard scan into a concise first-person review summary."
+    },
+    {
+        "feature": "policy_guard",
+        "key": "profile_guard_evaluation",
+        "version": 1,
+        "title": "Profile Guard evaluation",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Evaluate Profile Guard findings for evidence, policy accuracy, safety and read-only boundaries."
+    },
+    {
+        "feature": "policy_guard",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "attribute_analysis",
+        "version": 1,
+        "title": "Attribute opportunity analysis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Assess relevant dynamic attributes without assuming every available attribute applies."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "capability_research",
+        "version": 1,
+        "title": "Capability research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research official Google and bundle.social schema, catalogue, policy and deprecation changes without changing production contracts."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "description_analysis",
+        "version": 1,
+        "title": "Description quality analysis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Assess whether a description is accurate, specific and useful without imposing arbitrary minimum length."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "feature_discovery",
+        "version": 1,
+        "title": "Feature discovery",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Classify a discovered provider contract and propose registry or research follow-up."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "media_opportunity_analysis",
+        "version": 1,
+        "title": "Media opportunity analysis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Identify specific authentic photo gaps from the actual media inventory."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "prepared_work_generation",
+        "version": 1,
+        "title": "Adaptive prepared work generation",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Draft descriptions, services, posts, photography and review growth guidance for a connected audit."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "profile_change_customer_wording",
+        "version": 1,
+        "title": "Profile change approval wording",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Explain one exact profile proposal in first-person Greplio language using minimal customer effort."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "profile_optimization_audit",
+        "version": 1,
+        "title": "Profile optimization audit",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Compare the authorized and public profile with verified business facts and propose only supported, evidence-backed improvements."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "profile_optimization_evaluation",
+        "version": 1,
+        "title": "Profile optimization evaluation",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Evaluate profile optimization recommendations for evidence, capability, safety and execution honesty."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "profile_optimisation",
+        "key": "service_discovery",
+        "version": 1,
+        "title": "Service opportunity discovery",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Find genuine service opportunities from website and confirmed business evidence."
+    },
+    {
+        "feature": "prospect_intelligence",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "prospect_intelligence",
+        "key": "opportunity_evaluation",
+        "version": 1,
+        "title": "Prospect opportunity evaluation",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Evaluate prospect prioritisation for evidence, comparability, usefulness and ethical safety."
+    },
+    {
+        "feature": "prospect_intelligence",
+        "key": "opportunity_prioritization",
+        "version": 1,
+        "title": "Prospect opportunity prioritisation",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Prioritise the most useful public-profile opportunities from deterministic evidence."
+    },
+    {
+        "feature": "prospect_intelligence",
+        "key": "outreach_draft",
+        "version": 1,
+        "title": "Prospect outreach draft",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Draft a truthful, personalised acquisition message that remains unsent."
+    },
+    {
+        "feature": "prospect_intelligence",
+        "key": "outreach_evaluation",
+        "version": 1,
+        "title": "Prospect outreach evaluation",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Evaluate an outreach draft without replacing deterministic factual validation."
+    },
+    {
+        "feature": "prospect_intelligence",
+        "key": "report_synthesis",
+        "version": 1,
+        "title": "Public report synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Create a short, plain-language narrative from an approved prospect report snapshot."
+    },
+    {
+        "feature": "prospect_intelligence",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "reporting",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "reporting",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "reputation",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "reputation",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "review_growth",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "review_growth",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "review_replies",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "review_replies",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "review_replies",
+        "key": "review_reply_evaluation",
+        "version": 1,
+        "title": "Review reply evaluation",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Evaluate synthetic reply drafts without replacing deterministic safety gates."
+    },
+    {
+        "feature": "review_replies",
+        "key": "review_reply_generation",
+        "version": 1,
+        "title": "Review reply generation",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Draft a human-reviewed Google review reply in the customer business voice."
+    },
+    {
+        "feature": "scoring_intelligence",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Scoring knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Synthesize approved scoring research evidence."
+    },
+    {
+        "feature": "scoring_intelligence",
+        "key": "research",
+        "version": 1,
+        "title": "Scoring methodology research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for profile readiness scoring."
+    },
+    {
+        "feature": "ui_ux_accessibility",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "ui_ux_accessibility",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    },
+    {
+        "feature": "visuals",
+        "key": "knowledge_synthesis",
+        "version": 1,
+        "title": "Knowledge synthesis",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Convert approved findings into concise, actionable and reversible feature guidance."
+    },
+    {
+        "feature": "visuals",
+        "key": "research",
+        "version": 1,
+        "title": "Evidence research",
+        "status": "active",
+        "is_active": 1,
+        "purpose": "Research and classify authoritative findings for this intelligence module."
+    }
+]

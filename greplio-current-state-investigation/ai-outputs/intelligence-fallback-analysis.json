@@ -1,0 +1,31 @@
+{
+    "search_intelligence_modes": {
+        "modes": {
+            "fallback": 5
+        },
+        "reasons": {
+            "?": 1,
+            "empty_response": 4
+        }
+    },
+    "prepared_work_modes": {
+        "modes": {
+            "adaptive": 7,
+            "deterministic": 1
+        },
+        "evaluation_types": {
+            "deterministic_structural_review": 6,
+            "deterministic_review": 2
+        }
+    },
+    "readiness_score_coverage": {
+        "scored": 5,
+        "unscored_completed": 200,
+        "methodologies": [
+            {
+                "readiness_score_methodology": 3,
+                "c": 5
+            }
+        ]
+    }
+}
