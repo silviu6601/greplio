@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BusinessRequestController;
 use App\Http\Controllers\ConnectedFreeAuditReportController;
+use App\Http\Controllers\EvidenceDownloadController;
 use App\Http\Controllers\FreeAuditConnectionController;
 use App\Http\Controllers\GoogleBusinessCallbackController;
 use App\Http\Controllers\InvitationController;
@@ -73,6 +74,10 @@ Route::get('/free-audit/connected/{connection}/pdf/{report}', [ConnectedFreeAudi
 Route::get('/free-audit/activate/{connection}', [ConnectedFreeAuditReportController::class, 'activate'])
     ->middleware('throttle:10,1')
     ->name('free-audit.activate');
+
+Route::get('/evidence/download/{file}', [EvidenceDownloadController::class, 'download'])
+    ->middleware('signed')
+    ->name('evidence.download');
 
 Route::get('/prospect/report/{token}', [ProspectReportController::class, 'show'])
     ->middleware('throttle:60,1')
