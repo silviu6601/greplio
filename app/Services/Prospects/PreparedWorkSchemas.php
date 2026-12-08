@@ -11,8 +11,9 @@ class PreparedWorkSchemas
     {
         return [
             'type' => 'object',
-            'required' => ['description', 'services', 'categories', 'attributes', 'google_posts', 'photo_shot_list', 'review_growth_plan', 'rationale'],
+            'required' => ['description', 'services', 'categories', 'attributes', 'google_posts', 'photo_shot_list', 'review_growth_plan', 'confirmation_requests', 'no_material_content', 'rationale'],
             'properties' => [
+                'no_material_content' => ['type' => 'boolean'],
                 'description' => [
                     'type' => 'object',
                     'required' => ['text', 'status', 'evidence'],
@@ -87,6 +88,19 @@ class PreparedWorkSchemas
                         'status' => ['type' => 'string'],
                     ],
                     'additionalProperties' => false,
+                ],
+                'confirmation_requests' => [
+                    'type' => 'array',
+                    'maxItems' => 6,
+                    'items' => [
+                        'type' => 'object',
+                        'required' => ['topic', 'question'],
+                        'properties' => [
+                            'topic' => ['type' => 'string'],
+                            'question' => ['type' => 'string'],
+                        ],
+                        'additionalProperties' => false,
+                    ],
                 ],
                 'rationale' => ['type' => 'string'],
             ],

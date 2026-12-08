@@ -18,6 +18,7 @@
         filled(data_get($preparedWork, 'google_posts')),
         filled(data_get($preparedWork, 'photo_shot_list')),
         filled(data_get($preparedWork, 'review_growth_plan.steps')),
+        filled(data_get($preparedWork, 'confirmation_requests')),
     ])->filter()->count();
     $activateIsLink = $report->audit_mode === 'connected' && filled($activateUrl);
     $activateFormAction = $activateIsLink
@@ -111,18 +112,29 @@
             <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 sm:p-6" aria-labelledby="prepared-heading">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                        <h2 id="prepared-heading" class="text-xl font-semibold">What Greplio has already prepared</h2>
-                        <p class="mt-1 text-[15px] leading-6">Drafts are prepared from your authorized profile and public evidence. Nothing goes live without your approval.</p>
+                        <h2 id="prepared-heading" class="text-xl font-semibold">Prepared drafts and requests</h2>
+                        <p class="mt-1 text-[15px] leading-6">Publication-ready drafts are shown in green; anything that still needs your answer is shown in amber. Nothing goes live without your approval.</p>
                     </div>
                     <span class="w-fit rounded-full bg-emerald-100 px-3 py-1 text-[15px] font-bold text-emerald-800">{{ $preparedCount }} prepared area{{ $preparedCount === 1 ? '' : 's' }}</span>
                 </div>
+
+                @if (filled(data_get($preparedWork, 'confirmation_requests')))
+                    <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+                        <h3 class="font-bold">Needs your input</h3>
+                        <ul class="mt-2 space-y-2 text-[15px] leading-6">
+                            @foreach (data_get($preparedWork, 'confirmation_requests') as $request)
+                                <li><strong>{{ $request['topic'] }}</strong> — {{ $request['question'] }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
 
                 <div class="mt-4 grid gap-3 sm:grid-cols-2">
                     @if (filled(data_get($preparedWork, 'description.text')))
                         <div class="rounded-xl border border-emerald-200 bg-white p-4">
                             <h3 class="font-bold">Business description</h3>
                             <p class="mt-2 text-[15px] leading-6 text-slate-800">{{ data_get($preparedWork, 'description.text') }}</p>
-                            <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-emerald-700">{{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'Ready for approval' : 'Needs confirmation' }}</p>
+                            <p class="mt-2 text-xs font-semibold uppercase tracking-wide {{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'text-emerald-700' : 'text-amber-700' }}">{{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'Ready for approval' : 'Needs confirmation' }}</p>
                         </div>
                     @endif
 
@@ -131,7 +143,14 @@
                             <h3 class="font-bold">Relevant services</h3>
                             <ul class="mt-2 space-y-2 text-[15px] text-slate-800">
                                 @foreach (data_get($preparedWork, 'services') as $service)
-                                    <li><strong>{{ $service['name'] }}</strong> — {{ $service['description'] }}</li>
+                                    <li>
+                                        <strong>{{ $service['name'] }}</strong>
+                                        @if (filled($service['description'] ?? null))
+                                            — {{ $service['description'] }}
+                                        @else
+                                            <span class="text-amber-700">(needs confirmation)</span>
+                                        @endif
+                                    </li>
                                 @endforeach
                             </ul>
                         </div>
@@ -139,10 +158,16 @@
 
                     @if (filled(data_get($preparedWork, 'google_posts')))
                         <div class="rounded-xl border border-emerald-200 bg-white p-4">
-                            <h3 class="font-bold">First Google posts</h3>
+                            <h3 class="font-bold">Proposed Google posts</h3>
                             <ul class="mt-2 space-y-2 text-[15px] text-slate-800">
                                 @foreach (data_get($preparedWork, 'google_posts') as $post)
-                                    <li><strong>{{ $post['title'] }}</strong><br>{{ $post['body'] }}</li>
+                                    <li>
+                                        <strong>{{ $post['title'] }}</strong>
+                                        @if (($post['status'] ?? null) !== 'ready_for_approval')
+                                            <span class="text-amber-700">(needs confirmation)</span>
+                                        @endif
+                                        <br>{{ $post['body'] }}
+                                    </li>
                                 @endforeach
                             </ul>
                         </div>

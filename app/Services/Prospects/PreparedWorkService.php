@@ -146,13 +146,15 @@ class PreparedWorkService
         $services = $this->services($authorizedProfile);
 
         return [
+            'no_material_content' => $services === [] && $category === '',
             'description' => $this->description($name, $category, $locality, $services),
             'services' => $this->serviceDrafts($services),
             'categories' => $this->categories($category),
             'attributes' => $this->attributes($authorizedProfile),
-            'google_posts' => $this->googlePosts($name, $category, $services),
+            'google_posts' => [],
             'photo_shot_list' => $this->photoShotList($category),
             'review_growth_plan' => $this->reviewGrowthPlan(),
+            'confirmation_requests' => $this->fallbackConfirmationRequests($services),
         ];
     }
 
@@ -216,8 +218,13 @@ class PreparedWorkService
     private function validateAdaptive(array $output, array $grounding): ?array
     {
         $descriptionText = $this->clean((string) data_get($output, 'description.text', ''));
+        $noMaterialContent = (bool) data_get($output, 'no_material_content', false);
 
-        if ($descriptionText === '' || mb_strlen($descriptionText) > 750 || $this->bannedClaims($descriptionText)) {
+        if ($descriptionText !== '' && (mb_strlen($descriptionText) > 750 || $this->bannedClaims($descriptionText) || $this->internalMarker($descriptionText))) {
+            return null;
+        }
+
+        if ($descriptionText === '' && ! $noMaterialContent) {
             return null;
         }
 
@@ -262,8 +269,16 @@ class PreparedWorkService
 
                 $description = $this->clean((string) ($service['description'] ?? ''));
 
-                if ($description === '' || $this->bannedClaims($description)) {
-                    return null;
+                if ($this->bannedClaims($description) || $this->internalMarker($description)) {
+                    $description = '';
+                }
+
+                if ($description === '') {
+                    return [
+                        'name' => $name,
+                        'description' => '',
+                        'status' => 'needs_confirmation',
+                    ];
                 }
 
                 return [
@@ -293,11 +308,15 @@ class PreparedWorkService
                 $title = $this->clean((string) ($post['title'] ?? ''));
                 $body = $this->clean((string) ($post['body'] ?? ''));
 
-                if ($title === '' || $body === '' || $this->bannedClaims($title.' '.$body)) {
+                if ($title === '' || $body === '' || $this->bannedClaims($title.' '.$body) || $this->internalMarker($title.' '.$body)) {
                     return null;
                 }
 
-                return ['title' => $title, 'body' => $body, 'status' => 'ready_for_approval'];
+                return [
+                    'title' => $title,
+                    'body' => $body,
+                    'status' => $this->clean((string) ($post['status'] ?? 'needs_confirmation')),
+                ];
             })
             ->filter()
             ->take(3)
@@ -318,11 +337,24 @@ class PreparedWorkService
             ->values()
             ->all();
 
-        if ($steps === [] || $shots === [] || $posts === []) {
-            return null;
-        }
+        $confirmationRequests = collect((array) data_get($output, 'confirmation_requests', []))
+            ->map(function (array $request): ?array {
+                $topic = $this->clean((string) ($request['topic'] ?? ''));
+                $question = $this->clean((string) ($request['question'] ?? ''));
+
+                if ($topic === '' || $question === '') {
+                    return null;
+                }
+
+                return ['topic' => $topic, 'question' => $question];
+            })
+            ->filter()
+            ->take(6)
+            ->values()
+            ->all();
 
         return [
+            'no_material_content' => $noMaterialContent,
             'description' => [
                 'text' => $descriptionText,
                 'status' => $this->clean((string) data_get($output, 'description.status', 'needs_confirmation')),
@@ -341,6 +373,7 @@ class PreparedWorkService
             'google_posts' => $posts,
             'photo_shot_list' => $shots,
             'review_growth_plan' => ['steps' => $steps, 'status' => 'ready_for_approval'],
+            'confirmation_requests' => $confirmationRequests,
         ];
     }
 
@@ -354,6 +387,27 @@ class PreparedWorkService
             || preg_match('/\b(19|20)\d{2}\b/u', $text) === 1
             || preg_match('/[$€£]\s?\d/u', $text) === 1
             || preg_match('/\b\d+\s*(years? of experience|% off)\b/u', $lower) === 1;
+    }
+
+    private function internalMarker(string $text): bool
+    {
+        $lower = mb_strtolower($text);
+        $markers = [
+            'public observation',
+            'audit',
+            'evidence',
+            'placeholder',
+            'hosting text',
+            'provider',
+            'dataforseo',
+            'google business profile audit',
+            'confirm before',
+            'verify before',
+            'to confirm',
+            'needs confirmation',
+        ];
+
+        return collect($markers)->contains(fn (string $marker): bool => str_contains($lower, $marker));
     }
 
     private function clean(string $value): string
@@ -415,17 +469,17 @@ class PreparedWorkService
      */
     private function description(string $name, string $category, string $locality, array $services): array
     {
-        $serviceList = implode(', ', array_map(fn ($service): string => (string) $service, $services));
-        $suffix = $serviceList !== '' ? ' offering '.$serviceList : '';
-        $location = $locality !== '' ? ' in '.$locality : '';
-        $text = trim(($name !== '' ? $name.' is ' : '').($category !== '' ? mb_strtolower($category) : 'local business').$location.$suffix.'.');
+        $text = '';
+
+        if ($name !== '' && $category !== '') {
+            $location = $locality !== '' ? ' in '.$locality : '';
+            $text = trim($name.' is a '.mb_strtolower($category).$location.'.');
+        }
 
         return [
             'text' => $text,
-            'status' => $serviceList !== '' ? 'ready_for_approval' : 'needs_confirmation',
-            'evidence' => $serviceList !== ''
-                ? 'Authorized primary category and Google service types.'
-                : 'Category only; services still need confirmation.',
+            'status' => 'needs_confirmation',
+            'evidence' => 'Category only; owner confirmation required before publishing.',
         ];
     }
 
@@ -437,12 +491,35 @@ class PreparedWorkService
         return collect($services)
             ->map(fn ($service): array => [
                 'name' => (string) $service,
-                'description' => $this->serviceDescription((string) $service),
-                'status' => 'ready_for_approval',
+                'description' => '',
+                'status' => 'needs_confirmation',
             ])
             ->take(6)
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  array<int, string>  $services
+     * @return array<int, array{topic: string, question: string}>
+     */
+    private function fallbackConfirmationRequests(array $services): array
+    {
+        $requests = [];
+
+        if ($services === []) {
+            $requests[] = [
+                'topic' => 'Services',
+                'question' => 'Which services should appear on this business profile?',
+            ];
+        }
+
+        $requests[] = [
+            'topic' => 'Description',
+            'question' => 'Please confirm the exact business description before it is published.',
+        ];
+
+        return $requests;
     }
 
     /**

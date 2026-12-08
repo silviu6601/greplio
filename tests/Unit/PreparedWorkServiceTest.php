@@ -283,4 +283,22 @@ class PreparedWorkServiceTest extends TestCase
         $bodies = collect($prepared['google_posts'])->pluck('body')->implode(' ');
         $this->assertStringNotContainsString('since 1987', $bodies);
     }
+
+    public function test_fallback_withholds_publishable_content_and_requests_confirmation(): void
+    {
+        config()->set('services.ai_brain.enabled', false);
+
+        $prepared = app(PreparedWorkService::class)->build([
+            'business_name' => 'Roto-Rooter Corporation',
+            'primary_category' => ['displayName' => 'Manufacturer'],
+            'address' => ['locality' => 'Chicago'],
+            'service_items' => [],
+        ], null, []);
+
+        $this->assertSame('deterministic', $prepared['mode']);
+        $this->assertSame([], $prepared['google_posts']);
+        $this->assertSame('needs_confirmation', $prepared['description']['status']);
+        $this->assertNotEmpty($prepared['confirmation_requests']);
+        $this->assertStringNotContainsString('We offer manufacturer', $prepared['description']['text']);
+    }
 }
