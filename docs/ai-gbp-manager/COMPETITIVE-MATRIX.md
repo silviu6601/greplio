@@ -6,12 +6,13 @@ behaviour in the DEV application, not on the existence of a class or service.
 
 ## Resource status
 
-The 13 Paige screenshots uploaded to the Greplio project resources are NOT
-present in this development environment (no files match `*paige*` or
-`*merchynt*` under `/root/project`). This matrix therefore derives Paige
-observations from `COMPETITOR-REFERENCE.md`, which was authored from those
-screenshots on 2026-12-07. A true pixel side-by-side requires the screenshots
-to be restored.
+Codex (DeepSeek) does not inspect the Paige screenshots visually in this
+environment; visual analysis, competitive evaluation and independent UI/UX
+acceptance are performed by ChatGPT. Codex is responsible for implementation,
+functional testing and evidence generation. This matrix derives Paige
+observations from `COMPETITOR-REFERENCE.md` and the textual specifications
+supplied by ChatGPT. Visual acceptance is marked as awaiting independent
+ChatGPT review and is not treated as a Codex implementation blocker.
 
 ## Legend
 
@@ -19,7 +20,9 @@ to be restored.
 - Implemented: code path exists and is unit/feature tested.
 - Partial: implemented but not yet fully demonstrated in the live journey.
 - Missing: not implemented.
-- Blocked: cannot be verified until the missing Paige screenshots are restored.
+- Blocked: cannot be completed until a required external credential or data
+  change (for example Stripe test keys or an authorized provider budget) is
+  supplied.
 
 | Paige capability | Paige reference | Greplio implementation | Status | Evidence |
 | --- | --- | --- | --- | --- |
@@ -37,8 +40,8 @@ to be restored.
 | Geographic visibility | GBP audit tool | Heatmap from real coordinate observations | Verified | heatmap section |
 | Supported AI visibility observations | GBP audit tool | Not implemented (Google-first scope) | Missing | — |
 | Actual prepared business improvements | GBP audit tool | Adaptive descriptions, services, posts, photography, review plan | Verified | `prepared-work-*.json`, rendered |
-| Unified activation and subscription checkout | GBP audit tool | Activate → SaaSykit plan.start → Stripe test checkout | Partial | route 302, checkout pending authenticated run |
-| Transition into paid AI Manager onboarding | GBP audit tool | plan.start onboarding | Partial | checkout pending |
+| Unified activation and subscription checkout | GBP audit tool | Activate → SaaSykit plan.start → Stripe test checkout | Blocked | route 302 verified; Stripe test keys and $99 plan absent in DEV |
+| Transition into paid AI Manager onboarding | GBP audit tool | plan.start onboarding | Blocked | depends on checkout above |
 
 ## Weaknesses to close
 
@@ -47,6 +50,12 @@ to be restored.
 - AI visibility observations are out of scope for the current Google-first
   milestone.
 - Stripe test-mode checkout through the full authenticated flow has not been
-  completed in this environment.
-- The 13 Paige screenshots are missing locally, blocking a true side-by-side
-  pixel comparison.
+  completed: `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` and
+  `STRIPE_WEBHOOK_SIGNING_SECRET` are empty in the DEV `.env`, and no
+  $99/month plan, product or price exists in the DEV database.
+- Public provider spending is currently disabled (`public_enabled=false`,
+  `rights_confirmed=false`, daily/total limits 0), so a new paid public audit
+  cannot be generated until the testing budget is authorized.
+- Visual acceptance remains pending independent ChatGPT review; Codex has
+  verified zero horizontal overflow at 320/390/768/1440 and generated full
+  resolution screenshots but does not claim visual acceptance.

@@ -69,6 +69,33 @@ Keep token usage low.
 - If command output is over 80 lines, summarize the important part.
 - Output only the requested handoff.
 
+## Development environment and visual acceptance rules
+- Greplio is developed with Codex using DeepSeek as the underlying model. DeepSeek
+  cannot directly inspect the Paige/Merchynt screenshots visually in this
+  environment. Do not treat missing visual inspection as an implementation
+  blocker and do not repeatedly request the Paige screenshots.
+- ChatGPT performs visual analysis, competitive evaluation and independent
+  UI/UX acceptance. Codex is responsible for implementation, functional
+  testing and evidence generation.
+- Use `docs/ai-gbp-manager/COMPETITOR-REFERENCE.md`,
+  `docs/ai-gbp-manager/COMPETITIVE-MATRIX.md` and the detailed textual
+  specifications supplied by ChatGPT as the competitive reference.
+- The complete Paige customer journey remains the reference: business
+  selection; intelligent keyword discovery; recommended keywords with optional
+  editing; geographic audit area; progressive AJAX processing; business
+  performance report; profile evaluation cards; market and search
+  opportunities; competitor intelligence; geographic visibility; AI visibility
+  where supported; actual prepared improvements; subscription activation and
+  checkout.
+- Greplio must improve this experience through better intelligence, fewer
+  customer decisions, accurate evidence and premium SaaSykit presentation.
+- Mark visual acceptance as awaiting independent ChatGPT review and continue
+  all other implementation, functional and evidence work. Never claim visual
+  acceptance based only on programmatic checks or screenshots that no model
+  has inspected.
+- Google OAuth remains the final human-dependent acceptance gate. Use other
+  real public businesses and secure test fixtures until then.
+
 ---
 
 # Agents.md

@@ -124,7 +124,18 @@
             initError: '',
 
             async initAutocomplete() {
-                if (!window.google?.maps?.importLibrary) {
+                const mapsReady = await (async () => {
+                    for (let attempt = 0; attempt < 12; attempt += 1) {
+                        if (window.google?.maps?.importLibrary) {
+                            return true;
+                        }
+                        await new Promise((resolve) => setTimeout(resolve, 500));
+                    }
+
+                    return false;
+                })();
+
+                if (!mapsReady) {
                     this.initError = 'Business search is unavailable right now.';
                     return;
                 }
