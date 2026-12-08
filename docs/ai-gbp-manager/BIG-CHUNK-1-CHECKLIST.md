@@ -92,3 +92,9 @@ done unless it was actually verified in the running application or test suite.
 - [x] V10 automatic geographic visibility pass pushed (app 84419896, evidence
       5ec4627): 3-keyword, 9-point geographic scans now run automatically in
       public and connected audits with verified coordinates and budget limits.
+- [x] V11 competitive report pass: removed the speculative revenue calculator
+      from HTML and PDF, consolidated the duplicate Local Visibility score into
+      one prominent gauge, reduced customer actions to Activate ($99/mo) and
+      Download PDF with a sticky desktop business summary, and made prepared
+      work category-aware so healthcare phrasing is no longer applied to
+      non-healthcare businesses (photo shot list, Google posts and attributes).

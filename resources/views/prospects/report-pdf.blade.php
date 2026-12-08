@@ -214,10 +214,6 @@
     @endif
     <p>Greplio is a done-for-you Google Business Profile manager at $99/month per location. I prepare the work and only make a change after you approve it.</p>
 
-    <h2>Explore the possible upside</h2>
-    <p>This is an illustrative scenario, not a forecast. In the interactive report you can adjust additional visits, enquiry rate, conversion rate and average customer value to estimate hypothetical enquiries, customers and revenue and compare them with the $99/month service.</p>
-    <p class="muted">Actual performance depends on your market and the changes Greplio manages with your approval. Greplio does not guarantee additional visitors, customers or revenue.</p>
-
     <h2>Technical details</h2>
     @if ($report->section_analysis)
         <table>

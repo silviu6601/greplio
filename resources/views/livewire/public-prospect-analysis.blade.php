@@ -100,11 +100,10 @@
                 <p class="greplio-body mt-2">I’m checking the selected public listing, nearby comparators and sampled Maps visibility. This can take a moment.</p>
             @elseif (in_array($report->status, ['completed', 'completed_partial'], true))
                 @php(app(\App\Services\Prospects\ProspectReportAccessService::class)->recordView($report, request(), 'inline_report_viewed'))
-                <x-prospects.report-content :report="$report" :token="null" :inline="true" :contact-saved="$contactSaved" />
+                <x-prospects.report-content :report="$report" :token="null" :inline="true" :contact-saved="$contactSaved" :pdf-url="$shareUrl ? route('prospect-reports.pdf', ['token' => basename($shareUrl)]) : null" />
                 @if ($shareUrl)
                     <div class="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-5 sm:flex-row">
                         <a href="{{ $shareUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Open shareable report</a>
-                        <a href="{{ route('prospect-reports.pdf', ['token' => basename($shareUrl)]) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-5 py-3 font-bold text-gray-900 hover:bg-gray-50">Download PDF</a>
                     </div>
                 @endif
             @else

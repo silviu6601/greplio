@@ -87,13 +87,11 @@
     @if ($report && in_array($status, ['completed', 'completed_partial'], true))
         @php(app(\App\Services\Prospects\ProspectReportAccessService::class)->recordView($report, request(), 'connected_report_viewed'))
         <section class="mx-auto max-w-5xl" aria-label="Connected audit report">
-            <x-prospects.report-content :report="$report" :token="null" :inline="false" />
+            <x-prospects.report-content :report="$report" :token="null" :inline="false" :pdf-url="route('free-audit.connected.pdf', ['connection' => $connectionUuid, 'report' => $reportId])" :activate-url="route('free-audit.activate', ['connection' => $connectionUuid])" />
             <div class="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-5 sm:flex-row">
                 <button type="button" wire:click="regenerate" wire:loading.attr="disabled" @disabled($generating) class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60">
                     {{ $generating ? 'Generating...' : 'Generate a new audit' }}
                 </button>
-                <a href="{{ route('free-audit.connected.pdf', ['connection' => $connectionUuid, 'report' => $reportId]) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-5 py-3 font-bold text-gray-900 hover:bg-gray-50">Download PDF</a>
-                <a href="{{ route('free-audit.activate', ['connection' => $connectionUuid]) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700">Activate my AI Manager</a>
             </div>
 
             @if ($this->previousReports()->isNotEmpty())

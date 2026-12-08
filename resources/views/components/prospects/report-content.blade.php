@@ -1,4 +1,4 @@
-@props(['report', 'token' => null, 'inline' => false, 'contactSaved' => false])
+@props(['report', 'token' => null, 'inline' => false, 'contactSaved' => false, 'pdfUrl' => null, 'activateUrl' => null])
 
 @php
     $preparedWork = is_array($report->prepared_work) ? $report->prepared_work : [];
@@ -22,39 +22,22 @@
 @endphp
 
 <article class="space-y-8">
-    <header class="rounded-2xl bg-slate-950 p-5 text-white sm:p-8">
-        <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary-300">{{ $report->audit_mode === 'connected' ? 'Greplio connected growth audit' : 'Greplio public growth audit' }}</p>
-                <h2 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{{ $report->business_name }}</h2>
-                <p class="mt-2 text-[15px] leading-6 text-slate-300">{{ $report->address }}</p>
-                <p class="mt-3 text-xs text-slate-400">Observed {{ $report->observed_at?->format('j F Y, H:i T') }} · {{ $report->audit_mode === 'connected' ? 'Authorized Google data' : 'Public data only' }}</p>
+    <header class="sticky top-3 z-20 rounded-2xl bg-slate-950 p-4 text-white shadow-lg sm:p-5">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-300">{{ $report->audit_mode === 'connected' ? 'Greplio growth audit' : 'Greplio free growth audit' }}</p>
+                <h2 class="mt-1 truncate text-2xl font-bold tracking-tight sm:text-3xl">{{ $report->business_name }}</h2>
+                <p class="mt-1 truncate text-sm leading-5 text-slate-300">{{ $report->address }}</p>
+                <p class="mt-1 text-xs text-slate-400">Observed {{ $report->observed_at?->format('j F Y, H:i') }} · {{ $report->audit_mode === 'connected' ? 'Authorized Google data' : 'Public data only' }}</p>
             </div>
-            <div class="flex flex-col gap-3">
-                <div class="grid grid-cols-2 gap-2 sm:min-w-56">
-                    <div class="rounded-xl border border-white/10 bg-white/5 p-3"><span class="block text-xs text-slate-400">Rating</span><strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</strong></div>
-                    <div class="rounded-xl border border-white/10 bg-white/5 p-3"><span class="block text-xs text-slate-400">Reviews</span><strong class="mt-1 block text-2xl">{{ data_get($report->business_snapshot, 'review_count') !== null ? number_format((int) data_get($report->business_snapshot, 'review_count')) : '—' }}</strong></div>
-                </div>
-                @if ($localVisibility['sufficient_evidence'])
-                    <div class="flex items-center gap-3">
-                        <div class="relative shrink-0" style="width: 6rem; height: 6rem;" role="img" aria-label="Local visibility {{ $lvScore }} out of 100">
-                            <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
-                                <circle cx="60" cy="60" r="45" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="10"></circle>
-                                <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $lvRing }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - $lvDash }}"></circle>
-                            </svg>
-                            <div class="absolute inset-0 flex flex-col items-center justify-center">
-                                <span class="text-2xl font-bold {{ $lvColor }}">{{ $lvScore }}</span>
-                                <span class="text-[11px] font-semibold text-slate-300">/100</span>
-                            </div>
-                        </div>
-                        <div>
-                            <div class="text-[15px] font-semibold {{ $lvColor }}">Local visibility</div>
-                            <p class="mt-1 max-w-[11rem] text-xs leading-5 text-slate-300">Top-three sampled Maps presence.</p>
-                        </div>
-                    </div>
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+                @if ($pdfUrl)
+                    <a href="{{ $pdfUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-4 py-2.5 text-[15px] font-bold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Download PDF</a>
                 @endif
-                @if ($report->audit_mode === 'connected')
-                    <a href="#activate" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-[15px] font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager</a>
+                @if ($report->audit_mode === 'connected' && $activateUrl)
+                    <a href="{{ $activateUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 text-[15px] font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager — $99/mo</a>
+                @else
+                    <a href="#activate" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 text-[15px] font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager — $99/mo</a>
                 @endif
             </div>
         </div>
@@ -67,9 +50,21 @@
                 <p class="mt-1 text-[15px] leading-6 text-slate-800">How often this business appeared in the top three sampled Google Maps results for its commercial searches.</p>
             </div>
             @if ($localVisibility['sufficient_evidence'])
-                <div class="rounded-xl bg-slate-50 p-4 text-slate-800">
-                    <p class="text-2xl font-bold {{ $lvColor }}">{{ $lvScore }}%</p>
-                    <p class="mt-1 text-[15px] text-slate-700">{{ $localVisibility['top_three_observations'] }} of {{ $localVisibility['valid_observations'] }} valid observations in top 3</p>
+                <div class="flex items-center gap-4">
+                    <div class="relative shrink-0" style="width: 7.5rem; height: 7.5rem;" role="img" aria-label="Local visibility {{ $lvScore }} out of 100">
+                        <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+                            <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+                            <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $lvRing }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - $lvDash }}"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="text-3xl font-bold {{ $lvColor }}">{{ $lvScore }}%</span>
+                            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-700">visibility</span>
+                        </div>
+                    </div>
+                    <div class="max-w-[16rem]">
+                        <p class="text-[15px] font-semibold {{ $lvColor }}">{{ $localVisibility['top_three_observations'] }} of {{ $localVisibility['valid_observations'] }} valid observations in the top 3</p>
+                        <p class="mt-1 text-sm leading-5 text-slate-700">Sampled Maps positions, not a guarantee of future visibility.</p>
+                    </div>
                 </div>
             @else
                 <p class="rounded-lg bg-slate-100 px-4 py-3 text-[15px] font-semibold text-slate-800">Not enough evidence</p>
@@ -103,9 +98,6 @@
                 <h3 id="report-summary-heading" class="mt-2 text-xl font-semibold">What I found</h3>
                 <p class="mt-3 text-base leading-7">{{ $report->summary }}</p>
             </div>
-            @if ($report->audit_mode === 'connected')
-                <a href="#activate" class="shrink-0 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-[15px] font-bold text-white shadow-sm hover:bg-primary-700">Activate AI Manager</a>
-            @endif
         </div>
     </section>
 
@@ -406,35 +398,6 @@
         </section>
     @endif
 
-    <section x-data="{
-        visits: 500,
-        enquiryPct: 5,
-        conversionPct: 25,
-        value: 80,
-        clamp(n, min, max) { return Math.min(max, Math.max(min, Number(n) || 0)); },
-        get safeVisits() { return this.clamp(this.visits, 0, 100000); },
-        get safeEnquiry() { return this.clamp(this.enquiryPct, 0, 100); },
-        get safeConversion() { return this.clamp(this.conversionPct, 0, 100); },
-        get safeValue() { return this.clamp(this.value, 0, 1000000); },
-        get enquiries() { return Math.round(this.safeVisits * (this.safeEnquiry / 100)); },
-        get customers() { return Math.round(this.enquiries * (this.safeConversion / 100)); },
-        get revenue() { return Math.round(this.customers * this.safeValue); },
-        fmt(n) { return '$' + new Intl.NumberFormat('en-US').format(n); }
-    }" aria-labelledby="calculator-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h3 id="calculator-heading" class="text-xl font-semibold">Explore the possible upside</h3>
-        <p class="mt-1 text-[15px] text-slate-700">This is an illustrative scenario, not a forecast. Adjust the assumptions to see a hypothetical outcome compared with the $99/month service.</p>
-        <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <label class="block text-[15px]"><span class="font-semibold">Additional profile visits / month</span><input type="range" min="0" max="5000" step="50" x-model="visits" class="mt-2 w-full accent-primary-600"><input type="number" min="0" max="100000" step="1" inputmode="numeric" x-model="visits" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-[15px]"><span class="font-semibold">Enquiry rate (%)</span><input type="range" min="0" max="20" step="0.5" x-model="enquiryPct" class="mt-2 w-full accent-primary-600"><input type="number" min="0" max="100" step="0.5" inputmode="decimal" x-model="enquiryPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-[15px]"><span class="font-semibold">Customer conversion rate (%)</span><input type="range" min="0" max="100" step="1" x-model="conversionPct" class="mt-2 w-full accent-primary-600"><input type="number" min="0" max="100" step="1" inputmode="numeric" x-model="conversionPct" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-            <label class="block text-[15px]"><span class="font-semibold">Average customer value (USD)</span><input type="range" min="0" max="2000" step="10" x-model="value" class="mt-2 w-full accent-primary-600"><input type="number" min="0" max="1000000" step="1" inputmode="numeric" x-model="value" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2"></label>
-        </div>
-        <div class="mt-4 rounded-xl bg-primary-50 p-4 text-[15px] text-primary-950">
-            <p>In this scenario you could gain about <strong x-text="fmt(enquiries)">$0</strong> in enquiries and <strong x-text="fmt(revenue)">$0</strong> in revenue, compared with the <strong>$99/month</strong> Greplio service.</p>
-        </div>
-        <p class="mt-2 text-xs text-slate-700">Every value is an editable assumption. Greplio does not guarantee additional visits, customers or revenue; actual performance depends on the market and the changes Greplio manages with your approval.</p>
-    </section>
-
     <section aria-labelledby="plan-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h3 id="plan-heading" class="text-xl font-semibold">Your first 30 days with Greplio</h3>
         @if (data_get($report, 'management_plan'))
@@ -468,16 +431,28 @@
         <p class="mt-3 text-[15px] text-slate-700">Greplio is a done-for-you Google Business Profile manager at $99/month per location. I prepare the work and only make a change after you approve it.</p>
     </section>
 
-    @if ($report->audit_mode === 'connected')
-        <section id="activate" class="rounded-2xl bg-slate-950 p-6 text-white sm:p-8" aria-labelledby="activate-heading">
-            <h3 id="activate-heading" class="text-2xl font-semibold">Let Greplio manage the improvements</h3>
-            <p class="mt-3 max-w-2xl text-[15px] leading-6 text-slate-300">For $99/month per location, I prepare the improvements, ask before any public change, and keep your profile moving forward every month.</p>
-            <div class="mt-5 flex flex-col gap-3 sm:flex-row">
-                <a href="/plan/start" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-6 py-3 font-bold text-white hover:bg-primary-700">Activate AI Manager</a>
-                <a href="#local-visibility-heading" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-6 py-3 font-bold text-white hover:bg-white/10">Review my visibility</a>
-            </div>
-        </section>
-    @endif
+    <section id="activate" class="rounded-2xl bg-slate-950 p-6 text-white sm:p-8" aria-labelledby="activate-heading">
+        <h3 id="activate-heading" class="text-2xl font-bold">Activate your AI Manager</h3>
+        <p class="mt-3 max-w-2xl text-[15px] leading-6 text-slate-300">Greplio prepares the improvements, asks before any public change and keeps your profile moving forward every month — $99/month per location.</p>
+        <div class="mt-5 flex flex-col gap-3 sm:flex-row">
+            @if ($report->audit_mode === 'connected' && $activateUrl)
+                <a href="{{ $activateUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-6 py-3 font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager — $99/month</a>
+            @elseif ($token)
+                <form method="POST" action="{{ route('prospect-reports.convert', ['token' => $token]) }}" class="inline-flex">
+                    @csrf
+                    <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-6 py-3 font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager — $99/month</button>
+                </form>
+            @else
+                <form method="POST" action="{{ route('free-audit.google.connect') }}" class="inline-flex">
+                    @csrf
+                    <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-6 py-3 font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate AI Manager — $99/month</button>
+                </form>
+            @endif
+            @if ($pdfUrl)
+                <a href="{{ $pdfUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-6 py-3 font-bold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Download PDF</a>
+            @endif
+        </div>
+    </section>
 
     <details class="rounded-xl border border-slate-200 bg-white p-4">
         <summary class="cursor-pointer font-bold">Expandable technical details</summary>
@@ -504,17 +479,6 @@
             </ul>
         @endif
     </details>
-
-    @if ($report->audit_mode !== 'connected')
-        <section class="rounded-xl border border-primary-200 bg-primary-50 p-5" aria-labelledby="cta-heading">
-            <h3 id="cta-heading" class="text-xl font-semibold">Have Greplio manage the improvements</h3>
-            <p class="mt-2 text-[15px] text-slate-800">After you connect Google, I verify the exact business, retrieve the authorized profile and ask before any public change. Greplio is $99 per location per month.</p>
-            <form method="POST" action="{{ $token ? route('prospect-reports.convert', ['token' => $token]) : '#' }}" class="mt-4">
-                @csrf
-                <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700" @disabled(! $token)>Connect Google</button>
-            </form>
-        </section>
-    @endif
 
     @if ($inline)
         <section class="border-t border-gray-200 pt-5" aria-labelledby="contact-heading">
