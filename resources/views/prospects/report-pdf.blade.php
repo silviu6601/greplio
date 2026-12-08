@@ -57,6 +57,18 @@
             filled(data_get($preparedWork, 'photo_shot_list')),
         ])->filter()->count();
         $hours = $presentation['opening_hours'];
+        $calculator = $calculator ?? ['customer_value' => 1000.0, 'customers' => 5.0];
+        $thirtySecond = $presentation['thirty_second_summary'];
+        $aiFeatures = $presentation['ai_manager_features'];
+        $aiPrice = $presentation['ai_manager_price'];
+        $trustStatement = $presentation['ai_manager_trust_statement'];
+        $featureStatus = fn (string $status): string => match ($status) {
+            'live' => 'Available',
+            'partial' => 'Partially available',
+            default => 'Coming soon',
+        };
+        $calculatorMonthly = (float) $calculator['customer_value'] * (float) $calculator['customers'];
+        $calculatorAnnual = $calculatorMonthly * 12;
         $priorityMap = [
             'search_relevance' => 0,
             'trust_reputation' => 1,
@@ -79,6 +91,11 @@
 
     <h1>{{ $report->business_name }}</h1>
     <p class="header-meta">Prepared {{ $report->observed_at?->format('j F Y') }} · {{ $report->audit_mode === 'connected' ? 'Connected audit (authorized Google data)' : 'Public audit (public data only)' }}</p>
+
+    <div class="section keep-together">
+        <h2>Your audit in 30 seconds</h2>
+        <p>{{ $thirtySecond }}</p>
+    </div>
 
     <div class="section keep-together">
         <h2>Business overview</h2>
@@ -302,11 +319,6 @@
     </div>
 
     <div class="section">
-        <h2>Greplio AI Manager</h2>
-        <p>Greplio is a done-for-you Google Business Profile manager at <strong>$99/month per location</strong>. It prepares improvements, keeps watch on visibility and reviews, and only changes your profile after you approve.</p>
-    </div>
-
-    <div class="section">
         <h2>Audit methodology</h2>
         @if ($report->limitations)
             <ul>@foreach ($report->limitations as $limitation)<li>{{ $limitation }}</li>@endforeach</ul>
@@ -322,6 +334,38 @@
                 </tbody>
             </table>
         @endif
+    </div>
+
+    <div class="section keep-together">
+        <h2>What could more customers mean for your business?</h2>
+        <p>See how much additional revenue a few new customers could bring.</p>
+        <table class="info-table">
+            <tr><td>Average revenue per new customer</td><td>${{ number_format((float) $calculator['customer_value'], 2) }}</td></tr>
+            <tr><td>Additional customers per month (illustrative assumption)</td><td>{{ number_format((float) $calculator['customers'], 2) }}</td></tr>
+            <tr><td>Estimated additional monthly revenue</td><td>${{ number_format($calculatorMonthly, 2) }}</td></tr>
+            <tr><td>Estimated additional annual revenue</td><td>${{ number_format($calculatorAnnual, 2) }}</td></tr>
+            <tr><td>Greplio subscription price</td><td>${{ number_format($aiPrice) }}/month per location</td></tr>
+        </table>
+        <p class="muted">This calculator uses your assumptions. It is an illustration of possible additional revenue, not a forecast or guarantee of customers, profit or ranking improvements.</p>
+    </div>
+
+    <div class="section">
+        <h2>Greplio AI Manager</h2>
+        <p>Greplio is a done-for-you Google Business Profile manager at <strong>${{ number_format($aiPrice) }}/month per location</strong>. It prepares improvements, keeps watch on your profile and reviews, and only changes your profile after you approve.</p>
+
+        @foreach ($aiFeatures as $feature)
+            <div class="recommendation">
+                <h3>{{ $feature['title'] }} — <span class="badge {{ ($feature['status'] ?? 'coming_soon') === 'live' ? 'ready' : (($feature['status'] ?? 'coming_soon') === 'partial' ? 'needs' : 'neutral') }}">{{ $featureStatus($feature['status'] ?? 'coming_soon') }}</span></h3>
+                <p><strong>What:</strong> {{ $feature['what'] }}</p>
+                <p><strong>Why:</strong> {{ $feature['why'] }}</p>
+                @if (filled($feature['limitation'] ?? null) && ($feature['status'] ?? null) !== 'live')
+                    <p class="muted">{{ $feature['limitation'] }}</p>
+                @endif
+            </div>
+        @endforeach
+
+        <p>{{ $trustStatement }}</p>
+        <p><strong>Activate My AI Manager — ${{ number_format($aiPrice) }}/month per location.</strong></p>
     </div>
 </body>
 </html>

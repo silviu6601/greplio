@@ -373,6 +373,85 @@ class ConnectedFreeAuditTest extends FeatureTest
         $this->assertSame('collected', data_get($report->source_comparison, 'sources.1.status'));
     }
 
+    public function test_normal_connected_workflow_emits_empty_profile_opportunities_without_repair_command(): void
+    {
+        config()->set('profile_audit.website.allow_in_tests', true);
+
+        $connection = FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => 'team_connected_normal',
+            'state_hash' => hash('sha256', Str::random(64)),
+            'status' => 'selected',
+            'selected_channel_id' => 'locations/9074792219385707229',
+            'selected_channel_name' => 'Dental Clinic Demo Postify',
+            'selected_channel_address' => 'Strada Neculau 2, Iași',
+            'expires_at' => now()->addMinutes(30),
+        ]);
+
+        $snapshot = new ProfileSnapshot([
+            'uuid' => (string) Str::uuid(),
+            'provider' => 'bundle_social',
+            'status' => 'completed',
+            'identity_match_status' => 'verified',
+            'normalized' => [
+                'business_name' => 'Dental Clinic Demo Postify',
+                'description' => '',
+                'website' => 'https://dentalpostify.com/',
+                'primary_phone' => '0746 401 137',
+                'address' => ['locality' => 'Iași', 'regionCode' => 'RO', 'languageCode' => 'ro', 'addressLines' => ['Strada Neculau 2']],
+                'primary_category' => ['name' => 'categories/gcid:dental_clinic', 'displayName' => 'Dental clinic'],
+                'regular_hours' => ['periods' => []],
+                'service_items' => [],
+                'media_count' => 0,
+                'media_items' => [],
+                'current_attributes' => [],
+                'available_attributes' => [],
+                'search_keywords' => [],
+                'metadata' => ['canModifyServiceList' => true],
+            ],
+            'capability_matrix' => ['location' => 'available', 'media' => 'available', 'service_list' => 'available'],
+            'provider_metadata' => ['place_id' => 'ChIJtest'],
+            'captured_at' => now(),
+            'cost_usd' => 0,
+            'cost_basis' => 'no_charge',
+        ]);
+
+        $research = [
+            'business' => null,
+            'queries' => [],
+            'sightings' => [],
+            'competitors' => [],
+            'visibility' => ['scope' => 'Unavailable.', 'queries' => []],
+            'search_demand' => ['scope' => 'Unavailable.', 'status' => 'unavailable', 'keywords' => []],
+            'management_plan' => [],
+            'comparison' => [],
+            'cost_usd' => 0,
+            'identity' => 'not_resolved',
+            'limitations' => ['Public Maps research was not available.'],
+        ];
+
+        $profiles = Mockery::mock(GoogleProfileReadService::class);
+        $profiles->shouldReceive('transientSnapshot')->once()->andReturn($snapshot);
+        $reports = Mockery::mock(ProspectReportService::class);
+        $reports->shouldReceive('researchConnected')->once()->andReturn($research);
+        $engine = Mockery::mock(ProfileAnalysisEngine::class);
+        $engine->shouldReceive('analyze')->andThrow(new ProfileOptimizationException('ai_unavailable', 'AI unavailable in test.'));
+
+        $this->app->instance(GoogleProfileReadService::class, $profiles);
+        $this->app->instance(ProspectReportService::class, $reports);
+        $this->app->instance(ProfileAnalysisEngine::class, $engine);
+
+        $report = app(ConnectedFreeAuditService::class)->build($connection);
+
+        $fields = collect($report->opportunities)->pluck('field')->all();
+        $this->assertContains('description', $fields);
+        $this->assertContains('service_list', $fields);
+        $this->assertContains('media', $fields);
+        $this->assertSame('deterministic_connected', $report->business_understanding['mode'] ?? null);
+        $this->assertStringNotContainsString('semantic', strtolower((string) $report->summary));
+        $this->assertStringNotContainsString('No additional', (string) $report->summary);
+    }
+
     public function test_select_channel_allows_repeated_audits_when_regeneration_is_authorized(): void
     {
         config()->set('services.free_audit.allow_regeneration', true);

@@ -20,7 +20,14 @@ class ConnectedFreeAuditReportController extends Controller
     ): SymfonyResponse {
         $report = $this->resolve($connectionUuid, $reportId);
         $access->recordView($report, request(), 'connected_report_pdf_downloaded');
-        $pdf = $pdfRenderer->configure(Pdf::loadView('prospects.report-pdf', compact('report')), $report);
+        $calculator = $pdfRenderer->calculatorAssumptions(
+            request()->query('cv'),
+            request()->query('cp'),
+        );
+        $pdf = $pdfRenderer->configure(
+            Pdf::loadView('prospects.report-pdf', ['report' => $report, 'calculator' => $calculator]),
+            $report,
+        );
 
         return $pdf->download('greplio-connected-profile-report-'.$report->uuid.'.pdf')
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')

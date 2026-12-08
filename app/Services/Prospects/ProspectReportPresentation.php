@@ -21,6 +21,10 @@ class ProspectReportPresentation
         return [
             'summary' => $this->customerSummary($report),
             'executive_summary' => $this->executiveSummary($report),
+            'thirty_second_summary' => $this->thirtySecondSummary($report),
+            'ai_manager_features' => $this->aiManagerFeatures(),
+            'ai_manager_price' => $this->aiManagerPricePerLocation(),
+            'ai_manager_trust_statement' => $this->aiManagerTrustStatement(),
             'prepared_work' => $this->sanitizedPreparedWork((array) $report->prepared_work),
             'local_visibility' => app(LocalVisibilityService::class)->computeForReport($report),
             'profile_readiness' => app(ProfileReadinessScore::class)->compute($report),
@@ -74,6 +78,88 @@ class ProspectReportPresentation
             'uncertainties' => $this->executiveUncertainties($report, $dimensions),
             'next' => $this->executiveNext($report, $opportunities),
         ];
+    }
+
+    /**
+     * Short, plain-English "Your audit in 30 seconds" narrative composed
+     * deterministically from the immutable snapshot. Kept between 60 and
+     * 100 words and free of internal terminology.
+     */
+    public function thirtySecondSummary(ProspectReport $report): string
+    {
+        $name = trim((string) $report->business_name);
+        $name = $name !== '' ? $name : 'your business';
+        $category = trim((string) $report->category);
+        $opportunities = $this->executiveOpportunities($report);
+        $strengths = $this->executiveStrengths($report);
+        $topics = array_map(fn (array $opportunity): string => $opportunity['title'], $opportunities);
+        $identity = $category !== ''
+            ? "This is a quick review of {$name}, {$category}."
+            : "This is a quick review of {$name}.";
+
+        if ($strengths !== []) {
+            $whatWorks = 'Your listing already covers some important basics, including '.$this->shortStrength($strengths[0]).'.';
+        } else {
+            $whatWorks = 'Your listing is missing a few important basics that customers look for.';
+        }
+
+        if ($topics !== []) {
+            $whatImprove = 'The clearest areas to improve are '.$this->joinNatural(array_slice($topics, 0, 3)).'.';
+        } else {
+            $whatImprove = 'No urgent gap was supported by the evidence I reviewed.';
+        }
+
+        return trim(sprintf(
+            '%s %s %s Greplio can prepare these improvements, explain the steps clearly, and apply them only after you approve. This audit is a snapshot of what is visible today, not a promise of future rankings or revenue.',
+            $identity,
+            $whatWorks,
+            $whatImprove,
+        ));
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function aiManagerFeatures(): array
+    {
+        return (array) config('greplio-ai-manager.features', []);
+    }
+
+    public function aiManagerPricePerLocation(): int
+    {
+        return (int) config('greplio-ai-manager.pricing_per_location_usd', 99);
+    }
+
+    public function aiManagerTrustStatement(): string
+    {
+        return 'Greplio is designed to keep its recommendations up to date with the latest Google rules and best practices.';
+    }
+
+    private function shortStrength(string $strength): string
+    {
+        $strength = trim($strength);
+        $strength = preg_replace('/\s+is set on your Google profile\.?$/i', '', $strength) ?? $strength;
+        $strength = preg_replace('/\s+is already appropriate\.?$/i', '', $strength) ?? $strength;
+
+        return mb_strtolower(mb_substr($strength, 0, 1)).mb_substr($strength, 1);
+    }
+
+    /**
+     * @param  array<int, string>  $items
+     */
+    private function joinNatural(array $items): string
+    {
+        $items = array_values(array_filter(array_map('trim', $items), fn (string $item): bool => $item !== ''));
+
+        if (count($items) <= 1) {
+            return $items[0] ?? '';
+        }
+
+        if (count($items) === 2) {
+            return $items[0].' and '.$items[1];
+        }
+
+        return implode(', ', array_slice($items, 0, -1)).' and '.$items[count($items) - 1];
     }
 
     /**
@@ -202,6 +288,10 @@ class ProspectReportPresentation
             return null;
         }
 
+        if (isset($hours['periods']) && is_array($hours['periods'])) {
+            return $this->openingHoursFromPeriods($hours['periods']);
+        }
+
         $dayOrder = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
         $parts = [];
 
@@ -235,6 +325,70 @@ class ProspectReportPresentation
         }
 
         return $parts === [] ? null : implode(' · ', $parts);
+    }
+
+    /**
+     * Google Business Profile `regularHours.periods` shape:
+     * [openDay, closeDay, openTime{hours,minutes}, closeTime{hours,minutes}].
+     *
+     * @param  array<int, array<string, mixed>>  $periods
+     */
+    private function openingHoursFromPeriods(array $periods): ?string
+    {
+        $dayOrder = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        $byDay = [];
+
+        foreach ($periods as $period) {
+            if (! is_array($period)) {
+                continue;
+            }
+
+            $openDay = strtolower((string) ($period['openDay'] ?? ''));
+            $closeDay = strtolower((string) ($period['closeDay'] ?? ''));
+            $open = $this->periodTime($period['openTime'] ?? null);
+            $close = $this->periodTime($period['closeTime'] ?? null);
+
+            if (! in_array($openDay, $dayOrder, true) || $open === null || $close === null) {
+                continue;
+            }
+
+            $day = $openDay === $closeDay ? $openDay : $openDay;
+            $interval = $open === '00:00' && $close === '23:59'
+                ? '24 hours'
+                : $open.'–'.$close;
+            $byDay[$day][] = $interval;
+        }
+
+        $parts = [];
+
+        foreach ($dayOrder as $day) {
+            if (isset($byDay[$day])) {
+                $parts[] = ucfirst($day).': '.implode(', ', array_unique($byDay[$day]));
+            } else {
+                $parts[] = ucfirst($day).': closed';
+            }
+        }
+
+        return $parts === [] ? null : implode(' · ', $parts);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $time
+     */
+    private function periodTime(?array $time): ?string
+    {
+        if (! is_array($time)) {
+            return null;
+        }
+
+        $hours = (int) ($time['hours'] ?? $time['hour'] ?? 0);
+        $minutes = (int) ($time['minutes'] ?? $time['minute'] ?? 0);
+
+        if ($hours === 24 && $minutes === 0) {
+            return '23:59';
+        }
+
+        return sprintf('%02d:%02d', $hours, $minutes);
     }
 
     /**

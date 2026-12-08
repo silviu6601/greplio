@@ -111,4 +111,74 @@ class ProspectReportPresentationTest extends TestCase
         $this->assertStringContainsString('Monday: 08:00–17:00', $hours);
         $this->assertStringContainsString('Saturday: closed', $hours);
     }
+
+    public function test_opening_hours_support_google_business_profile_periods(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+
+        $hours = $service->openingHours([
+            'work_hours' => [
+                'periods' => [
+                    ['openDay' => 'MONDAY', 'closeDay' => 'MONDAY', 'openTime' => ['hours' => 9], 'closeTime' => ['hours' => 17]],
+                    ['openDay' => 'SUNDAY', 'closeDay' => 'SUNDAY', 'openTime' => ['hours' => 9], 'closeTime' => ['hours' => 17]],
+                ],
+            ],
+        ]);
+
+        $this->assertStringContainsString('Monday: 09:00–17:00', $hours);
+        $this->assertStringContainsString('Tuesday: closed', $hours);
+        $this->assertStringContainsString('Sunday: 09:00–17:00', $hours);
+    }
+
+    public function test_thirty_second_summary_is_plain_english_and_appropriately_sized(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+        $report = new ProspectReport([
+            'business_name' => 'Acme Dental',
+            'business_understanding' => [
+                'dimensions' => [
+                    'summary' => 'Acme Dental is a dental clinic in Chicago.',
+                    'gaps' => [],
+                ],
+            ],
+            'strengths' => ['Primary category is set on your Google profile.'],
+            'opportunities' => [
+                [
+                    'title' => 'Add a business description',
+                    'why_it_matters' => 'A clear description helps customers choose with confidence.',
+                    'impact_category' => 'search_relevance',
+                    'requires_confirmation' => true,
+                ],
+            ],
+            'limitations' => [],
+        ]);
+
+        $summary = $service->thirtySecondSummary($report);
+        $words = str_word_count($summary);
+
+        $this->assertGreaterThanOrEqual(60, $words);
+        $this->assertLessThanOrEqual(110, $words);
+        $this->assertStringNotContainsString('deterministic', strtolower($summary));
+        $this->assertStringNotContainsString('semantic', strtolower($summary));
+        $this->assertStringNotContainsString('provider capability', strtolower($summary));
+    }
+
+    public function test_ai_manager_catalogue_has_all_features_and_honest_statuses(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+        $features = $service->aiManagerFeatures();
+
+        $this->assertCount(22, $features);
+        $this->assertSame(99, $service->aiManagerPricePerLocation());
+
+        foreach ($features as $feature) {
+            $this->assertContains($feature['status'], ['live', 'partial', 'coming_soon']);
+            $this->assertArrayHasKey('id', $feature);
+            $this->assertArrayHasKey('title', $feature);
+            $this->assertArrayHasKey('what', $feature);
+            $this->assertArrayHasKey('why', $feature);
+        }
+
+        $this->assertStringContainsString('keep its recommendations up to date', $service->aiManagerTrustStatement());
+    }
 }

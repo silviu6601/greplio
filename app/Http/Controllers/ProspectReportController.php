@@ -30,7 +30,14 @@ class ProspectReportController extends Controller
     ): SymfonyResponse {
         $report = $access->resolve($token);
         $access->recordView($report, $request, 'report_pdf_downloaded');
-        $pdf = $pdfRenderer->configure(Pdf::loadView('prospects.report-pdf', compact('report')), $report);
+        $calculator = $pdfRenderer->calculatorAssumptions(
+            $request->query('cv'),
+            $request->query('cp'),
+        );
+        $pdf = $pdfRenderer->configure(
+            Pdf::loadView('prospects.report-pdf', ['report' => $report, 'calculator' => $calculator]),
+            $report,
+        );
 
         return $pdf->download('greplio-public-profile-report-'.$report->uuid.'.pdf')
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')

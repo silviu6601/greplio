@@ -776,6 +776,13 @@ Before modifying existing functionality:
 9. Preserve existing APIs, invariants, configuration, and architecture unless changing them is necessary for the task.
 10. Once all acceptance criteria are green, STOP. Do not perform optional cleanup or improvements in the same task.
 
+Horizon deployment rule: connected audits, reports and intelligence jobs run on
+long-lived Horizon queue workers (`greplio-horizon.service`). After deploying a
+code change that affects any queued job, restart Horizon
+(`systemctl restart greplio-horizon.service`) so workers reload the new code.
+A queued job processed by a stale worker is a real production defect, not a
+cache-only issue. Verify the restart with `php artisan horizon:status`.
+
 Applied migrations are immutable.
 Previously-green code is presumed correct until evidence shows otherwise.
 Prefer a small safe patch over a broad "better" implementation.

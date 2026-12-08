@@ -73,4 +73,27 @@ class ProspectReportRenderingTest extends TestCase
         $this->assertStringNotContainsString('satisfied patients', $text);
         $this->assertStringContainsString('Reviews and reputation', $text);
     }
+
+    public function test_report_section_order_ends_with_calculator_then_ai_manager(): void
+    {
+        $report = $this->reportWithSelectiveReviewStep();
+        $html = Blade::render('<x-prospects.report-content :report="$report" :token="null" :inline="false" :pdf-url="null" />', [
+            'report' => $report,
+        ]);
+
+        preg_match_all('/<h2[^>]*>(.*?)<\/h2>/s', $html, $matches);
+        $headings = array_map(fn (string $heading): string => trim(strip_tags($heading)), $matches[1]);
+
+        $this->assertSame('Your audit in 30 seconds', $headings[0]);
+        $this->assertSame('Audit methodology', $headings[array_search('Audit methodology', $headings)]);
+        $this->assertSame('Greplio AI Manager', $headings[array_key_last($headings)]);
+
+        $calculatorIndex = array_search('What could more customers mean for your business?', $headings);
+        $aiManagerIndex = array_search('Greplio AI Manager', $headings);
+        $this->assertSame($calculatorIndex + 1, $aiManagerIndex);
+
+        $this->assertStringContainsString('Your audit in 30 seconds', $html);
+        $this->assertStringContainsString('What could more customers mean for your business?', $html);
+        $this->assertStringContainsString('Average revenue per new customer', $html);
+    }
 }

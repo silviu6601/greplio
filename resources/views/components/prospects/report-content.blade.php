@@ -25,6 +25,15 @@
         ? null
         : ($token ? route('prospect-reports.convert', ['token' => $token]) : route('free-audit.google.connect'));
     $hours = $presentation['opening_hours'];
+    $thirtySecond = $presentation['thirty_second_summary'];
+    $aiFeatures = $presentation['ai_manager_features'];
+    $aiPrice = $presentation['ai_manager_price'];
+    $trustStatement = $presentation['ai_manager_trust_statement'];
+    $featureStatus = fn (string $status): array => match ($status) {
+        'live' => ['label' => 'Available', 'class' => 'bg-emerald-100 text-emerald-800'],
+        'partial' => ['label' => 'Partially available', 'class' => 'bg-amber-100 text-amber-800'],
+        default => ['label' => 'Coming soon', 'class' => 'bg-slate-100 text-slate-600'],
+    };
     $icon = fn (string $d, string $class = 'mr-2 inline h-5 w-5 shrink-0 align-[-3px] text-primary-600'): string =>
         '<svg class="'.$class.'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="'.$d.'"/></svg>';
     $sectionIcon = fn (string $d): string => $icon($d, 'mr-2 inline h-5 w-5 shrink-0 align-[-3px] text-primary-600');
@@ -43,6 +52,30 @@
     $question = 'M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z';
     $info = 'm11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z';
     $download = 'M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3';
+    $featureIconMap = [
+        'easy_onboarding' => $doc,
+        'google_profile_optimization' => $check,
+        'category_optimization' => $pin,
+        'service_optimization' => $doc,
+        'keyword_research' => $magnify,
+        'profile_guard' => $info,
+        'google_maps_rankings' => $map,
+        'competitor_monitoring' => $users,
+        'service_suggestions' => $sparkle,
+        'google_posts' => $doc,
+        'ai_marketing_visuals' => $sparkle,
+        'authentic_photo_requests' => $sparkle,
+        'offers_and_events' => $clock,
+        'automatic_review_replies' => $star,
+        'negative_review_handling' => $star,
+        'review_collection_page' => $star,
+        'qr_code_print_kit' => $doc,
+        'staff_reminders' => $clock,
+        'monthly_report' => $chart,
+        'sms_email_review_requests' => $phone,
+        'crm_integrations' => $link,
+        'ai_growth_social_manager' => $users,
+    ];
     $priorityMap = [
         'search_relevance' => 0,
         'trust_reputation' => 1,
@@ -79,6 +112,11 @@
             @endif
         </div>
     </header>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="thirty-second-heading">
+        <h2 id="thirty-second-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($clock) !!}Your audit in 30 seconds</h2>
+        <p class="mt-3 text-base leading-7 text-slate-800">{{ $thirtySecond }}</p>
+    </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="business-overview-heading">
         <h2 id="business-overview-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($pin) !!}Business overview</h2>
@@ -485,29 +523,6 @@
         @endif
     </section>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="service-heading">
-        <h2 id="service-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}Greplio AI Manager</h2>
-        <p class="mt-3 text-base leading-7 text-slate-800">Greplio is a done-for-you Google Business Profile manager at <strong>$99/month per location</strong>. It prepares improvements, keeps watch on visibility and reviews, and only changes your profile after you approve.</p>
-        <ul class="mt-3 space-y-2 text-base leading-6 text-slate-800">
-            <li>Prepared descriptions, services, posts and photography drafts.</li>
-            <li>Ongoing monitoring of sampled visibility, reviews and nearby competitors.</li>
-            <li>Human approval before anything is published or changed.</li>
-        </ul>
-        <div class="mt-5 flex flex-col gap-3 sm:flex-row">
-            @if ($activateIsLink)
-                <a href="{{ $activateUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate My AI Manager — $99/month</a>
-            @else
-                <form method="POST" action="{{ $activateFormAction }}" class="m-0">
-                    @csrf
-                    <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 sm:w-auto">Activate My AI Manager — $99/month</button>
-                </form>
-            @endif
-            @if ($pdfUrl)
-                <a href="{{ $pdfUrl }}" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-3 text-base font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">{!! $icon($download, 'inline h-5 w-5 text-slate-600') !!}Download PDF</a>
-            @endif
-        </div>
-    </section>
-
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="methodology-heading">
         <h2 id="methodology-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($info) !!}Audit methodology</h2>
         @if ($report->limitations)
@@ -536,6 +551,113 @@
                 </div>
             @endif
         </details>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="calculator-heading" data-pdf-base="{{ $pdfUrl }}"
+        x-data='{
+            customerValue: 1000,
+            customersPerMonth: 5,
+            fmt(value) {
+                return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
+            },
+            get valid() {
+                return Number.isFinite(this.customerValue) && this.customerValue >= 0 && this.customerValue <= 100000000
+                    && Number.isFinite(this.customersPerMonth) && this.customersPerMonth >= 0 && this.customersPerMonth <= 1000000;
+            },
+            get monthly() { return this.valid ? this.customerValue * this.customersPerMonth : null; },
+            get annual() { return this.monthly === null ? null : this.monthly * 12; },
+            get scenarioPdfUrl() {
+                const base = this.$root.dataset.pdfBase || "";
+                if (!base) return "#";
+                const sep = base.includes("?") ? "&" : "?";
+                return base + sep + "cv=" + encodeURIComponent(this.customerValue) + "&cp=" + encodeURIComponent(this.customersPerMonth);
+            },
+        }'>
+        <h2 id="calculator-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($chart) !!}What could more customers mean for your business?</h2>
+        <p class="mt-2 text-base text-slate-700">See how much additional revenue a few new customers could bring.</p>
+
+        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div>
+                <label for="customer-value" class="block text-base font-semibold text-slate-900">Average revenue per new customer</label>
+                <div class="mt-2 flex items-center gap-2">
+                    <span class="text-base font-semibold text-slate-600">$</span>
+                    <input id="customer-value" type="number" inputmode="decimal" min="0" max="100000000" step="0.01" x-model.number="customerValue" class="min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
+                </div>
+            </div>
+            <div>
+                <label for="customers-per-month" class="block text-base font-semibold text-slate-900">Additional customers per month <span class="font-normal text-slate-600">(illustrative assumption)</span></label>
+                <input id="customers-per-month" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" x-model.number="customersPerMonth" class="mt-2 min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
+            </div>
+        </div>
+
+        <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <template x-if="!valid">
+                <p class="text-base font-semibold text-amber-700">Enter valid, non-negative numbers to see the estimate.</p>
+            </template>
+            <template x-if="valid">
+                <dl class="space-y-2 text-base">
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-700">Estimated additional monthly revenue</dt>
+                        <dd class="font-semibold text-slate-950" x-text="fmt(monthly)"></dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-700">Estimated additional annual revenue</dt>
+                        <dd class="font-semibold text-slate-950" x-text="fmt(annual)"></dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3 border-t border-slate-200 pt-2">
+                        <dt class="text-slate-700">Greplio subscription price</dt>
+                        <dd class="font-semibold text-slate-950">${{ number_format($aiPrice) }}/month per location</dd>
+                    </div>
+                </dl>
+            </template>
+        </div>
+
+        <p class="mt-4 text-sm leading-6 text-slate-600">This calculator uses your assumptions. It is an illustration of possible additional revenue, not a forecast or guarantee of customers, profit or ranking improvements.</p>
+
+        @if ($pdfUrl)
+            <a :href="scenarioPdfUrl" class="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-3 text-base font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">{!! $icon($download, 'inline h-5 w-5 text-slate-600') !!}Download PDF with these assumptions</a>
+        @endif
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="service-heading">
+        <h2 id="service-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}Greplio AI Manager</h2>
+        <p class="mt-3 text-base leading-7 text-slate-800">Greplio is a done-for-you Google Business Profile manager at <strong>${{ number_format($aiPrice) }}/month per location</strong>. It prepares improvements, keeps watch on your profile and reviews, and only changes your profile after you approve.</p>
+
+        <div class="mt-6 space-y-3">
+            @foreach ($aiFeatures as $feature)
+                @php($status = $featureStatus($feature['status'] ?? 'coming_soon'))
+                <div class="rounded-xl border border-slate-200 p-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        {!! $icon($featureIconMap[$feature['id']] ?? $sparkle, 'mr-1 inline h-5 w-5 shrink-0 text-primary-600') !!}
+                        <h3 class="text-base font-semibold text-slate-950">{{ $feature['title'] }}</h3>
+                        <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $status['class'] }}">{{ $status['label'] }}</span>
+                    </div>
+                    <div class="mt-2 text-base leading-6 text-slate-800">
+                        <p><strong>What:</strong> {{ $feature['what'] }}</p>
+                        <p class="mt-1"><strong>Why:</strong> {{ $feature['why'] }}</p>
+                        @if (filled($feature['limitation'] ?? null) && ($feature['status'] ?? null) !== 'live')
+                            <p class="mt-1 text-sm leading-5 text-slate-600">{{ $feature['limitation'] }}</p>
+                        @endif
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <p class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-base leading-7 text-slate-800">{{ $trustStatement }}</p>
+
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+            @if ($activateIsLink)
+                <a href="{{ $activateUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Activate My AI Manager — ${{ number_format($aiPrice) }}/month</a>
+            @else
+                <form method="POST" action="{{ $activateFormAction }}" class="m-0">
+                    @csrf
+                    <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 sm:w-auto">Activate My AI Manager — ${{ number_format($aiPrice) }}/month</button>
+                </form>
+            @endif
+            @if ($pdfUrl)
+                <a href="{{ $pdfUrl }}" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-3 text-base font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">{!! $icon($download, 'inline h-5 w-5 text-slate-600') !!}Download PDF</a>
+            @endif
+        </div>
     </section>
 
     @if ($inline)

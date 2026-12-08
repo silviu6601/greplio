@@ -13,6 +13,42 @@ use Barryvdh\DomPDF\PDF;
  */
 class ProspectReportPdf
 {
+    /**
+     * Validate and clamp the optional calculator assumptions passed with a
+     * PDF download. Invalid or absent values fall back to the safe defaults.
+     *
+     * @return array{customer_value: float, customers: float}
+     */
+    public function calculatorAssumptions(?string $customerValue, ?string $customers): array
+    {
+        $value = $this->assumptionNumber($customerValue, 1000.0);
+        $count = $this->assumptionNumber($customers, 5.0);
+
+        return [
+            'customer_value' => $value,
+            'customers' => $count,
+        ];
+    }
+
+    private function assumptionNumber(?string $raw, float $default): float
+    {
+        if ($raw === null || $raw === '') {
+            return $default;
+        }
+
+        if (! is_numeric($raw)) {
+            return $default;
+        }
+
+        $value = (float) $raw;
+
+        if (! is_finite($value) || $value < 0 || $value > 100000000) {
+            return $default;
+        }
+
+        return $value;
+    }
+
     public function configure(PDF $pdf, ProspectReport $report): PDF
     {
         $fonts = [
