@@ -71,6 +71,12 @@
 
     @php
         $preparedWork = is_array($report->prepared_work) ? $report->prepared_work : [];
+        if (isset($preparedWork['review_growth_plan']['steps']) && is_array($preparedWork['review_growth_plan']['steps'])) {
+            $preparedWork['review_growth_plan']['steps'] = array_values(array_filter(
+                $preparedWork['review_growth_plan']['steps'],
+                fn ($step): bool => ! preg_match('/\b(ask|request|invite|encourage|solicit|target)\b.*\b(satisfied|happy|positive|only|best)\b/iu', (string) $step),
+            ));
+        }
     @endphp
     @if ($localVisibility['sufficient_evidence'])
         <h2>Ranking details</h2>

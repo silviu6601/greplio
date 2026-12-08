@@ -2,6 +2,12 @@
 
 @php
     $preparedWork = is_array($report->prepared_work) ? $report->prepared_work : [];
+    if (isset($preparedWork['review_growth_plan']['steps']) && is_array($preparedWork['review_growth_plan']['steps'])) {
+        $preparedWork['review_growth_plan']['steps'] = array_values(array_filter(
+            $preparedWork['review_growth_plan']['steps'],
+            fn ($step): bool => ! preg_match('/\b(ask|request|invite|encourage|solicit|target)\b.*\b(satisfied|happy|positive|only|best)\b/iu', (string) $step),
+        ));
+    }
     $readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report);
     $score = $readiness['score'];
     $scoreColor = $score === null ? 'text-slate-700' : ($score < 60 ? 'text-red-600' : ($score <= 90 ? 'text-amber-600' : 'text-emerald-600'));
@@ -26,20 +32,28 @@
         : ($token ? route('prospect-reports.convert', ['token' => $token]) : route('free-audit.google.connect'));
 @endphp
 
-<article class="mx-auto max-w-5xl space-y-8">
+<article class="mx-auto max-w-6xl space-y-8">
     <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-label="Business overview">
-        <p class="text-sm font-semibold uppercase tracking-wide text-primary-700">{{ $report->audit_mode === 'connected' ? 'Greplio growth audit' : 'Greplio free growth audit' }}</p>
-        <h1 class="mt-2 break-words text-[2rem] font-bold leading-tight tracking-tight text-slate-950">{{ $report->business_name }}</h1>
+        <h1 class="text-[2.25rem] font-bold leading-tight tracking-tight text-slate-950">{{ $report->audit_mode === 'connected' ? 'Greplio growth audit' : 'Greplio free growth audit' }}</h1>
+        <p class="mt-2 break-words text-[1.75rem] font-semibold leading-tight text-slate-900">{{ $report->business_name }}</p>
 
         <dl class="mt-5 grid gap-x-8 gap-y-3 text-base sm:grid-cols-2">
-            <div><dt class="text-sm font-medium text-slate-600">Address</dt><dd class="mt-1 text-slate-900">{{ $report->address ?: 'Not available' }}</dd></div>
-            <div><dt class="text-sm font-medium text-slate-600">Category</dt><dd class="mt-1 text-slate-900">{{ $report->category ?: 'Not available' }}</dd></div>
-            <div><dt class="text-sm font-medium text-slate-600">Website</dt><dd class="mt-1 text-slate-900">{{ data_get($report->business_snapshot, 'website') ?: 'Not available' }}</dd></div>
-            <div><dt class="text-sm font-medium text-slate-600">Telephone</dt><dd class="mt-1 text-slate-900">{{ data_get($report->business_snapshot, 'phone') ?: 'Not available' }}</dd></div>
-            <div><dt class="text-sm font-medium text-slate-600">Google rating</dt><dd class="mt-1 text-slate-900">{{ data_get($report->business_snapshot, 'rating') ?? 'Not available' }}</dd></div>
-            <div><dt class="text-sm font-medium text-slate-600">Review count</dt><dd class="mt-1 text-slate-900">{{ data_get($report->business_snapshot, 'review_count') !== null ? number_format((int) data_get($report->business_snapshot, 'review_count')) : 'Not available' }}</dd></div>
-            <div><dt class="text-sm font-medium text-slate-600">Audit date</dt><dd class="mt-1 text-slate-900">{{ $report->observed_at?->format('j F Y, H:i') }}</dd></div>
-            <div><dt class="text-sm font-medium text-slate-600">Audit type</dt><dd class="mt-1 text-slate-900">{{ $report->audit_mode === 'connected' ? 'Connected (authorized Google data)' : 'Public (public data only)' }}</dd></div>
+            @php
+                $icon = fn (string $d): string => '<svg class="mr-1.5 inline h-4 w-4 align-[-2px] text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="'.$d.'"/></svg>';
+                $pin = 'M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z';
+                $link = 'M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244';
+                $phone = 'M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z';
+                $clock = 'M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z';
+                $star = 'M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z';
+            @endphp
+            <div><dt class="text-sm font-medium text-slate-600">{!! $icon($pin) !!}Address</dt><dd class="mt-1 pl-5 text-slate-900">{{ $report->address ?: 'Not available' }}</dd></div>
+            <div><dt class="text-sm font-medium text-slate-600">{!! $icon($pin) !!}Category</dt><dd class="mt-1 pl-5 text-slate-900">{{ $report->category ?: 'Not available' }}</dd></div>
+            <div><dt class="text-sm font-medium text-slate-600">{!! $icon($link) !!}Website</dt><dd class="mt-1 pl-5 text-slate-900">{{ data_get($report->business_snapshot, 'website') ?: 'Not available' }}</dd></div>
+            <div><dt class="text-sm font-medium text-slate-600">{!! $icon($phone) !!}Telephone</dt><dd class="mt-1 pl-5 text-slate-900">{{ data_get($report->business_snapshot, 'phone') ?: 'Not available' }}</dd></div>
+            <div><dt class="text-sm font-medium text-slate-600">{!! $icon($star) !!}Google rating</dt><dd class="mt-1 pl-5 text-slate-900">{{ data_get($report->business_snapshot, 'rating') ?? 'Not available' }}</dd></div>
+            <div><dt class="text-sm font-medium text-slate-600">{!! $icon($star) !!}Review count</dt><dd class="mt-1 pl-5 text-slate-900">{{ data_get($report->business_snapshot, 'review_count') !== null ? number_format((int) data_get($report->business_snapshot, 'review_count')) : 'Not available' }}</dd></div>
+            <div><dt class="text-sm font-medium text-slate-600">{!! $icon($clock) !!}Audit date</dt><dd class="mt-1 pl-5 text-slate-900">{{ $report->observed_at?->format('j F Y, H:i') }}</dd></div>
+            <div><dt class="text-sm font-medium text-slate-600">{!! $icon($clock) !!}Audit type</dt><dd class="mt-1 pl-5 text-slate-900">{{ $report->audit_mode === 'connected' ? 'Connected (authorized Google data)' : 'Public (public data only)' }}</dd></div>
         </dl>
 
         <div class="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">

@@ -68,7 +68,7 @@ Route::get('/free-audit/connected', fn () => view('prospects.connected'))
     ->name('free-audit.connected');
 
 Route::get('/free-audit/connected/{connection}/pdf/{report}', [ConnectedFreeAuditReportController::class, 'pdf'])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:60,1')
     ->name('free-audit.connected.pdf');
 
 Route::get('/free-audit/activate/{connection}', [ConnectedFreeAuditReportController::class, 'activate'])
@@ -84,7 +84,7 @@ Route::get('/prospect/report/{token}', [ProspectReportController::class, 'show']
     ->name('prospect-reports.show');
 
 Route::get('/prospect/report/{token}/pdf', [ProspectReportController::class, 'pdf'])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:60,1')
     ->name('prospect-reports.pdf');
 
 Route::post('/prospect/report/{token}/continue', [ProspectReportController::class, 'beginConversion'])
