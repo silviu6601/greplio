@@ -1,0 +1,104 @@
+{
+  "frozen_at": "2026-12-08",
+  "version": "section-01-v1",
+  "description": "Frozen ten-business benchmark for Growth Audit business discovery and understanding. Reused identities carry the observed Google place_id so the exact business is re-selected. Three identities are new for this milestone.",
+  "businesses": [
+    {
+      "label": "dental-clinic-us",
+      "name": "Downtown Dental - Loop",
+      "city": "Chicago, IL",
+      "country": "US",
+      "industry": "Dental clinic",
+      "evidence_profile": "rich",
+      "provenance": "retained_identity",
+      "place_id": "ChIJTZHMAqUsDogRT23QNnloow4"
+    },
+    {
+      "label": "coffee-shop-us",
+      "name": "Blue Bottle Coffee",
+      "city": "Chicago, IL",
+      "country": "US",
+      "industry": "Coffee shop",
+      "evidence_profile": "rich",
+      "provenance": "retained_identity",
+      "place_id": "ChIJ--gYJE8tDogRvWutrnJfdwg"
+    },
+    {
+      "label": "restaurant-us",
+      "name": "The Berghoff Restaurant",
+      "city": "Chicago, IL",
+      "country": "US",
+      "industry": "Restaurant",
+      "evidence_profile": "rich",
+      "provenance": "retained_identity",
+      "place_id": "ChIJ00KvtLwsDogR3GNih9CYiQs"
+    },
+    {
+      "label": "hotel-ro",
+      "name": "Hotel Unirea",
+      "city": "Iași, România",
+      "country": "RO",
+      "industry": "Hotel",
+      "evidence_profile": "sparse",
+      "provenance": "new"
+    },
+    {
+      "label": "hvac-us",
+      "name": "Deljo Heating, Cooling & Plumbing",
+      "city": "Chicago, IL",
+      "country": "US",
+      "industry": "HVAC contractor",
+      "evidence_profile": "rich",
+      "provenance": "retained_identity",
+      "place_id": "ChIJjepyM4TSD4gRdne4K_oNv4U"
+    },
+    {
+      "label": "plumbing-us",
+      "name": "Roto-Rooter Plumbing & Water Cleanup",
+      "city": "Chicago, IL",
+      "country": "US",
+      "industry": "Plumbing company",
+      "evidence_profile": "rich",
+      "provenance": "retained_identity",
+      "place_id": "ChIJ1e8DbqwsDogRtmk5jLaXD0o"
+    },
+    {
+      "label": "marketing-agency-ro",
+      "name": "NeoQRcode",
+      "city": "Iași, România",
+      "country": "RO",
+      "industry": "Marketing agency",
+      "evidence_profile": "sparse",
+      "provenance": "retained_identity",
+      "place_id": "ChIJy6aiA1L7ykARbdwhe3dwcAw"
+    },
+    {
+      "label": "auto-repair-us",
+      "name": "North Center Auto Service",
+      "city": "Chicago, IL",
+      "country": "US",
+      "industry": "Automotive repair shop",
+      "evidence_profile": "rich",
+      "provenance": "retained_identity",
+      "place_id": "ChIJTX5oynrSD4gRqkRfDlA_AIc"
+    },
+    {
+      "label": "beauty-salon-ro",
+      "name": "Salon Belladonna",
+      "city": "București, România",
+      "country": "RO",
+      "industry": "Beauty salon",
+      "evidence_profile": "sparse",
+      "provenance": "new"
+    },
+    {
+      "label": "veterinary-us",
+      "name": "Bond Vet",
+      "city": "Chicago, IL",
+      "country": "US",
+      "industry": "Veterinary clinic",
+      "evidence_profile": "rich",
+      "provenance": "new"
+    }
+  ]
+}

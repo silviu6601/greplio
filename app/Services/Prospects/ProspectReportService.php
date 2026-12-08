@@ -220,6 +220,7 @@ class ProspectReportService
             $comparison = $this->comparison($business, $competitors);
             $managementPlan = $this->managementPlan($business, $comparison, $visibility, $deterministic);
             $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive);
+            $businessUnderstanding = $this->businessUnderstanding($report, $business, $comprehensive);
             $summary = $this->summary($business, $competitors, $analysis['summary']);
             $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive);
             $hasProviderFailure = collect(data_get($visibility, 'queries', []))
@@ -267,6 +268,7 @@ class ProspectReportService
                 ],
                 'observed_at' => now(),
                 'analysis_status' => $analysis['mode'],
+                'business_understanding' => $businessUnderstanding,
                 'ai_brain_prompt_id' => $analysis['prompt_id'],
                 'prompt_version' => $analysis['prompt_version'],
                 'ai_knowledge_version_id' => $analysis['knowledge_id'],
@@ -1013,6 +1015,194 @@ class ProspectReportService
         } finally {
             $this->budgets->settle($reference, null);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $comprehensive
+     * @return array<string, mixed>|null
+     */
+    private function businessUnderstanding(
+        ProspectReport $report,
+        array $business,
+        array $comprehensive,
+    ): ?array {
+        $fallback = $this->deterministicUnderstanding($business);
+
+        if (! $this->settings->aiEnabled()) {
+            return $fallback;
+        }
+
+        $feature = AiBrainFeature::query()->where('key', 'prospect_intelligence')->first();
+        $prompt = $feature ? $this->prompts->activeFor($feature, 'business_understanding') : null;
+
+        if (! $feature instanceof AiBrainFeature || $prompt === null) {
+            return $fallback;
+        }
+
+        $promptAudit = $this->comprehensiveAudit->promptPayload($comprehensive);
+        $parts = $this->prompts->composeParts($prompt, [
+            'business_name' => (string) $business['business_name'],
+            'public_observation' => $this->compactPublicObservation($business),
+            'website_evidence' => $promptAudit['website_evidence'] ?? [],
+            'comprehensive_audit' => Arr::only(
+                $promptAudit,
+                ['registry_version', 'coverage_summary', 'coverage_ledger', 'limitations'],
+            ),
+            'approved_knowledge' => $feature->activeKnowledgeVersion()?->content ?? [],
+        ]);
+        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
+        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $reference = 'report-business-understanding:'.$report->uuid;
+
+        try {
+            $this->budgets->reserve(
+                (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
+                $reference,
+                'ai',
+                internalValidation: $this->internalValidation,
+            );
+        } catch (Throwable) {
+            return $fallback;
+        }
+
+        try {
+            $reservation = $this->aiBudgets->reserve(
+                $feature,
+                'prospect_business_understanding',
+                $provider,
+                is_string($model) ? $model : null,
+                4000,
+                projectedInputTokens: 10000,
+                operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
+            );
+        } catch (Throwable) {
+            $this->budgets->settle($reference, 0, $report);
+
+            return $fallback;
+        }
+
+        try {
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                ['instructions' => $parts['system'], 'prompt' => $parts['user']],
+                [
+                    'schema' => ProspectIntelligenceSchemas::businessUnderstanding(),
+                    'schema_name' => 'prospect_business_understanding',
+                    'max_output_tokens' => 4000,
+                    'reasoning_effort' => 'low',
+                    'timeout' => 90,
+                ],
+            );
+            $this->aiBudgets->settleSuccess($reservation, $result);
+            $this->budgets->settle($reference, $result->estimatedCost);
+            $output = (array) $result->structured;
+            $valid = $this->validUnderstanding($output);
+            $execution = AiExecution::query()->create([
+                'ai_brain_feature_id' => $feature->getKey(),
+                'ai_brain_prompt_id' => $prompt->getKey(),
+                'ai_knowledge_version_id' => $feature->activeKnowledgeVersion()?->getKey(),
+                'ai_cost_reservation_id' => $reservation->getKey(),
+                'operation' => 'prospect_business_understanding',
+                'provider' => $result->provider,
+                'model' => $result->model,
+                'status' => $valid ? 'success' : 'invalid',
+                'input_summary' => ['report_business' => (string) $business['business_name']],
+                'output_summary' => $valid ? $output : ['fallback' => true, 'candidate' => $output],
+                'input_tokens' => $result->inputTokens,
+                'output_tokens' => $result->outputTokens,
+                'estimated_cost' => $result->estimatedCost,
+                'cost_basis' => $reservation->cost_basis,
+                'retention_expires_at' => now()->addDay(),
+            ]);
+
+            if (! $valid) {
+                return $fallback;
+            }
+
+            return [
+                'mode' => 'completed_with_ai',
+                'prompt_id' => $prompt->getKey(),
+                'prompt_version' => $prompt->version,
+                'execution_id' => $execution->getKey(),
+                'provider' => $result->provider,
+                'model' => $result->model,
+                'input_tokens' => $result->inputTokens,
+                'output_tokens' => $result->outputTokens,
+                'estimated_ai_cost_usd' => $result->estimatedCost,
+                'dimensions' => $output,
+            ];
+        } catch (Throwable $exception) {
+            $this->budgets->settle($reference, null, $report);
+            Log::warning('Prospect business understanding AI failed.', [
+                'report_uuid' => $report->uuid,
+                'error' => mb_substr($exception->getMessage(), 0, 300),
+            ]);
+
+            return $fallback;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function deterministicUnderstanding(array $business): array
+    {
+        $services = collect((array) data_get($business, 'services', []))
+            ->map(fn (mixed $service): string => trim((string) (is_array($service) ? ($service['name'] ?? '') : $service)))
+            ->filter()
+            ->values()
+            ->all();
+
+        return [
+            'mode' => 'deterministic_fallback',
+            'prompt_id' => null,
+            'prompt_version' => null,
+            'execution_id' => null,
+            'provider' => null,
+            'model' => null,
+            'input_tokens' => null,
+            'output_tokens' => null,
+            'estimated_ai_cost_usd' => null,
+            'dimensions' => [
+                'business_identity' => ['value' => $business['business_name'] ?? null, 'status' => 'confirmed_fact', 'note' => 'Selected by the customer or benchmark input.'],
+                'services_products' => ['value' => $services, 'status' => $services === [] ? 'unknown' : 'observed_evidence', 'note' => 'Derived from the public listing services when present.'],
+                'category' => ['value' => data_get($business, 'category'), 'status' => filled(data_get($business, 'category')) ? 'observed_evidence' : 'unknown', 'note' => 'Public listing category.'],
+                'target_customers' => ['value' => null, 'status' => 'unknown', 'note' => 'Not derived deterministically.'],
+                'business_model' => ['value' => null, 'status' => 'unknown', 'note' => 'Not derived deterministically.'],
+                'geographic_market' => ['value' => $business['address'] ?? null, 'status' => filled($business['address'] ?? null) ? 'observed_evidence' : 'unknown', 'note' => 'Public listing address.'],
+                'language_country' => ['value' => null, 'status' => 'unknown', 'note' => 'Not derived deterministically.'],
+                'differentiators' => ['value' => null, 'status' => 'unknown', 'note' => 'Not derived deterministically.'],
+                'gaps' => [],
+                'summary' => data_get($business, 'description') ?: 'No structured summary available deterministically.',
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     */
+    private function validUnderstanding(array $output): bool
+    {
+        foreach (['business_identity', 'services_products', 'category', 'target_customers', 'business_model', 'geographic_market', 'language_country', 'differentiators', 'gaps', 'summary'] as $key) {
+            if (! array_key_exists($key, $output)) {
+                return false;
+            }
+        }
+
+        $allowed = ['confirmed_fact', 'observed_evidence', 'hypothesis', 'unknown'];
+
+        foreach (['business_identity', 'services_products', 'category', 'target_customers', 'business_model', 'geographic_market', 'language_country', 'differentiators'] as $key) {
+            $status = data_get($output, "{$key}.status");
+
+            if (! is_string($status) || ! in_array($status, $allowed, true)) {
+                return false;
+            }
+        }
+
+        return is_array(data_get($output, 'gaps', []));
     }
 
     /**

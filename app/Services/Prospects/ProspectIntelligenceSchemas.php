@@ -5,6 +5,69 @@ namespace App\Services\Prospects;
 class ProspectIntelligenceSchemas
 {
     /**
+     * Structured business understanding with an explicit epistemic status per
+     * dimension: confirmed_fact, observed_evidence, hypothesis or unknown.
+     *
+     * @return array<string, mixed>
+     */
+    public static function businessUnderstanding(): array
+    {
+        $dimension = fn (bool $multi): array => [
+            'type' => 'object',
+            'required' => ['status', 'note'],
+            'properties' => [
+                'value' => $multi
+                    ? ['type' => ['array', 'null']]
+                    : ['type' => ['string', 'null']],
+                'status' => ['type' => 'string', 'enum' => ['confirmed_fact', 'observed_evidence', 'hypothesis', 'unknown']],
+                'note' => ['type' => 'string'],
+            ],
+            'additionalProperties' => false,
+        ];
+
+        return [
+            'type' => 'object',
+            'required' => [
+                'business_identity',
+                'services_products',
+                'category',
+                'target_customers',
+                'business_model',
+                'geographic_market',
+                'language_country',
+                'differentiators',
+                'gaps',
+                'summary',
+            ],
+            'properties' => [
+                'business_identity' => $dimension(false),
+                'services_products' => $dimension(true),
+                'category' => $dimension(false),
+                'target_customers' => $dimension(false),
+                'business_model' => $dimension(false),
+                'geographic_market' => $dimension(false),
+                'language_country' => $dimension(false),
+                'differentiators' => $dimension(false),
+                'gaps' => [
+                    'type' => 'array',
+                    'maxItems' => 10,
+                    'items' => [
+                        'type' => 'object',
+                        'required' => ['kind', 'detail'],
+                        'properties' => [
+                            'kind' => ['type' => 'string', 'enum' => ['missing', 'contradictory']],
+                            'detail' => ['type' => 'string'],
+                        ],
+                        'additionalProperties' => false,
+                    ],
+                ],
+                'summary' => ['type' => 'string'],
+            ],
+            'additionalProperties' => false,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function prioritization(): array

@@ -196,6 +196,7 @@ class ProfileAuditBenchmark extends Command
                 ->values()
                 ->all(),
             'limitations' => $report->limitations,
+            'business_understanding' => $report->business_understanding,
             'evidence_graph' => $report->evidence_graph,
             'website_evidence' => $report->website_evidence,
             'analysis_status' => $report->analysis_status,
