@@ -6,7 +6,7 @@
         body { font-family: DejaVu Sans, sans-serif; color: #111827; font-size: 10.5px; line-height: 1.5; }
         .brand { border-bottom: 2px solid #6523d0; padding-bottom: 8px; margin-bottom: 14px; }
         .brand-mark { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 7px; background: #6523d0; color: white; font-weight: bold; margin-right: 8px; }
-        .hero { background: #f1e9fc; color: white; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+        .hero { background: #f1e9fc; color: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
         .hero h1 { color: #0f172a; margin: 0; font-size: 23px; }
         .hero p { color: #334155; margin: 2px 0; }
         h1 { font-size: 22px; margin: 0 0 4px; }
@@ -21,6 +21,7 @@
         .score { font-size: 30px; font-weight: bold; color: #6523d0; }
         .bar-bg { background: #e2e8f0; height: 6px; border-radius: 3px; margin-top: 3px; }
         .bar { background: #6523d0; height: 6px; border-radius: 3px; }
+        h2 { page-break-after: avoid; }
         .page-break { page-break-before: always; }
         .badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: bold; }
         .needs { background: #fef3c7; color: #92400e; }
@@ -119,7 +120,8 @@
     <p>{{ $readiness['explanation'] }}</p>
     @foreach ($readiness['components'] as $component)
         <p><strong>{{ $component['label'] }}</strong> — {{ $component['score'] === null ? 'Not observed' : $component['score'].'%' }}</p>
-        <div class="bar-bg"><div class="bar" style="width: {{ $component['score'] === null ? 0 : min(100, max(0, (int) $component['score'])) }}%"></div></div>
+        @php($componentBar = $component['score'] === null ? '#94a3b8' : ($component['score'] < 60 ? '#b91c1c' : ($component['score'] <= 90 ? '#92400e' : '#15803d')))
+        <div class="bar-bg"><div class="bar" style="width: {{ $component['score'] === null ? 0 : min(100, max(0, (int) $component['score'])) }}%; background: {{ $componentBar }}"></div></div>
     @endforeach
     <p class="muted">{{ $readiness['disclaimer'] }}</p>
 

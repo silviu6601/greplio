@@ -81,7 +81,7 @@
                         <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $lvRing }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - $lvDash }}"></circle>
                     </svg>
                     <div class="absolute inset-0 flex flex-col items-center justify-center">
-                        <span class="text-[3rem] font-bold {{ $lvColor }}">{{ $lvScore }}%</span>
+                        <span class="text-[3rem] font-bold {{ $lvColor }} sm:text-[4rem]">{{ $lvScore }}%</span>
                         <span class="text-sm font-medium text-slate-600">top 3 sampled</span>
                     </div>
                 </div>
