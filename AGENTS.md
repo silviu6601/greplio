@@ -42,6 +42,26 @@ Keep token usage low.
   persistent primary-action visibility in scrollable focused flows, including
   short mobile heights and safe areas.
 
+## Mandatory development principles (owner decision)
+- Use the original SaaSykit homepage, native styling, typography, colors,
+  layouts and components. Do not redesign the homepage or global styling, and
+  do not introduce another design system.
+- Improve functionality, intelligence and individual customer-facing
+  components within the existing SaaSykit visual language.
+- Maintain a vertical layout with a maximum of two content columns. Use
+  professional icons, readable text and consistent spacing.
+- Work on one approved section at a time; preserve previously accepted
+  functionality and design. Do not move to the next section without
+  independent acceptance.
+- Paige is a competitive functionality and customer-experience reference, not
+  a replacement design system.
+- Every delivery must include actual HTML reports, PDF reports, screenshots,
+  AI outputs, test results and GitHub commits.
+- Always create a complete evidence ZIP and provide the full, working, signed
+  HTTPS download URL on dev.greplio.com. Verify the remote download, archive
+  integrity and SHA-256 checksum.
+- KISS. Reuse existing functionality. No unauthorized redesigns.
+
 ## Coding rules
 - Preserve tenant scoping and permissions.
 - Do not expose provider/debug wording such as DataForSEO in normal customer UI.
