@@ -5,19 +5,22 @@ namespace App\Http\Controllers;
 use App\Models\FreeAuditConnection;
 use App\Models\ProspectReport;
 use App\Services\Prospects\ProspectReportAccessService;
+use App\Services\Prospects\ProspectReportPdf;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class ConnectedFreeAuditReportController extends Controller
 {
-    public function pdf(string $connectionUuid, int $reportId, ProspectReportAccessService $access): SymfonyResponse
-    {
+    public function pdf(
+        string $connectionUuid,
+        int $reportId,
+        ProspectReportAccessService $access,
+        ProspectReportPdf $pdfRenderer,
+    ): SymfonyResponse {
         $report = $this->resolve($connectionUuid, $reportId);
         $access->recordView($report, request(), 'connected_report_pdf_downloaded');
-        $pdf = Pdf::loadView('prospects.report-pdf', compact('report'))
-            ->setPaper('a4')
-            ->setOption(['isRemoteEnabled' => false, 'isHtml5ParserEnabled' => true]);
+        $pdf = $pdfRenderer->configure(Pdf::loadView('prospects.report-pdf', compact('report')), $report);
 
         return $pdf->download('greplio-connected-profile-report-'.$report->uuid.'.pdf')
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')

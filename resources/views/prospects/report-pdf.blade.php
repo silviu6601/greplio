@@ -3,137 +3,60 @@
 <head>
     <meta charset="utf-8">
     <style>
-        body { font-family: DejaVu Sans, sans-serif; color: #111827; font-size: 10.5px; line-height: 1.5; }
-        .brand { border-bottom: 2px solid #6523d0; padding-bottom: 8px; margin-bottom: 14px; }
-        .brand-mark { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 7px; background: #6523d0; color: white; font-weight: bold; margin-right: 8px; }
-        .hero { background: #f1e9fc; color: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-        .hero h1 { color: #0f172a; margin: 0; font-size: 23px; }
-        .hero p { color: #334155; margin: 2px 0; }
-        h1 { font-size: 22px; margin: 0 0 4px; }
-        h2 { font-size: 15px; margin: 18px 0 8px; color: #6523d0; }
-        h3 { font-size: 12px; margin: 12px 0 4px; }
-        p { margin: 3px 0; }
+        @page { margin: 14mm 12mm 16mm 12mm; }
+        body { font-family: 'Poppins', 'DejaVu Sans', sans-serif; color: #1e293b; font-size: 10.5px; line-height: 1.55; }
+        .brand { border-bottom: 2px solid #6523d0; padding-bottom: 10px; margin-bottom: 16px; }
+        .brand-mark { display: inline-block; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 7px; background: #6523d0; color: #fff; font-weight: 700; font-size: 14px; vertical-align: middle; }
+        .brand-name { display: inline-block; font-size: 16px; font-weight: 700; color: #0f172a; vertical-align: middle; margin-left: 8px; }
+        .brand-sub { color: #334155; font-size: 10px; margin-left: 4px; }
+        h1 { font-size: 22px; color: #0f172a; margin: 0 0 2px; line-height: 1.25; }
+        h2 { font-size: 14px; color: #6523d0; margin: 20px 0 8px; page-break-after: avoid; }
+        h3 { font-size: 11.5px; color: #0f172a; margin: 12px 0 4px; page-break-after: avoid; }
+        p { margin: 4px 0; }
         ul, ol { margin: 4px 0 8px 18px; padding: 0; }
+        li { margin-bottom: 3px; }
         table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-        th, td { border-bottom: 1px solid #e5e7eb; padding: 5px; text-align: left; vertical-align: top; }
-        .muted { color: #6b7280; }
-        .callout { background: #ecfdf5; border-left: 4px solid #6523d0; padding: 10px; margin: 10px 0; }
-        .score { font-size: 30px; font-weight: bold; color: #6523d0; }
-        .bar-bg { background: #e2e8f0; height: 6px; border-radius: 3px; margin-top: 3px; }
-        .bar { background: #6523d0; height: 6px; border-radius: 3px; }
-        h2 { page-break-after: avoid; }
-        .page-break { page-break-before: always; }
-        .badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: bold; }
+        th, td { border-bottom: 1px solid #e2e8f0; padding: 5px 6px; text-align: left; vertical-align: top; }
+        thead th { border-bottom: 1px solid #cbd5e1; color: #334155; font-size: 9.5px; text-transform: none; }
+        .muted { color: #475569; }
+        .section { margin-bottom: 2px; }
+        .section h2 { page-break-after: avoid; }
+        .keep-together { page-break-inside: avoid; }
+        .header-meta { color: #334155; font-size: 10px; margin-top: 2px; }
+        .info-table td:first-child { color: #334155; width: 28%; font-weight: 600; }
+        .info-table td:last-child { color: #0f172a; }
+        .vis-box { border: 1px solid #e2e8f0; border-left-width: 4px; border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: #ffffff; }
+        .vis-score { font-size: 30px; font-weight: 700; }
+        .score { font-size: 26px; font-weight: 700; }
+        .bar-bg { background: #e2e8f0; height: 6px; border-radius: 3px; margin-top: 3px; overflow: hidden; }
+        .bar { height: 6px; border-radius: 3px; }
+        .badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 8.5px; font-weight: 700; }
         .needs { background: #fef3c7; color: #92400e; }
         .ready { background: #d1fae5; color: #065f46; }
-        .vis-box { border-radius: 10px; padding: 12px; margin: 10px 0; }
-        .vis-score { font-size: 30px; font-weight: bold; }
+        .neutral { background: #e2e8f0; color: #334155; }
+        .recommendation { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; margin: 8px 0; page-break-inside: avoid; }
     </style>
 </head>
 <body>
-    <div class="brand"><span class="brand-mark">G</span><span class="brand-name">Greplio</span> <span class="muted">{{ $report->audit_mode === 'connected' ? 'Google AI Manager' : 'Growth Audit' }}</span></div>
-    <div class="hero">
-        <p>{{ $report->audit_mode === 'connected' ? 'CONNECTED GROWTH AUDIT' : 'PUBLIC GROWTH AUDIT' }}</p>
-        <h1>{{ $report->business_name }}</h1>
-        <p>{{ $report->address }}</p>
-        <p class="muted">Observed {{ $report->observed_at?->format('j F Y, H:i T') }} · {{ $report->audit_mode === 'connected' ? 'Authorized Google data' : 'Public data only' }}</p>
-        <table>
-            <tr><td><strong>Category</strong></td><td>{{ $report->category ?: 'Not available' }}</td></tr>
-            <tr><td><strong>Website</strong></td><td>{{ data_get($report->business_snapshot, 'website') ?: 'Not available' }}</td></tr>
-            <tr><td><strong>Telephone</strong></td><td>{{ data_get($report->business_snapshot, 'phone') ?: 'Not available' }}</td></tr>
-            <tr><td><strong>Google rating</strong></td><td>{{ data_get($report->business_snapshot, 'rating') ?? 'Not available' }}</td></tr>
-            <tr><td><strong>Review count</strong></td><td>{{ data_get($report->business_snapshot, 'review_count') !== null ? number_format((int) data_get($report->business_snapshot, 'review_count')) : 'Not available' }}</td></tr>
-        </table>
-    </div>
-
     @php
-        $readiness = app(\App\Services\Prospects\ProfileReadinessScore::class)->compute($report);
+        $presentation = app(\App\Services\Prospects\ProspectReportPresentation::class)->forReport($report);
+        $preparedWork = $presentation['prepared_work'];
+        $readiness = $presentation['profile_readiness'];
+        $localVisibility = $presentation['local_visibility'];
+        $competitorRows = $presentation['competitors'];
+        $reputation = $presentation['reputation'];
         $score = $readiness['score'];
-        $scoreHex = $score === null ? '#64748b' : ($score < 60 ? '#dc2626' : ($score <= 90 ? '#d97706' : '#059669'));
-    @endphp
-    @php
-        $localVisibility = app(\App\Services\Prospects\LocalVisibilityService::class)->computeForReport($report);
-        $lvHex = $localVisibility['score'] === null ? '#64748b' : ($localVisibility['score'] < 60 ? '#dc2626' : ($localVisibility['score'] <= 90 ? '#d97706' : '#059669'));
-    @endphp
-    <div class="callout"><strong>What I found</strong><p>{{ $report->summary }}</p></div>
-    @if ($localVisibility['sufficient_evidence'])
-        <div class="vis-box" style="background: {{ $lvHex === '#dc2626' ? '#fef2f2' : ($lvHex === '#d97706' ? '#fffbeb' : ($lvHex === '#059669' ? '#ecfdf5' : '#f1f5f9')) }}; border-left: 4px solid {{ $lvHex }};">
-            <strong style="color: {{ $lvHex }};">Local visibility: <span class="vis-score">{{ $localVisibility['score'] }}%</span></strong>
-            <p>Top-three sampled Maps presence. {{ $localVisibility['top_three_observations'] }} of {{ $localVisibility['valid_observations'] }} valid observations appeared in positions 1–3.</p>
-        </div>
-    @else
-        <div class="vis-box" style="background: #f1f5f9; border-left: 4px solid #64748b;">
-            <strong>Local visibility: not enough evidence</strong>
-        </div>
-    @endif
-    @if ($report->audit_mode === 'connected')
-        <div class="callout"><strong>Activate AI Manager</strong><p>For $99/month per location, Greplio prepares the improvements, asks before any public change, and keeps this profile moving forward every month.</p></div>
-    @endif
-
-    @php
-        $preparedWork = is_array($report->prepared_work) ? $report->prepared_work : [];
-        if (isset($preparedWork['review_growth_plan']['steps']) && is_array($preparedWork['review_growth_plan']['steps'])) {
-            $preparedWork['review_growth_plan']['steps'] = array_values(array_filter(
-                $preparedWork['review_growth_plan']['steps'],
-                fn ($step): bool => ! preg_match('/\b(ask|request|invite|encourage|solicit|target)\b.*\b(satisfied|happy|positive|only|best)\b/iu', (string) $step),
-            ));
-        }
-    @endphp
-    @if ($localVisibility['sufficient_evidence'])
-        <h2>Ranking details</h2>
-        <p>Average observed rank: {{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }} · Best rank: {{ $localVisibility['best_position'] ?? '—' }} · Top 10: {{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }} · Not found: {{ $localVisibility['not_found_within_sampled_depth'] }}</p>
-        <p class="muted">{{ $localVisibility['disclaimer'] }}</p>
-    @endif
-    @if ($preparedWork)
-        <h2>What Greplio has already prepared</h2>
-        @if (filled(data_get($preparedWork, 'description.text')))
-            <p><strong>Business description:</strong> {{ data_get($preparedWork, 'description.text') }} <span class="badge ready">{{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'Ready for approval' : 'Needs confirmation' }}</span></p>
-        @endif
-        @if (filled(data_get($preparedWork, 'services')))
-            <h3>Relevant services</h3>
-            @foreach (data_get($preparedWork, 'services') as $service)
-                <p><strong>{{ $service['name'] }}</strong> — {{ $service['description'] }}</p>
-            @endforeach
-        @endif
-        @if (filled(data_get($preparedWork, 'google_posts')))
-            <h3>First Google posts</h3>
-            @foreach (data_get($preparedWork, 'google_posts') as $post)
-                <p><strong>{{ $post['title'] }}</strong> — {{ $post['body'] }}</p>
-            @endforeach
-        @endif
-        @if (filled(data_get($preparedWork, 'photo_shot_list')))
-            <h3>Photography shot list</h3>
-            <ul>@foreach (data_get($preparedWork, 'photo_shot_list') as $shot)<li>{{ $shot }}</li>@endforeach</ul>
-        @endif
-        @if (filled(data_get($preparedWork, 'review_growth_plan.steps')))
-            <h3>Review growth plan</h3>
-            <ol>@foreach (data_get($preparedWork, 'review_growth_plan.steps') as $step)<li>{{ $step }}</li>@endforeach</ol>
-        @endif
-    @endif
-
-    <h2>Profile optimization</h2>
-    @if ($readiness['score'] !== null)
-        <p><span class="score" style="color: {{ $scoreHex }}">{{ $readiness['score'] }}</span>/100 — <strong style="color: {{ $scoreHex }}">{{ $readiness['label'] }}</strong></p>
-    @else
-        <p><strong>Not enough evidence</strong></p>
-    @endif
-    <p>{{ $readiness['explanation'] }}</p>
-    @foreach ($readiness['components'] as $component)
-        <p><strong>{{ $component['label'] }}</strong> — {{ $component['score'] === null ? 'Not observed' : $component['score'].'%' }}</p>
-        @php
-            $componentBar = $component['score'] === null
-                ? '#94a3b8'
-                : ($component['score'] < 60 ? '#b91c1c' : ($component['score'] <= 90 ? '#92400e' : '#15803d'));
-        @endphp
-        <div class="bar-bg"><div class="bar" style="width: {{ $component['score'] === null ? 0 : min(100, max(0, (int) $component['score'])) }}%; background: {{ $componentBar }}"></div></div>
-    @endforeach
-    <p class="muted">{{ $readiness['disclaimer'] }}</p>
-
-    <h2>What's already working</h2>
-    <ul>@foreach ($report->strengths ?? [] as $strength)<li>{{ $strength }}</li>@endforeach</ul>
-
-    <div class="page-break"></div>
-    @php
+        $scoreHex = $score === null ? '#64748b' : ($score < 60 ? '#b91c1c' : ($score <= 90 ? '#92400e' : '#15803d'));
+        $lvScore = $localVisibility['score'];
+        $lvHex = $lvScore === null ? '#64748b' : ($lvScore < 60 ? '#b91c1c' : ($lvScore <= 90 ? '#92400e' : '#15803d'));
+        $confirmationRequests = collect(data_get($preparedWork, 'confirmation_requests', []))->filter();
+        $preparedCount = collect([
+            filled(data_get($preparedWork, 'description.text')),
+            filled(data_get($preparedWork, 'services')),
+            filled(data_get($preparedWork, 'google_posts')),
+            filled(data_get($preparedWork, 'photo_shot_list')),
+        ])->filter()->count();
+        $hours = $presentation['opening_hours'];
         $priorityMap = [
             'search_relevance' => 0,
             'trust_reputation' => 1,
@@ -149,101 +72,227 @@
             ])
             ->values();
     @endphp
-    <h2>Priority opportunities</h2>
-    @forelse ($sortedOpportunities as $opportunity)
-        <h3>{{ $opportunity['title'] }} <span class="badge {{ ($opportunity['requires_confirmation'] ?? false) ? 'needs' : 'ready' }}">{{ ($opportunity['requires_confirmation'] ?? false) ? 'Needs your input' : 'I can prepare this' }}</span></h3>
-        <p><strong>What I found:</strong> {{ $opportunity['observed'] }}</p>
-        <p><strong>Why it matters:</strong> {{ $opportunity['why_it_matters'] }}</p>
-        @if (filled($opportunity['improvement'] ?? null) && ($opportunity['improvement'] ?? null) !== 'Confirmation needed before any change is prepared.')
-            <p><strong>What I prepared:</strong> {{ $opportunity['improvement'] }}</p>
-        @endif
-        <p><strong>How Greplio helps:</strong> {{ $opportunity['greplio_can_help'] ?? 'I can prepare and manage this with your approval.' }}</p>
-    @empty
-        <p>No substantial immediate weakness was verified.</p>
-    @endforelse
 
-    <h2>What nearby customers search for</h2>
-    @forelse (data_get($report->search_visibility, 'queries', []) as $query)
-        <p><strong>{{ $query['query'] }}</strong> — {{ $query['status'] === 'provider_failure' ? 'Not available right now.' : ($query['position'] ? 'Sampled position '.$query['position'] : 'Not observed in the sampled results.') }}</p>
-    @empty
-        <p>No sampled search data was available.</p>
-    @endforelse
+    <div class="brand">
+        <span class="brand-mark">G</span><span class="brand-name">Greplio</span><span class="brand-sub">Growth Audit</span>
+    </div>
 
-    @php
-        $heatmap = data_get($report->search_visibility, 'heatmap');
-    @endphp
-    @if (filled(data_get($heatmap, 'points')))
-        <h2>Nearby geographic visibility</h2>
-        <p>Bounded coordinate scan for "{{ data_get($heatmap, 'keyword') }}" within {{ data_get($heatmap, 'radius_meters') }} metres. Sampled on {{ \Illuminate\Support\Str::limit(data_get($heatmap, 'observed_at'), 10, '') }}.</p>
-        <table>
-            <thead><tr><th>Latitude</th><th>Longitude</th><th>Sampled position</th></tr></thead>
-            <tbody>
-                @foreach (data_get($heatmap, 'points', []) as $point)
-                    <tr>
-                        <td>{{ $point['lat'] ?? '—' }}</td>
-                        <td>{{ $point['lng'] ?? '—' }}</td>
-                        <td>{{ ($point['status'] ?? '') === 'provider_failure' ? 'Not available' : (is_numeric($point['position'] ?? null) ? 'Position '.$point['position'] : 'Not observed') }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
+    <h1>{{ $report->business_name }}</h1>
+    <p class="header-meta">Prepared {{ $report->observed_at?->format('j F Y') }} · {{ $report->audit_mode === 'connected' ? 'Connected audit (authorized Google data)' : 'Public audit (public data only)' }}</p>
+
+    <div class="section keep-together">
+        <h2>Business overview</h2>
+        <table class="info-table">
+            <tr><td>Address</td><td>{{ $report->address ?: 'Not available' }}</td></tr>
+            <tr><td>Category</td><td>{{ $report->category ?: 'Not available' }}</td></tr>
+            <tr><td>Website</td><td>{{ data_get($report->business_snapshot, 'website') ?: 'Not available' }}</td></tr>
+            <tr><td>Telephone</td><td>{{ data_get($report->business_snapshot, 'phone') ?: 'Not available' }}</td></tr>
+            <tr><td>Opening hours</td><td>{{ $hours ?: 'Not available' }}</td></tr>
+            <tr><td>Google rating</td><td>{{ is_numeric(data_get($report->business_snapshot, 'rating')) ? number_format((float) data_get($report->business_snapshot, 'rating'), 1).' / 5' : 'Not available' }}</td></tr>
+            <tr><td>Review count</td><td>{{ is_numeric(data_get($report->business_snapshot, 'review_count')) ? number_format((int) data_get($report->business_snapshot, 'review_count')) : 'Not available' }}</td></tr>
         </table>
-        <p class="muted">This is a sampled snapshot, not a guarantee of future visibility.</p>
-    @endif
+    </div>
+
+    <div class="section keep-together">
+        <h2>Local visibility</h2>
+        @if ($localVisibility['sufficient_evidence'])
+            <div class="vis-box" style="border-left-color: {{ $lvHex }};">
+                <strong style="color: {{ $lvHex }};">Local visibility: <span class="vis-score">{{ $lvScore }}%</span></strong>
+                <p>{{ $localVisibility['top_three_observations'] }} of {{ $localVisibility['valid_observations'] }} valid sampled searches showed this business in positions 1–3.</p>
+                <p class="muted">Average rank: {{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }} · Best rank: {{ $localVisibility['best_position'] ?? '—' }} · Top 10: {{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</p>
+            </div>
+        @else
+            <div class="vis-box" style="border-left-color: #64748b;">
+                <strong>Local visibility: not enough evidence</strong>
+            </div>
+        @endif
+        <p class="muted">{{ $localVisibility['disclaimer'] }}</p>
+    </div>
+
+    <div class="section">
+        <h2>What I found</h2>
+        <p>{{ $presentation['summary'] }}</p>
+    </div>
 
     @if (data_get($report->search_demand, 'keywords'))
-        <h2>What customers search for online</h2>
-        <p class="muted">Country-level Google keyword estimates, not Google Business Profile impressions or guaranteed customers.</p>
-        @foreach (collect(data_get($report->search_demand, 'keywords'))->sortByDesc('search_volume')->take(8) as $keyword)
-            <p><strong>{{ $keyword['keyword'] }}</strong> — {{ is_numeric($keyword['search_volume']) ? number_format((int) $keyword['search_volume']).' monthly searches' : 'No volume estimate' }}</p>
-        @endforeach
+        <div class="section">
+            <h2>What customers search for online</h2>
+            <p class="muted">Country-level Google keyword estimates for {{ data_get($report->search_demand, 'country') ?? 'this market' }}. Brand-name searches are shown as context, not opportunities.</p>
+            @php
+                $known = collect(data_get($report->search_demand, 'keywords'))->filter(fn ($k) => is_numeric($k['search_volume'] ?? null))->sortByDesc('search_volume')->take(8);
+                $unknown = collect(data_get($report->search_demand, 'keywords'))->filter(fn ($k) => ! is_numeric($k['search_volume'] ?? null))->values();
+            @endphp
+            @foreach ($known as $keyword)
+                <p><strong>{{ $keyword['keyword'] }}</strong> — {{ number_format((int) $keyword['search_volume']).' monthly searches (country estimate)' }}</p>
+            @endforeach
+            @foreach ($unknown as $keyword)
+                <p><strong>{{ $keyword['keyword'] }}</strong> — No volume estimate</p>
+            @endforeach
+            @if (data_get($report->search_demand, 'limitations'))
+                <p class="muted">{{ implode(' ', data_get($report->search_demand, 'limitations')) }}</p>
+            @endif
+        </div>
     @endif
 
-    @if (data_get($report->competitor_comparison, 'competitors'))
-        <h2>Nearby comparison</h2>
-        <table>
-            <thead><tr><th>Business</th><th>Rating</th><th>Reviews</th><th>Best sampled</th></tr></thead>
-            <tbody>
-                <tr><th>{{ $report->business_name }}</th><td>{{ data_get($report->business_snapshot, 'rating') ?? '—' }}</td><td>{{ data_get($report->business_snapshot, 'review_count') ?? '—' }}</td><td>Your listing</td></tr>
-                @foreach (data_get($report->competitor_comparison, 'competitors') as $competitor)
-                    <tr><th>{{ $competitor['name'] }}</th><td>{{ $competitor['rating'] ?? '—' }}</td><td>{{ $competitor['review_count'] ?? '—' }}</td><td>{{ $competitor['sampled_best_position'] ?? '—' }}</td></tr>
-                @endforeach
-            </tbody>
-        </table>
+    <div class="section">
+        <h2>Geographic rankings</h2>
+        @if (filled(data_get($report->search_visibility, 'queries')))
+            @foreach (data_get($report->search_visibility, 'queries') as $query)
+                <p><strong>{{ $query['query'] }}</strong> — {{ ($query['status'] ?? null) === 'provider_failure' ? 'Not available right now' : (is_numeric($query['position'] ?? null) ? 'Position '.$query['position'] : 'Not observed in sampled results') }}</p>
+            @endforeach
+        @else
+            <p>No sampled geographic ranking data was available.</p>
+        @endif
         @php
-            $yourRating = is_numeric(data_get($report->business_snapshot, 'rating')) ? (float) data_get($report->business_snapshot, 'rating') : null;
+            $heatmap = data_get($report->search_visibility, 'geographic.0', data_get($report->search_visibility, 'heatmap'));
         @endphp
-        <h3>Rating and review volume</h3>
-        <table>
-            <thead><tr><th>Business</th><th>Rating / 5</th><th>Reviews</th></tr></thead>
-            <tbody>
-                <tr><th>{{ $report->business_name }}</th><td>{{ $yourRating === null ? '—' : number_format($yourRating, 1) }}</td><td>{{ data_get($report->business_snapshot, 'review_count') ?? '—' }}</td></tr>
-                @foreach (data_get($report->competitor_comparison, 'competitors') as $competitor)
-                    <tr><th>{{ $competitor['name'] }}</th><td>{{ is_numeric($competitor['rating'] ?? null) ? number_format((float) $competitor['rating'], 1) : '—' }}</td><td>{{ $competitor['review_count'] ?? '—' }}</td></tr>
-                @endforeach
-            </tbody>
-        </table>
+        @if (filled(data_get($heatmap, 'points')))
+            <h3>Sampled visibility points</h3>
+            <table>
+                <thead><tr><th>Latitude</th><th>Longitude</th><th>Sampled position</th></tr></thead>
+                <tbody>
+                    @foreach (data_get($heatmap, 'points', []) as $point)
+                        <tr>
+                            <td>{{ $point['lat'] ?? '—' }}</td>
+                            <td>{{ $point['lng'] ?? '—' }}</td>
+                            <td>{{ ($point['status'] ?? '') === 'provider_failure' ? 'Not available' : (is_numeric($point['position'] ?? null) ? 'Position '.$point['position'] : 'Not observed') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+        <p class="muted">This is a sampled snapshot, not a guarantee of future visibility.</p>
+    </div>
+
+    @if ($competitorRows)
+        <div class="section">
+            <h2>How you compare nearby</h2>
+            <table>
+                <thead><tr><th>Business</th><th>Rating</th><th>Reviews</th><th>Best sampled position</th></tr></thead>
+                <tbody>
+                    @foreach ($competitorRows as $row)
+                        <tr>
+                            <th style="font-weight: {{ $row['is_subject'] ? 700 : 400 }};">{{ $row['name'] }}</th>
+                            <td>{{ $row['rating'] ?? '—' }}</td>
+                            <td>{{ $row['review_count'] ?? '—' }}</td>
+                            <td>{{ $row['is_subject'] ? 'Your listing' : ($row['sampled_best_position'] ?? '—') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     @endif
 
-    <div class="page-break"></div>
-    <h2>What Greplio manages for $99/month</h2>
-    <ul>
-        <li>I prepare the exact description, services, posts and photography your profile needs, and only change it after you approve.</li>
-        <li>I keep an eye on sampled local visibility, reviews and nearby competitors, and tell you what is worth working on next.</li>
-        <li>You approve or pause my work at any time. I never publish posts, replies or profile changes without your go-ahead.</li>
-    </ul>
-    <p>Greplio is a done-for-you Google Business Profile manager at $99/month per location. I prepare the work and only make a change after you approve it.</p>
+    <div class="section">
+        <h2>Profile optimization</h2>
+        @if ($readiness['score'] !== null)
+            <p><span class="score" style="color: {{ $scoreHex }}">{{ $score }}</span>/100 — <strong style="color: {{ $scoreHex }};">{{ $readiness['label'] }}</strong></p>
+        @else
+            <p><strong>Not enough evidence</strong></p>
+        @endif
+        <p>{{ $readiness['explanation'] }}</p>
+        @foreach ($readiness['components'] as $component)
+            @php
+                $componentBar = $component['score'] === null ? '#94a3b8' : ($component['score'] < 60 ? '#b91c1c' : ($component['score'] <= 90 ? '#92400e' : '#15803d'));
+            @endphp
+            <p><strong>{{ $component['label'] }}</strong> — {{ $component['score'] === null ? 'Not observed' : $component['score'].'%' }}</p>
+            <div class="bar-bg"><div class="bar" style="width: {{ $component['score'] === null ? 0 : min(100, max(0, (int) $component['score'])) }}%; background: {{ $componentBar }}"></div></div>
+        @endforeach
+        @if ($report->strengths)
+            <h3>What's already working</h3>
+            <ul>@foreach ($report->strengths as $strength)<li>{{ $strength }}</li>@endforeach</ul>
+        @endif
+        <p class="muted">{{ $readiness['disclaimer'] }}</p>
+    </div>
 
-    <h2>Technical details</h2>
-    @if ($report->section_analysis)
-        <table>
-            <thead><tr><th>Section</th><th>Checked</th><th>Observed</th><th>Unknown</th><th>Confirmation</th></tr></thead>
-            <tbody>
-                @foreach ($report->section_analysis as $section)
-                    <tr><th>{{ $section['section'] }}</th><td>{{ $section['assessed'] }}</td><td>{{ $section['observed'] }}</td><td>{{ $section['unknown'] }}</td><td>{{ $section['needs_confirmation'] }}</td></tr>
+    <div class="section">
+        <h2>Key recommendations</h2>
+        @forelse ($sortedOpportunities as $index => $opportunity)
+            <div class="recommendation">
+                <h3>{{ $index + 1 }}. {{ $opportunity['title'] }} <span class="badge {{ ($opportunity['requires_confirmation'] ?? false) ? 'needs' : 'ready' }}">{{ ($opportunity['requires_confirmation'] ?? false) ? 'Needs your input' : 'Prepared by Greplio' }}</span></h3>
+                <p><strong>What I found:</strong> {{ $opportunity['observed'] }}</p>
+                <p><strong>Why it matters:</strong> {{ $opportunity['why_it_matters'] }}</p>
+                @if (filled($opportunity['improvement'] ?? null) && ($opportunity['improvement'] ?? null) !== 'Confirmation needed before any change is prepared.')
+                    <p><strong>What I prepared:</strong> {{ $opportunity['improvement'] }}</p>
+                @endif
+                <p><strong>How Greplio helps:</strong> {{ $opportunity['greplio_can_help'] ?? 'Greplio prepares and manages this with your approval.' }}</p>
+            </div>
+        @empty
+            <p>No substantial immediate weakness was verified.</p>
+        @endforelse
+    </div>
+
+    @if ($preparedCount > 0)
+        <div class="section">
+            <h2>Prepared improvements</h2>
+            <p class="muted">Draft material prepared from this audit. Nothing is published until approved.</p>
+            @if (filled(data_get($preparedWork, 'description.text')))
+                <h3>Business description <span class="badge {{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'ready' : 'needs' }}">{{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'Ready for approval' : 'Needs confirmation' }}</span></h3>
+                <p>{{ data_get($preparedWork, 'description.text') }}</p>
+            @endif
+            @if (filled(data_get($preparedWork, 'services')))
+                <h3>Relevant services</h3>
+                @foreach (data_get($preparedWork, 'services') as $service)
+                    <p><strong>{{ $service['name'] }}</strong> — {{ $service['description'] ?? 'Needs confirmation' }}</p>
                 @endforeach
-            </tbody>
-        </table>
+            @endif
+            @if (filled(data_get($preparedWork, 'google_posts')))
+                <h3>Proposed Google posts</h3>
+                @foreach (data_get($preparedWork, 'google_posts') as $post)
+                    <p><strong>{{ $post['title'] }}</strong> — {{ $post['body'] }}</p>
+                @endforeach
+            @endif
+            @if (filled(data_get($preparedWork, 'photo_shot_list')))
+                <h3>Photography shot list</h3>
+                <ul>@foreach (data_get($preparedWork, 'photo_shot_list') as $shot)<li>{{ $shot }}</li>@endforeach</ul>
+            @endif
+        </div>
     @endif
-    <ul>@foreach ($report->limitations ?? [] as $limitation)<li>{{ $limitation }}</li>@endforeach</ul>
+
+    @if ($confirmationRequests->isNotEmpty())
+        <div class="section">
+            <h2>Questions to finish your setup</h2>
+            @foreach ($confirmationRequests as $request)
+                <p><strong>{{ $request['topic'] }}</strong> — {{ $request['question'] }}</p>
+            @endforeach
+        </div>
+    @endif
+
+    <div class="section">
+        <h2>Reviews and reputation</h2>
+        @if ($reputation['rating'] !== null && $reputation['review_count'] !== null)
+            <p>This business shows a Google rating of <strong>{{ $reputation['rating'] }} / 5</strong> across <strong>{{ $reputation['review_count'] }}</strong> reviews.</p>
+        @else
+            <p>Public rating and review information was not available.</p>
+        @endif
+        @if ($reputation['review_growth_plan'] !== [])
+            <h3>A neutral way to grow reviews</h3>
+            <p class="muted">Google requires review requests to be neutral and never to select customers by expected sentiment.</p>
+            <ol>@foreach ($reputation['review_growth_plan'] as $step)<li>{{ $step }}</li>@endforeach</ol>
+        @endif
+    </div>
+
+    <div class="section">
+        <h2>Greplio AI Manager</h2>
+        <p>Greplio is a done-for-you Google Business Profile manager at <strong>$99/month per location</strong>. It prepares improvements, keeps watch on visibility and reviews, and only changes your profile after you approve.</p>
+    </div>
+
+    <div class="section">
+        <h2>Audit methodology</h2>
+        @if ($report->limitations)
+            <ul>@foreach ($report->limitations as $limitation)<li>{{ $limitation }}</li>@endforeach</ul>
+        @endif
+        @if ($report->section_analysis)
+            <h3>Technical coverage</h3>
+            <table>
+                <thead><tr><th>Section</th><th>Checked</th><th>Observed</th><th>Unknown</th><th>Confirmation</th></tr></thead>
+                <tbody>
+                    @foreach ($report->section_analysis as $section)
+                        <tr><th>{{ $section['section'] }}</th><td>{{ $section['assessed'] }}</td><td>{{ $section['observed'] }}</td><td>{{ $section['unknown'] }}</td><td>{{ $section['needs_confirmation'] }}</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
 </body>
 </html>

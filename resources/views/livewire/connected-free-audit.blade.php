@@ -1,4 +1,5 @@
 <div class="space-y-8">
+    @if (! ($report && in_array($status, ['completed', 'completed_partial'], true)))
     <x-section.hero class="w-full mb-8">
         <div class="mx-auto max-w-3xl px-4 py-10 text-center sm:py-16">
             <x-heading.h1 class="mt-4 text-primary-50 font-bold">Connect Google for your free audit.</x-heading.h1>
@@ -9,6 +10,7 @@
             @endif
         </div>
     </x-section.hero>
+    @endif
 
     @if ($status === 'expired')
         <section class="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">

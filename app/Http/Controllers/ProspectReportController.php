@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Prospects\ProspectReportAccessService;
+use App\Services\Prospects\ProspectReportPdf;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,13 +22,15 @@ class ProspectReportController extends Controller
             ->header('Cache-Control', 'private, no-store, max-age=0');
     }
 
-    public function pdf(Request $request, string $token, ProspectReportAccessService $access): SymfonyResponse
-    {
+    public function pdf(
+        Request $request,
+        string $token,
+        ProspectReportAccessService $access,
+        ProspectReportPdf $pdfRenderer,
+    ): SymfonyResponse {
         $report = $access->resolve($token);
         $access->recordView($report, $request, 'report_pdf_downloaded');
-        $pdf = Pdf::loadView('prospects.report-pdf', compact('report'))
-            ->setPaper('a4')
-            ->setOption(['isRemoteEnabled' => false, 'isHtml5ParserEnabled' => true]);
+        $pdf = $pdfRenderer->configure(Pdf::loadView('prospects.report-pdf', compact('report')), $report);
 
         return $pdf->download('greplio-public-profile-report-'.$report->uuid.'.pdf')
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')

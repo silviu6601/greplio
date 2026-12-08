@@ -516,7 +516,7 @@ class ProspectIntelligenceTest extends FeatureTest
             ->assertSuccessful()
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertSee($report->business_name)
-            ->assertSee('The most valuable opportunities');
+            ->assertSee('Key recommendations');
         $this->get(route('prospect-reports.pdf', ['token' => $token]))
             ->assertSuccessful()
             ->assertHeader('content-type', 'application/pdf');
