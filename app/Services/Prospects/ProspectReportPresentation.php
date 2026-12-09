@@ -31,6 +31,13 @@ class ProspectReportPresentation
             'competitors' => $this->competitorRows($report),
             'reputation' => $this->reputation($report),
             'opening_hours' => $this->openingHours((array) $report->business_snapshot),
+            'tracking_keywords' => $this->trackingKeywords($report),
+            'identity_verification' => $this->identityVerification($report),
+            'profile_findings' => $this->profileFindings($report),
+            'reviews_activity' => $this->reviewsActivity($report),
+            'post_activity' => $this->postActivity($report),
+            'ai_search_visibility' => $this->aiSearchVisibility($report),
+            'growth_plan' => $this->growthPlan($report),
         ];
     }
 
@@ -468,6 +475,220 @@ class ProspectReportPresentation
             'rating' => is_numeric($rating) ? number_format((float) $rating, 1) : null,
             'review_count' => is_numeric($reviewCount) ? number_format((int) $reviewCount) : null,
             'review_growth_plan' => array_values(array_filter((array) $steps, fn ($step): bool => filled((string) $step))),
+        ];
+    }
+
+    /**
+     * Semantically distinct tracking keywords chosen for geographic monitoring.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function trackingKeywords(ProspectReport $report): array
+    {
+        $candidates = collect(data_get($report->search_demand, 'geo_tracking_candidates', []));
+
+        if ($candidates->isEmpty()) {
+            $candidates = collect(data_get($report->search_intelligence, 'geo_tracking_candidates', []));
+        }
+
+        return $candidates
+            ->filter(fn ($candidate): bool => filled($candidate['keyword'] ?? null))
+            ->take(3)
+            ->map(fn (array $candidate): array => [
+                'keyword' => (string) $candidate['keyword'],
+                'intent' => filled($candidate['intent'] ?? null) ? (string) $candidate['intent'] : null,
+                'why' => filled($candidate['why_it_matters'] ?? null) ? (string) $candidate['why_it_matters'] : null,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function identityVerification(ProspectReport $report): array
+    {
+        $method = (string) ($report->identity_verification ?? data_get($report->business_snapshot, 'identity_verification', ''));
+        $location = (array) data_get($report->business_snapshot, 'location', []);
+        $latitude = data_get($location, 'latitude', data_get($location, 'lat'));
+        $longitude = data_get($location, 'longitude', data_get($location, 'lng'));
+
+        return [
+            'business_name' => trim((string) $report->business_name),
+            'place_id' => $report->place_id ? (string) $report->place_id : null,
+            'cid' => $report->cid ? (string) $report->cid : null,
+            'address' => trim((string) $report->address),
+            'method' => $method !== '' ? $method : 'not_verified',
+            'method_label' => match ($method) {
+                'place_id_exact' => 'Exact Google place ID match',
+                'cid_exact' => 'Exact Google client ID match',
+                'name_address_corroborated' => 'Name and address corroborated',
+                default => 'Identity could not be confirmed',
+            },
+            'latitude' => is_numeric($latitude) ? (float) $latitude : null,
+            'longitude' => is_numeric($longitude) ? (float) $longitude : null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function profileFindings(ProspectReport $report): array
+    {
+        $snapshot = (array) $report->business_snapshot;
+        $available = $this->groupedAttributes((array) data_get($snapshot, 'available_attributes', []));
+        $unavailable = (array) data_get($snapshot, 'unavailable_attributes', []);
+
+        return [
+            'primary_category' => filled($snapshot['category'] ?? null) ? (string) $snapshot['category'] : null,
+            'additional_categories' => array_values(array_filter(
+                array_map('strval', (array) ($snapshot['additional_categories'] ?? [])),
+            )),
+            'services' => $this->serviceRows((array) ($snapshot['services'] ?? [])),
+            'attributes' => $available,
+            'accessibility' => $this->accessibility($available, $unavailable),
+            'total_photos' => is_numeric($snapshot['total_photos'] ?? null) ? (int) $snapshot['total_photos'] : null,
+            'is_claimed' => $snapshot['is_claimed'] ?? null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function reviewsActivity(ProspectReport $report): array
+    {
+        $activity = (array) data_get($report->business_snapshot, 'reviews_activity', []);
+
+        return [
+            'observed' => (bool) ($activity['observed'] ?? false),
+            'sampled_count' => (int) ($activity['sampled_count'] ?? 0),
+            'latest_review_age_days' => $activity['latest_review_age_days'] ?? null,
+            'reviews_last_90_days' => (int) ($activity['reviews_last_90_days'] ?? 0),
+            'observed_owner_replies' => (int) ($activity['observed_owner_replies'] ?? 0),
+            'reply_rate_percent' => $activity['reply_rate_percent'] ?? null,
+            'average_reply_delay_days' => $activity['average_reply_delay_days'] ?? null,
+            'unanswered_count' => (int) ($activity['unanswered_count'] ?? 0),
+            'recent' => (array) ($activity['recent'] ?? []),
+            'limitations' => (array) ($activity['limitations'] ?? []),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function postActivity(ProspectReport $report): array
+    {
+        $activity = (array) data_get($report->business_snapshot, 'post_activity', []);
+
+        return [
+            'observed' => (bool) ($activity['observed'] ?? false),
+            'sampled_count' => (int) ($activity['sampled_count'] ?? 0),
+            'latest_post_age_days' => $activity['latest_post_age_days'] ?? null,
+            'recent' => (array) ($activity['recent'] ?? []),
+            'limitations' => (array) ($activity['limitations'] ?? []),
+            'total_photos' => is_numeric(data_get($report->business_snapshot, 'total_photos')) ? (int) data_get($report->business_snapshot, 'total_photos') : null,
+        ];
+    }
+
+    /**
+     * Honest AI-search-visibility statement. Greplio's current scope is Google
+     * Business Profile, so this section reports what is and is not measured.
+     *
+     * @return array<string, mixed>
+     */
+    public function aiSearchVisibility(ProspectReport $report): array
+    {
+        $enabled = (bool) config('services.prospect_intelligence.ai_visibility_enabled', false);
+
+        return [
+            'enabled' => $enabled,
+            'observations' => $enabled ? (array) data_get($report->business_snapshot, 'ai_search_visibility', []) : [],
+            'statement' => $enabled
+                ? 'AI search visibility observations are available for this report.'
+                : 'Greplio currently measures visibility on Google Maps and Google Search. AI assistants (such as ChatGPT or Gemini) are not part of the current Google-first scope, so AI search visibility is not yet measured or claimed.',
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function growthPlan(ProspectReport $report): array
+    {
+        return array_values(array_filter(
+            array_map(
+                fn ($week): array => is_array($week) ? [
+                    'week' => (int) ($week['week'] ?? 0),
+                    'title' => (string) ($week['title'] ?? ''),
+                    'detail' => (string) ($week['detail'] ?? ''),
+                    'owner' => (string) ($week['owner'] ?? ''),
+                    'benefit' => (string) ($week['benefit'] ?? ''),
+                    'requires' => (string) ($week['requires'] ?? ''),
+                ] : [],
+                (array) ($report->management_plan ?? []),
+            ),
+            fn (array $week): bool => $week !== [] && filled($week['title']),
+        ));
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<int, array{group: string, values: array<int, string>}>
+     */
+    private function groupedAttributes(array $attributes): array
+    {
+        $groups = [];
+
+        foreach ($attributes as $group => $values) {
+            if (! is_array($values) && ! is_string($values)) {
+                continue;
+            }
+
+            $list = is_array($values) ? $values : [$values];
+            $list = array_values(array_filter(array_map('strval', $list), fn (string $value): bool => trim($value) !== ''));
+
+            if ($list !== []) {
+                $groups[] = ['group' => (string) $group, 'values' => $list];
+            }
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $services
+     * @return array<int, array<string, mixed>>
+     */
+    private function serviceRows(array $services): array
+    {
+        return array_values(array_filter(array_map(
+            fn ($service): array => is_array($service) ? [
+                'name' => (string) ($service['title'] ?? $service['name'] ?? ''),
+                'description' => filled($service['snippet'] ?? $service['description'] ?? null)
+                    ? (string) ($service['snippet'] ?? $service['description'])
+                    : null,
+                'price' => filled($service['price'] ?? null) ? (string) $service['price'] : null,
+            ] : ['name' => (string) $service, 'description' => null, 'price' => null],
+            $services,
+        ), fn (array $service): bool => filled($service['name'])));
+    }
+
+    /**
+     * @param  array<int, array{group: string, values: array<int, string>}>  $available
+     * @param  array<string, mixed>  $unavailable
+     * @return array<string, mixed>
+     */
+    private function accessibility(array $available, array $unavailable): array
+    {
+        $group = collect($available)->first(fn (array $item): bool => strtolower((string) $item['group']) === 'accessibility');
+        $values = $group['values'] ?? [];
+        $unavailableValues = is_array($unavailable['accessibility'] ?? null)
+            ? array_values(array_map('strval', (array) $unavailable['accessibility']))
+            : [];
+
+        return [
+            'available' => $values,
+            'unavailable' => $unavailableValues,
+            'observed' => $values !== [] || $unavailableValues !== [],
         ];
     }
 }

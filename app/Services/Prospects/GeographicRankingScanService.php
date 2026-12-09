@@ -38,12 +38,18 @@ class GeographicRankingScanService
         int $depth = 20,
         bool $internalValidation = false,
         ?string $reference = null,
+        int $gridColumns = 0,
+        int $gridRows = 0,
     ): array {
         $radiusMeters = max(250, min((int) config('services.prospect_intelligence.geo_scan_max_radius_meters', 5000), $radiusMeters));
         $perRing = max(1, min((int) config('services.prospect_intelligence.geo_scan_max_per_ring', 8), $perRing));
         $rings = max(1, min((int) config('services.prospect_intelligence.geo_scan_max_rings', 3), $rings));
         $depth = max(10, min((int) config('services.prospect_intelligence.geo_scan_max_depth', 20), $depth));
-        $points = $this->grid($center, $radiusMeters, $rings, $perRing);
+        $gridColumns = max(0, min(21, $gridColumns));
+        $gridRows = max(0, min(21, $gridRows));
+        $points = $gridColumns > 0 && $gridRows > 0
+            ? $this->rectangularGrid($center, $radiusMeters, $gridColumns, $gridRows)
+            : $this->grid($center, $radiusMeters, $rings, $perRing);
 
         if (count($points) > (int) config('services.prospect_intelligence.geo_scan_max_points', 25)) {
             throw new ProspectIntelligenceException('geo_scan_too_large', 'The requested geographic scan exceeds the maximum point budget.');
@@ -81,6 +87,12 @@ class GeographicRankingScanService
             'language_code' => $language,
             'observed_at' => now()->toIso8601String(),
             'radius_meters' => $radiusMeters,
+            'grid' => [
+                'columns' => $gridColumns > 0 ? $gridColumns : null,
+                'rows' => $gridRows > 0 ? $gridRows : null,
+                'ring_points_per_ring' => $gridColumns > 0 && $gridRows > 0 ? null : $perRing,
+                'rings' => $gridColumns > 0 && $gridRows > 0 ? null : $rings,
+            ],
             'scope' => 'Bounded DataForSEO Maps coordinate scan; sampled observations, not a universal ranking.',
             'points' => $observations,
             'cost_usd' => round($actualCost, 6),
@@ -106,6 +118,38 @@ class GeographicRankingScanService
                 $points[] = [
                     'lat' => round($center[0] + $deltaLat, 6),
                     'lng' => round($center[1] + $deltaLng, 6),
+                ];
+            }
+        }
+
+        return $points;
+    }
+
+    /**
+     * A rectangular coordinate grid centred on the business. The first row is
+     * the most northerly latitude and the first column is the most westerly
+     * longitude, producing a stable, readable heatmap.
+     *
+     * @param  array{0: float, 1: float}  $center
+     * @return array<int, array{lat: float, lng: float}>
+     */
+    private function rectangularGrid(array $center, int $radiusMeters, int $columns, int $rows): array
+    {
+        $latRad = deg2rad($center[0]);
+        $halfLat = $radiusMeters / 111320;
+        $halfLng = $radiusMeters / (111320 * max(0.001, cos($latRad)));
+        $points = [];
+
+        for ($row = 0; $row < $rows; $row++) {
+            $rowRatio = $rows === 1 ? 0.0 : $row / ($rows - 1);
+            $lat = $center[0] + $halfLat - (2 * $halfLat * $rowRatio);
+
+            for ($column = 0; $column < $columns; $column++) {
+                $columnRatio = $columns === 1 ? 0.0 : $column / ($columns - 1);
+                $lng = $center[1] - $halfLng + (2 * $halfLng * $columnRatio);
+                $points[] = [
+                    'lat' => round($lat, 6),
+                    'lng' => round($lng, 6),
                 ];
             }
         }

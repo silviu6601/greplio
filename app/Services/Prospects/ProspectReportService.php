@@ -45,6 +45,7 @@ class ProspectReportService
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $aiBudgets,
         private readonly PreparedWorkService $preparedWork,
+        private readonly PublicActivityService $publicActivity,
     ) {}
 
     public function queue(
@@ -164,6 +165,12 @@ class ProspectReportService
                 $report,
                 'report-detail:'.$report->uuid,
                 $candidate,
+                $providerCost,
+                $this->internalValidation,
+            );
+            $business = $this->addPublicActivity(
+                $business,
+                'report-activity:'.$report->uuid,
                 $providerCost,
                 $this->internalValidation,
             );
@@ -392,6 +399,153 @@ class ProspectReportService
         }
 
         return $normalized;
+    }
+
+    /**
+     * Attach deterministic sampled review and Google post activity to the
+     * public business snapshot. Provider failures are recorded honestly as
+     * unavailable rather than failing the whole report.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function addPublicActivity(
+        array $business,
+        string $reference,
+        float &$providerCost,
+        bool $internalValidation,
+    ): array {
+        $placeId = filled($business['place_id'] ?? null) ? (string) $business['place_id'] : null;
+        $cid = filled($business['cid'] ?? null) ? (string) $business['cid'] : null;
+        $locationName = $this->locationNameFromAddress((string) ($business['address'] ?? ''));
+        $language = 'en';
+
+        $business['reviews_activity'] = $this->fetchReviews(
+            $locationName,
+            $placeId,
+            $cid,
+            $language,
+            $reference.':reviews',
+            $providerCost,
+            $internalValidation,
+        );
+        $business['post_activity'] = $this->fetchPosts(
+            $locationName,
+            $placeId,
+            $cid,
+            $language,
+            $reference.':posts',
+            $providerCost,
+            $internalValidation,
+        );
+
+        return $business;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function fetchReviews(
+        string $locationName,
+        ?string $placeId,
+        ?string $cid,
+        string $language,
+        string $reference,
+        float &$providerCost,
+        bool $internalValidation,
+    ): array {
+        if ($placeId === null && $cid === null) {
+            return $this->unavailableActivity('No exact public identifier was available for review activity.');
+        }
+
+        $estimate = (float) config('services.prospect_intelligence.estimated_reviews_cost_usd', 0.00075);
+
+        try {
+            $this->budgets->reserve($estimate, $reference, internalValidation: $internalValidation);
+            $response = $this->client->googleReviewsLive($locationName, $placeId, $cid, $language);
+            $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate);
+            $providerCost += (float) ($response['cost_usd'] ?? $estimate);
+
+            return $this->publicActivity->reviews($this->flattenProviderItems((array) ($response['items'] ?? [])));
+        } catch (Throwable $exception) {
+            $this->settleQuietly($reference);
+
+            return $this->unavailableActivity('Recent review activity was not observed: '.mb_substr($exception->getMessage(), 0, 160));
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function fetchPosts(
+        string $locationName,
+        ?string $placeId,
+        ?string $cid,
+        string $language,
+        string $reference,
+        float &$providerCost,
+        bool $internalValidation,
+    ): array {
+        if ($placeId === null && $cid === null) {
+            return $this->unavailablePosts('No exact public identifier was available for post activity.');
+        }
+
+        $estimate = (float) config('services.prospect_intelligence.estimated_posts_cost_usd', 0.00225);
+
+        try {
+            $this->budgets->reserve($estimate, $reference, internalValidation: $internalValidation);
+            $response = $this->client->googleMyBusinessUpdatesLive($locationName, $placeId, $cid, $language);
+            $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate);
+            $providerCost += (float) ($response['cost_usd'] ?? $estimate);
+
+            return $this->publicActivity->posts($this->flattenProviderItems((array) ($response['items'] ?? [])));
+        } catch (Throwable $exception) {
+            $this->settleQuietly($reference);
+
+            return $this->unavailablePosts('Google post activity was not observed: '.mb_substr($exception->getMessage(), 0, 160));
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function unavailableActivity(string $reason): array
+    {
+        return [
+            'observed' => false,
+            'sampled_count' => 0,
+            'latest_review_age_days' => null,
+            'reviews_last_90_days' => 0,
+            'observed_owner_replies' => 0,
+            'reply_rate_percent' => null,
+            'average_reply_delay_days' => null,
+            'unanswered_count' => 0,
+            'recent' => [],
+            'limitations' => [$reason],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function unavailablePosts(string $reason): array
+    {
+        return [
+            'observed' => false,
+            'sampled_count' => 0,
+            'latest_post_age_days' => null,
+            'recent' => [],
+            'limitations' => [$reason],
+        ];
+    }
+
+    private function settleQuietly(string $reference): void
+    {
+        try {
+            $this->budgets->settle($reference, null);
+        } catch (Throwable) {
+            // A failed reservation has nothing meaningful to settle.
+        }
     }
 
     /**
@@ -972,6 +1126,7 @@ class ProspectReportService
 
         $locationName = $this->locationNameFromAddress((string) ($business['address'] ?? ''));
         $scans = [];
+        $gridSize = (int) config('services.prospect_intelligence.geo_scan_grid_size', 7);
 
         foreach (array_slice($queries, 0, 3) as $query) {
             $scans[] = $this->geographicScan->scan(
@@ -981,11 +1136,11 @@ class ProspectReportService
                 $business,
                 $language,
                 radiusMeters: (int) config('services.prospect_intelligence.geo_scan_radius_meters', 1000),
-                perRing: 8,
-                rings: 1,
                 depth: (int) config('services.prospect_intelligence.geo_scan_max_depth', 20),
                 internalValidation: $internalValidation,
                 reference: $reference.':'.hash('sha256', $query),
+                gridColumns: $gridSize,
+                gridRows: $gridSize,
             );
         }
 

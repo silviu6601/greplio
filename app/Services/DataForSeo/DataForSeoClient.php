@@ -96,6 +96,70 @@ class DataForSeoClient
     }
 
     /**
+     * Recent public Google reviews for an exact listing. Reviews are sampled
+     * recent activity; the count is not the authoritative total review count.
+     *
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function googleReviewsLive(
+        string $locationName,
+        ?string $placeId,
+        ?string $cid,
+        string $languageCode = 'en',
+        int $depth = 20,
+    ): array {
+        $keyword = filled($placeId) ? 'place_id:'.$placeId : 'cid:'.(string) $cid;
+        $payload = [[
+            'keyword' => $keyword,
+            'language_code' => $languageCode,
+            'depth' => max(1, min(50, $depth)),
+        ]];
+        $locationCode = $this->resolveLocationCode($locationName);
+
+        if ($locationCode !== null) {
+            $payload[0]['location_code'] = $locationCode;
+        }
+
+        return $this->task(
+            'v3/business_data/google/reviews/task_post',
+            'v3/business_data/google/reviews/task_get',
+            $payload,
+        );
+    }
+
+    /**
+     * Publicly visible Google Business Profile posts for an exact listing.
+     * A no-result response does not prove the business never posted.
+     *
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function googleMyBusinessUpdatesLive(
+        string $locationName,
+        ?string $placeId,
+        ?string $cid,
+        string $languageCode = 'en',
+        int $depth = 10,
+    ): array {
+        $keyword = filled($placeId) ? 'place_id:'.$placeId : 'cid:'.(string) $cid;
+        $payload = [[
+            'keyword' => $keyword,
+            'language_code' => $languageCode,
+            'depth' => max(1, min(50, $depth)),
+        ]];
+        $locationCode = $this->resolveLocationCode($locationName);
+
+        if ($locationCode !== null) {
+            $payload[0]['location_code'] = $locationCode;
+        }
+
+        return $this->task(
+            'v3/business_data/google/my_business_updates/task_post',
+            'v3/business_data/google/my_business_updates/task_get',
+            $payload,
+        );
+    }
+
+    /**
      * @param  array{0: float, 1: float}|null  $coordinates
      * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
      */
@@ -378,6 +442,113 @@ class DataForSeoClient
             'cost_usd' => is_numeric($task['cost'] ?? null) ? (float) $task['cost'] : null,
             'raw_status' => $response->status(),
         ];
+    }
+
+    /**
+     * Set an asynchronous DataForSEO task and poll for its result. Bounded so a
+     * slow task can never stall report generation for more than a few seconds.
+     *
+     * @param  array<int, array<string, mixed>>  $payload
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    private function task(string $postPath, string $getPath, array $payload, int $maxAttempts = 24): array
+    {
+        if (! $this->isConfigured()) {
+            throw new ProfileOptimizationException('provider_not_configured', 'Public business observation is not configured.');
+        }
+
+        $postJson = $this->request('post', $postPath, $payload);
+        $taskId = (string) data_get($postJson, 'tasks.0.id', '');
+        $cost = is_numeric(data_get($postJson, 'tasks.0.cost')) ? (float) data_get($postJson, 'tasks.0.cost') : null;
+
+        if ($taskId === '') {
+            throw new ProfileOptimizationException(
+                'provider_task_error',
+                'Public business observation did not return a task identifier: '.mb_substr((string) data_get($postJson, 'status_message', ''), 0, 300),
+            );
+        }
+
+        $items = [];
+
+        for ($attempt = 0; $attempt < max(1, $maxAttempts); $attempt++) {
+            $getJson = $this->request('get', $getPath.'/'.$taskId);
+            $task = (array) data_get($getJson, 'tasks.0', []);
+            $statusCode = (int) ($task['status_code'] ?? 0);
+
+            if (is_numeric($task['cost'] ?? null) && $cost === null) {
+                $cost = (float) $task['cost'];
+            }
+
+            $result = (array) ($task['result'] ?? []);
+            $hasContent = collect($result)->contains(
+                fn ($row): bool => is_array($row) && filled(data_get($row, 'items')),
+            );
+
+            if ($statusCode === 20000 && $hasContent) {
+                $items = array_values($result);
+
+                break;
+            }
+
+            $transient = in_array($statusCode, [20100, 20101, 20200, 40201, 40601, 40602], true);
+
+            if ($statusCode >= 40000 && ! $transient) {
+                throw new ProfileOptimizationException(
+                    'provider_task_error',
+                    'Public business observation task failed: '.mb_substr((string) ($task['status_message'] ?? 'Unknown task error'), 0, 300),
+                );
+            }
+
+            if ($attempt < max(1, $maxAttempts) - 1) {
+                usleep(2_000_000);
+            }
+        }
+
+        return [
+            'items' => $items,
+            'cost_usd' => $cost,
+            'raw_status' => 200,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function request(string $method, string $path, ?array $payload = null): array
+    {
+        if (! $this->isConfigured()) {
+            throw new ProfileOptimizationException('provider_not_configured', 'Public business observation is not configured.');
+        }
+
+        try {
+            $http = Http::baseUrl(rtrim((string) config('services.dataforseo.base_url'), '/'))
+                ->withBasicAuth(
+                    (string) config('services.dataforseo.login'),
+                    (string) config('services.dataforseo.password'),
+                )
+                ->acceptJson()
+                ->timeout(max(1, (int) config('services.dataforseo.timeout', 30)))
+                ->connectTimeout(max(1, (int) config('services.dataforseo.connect_timeout', 5)));
+            $response = strtolower($method) === 'post'
+                ? $http->asJson()->post($path, $payload ?? [])
+                : $http->get($path);
+        } catch (ConnectionException) {
+            throw new ProfileOptimizationException('provider_unavailable', 'Public business observation is temporarily unavailable.');
+        } catch (Throwable) {
+            throw new ProfileOptimizationException('provider_unavailable', 'Public business observation is temporarily unavailable.');
+        }
+
+        $json = $response->json();
+
+        if (! is_array($json) || (int) ($json['status_code'] ?? 0) !== 20000) {
+            throw new ProfileOptimizationException(
+                'provider_error',
+                'Public business observation could not be completed: '.mb_substr((string) ($json['status_message'] ?? 'Unknown provider response'), 0, 300),
+                $response->status(),
+            );
+        }
+
+        return $json;
     }
 
     /**

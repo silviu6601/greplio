@@ -75,4 +75,44 @@ class GeographicRankingScanServiceTest extends TestCase
         $this->assertCount(5, $result['points']);
         $this->assertTrue(collect($result['points'])->every(fn (array $point): bool => $point['status'] === 'provider_failure'));
     }
+
+    public function test_scan_supports_a_rectangular_grid_heatmap(): void
+    {
+        $client = Mockery::mock(DataForSeoClient::class);
+        $client->shouldReceive('googleMapsLiveAdvanced')
+            ->andReturnUsing(function (string $keyword, string $locationName, string $language, int $depth, ?array $coordinates): array {
+                return [
+                    'items' => [[
+                        'items' => [
+                            ['title' => 'Demo Dental', 'place_id' => 'demo-place', 'rank_group' => 2],
+                        ],
+                    ]],
+                    'cost_usd' => 0.002,
+                ];
+            });
+
+        $budgets = Mockery::mock(ProspectBudgetService::class);
+        $budgets->shouldReceive('reserve')->once()->andReturn(0.01);
+        $budgets->shouldReceive('settle')->once();
+
+        $service = new GeographicRankingScanService($client, $budgets);
+        $result = $service->scan(
+            'dentist Iasi',
+            'Iasi',
+            [46.77, 23.58],
+            ['business_name' => 'Demo Dental', 'place_id' => 'demo-place', 'address' => ''],
+            'ro',
+            gridColumns: 7,
+            gridRows: 7,
+        );
+
+        $this->assertCount(49, $result['points']);
+        $this->assertSame(['columns' => 7, 'rows' => 7, 'ring_points_per_ring' => null, 'rings' => null], $result['grid']);
+        $lats = collect($result['points'])->pluck('lat');
+        $lngs = collect($result['points'])->pluck('lng');
+        $this->assertGreaterThan(46.756, $lats->min());
+        $this->assertLessThan(46.784, $lats->max());
+        $this->assertGreaterThan(23.560, $lngs->min());
+        $this->assertLessThan(23.600, $lngs->max());
+    }
 }

@@ -5,5 +5,5 @@
 <x-layouts.prospect>
     <x-slot name="title">Public business profile report</x-slot>
 
-    <x-prospects.report-content :report="$report" :token="$token" :pdf-url="route('prospect-reports.pdf', ['token' => $token])" />
+    <x-prospects.report-content :report="$report" :token="$token" :pdf-url="$token ? route('prospect-reports.pdf', ['token' => $token]) : null" />
 </x-layouts.prospect>

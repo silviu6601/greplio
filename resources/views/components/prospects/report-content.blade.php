@@ -7,6 +7,13 @@
     $localVisibility = $presentation['local_visibility'];
     $competitorRows = $presentation['competitors'];
     $reputation = $presentation['reputation'];
+    $trackingKeywords = $presentation['tracking_keywords'];
+    $identity = $presentation['identity_verification'];
+    $profileFindings = $presentation['profile_findings'];
+    $reviewsActivity = $presentation['reviews_activity'];
+    $postActivity = $presentation['post_activity'];
+    $aiVisibility = $presentation['ai_search_visibility'];
+    $growthPlan = $presentation['growth_plan'];
     $score = $readiness['score'];
     $scoreColor = $score === null ? 'text-slate-700' : ($score < 60 ? 'text-red-600' : ($score <= 90 ? 'text-amber-600' : 'text-emerald-600'));
     $scoreHex = $score === null ? '#64748b' : ($score < 60 ? '#b91c1c' : ($score <= 90 ? '#92400e' : '#15803d'));
@@ -141,6 +148,31 @@
         </dl>
     </section>
 
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="identity-heading">
+        <h2 id="identity-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($check) !!}How I verified this business</h2>
+        <p class="mt-2 text-base leading-7 text-slate-800">
+            This audit is for <strong>{{ $identity['business_name'] }}</strong>{{ $identity['address'] !== '' ? ' at '.$identity['address'] : '' }}. I confirmed the exact listing before measuring anything else.
+        </p>
+        <dl class="mt-4 grid gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 p-4">
+                <dt class="text-sm font-semibold text-slate-600">Verification method</dt>
+                <dd class="mt-1 text-base font-semibold text-slate-900">{{ $identity['method_label'] }}</dd>
+            </div>
+            @if ($identity['place_id'] || $identity['cid'])
+                <div class="rounded-xl border border-slate-200 p-4">
+                    <dt class="text-sm font-semibold text-slate-600">Google identifier</dt>
+                    <dd class="mt-1 break-all text-base text-slate-900">{{ $identity['place_id'] ?: $identity['cid'] }}</dd>
+                </div>
+            @endif
+            @if ($identity['latitude'] !== null && $identity['longitude'] !== null)
+                <div class="rounded-xl border border-slate-200 p-4">
+                    <dt class="text-sm font-semibold text-slate-600">Verified coordinates</dt>
+                    <dd class="mt-1 text-base text-slate-900">{{ number_format($identity['latitude'], 6) }}, {{ number_format($identity['longitude'], 6) }}</dd>
+                </div>
+            @endif
+        </dl>
+    </section>
+
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="local-visibility-heading">
         <h2 id="local-visibility-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($chart) !!}Local visibility</h2>
         @if ($localVisibility['sufficient_evidence'])
@@ -253,6 +285,28 @@
         </section>
     @endif
 
+    @if ($trackingKeywords !== [])
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="tracking-keywords-heading">
+            <h2 id="tracking-keywords-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($magnify) !!}Tracking keywords</h2>
+            <p class="mt-2 text-base leading-7 text-slate-700">Three semantically distinct terms chosen for ongoing visibility tracking, so each one measures a different customer need rather than repeating the same idea.</p>
+            <div class="mt-5 space-y-3">
+                @foreach ($trackingKeywords as $trackingKeyword)
+                    <div class="rounded-xl border border-slate-200 p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-semibold text-slate-900">{{ $trackingKeyword['keyword'] }}</span>
+                            @if (filled($trackingKeyword['intent']))
+                                <span class="text-sm text-slate-600">{{ $trackingKeyword['intent'] }}</span>
+                            @endif
+                        </div>
+                        @if (filled($trackingKeyword['why']))
+                            <p class="mt-1 text-base leading-6 text-slate-700">{{ $trackingKeyword['why'] }}</p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($informationalTopics->isNotEmpty())
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="informational-topics-heading">
             <h2 id="informational-topics-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($question) !!}Questions worth answering</h2>
@@ -313,37 +367,59 @@
         @endif
 
         @php
-            $heatmap = data_get($report->search_visibility, 'geographic.0', data_get($report->search_visibility, 'heatmap'));
+            $heatmaps = collect(data_get($report->search_visibility, 'geographic', []))
+                ->filter(fn ($scan) => filled(data_get($scan, 'points')))
+                ->values();
+            if ($heatmaps->isEmpty()) {
+                $legacy = data_get($report->search_visibility, 'heatmap');
+                $heatmaps = filled(data_get($legacy, 'points')) ? collect([$legacy]) : collect();
+            }
         @endphp
-        @if (filled(data_get($heatmap, 'points')))
-            @php
-                $points = collect(data_get($heatmap, 'points'));
-                $lngs = $points->pluck('lng')->filter(fn ($v) => is_numeric($v));
-                $lats = $points->pluck('lat')->filter(fn ($v) => is_numeric($v));
-                $lngMin = (float) $lngs->min();
-                $lngMax = (float) $lngs->max();
-                $latMin = (float) $lats->min();
-                $latMax = (float) $lats->max();
-                $lngSpan = max(0.0001, $lngMax - $lngMin);
-                $latSpan = max(0.0001, $latMax - $latMin);
-            @endphp
-            <div class="mt-5 overflow-x-auto">
-                <svg viewBox="0 0 320 180" class="min-w-[20rem] rounded-xl border border-slate-200" role="img" aria-label="Sampled geographic visibility map">
-                    <rect width="320" height="180" fill="#f8fafc"></rect>
-                    @foreach ($points as $point)
-                        @php
-                            $x = 20 + (($point['lng'] - $lngMin) / $lngSpan) * 280;
-                            $y = 150 - (($point['lat'] - $latMin) / $latSpan) * 120;
-                            $position = data_get($point, 'position');
-                            $dot = ($point['status'] ?? null) === 'provider_failure' ? '#b91c1c' : ($position !== null && $position <= 3 ? '#15803d' : ($position !== null && $position <= 10 ? '#92400e' : '#94a3b8'));
-                        @endphp
-                        <circle cx="{{ round($x, 1) }}" cy="{{ round($y, 1) }}" r="7" fill="{{ $dot }}" stroke="#fff" stroke-width="1.5">
-                            <title>{{ 'lat '.$point['lat'].', lng '.$point['lng'].' — '.($position !== null ? 'position '.$position : 'not observed') }}</title>
-                        </circle>
-                    @endforeach
-                </svg>
+        @if ($heatmaps->isNotEmpty())
+            <p class="mt-5 text-sm font-semibold text-slate-700">Geographic visibility heatmaps (sampled, real coordinate observations)</p>
+            <div class="mt-3 space-y-5">
+                @foreach ($heatmaps as $heatmap)
+                    @php
+                        $points = collect(data_get($heatmap, 'points'));
+                        $heatmapGrid = data_get($heatmap, 'grid');
+                        $gridLabel = is_numeric(data_get($heatmapGrid, 'columns')) && is_numeric(data_get($heatmapGrid, 'rows'))
+                            ? data_get($heatmapGrid, 'columns').'×'.data_get($heatmapGrid, 'rows').' grid'
+                            : 'sampled points';
+                        $lngs = $points->pluck('lng')->filter(fn ($v) => is_numeric($v));
+                        $lats = $points->pluck('lat')->filter(fn ($v) => is_numeric($v));
+                        $lngMin = (float) $lngs->min();
+                        $lngMax = (float) $lngs->max();
+                        $latMin = (float) $lats->min();
+                        $latMax = (float) $lats->max();
+                        $lngSpan = max(0.0001, $lngMax - $lngMin);
+                        $latSpan = max(0.0001, $latMax - $latMin);
+                        $topThree = $points->filter(fn ($p) => ($p['status'] ?? null) !== 'provider_failure' && is_numeric($p['position'] ?? null) && $p['position'] <= 3)->count();
+                    @endphp
+                    <div class="rounded-xl border border-slate-200 p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-semibold text-slate-900">{{ data_get($heatmap, 'keyword') ?: 'Sampled search' }}</span>
+                            <span class="text-sm text-slate-600">{{ $gridLabel }} · {{ $topThree }}/{{ $points->count() }} points in the top 3</span>
+                        </div>
+                        <div class="mt-3 overflow-x-auto">
+                            <svg viewBox="0 0 340 200" class="min-w-[20rem] rounded-xl border border-slate-200" role="img" aria-label="Sampled geographic visibility map for {{ data_get($heatmap, 'keyword') }}">
+                                <rect width="340" height="200" fill="#f8fafc"></rect>
+                                @foreach ($points as $point)
+                                    @php
+                                        $x = 24 + (($point['lng'] - $lngMin) / $lngSpan) * 292;
+                                        $y = 170 - (($point['lat'] - $latMin) / $latSpan) * 140;
+                                        $position = data_get($point, 'position');
+                                        $dot = ($point['status'] ?? null) === 'provider_failure' ? '#b91c1c' : ($position !== null && $position <= 3 ? '#15803d' : ($position !== null && $position <= 10 ? '#92400e' : '#94a3b8'));
+                                    @endphp
+                                    <circle cx="{{ round($x, 1) }}" cy="{{ round($y, 1) }}" r="6" fill="{{ $dot }}" stroke="#fff" stroke-width="1.5">
+                                        <title>{{ 'lat '.$point['lat'].', lng '.$point['lng'].' — '.($position !== null ? 'position '.$position : 'not observed') }}</title>
+                                    </circle>
+                                @endforeach
+                            </svg>
+                        </div>
+                    </div>
+                @endforeach
             </div>
-            <p class="mt-2 text-sm leading-6 text-slate-600">Green = top 3 · Amber = top 10 · Grey = not observed in sampled depth · Red = unavailable. This is a sampled snapshot.</p>
+            <p class="mt-3 text-sm leading-6 text-slate-600">Green = top 3 · Amber = top 10 · Grey = not observed in sampled depth · Red = unavailable. Each dot is a real sampled Google Maps position, not a forecast.</p>
         @endif
     </section>
 
@@ -375,6 +451,69 @@
             </div>
         </section>
     @endif
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="profile-findings-heading">
+        <h2 id="profile-findings-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($pin) !!}Google profile findings</h2>
+
+        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 p-4">
+                <h3 class="font-semibold text-slate-950">Categories</h3>
+                <p class="mt-2 text-base text-slate-800">
+                    Primary: <strong>{{ $profileFindings['primary_category'] ?? 'Not available' }}</strong>
+                </p>
+                @if ($profileFindings['additional_categories'] !== [])
+                    <p class="mt-2 text-sm leading-6 text-slate-700">Additional: {{ implode(', ', $profileFindings['additional_categories']) }}</p>
+                @endif
+            </div>
+
+            <div class="rounded-xl border border-slate-200 p-4">
+                <h3 class="font-semibold text-slate-950">Accessibility</h3>
+                @if ($profileFindings['accessibility']['observed'])
+                    @if ($profileFindings['accessibility']['available'] !== [])
+                        <p class="mt-2 text-base text-slate-800">{{ implode(', ', $profileFindings['accessibility']['available']) }}</p>
+                    @endif
+                    @if ($profileFindings['accessibility']['unavailable'] !== [])
+                        <p class="mt-2 text-sm text-slate-600">Not available: {{ implode(', ', $profileFindings['accessibility']['unavailable']) }}</p>
+                    @endif
+                @else
+                    <p class="mt-2 text-base text-slate-700">Accessibility details were not observed in this public data source.</p>
+                @endif
+            </div>
+        </div>
+
+        @if ($profileFindings['services'] !== [])
+            <h3 class="mt-5 text-lg font-semibold text-slate-950">Services</h3>
+            <ul class="mt-3 space-y-2 text-base text-slate-800">
+                @foreach ($profileFindings['services'] as $service)
+                    <li>
+                        <strong>{{ $service['name'] }}</strong>
+                        @if (filled($service['description']))
+                            — {{ $service['description'] }}
+                        @endif
+                        @if (filled($service['price']))
+                            <span class="text-slate-600">({{ $service['price'] }})</span>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
+        @if ($profileFindings['attributes'] !== [])
+            <h3 class="mt-5 text-lg font-semibold text-slate-950">Attributes observed</h3>
+            <dl class="mt-3 space-y-2">
+                @foreach ($profileFindings['attributes'] as $attribute)
+                    <div class="rounded-xl border border-slate-200 p-3">
+                        <dt class="text-sm font-semibold text-slate-600">{{ $attribute['group'] }}</dt>
+                        <dd class="mt-1 text-base text-slate-800">{{ implode(', ', $attribute['values']) }}</dd>
+                    </div>
+                @endforeach
+            </dl>
+        @endif
+
+        @if ($profileFindings['total_photos'] !== null)
+            <p class="mt-4 text-base text-slate-800">This profile shows <strong>{{ $profileFindings['total_photos'] }}</strong> public photo{{ $profileFindings['total_photos'] === 1 ? '' : 's' }}.</p>
+        @endif
+    </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="readiness-heading">
         <h2 id="readiness-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($check) !!}Profile optimization</h2>
@@ -523,6 +662,31 @@
         </section>
     @endif
 
+    @if ($growthPlan !== [])
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="growth-plan-heading">
+            <h2 id="growth-plan-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($chart) !!}Prioritized 30-day growth plan</h2>
+            <p class="mt-2 text-base leading-7 text-slate-700">A practical first-month sequence based on what this audit found. Nothing is published until you approve it.</p>
+            <ol class="mt-5 space-y-4">
+                @foreach ($growthPlan as $week)
+                    <li class="rounded-xl border border-slate-200 p-4">
+                        <div class="flex items-start gap-3">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700">W{{ $week['week'] }}</span>
+                            <div>
+                                <h3 class="text-base font-semibold text-slate-950">{{ $week['title'] }}</h3>
+                                <p class="mt-1 text-base leading-6 text-slate-800">{{ $week['detail'] }}</p>
+                                <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                                    <div><dt class="font-semibold text-slate-600">Who does it</dt><dd class="text-slate-800">{{ $week['owner'] }}</dd></div>
+                                    <div><dt class="font-semibold text-slate-600">Why it matters</dt><dd class="text-slate-800">{{ $week['benefit'] }}</dd></div>
+                                </dl>
+                                <p class="mt-2 text-sm text-slate-600">Needs: {{ $week['requires'] }}</p>
+                            </div>
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
+        </section>
+    @endif
+
     @if ($confirmationRequests->isNotEmpty())
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="questions-heading">
             <h2 id="questions-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($question) !!}Questions to finish your setup</h2>
@@ -548,6 +712,35 @@
             @endif
         </p>
 
+        @if ($reviewsActivity['observed'])
+            <div class="mt-5 rounded-xl border border-slate-200 p-4">
+                <h3 class="text-lg font-semibold text-slate-950">Recent review activity</h3>
+                <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                    <div><dt class="font-semibold text-slate-600">Sampled recent reviews</dt><dd class="mt-1 text-base font-semibold text-slate-900">{{ $reviewsActivity['sampled_count'] }}</dd></div>
+                    <div><dt class="font-semibold text-slate-600">Latest observed review</dt><dd class="mt-1 text-base font-semibold text-slate-900">{{ $reviewsActivity['latest_review_age_days'] === null ? '—' : $reviewsActivity['latest_review_age_days'].' days ago' }}</dd></div>
+                    <div><dt class="font-semibold text-slate-600">Observed owner replies</dt><dd class="mt-1 text-base font-semibold text-slate-900">{{ $reviewsActivity['observed_owner_replies'] }} of {{ $reviewsActivity['sampled_count'] }}</dd></div>
+                </dl>
+                @if ($reviewsActivity['recent'] !== [])
+                    <div class="mt-4 space-y-3">
+                        @foreach ($reviewsActivity['recent'] as $recentReview)
+                            <div class="rounded-lg border border-slate-100 bg-slate-50 p-3">
+                                <p class="text-sm text-slate-800">
+                                    <span class="font-semibold">{{ $recentReview['rating'] !== null ? $recentReview['rating'].'★' : 'Review' }}</span>
+                                    @if ($recentReview['date']) · {{ $recentReview['date'] }} @endif
+                                </p>
+                                <p class="mt-1 text-base leading-6 text-slate-800">“{{ $recentReview['text'] }}”</p>
+                                @if (filled($recentReview['owner_reply']))
+                                    <p class="mt-2 text-sm leading-5 text-slate-700"><strong>Owner reply:</strong> “{{ $recentReview['owner_reply'] }}”</p>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        @else
+            <p class="mt-4 rounded-lg bg-slate-100 px-4 py-3 text-base text-slate-700">{{ $reviewsActivity['limitations'][0] ?? 'Recent review activity was not observed in this public data source.' }}</p>
+        @endif
+
         @if ($reputation['review_growth_plan'] !== [])
             <h3 class="mt-5 text-lg font-semibold text-slate-950">A neutral way to grow reviews</h3>
             <p class="mt-1 text-base leading-6 text-slate-700">Google requires review requests to be neutral and never to select customers by expected sentiment. Greplio follows that rule.</p>
@@ -557,6 +750,33 @@
                 @endforeach
             </ol>
         @endif
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="posts-heading">
+        <h2 id="posts-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($doc) !!}Posts and photos</h2>
+        @if ($postActivity['observed'])
+            <p class="mt-3 text-base text-slate-800">I observed <strong>{{ $postActivity['sampled_count'] }}</strong> recent public post{{ $postActivity['sampled_count'] === 1 ? '' : 's' }}{{ $postActivity['latest_post_age_days'] === null ? '' : ', the most recent about '.$postActivity['latest_post_age_days'].' day'.($postActivity['latest_post_age_days'] === 1 ? '' : 's').' ago' }}.</p>
+            @if ($postActivity['recent'] !== [])
+                <div class="mt-4 space-y-3">
+                    @foreach ($postActivity['recent'] as $post)
+                        <div class="rounded-lg border border-slate-100 bg-slate-50 p-3">
+                            @if (filled($post['date'])) <p class="text-sm font-semibold text-slate-600">{{ $post['date'] }}</p> @endif
+                            @if (filled($post['text'])) <p class="mt-1 text-base leading-6 text-slate-800">{{ $post['text'] }}</p> @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        @else
+            <p class="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-base text-slate-700">{{ $postActivity['limitations'][0] ?? 'No recent public posts were observed.' }}</p>
+        @endif
+        @if ($postActivity['total_photos'] !== null)
+            <p class="mt-4 text-base text-slate-800">This profile shows <strong>{{ $postActivity['total_photos'] }}</strong> public photo{{ $postActivity['total_photos'] === 1 ? '' : 's' }}, and the prepared photography shot list below shows which real photos would help most.</p>
+        @endif
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="ai-visibility-heading">
+        <h2 id="ai-visibility-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}AI search visibility</h2>
+        <p class="mt-3 text-base leading-7 text-slate-800">{{ $aiVisibility['statement'] }}</p>
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="methodology-heading">

@@ -2,6 +2,10 @@
 
 Date: 2026-11-30. Proposed; gated on Phase 0 acceptance.
 
+> Canonical update (2026-12-09): the live six-delivery roadmap is
+> `docs/ai-gbp-manager/FEATURE-ROADMAP.md`. This file is retained as the
+> historical phase-by-phase plan; where they differ, the feature roadmap wins.
+
 ## Permanent market decision (2026-12-08)
 
 The United States is Greplio's primary target market. Use US businesses,

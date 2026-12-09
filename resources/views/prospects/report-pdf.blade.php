@@ -57,6 +57,13 @@
             filled(data_get($preparedWork, 'photo_shot_list')),
         ])->filter()->count();
         $hours = $presentation['opening_hours'];
+        $trackingKeywords = $presentation['tracking_keywords'];
+        $identity = $presentation['identity_verification'];
+        $profileFindings = $presentation['profile_findings'];
+        $reviewsActivity = $presentation['reviews_activity'];
+        $postActivity = $presentation['post_activity'];
+        $aiVisibility = $presentation['ai_search_visibility'];
+        $growthPlan = $presentation['growth_plan'];
         $calculator = $calculator ?? ['customer_value' => 1000.0, 'customers' => 5.0];
         $thirtySecond = $presentation['thirty_second_summary'];
         $aiFeatures = $presentation['ai_manager_features'];
@@ -107,6 +114,20 @@
             <tr><td>Opening hours</td><td>{{ $hours ?: 'Not available' }}</td></tr>
             <tr><td>Google rating</td><td>{{ is_numeric(data_get($report->business_snapshot, 'rating')) ? number_format((float) data_get($report->business_snapshot, 'rating'), 1).' / 5' : 'Not available' }}</td></tr>
             <tr><td>Review count</td><td>{{ is_numeric(data_get($report->business_snapshot, 'review_count')) ? number_format((int) data_get($report->business_snapshot, 'review_count')) : 'Not available' }}</td></tr>
+        </table>
+    </div>
+
+    <div class="section keep-together">
+        <h2>How I verified this business</h2>
+        <p>This audit is for <strong>{{ $identity['business_name'] }}</strong>{{ $identity['address'] !== '' ? ' at '.$identity['address'] : '' }}. The exact listing was confirmed before anything else was measured.</p>
+        <table class="info-table">
+            <tr><td>Verification method</td><td>{{ $identity['method_label'] }}</td></tr>
+            @if ($identity['place_id'] || $identity['cid'])
+                <tr><td>Google identifier</td><td>{{ $identity['place_id'] ?: $identity['cid'] }}</td></tr>
+            @endif
+            @if ($identity['latitude'] !== null && $identity['longitude'] !== null)
+                <tr><td>Verified coordinates</td><td>{{ number_format($identity['latitude'], 6) }}, {{ number_format($identity['longitude'], 6) }}</td></tr>
+            @endif
         </table>
     </div>
 
@@ -190,6 +211,19 @@
         </div>
     @endif
 
+    @if ($trackingKeywords !== [])
+        <div class="section">
+            <h2>Tracking keywords</h2>
+            <p class="muted">Three semantically distinct terms chosen for ongoing visibility tracking.</p>
+            @foreach ($trackingKeywords as $trackingKeyword)
+                <p><strong>{{ $trackingKeyword['keyword'] }}</strong>@if (filled($trackingKeyword['intent'])) — {{ $trackingKeyword['intent'] }}@endif</p>
+                @if (filled($trackingKeyword['why']))
+                    <p class="muted">{{ $trackingKeyword['why'] }}</p>
+                @endif
+            @endforeach
+        </div>
+    @endif
+
     @if ($informationalTopics->isNotEmpty())
         <div class="section">
             <h2>Questions worth answering</h2>
@@ -225,14 +259,20 @@
             <p>No sampled geographic ranking data was available.</p>
         @endif
         @php
-            $heatmap = data_get($report->search_visibility, 'geographic.0', data_get($report->search_visibility, 'heatmap'));
+            $pdfHeatmaps = collect(data_get($report->search_visibility, 'geographic', []))
+                ->filter(fn ($scan) => filled(data_get($scan, 'points')))
+                ->values();
+            if ($pdfHeatmaps->isEmpty()) {
+                $legacy = data_get($report->search_visibility, 'heatmap');
+                $pdfHeatmaps = filled(data_get($legacy, 'points')) ? collect([$legacy]) : collect();
+            }
         @endphp
-        @if (filled(data_get($heatmap, 'points')))
-            <h3>Sampled visibility points</h3>
+        @foreach ($pdfHeatmaps as $pdfHeatmap)
+            <h3>Heatmap: {{ data_get($pdfHeatmap, 'keyword') ?: 'Sampled search' }}</h3>
             <table>
                 <thead><tr><th>Latitude</th><th>Longitude</th><th>Sampled position</th></tr></thead>
                 <tbody>
-                    @foreach (data_get($heatmap, 'points', []) as $point)
+                    @foreach (data_get($pdfHeatmap, 'points', []) as $point)
                         <tr>
                             <td>{{ $point['lat'] ?? '—' }}</td>
                             <td>{{ $point['lng'] ?? '—' }}</td>
@@ -241,7 +281,7 @@
                     @endforeach
                 </tbody>
             </table>
-        @endif
+        @endforeach
         <p class="muted">This is a sampled snapshot, not a guarantee of future visibility.</p>
     </div>
 
@@ -263,6 +303,42 @@
             </table>
         </div>
     @endif
+
+    <div class="section">
+        <h2>Google profile findings</h2>
+        <table class="info-table">
+            <tr><td>Primary category</td><td>{{ $profileFindings['primary_category'] ?? 'Not available' }}</td></tr>
+            @if ($profileFindings['additional_categories'] !== [])
+                <tr><td>Additional categories</td><td>{{ implode(', ', $profileFindings['additional_categories']) }}</td></tr>
+            @endif
+            @if ($profileFindings['total_photos'] !== null)
+                <tr><td>Public photos</td><td>{{ $profileFindings['total_photos'] }}</td></tr>
+            @endif
+        </table>
+        @if ($profileFindings['services'] !== [])
+            <h3>Services</h3>
+            @foreach ($profileFindings['services'] as $service)
+                <p><strong>{{ $service['name'] }}</strong>@if (filled($service['description'])) — {{ $service['description'] }}@endif @if (filled($service['price']))({{ $service['price'] }})@endif</p>
+            @endforeach
+        @endif
+        @if ($profileFindings['attributes'] !== [])
+            <h3>Attributes observed</h3>
+            @foreach ($profileFindings['attributes'] as $attribute)
+                <p><strong>{{ $attribute['group'] }}:</strong> {{ implode(', ', $attribute['values']) }}</p>
+            @endforeach
+        @endif
+        <h3>Accessibility</h3>
+        @if ($profileFindings['accessibility']['observed'])
+            @if ($profileFindings['accessibility']['available'] !== [])
+                <p>{{ implode(', ', $profileFindings['accessibility']['available']) }}</p>
+            @endif
+            @if ($profileFindings['accessibility']['unavailable'] !== [])
+                <p class="muted">Not available: {{ implode(', ', $profileFindings['accessibility']['unavailable']) }}</p>
+            @endif
+        @else
+            <p>Accessibility details were not observed in this public data source.</p>
+        @endif
+    </div>
 
     <div class="section">
         <h2>Profile optimization</h2>
@@ -330,6 +406,21 @@
         </div>
     @endif
 
+    @if ($growthPlan !== [])
+        <div class="section">
+            <h2>Prioritized 30-day growth plan</h2>
+            <p class="muted">A practical first-month sequence based on this audit. Nothing is published until approved.</p>
+            @foreach ($growthPlan as $week)
+                <div class="recommendation">
+                    <h3>Week {{ $week['week'] }} — {{ $week['title'] }}</h3>
+                    <p>{{ $week['detail'] }}</p>
+                    <p><strong>Who does it:</strong> {{ $week['owner'] }} · <strong>Why it matters:</strong> {{ $week['benefit'] }}</p>
+                    <p class="muted">Needs: {{ $week['requires'] }}</p>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     @if ($confirmationRequests->isNotEmpty())
         <div class="section">
             <h2>Questions to finish your setup</h2>
@@ -346,11 +437,44 @@
         @else
             <p>Public rating and review information was not available.</p>
         @endif
+        @if ($reviewsActivity['observed'])
+            <h3>Recent review activity</h3>
+            <p>Sampled recent reviews: <strong>{{ $reviewsActivity['sampled_count'] }}</strong> · Latest observed review: {{ $reviewsActivity['latest_review_age_days'] === null ? '—' : $reviewsActivity['latest_review_age_days'].' days ago' }} · Observed owner replies: {{ $reviewsActivity['observed_owner_replies'] }} of {{ $reviewsActivity['sampled_count'] }}</p>
+            @foreach ($reviewsActivity['recent'] as $recentReview)
+                <p><strong>{{ $recentReview['rating'] !== null ? $recentReview['rating'].'★' : 'Review' }}</strong>@if ($recentReview['date']) · {{ $recentReview['date'] }}@endif — “{{ $recentReview['text'] }}”</p>
+                @if (filled($recentReview['owner_reply']))
+                    <p class="muted">Owner reply: “{{ $recentReview['owner_reply'] }}”</p>
+                @endif
+            @endforeach
+        @else
+            <p class="muted">{{ $reviewsActivity['limitations'][0] ?? 'Recent review activity was not observed in this public data source.' }}</p>
+        @endif
         @if ($reputation['review_growth_plan'] !== [])
             <h3>A neutral way to grow reviews</h3>
             <p class="muted">Google requires review requests to be neutral and never to select customers by expected sentiment.</p>
             <ol>@foreach ($reputation['review_growth_plan'] as $step)<li>{{ $step }}</li>@endforeach</ol>
         @endif
+    </div>
+
+    <div class="section">
+        <h2>Posts and photos</h2>
+        @if ($postActivity['observed'])
+            <p>I observed <strong>{{ $postActivity['sampled_count'] }}</strong> recent public post(s){{ $postActivity['latest_post_age_days'] === null ? '' : ', the most recent about '.$postActivity['latest_post_age_days'].' day(s) ago' }}.</p>
+            @foreach ($postActivity['recent'] as $post)
+                @if (filled($post['date']))<p><strong>{{ $post['date'] }}</strong></p>@endif
+                @if (filled($post['text']))<p>{{ $post['text'] }}</p>@endif
+            @endforeach
+        @else
+            <p class="muted">{{ $postActivity['limitations'][0] ?? 'No recent public posts were observed.' }}</p>
+        @endif
+        @if ($postActivity['total_photos'] !== null)
+            <p>This profile shows <strong>{{ $postActivity['total_photos'] }}</strong> public photo(s).</p>
+        @endif
+    </div>
+
+    <div class="section">
+        <h2>AI search visibility</h2>
+        <p>{{ $aiVisibility['statement'] }}</p>
     </div>
 
     <div class="section">

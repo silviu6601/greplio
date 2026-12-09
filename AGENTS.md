@@ -2,6 +2,12 @@
 
 Keep token usage low.
 
+## Canonical roadmap
+
+Remaining work is organized into six customer-facing deliveries in
+`docs/ai-gbp-manager/FEATURE-ROADMAP.md`. This file (`AGENTS.md`) is the
+canonical instruction source; `CLAUDE.md` and `CLAUDE.MD` are symlinks to it.
+
 ## Product rules
 - Greplio is a personal, proactive, done-for-you AI growth manager for Google
   Business Profile, built for multi-location businesses.
