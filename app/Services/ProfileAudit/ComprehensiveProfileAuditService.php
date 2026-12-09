@@ -2,9 +2,11 @@
 
 namespace App\Services\ProfileAudit;
 
+use App\Constants\EvidenceState;
 use App\Models\ProfileSnapshot;
 use App\Services\ProfileOptimization\DescriptionPreparationService;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 
 class ComprehensiveProfileAuditService
 {
@@ -14,6 +16,7 @@ class ComprehensiveProfileAuditService
         private readonly DescriptionPreparationService $descriptions,
         private readonly ServiceDiscoveryService $services,
         private readonly AttributeOpportunityService $attributes,
+        private readonly DeterministicAuditEvaluator $deterministic,
     ) {}
 
     /**
@@ -122,6 +125,170 @@ class ComprehensiveProfileAuditService
     }
 
     /**
+     * Build the canonical evidence graph consumed by the deterministic
+     * evaluator. State is assigned with source-specific semantics: a failed
+     * retrieval never becomes confirmed_empty, and a missing collection field
+     * is unknown rather than an empty collection.
+     *
+     * @param  array<string, mixed>  $profile
+     * @param  array<string, mixed>|null  $publicObservation
+     * @return array<string, array<string, mixed>>
+     */
+    private function canonicalEvidence(array $profile, ?array $publicObservation, string $mode, mixed $observedAt): array
+    {
+        $public = $publicObservation ?? ($mode === 'public' ? $profile : []);
+        $identity = $this->identity((string) ($public['place_id'] ?? ''), (string) ($public['cid'] ?? ''));
+        $provider = $mode === 'connected' ? 'dataforseo' : 'dataforseo';
+        $items = [];
+        $observedAtString = $this->timestamp($observedAt);
+
+        $add = function (string $key, mixed $value, string $state, string $completeness = 'unknown') use (&$items, $identity, $provider, $observedAtString): void {
+            $items[$key] = [
+                'evidence_id' => substr(hash('sha256', $identity.'|'.$provider.'|'.$key.'|'.json_encode($value)), 0, 24),
+                'evidence_key' => $key,
+                'state' => $state,
+                'value' => $value,
+                'business_identity' => $identity,
+                'provider' => $provider,
+                'snapshot_id' => null,
+                'observed_at' => $observedAtString,
+                'fresh_until' => null,
+                'completeness' => $completeness,
+            ];
+        };
+
+        $scalar = function (string $key, mixed $value) use ($add): void {
+            if ($value === null || $value === '') {
+                $add($key, $value, EvidenceState::CONFIRMED_EMPTY->value, 'complete');
+
+                return;
+            }
+
+            if ($value === 0 || $value === '0') {
+                $add($key, $value, EvidenceState::EXPLICIT_ZERO->value, 'complete');
+
+                return;
+            }
+
+            $add($key, $value, EvidenceState::OBSERVED->value, 'complete');
+        };
+
+        $scalar('profile.business_name', $public['business_name'] ?? $public['title'] ?? null);
+        $scalar('profile.category', $public['category'] ?? data_get($profile, 'primary_category.displayName') ?? null);
+        $scalar('profile.address', $public['address'] ?? data_get($profile, 'address') ?? null);
+        $scalar('profile.phone', $public['phone'] ?? data_get($profile, 'primary_phone') ?? null);
+        $scalar('profile.website', $public['website'] ?? $public['url'] ?? data_get($profile, 'website') ?? null);
+        $scalar('profile.description', $public['description'] ?? data_get($profile, 'description') ?? null);
+        $scalar('profile.total_photos', $public['total_photos'] ?? data_get($profile, 'media_count') ?? null);
+        $scalar('profile.logo', $public['logo'] ?? null);
+
+        $description = $public['description'] ?? data_get($profile, 'description') ?? null;
+        $add('profile.description_length', is_string($description) ? mb_strlen($description) : null,
+            is_string($description) ? EvidenceState::OBSERVED->value : EvidenceState::UNKNOWN->value,
+            is_string($description) ? 'complete' : 'unknown');
+
+        $scalar('profile.rating.votes_count', data_get($public, 'rating.votes_count') ?? data_get($profile, 'review_count') ?? null);
+        $scalar('profile.website_domain', $this->websiteDomain($public['website'] ?? $public['url'] ?? data_get($profile, 'website') ?? null));
+
+        $workHours = $public['work_hours'] ?? $public['work_time']['work_hours']['timetable'] ?? data_get($profile, 'regular_hours') ?? null;
+        $add('profile.work_hours', $workHours,
+            $workHours === null ? EvidenceState::UNKNOWN->value : EvidenceState::OBSERVED->value,
+            $workHours === null ? 'unknown' : 'complete');
+        $add('profile.hours_all_day_every_day', $this->looksLikeAllDayEveryDay((array) $workHours), EvidenceState::OBSERVED->value, 'complete');
+
+        $additional = $public['additional_categories'] ?? null;
+        $add('profile.additional_categories', $additional ?? [],
+            $additional === null ? EvidenceState::UNKNOWN->value : ($additional === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value),
+            $additional === null ? 'unknown' : 'complete');
+
+        $categoryIds = $public['category_ids'] ?? null;
+        $add('profile.category_ids', $categoryIds ?? [],
+            $categoryIds === null ? EvidenceState::UNKNOWN->value : ($categoryIds === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value),
+            $categoryIds === null ? 'unknown' : 'complete');
+
+        $accessibility = data_get($public, 'attributes.available_attributes.accessibility');
+        $availableAttributes = $accessibility ?? [];
+        $add('profile.wheelchair_accessible', $accessibility,
+            $accessibility === null ? EvidenceState::UNKNOWN->value : ($accessibility === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value),
+            'complete');
+        $add('profile.available_attributes', $availableAttributes,
+            $availableAttributes === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value,
+            'complete');
+
+        $services = data_get($profile, 'service_items') ?? $public['services'] ?? null;
+        $add('authorized.service_items', $services ?? [],
+            $services === null ? EvidenceState::UNKNOWN->value : ($services === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value),
+            $services === null ? 'unknown' : 'complete');
+        $add('authorized.service_descriptions', is_array($services) ? array_values(array_filter(array_map(
+            fn (mixed $service): ?string => is_array($service) ? ($service['description'] ?? $service['proposed_description'] ?? null) : null,
+            (array) $services,
+        ))) : [], is_array($services) && $services !== [] ? EvidenceState::OBSERVED->value : EvidenceState::UNKNOWN->value, 'complete');
+
+        $add('authorized.category', data_get($profile, 'primary_category.displayName') ?? data_get($profile, 'primary_category.name') ?? null,
+            EvidenceState::OBSERVED->value, 'complete');
+        $add('authorized.website', data_get($profile, 'website') ?? null,
+            data_get($profile, 'website') ? EvidenceState::OBSERVED->value : EvidenceState::UNKNOWN->value, 'complete');
+        $add('authorized.website_domain', $this->websiteDomain(data_get($profile, 'website') ?? null),
+            data_get($profile, 'website') ? EvidenceState::OBSERVED->value : EvidenceState::UNKNOWN->value, 'complete');
+        $add('authorized.regular_hours', data_get($profile, 'regular_hours') ?? null,
+            data_get($profile, 'regular_hours') ? EvidenceState::OBSERVED->value : EvidenceState::UNKNOWN->value, 'complete');
+
+        return $items;
+    }
+
+    /**
+     * @param  array<string, mixed>  $profile
+     * @param  array<string, mixed>|null  $publicObservation
+     * @return array<string, mixed>
+     */
+    private function auditContext(array $profile, ?array $publicObservation, string $mode): array
+    {
+        $public = $publicObservation ?? ($mode === 'public' ? $profile : []);
+        $context = [
+            'business_identity' => $this->identity((string) ($public['place_id'] ?? ''), (string) ($public['cid'] ?? '')),
+        ];
+
+        if ($mode === 'connected') {
+            $serviceArea = data_get($profile, 'serviceArea');
+            $serviceAreaBusiness = is_array($serviceArea) || filled($serviceArea);
+            $context['service_area_business'] = $serviceAreaBusiness;
+            $context['has_customer_facing_premises'] = ! $serviceAreaBusiness;
+            $context['has_services'] = filled(data_get($profile, 'service_items')) || (bool) data_get($profile, 'metadata.canModifyServiceList');
+        }
+
+        return $context;
+    }
+
+    private function identity(string $placeId, string $cid): string
+    {
+        if ($placeId !== '') {
+            return 'place:'.$placeId;
+        }
+
+        return $cid !== '' ? 'cid:'.$cid : '';
+    }
+
+    private function websiteDomain(mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        $host = parse_url($value, PHP_URL_HOST);
+
+        return is_string($host) ? mb_strtolower(preg_replace('/^www\./', '', $host) ?? '') : null;
+    }
+
+    private function timestamp(mixed $value): ?string
+    {
+        if ($value instanceof Carbon) {
+            return $value->toIso8601String();
+        }
+
+        return is_string($value) ? $value : null;
+    }
+
+    /**
      * @param  array<string, mixed>  $profile
      * @param  array<string, mixed>  $capabilityMatrix
      * @param  array<int, array<string, mixed>>  $facts
@@ -140,6 +307,11 @@ class ComprehensiveProfileAuditService
     ): array {
         $definitions = $this->registry->definitionsFor($profile, $mode);
         $evidence = $this->evidence($profile, $capabilityMatrix, $facts, $website, $mode, $observedAt, $publicObservation);
+        $deterministicFindings = $this->deterministic->evaluateAll(
+            $this->canonicalEvidence($profile, $publicObservation, $mode, $observedAt),
+            $this->auditContext($profile, $publicObservation, $mode),
+            $observedAt instanceof Carbon ? $observedAt : null,
+        );
         $coverage = [];
         $opportunities = [];
         $attributeMap = $this->currentAttributeMap((array) data_get($profile, 'current_attributes', []));
@@ -231,8 +403,10 @@ class ComprehensiveProfileAuditService
 
         return [
             'registry_version' => $this->registry->version(),
+            'deterministic_rule_version' => config('profile_audit.rules_version'),
             'mode' => $mode,
             'evidence_graph' => $evidence,
+            'deterministic_findings' => $deterministicFindings,
             'website_evidence' => $website,
             'coverage_ledger' => array_values($coverage),
             'section_analysis' => $sectionAnalysis,

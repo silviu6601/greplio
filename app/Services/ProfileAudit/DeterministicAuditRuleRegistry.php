@@ -5,26 +5,53 @@ namespace App\Services\ProfileAudit;
 /**
  * Versioned catalogue of deterministic audit rules.
  *
- * Each rule is a typed, data-only definition. Rules never contain executable
- * code: evaluation is performed exclusively by the bounded evaluators in
- * {@see DeterministicAuditEvaluator}. New evaluator logic therefore requires a
- * normal code review and deployment rather than a stored string that could be
- * interpreted at runtime.
+ * Rules are typed, data-only definitions; no rule contains executable code.
+ * The PHP definitions are safe seed defaults. Admin-approved overrides are
+ * merged at runtime from {@see DeterministicRuleOverrides} so thresholds,
+ * severity, wording and evidence requirements can change without editing PHP.
  */
 class DeterministicAuditRuleRegistry
 {
     private const RESEARCH_REVIEW_DATE = '2026-12-09';
+
+    private const GBP_DOCS = 'https://support.google.com/business/answer/7091';
+
+    private const GBP_HOURS = 'https://support.google.com/business/answer/6303076';
+
+    private const GBP_SERVICE_AREA = 'https://support.google.com/business/answer/3038163';
+
+    private const GBP_POSTS = 'https://support.google.com/business/answer/7342169';
+
+    private const GBP_REVIEWS = 'https://support.google.com/business/answer/3474122';
+
+    private const GBP_ATTRIBUTES = 'https://support.google.com/business/answer/16816815';
+
+    private const DFS_DOCS = 'https://docs.dataforseo.com/v3/business_data/google/overview/';
+
+    private const GBP_API = 'https://developers.google.com/my-business/reference/businessinformation/rest/v1/locations';
+
+    public function __construct(
+        private readonly DeterministicRuleOverrides $overrides,
+    ) {}
 
     /**
      * @return array<string, array<string, mixed>>
      */
     public function definitions(): array
     {
-        return collect($this->rules())->keyBy('id')->all();
+        $overrides = $this->overrides->active();
+
+        return collect($this->rules())
+            ->map(fn (array $rule): array => array_merge(
+                $rule,
+                (array) ($overrides[$rule['id']] ?? []),
+            ))
+            ->keyBy('id')
+            ->all();
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null
      */
     public function definition(string $id): ?array
     {
@@ -42,628 +69,108 @@ class DeterministicAuditRuleRegistry
     private function rules(): array
     {
         return [
-            // -----------------------------------------------------------------
             // Business identity
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'public_business_name_missing',
-                featureKey: 'business_understanding',
-                description: 'Public listing has no business name.',
-                evaluator: 'empty',
-                path: 'public.business_name',
-                operator: 'is',
-                threshold: 'empty',
-                severity: 'critical',
-                classification: 'confirmed_technical_defect',
-                customerMessage: 'The public listing does not show a business name.',
-                actionKey: 'confirm_business_name',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_primary_category_missing',
-                featureKey: 'profile_optimization',
-                description: 'Public listing has no primary category.',
-                evaluator: 'empty',
-                path: 'public.category',
-                operator: 'is',
-                threshold: 'empty',
-                severity: 'critical',
-                classification: 'official_google_requirement',
-                customerMessage: 'The public listing does not show a primary category.',
-                actionKey: 'confirm_primary_category',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_primary_category_conflict',
-                featureKey: 'profile_optimization',
-                description: 'Authorized primary category conflicts with the public listing category.',
-                evaluator: 'field_change',
-                currentPath: 'authorized.primary_category',
-                previousPath: 'public.category',
-                operator: 'changed',
-                threshold: null,
-                severity: 'high',
-                classification: 'contradictory',
-                customerMessage: 'The category on your Google profile differs from the publicly visible category.',
-                actionKey: 'confirm_primary_category',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_address_missing',
-                featureKey: 'business_understanding',
-                description: 'Public listing has no address.',
-                evaluator: 'empty',
-                path: 'public.address',
-                operator: 'is',
-                threshold: 'empty',
-                severity: 'high',
-                classification: 'confirmed_technical_defect',
-                customerMessage: 'The public listing does not show an address.',
-                actionKey: 'confirm_address',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_phone_missing',
-                featureKey: 'profile_optimization',
-                description: 'Public listing has no phone number.',
-                evaluator: 'empty',
-                path: 'public.phone',
-                operator: 'is',
-                threshold: 'empty',
-                severity: 'high',
-                classification: 'greplio_best_practice',
-                customerMessage: 'The public listing does not show a phone number.',
-                actionKey: 'confirm_primary_phone',
-                requiresOwnerApproval: true,
-            ),
+            $this->rule('public_business_name_missing', 'business_understanding', 'Public listing has no business name.', 'empty', 'profile.business_name', 'is', 'empty', 'critical', 'confirmed_technical_defect', 'The public listing does not show a business name.', 'confirm_business_name', true, [self::GBP_DOCS]),
+            $this->rule('public_primary_category_missing', 'profile_optimization', 'Public listing has no primary category.', 'empty', 'profile.category', 'is', 'empty', 'critical', 'official_google_requirement', 'The public listing does not show a primary category.', 'confirm_primary_category', true, [self::GBP_API]),
+            $this->rule('public_primary_category_conflict', 'profile_optimization', 'Authorized primary category conflicts with the public category.', 'field_change', null, 'changed', null, 'high', 'data_quality_issue', 'The category on your Google profile differs from the publicly visible category.', 'confirm_primary_category', true, [self::GBP_API, self::DFS_DOCS], currentPath: 'authorized.category', previousPath: 'profile.category'),
+            $this->rule('public_address_missing', 'business_understanding', 'Public listing has no address.', 'empty', 'profile.address', 'is', 'empty', 'high', 'confirmed_technical_defect', 'The public listing does not show an address.', 'confirm_address', true, [self::GBP_SERVICE_AREA], applicableConditions: ['service_area_business' => false]),
+            $this->rule('public_phone_missing', 'profile_optimization', 'Public listing has no phone number.', 'empty', 'profile.phone', 'is', 'empty', 'high', 'greplio_best_practice', 'The public listing does not show a phone number.', 'confirm_primary_phone', true, [self::GBP_DOCS]),
 
-            // -----------------------------------------------------------------
-            // Profile completeness and content
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'public_description_missing',
-                featureKey: 'profile_optimization',
-                description: 'Public listing has no business description.',
-                evaluator: 'empty',
-                path: 'public.description',
-                operator: 'is',
-                threshold: 'empty',
-                severity: 'medium',
-                classification: 'greplio_best_practice',
-                customerMessage: 'The public listing does not show a business description.',
-                actionKey: 'confirm_business_description',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_description_too_long',
-                featureKey: 'profile_optimization',
-                description: 'Public description exceeds Google guidance.',
-                evaluator: 'numeric_compare',
-                path: 'public.description_length',
-                operator: '>',
-                threshold: 750,
-                severity: 'medium',
-                classification: 'official_google_recommendation',
-                customerMessage: 'The description is longer than Google recommends.',
-                actionKey: 'confirm_business_description',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_website_missing',
-                featureKey: 'profile_optimization',
-                description: 'Public listing has no website.',
-                evaluator: 'empty',
-                path: 'public.website',
-                operator: 'is',
-                threshold: 'empty',
-                severity: 'high',
-                classification: 'greplio_best_practice',
-                customerMessage: 'The public listing does not show a website.',
-                actionKey: 'confirm_website',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_website_authorized_conflict',
-                featureKey: 'profile_optimization',
-                description: 'Public website conflicts with the authorized website.',
-                evaluator: 'field_change',
-                currentPath: 'authorized.website',
-                previousPath: 'public.website',
-                operator: 'changed',
-                threshold: null,
-                severity: 'high',
-                classification: 'contradictory',
-                customerMessage: 'The website shown publicly differs from the website on your Google profile.',
-                actionKey: 'confirm_website',
-                requiresOwnerApproval: true,
-            ),
+            // Profile completeness
+            $this->rule('public_description_missing', 'profile_optimization', 'Public listing has no business description.', 'empty', 'profile.description', 'is', 'empty', 'medium', 'greplio_best_practice', 'The public listing does not show a business description.', 'confirm_business_description', true, [self::GBP_DOCS]),
+            $this->rule('public_description_too_long', 'profile_optimization', 'Public description exceeds Google guidance.', 'numeric_compare', 'profile.description_length', '>', 750, 'medium', 'official_google_recommendation', 'The description is longer than Google recommends.', 'confirm_business_description', true, [self::GBP_DOCS]),
+            $this->rule('public_website_missing', 'profile_optimization', 'Public listing has no website.', 'empty', 'profile.website', 'is', 'empty', 'high', 'greplio_best_practice', 'The public listing does not show a website.', 'confirm_website', true, [self::GBP_DOCS]),
+            $this->rule('public_website_authorized_conflict', 'profile_optimization', 'Public website conflicts with the authorized website.', 'field_change', null, 'changed', null, 'high', 'data_quality_issue', 'The website shown publicly differs from the website on your Google profile.', 'confirm_website', true, [self::GBP_API, self::DFS_DOCS], currentPath: 'authorized.website', previousPath: 'profile.website'),
 
-            // -----------------------------------------------------------------
             // Categories
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'public_duplicate_category_ids',
-                featureKey: 'category_intelligence',
-                description: 'Duplicate category identifiers detected.',
-                evaluator: 'duplicates',
-                path: 'public.category_ids',
-                operator: 'has_duplicates',
-                threshold: null,
-                severity: 'medium',
-                classification: 'data_quality_issue',
-                customerMessage: 'The category data contains a duplicate entry.',
-                actionKey: null,
-                requiresOwnerApproval: false,
-            ),
-            $this->rule(
-                id: 'public_additional_categories_missing',
-                featureKey: 'category_intelligence',
-                description: 'No additional categories are visible publicly.',
-                evaluator: 'count_compare',
-                path: 'public.additional_categories',
-                operator: '==',
-                threshold: 0,
-                severity: 'low',
-                classification: 'competitive_opportunity',
-                customerMessage: 'No additional categories are visible on the public listing.',
-                actionKey: 'confirm_secondary_categories',
-                requiresOwnerApproval: true,
-            ),
+            $this->rule('public_duplicate_category_ids', 'category_intelligence', 'Duplicate category identifiers detected.', 'duplicates', 'profile.category_ids', 'has_duplicates', null, 'medium', 'data_quality_issue', 'The category data contains a duplicate entry.', null, false, [self::GBP_API], dedupeField: 'id'),
+            $this->rule('public_additional_categories_missing', 'category_intelligence', 'No additional categories are visible publicly.', 'count_compare', 'profile.additional_categories', '==', 0, 'low', 'competitive_opportunity', 'No additional categories are visible; we can check whether any apply.', 'confirm_secondary_categories', true, [self::GBP_API]),
 
-            // -----------------------------------------------------------------
             // Services and products
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'authorized_services_explicit_empty',
-                featureKey: 'service_intelligence',
-                description: 'Authorized service list is explicitly empty.',
-                evaluator: 'empty',
-                path: 'authorized.service_items',
-                operator: 'is',
-                threshold: 'empty',
-                severity: 'medium',
-                classification: 'competitive_opportunity',
-                customerMessage: 'No structured services are set on the Google profile.',
-                actionKey: 'confirm_services',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'authorized_service_descriptions_missing',
-                featureKey: 'service_intelligence',
-                description: 'Services are set but none have descriptions.',
-                evaluator: 'count_compare',
-                path: 'authorized.service_descriptions',
-                operator: '==',
-                threshold: 0,
-                severity: 'low',
-                classification: 'competitive_opportunity',
-                customerMessage: 'Services are set but do not have descriptions.',
-                actionKey: 'confirm_service_descriptions',
-                requiresOwnerApproval: true,
-            ),
+            $this->rule('authorized_services_explicit_empty', 'service_intelligence', 'Authorized service list is explicitly empty.', 'empty', 'authorized.service_items', 'is', 'empty', 'medium', 'competitive_opportunity', 'No structured services are set on the Google profile.', 'confirm_services', true, [self::GBP_API], applicableConditions: ['has_services' => true]),
+            $this->rule('authorized_service_descriptions_missing', 'service_intelligence', 'Services are set but none have descriptions.', 'count_compare', 'authorized.service_descriptions', '==', 0, 'low', 'competitive_opportunity', 'Services are set but do not have descriptions.', 'confirm_service_descriptions', true, [self::GBP_API], applicableConditions: ['has_services' => true]),
 
-            // -----------------------------------------------------------------
             // Attributes and accessibility
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'public_wheelchair_attribute_unset',
-                featureKey: 'profile_optimization',
-                description: 'Wheelchair-accessible entrance attribute is unset.',
-                evaluator: 'empty',
-                path: 'public.wheelchair_accessible',
-                operator: 'is',
-                threshold: 'empty',
-                severity: 'medium',
-                classification: 'needs_owner_confirmation',
-                customerMessage: 'We cannot tell from public data whether the entrance is wheelchair accessible.',
-                actionKey: 'confirm_attribute',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_applicable_attributes_unset',
-                featureKey: 'profile_optimization',
-                description: 'Applicable attributes are not set publicly.',
-                evaluator: 'count_compare',
-                path: 'public.available_attributes',
-                operator: '==',
-                threshold: 0,
-                severity: 'low',
-                classification: 'needs_owner_confirmation',
-                customerMessage: 'Relevant attributes are not set publicly.',
-                actionKey: 'confirm_attribute',
-                requiresOwnerApproval: true,
-            ),
+            $this->rule('public_wheelchair_attribute_unset', 'profile_optimization', 'Wheelchair-accessible entrance attribute is unset.', 'empty', 'profile.wheelchair_accessible', 'is', 'empty', 'medium', 'competitive_opportunity', 'We cannot tell from public data whether the entrance is wheelchair accessible.', 'confirm_attribute', true, [self::GBP_ATTRIBUTES], applicableConditions: ['has_customer_facing_premises' => true]),
+            $this->rule('public_applicable_attributes_unset', 'profile_optimization', 'Applicable attributes are not set publicly.', 'count_compare', 'profile.available_attributes', '==', 0, 'low', 'competitive_opportunity', 'Relevant attributes are not set publicly.', 'confirm_attribute', true, [self::GBP_ATTRIBUTES], applicableConditions: ['has_customer_facing_premises' => true]),
 
-            // -----------------------------------------------------------------
             // Opening hours
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'public_hours_missing',
-                featureKey: 'profile_optimization',
-                description: 'Public listing has no opening hours.',
-                evaluator: 'empty',
-                path: 'public.work_hours',
-                operator: 'is',
-                threshold: 'empty',
-                severity: 'medium',
-                classification: 'greplio_best_practice',
-                customerMessage: 'The public listing does not show opening hours.',
-                actionKey: 'confirm_opening_hours',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'authorized_hours_public_conflict',
-                featureKey: 'profile_optimization',
-                description: 'Authorized hours conflict with public hours.',
-                evaluator: 'field_change',
-                currentPath: 'authorized.regular_hours',
-                previousPath: 'public.work_hours',
-                operator: 'changed',
-                threshold: null,
-                severity: 'medium',
-                classification: 'contradictory',
-                customerMessage: 'Opening hours on your Google profile differ from the publicly visible hours.',
-                actionKey: 'confirm_opening_hours',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_hours_all_day_every_day',
-                featureKey: 'profile_optimization',
-                description: 'Hours are shown as open 24 hours every day.',
-                evaluator: 'boolean',
-                path: 'public.hours_all_day_every_day',
-                operator: 'is',
-                threshold: true,
-                severity: 'high',
-                classification: 'needs_owner_confirmation',
-                customerMessage: 'Every day is shown as open for 24 hours; this unusual schedule should be confirmed.',
-                actionKey: 'confirm_opening_hours',
-                requiresOwnerApproval: true,
-            ),
+            $this->rule('public_hours_missing', 'profile_optimization', 'Public listing has no opening hours.', 'empty', 'profile.work_hours', 'is', 'empty', 'medium', 'greplio_best_practice', 'The public listing does not show opening hours.', 'confirm_opening_hours', true, [self::GBP_HOURS]),
+            $this->rule('authorized_hours_public_conflict', 'profile_optimization', 'Authorized hours conflict with public hours.', 'field_change', null, 'changed', null, 'medium', 'data_quality_issue', 'Opening hours on your Google profile differ from the publicly visible hours.', 'confirm_opening_hours', true, [self::GBP_HOURS], currentPath: 'authorized.regular_hours', previousPath: 'profile.work_hours'),
+            $this->rule('public_hours_all_day_every_day', 'profile_optimization', 'Hours are shown as open 24 hours every day.', 'boolean', 'profile.hours_all_day_every_day', 'is', true, 'high', 'data_quality_issue', 'Every day is shown as open for 24 hours; please confirm this is intentional.', 'confirm_opening_hours', true, [self::GBP_HOURS]),
 
-            // -----------------------------------------------------------------
             // Photos and media
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'public_photo_count_zero',
-                featureKey: 'photography_intelligence',
-                description: 'Public photo count is explicitly zero.',
-                evaluator: 'numeric_compare',
-                path: 'public.total_photos',
-                operator: '==',
-                threshold: 0,
-                severity: 'medium',
-                classification: 'greplio_best_practice',
-                customerMessage: 'No photos are visible on the public listing.',
-                actionKey: 'upload_business_photo',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_photo_count_limited',
-                featureKey: 'photography_intelligence',
-                description: 'Public photo count is limited.',
-                evaluator: 'numeric_compare',
-                path: 'public.total_photos',
-                operator: '<=',
-                threshold: 10,
-                severity: 'low',
-                classification: 'competitive_opportunity',
-                customerMessage: 'Few photos are visible on the public listing.',
-                actionKey: 'upload_business_photo',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'public_logo_not_observed',
-                featureKey: 'photography_intelligence',
-                description: 'No logo is observed on the public listing.',
-                evaluator: 'empty',
-                path: 'public.logo',
-                operator: 'is',
-                threshold: 'empty',
-                severity: 'low',
-                classification: 'greplio_best_practice',
-                customerMessage: 'No logo is visible on the public listing.',
-                actionKey: 'upload_logo',
-                requiresOwnerApproval: true,
-            ),
+            $this->rule('public_photo_count_zero', 'photography_intelligence', 'Public photo count is explicitly zero.', 'numeric_compare', 'profile.total_photos', '==', 0, 'medium', 'greplio_best_practice', 'No photos are visible on the public listing.', 'upload_business_photo', true, [self::GBP_DOCS], requiredStates: ['explicit_zero'], maxEvidenceAgeDays: 30),
+            $this->rule('public_photo_count_limited', 'photography_intelligence', 'Public photo count is limited.', 'numeric_compare', 'profile.total_photos', '<=', 10, 'low', 'competitive_opportunity', 'Few photos are visible on the public listing.', 'upload_business_photo', true, [self::GBP_DOCS], requiredStates: ['observed', 'explicit_zero'], maxEvidenceAgeDays: 30),
+            $this->rule('public_logo_not_observed', 'photography_intelligence', 'No logo is observed on the public listing.', 'empty', 'profile.logo', 'is', 'empty', 'low', 'greplio_best_practice', 'No logo is visible on the public listing.', 'upload_logo', true, [self::GBP_DOCS]),
 
-            // -----------------------------------------------------------------
             // Google posts
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'posts_none_returned',
-                featureKey: 'content_intelligence',
-                description: 'No public posts were returned.',
-                evaluator: 'count_compare',
-                path: 'posts',
-                operator: '==',
-                threshold: 0,
-                severity: 'low',
-                classification: 'competitive_opportunity',
-                customerMessage: 'No recent posts are visible on the public listing.',
-                actionKey: 'draft_google_post',
-                requiresOwnerApproval: true,
-                missingIsInsufficient: true,
-            ),
-            $this->rule(
-                id: 'posts_latest_older_than_threshold',
-                featureKey: 'content_intelligence',
-                description: 'Latest observed post is older than the freshness threshold.',
-                evaluator: 'newest_age_days',
-                path: 'posts',
-                timestampField: 'timestamp',
-                operator: '>',
-                threshold: 90,
-                severity: 'low',
-                classification: 'competitive_opportunity',
-                customerMessage: 'The most recent visible post is older than 90 days.',
-                actionKey: 'draft_google_post',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'posts_duplicate_text',
-                featureKey: 'content_intelligence',
-                description: 'Repeated post text detected in the sampled posts.',
-                evaluator: 'duplicates',
-                path: 'posts',
-                dedupeField: 'post_text',
-                operator: 'has_duplicates',
-                threshold: null,
-                severity: 'low',
-                classification: 'data_quality_issue',
-                customerMessage: 'Some visible posts repeat the same text.',
-                actionKey: null,
-                requiresOwnerApproval: false,
-            ),
+            $this->rule('posts_none_returned', 'content_intelligence', 'No public posts were returned.', 'count_compare', 'posts', '==', 0, 'low', 'competitive_opportunity', 'No recent posts are visible on the public listing.', 'draft_google_post', true, [self::GBP_POSTS, self::DFS_DOCS], minCompleteness: 'complete'),
+            $this->rule('posts_latest_older_than_threshold', 'content_intelligence', 'Latest observed post is older than the freshness threshold.', 'newest_age_days', 'posts', '>', 30, 'low', 'competitive_opportunity', 'The most recent visible post is older than 30 days.', 'draft_google_post', true, [self::GBP_POSTS], timestampField: 'observed_at', maxEvidenceAgeDays: 365),
+            $this->rule('posts_duplicate_text', 'content_intelligence', 'Repeated post text detected in the sampled posts.', 'duplicates', 'posts', 'has_duplicates', null, 'low', 'data_quality_issue', 'Some visible posts repeat the same text.', null, false, [self::GBP_POSTS], dedupeField: 'post_text'),
 
-            // -----------------------------------------------------------------
             // Reviews and reputation
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'reviews_count_zero',
-                featureKey: 'reputation_intelligence',
-                description: 'Review count is explicitly zero.',
-                evaluator: 'numeric_compare',
-                path: 'public.rating.votes_count',
-                operator: '==',
-                threshold: 0,
-                severity: 'medium',
-                classification: 'competitive_opportunity',
-                customerMessage: 'The public listing shows no reviews.',
-                actionKey: 'review_growth_strategy',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'reviews_latest_older_than_threshold',
-                featureKey: 'reputation_intelligence',
-                description: 'Latest observed review is older than the freshness threshold.',
-                evaluator: 'newest_age_days',
-                path: 'reviews',
-                timestampField: 'timestamp',
-                operator: '>',
-                threshold: 180,
-                severity: 'low',
-                classification: 'competitive_opportunity',
-                customerMessage: 'The most recent visible review is older than 180 days.',
-                actionKey: 'review_growth_strategy',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'reviews_unanswered',
-                featureKey: 'reputation_intelligence',
-                description: 'Sampled reviews have no owner answer.',
-                evaluator: 'count_compare',
-                path: 'reviews_unanswered',
-                operator: '>',
-                threshold: 0,
-                severity: 'medium',
-                classification: 'greplio_best_practice',
-                customerMessage: 'Some sampled reviews have not received an owner reply.',
-                actionKey: 'draft_review_reply',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'reviews_duplicate_ids',
-                featureKey: 'reputation_intelligence',
-                description: 'Duplicate review identifiers detected.',
-                evaluator: 'duplicates',
-                path: 'reviews',
-                dedupeField: 'review_id',
-                operator: 'has_duplicates',
-                threshold: null,
-                severity: 'medium',
-                classification: 'data_quality_issue',
-                customerMessage: 'The sampled review data contains duplicate records.',
-                actionKey: null,
-                requiresOwnerApproval: false,
-            ),
+            $this->rule('reviews_count_zero', 'reputation_intelligence', 'Review count is explicitly zero.', 'numeric_compare', 'profile.rating.votes_count', '==', 0, 'medium', 'competitive_opportunity', 'The public listing shows no reviews.', 'review_growth_strategy', true, [self::GBP_REVIEWS], requiredStates: ['explicit_zero']),
+            $this->rule('reviews_latest_older_than_threshold', 'reputation_intelligence', 'Latest observed review is older than the freshness threshold.', 'newest_age_days', 'reviews', '>', 30, 'low', 'competitive_opportunity', 'The most recent visible review is older than 30 days.', 'review_growth_strategy', true, [self::GBP_REVIEWS], timestampField: 'observed_at', maxEvidenceAgeDays: 365),
+            $this->rule('reviews_unanswered', 'reputation_intelligence', 'Sampled reviews have no owner answer.', 'count_compare', 'reviews_unanswered', '>', 0, 'medium', 'greplio_best_practice', 'Some sampled reviews have not received an owner reply.', 'draft_review_reply', true, [self::GBP_REVIEWS], minCompleteness: 'partial'),
+            $this->rule('reviews_duplicate_ids', 'reputation_intelligence', 'Duplicate review identifiers detected.', 'duplicates', 'reviews', 'has_duplicates', null, 'medium', 'data_quality_issue', 'The sampled review data contains duplicate records.', null, false, [self::GBP_REVIEWS], dedupeField: 'review_id'),
 
-            // -----------------------------------------------------------------
             // Website health
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'website_not_available',
-                featureKey: 'profile_optimization',
-                description: 'Public website could not be reached.',
-                evaluator: 'boolean',
-                path: 'website.available',
-                operator: 'is',
-                threshold: false,
-                severity: 'high',
-                classification: 'confirmed_technical_defect',
-                customerMessage: 'The website could not be reached during the check.',
-                actionKey: 'confirm_website',
-                requiresOwnerApproval: true,
-            ),
-            $this->rule(
-                id: 'website_public_authorized_conflict',
-                featureKey: 'profile_optimization',
-                description: 'Website domain differs between public and authorized sources.',
-                evaluator: 'field_change',
-                currentPath: 'authorized.website_domain',
-                previousPath: 'public.website_domain',
-                operator: 'changed',
-                threshold: null,
-                severity: 'high',
-                classification: 'contradictory',
-                customerMessage: 'The website domain differs between your Google profile and the public listing.',
-                actionKey: 'confirm_website',
-                requiresOwnerApproval: true,
-            ),
+            $this->rule('website_not_available', 'profile_optimization', 'Public website could not be reached.', 'boolean', 'website.available', 'is', false, 'high', 'confirmed_technical_defect', 'The website could not be reached during the check.', 'confirm_website', true, [self::GBP_DOCS]),
+            $this->rule('website_public_authorized_conflict', 'profile_optimization', 'Website domain differs between public and authorized sources.', 'field_change', null, 'changed', null, 'high', 'data_quality_issue', 'The website domain differs between your Google profile and the public listing.', 'confirm_website', true, [self::GBP_API, self::DFS_DOCS], currentPath: 'authorized.website_domain', previousPath: 'profile.website_domain'),
 
-            // -----------------------------------------------------------------
             // Keyword demand
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'keyword_demand_unavailable',
-                featureKey: 'keyword_intelligence',
-                description: 'No national or local demand estimate is available.',
-                evaluator: 'boolean',
-                path: 'keywords.demand_unavailable',
-                operator: 'is',
-                threshold: true,
-                severity: 'low',
-                classification: 'data_quality_issue',
-                customerMessage: 'Search demand could not be measured for this business.',
-                actionKey: null,
-                requiresOwnerApproval: false,
-            ),
-            $this->rule(
-                id: 'keyword_demand_declined',
-                featureKey: 'keyword_intelligence',
-                description: 'Keyword demand declined between observations.',
-                evaluator: 'field_change',
-                currentPath: 'snapshots.current.search_volume',
-                previousPath: 'snapshots.previous.search_volume',
-                operator: 'decreased',
-                threshold: null,
-                severity: 'low',
-                classification: 'data_quality_issue',
-                customerMessage: 'Measured search demand has decreased since the last observation.',
-                actionKey: null,
-                requiresOwnerApproval: false,
-            ),
+            $this->rule('keyword_demand_unavailable', 'keyword_intelligence', 'No national or local demand estimate is available.', 'boolean', 'keywords.demand_unavailable', 'is', true, 'low', 'data_quality_issue', 'Search demand could not be measured for this business.', null, false, [self::DFS_DOCS]),
+            $this->rule('keyword_demand_declined', 'keyword_intelligence', 'Keyword demand declined between observations.', 'field_change', null, 'decreased', null, 'low', 'data_quality_issue', 'Measured search demand has decreased since the last observation.', null, false, [self::DFS_DOCS], currentPath: 'snapshots.current.search_volume', previousPath: 'snapshots.previous.search_volume'),
 
-            // -----------------------------------------------------------------
             // Geographic visibility
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'geo_top_three_under_threshold',
-                featureKey: 'local_ranking_intelligence',
-                description: 'Top-three sampled coverage is below the threshold.',
-                evaluator: 'coverage_percent',
-                path: 'rankings',
-                within: 3,
-                operator: '<',
-                threshold: 50,
-                severity: 'medium',
-                classification: 'competitive_opportunity',
-                customerMessage: 'The business appears in the top three in less than half of the sampled searches.',
-                actionKey: 'local_ranking_strategy',
-                requiresOwnerApproval: false,
-            ),
-            $this->rule(
-                id: 'geo_valid_coverage_insufficient',
-                featureKey: 'local_ranking_intelligence',
-                description: 'Not enough valid ranking observations for a reliable measurement.',
-                evaluator: 'count_compare',
-                path: 'rankings_valid',
-                operator: '<',
-                threshold: 3,
-                severity: 'low',
-                classification: 'data_quality_issue',
-                customerMessage: 'Not enough sampled searches completed to measure visibility reliably.',
-                actionKey: null,
-                requiresOwnerApproval: false,
-            ),
+            $this->rule('geo_top_three_under_threshold', 'local_ranking_intelligence', 'Top-three sampled coverage is below the threshold.', 'coverage_percent', 'rankings', '<', 50, 'medium', 'competitive_opportunity', 'The business appears in the top three in less than half of the sampled searches.', 'local_ranking_strategy', false, [self::DFS_DOCS], within: 3),
+            $this->rule('geo_valid_coverage_insufficient', 'local_ranking_intelligence', 'Not enough valid ranking observations for a reliable measurement.', 'count_compare', 'rankings_valid', '<', 3, 'low', 'data_quality_issue', 'Not enough sampled searches completed to measure visibility reliably.', null, false, [self::DFS_DOCS]),
 
-            // -----------------------------------------------------------------
             // Competitor comparison
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'competitor_review_count_below_median',
-                featureKey: 'competitor_intelligence',
-                description: 'Review count is below the sampled competitor median.',
-                evaluator: 'numeric_compare',
-                path: 'competitors.review_gap',
-                operator: '<',
-                threshold: 0,
-                severity: 'medium',
-                classification: 'competitive_opportunity',
-                customerMessage: 'The business has fewer reviews than the middle of the sampled competitors.',
-                actionKey: 'review_growth_strategy',
-                requiresOwnerApproval: false,
-            ),
-            $this->rule(
-                id: 'competitor_description_presence_low',
-                featureKey: 'competitor_intelligence',
-                description: 'Fewer sampled competitors have descriptions than expected.',
-                evaluator: 'numeric_compare',
-                path: 'competitors.description_share',
-                operator: '<',
-                threshold: 50,
-                severity: 'low',
-                classification: 'competitive_opportunity',
-                customerMessage: 'Fewer than half of the sampled competitors show a description.',
-                actionKey: 'confirm_business_description',
-                requiresOwnerApproval: true,
-            ),
+            $this->rule('competitor_review_count_below_median', 'competitor_intelligence', 'Review count is below the sampled competitor median.', 'numeric_compare', 'competitors.review_gap', '<', 0, 'medium', 'competitive_opportunity', 'The business has fewer reviews than the middle of the sampled competitors.', 'review_growth_strategy', false, [self::GBP_REVIEWS]),
+            $this->rule('competitor_description_presence_low', 'competitor_intelligence', 'Fewer sampled competitors have descriptions than expected.', 'numeric_compare', 'competitors.description_share', '<', 50, 'low', 'competitive_opportunity', 'Fewer than half of the sampled competitors show a description.', 'confirm_business_description', true, [self::GBP_DOCS]),
 
-            // -----------------------------------------------------------------
             // Profile change detection
-            // -----------------------------------------------------------------
-            $this->rule(
-                id: 'profile_changed_between_snapshots',
-                featureKey: 'profile_guard',
-                description: 'A public profile field changed between snapshots.',
-                evaluator: 'field_change',
-                currentPath: 'snapshots.current.content_hash',
-                previousPath: 'snapshots.previous.content_hash',
-                operator: 'changed',
-                threshold: null,
-                severity: 'low',
-                classification: 'data_quality_issue',
-                customerMessage: 'The public profile changed since the previous observation.',
-                actionKey: null,
-                requiresOwnerApproval: false,
-            ),
+            $this->rule('profile_changed_between_snapshots', 'profile_guard', 'A public profile field changed between snapshots.', 'field_change', null, 'changed', null, 'low', 'data_quality_issue', 'The public profile changed since the previous observation.', null, false, [self::GBP_API], currentPath: 'snapshots.current.content_hash', previousPath: 'snapshots.previous.content_hash'),
         ];
     }
 
     /**
-     * @param  array<int, string>  $evidencePaths
-     * @param  array<int, array{label: string, url: string}>  $sourceReferences
+     * @param  array<int, string>  $sourceReferences
+     * @param  array<string, mixed>  $applicableConditions
+     * @param  array<int, string>  $requiredStates
      */
     private function rule(
         string $id,
         string $featureKey,
         string $description,
         string $evaluator,
+        ?string $path,
         string $operator,
         int|float|string|bool|null $threshold,
         string $severity,
         string $classification,
         string $customerMessage,
+        ?string $actionKey,
         bool $requiresOwnerApproval,
-        ?string $path = null,
-        ?string $actionKey = null,
+        array $sourceReferences,
         ?string $currentPath = null,
         ?string $previousPath = null,
         ?string $timestampField = null,
         ?string $dedupeField = null,
         int $within = 3,
-        bool $missingIsInsufficient = true,
-        array $evidencePaths = [],
-        array $sourceReferences = [],
-        ?string $previousVersion = null,
-        bool $active = true,
+        array $applicableConditions = [],
+        array $requiredStates = [],
+        string $minCompleteness = 'unknown',
+        ?int $maxEvidenceAgeDays = null,
     ): array {
         return [
             'id' => $id,
             'version' => $this->version(),
             'feature_key' => $featureKey,
             'description' => $description,
-            'evidence_paths' => $evidencePaths === [] ? array_values(array_filter([$path, $currentPath, $previousPath])) : $evidencePaths,
+            'evidence_paths' => array_values(array_filter([$path, $currentPath, $previousPath])),
             'evaluator' => $evaluator,
             'path' => $path,
             'current_path' => $currentPath,
@@ -680,9 +187,12 @@ class DeterministicAuditRuleRegistry
             'customer_message' => $customerMessage,
             'action_key' => $actionKey,
             'requires_owner_approval' => $requiresOwnerApproval,
-            'missing_is_insufficient' => $missingIsInsufficient,
-            'previous_version' => $previousVersion,
-            'active' => $active,
+            'applicable_conditions' => $applicableConditions,
+            'required_states' => $requiredStates,
+            'min_completeness' => $minCompleteness,
+            'max_evidence_age_days' => $maxEvidenceAgeDays,
+            'previous_version' => null,
+            'active' => true,
         ];
     }
 }

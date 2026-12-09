@@ -15,6 +15,16 @@ use App\Models\ProspectReport;
 class LocalVisibilityService
 {
     /**
+     * Only completed, unambiguous observations count toward visibility.
+     * Failures, timeouts, ambiguous identities and unexecuted observations are
+     * excluded from the denominator so completeness is reported separately.
+     */
+    private const VALID_OBSERVATION_STATES = [
+        'observed',
+        'not_observed_within_sampled_depth',
+    ];
+
+    /**
      * @param  array<string, mixed>  $searchVisibility
      * @return array<string, mixed>
      */
@@ -32,7 +42,7 @@ class LocalVisibilityService
                 ->map(fn (array $point): array => [
                     'query' => (string) ($point['query'] ?? $searchVisibility['heatmap']['keyword'] ?? ''),
                     'position' => is_numeric($point['position'] ?? null) ? (int) $point['position'] : null,
-                    'status' => (string) ($point['status'] ?? 'not_observed_within_sampled_depth'),
+                    'status' => (string) ($point['state'] ?? $point['status'] ?? 'unknown'),
                 ])
                 ->values()
                 ->all()
@@ -45,7 +55,9 @@ class LocalVisibilityService
                 continue;
             }
 
-            if (($query['status'] ?? null) === 'provider_failure') {
+            $state = (string) ($query['state'] ?? $query['status'] ?? 'unknown');
+
+            if (! in_array($state, self::VALID_OBSERVATION_STATES, true)) {
                 $providerFailures++;
 
                 continue;
@@ -55,7 +67,7 @@ class LocalVisibilityService
             $valid[] = [
                 'query' => (string) ($query['query'] ?? ''),
                 'position' => $position,
-                'status' => (string) ($query['status'] ?? ($position === null ? 'not_observed_within_sampled_depth' : 'observed')),
+                'status' => $state,
             ];
         }
 

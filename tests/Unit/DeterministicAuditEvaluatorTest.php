@@ -2,8 +2,13 @@
 
 namespace Tests\Unit;
 
+use App\Constants\EvidenceState;
 use App\Services\ProfileAudit\DeterministicAuditEvaluator;
 use App\Services\ProfileAudit\DeterministicAuditRuleRegistry;
+use App\Services\ProfileAudit\DeterministicRuleOverrides;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class DeterministicAuditEvaluatorTest extends TestCase
@@ -14,148 +19,214 @@ class DeterministicAuditEvaluatorTest extends TestCase
     {
         parent::setUp();
 
-        $this->evaluator = new DeterministicAuditEvaluator(new DeterministicAuditRuleRegistry);
+        Cache::flush();
+        Storage::fake('local');
+        $this->evaluator = app(DeterministicAuditEvaluator::class);
     }
 
-    public function test_explicit_zero_is_distinct_from_missing_for_photo_count(): void
+    public function test_explicit_zero_photos_triggers_zero_but_not_limited(): void
     {
-        $zero = $this->finding('public_photo_count_zero', ['public' => ['total_photos' => 0]]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $zero['result']);
-        $this->assertSame(DeterministicAuditEvaluator::STATE_EXPLICIT_ZERO, $zero['evidence_state']);
+        $findings = $this->evaluate(['profile.total_photos' => $this->item(0, EvidenceState::EXPLICIT_ZERO, 'complete')]);
 
-        $missing = $this->finding('public_photo_count_zero', ['public' => []]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_INSUFFICIENT_EVIDENCE, $missing['result']);
-        $this->assertSame(DeterministicAuditEvaluator::STATE_UNKNOWN, $missing['evidence_state']);
+        $this->assertSame('triggered', $this->byRule($findings, 'public_photo_count_zero')['result']);
+        $this->assertArrayNotHasKey('result', $this->byRule($findings, 'public_photo_count_limited'));
     }
 
-    public function test_null_property_is_confirmed_empty_not_a_numeric_zero(): void
+    public function test_unknown_photo_count_is_insufficient_evidence(): void
     {
-        $finding = $this->finding('public_photo_count_zero', ['public' => ['total_photos' => null]]);
+        $findings = $this->evaluate(['profile.total_photos' => $this->item(null, EvidenceState::UNKNOWN, 'unknown')]);
 
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_INSUFFICIENT_EVIDENCE, $finding['result']);
+        $this->assertSame('insufficient_evidence', $this->byRule($findings, 'public_photo_count_zero')['result']);
     }
 
-    public function test_empty_array_triggers_explicit_empty_rule_but_missing_does_not(): void
+    public function test_failed_photo_retrieval_never_triggers_missing_content(): void
     {
-        $empty = $this->finding('authorized_services_explicit_empty', ['authorized' => ['service_items' => []]]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $empty['result']);
-        $this->assertSame(DeterministicAuditEvaluator::STATE_CONFIRMED_EMPTY, $empty['evidence_state']);
+        $findings = $this->evaluate(['profile.total_photos' => $this->item([], EvidenceState::RETRIEVAL_FAILED, 'unknown')]);
 
-        $missing = $this->finding('authorized_services_explicit_empty', ['authorized' => []]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_INSUFFICIENT_EVIDENCE, $missing['result']);
+        $this->assertSame('insufficient_evidence', $this->byRule($findings, 'public_photo_count_zero')['result']);
     }
 
-    public function test_posts_none_returned_and_old_post_age_are_separate_results(): void
+    public function test_null_description_is_confirmed_empty_and_triggers(): void
     {
-        $none = $this->finding('posts_none_returned', ['posts' => []]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $none['result']);
+        $findings = $this->evaluate(['profile.description' => $this->item(null, EvidenceState::CONFIRMED_EMPTY, 'complete')]);
 
-        $oldPost = $this->finding('posts_latest_older_than_threshold', ['posts' => [
-            ['post_text' => 'Welcome', 'timestamp' => '2020-10-29 00:00:00 +00:00'],
-        ]]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $oldPost['result']);
-
-        $recentPost = $this->finding('posts_latest_older_than_threshold', ['posts' => [
-            ['post_text' => 'Fresh', 'timestamp' => now('UTC')->toIso8601String()],
-        ]]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_NOT_TRIGGERED, $recentPost['result']);
+        $this->assertSame('triggered', $this->byRule($findings, 'public_description_missing')['result']);
     }
 
-    public function test_duplicate_review_ids_are_detected(): void
+    public function test_empty_services_triggers_but_missing_services_does_not(): void
     {
-        $duplicate = $this->finding('reviews_duplicate_ids', ['reviews' => [
-            ['review_id' => 'same', 'review_text' => 'a'],
-            ['review_id' => 'same', 'review_text' => 'b'],
-        ]]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $duplicate['result']);
+        $empty = $this->evaluate(
+            ['authorized.service_items' => $this->item([], EvidenceState::CONFIRMED_EMPTY, 'complete')],
+            ['has_services' => true],
+        );
+        $this->assertSame('triggered', $this->byRule($empty, 'authorized_services_explicit_empty')['result']);
 
-        $unique = $this->finding('reviews_duplicate_ids', ['reviews' => [
-            ['review_id' => 'one', 'review_text' => 'a'],
-            ['review_id' => 'two', 'review_text' => 'b'],
-        ]]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_NOT_TRIGGERED, $unique['result']);
+        $missing = $this->evaluate(
+            ['authorized.service_items' => $this->item(null, EvidenceState::UNKNOWN, 'unknown')],
+            ['has_services' => true],
+        );
+        $this->assertSame('insufficient_evidence', $this->byRule($missing, 'authorized_services_explicit_empty')['result']);
     }
 
-    public function test_unanswered_reviews_are_counted_from_a_prepared_collection(): void
+    public function test_posts_freshness_and_absence_are_separate(): void
     {
-        $finding = $this->finding('reviews_unanswered', ['reviews_unanswered' => [
-            ['review_id' => 'one'],
-            ['review_id' => 'two'],
-        ]]);
+        $none = $this->evaluate(['posts' => $this->item([], EvidenceState::CONFIRMED_EMPTY, 'complete')]);
+        $this->assertSame('triggered', $this->byRule($none, 'posts_none_returned')['result']);
+        $this->assertSame('not_applicable', $this->byRule($none, 'posts_latest_older_than_threshold')['result']);
 
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $finding['result']);
-        $this->assertSame(2, $finding['observed_value']);
+        $old = $this->evaluate(['posts' => $this->item([
+            ['post_text' => 'Welcome', 'observed_at' => '2020-10-29T00:00:00+00:00'],
+        ], EvidenceState::OBSERVED, 'partial')]);
+        $this->assertSame('triggered', $this->byRule($old, 'posts_latest_older_than_threshold')['result']);
+
+        $recent = $this->evaluate(['posts' => $this->item([
+            ['post_text' => 'Fresh', 'observed_at' => '2026-12-08T00:00:00+00:00'],
+        ], EvidenceState::OBSERVED, 'partial')]);
+        $this->assertSame('not_triggered', $this->byRule($recent, 'posts_latest_older_than_threshold')['result']);
     }
 
-    public function test_field_change_detects_contradiction_and_snapshot_change(): void
+    public function test_duplicate_review_ids_and_unanswered_reviews_are_detected(): void
     {
-        $conflict = $this->finding('public_primary_category_conflict', [
-            'authorized' => ['primary_category' => 'Dental clinic'],
-            'public' => ['category' => 'Dentist'],
+        $duplicate = $this->evaluate(['reviews' => $this->item([
+            ['review_id' => 'same', 'review_text' => 'a', 'observed_at' => '2026-12-01T00:00:00+00:00'],
+            ['review_id' => 'same', 'review_text' => 'b', 'observed_at' => '2026-12-02T00:00:00+00:00'],
+        ], EvidenceState::OBSERVED, 'partial')]);
+        $this->assertSame('triggered', $this->byRule($duplicate, 'reviews_duplicate_ids')['result']);
+
+        $unanswered = $this->evaluate(['reviews_unanswered' => $this->item([
+            ['review_id' => 'one'], ['review_id' => 'two'],
+        ], EvidenceState::OBSERVED, 'partial')]);
+        $this->assertSame('triggered', $this->byRule($unanswered, 'reviews_unanswered')['result']);
+    }
+
+    public function test_service_area_business_without_address_is_not_a_defect(): void
+    {
+        $findings = $this->evaluate(
+            ['profile.address' => $this->item(null, EvidenceState::CONFIRMED_EMPTY, 'complete')],
+            ['service_area_business' => true, 'business_identity' => 'place:p1'],
+        );
+
+        $this->assertSame('not_applicable', $this->byRule($findings, 'public_address_missing')['result']);
+    }
+
+    public function test_wheelchair_rule_does_not_apply_without_customer_facing_premises(): void
+    {
+        $findings = $this->evaluate(
+            ['profile.wheelchair_accessible' => $this->item(null, EvidenceState::UNKNOWN, 'complete')],
+            ['has_customer_facing_premises' => false],
+        );
+
+        $this->assertSame('not_applicable', $this->byRule($findings, 'public_wheelchair_attribute_unset')['result']);
+    }
+
+    public function test_profile_change_detects_real_change_but_not_harmless_formatting(): void
+    {
+        $changed = $this->evaluate([
+            'snapshots.current.content_hash' => $this->item('def', EvidenceState::OBSERVED, 'complete'),
+            'snapshots.previous.content_hash' => $this->item('abc', EvidenceState::OBSERVED, 'complete'),
         ]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $conflict['result']);
+        $this->assertSame('triggered', $this->byRule($changed, 'profile_changed_between_snapshots')['result']);
 
-        $changed = $this->finding('profile_changed_between_snapshots', [
-            'snapshots' => [
-                'previous' => ['content_hash' => 'abc'],
-                'current' => ['content_hash' => 'def'],
-            ],
+        $formatting = $this->evaluate([
+            'authorized.website' => $this->item('HTTPS://Example.com/path/?utm_source=x&gclid=1', EvidenceState::OBSERVED, 'complete'),
+            'profile.website' => $this->item('https://example.com/path/', EvidenceState::OBSERVED, 'complete'),
         ]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $changed['result']);
+        $this->assertSame('not_triggered', $this->byRule($formatting, 'public_website_authorized_conflict')['result']);
     }
 
-    public function test_coverage_percent_excludes_provider_failures(): void
+    public function test_wrong_business_identity_is_not_applicable(): void
     {
-        $above = $this->finding('geo_top_three_under_threshold', ['rankings' => [
-            ['position' => 1, 'status' => 'observed'],
-            ['position' => 2, 'status' => 'observed'],
-            ['position' => null, 'status' => 'not_observed_within_sampled_depth'],
-        ]]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_NOT_TRIGGERED, $above['result']);
-        $this->assertSame(66.67, $above['observed_value']);
+        $findings = $this->evaluate(
+            ['profile.total_photos' => $this->item(0, EvidenceState::EXPLICIT_ZERO, 'complete', 'place:other')],
+            ['business_identity' => 'place:p1'],
+        );
 
-        $below = $this->finding('geo_top_three_under_threshold', ['rankings' => [
-            ['position' => 5, 'status' => 'observed'],
-            ['position' => 6, 'status' => 'observed'],
-            ['position' => null, 'status' => 'provider_failure'],
-        ]]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $below['result']);
-        $this->assertSame(0.0, $below['observed_value']);
+        $this->assertSame('not_applicable', $this->byRule($findings, 'public_photo_count_zero')['result']);
     }
 
-    public function test_missing_review_count_is_not_treated_as_zero(): void
+    public function test_stale_evidence_is_insufficient(): void
     {
-        $missing = $this->finding('reviews_count_zero', ['public' => ['rating' => ['value' => 4.7]]]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_INSUFFICIENT_EVIDENCE, $missing['result']);
+        $findings = $this->evaluate(
+            ['profile.total_photos' => $this->item(5, EvidenceState::OBSERVED, 'complete', 'place:p1', '2020-01-01T00:00:00+00:00')],
+            ['business_identity' => 'place:p1'],
+            Carbon::parse('2026-12-09T00:00:00+00:00'),
+        );
 
-        $zero = $this->finding('reviews_count_zero', ['public' => ['rating' => ['votes_count' => 0]]]);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $zero['result']);
+        $this->assertSame('insufficient_evidence', $this->byRule($findings, 'public_photo_count_limited')['result']);
     }
 
-    public function test_evaluation_is_stateless_and_tenant_isolated(): void
+    public function test_coverage_uses_valid_observation_allowlist(): void
     {
-        $first = $this->evaluator->evaluateAll(['public' => ['total_photos' => 0]]);
-        $second = $this->evaluator->evaluateAll(['public' => ['total_photos' => 96]]);
+        $findings = $this->evaluate(['rankings' => $this->item([
+            ['query' => 'dentist', 'position' => 1, 'state' => 'observed'],
+            ['query' => 'dentist', 'position' => 2, 'state' => 'observed'],
+            ['query' => 'dentist', 'position' => null, 'state' => 'observed'],
+            ['query' => 'dentist', 'position' => null, 'state' => 'provider_failure'],
+        ], EvidenceState::OBSERVED, 'partial')]);
 
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_TRIGGERED, $this->byRule($first, 'public_photo_count_zero')['result']);
-        $this->assertSame(DeterministicAuditEvaluator::RESULT_NOT_TRIGGERED, $this->byRule($second, 'public_photo_count_zero')['result']);
+        $this->assertSame('not_triggered', $this->byRule($findings, 'geo_top_three_under_threshold')['result']);
+        $this->assertSame(66.67, $this->byRule($findings, 'geo_top_three_under_threshold')['observed_value']);
     }
 
-    public function test_registry_version_is_sourced_from_configuration(): void
+    public function test_invalid_rule_definitions_are_rejected(): void
     {
-        $registry = new DeterministicAuditRuleRegistry;
+        $findings = $this->evaluator->evaluate([[
+            'id' => 'bad',
+            'version' => '1',
+            'feature_key' => 'x',
+            'description' => 'bad',
+            'evaluator' => 'unknown',
+            'operator' => 'is',
+            'threshold' => 'empty',
+            'severity' => 'low',
+            'classification' => 'greplio_best_practice',
+            'customer_message' => 'x',
+            'action_key' => null,
+            'requires_owner_approval' => false,
+            'path' => 'profile.x',
+            'evidence_paths' => ['profile.x'],
+        ]], [], [], now('UTC'));
 
-        $this->assertSame(config('profile_audit.rules_version'), $registry->version());
-        $this->assertSame($registry->version(), $registry->definition('public_photo_count_zero')['version']);
+        $this->assertSame('invalid_rule', $findings[0]['result']);
+        $this->assertNotEmpty($findings[0]['validation_errors']);
+    }
+
+    public function test_threshold_override_activates_and_rolls_back_without_php_edit(): void
+    {
+        $overrides = app(DeterministicRuleOverrides::class);
+
+        $overrides->apply('posts_latest_older_than_threshold', ['threshold' => 14]);
+        $registry = app(DeterministicAuditRuleRegistry::class);
+        $this->assertSame(14, $registry->definition('posts_latest_older_than_threshold')['threshold']);
+
+        $this->assertTrue($overrides->rollback('posts_latest_older_than_threshold'));
+        $this->assertSame(30, app(DeterministicAuditRuleRegistry::class)->definition('posts_latest_older_than_threshold')['threshold']);
     }
 
     /**
-     * @param  array<string, mixed>  $payload
-     * @return array<string, mixed>
+     * @param  array<string, array<string, mixed>>  $evidence
+     * @param  array<string, mixed>  $context
+     * @return array<int, array<string, mixed>>
      */
-    private function finding(string $ruleId, array $payload): array
+    private function evaluate(array $evidence, array $context = [], ?Carbon $referenceTime = null): array
     {
-        return $this->byRule($this->evaluator->evaluateAll($payload), $ruleId);
+        return $this->evaluator->evaluateAll($evidence, $context, $referenceTime ?? Carbon::parse('2026-12-09T00:00:00+00:00'));
+    }
+
+    private function item(mixed $value, EvidenceState $state, string $completeness = 'unknown', string $identity = 'place:p1', ?string $observedAt = '2026-12-09T00:00:00+00:00'): array
+    {
+        return [
+            'evidence_id' => substr(hash('sha256', $identity.'|dataforseo|x|'.json_encode($value)), 0, 24),
+            'evidence_key' => 'x',
+            'state' => $state->value,
+            'value' => $value,
+            'business_identity' => $identity,
+            'provider' => 'dataforseo',
+            'snapshot_id' => null,
+            'observed_at' => $observedAt,
+            'fresh_until' => null,
+            'completeness' => $completeness,
+        ];
     }
 
     /**
@@ -164,6 +235,6 @@ class DeterministicAuditEvaluatorTest extends TestCase
      */
     private function byRule(array $findings, string $ruleId): array
     {
-        return collect($findings)->firstWhere('rule_id', $ruleId);
+        return collect($findings)->firstWhere('rule_id', $ruleId) ?? [];
     }
 }

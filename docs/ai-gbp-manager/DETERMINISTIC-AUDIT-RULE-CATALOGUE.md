@@ -9,6 +9,22 @@ Rule version: `profile_audit.rules_version` (currently `2026.12.09.1`).
 
 Date: 2026-12-09.
 
+## Integration and evidence states
+
+The evaluator is wired into `ComprehensiveProfileAuditService`: the normal
+public and connected report path assembles a canonical evidence graph, runs
+every active rule and appends `deterministic_findings` with original evidence
+references. Canonical evidence states live once in `App\Constants\EvidenceState`
+(`observed`, `confirmed_empty`, `explicit_zero`, `unknown`, `retrieval_failed`,
+`unsupported`, `not_applicable`, `contradictory`,
+`needs_owner_confirmation`). Producers assign the state with source-specific
+semantics; the evaluator never infers a state from a raw value.
+
+Content freshness thresholds are configurable opportunities, not universal
+quotas. The seed defaults are 30 days for recent posts and recent reviews, and
+they can be adjusted per rule through the Admin AI Brain override mechanism
+(`DeterministicRuleOverrides` + `php artisan greplio:audit-rule-override`).
+
 ## Classification taxonomy
 
 - `official_google_requirement` — Google requires the item.
@@ -18,7 +34,11 @@ Date: 2026-12-09.
 - `competitive_opportunity` — a defensible, measurable improvement.
 - `ai_semantic_suggestion` — requires semantic interpretation (AI stage).
 - `data_quality_issue` — provider/evidence quality problem, not a profile defect.
-- `needs_owner_confirmation` — cannot be resolved from public evidence alone.
+
+`contradictory` and `needs_owner_confirmation` are evidence states, not rule
+classifications; a finding that needs owner input is classified as a
+`competitive_opportunity` or `data_quality_issue` and its evidence state conveys
+the confirmation need.
 
 No arbitrary photo, review, post or service threshold is presented as an
 official Google ranking requirement, and correlation is never presented as

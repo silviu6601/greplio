@@ -17,6 +17,26 @@ The catalogue version is `profile_audit.rules_version` in
 same catalogue version in its `version` field, plus its own stable `id`,
 `previous_version` and `research_review_date`.
 
+## Runtime overrides
+
+Rule definitions are safe PHP seed defaults. Admin-approved overrides are stored
+in `storage/app/private/audit-rule-overrides.json` via
+`DeterministicRuleOverrides` and merged over the seed at runtime. The supported
+overridable properties are: `active`, `threshold`, `severity`,
+`classification`, `customer_message`, `action_key`,
+`requires_owner_approval`, `applicable_conditions`, `required_states` and
+`min_completeness`.
+
+An approved threshold change is activated and rolled back without editing PHP
+through `php artisan greplio:audit-rule-override`:
+
+```
+php artisan greplio:audit-rule-override posts_latest_older_than_threshold --threshold=14
+php artisan greplio:audit-rule-override posts_latest_older_than_threshold --rollback
+```
+
+This is covered by `DeterministicAuditEvaluatorTest::test_threshold_override_activates_and_rolls_back_without_php_edit`.
+
 ## Rule definition shape
 
 Every rule carries at minimum:
@@ -51,7 +71,8 @@ be interpreted at runtime.
 3. The proposal is not auto-activated. It is replayed against retained
    benchmark evidence first.
 4. An admin reviews, approves, versions and activates the change through the
-   Admin AI Brain.
+   Admin AI Brain (or the override command for bounded threshold/wording
+   changes).
 5. The previous version is retained in `previous_version` for rollback.
 
 ## Invalidation

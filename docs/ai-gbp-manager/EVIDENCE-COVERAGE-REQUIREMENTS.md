@@ -4,6 +4,9 @@ Date: 2026-12-09.
 
 ## Evidence states
 
+Canonical evidence states are defined once in `App\Constants\EvidenceState` and
+shared by producers and the deterministic evaluator.
+
 | State | Meaning |
 | --- | --- |
 | `observed` | A value was present with meaningful content. |
