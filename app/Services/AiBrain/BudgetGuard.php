@@ -16,6 +16,19 @@ class BudgetGuard
 
     public function assertResearchCanRun(AiBrainFeature $feature, float $additionalReservation = 0): void
     {
+        $this->assertWithinGlobalBudget($additionalReservation);
+
+        if ($feature->research_cost_limit !== null && (float) $feature->research_cost_total >= (float) $feature->research_cost_limit) {
+            throw new AiBrainException('budget_exceeded', 'This module has reached its AI cost limit.');
+        }
+    }
+
+    /**
+     * Daily and monthly spending limits apply to every AI call, regardless of
+     * whether it is shared feature research or per-business generation.
+     */
+    public function assertWithinGlobalBudget(float $additionalReservation = 0): void
+    {
         $budgets = (array) config('services.ai_brain.budgets', []);
         $daily = (float) ($budgets['daily'] ?? 0);
         $monthly = (float) ($budgets['monthly'] ?? 0);
@@ -30,10 +43,6 @@ class BudgetGuard
 
         if ($monthly > 0 && $this->paidSpendSince(now()->startOfMonth()) + $openReservations + $additionalReservation > $monthly) {
             throw new AiBrainException('budget_exceeded', 'Monthly AI budget has been reached.');
-        }
-
-        if ($feature->research_cost_limit !== null && (float) $feature->research_cost_total >= (float) $feature->research_cost_limit) {
-            throw new AiBrainException('budget_exceeded', 'This module has reached its AI cost limit.');
         }
     }
 
@@ -117,6 +126,59 @@ class BudgetGuard
         });
     }
 
+    /**
+     * Per-business generation reservation. It enforces the global daily and
+     * monthly limits plus the operation cost cap, but deliberately does not
+     * consume the feature's shared research budget. Generation spend is still
+     * recorded on the reservation row, so daily and monthly accounting remain
+     * accurate without blocking production generation once a module's research
+     * budget is exhausted.
+     */
+    public function reserveOperation(
+        AiBrainFeature $feature,
+        string $operation,
+        string $provider,
+        ?string $model,
+        int $maxOutputTokens,
+        ?int $projectedInputTokens = null,
+        ?float $operationCap = null,
+    ): AiCostReservation {
+        $quote = $this->pricing->quote(
+            $provider,
+            $model,
+            $projectedInputTokens ?? (int) config('services.ai_brain.projected_input_tokens', 30000),
+            $maxOutputTokens,
+        );
+
+        return DB::transaction(function () use ($feature, $operation, $quote, $operationCap): AiCostReservation {
+            $locked = AiBrainFeature::query()->whereKey($feature->getKey())->lockForUpdate()->firstOrFail();
+            $perRun = (float) config('services.ai_brain.budgets.per_run', 0);
+
+            if ($perRun > 0 && $quote['reserved_cost_usd'] > $perRun) {
+                throw new AiBrainException('budget_exceeded', 'The projected AI request exceeds the per-run cost limit.');
+            }
+
+            if ($operationCap !== null && $operationCap > 0 && $quote['reserved_cost_usd'] > $operationCap) {
+                throw new AiBrainException('budget_exceeded', 'The projected AI request exceeds this operation\'s cost limit.');
+            }
+
+            $this->assertWithinGlobalBudget($quote['reserved_cost_usd']);
+
+            return AiCostReservation::query()->create([
+                'uuid' => (string) Str::uuid(),
+                'ai_brain_feature_id' => $locked->getKey(),
+                'operation' => $operation,
+                'provider' => $quote['provider'],
+                'model' => $quote['model'],
+                'status' => 'reserved',
+                'pricing_status' => $quote['status'],
+                'reserved_cost_usd' => $quote['reserved_cost_usd'],
+                'cost_basis' => 'worst_case_reservation',
+                'expires_at' => now()->addMinutes(15),
+            ]);
+        });
+    }
+
     public function settleSuccess(AiCostReservation $reservation, AiProviderResult $result): void
     {
         $estimated = $result->estimatedCost ?? (float) $reservation->reserved_cost_usd;
@@ -132,7 +194,7 @@ class BudgetGuard
         ])->save();
     }
 
-    public function settleFailure(AiCostReservation $reservation, Throwable $exception): void
+    public function settleFailure(AiCostReservation $reservation, Throwable $exception, bool $recordResearch = true): void
     {
         $category = $exception instanceof AiBrainException ? $exception->category : 'unknown_error';
         $notSent = in_array($category, ['not_configured', 'pricing_unknown', 'invalid_prompt_variables'], true);
@@ -145,12 +207,15 @@ class BudgetGuard
             'error_message' => mb_substr($exception->getMessage(), 0, 1000),
             'settled_at' => now(),
         ])->save();
-        $feature = $reservation->feature;
 
-        if ($feature instanceof AiBrainFeature && $estimated > 0) {
-            $feature->forceFill([
-                'research_cost_total' => (float) $feature->research_cost_total + $estimated,
-            ])->save();
+        if ($recordResearch) {
+            $feature = $reservation->feature;
+
+            if ($feature instanceof AiBrainFeature && $estimated > 0) {
+                $feature->forceFill([
+                    'research_cost_total' => (float) $feature->research_cost_total + $estimated,
+                ])->save();
+            }
         }
     }
 

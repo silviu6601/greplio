@@ -160,11 +160,16 @@
         <p>{{ $presentation['executive_summary']['next'] }}</p>
     </div>
 
-    @if (data_get($report->search_demand, 'keywords'))
+    @php
+        $acquisitionKeywords = collect(data_get($report->search_demand, 'acquisition_keywords', data_get($report->search_demand, 'keywords', [])));
+        $informationalTopics = collect(data_get($report->search_demand, 'informational_topics', []));
+        $candidateServices = collect(data_get($report->search_demand, 'candidate_services', []));
+    @endphp
+    @if ($acquisitionKeywords->isNotEmpty())
         <div class="section">
             <h2>What potential customers search for</h2>
             <p class="muted">Relevant searches for {{ data_get($report->search_demand, 'country') ?? 'this market' }}, with demand shown separately for city and country where measured. Estimates are not Google Business Profile impressions or guaranteed customers.</p>
-            @foreach (collect(data_get($report->search_demand, 'keywords')) as $keyword)
+            @foreach ($acquisitionKeywords as $keyword)
                 @if (is_numeric($keyword['search_volume_local'] ?? null))
                     <p><strong>{{ $keyword['keyword'] }}</strong> — {{ number_format((int) $keyword['search_volume_local']).' monthly searches (city estimate)' }}</p>
                 @elseif (is_numeric($keyword['search_volume_national'] ?? null))
@@ -182,6 +187,31 @@
             @if (data_get($report->search_demand, 'limitations'))
                 <p class="muted">{{ implode(' ', data_get($report->search_demand, 'limitations')) }}</p>
             @endif
+        </div>
+    @endif
+
+    @if ($informationalTopics->isNotEmpty())
+        <div class="section">
+            <h2>Questions worth answering</h2>
+            @foreach ($informationalTopics as $topic)
+                <p><strong>{{ $topic['keyword'] }}</strong></p>
+                @if (filled($topic['why_it_matters'] ?? null))
+                    <p class="muted">{{ $topic['why_it_matters'] }}</p>
+                @endif
+            @endforeach
+        </div>
+    @endif
+
+    @if ($candidateServices->isNotEmpty())
+        <div class="section">
+            <h2>Services to confirm</h2>
+            @foreach ($candidateServices as $service)
+                <p><strong>{{ $service['keyword'] }}</strong></p>
+                @if (filled($service['why_it_matters'] ?? null))
+                    <p class="muted">{{ $service['why_it_matters'] }}</p>
+                @endif
+                <p class="muted">Needs owner confirmation before use.</p>
+            @endforeach
         </div>
     @endif
 

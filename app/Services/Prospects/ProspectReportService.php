@@ -215,6 +215,7 @@ class ProspectReportService
                     $context['language'],
                     'report-demand:'.$report->uuid,
                     $this->internalValidation,
+                    $discovery['queries'],
                 )
                 : $this->unavailableSearchDemand('Keyword demand research is not enabled for public reports.');
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
@@ -482,6 +483,7 @@ class ProspectReportService
                 $context['language'],
                 $reference.':demand',
                 $internalValidation,
+                $discovery['queries'],
             )
             : $this->unavailableSearchDemand('Keyword demand research is not enabled for connected audits.');
 
@@ -1002,8 +1004,15 @@ class ProspectReportService
      * @param  array<string, mixed>  $business
      * @return array<string, mixed>
      */
-    private function searchDemandResearch(array $business, string $locality, string $country, string $language, string $reference, bool $internalValidation = false): array
-    {
+    private function searchDemandResearch(
+        array $business,
+        string $locality,
+        string $country,
+        string $language,
+        string $reference,
+        bool $internalValidation = false,
+        array $aiGeneratedQueries = [],
+    ): array {
         $estimate = (float) config('services.prospect_intelligence.estimated_keywords_cost_usd', 0.012)
             + (float) config('services.prospect_intelligence.estimated_ads_volume_cost_usd', 0.01);
 
@@ -1014,7 +1023,14 @@ class ProspectReportService
         }
 
         try {
-            return $this->keywordIntelligence->buildPortfolio($business, $locality, $country, $language, $reference);
+            return $this->keywordIntelligence->buildPortfolio(
+                $business,
+                $locality,
+                $country,
+                $language,
+                $reference,
+                $aiGeneratedQueries,
+            );
         } finally {
             $this->budgets->settle($reference, null);
         }

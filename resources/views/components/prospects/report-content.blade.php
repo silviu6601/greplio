@@ -216,15 +216,17 @@
         <p class="mt-5 border-t border-slate-100 pt-4 text-base font-medium leading-7 text-slate-900">{{ $presentation['executive_summary']['next'] }}</p>
     </section>
 
-    @if (data_get($report->search_demand, 'keywords'))
+    @php
+        $acquisitionKeywords = collect(data_get($report->search_demand, 'acquisition_keywords', data_get($report->search_demand, 'keywords', [])));
+        $informationalTopics = collect(data_get($report->search_demand, 'informational_topics', []));
+        $candidateServices = collect(data_get($report->search_demand, 'candidate_services', []));
+    @endphp
+    @if ($acquisitionKeywords->isNotEmpty())
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="search-demand-heading">
             <h2 id="search-demand-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($magnify) !!}What potential customers search for</h2>
             <p class="mt-2 text-base text-slate-700">Relevant searches for {{ data_get($report->search_demand, 'country') ?? 'this market' }}, with demand shown separately for city and country where measured. These are estimates, not Google Business Profile impressions or guaranteed customers.</p>
-            @php
-                $portfolio = collect(data_get($report->search_demand, 'keywords'));
-            @endphp
             <div class="mt-5 space-y-3">
-                @foreach ($portfolio as $keyword)
+                @foreach ($acquisitionKeywords as $keyword)
                     <div class="rounded-xl border border-slate-200 p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-semibold text-slate-900">{{ $keyword['keyword'] }}</span>
@@ -248,6 +250,41 @@
             @if (data_get($report->search_demand, 'limitations'))
                 <p class="mt-4 text-sm leading-6 text-slate-600">{{ implode(' ', data_get($report->search_demand, 'limitations')) }}</p>
             @endif
+        </section>
+    @endif
+
+    @if ($informationalTopics->isNotEmpty())
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="informational-topics-heading">
+            <h2 id="informational-topics-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($question) !!}Questions worth answering</h2>
+            <p class="mt-2 text-base text-slate-700">Common questions this business could answer to help customers choose them.</p>
+            <div class="mt-5 space-y-3">
+                @foreach ($informationalTopics as $topic)
+                    <div class="rounded-xl border border-slate-200 p-4">
+                        <span class="font-semibold text-slate-900">{{ $topic['keyword'] }}</span>
+                        @if (filled($topic['why_it_matters'] ?? null))
+                            <p class="mt-1 text-base leading-6 text-slate-700">{{ $topic['why_it_matters'] }}</p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if ($candidateServices->isNotEmpty())
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="candidate-services-heading">
+            <h2 id="candidate-services-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($check) !!}Services to confirm</h2>
+            <p class="mt-2 text-base text-slate-700">Possible services that may be relevant but are not yet verified for this business.</p>
+            <div class="mt-5 space-y-3">
+                @foreach ($candidateServices as $service)
+                    <div class="rounded-xl border border-slate-200 p-4">
+                        <span class="font-semibold text-slate-900">{{ $service['keyword'] }}</span>
+                        @if (filled($service['why_it_matters'] ?? null))
+                            <p class="mt-1 text-base leading-6 text-slate-700">{{ $service['why_it_matters'] }}</p>
+                        @endif
+                        <p class="mt-1 text-sm font-medium text-amber-700">Needs owner confirmation before use.</p>
+                    </div>
+                @endforeach
+            </div>
         </section>
     @endif
 

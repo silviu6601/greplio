@@ -14,19 +14,26 @@ use Throwable;
 /**
  * Business-specific commercial keyword intelligence.
  *
- * The previous demand implementation fed locality-laced seeds into the
- * DataForSEO Labs Keyword Ideas endpoint and displayed every returned term
- * without classification. Keyword Ideas is a broad-match, category-clustered
- * dataset, so that produced insurance brands, competitor coffee chains and
- * "chicago weather" next to genuinely relevant searches.
- *
- * This service reverses that: it seeds from verified category and service
- * evidence (without locality), classifies every returned candidate with a
- * deterministic layer plus the Admin AI Brain, then measures national and
- * city-level demand separately and only exposes relevant acquisition terms.
+ * The portfolio is built from two sources: AI-generated customer-search
+ * candidates (hypotheses that are always validated before use) and DataForSEO
+ * Labs keyword candidates (provider suggestions, never approved keywords).
+ * Every candidate receives a semantic classification with a stable identifier,
+ * the portfolios are split by purpose, and demand is measured separately for
+ * country and city scope. Nothing is accepted into the acquisition portfolio
+ * unless a classification with complete semantic assessment supports it.
  */
 class KeywordIntelligenceService
 {
+    /**
+     * Maximum candidates sent to the AI classification call. Provider returns
+     * at most 40 items; AI-generated candidates are prioritised ahead of raw
+     * provider volume so no provider candidate is silently approved without
+     * assessment. Any overflow is marked unclassified and excluded.
+     */
+    public const CLASSIFICATION_SET_LIMIT = 40;
+
+    public const GEO_TRACKING_LIMIT = 3;
+
     public function __construct(
         private readonly DataForSeoClient $client,
         private readonly AiProviderRouter $router,
@@ -36,6 +43,7 @@ class KeywordIntelligenceService
 
     /**
      * @param  array<string, mixed>  $business
+     * @param  array<int, string|array<string, mixed>>  $aiGeneratedQueries
      * @return array<string, mixed>
      */
     public function buildPortfolio(
@@ -44,12 +52,53 @@ class KeywordIntelligenceService
         string $country,
         string $language,
         string $reference,
+        array $aiGeneratedQueries = [],
     ): array {
         $businessName = trim((string) ($business['business_name'] ?? ''));
+
+        $candidates = $this->mergeCandidates(
+            $this->providerCandidates($business, $country, $language),
+            $this->normalizeGeneratedQueries($aiGeneratedQueries),
+        );
+
+        if ($candidates === []) {
+            return $this->emptyPortfolio('No keyword candidates were available for this business.');
+        }
+
+        $assessed = $this->classify($candidates, $business, $locality, $country, $language);
+        $portfolios = $this->portfolios($assessed['candidates']);
+        $acquisition = $this->prioritize(
+            $this->attachLocalDemand($portfolios['acquisition_keywords'], $locality, $country, $language),
+        );
+
+        return [
+            'scope' => 'Relevant commercial keyword candidates with separately measured country and city demand.',
+            'status' => 'available',
+            'country' => $country,
+            'language' => $language,
+            'keywords' => $acquisition,
+            'acquisition_keywords' => $acquisition,
+            'informational_topics' => $portfolios['informational_topics'],
+            'candidate_services' => $portfolios['candidate_services'],
+            'own_brand_keywords' => $portfolios['own_brand_keywords'],
+            'competitor_brand_keywords' => $portfolios['competitor_brand_keywords'],
+            'rejected_candidates' => $portfolios['rejected_candidates'],
+            'geo_tracking_candidates' => array_slice($acquisition, 0, self::GEO_TRACKING_LIMIT),
+            'intelligence' => $assessed['intelligence'],
+            'limitations' => $this->limitations($businessName, $locality, $assessed['intelligence']),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<int, array<string, mixed>>
+     */
+    private function providerCandidates(array $business, string $country, string $language): array
+    {
         $seeds = $this->seeds($business);
 
         if ($seeds === []) {
-            return $this->emptyPortfolio('No verified category or service evidence was available for this business.');
+            return [];
         }
 
         try {
@@ -62,84 +111,67 @@ class KeywordIntelligenceService
                 ['relevance,desc', 'keyword_info.search_volume,desc'],
             );
         } catch (Throwable $exception) {
-            return $this->emptyPortfolio('Keyword demand was unavailable: '.mb_substr($exception->getMessage(), 0, 180), 'provider_failure');
+            return [['provider_failure' => mb_substr($exception->getMessage(), 0, 180)]];
         }
 
-        $candidates = $this->normalizeCandidates($this->flattenProviderItems($ideas['items']));
-
-        if ($candidates === []) {
-            return $this->emptyPortfolio('The keyword provider returned no usable candidates for this business.');
-        }
-
-        $deterministic = $this->deterministicClassification($candidates, $businessName);
-        $ai = $this->aiClassification($candidates, $business, $locality, $country, $language);
-        $merged = $this->mergeClassifications($candidates, $deterministic, $ai, $business, $locality, $businessName);
-        $accepted = $this->accepted($merged);
-
-        if ($accepted === []) {
-            return $this->emptyPortfolio('No sufficiently relevant commercial keywords could be established from the available evidence.');
-        }
-
-        $accepted = $this->attachLocalDemand($accepted, $locality, $country, $language);
-
-        return [
-            'scope' => 'Relevant commercial keyword candidates with measured country and city demand.',
-            'status' => 'available',
-            'country' => $country,
-            'language' => $language,
-            'keywords' => $this->prioritize($accepted),
-            'rejected' => $this->rejected($merged),
-            'intelligence' => $ai,
-            'limitations' => $this->limitations($businessName, $locality),
-        ];
+        return $this->normalizeProviderItems($this->flattenProviderItems($ideas['items'] ?? []));
     }
 
     /**
-     * @param  array<string, mixed>  $business
-     * @return array<int, string>
+     * @param  array<int, string|array<string, mixed>>  $queries
+     * @return array<int, array<string, mixed>>
      */
-    private function seeds(array $business): array
+    private function normalizeGeneratedQueries(array $queries): array
     {
-        $category = $this->categoryKey($business);
-        $services = $this->serviceTerms($business);
+        return collect($queries)
+            ->map(function (string|array $item): array {
+                if (is_string($item)) {
+                    return ['keyword' => trim($item), 'intent' => 'unknown', 'supported_by' => []];
+                }
 
-        return collect([$category, ...$services])
-            ->map(fn ($term): string => trim((string) $term))
-            ->filter(fn (string $term): bool => $term !== '')
-            ->unique(fn (string $term): string => mb_strtolower($term))
+                return [
+                    'keyword' => trim((string) ($item['query'] ?? $item['keyword'] ?? '')),
+                    'intent' => (string) ($item['intent'] ?? 'unknown'),
+                    'supported_by' => array_values(array_map('strval', (array) ($item['supported_by'] ?? []))),
+                ];
+            })
+            ->filter(fn (array $candidate): bool => $candidate['keyword'] !== '')
+            ->map(fn (array $candidate): array => $candidate + [
+                'provenance' => 'ai_generated',
+                'is_another_language' => false,
+                'detected_language' => '',
+                'search_volume_national' => null,
+            ])
             ->values()
             ->all();
     }
 
     /**
-     * @param  array<string, mixed>  $business
+     * @param  array<int, array<string, mixed>>  $provider
+     * @param  array<int, array<string, mixed>>  $generated
+     * @return array<int, array<string, mixed>>
      */
-    private function categoryKey(array $business): ?string
+    private function mergeCandidates(array $provider, array $generated): array
     {
-        $category = trim((string) (
-            $business['category']
-            ?? $business['primary_category']['displayName']
-            ?? $business['primary_category']['name']
-            ?? ''
-        ));
+        if (isset($provider[0]['provider_failure'])) {
+            $provider = [];
+        }
 
-        return $category === '' ? null : $category;
-    }
+        $merged = [];
+        $seen = [];
 
-    /**
-     * @param  array<string, mixed>  $business
-     * @return array<int, string>
-     */
-    private function serviceTerms(array $business): array
-    {
-        return collect((array) ($business['services'] ?? $business['service_items'] ?? []))
-            ->map(fn ($item): string => is_array($item)
-                ? trim((string) ($item['name'] ?? $item['title'] ?? ''))
-                : trim((string) $item))
-            ->filter(fn (string $term): bool => $term !== '')
-            ->take(6)
-            ->values()
-            ->all();
+        foreach ([...$generated, ...$provider] as $candidate) {
+            $key = $this->canonicalKeyword((string) ($candidate['keyword'] ?? ''));
+
+            if ($key === '' || isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $merged[] = $candidate;
+        }
+
+        return $merged;
     }
 
     /**
@@ -158,7 +190,7 @@ class KeywordIntelligenceService
      * @param  array<int, array<string, mixed>>  $items
      * @return array<int, array<string, mixed>>
      */
-    private function normalizeCandidates(array $items): array
+    private function normalizeProviderItems(array $items): array
     {
         return collect($items)
             ->map(fn (array $item): array => [
@@ -169,6 +201,7 @@ class KeywordIntelligenceService
                 'search_volume_national' => is_numeric(data_get($item, 'keyword_info.search_volume'))
                     ? (int) data_get($item, 'keyword_info.search_volume')
                     : null,
+                'provenance' => 'provider',
             ])
             ->filter(fn (array $candidate): bool => $candidate['keyword'] !== '')
             ->values()
@@ -176,43 +209,152 @@ class KeywordIntelligenceService
     }
 
     /**
-     * Deterministic, cheap, safe exclusions that do not require a blacklist of
-     * named brands. These run first and are never overridden by the AI.
-     *
      * @param  array<int, array<string, mixed>>  $candidates
-     * @return array<string, array<string, mixed>>
+     * @param  array<string, mixed>  $business
+     * @return array{candidates: array<int, array<string, mixed>>, intelligence: array<string, mixed>}
      */
-    private function deterministicClassification(array $candidates, string $businessName): array
+    private function classify(array $candidates, array $business, string $locality, string $country, string $language): array
     {
-        $classified = [];
+        $businessName = trim((string) ($business['business_name'] ?? ''));
+        $deterministic = [];
+        $semantic = [];
 
         foreach ($candidates as $candidate) {
-            $keyword = mb_strtolower(trim((string) $candidate['keyword']));
-            $classification = null;
+            $key = $this->canonicalKeyword((string) ($candidate['keyword']));
+            $excluded = $this->deterministicExclusion($candidate, $businessName);
 
-            if ($this->isOwnBrand($keyword, $businessName)) {
-                $classification = 'own_brand';
-            } elseif ($candidate['is_another_language'] === true) {
-                $classification = 'unrelated';
-            } elseif ($this->looksLikeEmployment($keyword)) {
-                $classification = 'employment';
-            } elseif ($candidate['intent'] === 'navigational' && $this->looksLikeBrandLogin($keyword)) {
-                $classification = 'navigational';
-            }
-
-            if ($classification !== null) {
-                $classified[$candidate['keyword']] = [
-                    'classification' => $classification,
-                    'relevance' => 'irrelevant',
-                    'why_it_matters' => '',
-                    'supported_by' => [],
-                    'requires_confirmation' => false,
-                    'deterministic' => true,
-                ];
+            if ($excluded !== null) {
+                $deterministic[$key] = $excluded;
+            } else {
+                $semantic[$key] = $candidate;
             }
         }
 
-        return $classified;
+        $ordered = collect($semantic)
+            ->sortByDesc(fn (array $candidate): array => [
+                $candidate['provenance'] === 'ai_generated' ? 1 : 0,
+                (int) ($candidate['search_volume_national'] ?? 0),
+            ])
+            ->values()
+            ->all();
+        $classifiedSet = array_slice($ordered, 0, self::CLASSIFICATION_SET_LIMIT);
+        $classifiedKeys = collect($classifiedSet)->mapWithKeys(fn (array $candidate): array => [
+            $this->canonicalKeyword((string) $candidate['keyword']) => true,
+        ])->all();
+
+        $ai = $this->aiClassification($classifiedSet, $business, $locality, $country, $language);
+        $aiByKey = [];
+        $inventedIds = 0;
+
+        if ($ai['mode'] === 'adaptive') {
+            foreach ((array) ($ai['classifications'] ?? []) as $record) {
+                if (! is_array($record) || ! is_string($record['id'] ?? null)) {
+                    continue;
+                }
+
+                $id = $record['id'];
+
+                if (! isset($ai['ids'][$id])) {
+                    $inventedIds++;
+
+                    continue;
+                }
+
+                $key = $ai['ids'][$id];
+                $aiByKey[$key] = $record;
+            }
+
+            $ai['invented_ids'] = $inventedIds;
+            $ai['missing_ids'] = array_values(array_diff(array_values($ai['ids']), array_keys($aiByKey)));
+        }
+
+        $assessed = [];
+
+        foreach ($candidates as $candidate) {
+            $key = $this->canonicalKeyword((string) ($candidate['keyword']));
+
+            if (isset($deterministic[$key])) {
+                $assessed[] = $this->applyClassification($candidate, $deterministic[$key], 'deterministic', true);
+
+                continue;
+            }
+
+            if (isset($aiByKey[$key])) {
+                $assessed[] = $this->applyClassification($candidate, $aiByKey[$key], 'ai', true);
+
+                continue;
+            }
+
+            $assessed[] = $this->applyClassification($candidate, [
+                'classification' => 'unclassified',
+                'relevance' => 'irrelevant',
+                'why_it_matters' => '',
+                'supported_by' => [],
+                'requires_confirmation' => false,
+            ], 'none', false, isset($classifiedKeys[$key]) ? 'ai_classification_missing' : 'classification_set_limit');
+        }
+
+        return ['candidates' => $assessed, 'intelligence' => $ai];
+    }
+
+    /**
+     * Deterministic, safe exclusions that never depend on a hardcoded list of
+     * named brands. These are category-agnostic structural signals only. The
+     * deterministic layer never promotes a candidate into the acquisition
+     * portfolio, so a weak or unavailable AI assessment cannot leak supplier,
+     * training, community or competitor terms into the customer report.
+     *
+     * @param  array<string, mixed>  $candidate
+     * @return array<string, mixed>|null
+     */
+    private function deterministicExclusion(array $candidate, string $businessName): ?array
+    {
+        $keyword = mb_strtolower(trim((string) $candidate['keyword']));
+
+        if ($this->isOwnBrand($keyword, $businessName)) {
+            return ['classification' => 'own_brand', 'relevance' => 'irrelevant', 'why_it_matters' => '', 'supported_by' => [], 'requires_confirmation' => false];
+        }
+
+        if ($candidate['is_another_language'] === true) {
+            return ['classification' => 'unrelated', 'relevance' => 'irrelevant', 'why_it_matters' => '', 'supported_by' => [], 'requires_confirmation' => false];
+        }
+
+        if ($this->looksLikeEmployment($keyword)) {
+            return ['classification' => 'employment', 'relevance' => 'irrelevant', 'why_it_matters' => '', 'supported_by' => [], 'requires_confirmation' => false];
+        }
+
+        if ($this->looksLikeTraining($keyword)) {
+            return ['classification' => 'employment', 'relevance' => 'irrelevant', 'why_it_matters' => '', 'supported_by' => [], 'requires_confirmation' => false];
+        }
+
+        if ($this->looksLikeCommunity($keyword)) {
+            return ['classification' => 'navigational', 'relevance' => 'irrelevant', 'why_it_matters' => '', 'supported_by' => [], 'requires_confirmation' => false];
+        }
+
+        if ($candidate['intent'] === 'navigational' && $this->looksLikeBrandLogin($keyword)) {
+            return ['classification' => 'navigational', 'relevance' => 'irrelevant', 'why_it_matters' => '', 'supported_by' => [], 'requires_confirmation' => false];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $candidate
+     * @param  array<string, mixed>  $classification
+     * @return array<string, mixed>
+     */
+    private function applyClassification(array $candidate, array $classification, string $provenance, bool $complete, ?string $incompleteReason = null): array
+    {
+        return $candidate + [
+            'classification' => (string) ($classification['classification'] ?? 'unclassified'),
+            'relevance' => (string) ($classification['relevance'] ?? 'irrelevant'),
+            'why_it_matters' => (string) ($classification['why_it_matters'] ?? ''),
+            'supported_by' => array_values(array_map('strval', (array) ($classification['supported_by'] ?? []))),
+            'requires_confirmation' => (bool) ($classification['requires_confirmation'] ?? false),
+            'classification_provenance' => $provenance,
+            'assessment_complete' => $complete,
+            'incomplete_reason' => $complete ? null : $incompleteReason,
+        ];
     }
 
     private function isOwnBrand(string $keyword, string $businessName): bool
@@ -231,7 +373,17 @@ class KeywordIntelligenceService
 
     private function looksLikeEmployment(string $keyword): bool
     {
-        return preg_match('/\b(job|jobs|career|careers|hiring|vacancy|vacancies|recruit(ing|ment)?|employment|apply now)\b/i', $keyword) === 1;
+        return preg_match('/\b(job|jobs|career|careers|hiring|vacancy|vacancies|recruit(ing|ment)?|employment|apply now|openings)\b/i', $keyword) === 1;
+    }
+
+    private function looksLikeTraining(string $keyword): bool
+    {
+        return preg_match('/\b(apprenticeship|apprentice|internship|training|trainee|certification|school|course|classes|degree|license exam)\b/i', $keyword) === 1;
+    }
+
+    private function looksLikeCommunity(string $keyword): bool
+    {
+        return preg_match('/\b(reddit|quora|forum|forums|stack exchange|subreddit)\b/i', $keyword) === 1;
     }
 
     private function looksLikeBrandLogin(string $keyword): bool
@@ -240,16 +392,16 @@ class KeywordIntelligenceService
     }
 
     /**
-     * Business-specific semantic relevance from the Admin AI Brain. A single
-     * structured call classifies every candidate, keeping cost low and reuse
-     * aligned with the existing local_search feature.
-     *
      * @param  array<int, array<string, mixed>>  $candidates
      * @param  array<string, mixed>  $business
      * @return array<string, mixed>
      */
     private function aiClassification(array $candidates, array $business, string $locality, string $country, string $language): array
     {
+        if ($candidates === []) {
+            return ['mode' => 'adaptive', 'classifications' => [], 'ids' => []];
+        }
+
         $feature = AiBrainFeature::query()->where('key', 'local_search')->first();
         $prompt = $feature?->prompts()
             ->where('key', 'keyword_classification')
@@ -262,26 +414,30 @@ class KeywordIntelligenceService
             return [
                 'mode' => 'fallback',
                 'reason' => $feature === null || $prompt === null ? 'prompt_unavailable' : 'ai_brain_disabled',
+                'classifications' => [],
+                'ids' => [],
             ];
         }
 
-        $candidatesForAi = collect($candidates)
-            ->sortByDesc(fn (array $candidate): int => (int) ($candidate['search_volume_national'] ?? 0))
-            ->take(20)
-            ->values()
-            ->all();
+        $ids = [];
+        $descriptors = [];
+
+        foreach (array_values($candidates) as $index => $candidate) {
+            $id = 'k'.($index + 1);
+            $ids[$id] = $this->canonicalKeyword((string) $candidate['keyword']);
+            $descriptors[] = [
+                'id' => $id,
+                'keyword' => (string) $candidate['keyword'],
+                'intent' => (string) ($candidate['intent'] ?? 'unknown'),
+            ];
+        }
+
         $parts = $this->prompts->composeParts($prompt, [
             'business' => json_encode($this->businessSummary($business), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'locality' => trim($locality),
             'country' => $country,
             'language' => $language,
-            'candidates' => json_encode(
-                collect($candidatesForAi)->map(fn (array $candidate): array => [
-                    'keyword' => $candidate['keyword'],
-                    'intent' => $candidate['intent'],
-                ])->values()->all(),
-                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-            ),
+            'candidates' => json_encode($descriptors, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
         $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
         $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
@@ -289,7 +445,7 @@ class KeywordIntelligenceService
         $reservation = null;
 
         try {
-            $reservation = $this->aiBudgets->reserve(
+            $reservation = $this->aiBudgets->reserveOperation(
                 $feature,
                 'search_keyword_classification',
                 $provider,
@@ -320,6 +476,7 @@ class KeywordIntelligenceService
                 'model' => $result->model,
                 'rationale' => (string) ($result->structured['rationale'] ?? ''),
                 'classifications' => (array) ($result->structured['classifications'] ?? []),
+                'ids' => $ids,
                 'input_tokens' => $result->inputTokens,
                 'output_tokens' => $result->outputTokens,
                 'estimated_cost' => $result->estimatedCost,
@@ -327,7 +484,7 @@ class KeywordIntelligenceService
             ];
         } catch (Throwable $exception) {
             if ($reservation !== null) {
-                $this->aiBudgets->settleFailure($reservation, $exception);
+                $this->aiBudgets->settleFailure($reservation, $exception, recordResearch: false);
             }
 
             return [
@@ -335,116 +492,79 @@ class KeywordIntelligenceService
                 'reason' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
                 'prompt_id' => $prompt->getKey(),
                 'prompt_version' => $prompt->version,
+                'classifications' => [],
+                'ids' => [],
             ];
         }
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $candidates
-     * @param  array<string, array<string, mixed>>  $deterministic
-     * @param  array<string, mixed>  $ai
-     * @return array<int, array<string, mixed>>
+     * @param  array<int, array<string, mixed>>  $assessed
+     * @return array<string, array<int, array<string, mixed>>>
      */
-    private function mergeClassifications(array $candidates, array $deterministic, array $ai, array $business, string $locality, string $businessName): array
+    private function portfolios(array $assessed): array
     {
-        $aiClassifications = [];
+        $acquisition = [];
+        $informational = [];
+        $candidateServices = [];
+        $ownBrand = [];
+        $competitorBrand = [];
+        $rejected = [];
 
-        foreach ((array) ($ai['classifications'] ?? []) as $classification) {
-            if (is_array($classification) && is_string($classification['keyword'] ?? null)) {
-                $aiClassifications[mb_strtolower(trim($classification['keyword']))] = $classification;
+        foreach ($assessed as $candidate) {
+            $classification = (string) ($candidate['classification'] ?? 'unclassified');
+            $relevance = (string) ($candidate['relevance'] ?? 'irrelevant');
+
+            if ($classification === 'acquisition' && $relevance === 'relevant' && ($candidate['assessment_complete'] ?? false) === true) {
+                $acquisition[] = $this->cleanKeyword($candidate);
+            } elseif ($classification === 'informational' && $relevance === 'relevant') {
+                $informational[] = $this->cleanKeyword($candidate);
+            } elseif ($classification === 'candidate_service') {
+                $candidateServices[] = $this->cleanKeyword($candidate);
+            } elseif ($classification === 'own_brand') {
+                $ownBrand[] = $this->cleanKeyword($candidate);
+            } elseif ($classification === 'competitor_brand') {
+                $competitorBrand[] = $this->cleanKeyword($candidate);
+            } else {
+                $rejected[] = [
+                    'keyword' => (string) ($candidate['keyword'] ?? ''),
+                    'classification' => $classification,
+                    'relevance' => $relevance,
+                    'intent' => (string) ($candidate['intent'] ?? 'unknown'),
+                    'reason' => (string) ($candidate['incomplete_reason'] ?? $classification),
+                ];
             }
         }
 
-        return collect($candidates)
-            ->map(function (array $candidate) use ($deterministic, $aiClassifications, $business, $locality, $businessName): array {
-                $key = mb_strtolower(trim((string) $candidate['keyword']));
-                $classification = $deterministic[$candidate['keyword']] ?? null;
-
-                if ($classification === null && isset($aiClassifications[$key])) {
-                    $classification = $aiClassifications[$key];
-                }
-
-                if ($classification === null) {
-                    $classification = $this->fallbackClassification($candidate, $business, $locality, $businessName);
-                }
-
-                return $candidate + [
-                    'classification' => (string) ($classification['classification'] ?? 'unrelated'),
-                    'relevance' => (string) ($classification['relevance'] ?? 'irrelevant'),
-                    'why_it_matters' => (string) ($classification['why_it_matters'] ?? ''),
-                    'supported_by' => array_values(array_map('strval', (array) ($classification['supported_by'] ?? []))),
-                    'requires_confirmation' => (bool) ($classification['requires_confirmation'] ?? false),
-                ];
-            })
-            ->values()
-            ->all();
+        return [
+            'acquisition_keywords' => $acquisition,
+            'informational_topics' => $informational,
+            'candidate_services' => $candidateServices,
+            'own_brand_keywords' => $ownBrand,
+            'competitor_brand_keywords' => $competitorBrand,
+            'rejected_candidates' => $rejected,
+        ];
     }
 
     /**
      * @param  array<string, mixed>  $candidate
-     * @param  array<string, mixed>  $business
      * @return array<string, mixed>
      */
-    private function fallbackClassification(array $candidate, array $business, string $locality, string $businessName): array
+    private function cleanKeyword(array $candidate): array
     {
-        if ($this->isOwnBrand(mb_strtolower((string) $candidate['keyword']), $businessName)) {
-            return ['classification' => 'own_brand', 'relevance' => 'irrelevant', 'why_it_matters' => '', 'supported_by' => [], 'requires_confirmation' => false];
-        }
-
-        $keyword = mb_strtolower(trim((string) $candidate['keyword']));
-        $grounded = collect($this->seeds($business))
-            ->map(fn ($seed): string => mb_strtolower(trim((string) $seed)))
-            ->filter(fn (string $seed): bool => $seed !== '' && str_contains($keyword, $seed))
-            ->isNotEmpty();
-        $normalizedLocality = mb_strtolower(trim(Str::ascii($locality)));
-        $localIntent = $normalizedLocality !== ''
-            && (str_contains(mb_strtolower(Str::ascii($keyword)), $normalizedLocality)
-                || str_contains(mb_strtolower(Str::ascii($keyword)), 'near me')
-                || str_contains(mb_strtolower(Str::ascii($keyword)), 'nearby'));
-
-        if ($grounded && in_array($candidate['intent'], ['commercial', 'transactional'], true)) {
-            return ['classification' => 'acquisition', 'relevance' => 'relevant', 'why_it_matters' => 'Relevant local customer search.', 'supported_by' => [], 'requires_confirmation' => false];
-        }
-
-        if ($localIntent && in_array($candidate['intent'], ['commercial', 'transactional'], true)) {
-            return ['classification' => 'acquisition', 'relevance' => 'relevant', 'why_it_matters' => 'Relevant local customer search.', 'supported_by' => [], 'requires_confirmation' => false];
-        }
-
-        if ($grounded && $candidate['intent'] === 'informational') {
-            return ['classification' => 'informational', 'relevance' => 'relevant', 'why_it_matters' => 'A customer question worth answering with content.', 'supported_by' => [], 'requires_confirmation' => false];
-        }
-
-        return ['classification' => 'unrelated', 'relevance' => 'irrelevant', 'why_it_matters' => '', 'supported_by' => [], 'requires_confirmation' => false];
-    }
-
-    /**
-     * @param  array<int, array<string, mixed>>  $merged
-     * @return array<int, array<string, mixed>>
-     */
-    private function accepted(array $merged): array
-    {
-        return collect($merged)
-            ->filter(fn (array $candidate): bool => in_array($candidate['relevance'], ['relevant', 'candidate'], true)
-                && in_array($candidate['classification'], ['acquisition', 'informational', 'candidate_service'], true))
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @param  array<int, array<string, mixed>>  $merged
-     * @return array<int, array<string, mixed>>
-     */
-    private function rejected(array $merged): array
-    {
-        return collect($merged)
-            ->filter(fn (array $candidate): bool => $candidate['relevance'] === 'irrelevant')
-            ->map(fn (array $candidate): array => [
-                'keyword' => $candidate['keyword'],
-                'classification' => $candidate['classification'],
-                'intent' => $candidate['intent'],
-            ])
-            ->values()
-            ->all();
+        return [
+            'keyword' => (string) ($candidate['keyword'] ?? ''),
+            'intent' => (string) ($candidate['intent'] ?? 'unknown'),
+            'classification' => (string) ($candidate['classification'] ?? ''),
+            'relevance' => (string) ($candidate['relevance'] ?? ''),
+            'why_it_matters' => (string) ($candidate['why_it_matters'] ?? ''),
+            'supported_by' => array_values(array_map('strval', (array) ($candidate['supported_by'] ?? []))),
+            'requires_confirmation' => (bool) ($candidate['requires_confirmation'] ?? false),
+            'search_volume_national' => $candidate['search_volume_national'] ?? null,
+            'search_volume_local' => null,
+            'demand_scope' => 'unavailable',
+            'classification_provenance' => (string) ($candidate['classification_provenance'] ?? 'none'),
+        ];
     }
 
     /**
@@ -453,22 +573,20 @@ class KeywordIntelligenceService
      */
     private function attachLocalDemand(array $accepted, string $locality, string $country, string $language): array
     {
-        $top = array_slice($accepted, 0, 12);
-
-        if ($top === [] || trim($locality) === '') {
-            return collect($accepted)->map(fn (array $candidate): array => $candidate + ['search_volume_local' => null])->all();
+        if ($accepted === [] || trim($locality) === '') {
+            return $accepted;
         }
 
         try {
             $response = $this->client->keywordSearchVolumeLive(
-                collect($top)->pluck('keyword')->all(),
+                collect($accepted)->pluck('keyword')->all(),
                 $locality,
                 $country,
                 $language,
             );
             $localVolumes = collect((array) data_get($response, 'items', []))
                 ->mapWithKeys(fn (array $item): array => [
-                    mb_strtolower(trim((string) ($item['keyword'] ?? ''))) => is_numeric(data_get($item, 'search_volume'))
+                    $this->canonicalKeyword((string) ($item['keyword'] ?? '')) => is_numeric(data_get($item, 'search_volume'))
                         ? (int) data_get($item, 'search_volume')
                         : null,
                 ])
@@ -479,9 +597,11 @@ class KeywordIntelligenceService
 
         return collect($accepted)
             ->map(function (array $candidate) use ($localVolumes): array {
-                $key = mb_strtolower(trim((string) $candidate['keyword']));
+                $key = $this->canonicalKeyword((string) $candidate['keyword']);
+                $candidate['search_volume_local'] = $localVolumes[$key] ?? null;
+                $candidate['demand_scope'] = $this->demandScope($candidate);
 
-                return $candidate + ['search_volume_local' => $localVolumes[$key] ?? null];
+                return $candidate;
             })
             ->all();
     }
@@ -495,27 +615,144 @@ class KeywordIntelligenceService
         $limit = max(3, (int) config('services.prospect_intelligence.keyword_portfolio_limit', 16));
 
         return collect($accepted)
-            ->sortByDesc(fn (array $candidate): int => (int) ($candidate['search_volume_national'] ?? 0))
+            ->sortByDesc(fn (array $candidate): int => $this->priorityScore($candidate))
             ->take($limit)
             ->values()
             ->map(function (array $candidate, int $index): array {
                 $candidate['priority'] = $index + 1;
-                $candidate['demand_scope'] = $candidate['search_volume_local'] !== null ? 'local' : 'national';
 
                 return $candidate;
             })
             ->all();
     }
 
+    private function priorityScore(array $candidate): int
+    {
+        $grounded = ($candidate['supported_by'] ?? []) !== [] ? 100_000_000 : 0;
+        $local = is_numeric($candidate['search_volume_local'] ?? null) ? 1_000_000 + min((int) $candidate['search_volume_local'], 999_999) : 0;
+        $national = is_numeric($candidate['search_volume_national'] ?? null) ? min((int) $candidate['search_volume_national'], 999_999) : 0;
+
+        return $grounded + $local + $national;
+    }
+
+    private function demandScope(array $candidate): string
+    {
+        if (is_numeric($candidate['search_volume_local'] ?? null)) {
+            return 'local';
+        }
+
+        if (is_numeric($candidate['search_volume_national'] ?? null)) {
+            return 'national';
+        }
+
+        return 'unavailable';
+    }
+
     /**
+     * @param  array<string, mixed>  $business
      * @return array<int, string>
      */
-    private function limitations(string $businessName, string $locality): array
+    private function seeds(array $business): array
+    {
+        return collect([
+            $this->categoryKey($business),
+            ...$this->additionalCategoryTerms($business),
+            ...$this->serviceTerms($business),
+        ])
+            ->map(fn ($term): string => trim((string) $term))
+            ->filter(fn (string $term): bool => $term !== '')
+            ->unique(fn (string $term): string => mb_strtolower($term))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     */
+    private function categoryKey(array $business): ?string
+    {
+        $category = trim((string) (
+            $business['category']
+            ?? $business['primary_category']['displayName']
+            ?? $business['primary_category']['name']
+            ?? ''
+        ));
+
+        return $category === '' ? null : $category;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    private function additionalCategoryTerms(array $business): array
+    {
+        return collect((array) ($business['additional_categories'] ?? []))
+            ->map(fn ($item): string => is_array($item)
+                ? trim((string) ($item['name'] ?? $item['displayName'] ?? ''))
+                : trim((string) $item))
+            ->filter(fn (string $term): bool => $term !== '')
+            ->take(8)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    private function serviceTerms(array $business): array
+    {
+        return collect((array) ($business['services'] ?? $business['service_items'] ?? []))
+            ->map(fn ($item): string => is_array($item)
+                ? trim((string) ($item['name'] ?? $item['title'] ?? $item['displayName'] ?? ''))
+                : trim((string) $item))
+            ->filter(fn (string $term): bool => $term !== '')
+            ->take(8)
+            ->values()
+            ->all();
+    }
+
+    private function canonicalKeyword(string $keyword): string
+    {
+        return mb_strtolower(trim(Str::ascii($keyword)));
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function businessSummary(array $business): array
+    {
+        $description = trim((string) ($business['description'] ?? ''));
+
+        return [
+            'business_name' => (string) ($business['business_name'] ?? ''),
+            'category' => $this->categoryKey($business),
+            'additional_categories' => $this->additionalCategoryTerms($business),
+            'services' => $this->serviceTerms($business),
+            'description' => $description !== '' ? mb_substr($description, 0, 500) : null,
+            'website' => $business['website'] ?? $business['url'] ?? null,
+            'address' => (string) ($business['address'] ?? ''),
+            'service_area' => $business['service_area'] ?? null,
+            'business_model' => $business['business_model'] ?? null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $intelligence
+     * @return array<int, string>
+     */
+    private function limitations(string $businessName, string $locality, array $intelligence): array
     {
         $limitations = [
             'Demand is an estimate from Google keyword datasets, not actual Google Business Profile impressions, clicks or guaranteed customers.',
             'Country-level estimates come from the DataForSEO Labs keyword dataset; city-level estimates come from Google Ads keyword data where available.',
         ];
+
+        if (($intelligence['mode'] ?? '') === 'fallback') {
+            $limitations[] = 'Semantic classification was unavailable, so only conservatively validated searches are shown.';
+        }
 
         if ($businessName === '' || $locality === '') {
             $limitations[] = 'Business identity or locality was incomplete, so brand and geographic filtering is limited.';
@@ -530,25 +767,18 @@ class KeywordIntelligenceService
     private function emptyPortfolio(string $reason, string $status = 'unavailable'): array
     {
         return [
-            'scope' => 'Relevant commercial keyword candidates with measured country and city demand.',
+            'scope' => 'Relevant commercial keyword candidates with separately measured country and city demand.',
             'status' => $status,
             'keywords' => [],
-            'rejected' => [],
+            'acquisition_keywords' => [],
+            'informational_topics' => [],
+            'candidate_services' => [],
+            'own_brand_keywords' => [],
+            'competitor_brand_keywords' => [],
+            'rejected_candidates' => [],
+            'geo_tracking_candidates' => [],
             'intelligence' => ['mode' => 'fallback', 'reason' => $reason],
             'limitations' => [$reason],
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $business
-     * @return array{category: ?string, services: array<int, string>, business_name: string}
-     */
-    private function businessSummary(array $business): array
-    {
-        return [
-            'business_name' => (string) ($business['business_name'] ?? ''),
-            'category' => $this->categoryKey($business),
-            'services' => $this->serviceTerms($business),
         ];
     }
 }

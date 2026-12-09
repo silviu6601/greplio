@@ -222,9 +222,9 @@ class ProspectIntelligenceSchemas
                     'maxItems' => 40,
                     'items' => [
                         'type' => 'object',
-                        'required' => ['keyword', 'classification', 'relevance', 'why_it_matters', 'supported_by'],
+                        'required' => ['id', 'classification', 'relevance', 'why_it_matters', 'supported_by'],
                         'properties' => [
-                            'keyword' => ['type' => 'string'],
+                            'id' => ['type' => 'string'],
                             'classification' => [
                                 'type' => 'string',
                                 'enum' => [
