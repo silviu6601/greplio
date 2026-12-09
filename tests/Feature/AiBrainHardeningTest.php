@@ -148,6 +148,41 @@ class AiBrainHardeningTest extends FeatureTest
         }
     }
 
+    public function test_reserve_operation_does_not_consume_the_shared_research_budget(): void
+    {
+        $feature = AiBrainFeature::query()->where('key', 'local_search')->firstOrFail();
+        $feature->forceFill(['research_cost_limit' => 0.01, 'research_cost_total' => 0])->save();
+        $budgets = app(BudgetGuard::class);
+
+        $reservation = $budgets->reserveOperation(
+            $feature,
+            'search_keyword_classification',
+            'deepseek',
+            'deepseek-flash',
+            1000,
+            projectedInputTokens: 1000,
+            operationCap: 0.02,
+        );
+
+        $this->assertSame(0.0, (float) $feature->refresh()->research_cost_total);
+
+        $budgets->settleSuccess($reservation, new AiProviderResult(
+            provider: 'deepseek',
+            model: 'deepseek-flash',
+            protocol: 'responses',
+            content: '{}',
+            structured: [],
+            inputTokens: 1000,
+            outputTokens: 1000,
+            durationMs: 100,
+            estimatedCost: 0.0005,
+        ));
+
+        $this->assertSame(0.0, (float) $feature->refresh()->research_cost_total);
+        $this->assertSame('settled', $reservation->refresh()->status);
+        $this->assertGreaterThan(0, (float) $reservation->estimated_cost_usd);
+    }
+
     public function test_business_manager_uses_a_feature_specific_evaluation_specification(): void
     {
         $feature = AiBrainFeature::query()->where('key', 'business_manager')->firstOrFail();

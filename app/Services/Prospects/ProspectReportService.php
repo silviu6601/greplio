@@ -215,7 +215,7 @@ class ProspectReportService
                     $context['language'],
                     'report-demand:'.$report->uuid,
                     $this->internalValidation,
-                    $discovery['queries'],
+                    $discovery['intelligence']['candidates'] ?? [],
                 )
                 : $this->unavailableSearchDemand('Keyword demand research is not enabled for public reports.');
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
@@ -483,7 +483,7 @@ class ProspectReportService
                 $context['language'],
                 $reference.':demand',
                 $internalValidation,
-                $discovery['queries'],
+                $discovery['intelligence']['candidates'] ?? [],
             )
             : $this->unavailableSearchDemand('Keyword demand research is not enabled for connected audits.');
 

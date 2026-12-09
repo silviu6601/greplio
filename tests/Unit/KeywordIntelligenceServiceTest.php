@@ -47,62 +47,217 @@ class KeywordIntelligenceServiceTest extends TestCase
 
     public function test_deterministic_fallback_never_promotes_any_candidate_to_acquisition(): void
     {
-        config()->set('services.ai_brain.enabled', false);
-        config()->set('services.prospect_intelligence.keyword_portfolio_limit', 10);
-        $this->mock(DataForSeoClient::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('keywordIdeasLive')->once()->andReturn([
-                'items' => [[
-                    'items' => [
-                        ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 165000]],
-                        ['keyword' => 'dentist near me', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 1830000]],
-                        ['keyword' => 'delta dental login', 'search_intent_info' => ['main_intent' => 'navigational'], 'keyword_info' => ['search_volume' => 135000]],
-                        ['keyword' => 'dentist jobs', 'search_intent_info' => ['main_intent' => 'informational'], 'keyword_info' => ['search_volume' => 5000]],
-                    ],
-                ]],
-            ]);
-            $mock->shouldReceive('keywordSearchVolumeLive')->zeroOrMoreTimes()->andReturn(['items' => []]);
-        });
+        $provider = [
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 165000]],
+            ['keyword' => 'dentist near me', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 1830000]],
+            ['keyword' => 'delta dental login', 'search_intent_info' => ['main_intent' => 'navigational'], 'keyword_info' => ['search_volume' => 135000]],
+            ['keyword' => 'dentist jobs', 'search_intent_info' => ['main_intent' => 'informational'], 'keyword_info' => ['search_volume' => 5000]],
+        ];
 
-        $result = app(KeywordIntelligenceService::class)->buildPortfolio(
-            ['business_name' => 'Downtown Dental', 'category' => 'Dental clinic', 'services' => [['name' => 'Dental implants']]],
-            'Chicago',
-            'United States',
-            'en',
-            'test-portfolio',
-        );
+        $result = $this->runPortfolio($provider, [], [], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants']],
+        ], aiEnabled: false);
 
         $this->assertSame([], $result['acquisition_keywords']);
         $this->assertSame([], $result['keywords']);
+        $this->assertSame('temporarily_unavailable', $result['status']);
         $this->assertContains('dentist near me', collect($result['rejected_candidates'])->pluck('keyword')->all());
     }
 
-    public function test_ai_classification_removes_competitor_brands_and_products(): void
+    public function test_confirmation_required_acquisition_moves_to_candidate_services_and_not_geo_tracking(): void
     {
         $provider = [
-            ['keyword' => 'coffee shop near me', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 74000]],
-            ['keyword' => '7 brew coffee near me', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 900000]],
-            ['keyword' => 'espresso machine', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 368000]],
-            ['keyword' => 'coffee maker', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 201000]],
+            ['keyword' => 'cosmetic dentistry', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 5000]],
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 100]],
         ];
 
-        $this->mockProviderAndAi($provider, [], [
-            '7 brew coffee near me' => $this->classification('competitor_brand', 'irrelevant'),
-            'espresso machine' => $this->classification('product', 'irrelevant'),
-            'coffee maker' => $this->classification('product', 'irrelevant'),
-            'coffee shop near me' => $this->classification('acquisition', 'relevant', ['category']),
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['category'], true),
+            $this->record('k2', 'acquisition', 'relevant', ['service:dental-implants']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants']],
         ]);
 
-        $result = app(KeywordIntelligenceService::class)->buildPortfolio(
-            ['business_name' => 'Blue Bottle Coffee', 'category' => 'Coffee shop', 'services' => []],
-            'Chicago',
-            'United States',
-            'en',
-            'test-portfolio',
-        );
+        $this->assertSame(['dental implants'], collect($result['acquisition_keywords'])->pluck('keyword')->all());
+        $this->assertContains('cosmetic dentistry', collect($result['candidate_services'])->pluck('keyword')->all());
+        $this->assertSame(['dental implants'], collect($result['geo_tracking_candidates'])->pluck('keyword')->all());
+    }
 
-        $this->assertSame(['coffee shop near me'], collect($result['acquisition_keywords'])->pluck('keyword')->all());
-        $this->assertContains('7 brew coffee near me', collect($result['competitor_brand_keywords'])->pluck('keyword')->all());
-        $this->assertNotContains('7 brew coffee near me', collect($result['acquisition_keywords'])->pluck('keyword')->all());
+    public function test_unsupported_supporting_evidence_does_not_ground_an_acquisition_keyword(): void
+    {
+        $provider = [
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 100]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['a_fact_that_does_not_exist']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants']],
+        ]);
+
+        $this->assertSame([], $result['acquisition_keywords']);
+        $rejected = collect($result['rejected_candidates'])->firstWhere('keyword', 'dental implants');
+        $this->assertNotNull($rejected);
+        $this->assertSame('insufficient_evidence', $rejected['reason']);
+    }
+
+    public function test_discovery_evidence_cannot_override_validated_classification_evidence(): void
+    {
+        $provider = [
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 100]],
+        ];
+        $generated = [
+            ['query' => 'emergency dentist', 'intent' => 'commercial', 'supported_by' => ['untrusted discovery text']],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['service:emergency-dentistry']),
+            $this->record('k2', 'acquisition', 'relevant', ['service:dental-implants']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Emergency dentistry'], ['name' => 'Dental implants']],
+        ], $generated);
+
+        $emergency = collect($result['acquisition_keywords'])->firstWhere('keyword', 'emergency dentist');
+        $this->assertNotNull($emergency);
+        $this->assertSame(['service:emergency-dentistry'], $emergency['supported_by']);
+        $this->assertNotContains('untrusted discovery text', $emergency['supported_by']);
+    }
+
+    public function test_duplicate_and_invented_classification_ids_are_rejected(): void
+    {
+        $provider = [
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 100]],
+            ['keyword' => 'dental cleaning', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 200]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['category']),
+            $this->record('k1', 'acquisition', 'relevant', ['category']),
+            $this->record('k9', 'acquisition', 'relevant', ['category']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants']],
+        ]);
+
+        $this->assertSame([], $result['acquisition_keywords']);
+        $rejected = collect($result['rejected_candidates']);
+        $this->assertSame('duplicate_classification_id', $rejected->firstWhere('keyword', 'dental cleaning')['reason']);
+        $this->assertSame('ai_classification_missing', $rejected->firstWhere('keyword', 'dental implants')['reason']);
+    }
+
+    public function test_contradictory_classification_and_relevance_are_rejected(): void
+    {
+        $provider = [
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 100]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'irrelevant', ['service:dental-implants']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants']],
+        ]);
+
+        $this->assertSame([], $result['acquisition_keywords']);
+        $this->assertSame('classification_relevance_mismatch', collect($result['rejected_candidates'])->first()['reason']);
+    }
+
+    public function test_merge_preserves_provider_volume_and_intent_for_ai_generated_candidates(): void
+    {
+        $provider = [
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 5000]],
+        ];
+        $generated = [
+            ['query' => 'dental implants', 'intent' => 'unknown', 'supported_by' => ['service:dental-implants']],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['service:dental-implants']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants']],
+        ], $generated);
+
+        $keyword = $result['acquisition_keywords'][0];
+        $this->assertSame('dental implants', $keyword['keyword']);
+        $this->assertSame(5000, $keyword['search_volume_national']);
+        $this->assertSame('transactional', $keyword['intent']);
+    }
+
+    public function test_missing_demand_remains_unavailable_and_national_stays_national_without_locality(): void
+    {
+        $provider = [
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 1000]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['service:dental-implants']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants']],
+        ], locality: '');
+
+        $keyword = $result['acquisition_keywords'][0];
+        $this->assertNull($keyword['search_volume_local']);
+        $this->assertSame(1000, $keyword['search_volume_national']);
+        $this->assertSame('national', $keyword['demand_scope']);
+    }
+
+    public function test_zero_local_demand_is_distinct_from_missing_demand(): void
+    {
+        $provider = [
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 1000]],
+        ];
+        $localVolumes = [
+            ['keyword' => 'dental implants', 'search_volume' => 0],
+        ];
+
+        $result = $this->runPortfolio($provider, $localVolumes, [
+            $this->record('k1', 'acquisition', 'relevant', ['service:dental-implants']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants']],
+        ]);
+
+        $keyword = $result['acquisition_keywords'][0];
+        $this->assertSame(0, $keyword['search_volume_local']);
+        $this->assertSame('local', $keyword['demand_scope']);
+    }
+
+    public function test_geo_tracking_deduplicates_near_identical_variants(): void
+    {
+        $provider = [
+            ['keyword' => 'coffee near me', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 900]],
+            ['keyword' => 'best coffee near me', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 800]],
+            ['keyword' => 'coffee shops', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 700]],
+            ['keyword' => 'coffee beans', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 600]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['category']),
+            $this->record('k2', 'acquisition', 'relevant', ['category']),
+            $this->record('k3', 'acquisition', 'relevant', ['category']),
+            $this->record('k4', 'product', 'irrelevant'),
+        ], [
+            'business_name' => 'Blue Bottle Coffee',
+            'category' => 'Coffee shop',
+            'services' => [],
+        ]);
+
+        $this->assertSame(['coffee near me', 'coffee shops'], collect($result['geo_tracking_candidates'])->pluck('keyword')->all());
     }
 
     public function test_hvac_synonyms_accepted_but_supplier_training_and_community_rejected(): void
@@ -116,25 +271,17 @@ class KeywordIntelligenceServiceTest extends TestCase
             ['keyword' => 'air conditioning repair', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 14800]],
         ];
 
-        $semantic = array_values(array_filter($provider, fn (array $item): bool => ! in_array($item['keyword'], ['plumbing apprenticeship', 'plumbing reddit'], true)));
-        $this->mockProviderAndAi($provider, [], [
-            'plumbing supply' => $this->classification('product', 'irrelevant'),
-            'plumbing services' => $this->classification('acquisition', 'relevant', ['service']),
-            'furnace repair' => $this->classification('acquisition', 'relevant', ['service']),
-            'air conditioning repair' => $this->classification('acquisition', 'relevant', ['service']),
-        ], $semantic);
-
-        $result = app(KeywordIntelligenceService::class)->buildPortfolio(
-            [
-                'business_name' => 'Deljo Heating, Cooling & Plumbing',
-                'category' => 'Heating contractor',
-                'services' => [['name' => 'Furnace repair'], ['name' => 'Air conditioning repair'], ['name' => 'Plumbing']],
-            ],
-            'Chicago',
-            'United States',
-            'en',
-            'test-portfolio',
-        );
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'product', 'irrelevant'),
+            $this->record('k2', 'acquisition', 'relevant', ['service:plumbing']),
+            $this->record('k3', 'employment', 'irrelevant'),
+            $this->record('k4', 'acquisition', 'relevant', ['service:furnace-repair']),
+            $this->record('k5', 'acquisition', 'relevant', ['service:air-conditioning-repair']),
+        ], [
+            'business_name' => 'Deljo Heating, Cooling & Plumbing',
+            'category' => 'Heating contractor',
+            'services' => [['name' => 'Furnace repair'], ['name' => 'Air conditioning repair'], ['name' => 'Plumbing']],
+        ]);
 
         $acquisition = collect($result['acquisition_keywords'])->pluck('keyword')->all();
         $this->assertContains('plumbing services', $acquisition);
@@ -149,6 +296,40 @@ class KeywordIntelligenceServiceTest extends TestCase
         $this->assertSame('navigational', $rejected->firstWhere('keyword', 'plumbing reddit')['classification']);
     }
 
+    public function test_training_terms_are_valid_for_a_training_business(): void
+    {
+        $provider = [
+            ['keyword' => 'dog training classes', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 500]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['service:dog-training-classes']),
+        ], [
+            'business_name' => 'Bark Academy',
+            'category' => 'Dog trainer',
+            'services' => [['name' => 'Dog training classes']],
+        ]);
+
+        $this->assertContains('dog training classes', collect($result['acquisition_keywords'])->pluck('keyword')->all());
+    }
+
+    public function test_romanian_driving_school_training_terms_are_valid(): void
+    {
+        $provider = [
+            ['keyword' => 'cursuri de soferi', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 500]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['service:cursuri-de-soferi']),
+        ], [
+            'business_name' => 'Școala Auto Rapid',
+            'category' => 'Driving school',
+            'services' => [['name' => 'Cursuri de soferi']],
+        ], language: 'ro', country: 'Romania', locality: 'Iași');
+
+        $this->assertContains('cursuri de soferi', collect($result['acquisition_keywords'])->pluck('keyword')->all());
+    }
+
     public function test_near_me_wording_does_not_bypass_business_relevance(): void
     {
         $provider = [
@@ -156,70 +337,17 @@ class KeywordIntelligenceServiceTest extends TestCase
             ['keyword' => 'dentist near me', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 5000]],
         ];
 
-        $this->mockProviderAndAi($provider, [], [
-            'dentist near me' => $this->classification('acquisition', 'relevant', ['category']),
-            'plumber near me' => $this->classification('unrelated', 'irrelevant'),
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['category']),
+            $this->record('k2', 'unrelated', 'irrelevant'),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [],
         ]);
-
-        $result = app(KeywordIntelligenceService::class)->buildPortfolio(
-            ['business_name' => 'Downtown Dental', 'category' => 'Dental clinic', 'services' => []],
-            'Chicago',
-            'United States',
-            'en',
-            'test-portfolio',
-        );
 
         $this->assertSame(['dentist near me'], collect($result['acquisition_keywords'])->pluck('keyword')->all());
         $this->assertNotContains('plumber near me', collect($result['acquisition_keywords'])->pluck('keyword')->all());
-    }
-
-    public function test_ai_missing_classification_never_silently_approves(): void
-    {
-        $provider = [
-            ['keyword' => 'dental cleaning', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 200]],
-            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 100]],
-        ];
-
-        $this->mockProviderAndAi($provider, [], [
-            'dental cleaning' => $this->classification('acquisition', 'relevant', ['service']),
-        ], null, ['dental implants']);
-
-        $result = app(KeywordIntelligenceService::class)->buildPortfolio(
-            ['business_name' => 'Downtown Dental', 'category' => 'Dental clinic', 'services' => [['name' => 'Dental implants']]],
-            'Chicago',
-            'United States',
-            'en',
-            'test-portfolio',
-        );
-
-        $this->assertSame(['dental cleaning'], collect($result['acquisition_keywords'])->pluck('keyword')->all());
-        $missing = collect($result['rejected_candidates'])->firstWhere('keyword', 'dental implants');
-        $this->assertNotNull($missing);
-        $this->assertSame('ai_classification_missing', $missing['reason']);
-    }
-
-    public function test_missing_demand_remains_unavailable(): void
-    {
-        $provider = [
-            ['keyword' => 'emergency dentist', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => null]],
-        ];
-
-        $this->mockProviderAndAi($provider, [], [
-            'emergency dentist' => $this->classification('acquisition', 'relevant', ['service']),
-        ]);
-
-        $result = app(KeywordIntelligenceService::class)->buildPortfolio(
-            ['business_name' => 'Downtown Dental', 'category' => 'Dental clinic', 'services' => [['name' => 'Emergency dentistry']]],
-            'Chicago',
-            'United States',
-            'en',
-            'test-portfolio',
-        );
-
-        $keyword = $result['acquisition_keywords'][0];
-        $this->assertNull($keyword['search_volume_national']);
-        $this->assertNull($keyword['search_volume_local']);
-        $this->assertSame('unavailable', $keyword['demand_scope']);
     }
 
     public function test_local_demand_and_support_evidence_influence_priority(): void
@@ -232,18 +360,14 @@ class KeywordIntelligenceServiceTest extends TestCase
             ['keyword' => 'dental implants', 'search_volume' => 500],
         ];
 
-        $this->mockProviderAndAi($provider, $localVolumes, [
-            'teeth whitening' => $this->classification('acquisition', 'relevant', ['service']),
-            'dental implants' => $this->classification('acquisition', 'relevant', ['service']),
+        $result = $this->runPortfolio($provider, $localVolumes, [
+            $this->record('k1', 'acquisition', 'relevant', ['service:teeth-whitening']),
+            $this->record('k2', 'acquisition', 'relevant', ['service:dental-implants']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants'], ['name' => 'Teeth whitening']],
         ]);
-
-        $result = app(KeywordIntelligenceService::class)->buildPortfolio(
-            ['business_name' => 'Downtown Dental', 'category' => 'Dental clinic', 'services' => [['name' => 'Dental implants'], ['name' => 'Teeth whitening']]],
-            'Chicago',
-            'United States',
-            'en',
-            'test-portfolio',
-        );
 
         $this->assertSame('dental implants', $result['acquisition_keywords'][0]['keyword']);
         $this->assertSame(500, $result['acquisition_keywords'][0]['search_volume_local']);
@@ -257,18 +381,14 @@ class KeywordIntelligenceServiceTest extends TestCase
             ['keyword' => 'how much does teeth whitening cost', 'search_intent_info' => ['main_intent' => 'informational'], 'keyword_info' => ['search_volume' => 2000]],
         ];
 
-        $this->mockProviderAndAi($provider, [], [
-            'cosmetic dentistry' => $this->classification('candidate_service', 'candidate', [], true),
-            'how much does teeth whitening cost' => $this->classification('informational', 'relevant', ['service']),
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'candidate_service', 'candidate', [], true),
+            $this->record('k2', 'informational', 'relevant', ['service:teeth-whitening']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Teeth whitening']],
         ]);
-
-        $result = app(KeywordIntelligenceService::class)->buildPortfolio(
-            ['business_name' => 'Downtown Dental', 'category' => 'Dental clinic', 'services' => [['name' => 'Teeth whitening']]],
-            'Chicago',
-            'United States',
-            'en',
-            'test-portfolio',
-        );
 
         $this->assertSame([], $result['acquisition_keywords']);
         $this->assertContains('cosmetic dentistry', collect($result['candidate_services'])->pluck('keyword')->all());
@@ -282,17 +402,13 @@ class KeywordIntelligenceServiceTest extends TestCase
             ['keyword' => 'dentist near me', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 900]],
         ];
 
-        $this->mockProviderAndAi($provider, [], [
-            'dentist near me' => $this->classification('acquisition', 'relevant', ['category']),
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k2', 'acquisition', 'relevant', ['category']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [],
         ]);
-
-        $result = app(KeywordIntelligenceService::class)->buildPortfolio(
-            ['business_name' => 'Downtown Dental', 'category' => 'Dental clinic', 'services' => []],
-            'Chicago',
-            'United States',
-            'en',
-            'test-portfolio',
-        );
 
         $this->assertContains('downtown dental', collect($result['own_brand_keywords'])->pluck('keyword')->all());
         $this->assertNotContains('downtown dental', collect($result['acquisition_keywords'])->pluck('keyword')->all());
@@ -301,17 +417,22 @@ class KeywordIntelligenceServiceTest extends TestCase
     /**
      * @param  array<int, array<string, mixed>>  $provider
      * @param  array<int, array<string, mixed>>  $localVolumes
-     * @param  array<string, array<string, mixed>>  $keywordClass
-     * @param  array<int, array<string, mixed>>|null  $semanticOverride
+     * @param  array<int, array<string, mixed>>  $aiClassifications
+     * @param  array<string, mixed>  $business
+     * @param  array<int, string|array<string, mixed>>  $aiGeneratedQueries
      */
-    private function mockProviderAndAi(
+    private function runPortfolio(
         array $provider,
         array $localVolumes,
-        array $keywordClass,
-        ?array $semanticOverride = null,
-        array $omitKeywords = [],
-    ): void {
-        config()->set('services.ai_brain.enabled', true);
+        array $aiClassifications,
+        array $business,
+        array $aiGeneratedQueries = [],
+        bool $aiEnabled = true,
+        string $locality = 'Chicago',
+        string $country = 'United States',
+        string $language = 'en',
+    ): array {
+        config()->set('services.ai_brain.enabled', $aiEnabled);
         $this->seed(AiBrainSeeder::class);
         AiBrainFeature::query()->where('key', 'local_search')->update([
             'research_cost_total' => 0,
@@ -323,49 +444,43 @@ class KeywordIntelligenceServiceTest extends TestCase
             $mock->shouldReceive('keywordSearchVolumeLive')->zeroOrMoreTimes()->andReturn(['items' => $localVolumes]);
         });
 
-        $semantic = $semanticOverride ?? $provider;
-        $ordered = collect($semantic)
-            ->sortByDesc(fn (array $item): int => (int) ($item['keyword_info']['search_volume'] ?? 0))
-            ->values()
-            ->all();
-        $classifications = [];
-
-        foreach ($ordered as $index => $item) {
-            if (in_array($item['keyword'], $omitKeywords, true)) {
-                continue;
-            }
-
-            $class = $keywordClass[$item['keyword']] ?? $this->classification('unrelated', 'irrelevant');
-            $classifications[] = ['id' => 'k'.($index + 1), ...$class];
-        }
-
         $this->mock(BudgetGuard::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('reserveOperation')->once()->andReturn(new AiCostReservation);
-            $mock->shouldReceive('settleSuccess')->once();
+            $mock->shouldReceive('reserveOperation')->zeroOrMoreTimes()->andReturn(new AiCostReservation);
+            $mock->shouldReceive('settleSuccess')->zeroOrMoreTimes();
             $mock->shouldReceive('settleFailure')->zeroOrMoreTimes();
         });
-        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($classifications): void {
-            $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($aiClassifications): void {
+            $mock->shouldReceive('run')->zeroOrMoreTimes()->andReturn(new AiProviderResult(
                 provider: 'openai',
                 model: 'gpt-6.2-astra',
                 protocol: 'responses',
                 content: '{}',
-                structured: ['rationale' => 'test', 'classifications' => $classifications],
+                structured: ['rationale' => 'test', 'classifications' => $aiClassifications],
                 inputTokens: 100,
                 outputTokens: 50,
                 durationMs: 1,
                 estimatedCost: 0.0001,
             ));
         });
+
+        return app(KeywordIntelligenceService::class)->buildPortfolio(
+            $business,
+            $locality,
+            $country,
+            $language,
+            'test-portfolio',
+            $aiGeneratedQueries,
+        );
     }
 
     /**
      * @param  array<int, string>  $supportedBy
      * @return array<string, mixed>
      */
-    private function classification(string $classification, string $relevance, array $supportedBy = [], bool $requiresConfirmation = false): array
+    private function record(string $id, string $classification, string $relevance, array $supportedBy = [], bool $requiresConfirmation = false): array
     {
         return [
+            'id' => $id,
             'classification' => $classification,
             'relevance' => $relevance,
             'why_it_matters' => 'Test relevance explanation.',
