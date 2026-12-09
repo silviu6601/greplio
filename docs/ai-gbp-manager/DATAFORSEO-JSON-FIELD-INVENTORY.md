@@ -263,6 +263,13 @@ as live-verified.
   ignored and are now mapped.
 - `title` is the business name key in maps/my_business_info items.
 
+Mapping corrections (2026-12-09, owner RustyBrick example): connected opening
+hours read `work_time.work_hours.timetable`; public review count resolves
+`rating.votes_count ?? review_count`; accessibility resolves both
+`attributes.available_attributes.accessibility` and
+`available_attributes.accessibility`; public and authorized service lists are
+kept separate.
+
 Downstream deterministic consumers of this inventory:
 `DeterministicAuditEvaluator`, `LocalVisibilityService`,
 `ProspectReportService::competitors()`, `ComprehensiveProfileAuditService`,

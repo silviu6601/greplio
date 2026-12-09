@@ -73,7 +73,7 @@ class PublicBusinessObservationService
                 'phone' => $item['phone'] ?? null,
                 'website' => $item['url'] ?? null,
                 'description' => $item['description'] ?? null,
-                'work_hours' => $item['work_hours'] ?? null,
+                'work_hours' => data_get($item, 'work_time.work_hours.timetable'),
                 'rating' => $item['rating'] ?? null,
                 'rating_distribution' => $item['rating_distribution'] ?? null,
                 'place_id' => $item['place_id'] ?? null,

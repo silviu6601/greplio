@@ -82,6 +82,42 @@ class ComprehensiveProfileAuditTest extends FeatureTest
         $this->assertArrayHasKey('category_applicability', $credit);
     }
 
+    public function test_public_audit_maps_dataforseo_fields_into_deterministic_findings(): void
+    {
+        $business = [
+            'business_name' => 'RustyBrick, Inc.',
+            'category' => 'Software company',
+            'address' => '250 W Nyack Rd #200, West Nyack, NY 10994',
+            'rating' => 4.7,
+            'review_count' => 49,
+            'description' => 'Since 1994, RustyBrick has been creating Web and mobile software.',
+            'website' => null,
+            'phone' => '+1877-467-8789',
+            'work_hours' => [
+                'monday' => [['open' => ['hour' => 8, 'minute' => 30], 'close' => ['hour' => 18, 'minute' => 0]]],
+            ],
+            'services' => [[
+                'category' => 'Internet Marketing Service',
+                'title' => 'Citation Building',
+                'snippet' => 'Citations are an important factor.',
+                'price' => ['current' => 5, 'currency' => 'CAD', 'is_price_range' => false],
+            ]],
+            'rating_distribution' => ['1' => 2, '2' => 0, '3' => 2, '4' => 4, '5' => 41],
+            'available_attributes' => ['accessibility' => ['has_wheelchair_accessible_entrance']],
+            'total_photos' => 35,
+            'place_id' => 'ChIJP0warDDowokRfvXMkBqL5Cg',
+            'cid' => '2946633002421908862',
+        ];
+
+        $result = app(ComprehensiveProfileAuditService::class)->public($business);
+        $findings = collect($result['deterministic_findings'])->keyBy('rule_id');
+
+        $this->assertSame('not_triggered', $findings['rating_distribution_reconciles']['result']);
+        $this->assertSame('not_triggered', $findings['service_price_currency_inconsistent']['result']);
+        $this->assertSame('not_triggered', $findings['services_duplicate_titles']['result']);
+        $this->assertSame('not_triggered', $findings['public_photo_count_zero']['result']);
+    }
+
     public function test_coverage_distinguishes_explicit_false_from_unset_and_records_exhaustive_catalogue_count(): void
     {
         [$location] = $this->location();

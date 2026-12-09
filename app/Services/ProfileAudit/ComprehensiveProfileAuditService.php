@@ -187,10 +187,11 @@ class ComprehensiveProfileAuditService
             is_string($description) ? EvidenceState::OBSERVED->value : EvidenceState::UNKNOWN->value,
             is_string($description) ? 'complete' : 'unknown');
 
-        $scalar('profile.rating.votes_count', data_get($public, 'rating.votes_count') ?? data_get($profile, 'review_count') ?? null);
+        $votesCount = data_get($public, 'rating.votes_count') ?? $public['review_count'] ?? null;
+        $scalar('profile.rating.votes_count', $votesCount);
         $scalar('profile.website_domain', $this->websiteDomain($public['website'] ?? $public['url'] ?? data_get($profile, 'website') ?? null));
 
-        $workHours = $public['work_hours'] ?? $public['work_time']['work_hours']['timetable'] ?? data_get($profile, 'regular_hours') ?? null;
+        $workHours = $public['work_hours'] ?? null;
         $add('profile.work_hours', $workHours,
             $workHours === null ? EvidenceState::UNKNOWN->value : EvidenceState::OBSERVED->value,
             $workHours === null ? 'unknown' : 'complete');
@@ -206,7 +207,8 @@ class ComprehensiveProfileAuditService
             $categoryIds === null ? EvidenceState::UNKNOWN->value : ($categoryIds === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value),
             $categoryIds === null ? 'unknown' : 'complete');
 
-        $accessibility = data_get($public, 'attributes.available_attributes.accessibility');
+        $accessibility = data_get($public, 'attributes.available_attributes.accessibility')
+            ?? data_get($public, 'available_attributes.accessibility');
         $availableAttributes = $accessibility ?? [];
         $add('profile.wheelchair_accessible', $accessibility,
             $accessibility === null ? EvidenceState::UNKNOWN->value : ($accessibility === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value),
@@ -215,16 +217,16 @@ class ComprehensiveProfileAuditService
             $availableAttributes === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value,
             'complete');
 
-        $services = data_get($profile, 'service_items') ?? $public['services'] ?? null;
-        $add('authorized.service_items', $services ?? [],
-            $services === null ? EvidenceState::UNKNOWN->value : ($services === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value),
-            $services === null ? 'unknown' : 'complete');
-        $add('authorized.service_descriptions', is_array($services) ? array_values(array_filter(array_map(
+        $authorizedServices = data_get($profile, 'service_items');
+        $add('authorized.service_items', $authorizedServices ?? [],
+            $authorizedServices === null ? EvidenceState::UNKNOWN->value : ($authorizedServices === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value),
+            $authorizedServices === null ? 'unknown' : 'complete');
+        $add('authorized.service_descriptions', is_array($authorizedServices) ? array_values(array_filter(array_map(
             fn (mixed $service): ?string => is_array($service) ? ($service['description'] ?? $service['proposed_description'] ?? null) : null,
-            (array) $services,
-        ))) : [], is_array($services) && $services !== [] ? EvidenceState::OBSERVED->value : EvidenceState::UNKNOWN->value, 'complete');
+            (array) $authorizedServices,
+        ))) : [], is_array($authorizedServices) && $authorizedServices !== [] ? EvidenceState::OBSERVED->value : EvidenceState::UNKNOWN->value, 'complete');
 
-        $servicesList = is_array($services) ? $services : [];
+        $servicesList = is_array($public['services'] ?? null) ? $public['services'] : [];
         $currencies = collect($servicesList)
             ->map(fn (mixed $service): mixed => is_array($service) ? data_get($service, 'price.currency') : null)
             ->filter()
@@ -242,7 +244,6 @@ class ComprehensiveProfileAuditService
         $add('profile.services.currency_inconsistent', $currencies->count() > 1, EvidenceState::OBSERVED->value, 'complete');
         $add('profile.services_missing_description', $missingServiceDescriptions, EvidenceState::OBSERVED->value, 'complete');
 
-        $votesCount = data_get($public, 'rating.votes_count');
         $distribution = (array) ($public['rating_distribution'] ?? []);
         $distributionSum = collect($distribution)->filter(fn (mixed $count): bool => is_numeric($count))->sum();
         $add('profile.rating.distribution_reconciles', is_numeric($votesCount) && $distribution !== []
