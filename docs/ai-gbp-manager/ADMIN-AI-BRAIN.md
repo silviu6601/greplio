@@ -28,6 +28,24 @@ version, must never leak one tenant's data to another, and must never cache
 failed or incomplete results. Cost optimization, caching, intelligence quality
 and execution speed are permanent requirements.
 
+## Deterministic first (owner decision, 2026-12-09)
+Every audit check, measurement and calculation that can be reliably determined
+from structured evidence is implemented as programming logic, never as an AI
+call. AI must not analyze raw JSON, count items, calculate dates, compare
+numeric values or identify deterministic field changes. Deterministic audit
+rules live in the versioned rule catalogue
+(`DeterministicAuditRuleRegistry`) and are executed only by the bounded,
+safe evaluators in `DeterministicAuditEvaluator`; stored rule definitions are
+data only and never contain executable code. Rule versions are configurable via
+`profile_audit.rules_version`, are research-backed, and may be proposed,
+evaluated, approved, versioned and rolled back through the Admin AI Brain. AI is
+reserved for semantic intelligence (business understanding, relevance,
+interpretation, prioritization, drafting) and never changes measured facts.
+See `DETERMINISTIC-AUDIT-RULE-CATALOGUE.md`,
+`AUDIT-RULE-VERSIONING.md`, `AI-VS-DETERMINISTIC-RESPONSIBILITIES.md`,
+`EVIDENCE-COVERAGE-REQUIREMENTS.md`, `RULE-TO-ACTION-MAPPING.md` and
+`DATAFORSEO-JSON-FIELD-INVENTORY.md`.
+
 ## Admin experience
 Admin > AI Brain: feature registry, current approved guidance, research history, source links and publication/retrieval dates, evidence quality and conflicts, next research run, last success/failure, pending changes, evaluations, costs, alerts and rollback controls.
 Admin > AI Brain > feature: purpose, feature owner, applicable locales/industries, approved knowledge version, prompt versions, output schema, guardrails, model and settings, research cadence, evaluation fixtures, usage and results. View the actual effective system/developer/user templates, tool definitions and schemas, composed request preview with synthetic data, renderer/validator/evaluator/research prompts, version diffs and sanitized example execution. Mask credentials and tenant/customer/reviewer data; restrict access by role and audit access/changes. Do not expose hidden model reasoning. Show model-generated decision summaries and evidence instead.

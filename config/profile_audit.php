@@ -3,6 +3,17 @@
 return [
     'registry_version' => env('PROFILE_AUDIT_REGISTRY_VERSION', '2026.12.02.1'),
 
+    /*
+     * Deterministic audit rule catalogue version.
+     *
+     * Changing this version invalidates any cached rule evaluation results and
+     * forces AI interpretations of deterministic findings to be refreshed. The
+     * catalogue is versioned separately from the capability registry because
+     * threshold and wording changes can be reviewed without changing the
+     * underlying capability matrix.
+     */
+    'rules_version' => env('PROFILE_AUDIT_RULES_VERSION', '2026.12.09.1'),
+
     'website' => [
         'enabled' => (bool) env('PROFILE_AUDIT_WEBSITE_ENABLED', true),
         'max_pages' => (int) env('PROFILE_AUDIT_WEBSITE_MAX_PAGES', 5),

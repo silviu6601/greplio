@@ -17,6 +17,14 @@ Keep token usage low.
   configurable per feature through the Admin AI Brain; cost optimization,
   prompt caching, intelligence quality and execution speed are permanent
   requirements. (Owner decision, recorded 2026-12-09.)
+- Deterministic first. Every audit check, measurement and calculation that can
+  reliably be determined from structured evidence must use programming logic,
+  not AI. AI is reserved for genuine semantic intelligence (business
+  understanding, relevance, interpretation, prioritization, drafting) and must
+  never change measured facts, count items, compare numbers or analyze raw
+  JSON. Audit rules are versioned, research-backed, safe (no executable rule
+  content) and approved through the Admin AI Brain before activation.
+  (Owner decision, recorded 2026-12-09.)
 - No fake reviews, incentives, review gating, or auto-posted AI replies.
 - AI replies are drafts only. A human must review and publish.
 - Official Google rating/review count comes from latest Google profile data, not synced review rows.
