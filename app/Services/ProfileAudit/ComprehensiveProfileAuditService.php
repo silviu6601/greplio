@@ -224,6 +224,41 @@ class ComprehensiveProfileAuditService
             (array) $services,
         ))) : [], is_array($services) && $services !== [] ? EvidenceState::OBSERVED->value : EvidenceState::UNKNOWN->value, 'complete');
 
+        $servicesList = is_array($services) ? $services : [];
+        $currencies = collect($servicesList)
+            ->map(fn (mixed $service): mixed => is_array($service) ? data_get($service, 'price.currency') : null)
+            ->filter()
+            ->unique()
+            ->values();
+        $missingServiceDescriptions = collect($servicesList)
+            ->filter(fn (mixed $service): bool => is_array($service)
+                && blank($service['snippet'] ?? null)
+                && blank($service['description'] ?? null))
+            ->values()
+            ->all();
+        $add('profile.services', $servicesList,
+            $servicesList === [] ? EvidenceState::CONFIRMED_EMPTY->value : EvidenceState::OBSERVED->value,
+            'partial');
+        $add('profile.services.currency_inconsistent', $currencies->count() > 1, EvidenceState::OBSERVED->value, 'complete');
+        $add('profile.services_missing_description', $missingServiceDescriptions, EvidenceState::OBSERVED->value, 'complete');
+
+        $votesCount = data_get($public, 'rating.votes_count');
+        $distribution = (array) ($public['rating_distribution'] ?? []);
+        $distributionSum = collect($distribution)->filter(fn (mixed $count): bool => is_numeric($count))->sum();
+        $add('profile.rating.distribution_reconciles', is_numeric($votesCount) && $distribution !== []
+            && (int) $distributionSum === (int) $votesCount, EvidenceState::OBSERVED->value, 'complete');
+
+        $scalar('profile.feature_id', $public['feature_id'] ?? null);
+        $scalar('profile.contact_url', $public['contact_url'] ?? null);
+        $scalar('profile.book_online_url', $public['book_online_url'] ?? null);
+        $scalar('profile.main_image', $public['main_image'] ?? null);
+        $add('profile.people_also_search', (array) ($public['people_also_search'] ?? []),
+            ($public['people_also_search'] ?? null) === null ? EvidenceState::UNKNOWN->value : EvidenceState::OBSERVED->value,
+            'partial');
+        $add('profile.popular_times', $public['popular_times'] ?? null,
+            ($public['popular_times'] ?? null) === null ? EvidenceState::UNKNOWN->value : EvidenceState::OBSERVED->value,
+            'complete');
+
         $add('authorized.category', data_get($profile, 'primary_category.displayName') ?? data_get($profile, 'primary_category.name') ?? null,
             EvidenceState::OBSERVED->value, 'complete');
         $add('authorized.website', data_get($profile, 'website') ?? null,

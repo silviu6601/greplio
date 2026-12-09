@@ -25,6 +25,21 @@ quotas. The seed defaults are 30 days for recent posts and recent reviews, and
 they can be adjusted per rule through the Admin AI Brain override mechanism
 (`DeterministicRuleOverrides` + `php artisan greplio:audit-rule-override`).
 
+## Owner field-value rules (2026-12-09)
+
+The owner-supplied live response added four deterministic rules that extract
+value from already-returned JSON without new paid requests:
+
+| Rule | Evaluator | Evidence requirement | Trigger |
+| --- | --- | --- | --- |
+| services_duplicate_titles | duplicates | profile.services[].title | has_duplicates |
+| services_missing_descriptions | count_compare | profile.services_missing_description | > 0 |
+| service_price_currency_inconsistent | boolean | profile.services.currency_inconsistent | true |
+| rating_distribution_reconciles | boolean | profile.rating.distribution_reconciles | false |
+
+`rating.distribution_reconciles` is computed deterministically by summing
+`rating_distribution` and comparing it with `rating.votes_count`.
+
 ## Classification taxonomy
 
 - `official_google_requirement` — Google requires the item.

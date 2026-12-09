@@ -203,6 +203,30 @@ class DeterministicAuditEvaluatorTest extends TestCase
         $this->assertSame(30, app(DeterministicAuditRuleRegistry::class)->definition('posts_latest_older_than_threshold')['threshold']);
     }
 
+    public function test_rating_distribution_reconciliation_and_service_currency_consistency(): void
+    {
+        $mismatch = $this->evaluate(['profile.rating.distribution_reconciles' => $this->item(false, EvidenceState::OBSERVED, 'complete')]);
+        $this->assertSame('triggered', $this->byRule($mismatch, 'rating_distribution_reconciles')['result']);
+
+        $consistent = $this->evaluate(['profile.services.currency_inconsistent' => $this->item(false, EvidenceState::OBSERVED, 'complete')]);
+        $this->assertSame('not_triggered', $this->byRule($consistent, 'service_price_currency_inconsistent')['result']);
+    }
+
+    public function test_duplicate_service_titles_and_missing_service_descriptions_are_detected(): void
+    {
+        $duplicates = $this->evaluate(['profile.services' => $this->item([
+            ['title' => 'Consulting', 'snippet' => 'a'],
+            ['title' => 'Consulting', 'snippet' => 'b'],
+        ], EvidenceState::OBSERVED, 'partial')]);
+        $this->assertSame('triggered', $this->byRule($duplicates, 'services_duplicate_titles')['result']);
+
+        $missingDescriptions = $this->evaluate(
+            ['profile.services_missing_description' => $this->item([['title' => 'Consulting']], EvidenceState::OBSERVED, 'complete')],
+            ['has_services' => true],
+        );
+        $this->assertSame('triggered', $this->byRule($missingDescriptions, 'services_missing_descriptions')['result']);
+    }
+
     /**
      * @param  array<string, array<string, mixed>>  $evidence
      * @param  array<string, mixed>  $context

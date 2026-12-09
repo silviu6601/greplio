@@ -82,6 +82,37 @@ Discarded or under-used fields with deterministic value: `place_topics`,
 `questions_and_answers_count`, `logo`, `main_image`, `rating_distribution`,
 `book_online_url`, `contact_url`, `is_claimed`.
 
+### Services, attributes, people-also-search and pricing (owner example, 2026-12-09)
+
+The owner-supplied live example confirmed these additional structures:
+
+- `services[]` is an array of `{category, title, snippet, price}` where `price`
+  is `{current, regular, max_value, currency, is_price_range, displayed_price}`.
+  `category` is the service category label, `title` the service name, `snippet`
+  the business-provided description.
+- `attributes.available_attributes` is a nested object grouped by section
+  (`from_the_business`, `service_options`, `accessibility`, `planning`, ...);
+  `attributes.unavailable_attributes` is `null` when none are reported.
+- `people_also_search[]` is `{cid, feature_id, title, rating}` — informational
+  related searches, not verified competitors.
+- `place_topics` is review-mention keyword counts — informational customer
+  themes, not verified services.
+- `rating_distribution` is `{1..5}` star counts; reconcile against
+  `rating.votes_count`.
+- `popular_times`, `local_business_links`, `contact_url`, `book_online_url`,
+  `feature_id`, `price_level`, `hotel_rating` and `datetime` are also returned.
+
+Normalization now persists these fields on the canonical public observation
+(`normalizedBusiness` and `PublicBusinessObservationService`) and exposes them
+to the deterministic evaluator as `profile.services`, `profile.services.price`,
+`profile.services_missing_description`, `profile.services.currency_inconsistent`,
+`profile.rating.distribution_reconciles`, `profile.people_also_search`,
+`profile.popular_times`, `profile.contact_url`, `profile.book_online_url`,
+`profile.feature_id`, `profile.main_image` and `profile.logo`.
+
+`people_also_search` entries are never promoted to competitor evidence, and
+`place_topics` entries are never promoted to services.
+
 ## 2. business_data/google/reviews/task_post + task_get
 
 Live. task_post cost observed: $0.00075/task; task_get cost: $0. Poll transient
