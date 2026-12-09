@@ -11,12 +11,20 @@ use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\Prospects\KeywordIntelligenceService;
 use Database\Seeders\AiBrainSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
 class KeywordIntelligenceServiceTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.prospect_intelligence.keyword_cache_enabled', false);
+    }
 
     public function test_portfolio_seeds_include_verified_additional_categories_without_locality(): void
     {
@@ -412,6 +420,59 @@ class KeywordIntelligenceServiceTest extends TestCase
 
         $this->assertContains('downtown dental', collect($result['own_brand_keywords'])->pluck('keyword')->all());
         $this->assertNotContains('downtown dental', collect($result['acquisition_keywords'])->pluck('keyword')->all());
+    }
+
+    public function test_available_portfolio_is_cached_and_reused_without_duplicate_provider_calls(): void
+    {
+        config()->set('services.prospect_intelligence.keyword_cache_enabled', true);
+        config()->set('services.prospect_intelligence.keyword_cache_ttl_seconds', 60);
+        config()->set('services.ai_brain.enabled', true);
+        Cache::flush();
+        $this->seed(AiBrainSeeder::class);
+        AiBrainFeature::query()->where('key', 'local_search')->update([
+            'research_cost_total' => 0,
+            'research_cost_limit' => 100,
+        ]);
+
+        $provider = [
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 100]],
+        ];
+        $business = [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants']],
+        ];
+
+        $this->mock(DataForSeoClient::class, function (MockInterface $mock) use ($provider): void {
+            $mock->shouldReceive('keywordIdeasLive')->once()->andReturn(['items' => [['items' => $provider]]]);
+            $mock->shouldReceive('keywordSearchVolumeLive')->zeroOrMoreTimes()->andReturn(['items' => []]);
+        });
+        $this->mock(BudgetGuard::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('reserveOperation')->zeroOrMoreTimes()->andReturn(new AiCostReservation);
+            $mock->shouldReceive('settleSuccess')->zeroOrMoreTimes();
+            $mock->shouldReceive('settleFailure')->zeroOrMoreTimes();
+        });
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+                provider: 'deepseek',
+                model: 'deepseek-flash',
+                protocol: 'chat_completions',
+                content: '{}',
+                structured: ['rationale' => 'test', 'classifications' => [$this->record('k1', 'acquisition', 'relevant', ['service:dental-implants'])]],
+                inputTokens: 100,
+                outputTokens: 50,
+                durationMs: 1,
+                estimatedCost: 0.0001,
+            ));
+        });
+
+        $first = app(KeywordIntelligenceService::class)->buildPortfolio($business, 'Chicago', 'United States', 'en', 'test-cache', []);
+        $second = app(KeywordIntelligenceService::class)->buildPortfolio($business, 'Chicago', 'United States', 'en', 'test-cache', []);
+
+        $this->assertSame('available', $first['status']);
+        $this->assertSame($first, $second);
+
+        Cache::flush();
     }
 
     /**

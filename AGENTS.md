@@ -11,6 +11,12 @@ Keep token usage low.
   capabilities may be preserved where they already work, but no additional
   development time is allocated to other markets without explicit owner
   approval. (Owner decision, recorded 2026-12-08.)
+- DeepSeek Flash (`deepseek-flash`) is Greplio's preferred default text AI
+  model. Do not default to DeepSeek V4 Pro or OpenAI merely because they were
+  used during earlier milestones. Providers and models remain independently
+  configurable per feature through the Admin AI Brain; cost optimization,
+  prompt caching, intelligence quality and execution speed are permanent
+  requirements. (Owner decision, recorded 2026-12-09.)
 - No fake reviews, incentives, review gating, or auto-posted AI replies.
 - AI replies are drafts only. A human must review and publish.
 - Official Google rating/review count comes from latest Google profile data, not synced review rows.

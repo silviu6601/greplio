@@ -6,6 +6,28 @@ Date: 2026-12-01.
 ## Rule
 Every customer-facing feature must have a corresponding registered intelligence module in the admin AI system. For deterministic features, the module may only maintain relevant standards, policies, checks and research; do not insert an LLM into deterministic execution. No new intelligent feature is complete without its research, knowledge, prompt transparency, evaluations and operating visibility. Business AI Manager decides WHAT to do for a particular business; central Admin AI Brain maintains HOW to do it safely and effectively. Research shared knowledge once, apply per business with tenant isolation. Do not equate continuous learning with model fine-tuning or uncontrolled self-modification.
 
+## Default model, caching and cost strategy (owner decision, 2026-12-09)
+DeepSeek Flash (`deepseek-flash`) is the preferred default text model. Do not
+default to DeepSeek V4 Pro or OpenAI merely because they were used in earlier
+milestones. Providers and models remain independently configurable per feature
+through prompt `model_settings`; never hardcode a model identifier inside an
+individual service. DeepSeek thinking mode is enabled by default, but
+straightforward structured tasks (keyword classification, structured
+extraction, intent classification, simple summaries, review classification,
+language detection and routine JSON generation) should run in non-thinking mode
+unless measured quality justifies the extra tokens and latency. DeepSeek disk
+context caching is automatic; prompts must keep a stable reusable prefix
+(system instructions, feature instructions, approved knowledge, schema, then
+business evidence, then the changing task) and never place timestamps, request
+ids or business names before the reusable prefix. Cache-hit and cache-miss
+input tokens, reasoning tokens, pricing versions and peak/off-peak billing are
+recorded per request. Application-level caches (validated keyword portfolios,
+provider catalogues, demand and understanding) must key on every result-affecting
+dimension including model, prompt version, knowledge version and schema
+version, must never leak one tenant's data to another, and must never cache
+failed or incomplete results. Cost optimization, caching, intelligence quality
+and execution speed are permanent requirements.
+
 ## Admin experience
 Admin > AI Brain: feature registry, current approved guidance, research history, source links and publication/retrieval dates, evidence quality and conflicts, next research run, last success/failure, pending changes, evaluations, costs, alerts and rollback controls.
 Admin > AI Brain > feature: purpose, feature owner, applicable locales/industries, approved knowledge version, prompt versions, output schema, guardrails, model and settings, research cadence, evaluation fixtures, usage and results. View the actual effective system/developer/user templates, tool definitions and schemas, composed request preview with synthetic data, renderer/validator/evaluator/research prompts, version diffs and sanitized example execution. Mask credentials and tenant/customer/reviewer data; restrict access by role and audit access/changes. Do not expose hidden model reasoning. Show model-generated decision summaries and evidence instead.

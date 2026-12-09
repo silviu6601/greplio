@@ -57,4 +57,25 @@ class AiBrain extends Page
     {
         return (float) AiBrainFeature::query()->sum('research_cost_total');
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function modelConfiguration(): array
+    {
+        $generationModel = (string) config('services.ai_brain.generation_model', 'deepseek-flash');
+
+        return [
+            'generation_provider' => (string) config('services.ai_brain.generation_provider', 'deepseek'),
+            'generation_model' => $generationModel,
+            'research_provider' => (string) config('services.ai_brain.research_provider', 'openai'),
+            'research_model' => (string) config('services.ai_brain.research_model', ''),
+            'evaluation_provider' => (string) config('services.ai_brain.evaluation_provider', 'deepseek'),
+            'evaluation_model' => (string) config('services.ai_brain.evaluation_model', 'deepseek-flash'),
+            'deepseek_thinking_default' => (bool) config('services.ai_brain.providers.deepseek.thinking_default_enabled', true),
+            'deepseek_pricing_version' => (string) config("services.ai_brain.providers.deepseek.model_pricing.{$generationModel}.pricing_version", ''),
+            'keyword_cache_enabled' => (bool) config('services.prospect_intelligence.keyword_cache_enabled', true),
+            'keyword_cache_ttl_seconds' => (int) config('services.prospect_intelligence.keyword_cache_ttl_seconds', 86400),
+        ];
+    }
 }

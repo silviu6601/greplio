@@ -21,5 +21,10 @@ class AiProviderResult
         public readonly ?int $durationMs = null,
         public readonly ?float $estimatedCost = null,
         public readonly ?string $requestId = null,
+        public readonly ?int $promptCacheHitTokens = null,
+        public readonly ?int $promptCacheMissTokens = null,
+        public readonly ?int $reasoningTokens = null,
+        public readonly ?string $finishReason = null,
+        public readonly ?string $pricingVersion = null,
     ) {}
 }

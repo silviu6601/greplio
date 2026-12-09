@@ -8,6 +8,8 @@ use Throwable;
 
 class AiProviderRouter
 {
+    public function __construct(private readonly AiPricing $pricing) {}
+
     /**
      * @param  array<string, mixed>  $input
      * @param  array<string, mixed>  $options
@@ -38,7 +40,9 @@ class AiProviderRouter
             $nativeJsonSchema = false;
         }
 
+        $options['thinking'] = $this->resolveThinking($options, $config);
         $payload = $this->payload(
+            $provider,
             $model,
             $protocol,
             $input,
@@ -122,7 +126,16 @@ class AiProviderRouter
             ?? $this->integerAt($json, ['usage', 'prompt_tokens']);
         $outputTokens = $this->integerAt($json, ['usage', 'output_tokens'])
             ?? $this->integerAt($json, ['usage', 'completion_tokens']);
-        $estimatedCost = $this->estimatedCost($config, $inputTokens, $outputTokens);
+        $cacheHitTokens = $this->integerAt($json, ['usage', 'prompt_cache_hit_tokens']);
+        $cacheMissTokens = $this->integerAt($json, ['usage', 'prompt_cache_miss_tokens']);
+        $reasoningTokens = $this->integerAt($json, ['usage', 'completion_tokens_details', 'reasoning_tokens']);
+        $finishReason = data_get($json, 'choices.0.finish_reason', data_get($json, 'status'));
+        $estimatedCost = $this->pricing->calculateCost($provider, $model, [
+            'input_tokens' => $inputTokens,
+            'output_tokens' => $outputTokens,
+            'cache_hit_tokens' => $cacheHitTokens,
+            'cache_miss_tokens' => $cacheMissTokens,
+        ]);
         [$citations, $searchCallCount] = $this->grounding($json);
 
         return new AiProviderResult(
@@ -138,6 +151,11 @@ class AiProviderRouter
             durationMs: (int) round((microtime(true) - $startedAt) * 1000),
             estimatedCost: $estimatedCost,
             requestId: $response->header('x-request-id') ?: (is_string($json['id'] ?? null) ? $json['id'] : null),
+            promptCacheHitTokens: $cacheHitTokens,
+            promptCacheMissTokens: $cacheMissTokens,
+            reasoningTokens: $reasoningTokens,
+            finishReason: is_string($finishReason) ? $finishReason : null,
+            pricingVersion: $this->pricing->pricingVersion($provider, $model),
         );
     }
 
@@ -165,6 +183,7 @@ class AiProviderRouter
      * @return array<string, mixed>
      */
     private function payload(
+        string $provider,
         string $model,
         string $protocol,
         array $input,
@@ -184,6 +203,18 @@ class AiProviderRouter
 
             if ($chatSupportsTemperature) {
                 $payload['temperature'] = 0.2;
+            }
+
+            if ($provider === 'deepseek') {
+                if (($options['thinking'] ?? null) === 'enabled') {
+                    $payload['thinking'] = ['type' => 'enabled'];
+                } elseif (($options['thinking'] ?? null) === 'disabled') {
+                    $payload['thinking'] = ['type' => 'disabled'];
+                }
+
+                if (filled($options['reasoning_effort'] ?? null)) {
+                    $payload['reasoning_effort'] = (string) $options['reasoning_effort'];
+                }
             }
 
             if (is_array($options['schema'] ?? null)) {
@@ -250,6 +281,35 @@ class AiProviderRouter
         }
 
         return $payload;
+    }
+
+    /**
+     * Resolve the thinking mode for a request. Callers may explicitly pass
+     * `thinking` (enabled/disabled) or `reasoning_effort` (none disables
+     * thinking); otherwise the provider default is used.
+     *
+     * @param  array<string, mixed>  $options
+     * @param  array<string, mixed>  $config
+     */
+    private function resolveThinking(array $options, array $config): ?string
+    {
+        if (array_key_exists('thinking', $options)) {
+            $value = $options['thinking'];
+
+            if ($value === true || $value === 'enabled') {
+                return 'enabled';
+            }
+
+            if ($value === false || $value === 'disabled' || $value === 'none') {
+                return 'disabled';
+            }
+        }
+
+        if (($options['reasoning_effort'] ?? null) === 'none') {
+            return 'disabled';
+        }
+
+        return ($config['thinking_default_enabled'] ?? true) ? 'enabled' : 'disabled';
     }
 
     /**
@@ -347,21 +407,6 @@ class AiProviderRouter
         $value = data_get($json, implode('.', $path));
 
         return is_numeric($value) ? (int) $value : null;
-    }
-
-    /**
-     * @param  array<string, mixed>  $config
-     */
-    private function estimatedCost(array $config, ?int $inputTokens, ?int $outputTokens): ?float
-    {
-        $inputRate = $config['input_price_per_1m'] ?? null;
-        $outputRate = $config['output_price_per_1m'] ?? null;
-
-        if (! is_numeric($inputRate) || ! is_numeric($outputRate) || $inputTokens === null || $outputTokens === null) {
-            return null;
-        }
-
-        return round(($inputTokens / 1_000_000 * (float) $inputRate) + ($outputTokens / 1_000_000 * (float) $outputRate), 6);
     }
 
     private function matchesSchema(mixed $value, array $schema): bool

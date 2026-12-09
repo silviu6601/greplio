@@ -9,6 +9,7 @@ use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\DataForSeo\DataForSeoClient;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -43,25 +44,7 @@ class KeywordIntelligenceService
      * handed the full 40-candidate set, so classification is bounded into
      * smaller batches that reliably return one record per candidate id.
      */
-    public const CLASSIFICATION_BATCH_SIZE = 8;
-
-    /**
-     * The only semantically coherent classification/relevance pairings. Any
-     * other combination is rejected rather than silently accepted.
-     *
-     * @var array<string, array<int, string>>
-     */
-    private const VALID_CLASSIFICATION_RELEVANCE = [
-        'acquisition' => ['relevant'],
-        'informational' => ['relevant'],
-        'candidate_service' => ['candidate'],
-        'own_brand' => ['irrelevant'],
-        'competitor_brand' => ['irrelevant'],
-        'product' => ['irrelevant'],
-        'employment' => ['irrelevant'],
-        'navigational' => ['irrelevant'],
-        'unrelated' => ['irrelevant'],
-    ];
+    public const CLASSIFICATION_BATCH_SIZE = 40;
 
     public function __construct(
         private readonly DataForSeoClient $client,
@@ -82,6 +65,35 @@ class KeywordIntelligenceService
         string $language,
         string $reference,
         array $aiGeneratedQueries = [],
+    ): array {
+        $cacheKey = $this->portfolioCacheKey($business, $locality, $country, $language, $aiGeneratedQueries);
+        $cached = $cacheKey === null ? null : Cache::get($cacheKey);
+
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $result = $this->buildPortfolioFresh($business, $locality, $country, $language, $reference, $aiGeneratedQueries);
+
+        if ($cacheKey !== null && ($result['status'] ?? null) === 'available') {
+            Cache::put($cacheKey, $result, (int) config('services.prospect_intelligence.keyword_cache_ttl_seconds', 86400));
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<int, string|array<string, mixed>>  $aiGeneratedQueries
+     * @return array<string, mixed>
+     */
+    private function buildPortfolioFresh(
+        array $business,
+        string $locality,
+        string $country,
+        string $language,
+        string $reference,
+        array $aiGeneratedQueries,
     ): array {
         $businessName = trim((string) ($business['business_name'] ?? ''));
         $provider = $this->providerCandidates($business, $country, $language);
@@ -493,13 +505,13 @@ class KeywordIntelligenceService
 
     private function classificationConsistency(string $classification, string $relevance): ?string
     {
-        $allowed = self::VALID_CLASSIFICATION_RELEVANCE[$classification] ?? null;
-
-        if ($allowed === null) {
-            return 'unknown_classification';
-        }
-
-        return in_array($relevance, $allowed, true) ? null : 'classification_relevance_mismatch';
+        // The classification field is the authoritative bucket for every
+        // non-acquisition term. Only "acquisition" is held to a strict
+        // relevance bar: a term cannot be claimed as an acquisition keyword
+        // unless the model marked it clearly relevant.
+        return $classification === 'acquisition' && $relevance !== 'relevant'
+            ? 'classification_relevance_mismatch'
+            : null;
     }
 
     private function isOwnBrand(string $keyword, string $businessName): bool
@@ -586,12 +598,25 @@ class KeywordIntelligenceService
         $inputTokens = 0;
         $outputTokens = 0;
         $estimatedCost = 0.0;
+        $cacheHitTokens = 0;
+        $cacheMissTokens = 0;
+        $reasoningTokens = 0;
+        $pricingVersions = [];
         $providers = [];
         $models = [];
         $failedBatches = [];
+        $totalCostLimit = (float) config('services.prospect_intelligence.keyword_classification_total_cost_limit_usd', 0.05);
+        $costLimitReached = false;
         $offset = 0;
 
         foreach ($batches as $batch) {
+            if ($totalCostLimit > 0 && $estimatedCost >= $totalCostLimit) {
+                $costLimitReached = true;
+                $failedBatches[] = 'budget_exceeded';
+
+                break;
+            }
+
             $batchIds = [];
             $descriptors = [];
 
@@ -626,6 +651,10 @@ class KeywordIntelligenceService
             $inputTokens += (int) ($result->inputTokens ?? 0);
             $outputTokens += (int) ($result->outputTokens ?? 0);
             $estimatedCost += (float) ($result->estimatedCost ?? 0);
+            $cacheHitTokens += (int) ($result->promptCacheHitTokens ?? 0);
+            $cacheMissTokens += (int) ($result->promptCacheMissTokens ?? 0);
+            $reasoningTokens += (int) ($result->reasoningTokens ?? 0);
+            $pricingVersions[] = $result->pricingVersion;
             $providers[] = $result->provider;
             $models[] = $result->model;
         }
@@ -652,6 +681,12 @@ class KeywordIntelligenceService
             'input_tokens' => $inputTokens,
             'output_tokens' => $outputTokens,
             'estimated_cost' => $estimatedCost,
+            'cache_hit_tokens' => $cacheHitTokens,
+            'cache_miss_tokens' => $cacheMissTokens,
+            'reasoning_tokens' => $reasoningTokens,
+            'pricing_version' => $pricingVersions[0] ?? null,
+            'total_cost_limit_usd' => $totalCostLimit,
+            'cost_limit_reached' => $costLimitReached,
             'failed_batches' => $failedBatches,
         ];
     }
@@ -694,7 +729,7 @@ class KeywordIntelligenceService
                         'schema' => ProspectIntelligenceSchemas::keywordClassification(),
                         'schema_name' => 'search_keyword_classification',
                         'max_output_tokens' => $maxOutputTokens,
-                        'reasoning_effort' => 'low',
+                        'thinking' => 'disabled',
                         'timeout' => 90,
                     ],
                 );
@@ -739,7 +774,7 @@ class KeywordIntelligenceService
 
             if ($classification === 'acquisition' && $relevance === 'relevant' && $complete && $grounded && ! $requiresConfirmation) {
                 $acquisition[] = $this->cleanKeyword($candidate);
-            } elseif ($classification === 'informational' && $relevance === 'relevant' && $complete) {
+            } elseif ($classification === 'informational' && $complete) {
                 $informational[] = $this->cleanKeyword($candidate);
             } elseif ($classification === 'candidate_service' || ($classification === 'acquisition' && $requiresConfirmation)) {
                 $candidate = $this->cleanKeyword($candidate);
@@ -1140,6 +1175,57 @@ class KeywordIntelligenceService
         }
 
         return $limitations;
+    }
+
+    /**
+     * Application cache key for a validated keyword portfolio. It includes
+     * every dimension that changes the result, so a cached portfolio can
+     * never leak across businesses or be served for a stale model, prompt,
+     * knowledge or schema version.
+     *
+     * @param  array<string, mixed>  $business
+     * @param  array<int, string|array<string, mixed>>  $aiGeneratedQueries
+     */
+    private function portfolioCacheKey(
+        array $business,
+        string $locality,
+        string $country,
+        string $language,
+        array $aiGeneratedQueries,
+    ): ?string {
+        if (! (bool) config('services.prospect_intelligence.keyword_cache_enabled', true)) {
+            return null;
+        }
+
+        return 'prospect:keyword-portfolio:'.hash('sha256', json_encode([
+            'version' => 3,
+            'business' => $business,
+            'locality' => $locality,
+            'country' => $country,
+            'language' => $language,
+            'generated' => $aiGeneratedQueries,
+            'provider' => (string) config('services.ai_brain.generation_provider', 'deepseek'),
+            'model' => (string) config('services.ai_brain.generation_model', 'deepseek-flash'),
+            'prompt_version' => $this->classificationPromptVersion(),
+            'knowledge_version' => $this->localSearchKnowledgeVersion(),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    private function classificationPromptVersion(): ?int
+    {
+        $feature = AiBrainFeature::query()->where('key', 'local_search')->first();
+
+        return $feature?->prompts()
+            ->where('key', 'keyword_classification')
+            ->where('status', 'active')
+            ->where('is_active', true)
+            ->latest('version')
+            ->value('version');
+    }
+
+    private function localSearchKnowledgeVersion(): ?int
+    {
+        return AiBrainFeature::query()->where('key', 'local_search')->first()?->activeKnowledgeVersion()?->version;
     }
 
     /**

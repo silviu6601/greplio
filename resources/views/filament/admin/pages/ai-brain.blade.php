@@ -63,4 +63,35 @@
             {{ __('Open a module to inspect its research evidence, approved knowledge, prompt versions, evaluations, costs, activation history and rollback controls.') }}
         </p>
     </x-filament::section>
+
+    @php($model = $this->modelConfiguration())
+    <x-filament::section>
+        <x-slot name="heading">{{ __('Model configuration') }}</x-slot>
+        <x-slot name="description">
+            {{ __('Active default providers and models. Each feature can override these through its own prompt model settings.') }}
+        </x-slot>
+
+        <dl class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+                <dt class="greplio-supporting">{{ __('Generation model') }}</dt>
+                <dd class="greplio-body font-medium">{{ $model['generation_provider'] }} / {{ $model['generation_model'] }}</dd>
+            </div>
+            <div>
+                <dt class="greplio-supporting">{{ __('Research model') }}</dt>
+                <dd class="greplio-body font-medium">{{ $model['research_provider'] }} / {{ $model['research_model'] }}</dd>
+            </div>
+            <div>
+                <dt class="greplio-supporting">{{ __('DeepSeek thinking (default)') }}</dt>
+                <dd class="greplio-body font-medium">{{ $model['deepseek_thinking_default'] ? __('Enabled') : __('Disabled') }}</dd>
+            </div>
+            <div>
+                <dt class="greplio-supporting">{{ __('DeepSeek pricing version') }}</dt>
+                <dd class="greplio-body font-medium">{{ $model['deepseek_pricing_version'] ?: __('Unknown') }}</dd>
+            </div>
+            <div>
+                <dt class="greplio-supporting">{{ __('Keyword portfolio cache') }}</dt>
+                <dd class="greplio-body font-medium">{{ $model['keyword_cache_enabled'] ? __('Enabled').' · '.$model['keyword_cache_ttl_seconds'].'s' : __('Disabled') }}</dd>
+            </div>
+        </dl>
+    </x-filament::section>
 </x-filament-panels::page>
