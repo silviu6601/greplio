@@ -245,6 +245,7 @@ return [
         'geo_scan_max_radius_meters' => (int) env('PROSPECT_GEO_SCAN_MAX_RADIUS_METERS', 5000),
         'geo_scan_radius_meters' => (int) env('PROSPECT_GEO_SCAN_RADIUS_METERS', 1000),
         'geo_scan_grid_size' => (int) env('PROSPECT_GEO_SCAN_GRID_SIZE', 7),
+        'geo_scan_concurrency' => (int) env('PROSPECT_GEO_SCAN_CONCURRENCY', 6),
         'geo_scan_max_per_ring' => (int) env('PROSPECT_GEO_SCAN_MAX_PER_RING', 8),
         'geo_scan_max_rings' => (int) env('PROSPECT_GEO_SCAN_MAX_RINGS', 3),
         'geo_scan_max_depth' => (int) env('PROSPECT_GEO_SCAN_MAX_DEPTH', 20),

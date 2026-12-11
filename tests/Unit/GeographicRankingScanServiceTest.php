@@ -13,18 +13,22 @@ class GeographicRankingScanServiceTest extends TestCase
     public function test_scan_samples_a_bounded_grid_and_reports_observed_positions(): void
     {
         $client = Mockery::mock(DataForSeoClient::class);
-        $client->shouldReceive('googleMapsLiveAdvanced')
-            ->andReturnUsing(function (string $keyword, string $locationName, string $language, int $depth, ?array $coordinates): array {
-                $rank = $coordinates === [46.77, 23.58] ? 1 : 4;
+        $client->shouldReceive('googleMapsLiveAdvancedBatch')
+            ->andReturnUsing(function (array $searches): array {
+                return array_map(function (array $search): array {
+                    $rank = $search['coordinates'] === [46.77, 23.58] ? 1 : 4;
 
-                return [
-                    'items' => [[
-                        'items' => [
-                            ['title' => 'Demo Dental', 'place_id' => 'demo-place', 'rank_group' => $rank],
-                        ],
-                    ]],
-                    'cost_usd' => 0.002,
-                ];
+                    return [
+                        'items' => [[
+                            'items' => [
+                                ['title' => 'Demo Dental', 'place_id' => 'demo-place', 'rank_group' => $rank],
+                            ],
+                        ]],
+                        'cost_usd' => 0.002,
+                        'raw_status' => 200,
+                        'error' => null,
+                    ];
+                }, $searches);
             });
 
         $budgets = Mockery::mock(ProspectBudgetService::class);
@@ -53,8 +57,15 @@ class GeographicRankingScanServiceTest extends TestCase
     public function test_scan_reports_provider_failures_honestly(): void
     {
         $client = Mockery::mock(DataForSeoClient::class);
-        $client->shouldReceive('googleMapsLiveAdvanced')
-            ->andThrow(new \RuntimeException('provider unavailable'));
+        $client->shouldReceive('googleMapsLiveAdvancedBatch')
+            ->andReturnUsing(function (array $searches): array {
+                return array_map(fn (): array => [
+                    'items' => [],
+                    'cost_usd' => 0.0,
+                    'raw_status' => 0,
+                    'error' => 'provider_unavailable',
+                ], $searches);
+            });
 
         $budgets = Mockery::mock(ProspectBudgetService::class);
         $budgets->shouldReceive('reserve')->once()->andReturn(0.01);
@@ -79,16 +90,18 @@ class GeographicRankingScanServiceTest extends TestCase
     public function test_scan_supports_a_rectangular_grid_heatmap(): void
     {
         $client = Mockery::mock(DataForSeoClient::class);
-        $client->shouldReceive('googleMapsLiveAdvanced')
-            ->andReturnUsing(function (string $keyword, string $locationName, string $language, int $depth, ?array $coordinates): array {
-                return [
+        $client->shouldReceive('googleMapsLiveAdvancedBatch')
+            ->andReturnUsing(function (array $searches): array {
+                return array_map(fn (): array => [
                     'items' => [[
                         'items' => [
                             ['title' => 'Demo Dental', 'place_id' => 'demo-place', 'rank_group' => 2],
                         ],
                     ]],
                     'cost_usd' => 0.002,
-                ];
+                    'raw_status' => 200,
+                    'error' => null,
+                ], $searches);
             });
 
         $budgets = Mockery::mock(ProspectBudgetService::class);

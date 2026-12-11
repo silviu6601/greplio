@@ -4,6 +4,7 @@ namespace App\Services\DataForSeo;
 
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -188,6 +189,88 @@ class DataForSeoClient
         }
 
         return $this->post('v3/serp/google/maps/live/advanced', $payload);
+    }
+
+    /**
+     * Run bounded concurrent Google Maps coordinate observations. Each element
+     * describes one Maps query; the pool preserves input order and is capped by
+     * the configured concurrency to avoid provider rate limits.
+     *
+     * @param  array<int, array{keyword: string, location_name: string, language: string, depth: int, coordinates: array{0: float, 1: float}}>  $searches
+     * @return array<int, array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int, error: string|null}>
+     */
+    public function googleMapsLiveAdvancedBatch(array $searches, int $concurrency = 6): array
+    {
+        if (! $this->isConfigured()) {
+            throw new ProfileOptimizationException('provider_not_configured', 'Public business observation is not configured.');
+        }
+
+        $concurrency = max(1, min(10, $concurrency));
+        $results = array_fill(0, count($searches), [
+            'items' => [],
+            'cost_usd' => null,
+            'raw_status' => 0,
+            'error' => null,
+        ]);
+
+        foreach (array_chunk($searches, $concurrency, true) as $chunk) {
+            $pool = Http::pool(function (Pool $pool) use ($chunk): void {
+                foreach ($chunk as $index => $search) {
+                    $payload = [[
+                        'keyword' => (string) $search['keyword'],
+                        'language_code' => (string) ($search['language'] ?? 'en'),
+                        'depth' => max(10, min(100, (int) ($search['depth'] ?? 20))),
+                        'device' => 'desktop',
+                        'os' => 'windows',
+                    ]];
+                    $locationCode = $this->resolveLocationCode((string) ($search['location_name'] ?? ''));
+                    $coordinates = $search['coordinates'] ?? null;
+
+                    if (is_array($coordinates) && count($coordinates) === 2) {
+                        $payload[0]['location_coordinate'] = $this->coordinate([(float) $coordinates[0], (float) $coordinates[1]]);
+                    } elseif ($locationCode !== null) {
+                        $payload[0]['location_code'] = $locationCode;
+                    } else {
+                        $results[$index]['error'] = 'location_unresolved';
+
+                        continue;
+                    }
+
+                    $pool->as($index)->withBasicAuth(
+                        (string) config('services.dataforseo.login'),
+                        (string) config('services.dataforseo.password'),
+                    )->acceptJson()->asJson()->timeout(max(1, (int) config('services.dataforseo.timeout', 30)))
+                        ->connectTimeout(max(1, (int) config('services.dataforseo.connect_timeout', 5)))
+                        ->post('v3/serp/google/maps/live/advanced', $payload);
+                }
+            });
+
+            foreach ($pool as $index => $response) {
+                if ($response instanceof ConnectionException || $response->failed()) {
+                    $results[$index]['error'] = 'provider_unavailable';
+
+                    continue;
+                }
+
+                $json = $response->json();
+                $task = (array) data_get($json, 'tasks.0', []);
+
+                if (! is_array($json) || (int) ($json['status_code'] ?? 0) !== 20000 || (int) ($task['status_code'] ?? 0) !== 20000) {
+                    $results[$index]['error'] = 'provider_task_error';
+
+                    continue;
+                }
+
+                $results[$index] = [
+                    'items' => array_values((array) ($task['result'] ?? [])),
+                    'cost_usd' => is_numeric($task['cost'] ?? null) ? (float) $task['cost'] : null,
+                    'raw_status' => $response->status(),
+                    'error' => null,
+                ];
+            }
+        }
+
+        return $results;
     }
 
     /**
@@ -457,50 +540,52 @@ class DataForSeoClient
             throw new ProfileOptimizationException('provider_not_configured', 'Public business observation is not configured.');
         }
 
-        $postJson = $this->request('post', $postPath, $payload);
-        $taskId = (string) data_get($postJson, 'tasks.0.id', '');
-        $cost = is_numeric(data_get($postJson, 'tasks.0.cost')) ? (float) data_get($postJson, 'tasks.0.cost') : null;
-
-        if ($taskId === '') {
-            throw new ProfileOptimizationException(
-                'provider_task_error',
-                'Public business observation did not return a task identifier: '.mb_substr((string) data_get($postJson, 'status_message', ''), 0, 300),
-            );
-        }
-
         $items = [];
 
-        for ($attempt = 0; $attempt < max(1, $maxAttempts); $attempt++) {
-            $getJson = $this->request('get', $getPath.'/'.$taskId);
-            $task = (array) data_get($getJson, 'tasks.0', []);
-            $statusCode = (int) ($task['status_code'] ?? 0);
+        for ($postAttempt = 0; $postAttempt < 2 && $items === []; $postAttempt++) {
+            $postJson = $this->request('post', $postPath, $payload);
+            $taskId = (string) data_get($postJson, 'tasks.0.id', '');
+            $cost = is_numeric(data_get($postJson, 'tasks.0.cost')) ? (float) data_get($postJson, 'tasks.0.cost') : null;
 
-            if (is_numeric($task['cost'] ?? null) && $cost === null) {
-                $cost = (float) $task['cost'];
-            }
-
-            $result = (array) ($task['result'] ?? []);
-            $hasContent = collect($result)->contains(
-                fn ($row): bool => is_array($row) && filled(data_get($row, 'items')),
-            );
-
-            if ($statusCode === 20000 && $hasContent) {
-                $items = array_values($result);
-
-                break;
-            }
-
-            $transient = in_array($statusCode, [20100, 20101, 20200, 40201, 40601, 40602], true);
-
-            if ($statusCode >= 40000 && ! $transient) {
+            if ($taskId === '') {
                 throw new ProfileOptimizationException(
                     'provider_task_error',
-                    'Public business observation task failed: '.mb_substr((string) ($task['status_message'] ?? 'Unknown task error'), 0, 300),
+                    'Public business observation did not return a task identifier: '.mb_substr((string) data_get($postJson, 'status_message', ''), 0, 300),
                 );
             }
 
-            if ($attempt < max(1, $maxAttempts) - 1) {
-                usleep(2_000_000);
+            for ($attempt = 0; $attempt < max(1, $maxAttempts); $attempt++) {
+                $getJson = $this->request('get', $getPath.'/'.$taskId);
+                $task = (array) data_get($getJson, 'tasks.0', []);
+                $statusCode = (int) ($task['status_code'] ?? 0);
+
+                if (is_numeric($task['cost'] ?? null) && $cost === null) {
+                    $cost = (float) $task['cost'];
+                }
+
+                $result = (array) ($task['result'] ?? []);
+                $hasContent = collect($result)->contains(
+                    fn ($row): bool => is_array($row) && filled(data_get($row, 'items')),
+                );
+
+                if ($statusCode === 20000 && $hasContent) {
+                    $items = array_values($result);
+
+                    break 2;
+                }
+
+                $transient = in_array($statusCode, [20100, 20101, 20200, 40201, 40601, 40602], true);
+
+                if ($statusCode >= 40000 && ! $transient) {
+                    throw new ProfileOptimizationException(
+                        'provider_task_error',
+                        'Public business observation task failed: '.mb_substr((string) ($task['status_message'] ?? 'Unknown task error'), 0, 300),
+                    );
+                }
+
+                if ($attempt < max(1, $maxAttempts) - 1) {
+                    usleep(2_000_000);
+                }
             }
         }
 

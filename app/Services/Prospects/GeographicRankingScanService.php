@@ -62,16 +62,55 @@ class GeographicRankingScanService
         $observations = [];
 
         try {
-            foreach ($points as $point) {
-                [$observation, $cost] = $this->observe(
-                    $keyword,
-                    $locationName,
-                    $language,
-                    $depth,
-                    $point,
-                    $business,
-                );
-                $observations[] = $observation;
+            $searches = array_map(
+                fn (array $point): array => [
+                    'keyword' => $keyword,
+                    'location_name' => $locationName,
+                    'language' => $language,
+                    'depth' => $depth,
+                    'coordinates' => [(float) $point['lat'], (float) $point['lng']],
+                ],
+                $points,
+            );
+            $responses = $this->client->googleMapsLiveAdvancedBatch(
+                $searches,
+                (int) config('services.prospect_intelligence.geo_scan_concurrency', 6),
+            );
+
+            foreach ($points as $index => $point) {
+                $response = $responses[$index] ?? ['items' => [], 'cost_usd' => 0.0, 'error' => 'provider_failure'];
+
+                if (filled($response['error'] ?? null)) {
+                    $observations[] = [
+                        'lat' => $point['lat'],
+                        'lng' => $point['lng'],
+                        'query' => $keyword,
+                        'position' => null,
+                        'status' => 'provider_failure',
+                        'error' => mb_substr((string) $response['error'], 0, 300),
+                    ];
+
+                    continue;
+                }
+
+                $position = null;
+                $cost = is_numeric($response['cost_usd'] ?? null) ? (float) $response['cost_usd'] : 0.0;
+
+                foreach ($this->flattenProviderItems((array) ($response['items'] ?? [])) as $item) {
+                    if ($this->matches($business, $item)) {
+                        $position = (int) ($item['rank_group'] ?? $item['rank_absolute'] ?? $index + 1);
+
+                        break;
+                    }
+                }
+
+                $observations[] = [
+                    'lat' => $point['lat'],
+                    'lng' => $point['lng'],
+                    'query' => $keyword,
+                    'position' => $position,
+                    'status' => 'observed',
+                ];
                 $actualCost += $cost;
             }
 
@@ -155,57 +194,6 @@ class GeographicRankingScanService
         }
 
         return $points;
-    }
-
-    /**
-     * @param  array{lat: float, lng: float}  $point
-     * @param  array<string, mixed>  $business
-     * @return array<string, mixed>
-     */
-    private function observe(
-        string $keyword,
-        string $locationName,
-        string $language,
-        int $depth,
-        array $point,
-        array $business,
-    ): array {
-        try {
-            $response = $this->client->googleMapsLiveAdvanced(
-                $keyword,
-                $locationName,
-                $language,
-                $depth,
-                [$point['lat'], $point['lng']],
-            );
-            $items = $this->flattenProviderItems($response['items']);
-            $position = null;
-            $cost = is_numeric($response['cost_usd'] ?? null) ? (float) $response['cost_usd'] : 0.0;
-
-            foreach ($items as $index => $item) {
-                if ($this->matches($business, $item)) {
-                    $position = (int) ($item['rank_group'] ?? $item['rank_absolute'] ?? $index + 1);
-                    break;
-                }
-            }
-
-            return [[
-                'lat' => $point['lat'],
-                'lng' => $point['lng'],
-                'query' => $keyword,
-                'position' => $position,
-                'status' => 'observed',
-            ], $cost];
-        } catch (Throwable $exception) {
-            return [[
-                'lat' => $point['lat'],
-                'lng' => $point['lng'],
-                'query' => $keyword,
-                'position' => null,
-                'status' => 'provider_failure',
-                'error' => mb_substr($exception->getMessage(), 0, 300),
-            ], 0.0];
-        }
     }
 
     /**
