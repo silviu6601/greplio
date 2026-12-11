@@ -53,6 +53,7 @@ class ProspectReportService
         string $listingKey,
         bool $dispatch = true,
         bool $reuseExisting = true,
+        string $authorizationMode = 'public',
     ): ProspectReport {
         $candidate = collect((array) $search->candidates)->firstWhere('key', $listingKey);
 
@@ -127,6 +128,11 @@ class ProspectReportService
             'expires_at' => now()->addDays(max(1, (int) app(ProspectSettingsService::class)->reportTtlDays())),
             'analysis_status' => 'pending',
             'cost_basis' => 'estimated',
+            'source_metadata' => [
+                'authorization_mode' => in_array($authorizationMode, ['public', 'internal_validation'], true)
+                    ? $authorizationMode
+                    : 'public',
+            ],
         ]);
 
         if ($dispatch) {

@@ -15,7 +15,7 @@ class BuildProspectReportJob implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 1;
 
-    public int $uniqueFor = 600;
+    public int $uniqueFor = 1800;
 
     public int $timeout = 1500;
 
@@ -31,7 +31,9 @@ class BuildProspectReportJob implements ShouldBeUnique, ShouldQueue
         $report = ProspectReport::query()->find($this->reportId);
 
         if ($report instanceof ProspectReport) {
-            if (config('services.prospect_intelligence.dev_internal_validation')) {
+            $authorizationMode = (string) data_get($report->source_metadata, 'authorization_mode', 'public');
+
+            if ($authorizationMode === 'internal_validation') {
                 $reports->buildInternalValidation($report);
             } else {
                 $reports->build($report);

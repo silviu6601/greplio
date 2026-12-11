@@ -98,7 +98,9 @@ class GeographicRankingScanService
 
                 foreach ($this->flattenProviderItems((array) ($response['items'] ?? [])) as $item) {
                     if ($this->matches($business, $item)) {
-                        $position = (int) ($item['rank_group'] ?? $item['rank_absolute'] ?? $index + 1);
+                        $position = is_numeric($item['rank_group'] ?? null)
+                            ? (int) $item['rank_group']
+                            : (is_numeric($item['rank_absolute'] ?? null) ? (int) $item['rank_absolute'] : null);
 
                         break;
                     }

@@ -108,6 +108,7 @@ class PublicProspectAnalysis extends Component
                 $search,
                 $listingKey,
                 dispatch: true,
+                authorizationMode: $this->authorizationMode(),
             );
 
             $this->listingKey = $listingKey;
@@ -191,6 +192,15 @@ class PublicProspectAnalysis extends Component
     private function internalValidationEnabled(): bool
     {
         return (bool) config('services.prospect_intelligence.dev_internal_validation', false);
+    }
+
+    private function authorizationMode(): string
+    {
+        if (! $this->internalValidationEnabled()) {
+            return 'public';
+        }
+
+        return auth()->check() ? 'internal_validation' : 'public';
     }
 
     private function searchModel(): ?ProspectSearch

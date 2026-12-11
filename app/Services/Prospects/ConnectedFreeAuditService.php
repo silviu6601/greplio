@@ -76,6 +76,7 @@ class ConnectedFreeAuditService
                 'channel_id' => (string) $channel['id'],
                 'channel_name' => (string) ($channel['name'] ?? ''),
                 'channel_address' => $channel['address'] ?? null,
+                'authorization_mode' => $this->internalValidationAuthorized() ? 'internal_validation' : 'public',
             ],
             'public_token_hash' => hash('sha256', Str::random(64)),
             'expires_at' => now()->addDays(app(ProspectSettingsService::class)->reportTtlDays()),
@@ -136,7 +137,7 @@ class ConnectedFreeAuditService
             $research = $this->prospectReports->researchConnected(
                 $this->publicIdentity($snapshot, $channel),
                 'connected-audit:'.$report->uuid,
-                internalValidation: $this->internalValidationAuthorized(),
+                internalValidation: (string) data_get($report->source_metadata, 'authorization_mode', 'public') === 'internal_validation',
             );
             $publicObservation = is_array($research['business'] ?? null) ? $research['business'] : null;
             $this->setProgress(

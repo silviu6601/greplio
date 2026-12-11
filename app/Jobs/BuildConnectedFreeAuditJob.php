@@ -6,12 +6,13 @@ use App\Models\FreeAuditConnection;
 use App\Models\ProspectReport;
 use App\Services\Prospects\ConnectedFreeAuditService;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class BuildConnectedFreeAuditJob implements ShouldQueue
+class BuildConnectedFreeAuditJob implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
@@ -24,7 +25,14 @@ class BuildConnectedFreeAuditJob implements ShouldQueue
 
     public int $timeout = 1500;
 
+    public int $uniqueFor = 1800;
+
     public function __construct(public int $reportId) {}
+
+    public function uniqueId(): string
+    {
+        return 'connected-audit-report:'.$this->reportId;
+    }
 
     public function handle(ConnectedFreeAuditService $service): void
     {

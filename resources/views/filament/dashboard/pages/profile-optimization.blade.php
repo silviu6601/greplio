@@ -109,7 +109,7 @@
                                 <x-filament::icon icon="heroicon-o-check-badge" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
                                 <div class="min-w-0">
                                     <p class="font-semibold text-gray-950 dark:text-white">{{ $action->title }}</p>
-                                    <p class="text-sm text-gray-600 dark:text-gray-400">{{ __('Verified against Google after completion.') }}</p>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">{{ $this->executionLabel($action->execution_status) }}</p>
                                 </div>
                             </li>
                         @endforeach

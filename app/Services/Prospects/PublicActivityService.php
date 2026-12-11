@@ -21,6 +21,9 @@ class PublicActivityService
         $rows = collect($items)
             ->map(fn (array $item): ?array => $this->normalizeReview($item))
             ->filter()
+            ->unique(fn (array $row): string => filled($row['review_id'] ?? null)
+                ? (string) $row['review_id']
+                : hash('sha256', $row['reviewer'].'|'.$row['text'].'|'.($row['timestamp']?->toIso8601String() ?? '')))
             ->sortByDesc(fn (array $row): int => $row['timestamp']?->getTimestamp() ?? 0)
             ->values();
 
@@ -49,6 +52,7 @@ class PublicActivityService
                 'rating' => $row['rating'],
                 'text' => $row['text'],
                 'reviewer' => $row['reviewer'],
+                'review_id' => $row['review_id'],
                 'date' => $row['timestamp']?->format('j F Y'),
                 'owner_reply' => $row['owner_reply'],
                 'has_owner_reply' => $row['has_owner_reply'],
@@ -99,19 +103,31 @@ class PublicActivityService
     {
         $text = trim((string) ($item['review_text'] ?? ''));
 
-        if ($text === '') {
+        $rating = data_get($item, 'rating.value', $item['rating'] ?? null);
+        $timestamp = $this->parseDate($item['timestamp'] ?? null);
+        $ownerTimestamp = $this->parseDate($item['owner_timestamp'] ?? null);
+
+        if ($text === '' && ! is_numeric($rating) && $timestamp === null) {
             return null;
         }
 
+        if ($timestamp !== null && $timestamp->isFuture()) {
+            return null;
+        }
+
+        if ($ownerTimestamp !== null && $ownerTimestamp->isFuture()) {
+            $ownerTimestamp = null;
+        }
+
         $ownerReply = trim((string) ($item['owner_answer'] ?? ''));
-        $rating = data_get($item, 'rating.value', $item['rating'] ?? null);
 
         return [
             'rating' => is_numeric($rating) ? (int) $rating : null,
             'text' => $text,
             'reviewer' => trim((string) ($item['profile_name'] ?? '')),
-            'timestamp' => $this->parseDate($item['timestamp'] ?? null),
-            'owner_timestamp' => $this->parseDate($item['owner_timestamp'] ?? null),
+            'review_id' => trim((string) ($item['review_id'] ?? '')),
+            'timestamp' => $timestamp,
+            'owner_timestamp' => $ownerTimestamp,
             'owner_reply' => $ownerReply !== '' ? $ownerReply : null,
             'has_owner_reply' => $ownerReply !== '',
         ];
@@ -137,7 +153,7 @@ class PublicActivityService
             'url' => trim((string) ($item['url'] ?? '')),
             'date' => $date !== '' ? $date : ($timestamp?->format('j F Y') ?? null),
             'timestamp' => $timestamp,
-            'has_image' => filled($item['images'] ?? null),
+            'has_image' => filled($item['images_url'] ?? $item['images'] ?? null),
         ];
     }
 

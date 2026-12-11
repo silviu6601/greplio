@@ -540,52 +540,47 @@ class DataForSeoClient
             throw new ProfileOptimizationException('provider_not_configured', 'Public business observation is not configured.');
         }
 
+        $postJson = $this->request('post', $postPath, $payload);
+        $taskId = (string) data_get($postJson, 'tasks.0.id', '');
+        $cost = is_numeric(data_get($postJson, 'tasks.0.cost')) ? (float) data_get($postJson, 'tasks.0.cost') : null;
+
+        if ($taskId === '') {
+            throw new ProfileOptimizationException(
+                'provider_task_error',
+                'Public business observation did not return a task identifier: '.mb_substr((string) data_get($postJson, 'status_message', ''), 0, 300),
+            );
+        }
+
         $items = [];
 
-        for ($postAttempt = 0; $postAttempt < 2 && $items === []; $postAttempt++) {
-            $postJson = $this->request('post', $postPath, $payload);
-            $taskId = (string) data_get($postJson, 'tasks.0.id', '');
-            $cost = is_numeric(data_get($postJson, 'tasks.0.cost')) ? (float) data_get($postJson, 'tasks.0.cost') : null;
+        for ($attempt = 0; $attempt < max(1, $maxAttempts); $attempt++) {
+            $getJson = $this->request('get', $getPath.'/'.$taskId);
+            $task = (array) data_get($getJson, 'tasks.0', []);
+            $statusCode = (int) ($task['status_code'] ?? 0);
 
-            if ($taskId === '') {
+            if (is_numeric($task['cost'] ?? null) && $cost === null) {
+                $cost = (float) $task['cost'];
+            }
+
+            $result = (array) ($task['result'] ?? []);
+
+            if ($statusCode === 20000) {
+                $items = array_values($result);
+
+                break;
+            }
+
+            $transient = in_array($statusCode, [20100, 20101, 20200, 40201, 40601, 40602], true);
+
+            if ($statusCode >= 40000 && ! $transient) {
                 throw new ProfileOptimizationException(
                     'provider_task_error',
-                    'Public business observation did not return a task identifier: '.mb_substr((string) data_get($postJson, 'status_message', ''), 0, 300),
+                    'Public business observation task failed: '.mb_substr((string) ($task['status_message'] ?? 'Unknown task error'), 0, 300),
                 );
             }
 
-            for ($attempt = 0; $attempt < max(1, $maxAttempts); $attempt++) {
-                $getJson = $this->request('get', $getPath.'/'.$taskId);
-                $task = (array) data_get($getJson, 'tasks.0', []);
-                $statusCode = (int) ($task['status_code'] ?? 0);
-
-                if (is_numeric($task['cost'] ?? null) && $cost === null) {
-                    $cost = (float) $task['cost'];
-                }
-
-                $result = (array) ($task['result'] ?? []);
-                $hasContent = collect($result)->contains(
-                    fn ($row): bool => is_array($row) && filled(data_get($row, 'items')),
-                );
-
-                if ($statusCode === 20000 && $hasContent) {
-                    $items = array_values($result);
-
-                    break 2;
-                }
-
-                $transient = in_array($statusCode, [20100, 20101, 20200, 40201, 40601, 40602], true);
-
-                if ($statusCode >= 40000 && ! $transient) {
-                    throw new ProfileOptimizationException(
-                        'provider_task_error',
-                        'Public business observation task failed: '.mb_substr((string) ($task['status_message'] ?? 'Unknown task error'), 0, 300),
-                    );
-                }
-
-                if ($attempt < max(1, $maxAttempts) - 1) {
-                    usleep(2_000_000);
-                }
+            if ($attempt < max(1, $maxAttempts) - 1) {
+                usleep(2_000_000);
             }
         }
 

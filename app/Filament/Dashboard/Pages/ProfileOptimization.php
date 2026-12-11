@@ -97,18 +97,38 @@ class ProfileOptimization extends Page
     public function displayProposed(mixed $value): string
     {
         if (is_array($value)) {
-            foreach (['text', 'value', 'name', 'title', 'display'] as $key) {
-                if (filled($value[$key] ?? null)) {
-                    return trim((string) $value[$key]);
-                }
+            if (array_is_list($value)) {
+                return collect($value)
+                    ->map(fn (mixed $item): string => $this->displayProposed($item))
+                    ->filter()
+                    ->implode("\n");
             }
 
-            $scalar = array_values(array_filter($value, fn ($item): bool => is_scalar($item) || $item === null));
+            $lines = [];
 
-            return $scalar === [] ? '' : trim((string) reset($scalar));
+            foreach ($value as $key => $item) {
+                if ($item === null || $item === '') {
+                    continue;
+                }
+
+                $lines[] = ucfirst((string) str_replace(['_', '-'], ' ', (string) $key)).': '.$this->displayProposed($item);
+            }
+
+            return implode("\n", $lines);
         }
 
         return filled($value) ? trim((string) $value) : '';
+    }
+
+    public function executionLabel(?string $status): string
+    {
+        return match ($status) {
+            'applied_verified' => __('Applied and verified on Google'),
+            'submitted_awaiting_google_review' => __('Submitted and awaiting Google review'),
+            'applied_verified_simulated' => __('Verified in a simulated run (not a live Google change)'),
+            'failed' => __('Failed'),
+            default => __('In progress'),
+        };
     }
 
     public function selectedLocation(): Location
