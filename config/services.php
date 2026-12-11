@@ -233,7 +233,7 @@ return [
         'estimated_maps_cost_usd' => (float) env('PROSPECT_MAPS_COST_USD', 0.002),
         'estimated_keywords_cost_usd' => (float) env('PROSPECT_KEYWORDS_COST_USD', 0.012),
         'estimated_ads_volume_cost_usd' => (float) env('PROSPECT_ADS_VOLUME_COST_USD', 0.09),
-        'estimated_geo_scan_cost_usd' => (float) env('PROSPECT_GEO_SCAN_COST_USD', 0.0134),
+        'estimated_geo_scan_cost_usd' => (float) env('PROSPECT_GEO_SCAN_COST_USD', 0.002),
         'estimated_reviews_cost_usd' => (float) env('PROSPECT_REVIEWS_COST_USD', 0.00075),
         'estimated_posts_cost_usd' => (float) env('PROSPECT_POSTS_COST_USD', 0.00225),
         'keyword_ai_cost_limit_usd' => (float) env('PROSPECT_KEYWORD_AI_COST_LIMIT_USD', 0.02),

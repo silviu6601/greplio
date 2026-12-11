@@ -107,12 +107,9 @@ class PublicProspectAnalysis extends Component
             $report = $reports->queue(
                 $search,
                 $listingKey,
-                dispatch: ! $this->internalValidationEnabled(),
+                dispatch: true,
             );
 
-            if ($this->internalValidationEnabled()) {
-                $report = $reports->buildInternalValidation($report);
-            }
             $this->listingKey = $listingKey;
             $this->reportId = $report->getKey();
 

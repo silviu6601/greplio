@@ -22,7 +22,7 @@ class BuildConnectedFreeAuditJob implements ShouldQueue
 
     public int $backoff = 5;
 
-    public int $timeout = 300;
+    public int $timeout = 1500;
 
     public function __construct(public int $reportId) {}
 

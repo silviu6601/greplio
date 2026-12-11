@@ -17,6 +17,8 @@ class BuildProspectReportJob implements ShouldBeUnique, ShouldQueue
 
     public int $uniqueFor = 600;
 
+    public int $timeout = 1500;
+
     public function __construct(public int $reportId) {}
 
     public function uniqueId(): string
@@ -29,7 +31,11 @@ class BuildProspectReportJob implements ShouldBeUnique, ShouldQueue
         $report = ProspectReport::query()->find($this->reportId);
 
         if ($report instanceof ProspectReport) {
-            $reports->build($report);
+            if (config('services.prospect_intelligence.dev_internal_validation')) {
+                $reports->buildInternalValidation($report);
+            } else {
+                $reports->build($report);
+            }
         }
     }
 
