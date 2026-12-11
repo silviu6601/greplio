@@ -223,23 +223,27 @@ class DataForSeoClient
                         'device' => 'desktop',
                         'os' => 'windows',
                     ]];
-                    $locationCode = $this->resolveLocationCode((string) ($search['location_name'] ?? ''));
                     $coordinates = $search['coordinates'] ?? null;
 
                     if (is_array($coordinates) && count($coordinates) === 2) {
                         $payload[0]['location_coordinate'] = $this->coordinate([(float) $coordinates[0], (float) $coordinates[1]]);
-                    } elseif ($locationCode !== null) {
-                        $payload[0]['location_code'] = $locationCode;
                     } else {
-                        $results[$index]['error'] = 'location_unresolved';
+                        $locationCode = $this->resolveLocationCode((string) ($search['location_name'] ?? ''));
 
-                        continue;
+                        if ($locationCode !== null) {
+                            $payload[0]['location_code'] = $locationCode;
+                        } else {
+                            $results[$index]['error'] = 'location_unresolved';
+
+                            continue;
+                        }
                     }
 
-                    $pool->as($index)->withBasicAuth(
-                        (string) config('services.dataforseo.login'),
-                        (string) config('services.dataforseo.password'),
-                    )->acceptJson()->asJson()->timeout(max(1, (int) config('services.dataforseo.timeout', 30)))
+                    $pool->as($index)->baseUrl(rtrim((string) config('services.dataforseo.base_url'), '/'))
+                        ->withBasicAuth(
+                            (string) config('services.dataforseo.login'),
+                            (string) config('services.dataforseo.password'),
+                        )->acceptJson()->asJson()->timeout(max(1, (int) config('services.dataforseo.timeout', 30)))
                         ->connectTimeout(max(1, (int) config('services.dataforseo.connect_timeout', 5)))
                         ->post('v3/serp/google/maps/live/advanced', $payload);
                 }

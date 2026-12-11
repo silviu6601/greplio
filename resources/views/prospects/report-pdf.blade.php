@@ -268,19 +268,27 @@
             }
         @endphp
         @foreach ($pdfHeatmaps as $pdfHeatmap)
-            <h3>Heatmap: {{ data_get($pdfHeatmap, 'keyword') ?: 'Sampled search' }}</h3>
-            <table>
-                <thead><tr><th>Latitude</th><th>Longitude</th><th>Sampled position</th></tr></thead>
-                <tbody>
-                    @foreach (data_get($pdfHeatmap, 'points', []) as $point)
-                        <tr>
-                            <td>{{ $point['lat'] ?? '—' }}</td>
-                            <td>{{ $point['lng'] ?? '—' }}</td>
-                            <td>{{ ($point['status'] ?? '') === 'provider_failure' ? 'Not available' : (is_numeric($point['position'] ?? null) ? 'Position '.$point['position'] : 'Not observed') }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            @php
+                $pdfPoints = collect(data_get($pdfHeatmap, 'points', []));
+                $pdfUnavailable = $pdfPoints->where('status', 'provider_failure')->count();
+                $pdfTopThree = $pdfPoints->filter(fn ($p) => ($p['status'] ?? null) !== 'provider_failure' && is_numeric($p['position'] ?? null) && $p['position'] <= 3)->count();
+                $pdfTopTen = $pdfPoints->filter(fn ($p) => ($p['status'] ?? null) !== 'provider_failure' && is_numeric($p['position'] ?? null) && $p['position'] <= 10)->count();
+                $grid = data_get($pdfHeatmap, 'grid');
+                $gridLabel = is_numeric(data_get($grid, 'columns')) && is_numeric(data_get($grid, 'rows'))
+                    ? data_get($grid, 'columns').'×'.data_get($grid, 'rows')
+                    : $pdfPoints->count().' points';
+            @endphp
+            <div class="vis-box">
+                <strong>{{ data_get($pdfHeatmap, 'keyword') ?: 'Sampled search' }}</strong>
+                <p>
+                    {{ $gridLabel }} grid.
+                    @if ($pdfUnavailable === $pdfPoints->count())
+                        These observations were temporarily unavailable, so no ranking is shown for this search.
+                    @else
+                        Top 3: {{ $pdfTopThree }}/{{ $pdfPoints->count() }} · Top 10: {{ $pdfTopTen }}/{{ $pdfPoints->count() }} · Unavailable: {{ $pdfUnavailable }}.
+                    @endif
+                </p>
+            </div>
         @endforeach
         <p class="muted">This is a sampled snapshot, not a guarantee of future visibility.</p>
     </div>

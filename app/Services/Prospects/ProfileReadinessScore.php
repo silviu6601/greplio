@@ -224,12 +224,15 @@ class ProfileReadinessScore
         $checked = 0;
 
         foreach (['primary_phone' => 'phone', 'website' => 'website', 'regular_hours' => 'work_hours'] as $target => $fallback) {
-            $value = data_get($source, $target, data_get($source, $fallback));
+            $present = array_key_exists($target, $source) || array_key_exists($fallback, $source);
 
-            if ($value !== null) {
-                $checked++;
-                $points += filled($value) ? 1.0 : 0.0;
+            if (! $present) {
+                continue;
             }
+
+            $value = data_get($source, $target, data_get($source, $fallback));
+            $checked++;
+            $points += filled($value) ? 1.0 : 0.0;
         }
 
         return $checked === 0 ? null : ($points / $checked) * 100;

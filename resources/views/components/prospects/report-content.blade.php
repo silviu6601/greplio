@@ -394,14 +394,22 @@
                         $lngSpan = max(0.0001, $lngMax - $lngMin);
                         $latSpan = max(0.0001, $latMax - $latMin);
                         $topThree = $points->filter(fn ($p) => ($p['status'] ?? null) !== 'provider_failure' && is_numeric($p['position'] ?? null) && $p['position'] <= 3)->count();
+                        $unavailable = $points->where('status', 'provider_failure')->count();
                     @endphp
                     <div class="rounded-xl border border-slate-200 p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-semibold text-slate-900">{{ data_get($heatmap, 'keyword') ?: 'Sampled search' }}</span>
-                            <span class="text-sm text-slate-600">{{ $gridLabel }} · {{ $topThree }}/{{ $points->count() }} points in the top 3</span>
+                            <span class="text-sm text-slate-600">
+                                {{ $gridLabel }} ·
+                                @if ($unavailable === $points->count())
+                                    temporarily unavailable
+                                @else
+                                    {{ $topThree }}/{{ $points->count() }} points in the top 3
+                                @endif
+                            </span>
                         </div>
                         <div class="mt-3 overflow-x-auto">
-                            <svg viewBox="0 0 340 200" class="min-w-[20rem] rounded-xl border border-slate-200" role="img" aria-label="Sampled geographic visibility map for {{ data_get($heatmap, 'keyword') }}">
+                            <svg viewBox="0 0 340 200" class="w-full rounded-xl border border-slate-200" role="img" aria-label="Sampled geographic visibility map for {{ data_get($heatmap, 'keyword') }}">
                                 <rect width="340" height="200" fill="#f8fafc"></rect>
                                 @foreach ($points as $point)
                                     @php
@@ -456,24 +464,24 @@
         <h2 id="profile-findings-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($pin) !!}Google profile findings</h2>
 
         <div class="mt-5 grid gap-4 sm:grid-cols-2">
-            <div class="rounded-xl border border-slate-200 p-4">
+            <div class="min-w-0 rounded-xl border border-slate-200 p-4">
                 <h3 class="font-semibold text-slate-950">Categories</h3>
                 <p class="mt-2 text-base text-slate-800">
                     Primary: <strong>{{ $profileFindings['primary_category'] ?? 'Not available' }}</strong>
                 </p>
                 @if ($profileFindings['additional_categories'] !== [])
-                    <p class="mt-2 text-sm leading-6 text-slate-700">Additional: {{ implode(', ', $profileFindings['additional_categories']) }}</p>
+                    <p class="mt-2 break-words text-sm leading-6 text-slate-700">Additional: {{ implode(', ', $profileFindings['additional_categories']) }}</p>
                 @endif
             </div>
 
-            <div class="rounded-xl border border-slate-200 p-4">
+            <div class="min-w-0 rounded-xl border border-slate-200 p-4">
                 <h3 class="font-semibold text-slate-950">Accessibility</h3>
                 @if ($profileFindings['accessibility']['observed'])
                     @if ($profileFindings['accessibility']['available'] !== [])
-                        <p class="mt-2 text-base text-slate-800">{{ implode(', ', $profileFindings['accessibility']['available']) }}</p>
+                        <p class="mt-2 break-words text-base text-slate-800">{{ implode(', ', $profileFindings['accessibility']['available']) }}</p>
                     @endif
                     @if ($profileFindings['accessibility']['unavailable'] !== [])
-                        <p class="mt-2 text-sm text-slate-600">Not available: {{ implode(', ', $profileFindings['accessibility']['unavailable']) }}</p>
+                        <p class="mt-2 break-words text-sm text-slate-600">Not available: {{ implode(', ', $profileFindings['accessibility']['unavailable']) }}</p>
                     @endif
                 @else
                     <p class="mt-2 text-base text-slate-700">Accessibility details were not observed in this public data source.</p>
@@ -483,7 +491,7 @@
 
         @if ($profileFindings['services'] !== [])
             <h3 class="mt-5 text-lg font-semibold text-slate-950">Services</h3>
-            <ul class="mt-3 space-y-2 text-base text-slate-800">
+            <ul class="mt-3 space-y-2 break-words text-base text-slate-800">
                 @foreach ($profileFindings['services'] as $service)
                     <li>
                         <strong>{{ $service['name'] }}</strong>
@@ -504,7 +512,7 @@
                 @foreach ($profileFindings['attributes'] as $attribute)
                     <div class="rounded-xl border border-slate-200 p-3">
                         <dt class="text-sm font-semibold text-slate-600">{{ $attribute['group'] }}</dt>
-                        <dd class="mt-1 text-base text-slate-800">{{ implode(', ', $attribute['values']) }}</dd>
+                        <dd class="mt-1 break-words text-base text-slate-800">{{ implode(', ', $attribute['values']) }}</dd>
                     </div>
                 @endforeach
             </dl>

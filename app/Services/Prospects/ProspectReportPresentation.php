@@ -422,11 +422,53 @@ class ProspectReportPresentation
         if (isset($preparedWork['review_growth_plan']['steps']) && is_array($preparedWork['review_growth_plan']['steps'])) {
             $preparedWork['review_growth_plan']['steps'] = array_values(array_filter(
                 $preparedWork['review_growth_plan']['steps'],
-                fn ($step): bool => ! preg_match('/\b(ask|request|invite|encourage|solicit|target)\b.*\b(satisfied|happy|positive|only|best)\b/iu', (string) $step),
+                fn ($step): bool => ! $this->isSentimentSelectiveSolicitation((string) $step),
             ));
         }
 
+        if (isset($preparedWork['description']['text'])
+            && $this->isLimitationText((string) ($preparedWork['description']['text'] ?? ''))) {
+            $preparedWork['description']['text'] = null;
+            $preparedWork['description']['status'] = 'needs_confirmation';
+        }
+
         return $preparedWork;
+    }
+
+    private function isSentimentSelectiveSolicitation(string $text): bool
+    {
+        $lower = mb_strtolower($text);
+        $requestVerbs = 'ask|request|invite|encourage|solicit|target|ruga|cere|invit|încuraj|solicit';
+        $sentimentSelect = 'satisfied|happy|positive|only|best|mulțum|satisfăcu|ferici|pozitiv|doar|cel mai bun|cei mai buni|experiență bună|experiență pozitivă|recenzie bună|recenzii bune';
+
+        return preg_match('/\b('.$requestVerbs.')\w*/iu', $lower) === 1
+            && preg_match('/('.$sentimentSelect.')/iu', $lower) === 1;
+    }
+
+    private function isLimitationText(string $text): bool
+    {
+        $lower = mb_strtolower($text);
+        $markers = [
+            'nu sunt furnizate',
+            'nu este furnizat',
+            'nu există',
+            'nu sunt configurate',
+            'not provided',
+            'not available',
+            'missing',
+            'no phone',
+            'no website',
+            'needs confirmation',
+            'nu pot fi',
+            'detaliile',
+            'date validate',
+            'validated data',
+            'nu am putut',
+            'could not be',
+            'insufficient',
+        ];
+
+        return collect($markers)->contains(fn (string $marker): bool => str_contains($lower, $marker));
     }
 
     /**
@@ -523,6 +565,8 @@ class ProspectReportPresentation
                 'place_id_exact' => 'Exact Google place ID match',
                 'cid_exact' => 'Exact Google client ID match',
                 'name_address_corroborated' => 'Name and address corroborated',
+                'authorized_google' => 'Authorized Google Business Profile',
+                'authorized_google_plus_public_match' => 'Authorized Google profile confirmed against the public listing',
                 default => 'Identity could not be confirmed',
             },
             'latitude' => is_numeric($latitude) ? (float) $latitude : null,

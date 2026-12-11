@@ -97,6 +97,40 @@ class ProspectReportPresentationTest extends TestCase
         $this->assertSame('2', $rows[1]['sampled_best_position']);
     }
 
+    public function test_prepared_work_filters_romanian_sentiment_selective_review_steps(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+
+        $sanitized = $service->sanitizedPreparedWork([
+            'review_growth_plan' => [
+                'steps' => [
+                    'Rugați clienții mulțumiți să menționeze serviciul primit și experiența cu NeoQRcode.',
+                    'Creați și distribuiți un link direct de recenzie către clienții existenți.',
+                ],
+            ],
+        ]);
+
+        $this->assertSame(
+            ['Creați și distribuiți un link direct de recenzie către clienții existenți.'],
+            $sanitized['review_growth_plan']['steps'],
+        );
+    }
+
+    public function test_prepared_work_hides_internal_limitation_description(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+
+        $sanitized = $service->sanitizedPreparedWork([
+            'description' => [
+                'text' => 'Detaliile despre ofertă nu sunt furnizate în datele validate.',
+                'status' => 'needs_confirmation',
+            ],
+        ]);
+
+        $this->assertNull($sanitized['description']['text']);
+        $this->assertSame('needs_confirmation', $sanitized['description']['status']);
+    }
+
     public function test_opening_hours_are_formatted_as_compact_days(): void
     {
         $service = app(ProspectReportPresentation::class);
