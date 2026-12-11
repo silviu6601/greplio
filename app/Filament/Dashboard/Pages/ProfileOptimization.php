@@ -7,12 +7,14 @@ use App\Models\BusinessGrowthPlan;
 use App\Models\BusinessRequestRecipient;
 use App\Models\Location;
 use App\Models\ProfileAudit;
+use App\Models\ProfileGuardScan;
 use App\Services\BusinessManager\BusinessRequestService;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\ProfileOptimizationService;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Collection;
 
 class ProfileOptimization extends Page
 {
@@ -51,6 +53,62 @@ class ProfileOptimization extends Page
     public function activePlan(): ?BusinessGrowthPlan
     {
         return $this->location()->businessGrowthPlans()->where('status', 'active')->latest('version')->first();
+    }
+
+    public function discoveredFacts(): Collection
+    {
+        return $this->location()->businessFacts()->current()->latest('observed_at')->limit(6)->get();
+    }
+
+    public function preparedActions(): Collection
+    {
+        return $this->actionsFor(['awaiting_approval', 'awaiting_customer', 'approved', 'applying'])
+            ->filter(fn (BusinessAction $action): bool => $action->proposed_value !== null);
+    }
+
+    public function approvalActions(): Collection
+    {
+        return $this->actionsFor(['awaiting_approval', 'awaiting_customer']);
+    }
+
+    public function completedActions(): Collection
+    {
+        $plan = $this->activePlan();
+
+        return $plan === null
+            ? collect()
+            : $plan->actions()
+                ->whereIn('execution_status', ['applied_verified', 'applied_verified_simulated', 'submitted_awaiting_google_review'])
+                ->orderByDesc('verified_at')
+                ->limit(10)
+                ->get();
+    }
+
+    public function monitoringScan(): ?ProfileGuardScan
+    {
+        return $this->location()->profileGuardScans()->latest('finished_at')->first();
+    }
+
+    public function customerInputActions(): Collection
+    {
+        return $this->actionsFor(['awaiting_customer', 'needs_confirmation']);
+    }
+
+    public function displayProposed(mixed $value): string
+    {
+        if (is_array($value)) {
+            foreach (['text', 'value', 'name', 'title', 'display'] as $key) {
+                if (filled($value[$key] ?? null)) {
+                    return trim((string) $value[$key]);
+                }
+            }
+
+            $scalar = array_values(array_filter($value, fn ($item): bool => is_scalar($item) || $item === null));
+
+            return $scalar === [] ? '' : trim((string) reset($scalar));
+        }
+
+        return filled($value) ? trim((string) $value) : '';
     }
 
     public function selectedLocation(): Location
@@ -109,5 +167,17 @@ class ProfileOptimization extends Page
         abort_unless(app(LocationAccessService::class)->canAccess(auth()->user(), $location), 403);
 
         return $location;
+    }
+
+    /**
+     * @param  array<int, string>  $statuses
+     */
+    private function actionsFor(array $statuses): Collection
+    {
+        $plan = $this->activePlan();
+
+        return $plan === null
+            ? collect()
+            : $plan->actions()->whereIn('status', $statuses)->orderBy('priority')->get();
     }
 }

@@ -3,14 +3,20 @@
         $location = $this->selectedLocation();
         $audit = $this->latestAudit();
         $plan = $this->activePlan();
+        $discovered = $this->discoveredFacts();
+        $prepared = $this->preparedActions();
+        $approvals = $this->approvalActions();
+        $completed = $this->completedActions();
+        $monitoring = $this->monitoringScan();
+        $customerInput = $this->customerInputActions();
     @endphp
 
     <div class="greplio-focused-flow">
         <header class="space-y-2">
             <p class="greplio-supporting">{{ $location->name }}</p>
-            <h1 class="greplio-page-title">{{ __('Profile growth plan') }}</h1>
+            <h1 class="greplio-page-title">{{ __('My AI Manager') }}</h1>
             <p class="greplio-body">
-                {{ __("I review what Google currently shows, compare it with what I know is accurate, and only ask you about changes that are safe and useful.") }}
+                {{ __("I keep your Google Business Profile accurate and growing. Here is what I've found, prepared and finished — and where I need your one quick decision.") }}
             </p>
         </header>
 
@@ -29,32 +35,114 @@
                 @endif
             </div>
         @elseif ($audit && $plan)
-            <section class="space-y-4" aria-labelledby="profile-audit-summary">
-                <h2 id="profile-audit-summary" class="greplio-section-title">{{ __('What I found') }}</h2>
+            <section class="space-y-4" aria-labelledby="manager-overview">
+                <h2 id="manager-overview" class="greplio-section-title">{{ __('Your profile at a glance') }}</h2>
                 <p class="text-gray-700 dark:text-gray-300">{{ $audit->summary }}</p>
-
-                <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
-                    @foreach ($plan->actions()->orderBy('priority')->get() as $action)
-                        <li wire:key="profile-action-{{ $action->id }}" class="py-3">
-                            <div class="flex items-start gap-3">
-                                <x-filament::icon icon="heroicon-o-sparkles" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <h3 class="font-bold text-gray-950 dark:text-white">{{ $action->title }}</h3>
-                                        <x-filament::badge color="gray">{{ str_replace('_', ' ', ucfirst($action->status)) }}</x-filament::badge>
-                                    </div>
-                                    <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $action->purpose }}</p>
-                                    @if ($url = $this->approvalUrl($action))
-                                        <x-filament::button tag="a" :href="$url" icon="heroicon-o-check-circle" class="mt-3 min-h-11 w-full sm:w-auto">
-                                            {{ __('Review this change') }}
-                                        </x-filament::button>
-                                    @endif
-                                </div>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
             </section>
+
+            @if ($discovered->isNotEmpty())
+                <section class="space-y-3" aria-labelledby="manager-discovered">
+                    <h2 id="manager-discovered" class="greplio-section-title">{{ __('What I have discovered') }}</h2>
+                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                        @foreach ($discovered as $fact)
+                            <li class="flex items-start gap-3 py-3">
+                                <x-filament::icon icon="heroicon-o-magnifying-glass" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-gray-950 dark:text-white">{{ $fact->key }}</p>
+                                    <p class="text-sm text-gray-700 dark:text-gray-300">{{ $this->displayProposed($fact->value) ?: __('Observed, still verifying details.') }}</p>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            @if ($prepared->isNotEmpty())
+                <section class="space-y-3" aria-labelledby="manager-prepared">
+                    <h2 id="manager-prepared" class="greplio-section-title">{{ __('What I have prepared') }}</h2>
+                    <p class="greplio-supporting">{{ __("Draft content I created from what I know about your business. Nothing is public until you approve it.") }}</p>
+                    <ul class="space-y-3">
+                        @foreach ($prepared as $action)
+                            <li wire:key="prepared-{{ $action->id }}" class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                                <h3 class="font-bold text-gray-950 dark:text-white">{{ $action->title }}</h3>
+                                @if (($proposed = $this->displayProposed($action->proposed_value)) !== '')
+                                    <p class="mt-1 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ $proposed }}</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            @if ($approvals->isNotEmpty())
+                <section class="space-y-3" aria-labelledby="manager-approval">
+                    <h2 id="manager-approval" class="greplio-section-title">{{ __('What needs your approval') }}</h2>
+                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                        @foreach ($approvals as $action)
+                            <li wire:key="approval-{{ $action->id }}" class="py-3">
+                                <div class="flex items-start gap-3">
+                                    <x-filament::icon icon="heroicon-o-check-circle" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0 text-primary-600" aria-hidden="true" />
+                                    <div class="min-w-0 flex-1">
+                                        <h3 class="font-bold text-gray-950 dark:text-white">{{ $action->title }}</h3>
+                                        @if (($proposed = $this->displayProposed($action->proposed_value)) !== '')
+                                            <p class="mt-1 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ $proposed }}</p>
+                                        @endif
+                                        @if ($url = $this->approvalUrl($action))
+                                            <x-filament::button tag="a" :href="$url" icon="heroicon-o-check-circle" class="mt-3 min-h-11 w-full sm:w-auto">
+                                                {{ __('Review this change') }}
+                                            </x-filament::button>
+                                        @endif
+                                    </div>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            @if ($completed->isNotEmpty())
+                <section class="space-y-3" aria-labelledby="manager-completed">
+                    <h2 id="manager-completed" class="greplio-section-title">{{ __('What I have completed') }}</h2>
+                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                        @foreach ($completed as $action)
+                            <li wire:key="completed-{{ $action->id }}" class="flex items-start gap-3 py-3">
+                                <x-filament::icon icon="heroicon-o-check-badge" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-gray-950 dark:text-white">{{ $action->title }}</p>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">{{ __('Verified against Google after completion.') }}</p>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            @if ($monitoring)
+                <section class="space-y-2" aria-labelledby="manager-monitoring">
+                    <h2 id="manager-monitoring" class="greplio-section-title">{{ __('What I am monitoring') }}</h2>
+                    <p class="text-gray-700 dark:text-gray-300">{{ $monitoring->summary }}</p>
+                    @if ($monitoring->risk_level)
+                        <x-filament::badge color="{{ $monitoring->risk_level === 'low' ? 'success' : ($monitoring->risk_level === 'medium' ? 'warning' : 'danger') }}">
+                            {{ str_replace('_', ' ', ucfirst($monitoring->risk_level)) }} risk
+                        </x-filament::badge>
+                    @endif
+                </section>
+            @endif
+
+            @if ($customerInput->isNotEmpty())
+                <section class="space-y-3" aria-labelledby="manager-input">
+                    <h2 id="manager-input" class="greplio-section-title">{{ __('What I need from you') }}</h2>
+                    <p class="greplio-supporting">{{ __('Simple questions, no SEO knowledge needed.') }}</p>
+                    <ul class="space-y-2">
+                        @foreach ($customerInput as $action)
+                            <li wire:key="input-{{ $action->id }}" class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                                <p class="font-semibold text-gray-950 dark:text-white">{{ $action->title }}</p>
+                                <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $action->purpose }}</p>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
 
             @if ($audit->section_analysis)
                 <section class="space-y-3" aria-labelledby="profile-section-coverage">
@@ -82,7 +170,7 @@
             @endif
         @else
             <p class="greplio-supporting">
-                {{ __("I'll show your profile findings here after my first review.") }}
+                {{ __("I'll show what I've discovered, prepared and need from you here after my first review.") }}
             </p>
         @endif
 
