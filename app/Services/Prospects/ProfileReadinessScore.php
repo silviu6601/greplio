@@ -24,11 +24,12 @@ class ProfileReadinessScore
         $snapshot = is_array($report->business_snapshot) ? $report->business_snapshot : [];
         $profile = is_array($report->profile_snapshot) ? $report->profile_snapshot : [];
         $source = $report->audit_mode === 'connected' ? $profile : $snapshot;
+        $nullMeansEmpty = $report->audit_mode === 'connected';
         $components = [
             $this->component('identity', 'Business identity', $this->identityScore($source), 12, 'A complete, accurate identity helps customers recognise and contact the business.'),
             $this->component('offerings', 'Offerings', $this->offeringsScore($source), 20, 'A clear category and relevant services help customers understand what the business offers.'),
             $this->component('description', 'Description', $this->descriptionScore($source), 12, 'A useful description explains the business and its value to prospective customers.'),
-            $this->component('contact', 'Contact readiness', $this->contactScore($source), 12, 'Visible phone, website and accurate hours make it easy to get in touch.'),
+            $this->component('contact', 'Contact readiness', $this->contactScore($source, $nullMeansEmpty), 12, 'Visible phone, website and accurate hours make it easy to get in touch.'),
             $this->component('visuals', 'Photos and content', $this->visualScore($source), 12, 'Photos help customers know what to expect; their authenticity and quality are not assumed from a count alone.'),
             $this->component('reputation', 'Reviews and reputation', $this->reputationScore($report), 16, 'A healthy review presence builds trust with nearby customers.'),
         ];
@@ -218,19 +219,18 @@ class ProfileReadinessScore
         };
     }
 
-    private function contactScore(array $source): ?float
+    private function contactScore(array $source, bool $nullMeansEmpty = false): ?float
     {
         $points = 0.0;
         $checked = 0;
 
         foreach (['primary_phone' => 'phone', 'website' => 'website', 'regular_hours' => 'work_hours'] as $target => $fallback) {
-            $present = array_key_exists($target, $source) || array_key_exists($fallback, $source);
+            $value = data_get($source, $target, data_get($source, $fallback));
 
-            if (! $present) {
+            if ($value === null && ! $nullMeansEmpty) {
                 continue;
             }
 
-            $value = data_get($source, $target, data_get($source, $fallback));
             $checked++;
             $points += filled($value) ? 1.0 : 0.0;
         }
