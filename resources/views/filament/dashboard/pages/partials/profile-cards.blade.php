@@ -1,0 +1,130 @@
+@php
+    $canManage = $this->canManageLocation($location);
+    $field = 'w-full min-h-11 rounded-lg border-gray-300 text-base text-gray-950 dark:border-white/10 dark:bg-white/5 dark:text-white';
+    $badge = ['ready_for_approval' => 'primary', 'needs_you' => 'warning', 'failed' => 'danger', 'verified' => 'success', 'observed' => 'success'];
+@endphp
+<section class="space-y-3" aria-labelledby="manager-areas">
+    <h2 id="manager-areas" class="greplio-section-title">{{ __('Your profile, area by area') }}</h2>
+    <p class="greplio-supporting">{{ __('Anything ready for your decision comes first. Nothing changes on Google without your approval of the exact text.') }}</p>
+
+    @foreach ($cards as $card)
+        <article wire:key="area-{{ $card['key'] }}" class="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-white/10" aria-labelledby="area-{{ $card['key'] }}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 id="area-{{ $card['key'] }}" class="font-bold text-gray-950 dark:text-white">{{ __($card['label']) }}</h3>
+                <x-filament::badge color="{{ $badge[$card['state']] ?? 'gray' }}">{{ __($card['state_label']) }}</x-filament::badge>
+            </div>
+            <p class="text-sm text-gray-700 dark:text-gray-300">{{ __($card['discovered']) }} {{ __($card['why']) }}</p>
+
+            <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                <div class="min-w-0">
+                    <dt class="font-semibold text-gray-500">{{ __('Current') }}</dt>
+                    <dd class="mt-1 break-words text-gray-700 dark:text-gray-300">
+                        @forelse ($card['current'] as $line)<span class="block whitespace-pre-line">{{ $line }}</span>@empty{{ __('Not set') }}@endforelse
+                    </dd>
+                </div>
+                @if ($card['proposed'] !== [])
+                    <div class="min-w-0">
+                        <dt class="font-semibold text-gray-500">{{ __('Proposed') }}</dt>
+                        <dd class="mt-1 break-words text-gray-950 dark:text-white">
+                            @foreach ($card['proposed'] as $line)<span class="block whitespace-pre-line">{{ $line }}</span>@endforeach
+                        </dd>
+                    </div>
+                @endif
+            </dl>
+
+            @if ($card['confirmation'])<p class="text-sm font-semibold text-gray-800 dark:text-gray-200">{{ __($card['confirmation']) }}</p>@endif
+            <p class="text-sm text-gray-600 dark:text-gray-400">{{ __($card['execution']) }}</p>
+            @if ($card['verification'])<p class="text-sm text-gray-600 dark:text-gray-400">{{ $card['verification'] }}</p>@endif
+
+            @if ($canManage && $editing !== $card['key'])
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    @if ($card['state'] === 'ready_for_approval')
+                        <x-filament::button wire:click="approve({{ $card['action_id'] }}, '{{ $card['fingerprint'] }}')" wire:loading.attr="disabled" icon="heroicon-o-check-circle" class="min-h-11">{{ __('Approve this exact change') }}</x-filament::button>
+                    @endif
+                    @if ($card['can_edit'])
+                        <x-filament::button wire:click="edit('{{ $card['key'] }}')" color="gray" icon="heroicon-o-pencil-square" class="min-h-11">{{ $card['proposed'] === [] ? __('Tell me what to change') : __('Edit') }}</x-filament::button>
+                    @endif
+                    @if (in_array($card['state'], ['ready_for_approval', 'approved'], true))
+                        <x-filament::button wire:click="decline({{ $card['action_id'] }})" color="gray" icon="heroicon-o-x-mark" class="min-h-11">{{ __('Decline') }}</x-filament::button>
+                    @endif
+                </div>
+            @endif
+
+            @if ($editing === $card['key'])
+                <form wire:submit="saveProposal" class="space-y-3 border-t border-gray-200 pt-3 dark:border-white/10">
+                    @switch($card['key'])
+                        @case('description')
+                            <label class="block text-sm font-semibold">{{ __('Your description (up to 750 characters)') }}
+                                <textarea wire:model="input.text" rows="7" maxlength="750" class="{{ $field }} mt-1"></textarea>
+                            </label>
+                            @break
+                        @case('services')
+                        @case('additional_categories')
+                            <label class="block text-sm font-semibold">{{ $card['key'] === 'services' ? __('One service per line, optionally “Name - short description”') : __('One Google category per line') }}
+                                <textarea wire:model="input.text" rows="5" class="{{ $field }} mt-1"></textarea>
+                            </label>
+                            @break
+                        @case('attributes')
+                        @case('accessibility')
+                            <label class="block text-sm font-semibold">{{ __('Question') }}
+                                <select wire:model="input.attribute" class="{{ $field }} mt-1">
+                                    <option value="">{{ __('Choose one') }}</option>
+                                    @foreach ($this->attributeOptions($card['key']) as $name => $label)<option value="{{ $name }}">{{ $label }}</option>@endforeach
+                                </select>
+                            </label>
+                            <label class="block text-sm font-semibold">{{ __('Is this true for your business?') }}
+                                <select wire:model="input.answer" class="{{ $field }} mt-1">
+                                    <option value="">{{ __('Choose') }}</option><option value="yes">{{ __('Yes') }}</option><option value="no">{{ __('No') }}</option>
+                                </select>
+                            </label>
+                            @break
+                        @case('regular_hours')
+                            <p class="text-sm">{{ __('Leave a day empty if you are closed. A closing time earlier than opening means after midnight.') }}</p>
+                            @foreach (['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as $day)
+                                <fieldset class="grid grid-cols-2 gap-2">
+                                    <legend class="text-sm font-semibold">{{ __(ucfirst(strtolower($day))) }}</legend>
+                                    <input type="time" wire:model="input.hours.{{ $day }}.open" aria-label="{{ ucfirst(strtolower($day)) }} opens" class="{{ $field }}">
+                                    <input type="time" wire:model="input.hours.{{ $day }}.close" aria-label="{{ ucfirst(strtolower($day)) }} closes" class="{{ $field }}">
+                                </fieldset>
+                            @endforeach
+                            @break
+                        @case('special_hours')
+                            <label class="block text-sm font-semibold">{{ __('Date') }}<input type="date" wire:model="input.date" class="{{ $field }} mt-1"></label>
+                            <label class="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" wire:model="input.closed" class="rounded">{{ __('Closed all day') }}</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="block text-sm">{{ __('Opens') }}<input type="time" wire:model="input.open" class="{{ $field }} mt-1"></label>
+                                <label class="block text-sm">{{ __('Closes') }}<input type="time" wire:model="input.close" class="{{ $field }} mt-1"></label>
+                            </div>
+                            @break
+                        @case('links')
+                            <label class="block text-sm font-semibold">{{ __('What the link is for') }}
+                                <select wire:model="input.type" class="{{ $field }} mt-1">
+                                    <option value="">{{ __('Choose one') }}</option>
+                                    @foreach (\App\Services\ProfileOptimization\ProfileValueFormatter::LINK_TYPES as $type => $label)<option value="{{ $type }}">{{ __($label) }}</option>@endforeach
+                                </select>
+                            </label>
+                            <label class="block text-sm font-semibold">{{ __('Web address') }}<input type="url" wire:model="input.text" class="{{ $field }} mt-1"></label>
+                            @break
+                        @case('photos')
+                            <label class="block text-sm font-semibold">{{ __('A real photo of your business (JPG or PNG)') }}<input type="file" wire:model="photo" accept="image/jpeg,image/png" class="mt-1 block min-h-11 w-full text-sm"></label>
+                            <label class="block text-sm font-semibold">{{ __('What it shows') }}
+                                <select wire:model="input.category" class="{{ $field }} mt-1">
+                                    <option value="">{{ __('Choose one') }}</option>
+                                    @foreach (['EXTERIOR' => 'Outside', 'INTERIOR' => 'Inside', 'PRODUCT' => 'A product', 'AT_WORK' => 'The team at work', 'FOOD_AND_DRINK' => 'Food and drink', 'MENU' => 'The menu', 'TEAMS' => 'The team', 'ADDITIONAL' => 'Something else'] as $value => $label)<option value="{{ $value }}">{{ __($label) }}</option>@endforeach
+                                </select>
+                            </label>
+                            <label class="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" wire:model="input.authentic" class="rounded">{{ __('This is a real photo of my business and I may use it.') }}</label>
+                            @break
+                        @default
+                            <label class="block text-sm font-semibold">{{ __($card['label']) }}<input type="text" wire:model="input.text" class="{{ $field }} mt-1"></label>
+                    @endswitch
+                    @error('proposal')<p role="alert" class="text-sm font-semibold text-danger-600">{{ $message }}</p>@enderror
+                    <div class="flex flex-col gap-2 sm:flex-row">
+                        <x-filament::button type="submit" icon="heroicon-o-eye" class="min-h-11" wire:loading.attr="disabled">{{ __('Show me the change') }}</x-filament::button>
+                        <x-filament::button type="button" wire:click="cancelEdit" color="gray" class="min-h-11">{{ __('Cancel') }}</x-filament::button>
+                    </div>
+                </form>
+            @endif
+        </article>
+    @endforeach
+</section>

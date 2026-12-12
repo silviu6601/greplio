@@ -478,8 +478,8 @@ class ProfileOptimizationService
                     'input_type' => 'profile_change_approval',
                     'question' => 'Approve this exact Google Business Profile change?',
                     'details' => $finding['why_it_matters'],
-                    'current_display' => $this->displayValue($action->current_value),
-                    'proposed_display' => $this->displayValue($action->proposed_value),
+                    'current_display' => $this->displayValue($action->registry_key, $action->current_value),
+                    'proposed_display' => $this->displayValue($action->registry_key, $action->proposed_value),
                     'action_uuid' => $action->uuid,
                 ],
                 $plan,
@@ -518,7 +518,7 @@ class ProfileOptimizationService
                     default => null,
                 },
                 'details' => $finding['why_it_matters'] ?? null,
-                'proposed_display' => $this->displayValue($finding['proposed_value'] ?? null),
+                'proposed_display' => $this->displayValue($action->registry_key, $finding['proposed_value'] ?? null),
             ];
 
             if ($action->registry_key === 'confirm_opening_hours') {
@@ -582,8 +582,8 @@ class ProfileOptimizationService
                 'title' => $action->title,
                 'question' => $fact['question'] ?? 'What would you like me to do?',
                 'details' => $action->purpose,
-                'current_display' => $this->displayValue($action->current_value),
-                'proposed_display' => $this->displayValue($action->proposed_value),
+                'current_display' => $this->displayValue($action->registry_key, $action->current_value),
+                'proposed_display' => $this->displayValue($action->registry_key, $action->proposed_value),
                 'options' => $options,
                 'risk_level' => $action->risk_level,
                 'evidence_keys' => array_values((array) $action->evidence),
@@ -704,19 +704,18 @@ class ProfileOptimizationService
         };
     }
 
-    private function displayValue(mixed $value): string
+    private function displayValue(string $actionKey, mixed $value): string
     {
-        if ($value === null
-            || $value === ''
-            || (is_array($value) && count($value) === 1 && array_key_exists('value', $value) && $value['value'] === null)) {
-            return 'Not currently set';
-        }
+        $area = collect(ProfileOpportunityService::AREAS)->search(fn (array $area): bool => $area['action'] === str_replace('confirm_', 'update_', $actionKey))
+            ?: match ($actionKey) {
+                'confirm_services' => 'services',
+                'confirm_opening_hours' => 'regular_hours',
+                'confirm_business_description' => 'description',
+                default => 'other',
+            };
+        $lines = app(ProfileValueFormatter::class)->lines($area, $value);
 
-        if (is_array($value) && count($value) === 1 && is_scalar($value['text'] ?? null)) {
-            return (string) $value['text'];
-        }
-
-        return is_string($value) ? $value : json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return $lines === [] ? 'Not currently set' : implode("\n", $lines);
     }
 
     private function displayHours(mixed $value): string

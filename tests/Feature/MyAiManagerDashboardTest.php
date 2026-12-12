@@ -108,8 +108,8 @@ class MyAiManagerDashboardTest extends FeatureTest
 
         Livewire::test(ProfileOptimization::class, ['location' => $location->id])
             ->assertSee('What I have discovered')
-            ->assertSee('What I have prepared')
-            ->assertSee('What needs your approval')
+            ->assertSee('Your profile, area by area')
+            ->assertSee('Approve this exact change')
             ->assertSee('What I have completed')
             ->assertSee('What I am monitoring')
             ->assertSee('Current')

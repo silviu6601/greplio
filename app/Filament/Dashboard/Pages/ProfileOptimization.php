@@ -4,18 +4,18 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Models\BusinessAction;
 use App\Models\BusinessGrowthPlan;
-use App\Models\BusinessRequestRecipient;
 use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileGuardScan;
-use App\Services\BusinessManager\BusinessRequestService;
 use App\Services\LocationAccessService;
+use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileOptimizationService;
-use App\Services\Prospects\ProfileChecklist;
+use App\Services\ProfileOptimization\ProfileProposalService;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Livewire\WithFileUploads;
 
 class ProfileOptimization extends Page
 {
@@ -23,7 +23,17 @@ class ProfileOptimization extends Page
 
     protected static ?string $slug = 'locations/{location}/profile';
 
+    use WithFileUploads;
+
     public int $locationId = 0;
+
+    /** Profile area whose form is open. */
+    public ?string $editing = null;
+
+    /** @var array<string, mixed> */
+    public array $input = [];
+
+    public $photo = null;
 
     public static function shouldRegisterNavigation(): bool
     {
@@ -61,17 +71,6 @@ class ProfileOptimization extends Page
         return $this->location()->businessFacts()->current()->latest('observed_at')->limit(6)->get();
     }
 
-    public function preparedActions(): Collection
-    {
-        return $this->actionsFor(['awaiting_approval', 'awaiting_customer', 'approved', 'applying'])
-            ->filter(fn (BusinessAction $action): bool => $action->proposed_value !== null);
-    }
-
-    public function approvalActions(): Collection
-    {
-        return $this->actionsFor(['awaiting_approval', 'awaiting_customer']);
-    }
-
     /**
      * History spans every plan, so a new review never hides what happened before.
      */
@@ -91,7 +90,7 @@ class ProfileOptimization extends Page
     {
         return $this->location()->businessActions()
             ->where(fn ($query) => $query
-                ->whereIn('status', ['approved', 'applying', 'failed'])
+                ->whereIn('status', ['approved', 'applying', 'failed', 'declined'])
                 ->orWhere(fn ($returned) => $returned->where('status', 'needs_confirmation')->whereNotNull('failure_message')))
             ->latest('updated_at')
             ->limit(10)
@@ -104,6 +103,7 @@ class ProfileOptimization extends Page
             $action->status === 'approved' => config('services.profile_optimization.public_write_enabled', false)
                 ? __('You approved this. It is waiting to be sent to Google.')
                 : __('You approved this. Automatic publishing is not available yet, so nothing has changed on Google.'),
+            $action->status === 'declined' => __('You declined this. Nothing was sent to Google.'),
             $action->status === 'applying' => __('I am sending this to Google. It is not confirmed yet.'),
             $action->failure_code === 'stale_proposal' => __('Not applied: the value on Google changed after this was prepared.'),
             $action->failure_code === 'reconciliation_required' => __('I could not confirm the result. Please check your Google profile before approving this again.'),
@@ -114,37 +114,9 @@ class ProfileOptimization extends Page
         };
     }
 
-    /**
-     * The same current and proposed text the approval screen shows.
-     *
-     * @return array{current: string, proposed: string}
-     */
-    public function change(BusinessAction $action): array
-    {
-        $requested = (array) $action->authorizationRequest?->requested_information;
-        $item = collect($requested['items'] ?? [])->firstWhere('action_id', $action->getKey()) ?? $requested;
-
-        return [
-            'current' => (string) ($item['current_display'] ?? $this->displayProposed($action->current_value['value'] ?? $action->current_value)),
-            'proposed' => (string) ($item['proposed_display'] ?? $this->displayProposed($action->proposed_value)),
-        ];
-    }
-
-    public function profileChecklist(): array
-    {
-        $profile = $this->latestAudit()?->authorizedSnapshot?->normalized;
-
-        return is_array($profile) ? app(ProfileChecklist::class)->connectedRows($profile) : [];
-    }
-
     public function monitoringScan(): ?ProfileGuardScan
     {
         return $this->location()->profileGuardScans()->latest('finished_at')->first();
-    }
-
-    public function customerInputActions(): Collection
-    {
-        return $this->actionsFor(['awaiting_customer', 'needs_confirmation']);
     }
 
     public function displayProposed(mixed $value): string
@@ -184,6 +156,72 @@ class ProfileOptimization extends Page
         };
     }
 
+    public function cards(): Collection
+    {
+        return app(ProfileOpportunityService::class)->cards($this->location());
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributeOptions(string $area): array
+    {
+        $service = app(ProfileOpportunityService::class);
+
+        return $service->attributeOptions($service->snapshot($this->location()), $area === 'accessibility');
+    }
+
+    public function edit(string $area): void
+    {
+        abort_unless(isset(ProfileOpportunityService::AREAS[$area]), 404);
+        $this->resetValidation();
+        $this->editing = $area;
+        $this->photo = null;
+        $card = $this->cards()->firstWhere('key', $area);
+        // Start from the full proposed or current text so nothing is retyped.
+        $this->input = in_array($area, ['description', 'phone', 'website'], true)
+            ? ['text' => implode("\n", $card['proposed'] ?: $card['current'])]
+            : ['text' => ''];
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->reset('editing', 'input', 'photo');
+        $this->resetValidation();
+    }
+
+    public function saveProposal(): void
+    {
+        abort_if($this->editing === null, 404);
+        app(ProfileProposalService::class)->propose($this->location(), auth()->user(), $this->editing, $this->input, $this->photo);
+        $this->cancelEdit();
+        Notification::make()->title(__('I prepared the exact change. Please check it, then approve.'))->success()->send();
+    }
+
+    public function approve(int $actionId, string $fingerprint): void
+    {
+        $action = app(ProfileProposalService::class)->approve($this->location(), auth()->user(), $actionId, $fingerprint);
+
+        if ($action->status !== 'approved') {
+            Notification::make()->title(__('I could not record the approval.'))->body((string) $action->failure_message)->danger()->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title(config('services.profile_optimization.public_write_enabled', false)
+                ? __('Approved. I am sending it to Google and will check the result.')
+                : __('Approved. Publishing is switched off, so nothing has changed on Google.'))
+            ->success()
+            ->send();
+    }
+
+    public function decline(int $actionId): void
+    {
+        app(ProfileProposalService::class)->decline($this->location(), auth()->user(), $actionId);
+        Notification::make()->title(__('Declined. Nothing will be sent to Google.'))->success()->send();
+    }
+
     public function selectedLocation(): Location
     {
         return $this->location();
@@ -214,24 +252,6 @@ class ProfileOptimization extends Page
         Notification::make()->title(__("I'm reviewing your Google profile again."))->success()->send();
     }
 
-    public function approvalUrl(BusinessAction $action): ?string
-    {
-        $request = $action->authorizationRequest;
-
-        if ($request === null || ! $request->isPending()) {
-            return null;
-        }
-
-        $recipient = $request->recipients()
-            ->where('user_id', auth()->id())
-            ->where('delivery_status', 'pending')
-            ->first();
-
-        return $recipient instanceof BusinessRequestRecipient
-            ? app(BusinessRequestService::class)->secureUrl($recipient)
-            : null;
-    }
-
     private function location(): Location
     {
         $tenant = Filament::getTenant();
@@ -240,17 +260,5 @@ class ProfileOptimization extends Page
         abort_unless(app(LocationAccessService::class)->canAccess(auth()->user(), $location), 403);
 
         return $location;
-    }
-
-    /**
-     * @param  array<int, string>  $statuses
-     */
-    private function actionsFor(array $statuses): Collection
-    {
-        $plan = $this->activePlan();
-
-        return $plan === null
-            ? collect()
-            : $plan->actions()->whereIn('status', $statuses)->orderBy('priority')->get();
     }
 }
