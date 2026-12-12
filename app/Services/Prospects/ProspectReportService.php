@@ -10,6 +10,7 @@ use App\Models\ProspectProviderCall;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
 use App\Services\AiBrain\AiBrainException;
+use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
@@ -1293,19 +1294,27 @@ class ProspectReportService
         }
 
         try {
-            $result = $this->router->run(
+            $result = $this->runAiWithRetry(
+                $feature,
+                'prospect_business_understanding',
                 $provider,
                 is_string($model) ? $model : null,
-                ['instructions' => $parts['system'], 'prompt' => $parts['user']],
-                [
-                    'schema' => ProspectIntelligenceSchemas::businessUnderstanding(),
-                    'schema_name' => 'prospect_business_understanding',
-                    'max_output_tokens' => 6000,
-                    'reasoning_effort' => 'low',
-                    'timeout' => 90,
-                ],
+                6000,
+                10000,
+                $reservation,
+                fn (int $tokens) => $this->router->run(
+                    $provider,
+                    is_string($model) ? $model : null,
+                    ['instructions' => $parts['system'], 'prompt' => $parts['user']],
+                    [
+                        'schema' => ProspectIntelligenceSchemas::businessUnderstanding(),
+                        'schema_name' => 'prospect_business_understanding',
+                        'max_output_tokens' => $tokens,
+                        'reasoning_effort' => 'low',
+                        'timeout' => 120,
+                    ],
+                ),
             );
-            $this->aiBudgets->settleSuccess($reservation, $result);
             $this->budgets->settle($reference, $result->estimatedCost);
             $output = (array) $result->structured;
             $valid = $this->validUnderstanding($output);
@@ -1745,20 +1754,28 @@ class ProspectReportService
         }
 
         try {
-            $runPrioritization = fn (string $userPrompt) => $this->router->run(
+            $runPrioritization = fn (string $userPrompt, int $tokens = 9000) => $this->router->run(
                 $provider,
                 is_string($model) ? $model : null,
                 ['instructions' => $parts['system'], 'prompt' => $userPrompt],
                 [
                     'schema' => ProspectIntelligenceSchemas::prioritization(),
                     'schema_name' => 'prospect_opportunity_prioritization',
-                    'max_output_tokens' => 9000,
+                    'max_output_tokens' => $tokens,
                     'reasoning_effort' => 'low',
-                    'timeout' => 90,
+                    'timeout' => 120,
                 ],
             );
-            $result = $runPrioritization($parts['user']);
-            $this->aiBudgets->settleSuccess($reservation, $result);
+            $result = $this->runAiWithRetry(
+                $feature,
+                'prospect_opportunity_prioritization',
+                $provider,
+                is_string($model) ? $model : null,
+                9000,
+                12000,
+                $reservation,
+                fn (int $tokens) => $runPrioritization($parts['user'], $tokens),
+            );
             $this->budgets->settle($prospectAiReference, $result->estimatedCost);
             $output = (array) $result->structured;
             $valid = $this->evidence->validPriorityOutput($output, $evidenceRegistry);
@@ -1871,6 +1888,51 @@ class ProspectReportService
             ])->save();
 
             return $fallback;
+        }
+    }
+
+    /**
+     * Runs one AI call and, when the model returns empty or unparseable output
+     * (reasoning can exhaust the token budget), retries once with more output
+     * headroom under its own accounted reservation.
+     *
+     * @param  callable(int): AiProviderResult  $run
+     */
+    private function runAiWithRetry(
+        AiBrainFeature $feature,
+        string $operation,
+        string $provider,
+        ?string $model,
+        int $tokens,
+        int $projectedInputTokens,
+        mixed &$reservation,
+        callable $run,
+    ): AiProviderResult {
+        try {
+            $result = $run($tokens);
+            $this->aiBudgets->settleSuccess($reservation, $result);
+
+            return $result;
+        } catch (AiBrainException $exception) {
+            if (! in_array($exception->category, ['empty_response', 'invalid_response'], true)) {
+                throw $exception;
+            }
+
+            $this->aiBudgets->settleFailure($reservation, $exception);
+            $retryTokens = (int) round($tokens * 1.7);
+            $reservation = $this->aiBudgets->reserve(
+                $feature,
+                $operation,
+                $provider,
+                $model,
+                $retryTokens,
+                projectedInputTokens: $projectedInputTokens,
+                operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
+            );
+            $result = $run($retryTokens);
+            $this->aiBudgets->settleSuccess($reservation, $result);
+
+            return $result;
         }
     }
 

@@ -368,6 +368,11 @@ class PreparedWorkService
                 }
 
                 $normalized = mb_strtolower($name);
+
+                if (preg_match('/\b(book(ing)?|appointments?|reserv\w*|scheduling|contact us|call us|payment|parking|wi-?fi|rezerv\w*|programar\w*)\b/u', $normalized) === 1) {
+                    return null;
+                }
+
                 $isConfigured = $configured->contains(fn (string $known): bool => $normalized === $known
                     || str_contains($normalized, $known) || str_contains($known, $normalized));
                 $isCatalogCandidate = $candidates->contains(fn (string $known): bool => $normalized === $known

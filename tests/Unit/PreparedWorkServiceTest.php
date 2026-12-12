@@ -450,4 +450,31 @@ class PreparedWorkServiceTest extends TestCase
         $this->assertSame('adaptive', $grounded['mode']);
         $this->assertSame('deterministic', $ungrounded['mode']);
     }
+
+    public function test_booking_methods_are_never_listed_as_services(): void
+    {
+        $base = $this->adaptiveResult();
+        $structured = (array) $base->structured;
+        $structured['services'] = [
+            ['name' => 'Appointment booking', 'description' => 'Book a visit by phone.', 'status' => 'ready_for_approval'],
+        ];
+        $result = new AiProviderResult(
+            provider: $base->provider,
+            model: $base->model,
+            protocol: $base->protocol,
+            content: '{}',
+            structured: $structured,
+            inputTokens: 50,
+            outputTokens: 60,
+            durationMs: 1,
+            estimatedCost: 0.000001,
+        );
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock->shouldReceive('run')->once()->andReturn($result));
+
+        $profile = $this->profile();
+        $profile['service_items'] = [['name' => 'Appointment booking']];
+        $prepared = app(PreparedWorkService::class)->build($profile, null, []);
+
+        $this->assertSame([], $prepared['services']);
+    }
 }
