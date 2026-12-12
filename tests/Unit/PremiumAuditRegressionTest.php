@@ -141,7 +141,7 @@ class PremiumAuditRegressionTest extends TestCase
         $bar = implode(' ', $method->invoke($presentation, 'Bar'));
 
         $this->assertStringContainsString('Bar counter', $bar);
-        $this->assertStringContainsString('Current menu', $bar);
+        $this->assertStringContainsString('only if you have one', $bar);
         $this->assertStringNotContainsStringIgnoringCase('terrace', $bar);
         $this->assertStringNotContainsStringIgnoringCase('kitchen', $bar);
     }

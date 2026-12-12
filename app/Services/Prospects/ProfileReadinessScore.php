@@ -47,7 +47,60 @@ class ProfileReadinessScore
             'insufficient_evidence' => $insufficientEvidence,
             'explanation' => $this->explanation($score, $components),
             'components' => $components,
+            'methodology' => $this->methodology($report, $components, $score),
             'disclaimer' => 'This is a Greplio product-readiness summary based on the evidence collected, not an official Google ranking score.',
+        ];
+    }
+
+    /**
+     * Plain-language, deterministic account of exactly how the score was built.
+     *
+     * @param  array<int, array<string, mixed>>  $components
+     * @return array<string, mixed>
+     */
+    private function methodology(ProspectReport $report, array $components, ?int $score): array
+    {
+        $assessed = array_values(array_filter($components, fn (array $component): bool => $component['score'] !== null));
+        $assessedWeight = array_sum(array_column($assessed, 'weight'));
+        $rating = data_get($report->business_snapshot, 'rating');
+        $reviews = data_get($report->business_snapshot, 'review_count');
+        $median = data_get($report->competitor_comparison, 'review_count.competitor_median');
+        $photos = data_get($report->business_snapshot, 'total_photos');
+
+        $rows = array_map(function (array $component) use ($assessedWeight, $rating, $reviews, $median, $photos): array {
+            $share = ($component['score'] !== null && $assessedWeight > 0) ? (int) round($component['weight'] / $assessedWeight * 100) : null;
+            $basis = match ($component['key']) {
+                'visuals' => $component['score'] === null
+                    ? 'Photo count was not available.'
+                    : 'Presence only: '.(int) $photos.' public photos '.((int) $photos > 0 ? 'scores 60 of 100' : 'scores 0').'. The score does not judge photo quality or quantity beyond presence.',
+                'reputation' => $component['score'] === null
+                    ? 'Rating and review count were not available.'
+                    : 'Rating '.(is_numeric($rating) ? number_format((float) $rating, 1) : 'n/a').' of 5 counts for 60% and review count against the nearby median ('.(is_numeric($reviews) ? number_format((int) $reviews) : 'n/a').' vs '.(is_numeric($median) ? number_format((int) $median) : 'n/a').', capped at 100%) counts for 40%.',
+                default => $component['score'] === null ? 'Not scored because the evidence was not observable.' : $component['explanation'],
+            };
+
+            return [
+                'label' => $component['label'],
+                'weight' => $component['weight'],
+                'assessed' => $component['score'] !== null,
+                'score' => $component['score'],
+                'weight_share_percent' => $share,
+                'basis' => $basis,
+            ];
+        }, $components);
+
+        $total = count($components);
+        $count = count($assessed);
+
+        return [
+            'version' => self::METHODOLOGY_VERSION,
+            'rows' => $rows,
+            'aggregation' => 'Each assessed dimension is multiplied by its weight, the results are added and divided by the combined weight of the assessed dimensions. A dimension that cannot be observed is left out instead of being counted as zero.',
+            'rounding' => 'The result is rounded to the nearest whole number.',
+            'coverage' => $count.' of '.$total.' dimensions could be assessed from the evidence ('.(int) round($count / max(1, $total) * 100).'% evidence coverage). Coverage describes how much of the profile could be seen, not how good it is. A score needs at least 3 assessed dimensions and 60% coverage.',
+            'version_note' => 'This is scoring method version '.self::METHODOLOGY_VERSION.'. Scores calculated with different versions are not directly comparable, so a change between versions reflects the scoring rules and not a change in how your business is performing.',
+            'assessed_weight' => $assessedWeight,
+            'score' => $score,
         ];
     }
 

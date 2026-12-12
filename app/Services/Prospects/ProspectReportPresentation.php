@@ -45,11 +45,35 @@ class ProspectReportPresentation
 
         $presentation['prepared_work'] = $this->withDeterministicPreparedWork($report, (array) $presentation['prepared_work'], (array) $presentation['market']);
 
-        foreach (['summary', 'executive_summary', 'thirty_second_summary', 'growth_plan', 'prepared_work'] as $key) {
+        $readiness = app(PreparedWorkReadiness::class);
+        $presentation['prepared_states'] = $readiness->artifactStates((array) $presentation['prepared_work']);
+        $presentation['opportunities'] = $this->sortedOpportunities($readiness->opportunities(array_values((array) ($report->opportunities ?? [])), (array) $presentation['prepared_work']));
+        $presentation['growth_plan'] = $readiness->growthPlan((array) $presentation['growth_plan'], (array) $presentation['prepared_work']);
+        $presentation['capability_note'] = PreparedWorkReadiness::APPLY_NOTE;
+        $presentation['heatmap_legend'] = $this->heatmapLegend((int) data_get($presentation, 'local_visibility.search_depth', 20));
+
+        foreach (['summary', 'executive_summary', 'thirty_second_summary', 'growth_plan', 'prepared_work', 'opportunities'] as $key) {
             $presentation[$key] = $this->scrubReviewPolicy($presentation[$key] ?? null);
         }
 
         return $this->localize($report, $presentation);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $opportunities
+     * @return array<int, array<string, mixed>>
+     */
+    private function sortedOpportunities(array $opportunities): array
+    {
+        $priority = ['search_relevance' => 0, 'trust_reputation' => 1, 'customer_decision' => 2, 'customer_experience' => 3, 'accuracy' => 4, 'measurement' => 5];
+
+        return collect($opportunities)
+            ->sortBy(fn (array $opportunity): array => [
+                $priority[$opportunity['impact_category'] ?? 'customer_experience'] ?? 3,
+                ($opportunity['requires_confirmation'] ?? false) ? 1 : 0,
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -263,13 +287,26 @@ class ProspectReportPresentation
      */
     private function executiveLead(ProspectReport $report, array $dimensions): string
     {
-        $understanding = trim((string) ($dimensions['summary'] ?? ''));
+        // The AI business-understanding summary is internal analysis. The
+        // customer-facing lead is composed from verified facts only.
+        $name = trim((string) $report->business_name);
+        $category = trim((string) $report->category);
+        $address = trim((string) $report->address);
+        $rating = data_get($report->business_snapshot, 'rating');
+        $reviews = data_get($report->business_snapshot, 'review_count');
+        $median = data_get($report->competitor_comparison, 'review_count.competitor_median');
+        $parts = [];
 
-        if ($understanding !== '') {
-            return $understanding;
+        $parts[] = $name.' is listed on Google'.($category !== '' ? ' as a '.mb_strtolower($category) : '').($address !== '' ? ' at '.$address : '').'.';
+
+        if (is_numeric($rating) && is_numeric($reviews)) {
+            $parts[] = 'Customers rate it '.number_format((float) $rating, 1).' out of 5 from '.number_format((int) $reviews).' Google reviews'
+                .(is_numeric($median) ? ', while nearby businesses typically have about '.number_format((int) $median).'.' : '.');
         }
 
-        return $this->customerSummary($report);
+        $parts[] = 'Several details customers look for (what you offer, opening hours and ways to contact you) are not visible on the public profile, so I show what I could confirm, what I need from you, and what I have already prepared.';
+
+        return implode(' ', $parts);
     }
 
     /**
@@ -526,6 +563,24 @@ class ProspectReportPresentation
      * @param  array<string, mixed>  $scan
      * @return array<string, mixed>|null
      */
+    /**
+     * Colour swatches that match the heatmap cells exactly, with the sampled depth.
+     *
+     * @return array<int, array{bg: string, fg: string, sample: string, label: string}>
+     */
+    public function heatmapLegend(int $depth): array
+    {
+        $depth = max(10, $depth);
+
+        return [
+            ['bg' => '#15803d', 'fg' => '#ffffff', 'sample' => '1–3', 'label' => 'Excellent visibility (positions 1–3)'],
+            ['bg' => '#b45309', 'fg' => '#ffffff', 'sample' => '4–10', 'label' => 'Good visibility (positions 4–10)'],
+            ['bg' => '#475569', 'fg' => '#ffffff', 'sample' => '11+', 'label' => 'Limited visibility (positions 11–'.$depth.')'],
+            ['bg' => '#e2e8f0', 'fg' => '#334155', 'sample' => $depth.'+', 'label' => 'Not found within the sampled top '.$depth.' (not an exact position)'],
+            ['bg' => '#ffffff', 'fg' => '#475569', 'sample' => '–', 'label' => 'Not measured'],
+        ];
+    }
+
     public function heatmapMatrix(array $scan, bool $metric = false): ?array
     {
         $points = array_values((array) ($scan['points'] ?? []));
@@ -763,6 +818,10 @@ class ProspectReportPresentation
             $preparedWork['description']['status'] = 'needs_confirmation';
         }
 
+        if (isset($preparedWork['description']) && blank($preparedWork['description']['text'] ?? null)) {
+            $preparedWork['description']['status'] = 'needs_confirmation';
+        }
+
         return $preparedWork;
     }
 
@@ -793,7 +852,9 @@ class ProspectReportPresentation
                 ? "Mulțumim că ați ales {$name}! Dacă aveți un moment, ne-ar ajuta o părere sinceră pe Google: [link către pagina de recenzii]"
                 : "Thank you for choosing {$name}! If you have a moment, we would appreciate your honest feedback on Google: [link to your review page]",
             'english' => "Thank you for choosing {$name}. If you have a moment, we would appreciate your honest feedback on Google: [link to your review page]",
-            'note' => 'Send this neutral invitation to every eligible customer, regardless of how their visit went. It contains no incentive and no suggested rating or wording. Greplio supplies the review link once your profile is connected.',
+            'status' => 'awaiting_review_link',
+            'status_label' => 'Awaiting your verified review link',
+            'note' => 'Send this neutral invitation to every eligible customer, regardless of how their visit went. It contains no incentive and no suggested rating or wording. It is not ready to send until your verified Google review link replaces the placeholder; Greplio supplies that link once your profile is connected.',
         ];
 
         return $preparedWork;
@@ -807,17 +868,17 @@ class ProspectReportPresentation
         $lower = mb_strtolower(Str::ascii($category));
         $shots = [
             'Exterior and entrance: Stand across from the door in daylight so the sign and entrance are both visible. Why: customers recognise the place when they arrive.',
-            'Main customer area: Photograph the room from the entrance with the lights on and no clutter. Why: shows customers the atmosphere before they visit.',
+            'Main customer area: Photograph the main customer space from the entrance with the lights on and no clutter. Why: shows customers the atmosphere before they visit.',
         ];
 
         $specific = match (true) {
             (bool) preg_match('/\b(bar|pub|club|lounge|cocktail)\b/', $lower) => [
                 'Bar counter: Shoot along the counter with the shelves behind it. Why: it is the first thing guests look for.',
-                'Current menu: Photograph the printed or board menu flat and readable. Why: customers decide faster when they can see what you serve.',
+                'Menu (only if you have one): If you have a printed or board menu, photograph it flat and readable. Why: customers decide faster when they can see what you serve.',
             ],
             (bool) preg_match('/restaurant|cafe|coffee|bakery|pizzeria|bistro|diner/', $lower) => [
                 'Signature dishes or drinks: Photograph two or three items you actually serve, in natural light. Why: real food photos help customers choose.',
-                'Current menu: Photograph the printed or board menu flat and readable. Why: it answers the most common question before customers call.',
+                'Menu (only if you have one): If you have a printed or board menu, photograph it flat and readable. Why: it answers the most common question before customers call.',
             ],
             (bool) preg_match('/dentist|dental|clinic|doctor|medical|physician|orthodont/', $lower) => [
                 'Reception and waiting area: Photograph it clean and well lit, without patients visible. Why: reassures new patients before their first visit.',
@@ -833,7 +894,7 @@ class ProspectReportPresentation
             ],
             (bool) preg_match('/plumb|hvac|electric|roof|contractor|repair|cleaning|landscap|pest|locksmith|moving|painter/', $lower) => [
                 'Completed jobs: Photograph recent finished work from two angles. Why: customers hire based on visible results.',
-                'Your team and vehicle: Photograph your branded vehicle or team on site, with their agreement. Why: builds trust before a stranger arrives at the door.',
+                'Your team and vehicle (only if applicable): If you have a branded vehicle or team on site, photograph them with their agreement. Why: builds trust before a stranger arrives at the door.',
             ],
             default => [
                 'What you offer: Photograph the products, work or services customers ask about most. Why: it shows what you actually offer.',
@@ -975,7 +1036,7 @@ class ProspectReportPresentation
                 $rows[] = [
                     'group' => $label,
                     'keyword' => $keyword,
-                    'meaning' => (string) ($item['why_it_matters'] ?? ''),
+                    'meaning' => (string) $this->englishExplanation((string) ($item['why_it_matters'] ?? ''), (string) ($item['keyword'] ?? ''), $report),
                     'intent' => in_array(strtolower((string) ($item['intent'] ?? '')), ['commercial', 'transactional', 'informational', 'navigational'], true) ? ucfirst(strtolower((string) $item['intent'])) : null,
                     'local_volume' => $local,
                     'national_volume' => $national,
@@ -1040,6 +1101,18 @@ class ProspectReportPresentation
      *
      * @return array<string, mixed>|null
      */
+    /**
+     * Honest statement of what the competitor figures are measured over.
+     */
+    private function competitorScope(ProspectReport $report, int $competitorCount): string
+    {
+        $scans = (array) data_get($report->search_visibility, 'geographic', []);
+        $cells = collect($scans)->sum(fn ($scan): int => collect((array) data_get($scan, 'points', []))->filter(fn ($point): bool => ($point['status'] ?? null) !== 'provider_failure')->count());
+
+        return 'Medians use the '.$competitorCount.' nearby businesses found for your category. Share figures are calculated over '.number_format($cells)
+            .' valid sampled query-location observations ('.count($scans).' map scan'.(count($scans) === 1 ? '' : 's').'); each observation is one search from one grid point, not a unique physical location. Public profile completeness, photos and posts of competitors were not collected for this report.';
+    }
+
     public function competitorStats(ProspectReport $report): ?array
     {
         $competitors = (array) data_get($report->competitor_comparison, 'competitors', []);
@@ -1075,10 +1148,26 @@ class ProspectReportPresentation
             $notes[] = 'You have '.number_format((int) $ownReviews).' reviews compared with a nearby median of '.number_format((int) $medianReviews).'.';
         }
 
+        $ownCategory = mb_strtolower(trim((string) $report->category));
+        $sameCategory = collect($competitors)->filter(fn ($c): bool => mb_strtolower(trim((string) ($c['category'] ?? ''))) === $ownCategory && $ownCategory !== '')->count();
+
+        if ($competitors !== [] && $ownCategory !== '') {
+            $notes[] = $sameCategory.' of the '.count($competitors).' nearby businesses use the same primary category as you ('.$report->category.').';
+        }
+
+        $leader = ($this->areaLeaders($report, 1)[0] ?? null);
+
+        if ($leader !== null) {
+            $notes[] = $leader['name'].' appears most often in the measured results (top 10 in '.$leader['top_ten_share'].'% of sampled searches)'
+                .(is_numeric($leader['review_count']) ? ', with '.number_format((int) $leader['review_count']).' reviews' : '')
+                .(is_numeric($leader['rating']) ? ' and a '.number_format((float) $leader['rating'], 1).' rating' : '').'.';
+        }
+
         $notes[] = 'These are descriptive comparisons with the businesses shown above. I do not claim that ratings, review counts, photos or posts cause the ranking differences.';
 
         return [
             'count' => count($competitors),
+            'scope' => $this->competitorScope($report, count($competitors)),
             'median_rating' => $medianRating === null ? null : round((float) $medianRating, 1),
             'median_review_count' => $medianReviews === null ? null : (int) round((float) $medianReviews),
             'notes' => $notes,
@@ -1146,11 +1235,45 @@ class ProspectReportPresentation
             ->take(3)
             ->map(fn (array $candidate): array => [
                 'keyword' => (string) $candidate['keyword'],
-                'intent' => filled($candidate['intent'] ?? null) ? (string) $candidate['intent'] : null,
-                'why' => filled($candidate['why_it_matters'] ?? null) ? (string) $candidate['why_it_matters'] : null,
+                'intent' => $this->englishIntent((string) ($candidate['intent'] ?? '')),
+                'why' => $this->englishExplanation((string) ($candidate['why_it_matters'] ?? ''), (string) $candidate['keyword'], $report),
             ])
             ->values()
             ->all();
+    }
+
+    private function englishIntent(string $intent): ?string
+    {
+        $intent = mb_strtolower(trim($intent));
+        $labels = [
+            'discovery' => 'Discovery', 'descoperire' => 'Discovery', 'comparison' => 'Comparison', 'comparare' => 'Comparison',
+            'transactional' => 'Ready to choose', 'tranzac' => 'Ready to choose', 'navigational' => 'Looking for a specific business',
+            'informational' => 'Research', 'informa' => 'Research', 'local' => 'Local search',
+        ];
+        $found = [];
+
+        foreach ($labels as $needle => $label) {
+            if (str_contains($intent, $needle) && ! in_array($label, $found, true)) {
+                $found[] = $label;
+            }
+        }
+
+        return $found === [] ? ($intent === '' ? null : 'Customer search') : implode(' / ', $found);
+    }
+
+    private function englishExplanation(string $text, string $keyword, ProspectReport $report): ?string
+    {
+        $text = trim($text);
+
+        if ($text !== '' && preg_match('/[ăâîșțĂÂÎȘȚ]|\b(utilizatorul|caută|pentru|baruri|lista|oraș)\b/u', $text) !== 1) {
+            return $text;
+        }
+
+        $category = trim((string) $report->category);
+
+        return $category === ''
+            ? "A local search customers use to find businesses like yours: \"{$keyword}\"."
+            : "A local search customers use to find a {$category} near them: \"{$keyword}\".";
     }
 
     /**
@@ -1269,7 +1392,85 @@ class ProspectReportPresentation
             'accessibility' => $this->accessibility($available, $unavailable),
             'total_photos' => is_numeric($snapshot['total_photos'] ?? null) ? (int) $snapshot['total_photos'] : null,
             'is_claimed' => $snapshot['is_claimed'] ?? null,
+            'checklist' => $this->profileChecklist($snapshot),
         ];
+    }
+
+    /**
+     * Customer-readable profile checklist built only from the retained snapshot.
+     * Every row has one honest state: observed, confirmed_empty, unknown,
+     * retrieval_failed, unsupported, not_applicable or owner_confirmation_required.
+     *
+     * @param  array<string, mixed>  $snapshot
+     * @return array<int, array{field: string, state: string, label: string, value: string|null}>
+     */
+    private function profileChecklist(array $snapshot): array
+    {
+        $labels = [
+            'observed' => 'Observed', 'confirmed_empty' => 'Confirmed empty', 'unknown' => 'Unknown',
+            'retrieval_failed' => 'Retrieval failed', 'unsupported' => 'Not visible in public data',
+            'not_applicable' => 'Not applicable', 'owner_confirmation_required' => 'Owner confirmation required',
+        ];
+        $rows = [];
+        $add = function (string $field, string $state, ?string $value = null) use (&$rows, $labels): void {
+            $rows[] = ['field' => $field, 'state' => $state, 'label' => $labels[$state], 'value' => $value];
+        };
+        $publicOk = data_get($snapshot, 'capability_matrix.public_observation') === 'available';
+        $emptyState = fn (string $key): string => array_key_exists($key, $snapshot) && $publicOk ? 'confirmed_empty' : 'unknown';
+        $text = fn (string $key): ?string => filled($snapshot[$key] ?? null) && is_scalar($snapshot[$key]) ? trim((string) $snapshot[$key]) : null;
+
+        $category = $text('category');
+        $category !== null ? $add('Primary category', 'observed', $category) : $add('Primary category', 'unknown');
+
+        $extra = array_values(array_filter(array_map('strval', (array) ($snapshot['additional_categories'] ?? []))));
+        $extra !== [] ? $add('Additional categories', 'observed', implode(', ', $extra)) : $add('Additional categories', $emptyState('additional_categories'));
+
+        $text('description') !== null ? $add('Business description', 'observed', mb_strimwidth((string) $text('description'), 0, 140, '…')) : $add('Business description', $emptyState('description'));
+
+        $serviceRows = $this->serviceRows((array) ($snapshot['services'] ?? []));
+        $serviceRows !== [] ? $add('Services', 'observed', implode(', ', array_map(fn (array $row): string => $row['name'], array_slice($serviceRows, 0, 6)))) : $add('Services', $emptyState('services'));
+
+        $add('Products', 'unsupported');
+
+        $hours = $this->openingHours($snapshot);
+        $hours !== null ? $add('Opening hours', 'observed', $hours) : $add('Opening hours', 'owner_confirmation_required');
+        $add('Special and holiday hours', 'unsupported');
+
+        $text('phone') !== null ? $add('Phone number', 'observed', $text('phone')) : $add('Phone number', 'owner_confirmation_required');
+        $text('website') !== null ? $add('Website', 'observed', $text('website')) : $add('Website', 'owner_confirmation_required');
+        $links = array_values(array_filter([$text('book_online_url') ? 'Booking link' : null, ! empty($snapshot['local_business_links']) ? 'Menu or order links' : null]));
+        $links !== [] ? $add('Booking, menu and order links', 'observed', implode(', ', $links)) : $add('Booking, menu and order links', $emptyState('local_business_links'));
+
+        $add('Service area', 'unsupported');
+
+        $accessibility = $this->accessibility($this->groupedAttributes((array) ($snapshot['available_attributes'] ?? [])), (array) ($snapshot['unavailable_attributes'] ?? []));
+        $accessibility['available'] !== []
+            ? $add('Accessibility', 'observed', implode(', ', $accessibility['available']))
+            : $add('Accessibility', 'unknown', $accessibility['unavailable'] !== [] ? 'Not reported for: '.implode(', ', array_map(fn (string $key): string => $this->humanAttribute($key), $accessibility['unavailable'])) : null);
+
+        $attributes = $this->groupedAttributes((array) ($snapshot['available_attributes'] ?? []));
+        $attributes !== [] ? $add('Business attributes', 'observed', implode('; ', array_map(fn (array $group): string => $group['group'].': '.implode(', ', $group['values']), $attributes))) : $add('Business attributes', 'unknown');
+
+        is_numeric($snapshot['total_photos'] ?? null) ? $add('Photos', 'observed', (int) $snapshot['total_photos'].' public photos') : $add('Photos', 'unknown');
+        $add('Videos', 'unsupported');
+
+        is_numeric($snapshot['review_count'] ?? null)
+            ? $add('Reviews', 'observed', (int) $snapshot['review_count'].' reviews, rated '.(is_numeric($snapshot['rating'] ?? null) ? number_format((float) $snapshot['rating'], 1) : 'n/a'))
+            : $add('Reviews', 'unknown');
+
+        $posts = (array) ($snapshot['post_activity'] ?? []);
+        ($posts['observed'] ?? false) ? $add('Google posts', 'observed', (int) ($posts['sampled_count'] ?? 0).' recent posts seen') : $add('Google posts', 'owner_confirmation_required');
+        $add('Offers', 'unsupported');
+        $add('Events', 'unsupported');
+
+        return $rows;
+    }
+
+    private function humanAttribute(string $key): string
+    {
+        $key = preg_replace('/^(has|is|offers|accepts|requires|serves)_/i', '', $key) ?? $key;
+
+        return ucfirst(trim(str_replace('_', ' ', $key)));
     }
 
     /**
@@ -1301,7 +1502,30 @@ class ProspectReportPresentation
             'unanswered_count' => (int) ($activity['unanswered_count'] ?? 0),
             'recent' => (array) ($activity['recent'] ?? []),
             'limitations' => (array) ($activity['limitations'] ?? []),
+            'explanation' => $this->reviewEvidenceExplanation($report, (bool) ($activity['observed'] ?? false)),
         ];
+    }
+
+    /**
+     * One canonical statement of what review evidence exists, shared by HTML and PDF.
+     */
+    private function reviewEvidenceExplanation(ProspectReport $report, bool $observed): ?string
+    {
+        if ($observed) {
+            return null;
+        }
+
+        $distribution = (array) data_get($report->business_snapshot, 'rating_distribution', []);
+        $total = (int) array_sum(array_map(fn ($count): int => (int) $count, $distribution));
+        $critical = (int) (($distribution['1'] ?? $distribution[1] ?? 0) + ($distribution['2'] ?? $distribution[2] ?? 0));
+        $base = 'I could not retrieve individual review text or dates for this listing, so I am not describing review themes, recency or reply speed.';
+
+        if ($total === 0) {
+            return $base;
+        }
+
+        return $base.' The rating breakdown above covers all '.$total.' ratings Google reports for this listing; it is an aggregate, not a sample of recent reviews.'
+            .($critical > 0 ? ' '.$critical.' of them are 1 or 2 stars. Understanding what those customers experienced is the most valuable next step, and I can summarise their themes once review text is retrieved.' : '');
     }
 
     /**
@@ -1413,7 +1637,7 @@ class ProspectReportPresentation
         $group = collect($available)->first(fn (array $item): bool => strtolower((string) $item['group']) === 'accessibility');
         $values = $group['values'] ?? [];
         $unavailableValues = is_array($unavailable['accessibility'] ?? null)
-            ? array_values(array_map('strval', (array) $unavailable['accessibility']))
+            ? array_values(array_map(fn ($key): string => (string) $key, (array) $unavailable['accessibility']))
             : [];
 
         return [

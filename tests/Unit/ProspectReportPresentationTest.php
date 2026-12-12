@@ -48,7 +48,9 @@ class ProspectReportPresentationTest extends TestCase
 
         $summary = $service->executiveSummary($report);
 
-        $this->assertSame('Acme Dental is a dental clinic in Chicago offering general and cosmetic dentistry.', $summary['lead']);
+        // The AI business-understanding summary is internal; the lead is composed from verified facts.
+        $this->assertStringStartsWith('Acme Dental is listed on Google', $summary['lead']);
+        $this->assertStringNotContainsString('offering general and cosmetic dentistry', $summary['lead']);
         $this->assertSame(['Primary category is set.'], $summary['strengths']);
         $this->assertSame('Add a business description', $summary['opportunities'][0]['title']);
         $this->assertContains('The authorized profile has no business description.', $summary['uncertainties']);

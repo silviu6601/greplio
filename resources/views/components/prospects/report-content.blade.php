@@ -93,12 +93,7 @@
         'accuracy' => 4,
         'measurement' => 5,
     ];
-    $sortedOpportunities = collect($report->opportunities ?? [])
-        ->sortBy(fn (array $opportunity): array => [
-            $priorityMap[$opportunity['impact_category'] ?? 'customer_experience'] ?? 3,
-            ($opportunity['requires_confirmation'] ?? false) ? 1 : 0,
-        ])
-        ->values();
+    $sortedOpportunities = collect($presentation['opportunities']);
 @endphp
 
 <article class="mx-auto max-w-6xl space-y-8">
@@ -285,17 +280,6 @@
             @endif
             @if ($presentation['keyword_inventory']['scanned'] !== [])
                 <p class="mt-3 text-sm text-slate-600">{{ $t("Exact searches measured on Google Maps") }}: {{ collect($presentation['keyword_inventory']['scanned'])->pluck('keyword')->implode(' · ') }}.</p>
-            @endif
-            @if ($presentation['keyword_inventory']['rejected'] !== [])
-                <details class="mt-4 rounded-xl border border-slate-200 p-4">
-                    <summary class="cursor-pointer text-base font-semibold text-slate-900">{{ $t("Searches I set aside") }} ({{ count($presentation['keyword_inventory']['rejected']) }})</summary>
-                    <p class="mt-2 text-sm text-slate-600">{{ $t("Brand names, jobs, suppliers and unrelated searches are kept for verification but are not shown as opportunities.") }}</p>
-                    <ul class="mt-2 grid gap-1 text-sm text-slate-700 sm:grid-cols-2">
-                        @foreach ($presentation['keyword_inventory']['rejected'] as $row)
-                            <li>{{ $row['keyword'] }} <span class="text-slate-500">— {{ $row['reason'] }}</span></li>
-                        @endforeach
-                    </ul>
-                </details>
             @endif
         </section>
     @endif
@@ -491,6 +475,11 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                     @if ($matrix['unavailable'] > 0)
                                         <div class="flex justify-between gap-3"><dt>{{ $t("Not measured") }}</dt><dd class="font-semibold">{{ $matrix['unavailable'] }}</dd></div>
                                     @endif
+                                    <ul class="space-y-1 pt-2" aria-label="{{ $t('Map colour key') }}">
+                                        @foreach ($presentation['heatmap_legend'] as $swatch)
+                                            <li class="flex items-center gap-2 text-sm text-slate-700"><span class="inline-flex h-6 w-9 shrink-0 items-center justify-center rounded border border-slate-300 text-xs font-semibold" style="background: {{ $swatch['bg'] }}; color: {{ $swatch['fg'] }}">{{ $swatch['sample'] }}</span><span>{{ $t($swatch['label']) }}</span></li>
+                                        @endforeach
+                                    </ul>
                                     <p class="pt-1 text-base text-slate-800">{{ $matrix['interpretation'] }}</p>
                                     <p class="pt-1 text-sm text-slate-600">{{ $t("North is at the top; the outlined cell is your business location. Measured") }} {{ \Illuminate\Support\Carbon::parse((string) data_get($heatmap, 'observed_at', now()))->format('M j, Y') }}{{ $matrix['extent'] ? ' · area about '.$matrix['extent'] : '' }}.</p>
                                 </dl>
@@ -566,6 +555,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     @foreach ($presentation['competitor_stats']['notes'] as $note)
                         <p class="mt-1">{{ $note }}</p>
                     @endforeach
+                    <p class="mt-2 text-sm text-slate-600">{{ $presentation['competitor_stats']['scope'] }}</p>
                 </div>
             @endif
             <p class="mt-3 text-sm text-slate-600">{{ $t("Nearby competitors are relevant businesses close to you. The “Who leads in your area” table above shows the businesses that appeared most often in the measured search results, which can be different businesses.") }}</p>
@@ -573,66 +563,17 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     @endif
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="profile-findings-heading">
-        <h2 id="profile-findings-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($pin) !!}{{ $t("Google profile findings") }}</h2>
-
-        <div class="mt-5 grid gap-4 sm:grid-cols-2">
-            <div class="min-w-0 rounded-xl border border-slate-200 p-4">
-                <h3 class="font-semibold text-slate-950">{{ $t("Categories") }}</h3>
-                <p class="mt-2 text-base text-slate-800">
-                    {{ $t("Primary:") }} <strong>{{ $profileFindings['primary_category'] ?? $t("Not available") }}</strong>
-                </p>
-                @if ($profileFindings['additional_categories'] !== [])
-                    <p class="mt-2 break-words text-sm leading-6 text-slate-700">{{ $t("Additional:") }} {{ implode(', ', $profileFindings['additional_categories']) }}</p>
-                @endif
-            </div>
-
-            <div class="min-w-0 rounded-xl border border-slate-200 p-4">
-                <h3 class="font-semibold text-slate-950">{{ $t("Accessibility") }}</h3>
-                @if ($profileFindings['accessibility']['observed'])
-                    @if ($profileFindings['accessibility']['available'] !== [])
-                        <p class="mt-2 break-words text-base text-slate-800">{{ implode(', ', $profileFindings['accessibility']['available']) }}</p>
-                    @endif
-                    @if ($profileFindings['accessibility']['unavailable'] !== [])
-                        <p class="mt-2 break-words text-sm text-slate-600">{{ $t("Not available:") }} {{ implode(', ', $profileFindings['accessibility']['unavailable']) }}</p>
-                    @endif
-                @else
-                    <p class="mt-2 text-base text-slate-700">{{ $t("Accessibility details were not observed in this public data source.") }}</p>
-                @endif
-            </div>
-        </div>
-
-        @if ($profileFindings['services'] !== [])
-            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("Services") }}</h3>
-            <ul class="mt-3 space-y-2 break-words text-base text-slate-800">
-                @foreach ($profileFindings['services'] as $service)
-                    <li>
-                        <strong>{{ $service['name'] }}</strong>
-                        @if (filled($service['description']))
-                            — {{ $service['description'] }}
-                        @endif
-                        @if (filled($service['price']))
-                            <span class="text-slate-600">({{ $service['price'] }})</span>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-
-        @if ($profileFindings['attributes'] !== [])
-            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("Attributes observed") }}</h3>
-            <dl class="mt-3 space-y-2">
-                @foreach ($profileFindings['attributes'] as $attribute)
-                    <div class="rounded-xl border border-slate-200 p-3">
-                        <dt class="text-sm font-semibold text-slate-600">{{ $attribute['group'] }}</dt>
-                        <dd class="mt-1 break-words text-base text-slate-800">{{ implode(', ', $attribute['values']) }}</dd>
-                    </div>
-                @endforeach
-            </dl>
-        @endif
-
-        @if ($profileFindings['total_photos'] !== null)
-            <p class="mt-4 text-base text-slate-800">{{ $t("This profile shows") }} <strong>{{ $profileFindings['total_photos'] }}</strong> {{ $profileFindings['total_photos'] === 1 ? $t("public photo") : $t("public photos") }}.</p>
-        @endif
+        <h2 id="profile-findings-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($pin) !!}{{ $t("Complete profile analysis") }}</h2>
+        <p class="mt-2 text-base leading-6 text-slate-700">{{ $t("Every part of your Google profile, with what I could and could not see. Nothing here is guessed.") }}</p>
+        <dl class="mt-4 divide-y divide-slate-100">
+            @foreach ($profileFindings['checklist'] as $row)
+                <div class="grid gap-1 py-3 sm:grid-cols-[14rem_1fr_11rem] sm:items-start sm:gap-4">
+                    <dt class="font-semibold text-slate-950">{{ $t($row['field']) }}</dt>
+                    <dd class="min-w-0 break-words text-base text-slate-800">{{ $row['value'] ?? '—' }}</dd>
+                    <dd><span class="rounded-full px-2.5 py-1 text-sm font-semibold {{ $row['state'] === 'observed' ? 'bg-emerald-100 text-emerald-800' : (in_array($row['state'], ['confirmed_empty', 'owner_confirmation_required'], true) ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700') }}">{{ $t($row['label']) }}</span></dd>
+                </div>
+            @endforeach
+        </dl>
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="readiness-heading">
@@ -687,6 +628,18 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 </ul>
             </div>
         @endif
+
+        <div class="mt-5 border-t border-slate-100 pt-5">
+            <h3 class="text-lg font-semibold text-slate-950">{{ $t("How the score is calculated") }}</h3>
+            <ul class="mt-3 space-y-2 text-base leading-6 text-slate-800">
+                @foreach ($readiness['methodology']['rows'] as $row)
+                    <li><strong>{{ $row['label'] }}</strong> — {{ $row['assessed'] ? 'weight '.$row['weight_share_percent'].'% of the score' : 'left out (not observable)' }}. {{ $row['basis'] }}</li>
+                @endforeach
+            </ul>
+            <p class="mt-3 text-base leading-6 text-slate-800">{{ $readiness['methodology']['aggregation'] }} {{ $readiness['methodology']['rounding'] }}</p>
+            <p class="mt-2 text-base leading-6 text-slate-800">{{ $readiness['methodology']['coverage'] }}</p>
+            <p class="mt-2 text-sm leading-6 text-slate-600">{{ $readiness['methodology']['version_note'] }}</p>
+        </div>
 
         <p class="mt-4 text-sm leading-6 text-slate-600">{{ $readiness['disclaimer'] }}</p>
     </section>
@@ -743,7 +696,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 @endif
             </div>
         @else
-            <p class="mt-4 rounded-lg bg-slate-100 px-4 py-3 text-base text-slate-700">{{ $t("I could not retrieve individual review text or dates for this listing, so I am not describing review themes, recency or reply speed. The rating breakdown above is the evidence I can rely on.") }}</p>
+            <p class="mt-4 rounded-lg bg-slate-100 px-4 py-3 text-base text-slate-700">{{ $reviewsActivity['explanation'] }}</p>
         @endif
 
         @if ($reputation['review_growth_plan'] !== [])
@@ -901,6 +854,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 @if (filled(data_get($preparedWork, 'review_invitation.text')))
                     <div class="rounded-xl border border-slate-200 p-4">
                         <h3 class="font-semibold text-slate-950">{{ $t("Neutral review invitation") }} <span class="text-sm font-normal text-slate-600">({{ data_get($preparedWork, 'review_invitation.language') }})</span></h3>
+                        <p class="mt-1 text-sm font-semibold text-amber-700">{{ $t(data_get($preparedWork, 'review_invitation.status_label', 'Awaiting your verified review link')) }}</p>
                         <p class="mt-2 rounded-lg bg-slate-50 p-3 text-base leading-6 text-slate-800">{{ data_get($preparedWork, 'review_invitation.text') }}</p>
                         @if (data_get($preparedWork, 'review_invitation.language') !== 'English')
                             <p class="mt-2 text-sm text-slate-600">{{ $t("English meaning") }}: {{ data_get($preparedWork, 'review_invitation.english') }}</p>
@@ -912,6 +866,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 @if (filled(data_get($preparedWork, 'photo_shot_list')))
                     <div class="rounded-xl border border-slate-200 p-4">
                         <h3 class="font-semibold text-slate-950">{{ $t("Photography shot list") }}</h3>
+                        <p class="mt-1 text-sm font-semibold text-emerald-700">{{ $t("Ready to use") }} · {{ $t("Photograph only what your business actually has.") }}</p>
                         <ul class="mt-2 list-disc space-y-1 pl-5 text-base text-slate-800">
                             @foreach (data_get($preparedWork, 'photo_shot_list') as $shot)
                                 <li>{{ $shot }}</li>
@@ -927,6 +882,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="growth-plan-heading">
             <h2 id="growth-plan-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($chart) !!}{{ $t("Prioritized 30-day growth plan") }}</h2>
             <p class="mt-2 text-base leading-7 text-slate-700">{{ $t("A practical first-month sequence based on what this audit found. Nothing is published until you approve it.") }}</p>
+            <p class="mt-2 rounded-lg bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700">{{ $presentation['capability_note'] }}</p>
             <ol class="mt-5 space-y-4">
                 @foreach ($growthPlan as $week)
                     <li class="rounded-xl border border-slate-200 p-4">
@@ -966,6 +922,18 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="methodology-heading">
         <h2 id="methodology-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($info) !!}{{ $t("Audit methodology") }}</h2>
+        @if ($presentation['keyword_inventory']['rejected'] !== [])
+            <details class="mt-4 rounded-xl border border-slate-200 p-4">
+                <summary class="cursor-pointer text-base font-semibold text-slate-900">{{ $t("Keyword research appendix: searches I set aside") }} ({{ count($presentation['keyword_inventory']['rejected']) }})</summary>
+                <p class="mt-2 text-sm text-slate-600">{{ $t("Brand names, jobs, suppliers, other cities and unrelated searches are kept for verification but are not shown as opportunities.") }}</p>
+                <ul class="mt-2 grid gap-1 text-sm text-slate-700 sm:grid-cols-2">
+                    @foreach ($presentation['keyword_inventory']['rejected'] as $row)
+                        <li>{{ $row['keyword'] }} <span class="text-slate-500">— {{ $row['reason'] }}</span></li>
+                    @endforeach
+                </ul>
+            </details>
+        @endif
+
         @if ($report->limitations)
             <ul class="mt-3 list-disc space-y-1 pl-5 text-base leading-6 text-slate-700">
                 @foreach ($report->limitations as $limitation)<li>{{ $t($limitation) }}</li>@endforeach

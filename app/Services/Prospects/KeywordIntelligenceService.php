@@ -96,7 +96,7 @@ class KeywordIntelligenceService
         array $aiGeneratedQueries,
     ): array {
         $businessName = trim((string) ($business['business_name'] ?? ''));
-        $provider = $this->providerCandidates($business, $country, $language);
+        $provider = $this->providerCandidates($business, $country, $language, $locality, $aiGeneratedQueries);
         $providerFailed = isset($provider[0]['provider_failure']);
 
         $candidates = $this->mergeCandidates(
@@ -141,11 +141,12 @@ class KeywordIntelligenceService
 
     /**
      * @param  array<string, mixed>  $business
+     * @param  array<int, string|array<string, mixed>>  $aiGeneratedQueries
      * @return array<int, array<string, mixed>>
      */
-    private function providerCandidates(array $business, string $country, string $language): array
+    private function providerCandidates(array $business, string $country, string $language, string $locality = '', array $aiGeneratedQueries = []): array
     {
-        $seeds = $this->seeds($business);
+        $seeds = $this->seeds($business, $locality, $aiGeneratedQueries);
 
         if ($seeds === []) {
             return [];
@@ -451,6 +452,10 @@ class KeywordIntelligenceService
         }
 
         if ($candidate['is_another_language'] === true) {
+            return ['classification' => 'unrelated', 'relevance' => 'irrelevant', 'why_it_matters' => '', 'supported_by' => [], 'requires_confirmation' => false];
+        }
+
+        if (preg_match('/\b(psi|kpa|mbar|atm|pascal|convert\w*|conversie)\b/iu', $keyword) === 1) {
             return ['classification' => 'unrelated', 'relevance' => 'irrelevant', 'why_it_matters' => '', 'supported_by' => [], 'requires_confirmation' => false];
         }
 
@@ -998,10 +1003,26 @@ class KeywordIntelligenceService
      * @param  array<string, mixed>  $business
      * @return array<int, string>
      */
-    private function seeds(array $business): array
+    private function seeds(array $business, string $locality = '', array $aiGeneratedQueries = []): array
     {
+        // A bare category such as "Bar" is ambiguous (pressure unit, nightlife in
+        // other cities). Seed with the natural local-language customer searches
+        // the business-understanding step produced, then the category in its
+        // local context, then the verified category and service terms.
+        $localSeeds = collect($aiGeneratedQueries)
+            ->map(fn ($item): string => is_array($item) ? (string) ($item['query'] ?? $item['keyword'] ?? '') : (string) $item)
+            ->filter(fn (string $term): bool => trim($term) !== '')
+            ->take(6)
+            ->all();
+        $category = $this->categoryKey($business);
+        $categoryInCity = ($category !== null && trim($locality) !== '' && ! str_contains(mb_strtolower($category), mb_strtolower($locality)))
+            ? $category.' '.trim($locality)
+            : null;
+
         return collect([
-            $this->categoryKey($business),
+            ...$localSeeds,
+            $categoryInCity,
+            $category,
             ...$this->additionalCategoryTerms($business),
             ...$this->serviceTerms($business),
         ])
@@ -1228,7 +1249,7 @@ class KeywordIntelligenceService
         }
 
         return 'prospect:keyword-portfolio:'.hash('sha256', json_encode([
-            'version' => 3,
+            'version' => 4,
             'business' => $business,
             'locality' => $locality,
             'country' => $country,

@@ -26,15 +26,14 @@ class KeywordIntelligenceServiceTest extends TestCase
         config()->set('services.prospect_intelligence.keyword_cache_enabled', false);
     }
 
-    public function test_portfolio_seeds_include_verified_additional_categories_without_locality(): void
+    public function test_portfolio_seeds_include_verified_additional_categories_and_category_in_locality(): void
     {
         config()->set('services.ai_brain.enabled', false);
         $this->mock(DataForSeoClient::class, function (MockInterface $mock): void {
             $mock->shouldReceive('keywordIdeasLive')
                 ->once()
                 ->withArgs(function (array $seeds): bool {
-                    return $seeds === ['Restaurant', 'Pizza restaurant', 'Italian restaurant']
-                        && ! str_contains(strtolower(implode(' ', $seeds)), 'chicago');
+                    return $seeds === ['Restaurant Chicago', 'Restaurant', 'Pizza restaurant', 'Italian restaurant'];
                 })
                 ->andReturn(['items' => [['items' => []]]]);
         });
