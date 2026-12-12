@@ -136,10 +136,10 @@ class DesignSystemTest extends FeatureTest
         );
     }
 
-    public function test_original_saasykit_logo_and_public_button_styles_are_restored(): void
+    public function test_greplio_wordmark_logo_and_original_public_button_styles(): void
     {
         $this->assertSame(
-            '73042bc335ea072a461919b38093c542b25a2558f9eed762184f330d75f5ca9b',
+            'f20c4c1c6393b23c5c0ea34f0d8a3076b1e5b0438e47c0bf55b39de6d7b7a932',
             hash_file('sha256', public_path('images/logo-dark.png')),
         );
 
