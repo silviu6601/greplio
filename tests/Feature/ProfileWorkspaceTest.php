@@ -14,6 +14,8 @@ use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileSnapshot;
 use App\Models\User;
+use App\Services\AiBrain\AiProviderResult;
+use App\Services\AiBrain\AiProviderRouter;
 use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\GoogleBusiness\BundleSocialException;
@@ -23,6 +25,7 @@ use App\Services\ProfileOptimization\ProfileChangeExecutionService;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\ProfileOptimization\ProfileProposalService;
+use Database\Seeders\AiBrainSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -250,6 +253,21 @@ class ProfileWorkspaceTest extends FeatureTest
         app(LocationAccessService::class)->assign($this->owner, $elsewhere, LocationAccessLevel::MANAGER);
         $this->expectException(ModelNotFoundException::class);
         $this->proposals()->approve($elsewhere, $this->owner, $action->id, 'x');
+    }
+
+    public function test_a_drafted_description_only_fills_the_box(): void
+    {
+        $this->seed(AiBrainSeeder::class);
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult('deepseek', 'deepseek-flash', 'chat_completions', '{}', ['description' => 'We are a dentist in Austin.'], 10, 10, 1, 0.0001));
+        });
+
+        Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
+            ->call('edit', 'description')
+            ->call('draftDescription')
+            ->assertSet('input.text', 'We are a dentist in Austin.');
+
+        $this->assertSame(0, BusinessAction::query()->whereBelongsTo($this->location)->count());
     }
 
     private function snapshot(): ProfileSnapshot

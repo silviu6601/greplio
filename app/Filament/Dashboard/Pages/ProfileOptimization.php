@@ -8,6 +8,7 @@ use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileGuardScan;
 use App\Services\LocationAccessService;
+use App\Services\ProfileOptimization\ProfileDescriptionDrafter;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileOptimizationService;
 use App\Services\ProfileOptimization\ProfileProposalService;
@@ -188,6 +189,21 @@ class ProfileOptimization extends Page
     {
         $this->reset('editing', 'input', 'photo');
         $this->resetValidation();
+    }
+
+    public function draftDescription(): void
+    {
+        abort_unless($this->canManageLocation($this->location()), 403);
+        $snapshot = app(ProfileOpportunityService::class)->snapshot($this->location());
+        $text = $snapshot === null ? null : app(ProfileDescriptionDrafter::class)->draft($snapshot);
+
+        if ($text === null) {
+            $this->addError('proposal', __("I couldn't write a reliable draft just now. You can type your own."));
+
+            return;
+        }
+
+        $this->input['text'] = $text;
     }
 
     public function saveProposal(): void

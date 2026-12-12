@@ -57,6 +57,8 @@
                             <label class="block text-sm font-semibold">{{ __('Your description (up to 750 characters)') }}
                                 <textarea wire:model="input.text" rows="7" maxlength="750" class="{{ $field }} mt-1"></textarea>
                             </label>
+                            <x-filament::button type="button" wire:click="draftDescription" wire:loading.attr="disabled" color="gray" icon="heroicon-o-sparkles" class="min-h-11 w-full sm:w-auto">{{ __('Draft it for me') }}</x-filament::button>
+                            <p class="text-sm text-gray-600 dark:text-gray-400" wire:loading wire:target="draftDescription">{{ __('I am writing a draft from your profile facts…') }}</p>
                             @break
                         @case('services')
                         @case('additional_categories')
