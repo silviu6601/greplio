@@ -962,12 +962,33 @@ class KeywordIntelligenceService
         return $selected;
     }
 
+    /**
+     * Light English/Romanian plural folding so "bar" and "baruri" or
+     * "dentist" and "dentists" count as the same offering.
+     */
+    private function singularToken(string $token): string
+    {
+        if (mb_strlen($token) >= 6 && str_ends_with($token, 'uri')) {
+            return mb_substr($token, 0, -3);
+        }
+
+        if (mb_strlen($token) >= 5 && str_ends_with($token, 'ies')) {
+            return mb_substr($token, 0, -3).'y';
+        }
+
+        if (mb_strlen($token) >= 5 && str_ends_with($token, 's') && ! str_ends_with($token, 'ss')) {
+            return mb_substr($token, 0, -1);
+        }
+
+        return $token;
+    }
+
     private function offeringKey(string $keyword): string
     {
         $normalized = mb_strtolower(trim(Str::ascii($keyword)));
         $normalized = (string) preg_replace('/\b(best|top|near me|near|local|the|in|and|for|a|an|of|with|service|services|company|companies|agency|agencies|firm|firms|provider|providers|serviciu|servicii|companie|companii|agentie|agentii|firma|firme|cel mai bun|cea mai buna|aproape de mine|online|digital|digitala|internet)\b/', ' ', $normalized);
         $tokens = preg_split('/\s+/', $normalized) ?: [];
-        $tokens = array_values(array_filter(array_map('trim', $tokens), fn (string $token): bool => mb_strlen($token) >= 2));
+        $tokens = array_values(array_filter(array_map(fn (string $token): string => $this->singularToken(trim($token)), $tokens), fn (string $token): bool => mb_strlen($token) >= 2));
         sort($tokens);
 
         return implode(' ', $tokens);

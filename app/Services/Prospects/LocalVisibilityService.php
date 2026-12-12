@@ -105,6 +105,8 @@ class LocalVisibilityService
             'position_three' => collect($valid)->filter(fn (array $row): bool => $row['position'] === 3)->count(),
             'lower_observed_positions' => collect($valid)->filter(fn (array $row): bool => is_int($row['position']) && $row['position'] > 3)->count(),
             'not_found_within_sampled_depth' => $notFound,
+            'found_observations' => count($foundPositions),
+            'best_position' => $foundPositions === [] ? null : min($foundPositions),
             'average_observed_rank' => $averageRank,
             'average_total_rank_penalized' => $penalizedTotal,
             'search_depth' => $searchDepth,

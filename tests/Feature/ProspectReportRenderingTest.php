@@ -85,7 +85,8 @@ class ProspectReportRenderingTest extends TestCase
         preg_match_all('/<h2[^>]*>(.*?)<\/h2>/s', $html, $matches);
         $headings = array_map(fn (string $heading): string => trim(strip_tags($heading)), $matches[1]);
 
-        $this->assertSame('Your audit in 30 seconds', $headings[0]);
+        $this->assertSame('Your Google Business health', $headings[0]);
+        $this->assertSame('Your audit in 30 seconds', $headings[1]);
         $this->assertSame('Audit methodology', $headings[array_search('Audit methodology', $headings)]);
         $this->assertSame('Greplio AI Manager', $headings[array_key_last($headings)]);
 
@@ -95,7 +96,8 @@ class ProspectReportRenderingTest extends TestCase
 
         $this->assertStringContainsString('Your audit in 30 seconds', $html);
         $this->assertStringContainsString('What could more customers mean for your business?', $html);
-        $this->assertStringContainsString('Average revenue per new customer', $html);
+        $this->assertMatchesRegularExpression('/Average (revenue per new (customer|patient)|spend per visit|booking value|appointment value|completed job value|purchase value)/', $html);
+        $this->assertStringContainsString('data-default-value=', $html);
     }
 
     public function test_revenue_calculator_uses_the_business_market_currency(): void
@@ -116,8 +118,10 @@ class ProspectReportRenderingTest extends TestCase
         $noCountryInAddress = $this->reportWithSelectiveReviewStep();
         $noCountryInAddress->address = 'Strada Neculau, 700522 Iași';
         $this->assertSame('RON', $presentation->market($noCountryInAddress)['currency']);
-        $this->assertStringContainsString('$99/lună pe locație', $html);
-        $this->assertStringContainsString('Audit de creștere Greplio', $html);
+        // Reports are always English; only market data (currency, locale, units) is local.
+        $this->assertStringContainsString('$99/month per location', $html);
+        $this->assertStringContainsString('Greplio growth audit', $html);
+        $this->assertStringNotContainsString('Audit de creștere', $html);
 
         $english = Blade::render('<x-prospects.report-content :report="$report" :token="null" :inline="false" :pdf-url="null" />', ['report' => $this->reportWithSelectiveReviewStep()]);
         $this->assertStringContainsString('$99/month per location', $english);

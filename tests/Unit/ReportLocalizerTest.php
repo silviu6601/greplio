@@ -14,6 +14,12 @@ class ReportLocalizerTest extends TestCase
     {
         $localizer = app(ReportLocalizer::class);
 
+        // Reports are English by default, so nothing is translated.
+        $this->assertSame('Reviews', $localizer->translate('Reviews', 'RO'));
+        $this->assertSame([], $localizer->translateMany(['The profile has a rating.'], 'RO'));
+
+        // The retained Romanian dictionary still works when explicitly enabled.
+        config(['services.prospect_intelligence.report_language' => 'ro']);
         $this->assertSame('Recenzii', $localizer->translate('Reviews', 'RO'));
         $this->assertSame('Reviews', $localizer->translate('Reviews', 'US'));
         $this->assertSame('Unknown sentence.', $localizer->translate('Unknown sentence.', 'RO'));

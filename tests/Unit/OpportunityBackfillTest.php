@@ -8,6 +8,7 @@ use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\Prospects\ProspectReportService;
+use App\Services\Prospects\PublicActivityService;
 use Mockery;
 use Mockery\MockInterface;
 use ReflectionMethod;
@@ -71,7 +72,7 @@ class OpportunityBackfillTest extends TestCase
         $this->assertSame($second, $reservation);
     }
 
-    public function test_geo_scan_uses_distinct_tracking_terms_and_falls_back_to_templates(): void
+    public function test_geo_scan_uses_distinct_tracking_terms_and_falls_back_to_one_category_query(): void
     {
         $method = new ReflectionMethod(ProspectReportService::class, 'geoScanQueries');
         $service = app(ProspectReportService::class);
@@ -87,6 +88,29 @@ class OpportunityBackfillTest extends TestCase
         $fromIntelligence = $method->invoke($service, [], ['geo_tracking_candidates' => [['keyword' => 'baruri in Iasi']]], $templates);
         $this->assertSame(['baruri in Iasi'], $fromIntelligence);
 
-        $this->assertSame(array_slice($templates, 0, 3), $method->invoke($service, ['geo_tracking_candidates' => []], [], $templates));
+        // No verified tracking term: exactly one labelled category discovery query, never three templates.
+        $this->assertSame(['Dentist in Chicago'], $method->invoke($service, ['geo_tracking_candidates' => []], [], $templates));
+    }
+
+    public function test_review_wrapper_is_never_counted_as_a_review(): void
+    {
+        $service = app(ProspectReportService::class);
+        $method = new ReflectionMethod($service, 'flattenActivityItems');
+        $method->setAccessible(true);
+
+        $wrapper = [[
+            'title' => 'La Umbreluțe',
+            'rating' => ['value' => 3.8],
+            'items' => [
+                ['type' => 'google_reviews_element', 'review_text' => 'Great drinks', 'rating' => ['value' => 5], 'timestamp' => '2026-11-01 10:00:00 +00:00'],
+                ['type' => 'google_reviews_element', 'review_text' => 'Slow service', 'rating' => ['value' => 2], 'timestamp' => '2026-10-01 10:00:00 +00:00'],
+            ],
+        ]];
+
+        $reviews = app(PublicActivityService::class)->reviews($method->invoke($service, $wrapper));
+
+        $this->assertSame(2, $reviews['sampled_count']);
+        $this->assertNotNull($reviews['latest_review_age_days']);
+        $this->assertSame('Great drinks', $reviews['recent'][0]['text']);
     }
 }

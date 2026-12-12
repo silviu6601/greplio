@@ -483,7 +483,8 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertNotEmpty($report->coverage_summary);
         $this->assertNotEmpty($report->evidence_graph);
         $this->assertSame('2026.12.02.1', $report->registry_version);
-        $this->assertEqualsWithDelta(0.0134 + 3 * 0.05, (float) $report->actual_provider_cost_usd, 0.00001);
+        // With no verified tracking term, exactly one category discovery query is scanned.
+        $this->assertEqualsWithDelta(0.0134 + 1 * 0.05, (float) $report->actual_provider_cost_usd, 0.00001);
         $this->assertSame(4, $report->providerCalls()->where('status', 'succeeded')->count());
         $this->assertGreaterThan(0, ProviderCostEvent::query()->sum('amount_usd'));
     }

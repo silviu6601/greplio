@@ -225,4 +225,18 @@ class ProspectReportPresentationTest extends TestCase
         $this->assertNotNull($profileGuard);
         $this->assertNotSame('live', $profileGuard['status']);
     }
+
+    public function test_calculator_defaults_follow_the_business_type_and_market_currency(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+        $bar = new ProspectReport(['category' => 'Bar', 'address' => 'Strada Exemplu 1, Iași, Romania']);
+        $dentist = new ProspectReport(['category' => 'Dentist', 'address' => '1 Main St, Chicago, IL']);
+        $unknown = new ProspectReport(['category' => 'Consultant', 'address' => '1 Main St, Chicago, IL']);
+
+        $this->assertSame('Average spend per visit', $service->calculatorProfile($bar)['basis']);
+        $this->assertSame(80.0, $service->calculatorProfile($bar)['customer_value']);
+        $this->assertSame('Average revenue per new patient', $service->calculatorProfile($dentist)['basis']);
+        $this->assertSame(1200.0, $service->calculatorProfile($dentist)['customer_value']);
+        $this->assertSame('Average revenue per new customer', $service->calculatorProfile($unknown)['basis']);
+    }
 }

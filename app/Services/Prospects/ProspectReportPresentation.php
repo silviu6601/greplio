@@ -4,6 +4,7 @@ namespace App\Services\Prospects;
 
 use App\Models\ProspectReport;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 /**
  * Normalised, customer-facing presentation for the Growth Audit report.
@@ -42,6 +43,12 @@ class ProspectReportPresentation
     {
         $presentation = $this->buildPresentation($report);
 
+        $presentation['prepared_work'] = $this->withDeterministicPreparedWork($report, (array) $presentation['prepared_work'], (array) $presentation['market']);
+
+        foreach (['summary', 'executive_summary', 'thirty_second_summary', 'growth_plan', 'prepared_work'] as $key) {
+            $presentation[$key] = $this->scrubReviewPolicy($presentation[$key] ?? null);
+        }
+
         return $this->localize($report, $presentation);
     }
 
@@ -63,6 +70,7 @@ class ProspectReportPresentation
             'local_visibility' => app(LocalVisibilityService::class)->computeForReport($report),
             'profile_readiness' => app(ProfileReadinessScore::class)->compute($report),
             'competitors' => $this->competitorRows($report),
+            'competitor_stats' => $this->competitorStats($report),
             'reputation' => $this->reputation($report),
             'opening_hours' => $this->openingHours((array) $report->business_snapshot),
             'tracking_keywords' => $this->trackingKeywords($report),
@@ -72,6 +80,9 @@ class ProspectReportPresentation
             'post_activity' => $this->postActivity($report),
             'ai_search_visibility' => $this->aiSearchVisibility($report),
             'growth_plan' => $this->growthPlan($report),
+            'owner_questions' => $this->ownerQuestions($report),
+            'calculator' => $this->calculatorProfile($report),
+            'keyword_inventory' => $this->keywordInventory($report),
         ];
     }
 
@@ -128,34 +139,53 @@ class ProspectReportPresentation
      */
     public function thirtySecondSummary(ProspectReport $report): string
     {
-        $name = trim((string) $report->business_name);
-        $name = $name !== '' ? $name : 'your business';
-        $category = trim((string) $report->category);
+        $name = trim((string) $report->business_name) !== '' ? trim((string) $report->business_name) : 'your business';
+        $competitors = count((array) data_get($report->competitor_comparison, 'competitors', []));
         $opportunities = $this->executiveOpportunities($report);
         $strengths = $this->executiveStrengths($report);
         $topics = array_map(fn (array $opportunity): string => $opportunity['title'], $opportunities);
-        $identity = $category !== ''
-            ? "This is a quick review of {$name}, {$category}."
-            : "This is a quick review of {$name}.";
+        $rating = data_get($report->business_snapshot, 'rating');
+        $reviews = data_get($report->business_snapshot, 'review_count');
+        $median = data_get($report->competitor_comparison, 'review_count.competitor_median');
+        $visibility = app(LocalVisibilityService::class)->computeForReport($report);
+
+        $sentences = [$competitors > 0
+            ? "I reviewed how {$name} appears on Google and compared it with {$competitors} nearby ".($competitors === 1 ? 'business' : 'businesses').'.'
+            : "I reviewed how {$name} appears on Google.", ];
 
         if ($strengths !== []) {
-            $whatWorks = 'Your listing already covers some important basics, including '.$this->shortStrength($strengths[0]).'.';
-        } else {
-            $whatWorks = 'Your listing is missing a few important basics that customers look for.';
+            $sentences[] = 'Already working: '.rtrim($this->shortStrength($strengths[0]), '.').'.';
+        }
+
+        if (is_numeric($rating) && is_numeric($reviews)) {
+            $line = 'Customers rate you '.number_format((float) $rating, 1).' out of 5 from '.number_format((int) $reviews).' Google reviews';
+            $line .= is_numeric($median) && (int) $median > 0 ? ', while the nearby median is '.number_format((int) $median).' reviews.' : '.';
+            $sentences[] = $line;
+        }
+
+        if (($visibility['valid_observations'] ?? 0) > 0) {
+            $sentences[] = ($visibility['found_observations'] ?? 0) > 0
+                ? 'In my Google Maps sample you were found at '.$visibility['found_observations'].' of '.$visibility['valid_observations'].' measured locations and in the top three at '.$visibility['top_three_observations'].'.'
+                : 'In my Google Maps sample you were not found within the top '.$visibility['search_depth'].' results at any of the '.$visibility['valid_observations'].' measured locations.';
         }
 
         if ($topics !== []) {
-            $whatImprove = 'The clearest areas to improve are '.$this->joinNatural(array_slice($topics, 0, 3)).'.';
-        } else {
-            $whatImprove = 'No urgent gap was supported by the evidence I reviewed.';
+            $sentences[] = 'The opportunities that matter most are '.$this->joinNatural(array_slice($topics, 0, 3)).'.';
         }
 
-        return trim(sprintf(
-            '%s %s %s Greplio can prepare these improvements, explain the steps clearly, and apply them only after you approve. This audit is a snapshot of what is visible today, not a promise of future rankings or revenue.',
-            $identity,
-            $whatWorks,
-            $whatImprove,
-        ));
+        $prepared = collect([
+            filled(data_get($report->prepared_work, 'description.text')),
+            filled(data_get($report->prepared_work, 'services')),
+            filled(data_get($report->prepared_work, 'google_posts')),
+            filled(data_get($report->prepared_work, 'photo_shot_list')),
+        ])->filter()->count();
+        $questions = count($this->ownerQuestions($report));
+        $sentences[] = ($prepared > 0
+            ? "I have already prepared {$prepared} improvement ".($prepared === 1 ? 'draft' : 'drafts').' for your approval'
+            : 'I can prepare the improvements for your approval').($questions > 0 ? " and need {$questions} quick ".($questions === 1 ? 'answer' : 'answers').' from you to finish the rest.' : '.');
+        $sentences[] = 'Nothing is published without your approval, and this is a snapshot of today, not a promise of rankings or revenue.';
+
+        return implode(' ', $sentences);
     }
 
     /**
@@ -444,12 +474,32 @@ class ProspectReportPresentation
     }
 
     /**
+     * Plain-English reading of one measured grid, composed from the counts only.
+     */
+    private function heatmapInterpretation(int $valid, int $found, int $topThree, int $topTen, ?int $best, int $depth): string
+    {
+        if ($valid === 0) {
+            return 'No valid measurements were completed for this search, so I am not showing a visibility reading.';
+        }
+
+        if ($found === 0) {
+            return "Your business did not appear within the top {$depth} results at any of the {$valid} measured locations. That means it was not found in the sampled results, not that it ranks at a specific low position.";
+        }
+
+        $where = $topThree > 0
+            ? "It appeared in the top three at {$topThree} of {$valid} measured locations"
+            : "It was found at {$found} of {$valid} measured locations but not in the top three";
+
+        return $where.", with a best observed position of {$best} and {$topTen} locations in the top ten. Visibility is usually strongest close to the business location and fades with distance.";
+    }
+
+    /**
      * One canonical heatmap matrix shared by the HTML and PDF reports. Rows run
      * north to south and columns west to east. Only valid observations carry a
      * rank; unavailable observations stay neutral and never count as ranks.
      *
      * @param  array<string, mixed>  $scan
-     * @return array{rows: array<int, array<int, array{label: string, bg: string, fg: string, title: string, center: bool}>>, total: int, valid: int, unavailable: int, top_three: int, top_ten: int, average_found: float|null, depth: int, columns: int, extent: string|null}|null
+     * @return array<string, mixed>|null
      */
     public function heatmapMatrix(array $scan, bool $metric = false): ?array
     {
@@ -461,7 +511,7 @@ class ProspectReportPresentation
             return null;
         }
 
-        $depth = max(10, (int) config('services.prospect_intelligence.geo_scan_max_depth', 20));
+        $depth = max(10, (int) (data_get($points, '0.depth') ?: config('services.prospect_intelligence.geo_scan_max_depth', 20)));
         $cells = [];
         $valid = $unavailable = $topThree = $topTen = 0;
         $found = [];
@@ -494,7 +544,7 @@ class ProspectReportPresentation
                 continue;
             }
 
-            $cells[] = ['label' => $depth.'+', 'bg' => '#e2e8f0', 'fg' => '#334155', 'title' => 'Not found in the top '.$depth, 'center' => false];
+            $cells[] = ['label' => $depth.'+', 'bg' => '#e2e8f0', 'fg' => '#334155', 'title' => 'Not found within the sampled top '.$depth.' (not a measured position)', 'center' => false];
         }
 
         if ($columns % 2 === 1 && $rowsCount % 2 === 1) {
@@ -510,7 +560,12 @@ class ProspectReportPresentation
             'unavailable' => $unavailable,
             'top_three' => $topThree,
             'top_ten' => $topTen,
-            'average_found' => $found === [] ? null : round(array_sum($found) / count($found), 1),
+            'found' => count($found),
+            'best_position' => $found === [] ? null : min($found),
+            'average_found' => $found === [] ? null : round(array_sum($found) / count($found), 2),
+            'interpretation' => $this->heatmapInterpretation($valid, count($found), $topThree, $topTen, $found === [] ? null : min($found), $depth),
+            'keyword' => (string) ($scan['keyword'] ?? ''),
+            'observed_at' => (string) ($scan['observed_at'] ?? ''),
             'depth' => $depth,
             'columns' => $columns,
             'extent' => is_numeric($scan['radius_meters'] ?? null)
@@ -553,7 +608,7 @@ class ProspectReportPresentation
     {
         $presentation['l10n'] = [];
 
-        if ($presentation['market']['code'] !== 'RO') {
+        if (config('services.prospect_intelligence.report_language', 'en') === 'en' || $presentation['market']['code'] !== 'RO') {
             return $presentation;
         }
 
@@ -679,14 +734,102 @@ class ProspectReportPresentation
         return $preparedWork;
     }
 
+    /**
+     * Grounded work that needs no invented facts: an authentic photo shot list
+     * for the business type and a neutral review invitation. Both are prepared
+     * deterministically so sparse profiles still receive concrete work.
+     *
+     * @param  array<string, mixed>  $preparedWork
+     * @param  array<string, mixed>  $market
+     * @return array<string, mixed>
+     */
+    private function withDeterministicPreparedWork(ProspectReport $report, array $preparedWork, array $market): array
+    {
+        if (blank($preparedWork['photo_shot_list'] ?? null)) {
+            $shots = $this->photoShotList((string) $report->category);
+
+            if ($shots !== []) {
+                $preparedWork['photo_shot_list'] = $shots;
+                $preparedWork['no_material_content'] = false;
+            }
+        }
+
+        $name = trim((string) $report->business_name);
+        $romanian = ($market['code'] ?? 'US') === 'RO';
+        $preparedWork['review_invitation'] = [
+            'language' => $romanian ? 'Romanian' : 'English',
+            'text' => $romanian
+                ? "Mulțumim că ați ales {$name}! Dacă aveți un moment, ne-ar ajuta o părere sinceră pe Google: [link către pagina de recenzii]"
+                : "Thank you for choosing {$name}! If you have a moment, we would appreciate your honest feedback on Google: [link to your review page]",
+            'english' => "Thank you for choosing {$name}. If you have a moment, we would appreciate your honest feedback on Google: [link to your review page]",
+            'note' => 'Send this neutral invitation to every eligible customer, regardless of how their visit went. It contains no incentive and no suggested rating or wording. Greplio supplies the review link once your profile is connected.',
+        ];
+
+        return $preparedWork;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function photoShotList(string $category): array
+    {
+        $lower = mb_strtolower(Str::ascii($category));
+        $shots = [
+            'Exterior and entrance: Stand across from the door in daylight so the sign and entrance are both visible. Why: customers recognise the place when they arrive.',
+            'Main customer area: Photograph the room from the entrance with the lights on and no clutter. Why: shows customers the atmosphere before they visit.',
+        ];
+
+        $specific = match (true) {
+            (bool) preg_match('/\b(bar|pub|club|lounge|cocktail)\b/', $lower) => [
+                'Bar counter: Shoot along the counter with the shelves behind it. Why: it is the first thing guests look for.',
+                'Current menu: Photograph the printed or board menu flat and readable. Why: customers decide faster when they can see what you serve.',
+            ],
+            (bool) preg_match('/restaurant|cafe|coffee|bakery|pizzeria|bistro|diner/', $lower) => [
+                'Signature dishes or drinks: Photograph two or three items you actually serve, in natural light. Why: real food photos help customers choose.',
+                'Current menu: Photograph the printed or board menu flat and readable. Why: it answers the most common question before customers call.',
+            ],
+            (bool) preg_match('/dentist|dental|clinic|doctor|medical|physician|orthodont/', $lower) => [
+                'Reception and waiting area: Photograph it clean and well lit, without patients visible. Why: reassures new patients before their first visit.',
+                'Treatment room: Photograph an empty, tidy room. Why: shows the standard of care and equipment.',
+            ],
+            (bool) preg_match('/hotel|inn|hostel|motel|lodging|guest house|resort/', $lower) => [
+                'A typical room: Photograph the bed and window wall in daylight. Why: room photos drive booking decisions.',
+                'Reception or lobby: Photograph the arrival area. Why: it is the first impression guests get.',
+            ],
+            (bool) preg_match('/salon|barber|spa|beauty|hair|nail|massage/', $lower) => [
+                'Styling or treatment area: Photograph the chairs or beds with a tidy station. Why: customers want to see the space they will sit in.',
+                'Finished work: Photograph recent results with the client\'s permission. Why: real results are the strongest proof of quality.',
+            ],
+            (bool) preg_match('/plumb|hvac|electric|roof|contractor|repair|cleaning|landscap|pest|locksmith|moving|painter/', $lower) => [
+                'Completed jobs: Photograph recent finished work from two angles. Why: customers hire based on visible results.',
+                'Your team and vehicle: Photograph your branded vehicle or team on site, with their agreement. Why: builds trust before a stranger arrives at the door.',
+            ],
+            default => [
+                'What you offer: Photograph the products, work or services customers ask about most. Why: it shows what you actually offer.',
+            ],
+        };
+
+        return [...$shots, ...$specific];
+    }
+
+    private const NEUTRAL_REVIEW_SENTENCE = 'I prepare a neutral review invitation you can send to every eligible customer, regardless of how their visit went; you approve the wording.';
+
+    /**
+     * Historical stored text is never rewritten, but customer-facing output
+     * never presents a review request that breaks review policy.
+     */
+    private function scrubReviewPolicy(mixed $value): mixed
+    {
+        if (is_string($value)) {
+            return ReviewPolicyGuard::violates($value) ? self::NEUTRAL_REVIEW_SENTENCE : $value;
+        }
+
+        return is_array($value) ? array_map(fn ($item) => $this->scrubReviewPolicy($item), $value) : $value;
+    }
+
     private function isSentimentSelectiveSolicitation(string $text): bool
     {
-        $lower = mb_strtolower($text);
-        $requestVerbs = 'ask|request|invite|encourage|solicit|target|ruga|cere|invit|încuraj|solicit';
-        $sentimentSelect = 'satisfied|happy|positive|only|best|mulțum|satisfăcu|ferici|pozitiv|doar|cel mai bun|cei mai buni|experiență bună|experiență pozitivă|recenzie bună|recenzii bune';
-
-        return preg_match('/\b('.$requestVerbs.')\w*/iu', $lower) === 1
-            && preg_match('/('.$sentimentSelect.')/iu', $lower) === 1;
+        return ReviewPolicyGuard::violates($text);
     }
 
     private function isLimitationText(string $text): bool
@@ -749,6 +892,169 @@ class ProspectReportPresentation
     }
 
     /**
+     * Complete keyword research inventory. Every row says whether demand is
+     * measured, never shows unknown demand as zero and never presents an AI
+     * candidate phrase as a measured popular search.
+     *
+     * @return array{rows: array<int, array<string, mixed>>, rejected: array<int, array{keyword: string, reason: string}>, scanned: array<int, array<string, mixed>>}
+     */
+    public function keywordInventory(ProspectReport $report): array
+    {
+        $demand = (array) $report->search_demand;
+        $tracked = collect((array) ($demand['geo_tracking_candidates'] ?? []))
+            ->map(fn ($c): string => mb_strtolower(trim((string) ($c['keyword'] ?? ''))))
+            ->filter()
+            ->all();
+        $measured = [];
+
+        foreach ((array) data_get($report->search_visibility, 'geographic', []) as $scan) {
+            $points = collect((array) ($scan['points'] ?? []));
+            $valid = $points->filter(fn ($p): bool => ($p['status'] ?? null) !== 'provider_failure');
+            $found = $valid->filter(fn ($p): bool => is_numeric($p['position'] ?? null))->pluck('position')->map(fn ($v): int => (int) $v);
+            $measured[mb_strtolower(trim((string) ($scan['keyword'] ?? '')))] = [
+                'keyword' => (string) ($scan['keyword'] ?? ''),
+                'valid' => $valid->count(),
+                'found' => $found->count(),
+                'best' => $found->isEmpty() ? null : $found->min(),
+                'observed_at' => (string) ($scan['observed_at'] ?? ''),
+            ];
+        }
+
+        $groups = [
+            'acquisition_keywords' => 'Customer search',
+            'informational_topics' => 'Customer question',
+            'candidate_services' => 'Service to confirm',
+            'own_brand_keywords' => 'Your business name',
+        ];
+        $rows = [];
+        $seen = [];
+
+        foreach ($groups as $key => $label) {
+            foreach ((array) ($demand[$key] ?? []) as $item) {
+                $keyword = trim((string) ($item['keyword'] ?? ''));
+                $id = mb_strtolower($keyword);
+
+                if ($keyword === '' || isset($seen[$id])) {
+                    continue;
+                }
+
+                $seen[$id] = true;
+                $local = is_numeric($item['search_volume_local'] ?? null) ? (int) $item['search_volume_local'] : null;
+                $national = is_numeric($item['search_volume_national'] ?? null) ? (int) $item['search_volume_national'] : null;
+                $rows[] = [
+                    'group' => $label,
+                    'keyword' => $keyword,
+                    'meaning' => (string) ($item['why_it_matters'] ?? ''),
+                    'intent' => in_array(strtolower((string) ($item['intent'] ?? '')), ['commercial', 'transactional', 'informational', 'navigational'], true) ? ucfirst(strtolower((string) $item['intent'])) : null,
+                    'local_volume' => $local,
+                    'national_volume' => $national,
+                    'demand_note' => $local === null && $national === null ? 'Search demand not available' : null,
+                    'status' => isset($measured[$id]) ? 'Measured on Google Maps' : (in_array($id, $tracked, true) ? 'Selected for tracking' : ($key === 'candidate_services' ? 'Needs your confirmation' : 'Researched')),
+                    'measured' => $measured[$id] ?? null,
+                    'evidence' => $local !== null || $national !== null ? 'Provider-observed demand estimate' : 'Relevant to your category and area; no demand data',
+                ];
+            }
+        }
+
+        $rejected = collect((array) ($demand['rejected_candidates'] ?? []))
+            ->map(fn ($item): array => ['keyword' => (string) ($item['keyword'] ?? ''), 'reason' => str_replace('_', ' ', (string) ($item['reason'] ?? $item['classification'] ?? 'not relevant'))])
+            ->filter(fn (array $row): bool => $row['keyword'] !== '')
+            ->values()
+            ->all();
+
+        $unmeasured = array_values(array_filter($tracked, fn (string $term): bool => ! isset($measured[$term])));
+
+        return [
+            'rows' => $rows,
+            'rejected' => $rejected,
+            'scanned' => array_values($measured),
+            'note' => $unmeasured !== [] && $measured !== []
+                ? 'The map measurements in this report used the searches listed below. The tracking terms I selected afterwards have not been measured on the map yet, so no ranking is shown for them.'
+                : null,
+        ];
+    }
+
+    /**
+     * Editable, illustrative revenue assumptions for the business type. They
+     * are not the business's real figures; the owner can change them.
+     *
+     * @return array{customer_value: float, customers: float, basis: string, basis_help: string}
+     */
+    public function calculatorProfile(ProspectReport $report): array
+    {
+        $ron = $this->market($report)['currency'] === 'RON';
+        $category = mb_strtolower(Str::ascii((string) $report->category));
+        // [USD value, RON value, customers per month, basis, help]
+        $profile = match (true) {
+            (bool) preg_match('/\b(bar|pub|club|lounge|cocktail)\b/', $category) => [25, 80, 20, 'Average spend per visit', 'One customer visit: drinks and food in a single visit.'],
+            (bool) preg_match('/restaurant|cafe|coffee|bakery|pizzeria|bistro|diner|food/', $category) => [35, 90, 20, 'Average spend per visit', 'One customer visit: the typical bill per guest or table.'],
+            (bool) preg_match('/dentist|dental|orthodont|clinic|doctor|medical|physician/', $category) => [1200, 1500, 3, 'Average revenue per new patient', 'The first-year value of one new patient.'],
+            (bool) preg_match('/hotel|inn|hostel|motel|lodging|guest house|resort/', $category) => [250, 700, 4, 'Average booking value', 'One completed booking.'],
+            (bool) preg_match('/salon|barber|spa|beauty|hair|nail|massage/', $category) => [70, 150, 10, 'Average appointment value', 'One completed appointment.'],
+            (bool) preg_match('/plumb|hvac|heating|air conditioning|electric|roof|contractor|repair|cleaning|landscap|pest|locksmith|moving|painter/', $category) => [450, 1200, 4, 'Average completed job value', 'One completed job.'],
+            (bool) preg_match('/store|shop|boutique|retail|gift|souvenir|market/', $category) => [50, 120, 15, 'Average purchase value', 'One customer purchase.'],
+            default => [150, 400, 5, 'Average revenue per new customer', 'The typical revenue from one new customer. Change this to match your business.'],
+        };
+
+        return [
+            'customer_value' => (float) ($ron ? $profile[1] : $profile[0]),
+            'customers' => (float) $profile[2],
+            'basis' => $profile[3],
+            'basis_help' => $profile[4],
+        ];
+    }
+
+    /**
+     * Descriptive peer statistics from the displayed nearby competitors only.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function competitorStats(ProspectReport $report): ?array
+    {
+        $competitors = (array) data_get($report->competitor_comparison, 'competitors', []);
+        $ratings = collect($competitors)->pluck('rating')->filter(fn ($v): bool => is_numeric($v))->map(fn ($v): float => (float) $v)->values();
+        $counts = collect($competitors)->pluck('review_count')->filter(fn ($v): bool => is_numeric($v))->map(fn ($v): int => (int) $v)->values();
+
+        if ($ratings->isEmpty() && $counts->isEmpty()) {
+            return null;
+        }
+
+        $median = function ($values): float|int|null {
+            $sorted = $values->sort()->values();
+            $n = $sorted->count();
+
+            if ($n === 0) {
+                return null;
+            }
+
+            return $n % 2 === 1 ? $sorted[intdiv($n, 2)] : ($sorted[$n / 2 - 1] + $sorted[$n / 2]) / 2;
+        };
+        $ownRating = data_get($report->business_snapshot, 'rating');
+        $ownReviews = data_get($report->business_snapshot, 'review_count');
+        $medianRating = $median($ratings);
+        $medianReviews = $median($counts);
+        $notes = [];
+
+        if (is_numeric($ownRating) && $medianRating !== null) {
+            $diff = round((float) $ownRating - (float) $medianRating, 1);
+            $notes[] = 'Your rating is '.number_format((float) $ownRating, 1).' compared with a nearby median of '.number_format((float) $medianRating, 1).($diff < 0 ? ' ('.number_format(abs($diff), 1).' lower).' : ($diff > 0 ? ' ('.number_format($diff, 1).' higher).' : ' (the same).'));
+        }
+
+        if (is_numeric($ownReviews) && $medianReviews !== null) {
+            $notes[] = 'You have '.number_format((int) $ownReviews).' reviews compared with a nearby median of '.number_format((int) $medianReviews).'.';
+        }
+
+        $notes[] = 'These are descriptive comparisons with the businesses shown above. I do not claim that ratings, review counts, photos or posts cause the ranking differences.';
+
+        return [
+            'count' => count($competitors),
+            'median_rating' => $medianRating === null ? null : round((float) $medianRating, 1),
+            'median_review_count' => $medianReviews === null ? null : (int) round((float) $medianReviews),
+            'notes' => $notes,
+        ];
+    }
+
+    /**
      * @return array{rating: string|null, review_count: string|null, review_growth_plan: array<int, string>}
      */
     public function reputation(ProspectReport $report): array
@@ -757,10 +1063,37 @@ class ProspectReportPresentation
         $reviewCount = data_get($report->business_snapshot, 'review_count');
         $steps = data_get($this->sanitizedPreparedWork((array) $report->prepared_work), 'review_growth_plan.steps', []);
 
+        $distribution = collect((array) data_get($report->business_snapshot, 'rating_distribution', []))
+            ->mapWithKeys(fn ($count, $stars): array => [(int) $stars => max(0, (int) $count)])
+            ->only([1, 2, 3, 4, 5]);
+        $distributionTotal = $distribution->sum();
+        $rows = $distributionTotal > 0
+            ? collect([5, 4, 3, 2, 1])->map(fn (int $stars): array => [
+                'stars' => $stars,
+                'count' => (int) ($distribution[$stars] ?? 0),
+                'percent' => (int) round(100 * ((int) ($distribution[$stars] ?? 0)) / $distributionTotal),
+            ])->all()
+            : [];
+        $positive = (int) ($distribution[4] ?? 0) + (int) ($distribution[5] ?? 0);
+        $negative = (int) ($distribution[1] ?? 0) + (int) ($distribution[2] ?? 0);
+        $growthSteps = array_values(array_filter((array) $steps, fn ($step): bool => filled((string) $step)));
+
+        if ($growthSteps === []) {
+            $growthSteps = [
+                'Invite every eligible customer to share an honest review after their visit, regardless of how it went.',
+                'Use a simple QR code or short link to your Google review page, with no incentives and no suggested wording.',
+                'Reply to every review, positive or critical, in a calm and specific tone.',
+            ];
+        }
+
         return [
             'rating' => is_numeric($rating) ? number_format((float) $rating, 1) : null,
             'review_count' => is_numeric($reviewCount) ? number_format((int) $reviewCount) : null,
-            'review_growth_plan' => array_values(array_filter((array) $steps, fn ($step): bool => filled((string) $step))),
+            'distribution' => $rows,
+            'distribution_total' => $distributionTotal,
+            'positive_percent' => $distributionTotal > 0 ? (int) round(100 * $positive / $distributionTotal) : null,
+            'critical_percent' => $distributionTotal > 0 ? (int) round(100 * $negative / $distributionTotal) : null,
+            'review_growth_plan' => $growthSteps,
         ];
     }
 
@@ -821,6 +1154,58 @@ class ProspectReportPresentation
     /**
      * @return array<string, mixed>
      */
+    /**
+     * Minimal owner questions derived from the same findings that drive the
+     * growth plan: missing facts first (they unlock prepared work), then the
+     * confirmations the AI preparation step asked for. Known facts are never
+     * asked again.
+     *
+     * @return array<int, array{topic: string, question: string, unlocks: string}>
+     */
+    public function ownerQuestions(ProspectReport $report): array
+    {
+        $connected = $report->audit_mode === 'connected';
+        $snapshot = (array) ($connected ? $report->profile_snapshot : $report->business_snapshot);
+        $questions = [];
+
+        if ($connected ? blank($snapshot['regular_hours'] ?? null) : blank($this->openingHours($snapshot))) {
+            $questions[] = ['topic' => 'Opening hours', 'question' => 'What are your opening hours for each day, including any days you are closed?', 'unlocks' => 'I can add accurate hours and tell customers when you are open.'];
+        }
+
+        if (blank($snapshot['primary_phone'] ?? $snapshot['phone'] ?? null)) {
+            $questions[] = ['topic' => 'Phone number', 'question' => 'Which phone number should customers use to call you?', 'unlocks' => 'I can make it easy for customers to contact you from Google.'];
+        }
+
+        if (blank($snapshot['website'] ?? null)) {
+            $questions[] = ['topic' => 'Website or social page', 'question' => 'Is there a website, booking page or social media page customers should use?', 'unlocks' => 'I can link customers to the right place and use it to check facts.'];
+        }
+
+        if (blank(array_filter((array) ($snapshot['service_items'] ?? $snapshot['services'] ?? [])))) {
+            $questions[] = ['topic' => 'What you offer', 'question' => 'Which products or services do you offer today, and which matter most to customers?', 'unlocks' => 'I can write an accurate description and service list instead of guessing.'];
+        }
+
+        $covered = collect($questions)->map(fn (array $q): string => mb_strtolower($q['topic']))->all();
+
+        foreach ((array) data_get($report->prepared_work, 'confirmation_requests', []) as $request) {
+            $topic = trim((string) ($request['topic'] ?? ''));
+            $question = trim((string) ($request['question'] ?? ''));
+
+            if ($topic === '' || $question === '' || ReviewPolicyGuard::violates($question)) {
+                continue;
+            }
+
+            $lower = mb_strtolower($topic.' '.$question);
+
+            if (collect(['opening hours', 'program', 'orar', 'phone', 'telefon', 'website', 'what you offer'])->contains(fn (string $needle): bool => in_array($needle, $covered, true) && str_contains($lower, $needle))) {
+                continue;
+            }
+
+            $questions[] = ['topic' => $topic, 'question' => $question, 'unlocks' => 'I can prepare the related improvement for your approval.'];
+        }
+
+        return array_slice($questions, 0, 6);
+    }
+
     public function profileFindings(ProspectReport $report): array
     {
         $snapshot = (array) $report->business_snapshot;
@@ -846,6 +1231,17 @@ class ProspectReportPresentation
     public function reviewsActivity(ProspectReport $report): array
     {
         $activity = (array) data_get($report->business_snapshot, 'reviews_activity', []);
+        // Historical wrapper artefact: an entry with neither text nor date is not a review.
+        $recent = array_values(array_filter((array) ($activity['recent'] ?? []), fn ($row): bool => is_array($row) && (filled($row['text'] ?? null) || filled($row['date'] ?? null))));
+
+        if (count($recent) !== count((array) ($activity['recent'] ?? []))) {
+            $activity['recent'] = $recent;
+            $activity['sampled_count'] = count($recent);
+            $activity['observed'] = $recent !== [];
+            $activity['unanswered_count'] = 0;
+            $activity['latest_review_age_days'] = null;
+            $activity['reply_rate_percent'] = null;
+        }
 
         return [
             'observed' => (bool) ($activity['observed'] ?? false),

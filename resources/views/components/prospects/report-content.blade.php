@@ -22,6 +22,7 @@
     $lvColor = $lvScore === null ? 'text-slate-700' : ($lvScore < 60 ? 'text-red-600' : ($lvScore <= 90 ? 'text-amber-600' : 'text-emerald-600'));
     $lvHex = $lvScore === null ? '#64748b' : ($lvScore < 60 ? '#b91c1c' : ($lvScore <= 90 ? '#92400e' : '#15803d'));
     $preparedCount = collect([
+        filled(data_get($preparedWork, 'review_invitation.text')),
         filled(data_get($preparedWork, 'description.text')),
         filled(data_get($preparedWork, 'services')),
         filled(data_get($preparedWork, 'google_posts')),
@@ -121,6 +122,70 @@
         </div>
     </header>
 
+    @php
+        $bandStyle = match ($readiness['band'] ?? 'unknown') {
+            'good' => ['text-emerald-700', '#15803d', 'bg-emerald-50 border-emerald-200', 'Looking good'],
+            'opportunity' => ['text-amber-700', '#b45309', 'bg-amber-50 border-amber-200', 'Improvement opportunity'],
+            'critical' => ['text-red-700', '#b91c1c', 'bg-red-50 border-red-200', 'Issues needing attention'],
+            default => ['text-slate-700', '#64748b', 'bg-slate-50 border-slate-200', 'Not enough evidence'],
+        };
+        $coveragePct = (int) round(($readiness['evidence_coverage'] ?? 0) * 100);
+        $topPriorities = $sortedOpportunities->take(5);
+        $ratingValue = data_get($report->business_snapshot, 'rating');
+        $reviewValue = data_get($report->business_snapshot, 'review_count');
+        $photoValue = data_get($report->business_snapshot, 'total_photos');
+        $metricCards = [
+            ['Google rating', is_numeric($ratingValue) ? number_format((float) $ratingValue, 1).' / 5' : 'Not available', 'Public Google rating'],
+            ['Reviews', is_numeric($reviewValue) ? number_format((int) $reviewValue) : 'Not available', 'Total on Google'],
+            ['Photos', is_numeric($photoValue) ? number_format((int) $photoValue) : 'Not available', 'Public photos observed'],
+            ['Maps visibility', ($localVisibility['valid_observations'] ?? 0) > 0 ? $localVisibility['top_three_observations'].' of '.$localVisibility['valid_observations'] : 'Not measured', 'Sampled spots in the top three'],
+        ];
+    @endphp
+    <section class="rounded-2xl border {{ $bandStyle[2] }} p-6 shadow-sm" aria-labelledby="health-heading" data-section="health">
+        <h2 id="health-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($check) !!}{{ $t("Your Google Business health") }}</h2>
+        <div class="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
+            @if ($readiness['score'] !== null)
+                <div class="relative shrink-0" style="width: 8rem; height: 8rem;" role="img" aria-label="Profile health {{ $score }} out of 100">
+                    <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $bandStyle[1] }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - (int) round((($score ?? 0) / 100) * 282.74) }}"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span class="text-4xl font-semibold {{ $bandStyle[0] }}">{{ $score }}</span>
+                        <span class="text-sm font-semibold uppercase tracking-wide text-slate-600">/100</span>
+                    </div>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xl font-semibold {{ $bandStyle[0] }}">{{ $readiness['label'] }} <span class="text-base font-medium text-slate-700">· {{ $bandStyle[3] }}</span></p>
+                    <p class="mt-1 text-base leading-6 text-slate-800">{{ $t("This is Greplio’s profile health score. It combines how complete and useful your Google profile is with your reputation. It is not an official Google score and it does not predict rankings.") }}</p>
+                    <p class="mt-1 text-base leading-6 text-slate-700">{{ $readiness['explanation'] }} {{ $t("Evidence coverage") }}: {{ $coveragePct }}%.</p>
+                </div>
+            @else
+                <p class="rounded-lg bg-slate-100 px-4 py-3 text-base font-medium text-slate-800">{{ $t("I do not have enough verified information for a reliable health score yet, so I am not showing a number.") }} {{ $t("Evidence coverage") }}: {{ $coveragePct }}%.</p>
+            @endif
+        </div>
+        <dl class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            @foreach ($metricCards as $card)
+                <div class="rounded-xl border border-slate-200 bg-white p-3">
+                    <dt class="text-sm text-slate-600">{{ $t($card[0]) }}</dt>
+                    <dd class="mt-1 text-xl font-semibold text-slate-950">{{ $card[1] }}</dd>
+                    <dd class="text-sm text-slate-600">{{ $t($card[2]) }}</dd>
+                </div>
+            @endforeach
+        </dl>
+        @if ($topPriorities->isNotEmpty())
+            <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Your top priorities") }}</h3>
+            <ol class="mt-2 space-y-2 text-base leading-6 text-slate-800">
+                @foreach ($topPriorities as $priority)
+                    <li class="flex gap-2"><span aria-hidden="true" class="font-semibold text-primary-700">{{ $loop->iteration }}.</span><span>{{ $priority['title'] ?? '' }}</span></li>
+                @endforeach
+            </ol>
+        @endif
+        @if (! empty($report->limitations))
+            <p class="mt-4 text-sm leading-6 text-slate-600"><span class="font-semibold">{{ $t("Measurement limits") }}:</span> {{ collect((array) $report->limitations)->take(2)->implode(' ') }}</p>
+        @endif
+    </section>
+
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="thirty-second-heading">
         <h2 id="thirty-second-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($clock) !!}{{ $t("Your audit in 30 seconds") }}</h2>
         <p class="mt-3 text-base leading-7 text-slate-800">{{ $thirtySecond }}</p>
@@ -174,114 +239,63 @@
         </dl>
     </section>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="local-visibility-heading">
-        <h2 id="local-visibility-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($chart) !!}{{ $t("Local visibility") }}</h2>
-        @if ($localVisibility['sufficient_evidence'])
-            <div class="mt-5 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-                <div class="relative shrink-0" style="width: 8.5rem; height: 8.5rem;" role="img" aria-label="Local visibility {{ $lvScore }} out of 100">
-                    <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
-                        <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
-                        <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $lvHex }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - (int) round((($lvScore ?? 0) / 100) * 282.74) }}"></circle>
-                    </svg>
-                    <div class="absolute inset-0 flex flex-col items-center justify-center">
-                        <span class="text-5xl font-semibold leading-none {{ $lvColor }} sm:text-6xl">{{ $lvScore }}%</span>
-                        <span class="mt-1 text-sm font-medium text-slate-600">{{ $t("top 3 sampled") }}</span>
-                    </div>
-                </div>
-                <div class="min-w-0">
-                    <p class="text-base leading-7 text-slate-800">{{ $localVisibility['top_three_observations'] }} {{ $t("of") }} {{ $localVisibility['valid_observations'] }} {{ $t("valid sampled searches showed this business in positions 1–3.") }}</p>
-                    <dl class="mt-4 grid gap-3 sm:grid-cols-3">
-                        <div class="rounded-xl border border-slate-200 p-3">
-                            <dt class="text-sm text-slate-600">{{ $t("Average rank") }}</dt>
-                            <dd class="mt-1 text-2xl font-semibold text-slate-950">{{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }}</dd>
-                        </div>
-                        <div class="rounded-xl border border-slate-200 p-3">
-                            <dt class="text-sm text-slate-600">{{ $t("Best rank") }}</dt>
-                            <dd class="mt-1 text-2xl font-semibold text-slate-950">{{ $localVisibility['best_position'] ?? '—' }}</dd>
-                        </div>
-                        <div class="rounded-xl border border-slate-200 p-3">
-                            <dt class="text-sm text-slate-600">{{ $t("Top 10 coverage") }}</dt>
-                            <dd class="mt-1 text-2xl font-semibold text-slate-950">{{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</dd>
-                        </div>
-                    </dl>
-                </div>
-            </div>
-        @else
-            <p class="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-base font-medium text-slate-800">{{ $t("Not enough evidence for a reliable visibility score.") }}</p>
-        @endif
-        <p class="mt-4 text-sm leading-6 text-slate-600">{{ $localVisibility['disclaimer'] }}</p>
-    </section>
-
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="report-summary-heading">
-        <h2 id="report-summary-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("What I found") }}</h2>
-        <p class="mt-4 text-base leading-7 text-slate-800">{{ $presentation['executive_summary']['lead'] }}</p>
-
-        @if ($presentation['executive_summary']['strengths'] !== [])
-            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("What's already working well") }}</h3>
-            <ul class="mt-2 space-y-2 text-base leading-6 text-slate-800">
-                @foreach ($presentation['executive_summary']['strengths'] as $strength)
-                    <li class="flex gap-2"><span aria-hidden="true" class="font-semibold text-emerald-700">✓</span><span>{{ $t($strength) }}</span></li>
-                @endforeach
-            </ul>
-        @endif
-
-        @if ($presentation['executive_summary']['opportunities'] !== [])
-            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("The most important opportunities") }}</h3>
-            <ol class="mt-2 space-y-3 text-base leading-6 text-slate-800">
-                @foreach ($presentation['executive_summary']['opportunities'] as $opportunity)
-                    <li>
-                        <p class="font-semibold text-slate-900">{{ $t($opportunity['title']) }}</p>
-                        <p class="text-slate-700">{{ $t($opportunity['detail']) }}</p>
-                    </li>
-                @endforeach
-            </ol>
-        @endif
-
-        @if ($presentation['executive_summary']['uncertainties'] !== [])
-            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("What's still uncertain") }}</h3>
-            <ul class="mt-2 list-disc space-y-1 pl-5 text-base leading-6 text-slate-700">
-                @foreach ($presentation['executive_summary']['uncertainties'] as $uncertainty)
-                    <li>{{ $t($uncertainty) }}</li>
-                @endforeach
-            </ul>
-        @endif
-
-        <p class="mt-5 border-t border-slate-100 pt-4 text-base font-medium leading-7 text-slate-900">{{ $presentation['executive_summary']['next'] }}</p>
-    </section>
-
     @php
         $acquisitionKeywords = collect(data_get($report->search_demand, 'acquisition_keywords', data_get($report->search_demand, 'keywords', [])));
         $informationalTopics = collect(data_get($report->search_demand, 'informational_topics', []));
         $candidateServices = collect(data_get($report->search_demand, 'candidate_services', []));
     @endphp
-    @if ($acquisitionKeywords->isNotEmpty())
+
+    @if ($presentation['keyword_inventory']['rows'] !== [])
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="search-demand-heading">
-            <h2 id="search-demand-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($magnify) !!}{{ $t("What potential customers search for") }}</h2>
-            <p class="mt-2 text-base text-slate-700">{{ $t("Relevant searches for") }} {{ data_get($report->search_demand, 'country') ?? 'this market' }}{{ $t(", with demand shown separately for city and country where measured. These are estimates, not Google Business Profile impressions or guaranteed customers.") }}</p>
-            <div class="mt-5 space-y-3">
-                @foreach ($acquisitionKeywords as $keyword)
-                    <div class="rounded-xl border border-slate-200 p-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-semibold text-slate-900">{{ $keyword['keyword'] }}</span>
-                            @if (is_numeric($keyword['search_volume_local'] ?? null))
-                                <span class="text-sm text-slate-600">{{ number_format((int) $keyword['search_volume_local']).' monthly searches (city estimate)' }}</span>
-                            @elseif (is_numeric($keyword['search_volume_national'] ?? null))
-                                <span class="text-sm text-slate-600">{{ number_format((int) $keyword['search_volume_national']).' monthly searches (country estimate)' }}</span>
-                            @else
-                                <span class="text-sm text-slate-500">{{ $t("No volume estimate") }}</span>
-                            @endif
-                        </div>
-                        @if (filled($keyword['why_it_matters'] ?? null))
-                            <p class="mt-1 text-base leading-6 text-slate-700">{{ $t($keyword['why_it_matters']) }}</p>
-                        @endif
-                        @if (($keyword['requires_confirmation'] ?? false) === true)
-                            <p class="mt-1 text-sm font-medium text-amber-700">{{ $t("Needs owner confirmation before use.") }}</p>
-                        @endif
-                    </div>
-                @endforeach
+            <h2 id="search-demand-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($magnify) !!}{{ $t("How customers find your business") }}</h2>
+            <p class="mt-2 text-base text-slate-700">{{ $t("These are the searches I researched for your category and area. Search terms stay in the language customers use; I explain each one in English. Demand is shown only where a provider measured it. “Search demand not available” means unknown, not zero.") }}</p>
+            <div class="mt-4 overflow-x-auto">
+                <table class="min-w-full text-left text-base">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-sm text-slate-600">
+                            <th class="p-3 font-semibold">{{ $t("Search") }}</th>
+                            <th class="p-3 font-semibold">{{ $t("What the customer wants") }}</th>
+                            <th class="p-3 font-semibold">{{ $t("Monthly demand") }}</th>
+                            <th class="p-3 font-semibold">{{ $t("Status") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($presentation['keyword_inventory']['rows'] as $row)
+                            <tr class="border-b border-slate-100 align-top">
+                                <th class="p-3 font-medium text-slate-950">{{ $row['keyword'] }}<span class="block text-sm font-normal text-slate-600">{{ $t($row['group']) }}@if ($row['intent']) · {{ $row['intent'] }}@endif</span></th>
+                                <td class="p-3 text-slate-800">{{ $row['meaning'] !== '' ? $row['meaning'] : $t('Relevant to your category and area.') }}</td>
+                                <td class="p-3 text-slate-800">
+                                    @if ($row['local_volume'] !== null)<span class="block">{{ number_format($row['local_volume']) }} {{ $t("in your city") }}</span>@endif
+                                    @if ($row['national_volume'] !== null)<span class="block">{{ number_format($row['national_volume']) }} {{ $t("nationally") }}</span>@endif
+                                    @if ($row['demand_note'])<span class="text-slate-600">{{ $t($row['demand_note']) }}</span>@endif
+                                </td>
+                                <td class="p-3 text-slate-800">
+                                    {{ $t($row['status']) }}
+                                    @if ($row['measured'])
+                                        <span class="block text-sm text-slate-600">{{ $t("Measured") }}: {{ $t("found at") }} {{ $row['measured']['found'] }}/{{ $row['measured']['valid'] }} · {{ $t("best position") }} {{ $row['measured']['best'] ?? '—' }}</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
-            @if (data_get($report->search_demand, 'limitations'))
-                <p class="mt-4 text-sm leading-6 text-slate-600">{{ implode(' ', array_map($t, data_get($report->search_demand, 'limitations'))) }}</p>
+            @if ($presentation['keyword_inventory']['note'])
+                <p class="mt-3 text-sm text-slate-600">{{ $presentation['keyword_inventory']['note'] }}</p>
+            @endif
+            @if ($presentation['keyword_inventory']['scanned'] !== [])
+                <p class="mt-3 text-sm text-slate-600">{{ $t("Exact searches measured on Google Maps") }}: {{ collect($presentation['keyword_inventory']['scanned'])->pluck('keyword')->implode(' · ') }}.</p>
+            @endif
+            @if ($presentation['keyword_inventory']['rejected'] !== [])
+                <details class="mt-4 rounded-xl border border-slate-200 p-4">
+                    <summary class="cursor-pointer text-base font-semibold text-slate-900">{{ $t("Searches I set aside") }} ({{ count($presentation['keyword_inventory']['rejected']) }})</summary>
+                    <p class="mt-2 text-sm text-slate-600">{{ $t("Brand names, jobs, suppliers and unrelated searches are kept for verification but are not shown as opportunities.") }}</p>
+                    <ul class="mt-2 grid gap-1 text-sm text-slate-700 sm:grid-cols-2">
+                        @foreach ($presentation['keyword_inventory']['rejected'] as $row)
+                            <li>{{ $row['keyword'] }} <span class="text-slate-500">— {{ $row['reason'] }}</span></li>
+                        @endforeach
+                    </ul>
+                </details>
             @endif
         </section>
     @endif
@@ -289,7 +303,7 @@
     @if ($trackingKeywords !== [])
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="tracking-keywords-heading">
             <h2 id="tracking-keywords-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($magnify) !!}{{ $t("Tracking keywords") }}</h2>
-            <p class="mt-2 text-base leading-7 text-slate-700">{{ $t("Three semantically distinct terms chosen for ongoing visibility tracking, so each one measures a different customer need rather than repeating the same idea.") }}</p>
+            <p class="mt-2 text-base leading-7 text-slate-700">{{ count($trackingKeywords) === 1 ? $t("The one distinct customer need I could verify for ongoing visibility tracking. I only track as many terms as are genuinely different.") : $t("Distinct customer-need terms chosen for ongoing visibility tracking, so each one measures a different customer need.") }}</p>
             <div class="mt-5 space-y-3">
                 @foreach ($trackingKeywords as $trackingKeyword)
                     <div class="rounded-xl border border-slate-200 p-4">
@@ -342,6 +356,44 @@
             </div>
         </section>
     @endif
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="local-visibility-heading">
+        <h2 id="local-visibility-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($chart) !!}{{ $t("Your local Google visibility") }}</h2>
+        @if ($localVisibility['sufficient_evidence'])
+            <div class="mt-5 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+                <div class="relative shrink-0" style="width: 8.5rem; height: 8.5rem;" role="img" aria-label="Local visibility {{ $lvScore }} out of 100">
+                    <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="{{ $lvHex }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="{{ 282.74 - (int) round((($lvScore ?? 0) / 100) * 282.74) }}"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span class="text-5xl font-semibold leading-none {{ $lvColor }} sm:text-6xl">{{ $lvScore }}%</span>
+                        <span class="mt-1 text-sm font-medium text-slate-600">{{ $t("top 3 sampled") }}</span>
+                    </div>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-base leading-7 text-slate-800">{{ $localVisibility['top_three_observations'] }} {{ $t("of") }} {{ $localVisibility['valid_observations'] }} {{ $t("valid sampled searches showed this business in positions 1–3.") }}</p>
+                    <dl class="mt-4 grid gap-3 sm:grid-cols-3">
+                        <div class="rounded-xl border border-slate-200 p-3">
+                            <dt class="text-sm text-slate-600">{{ $t("Average rank") }}</dt>
+                            <dd class="mt-1 text-2xl font-semibold text-slate-950">{{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }}</dd>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 p-3">
+                            <dt class="text-sm text-slate-600">{{ $t("Best rank") }}</dt>
+                            <dd class="mt-1 text-2xl font-semibold text-slate-950">{{ $localVisibility['best_position'] ?? '—' }}</dd>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 p-3">
+                            <dt class="text-sm text-slate-600">{{ $t("Top 10 coverage") }}</dt>
+                            <dd class="mt-1 text-2xl font-semibold text-slate-950">{{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+        @else
+            <p class="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-base font-medium text-slate-800">{{ $t("Not enough evidence for a reliable visibility score.") }}</p>
+        @endif
+        <p class="mt-4 text-sm leading-6 text-slate-600">{{ $localVisibility['disclaimer'] }}</p>
+    </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="ranking-heading">
         <h2 id="ranking-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($map) !!}{{ $t("Geographic rankings") }}</h2>
@@ -430,6 +482,8 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                     @if ($matrix['valid'] > 0)
                                         <div class="flex justify-between gap-3"><dt>{{ $t("In the top 3") }}</dt><dd class="font-semibold">{{ $matrix['top_three'] }}/{{ $matrix['valid'] }}</dd></div>
                                         <div class="flex justify-between gap-3"><dt>{{ $t("In the top 10") }}</dt><dd class="font-semibold">{{ $matrix['top_ten'] }}/{{ $matrix['valid'] }}</dd></div>
+                                        <div class="flex justify-between gap-3"><dt>{{ $t("Found at") }}</dt><dd class="font-semibold">{{ $matrix['found'] }}/{{ $matrix['valid'] }}</dd></div>
+                                        <div class="flex justify-between gap-3"><dt>{{ $t("Best position") }}</dt><dd class="font-semibold">{{ $matrix['best_position'] ?? '—' }}</dd></div>
                                         @if ($matrix['average_found'] !== null)
                                             <div class="flex justify-between gap-3"><dt>{{ $t("Average position where found") }}</dt><dd class="font-semibold">{{ $matrix['average_found'] }}</dd></div>
                                         @endif
@@ -437,6 +491,8 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                     @if ($matrix['unavailable'] > 0)
                                         <div class="flex justify-between gap-3"><dt>{{ $t("Not measured") }}</dt><dd class="font-semibold">{{ $matrix['unavailable'] }}</dd></div>
                                     @endif
+                                    <p class="pt-1 text-base text-slate-800">{{ $matrix['interpretation'] }}</p>
+                                    <p class="pt-1 text-sm text-slate-600">{{ $t("Green 1–3 · Amber 4–10 · Dark grey 11–") }}{{ $matrix['depth'] }} · {{ $t("Light grey “") }}{{ $matrix['depth'] }}+{{ $t("” = not found in the sampled top") }} {{ $matrix['depth'] }} ({{ $t("not a measured exact position") }}) · {{ $t("White “–” = not measured.") }}</p>
                                     <p class="pt-1 text-sm text-slate-600">{{ $t("North is at the top; the outlined cell is your business location. Measured") }} {{ \Illuminate\Support\Carbon::parse((string) data_get($heatmap, 'observed_at', now()))->format('M j, Y') }}{{ $matrix['extent'] ? ' · area about '.$matrix['extent'] : '' }}.</p>
                                 </dl>
                             </div>
@@ -505,6 +561,15 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     </tbody>
                 </table>
             </div>
+            @if ($presentation['competitor_stats'])
+                <div class="mt-4 rounded-xl bg-slate-50 p-4 text-base leading-6 text-slate-800">
+                    <p class="font-semibold text-slate-950">{{ $t("What this means for you") }}</p>
+                    @foreach ($presentation['competitor_stats']['notes'] as $note)
+                        <p class="mt-1">{{ $note }}</p>
+                    @endforeach
+                </div>
+            @endif
+            <p class="mt-3 text-sm text-slate-600">{{ $t("Nearby competitors are relevant businesses close to you. The “Who leads in your area” table above shows the businesses that appeared most often in the measured search results, which can be different businesses.") }}</p>
         </section>
     @endif
 
@@ -572,7 +637,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="readiness-heading">
-        <h2 id="readiness-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($check) !!}{{ $t("Profile optimization") }}</h2>
+        <h2 id="readiness-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($check) !!}{{ $t("How your health score is built") }}</h2>
         <div class="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
             @if ($readiness['score'] !== null)
                 <div class="relative shrink-0" style="width: 7rem; height: 7rem;" role="img" aria-label="Profile optimization score {{ $score }} out of 100">
@@ -625,6 +690,136 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         @endif
 
         <p class="mt-4 text-sm leading-6 text-slate-600">{{ $readiness['disclaimer'] }}</p>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="reputation-heading">
+        <h2 id="reputation-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($star) !!}{{ $t("Reviews and reputation") }}</h2>
+        <p class="mt-3 text-base text-slate-800">
+            @if ($reputation['rating'] !== null && $reputation['review_count'] !== null)
+                This business shows a Google rating of <strong>{{ $reputation['rating'] }} / 5</strong> {{ $t("across") }} <strong>{{ $reputation['review_count'] }}</strong> {{ $t("reviews.") }}
+            @else
+                {{ $t("Public rating and review information was not available for this audit.") }}
+            @endif
+        </p>
+
+        @if ($reputation['distribution'] !== [])
+            <div class="mt-5 rounded-xl border border-slate-200 p-4">
+                <h3 class="text-lg font-semibold text-slate-950">{{ $t("Rating distribution") }}</h3>
+                <div class="mt-3 space-y-2" role="list">
+                    @foreach ($reputation['distribution'] as $row)
+                        <div class="flex items-center gap-3 text-sm" role="listitem">
+                            <span class="w-10 shrink-0 font-semibold text-slate-800">{{ $row['stars'] }} ★</span>
+                            <div class="h-3 flex-1 rounded-full bg-slate-100"><div class="h-3 rounded-full {{ $row['stars'] >= 4 ? 'bg-emerald-600' : ($row['stars'] === 3 ? 'bg-amber-500' : 'bg-red-600') }}" style="width: {{ $row['percent'] }}%"></div></div>
+                            <span class="w-24 shrink-0 text-right text-slate-800">{{ $row['count'] }} ({{ $row['percent'] }}%)</span>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="mt-3 text-base leading-6 text-slate-800">{{ $reputation['positive_percent'] }}% {{ $t("of the") }} {{ $reputation['distribution_total'] }} {{ $t("ratings are 4 or 5 stars and") }} {{ $reputation['critical_percent'] }}% {{ $t("are 1 or 2 stars. This comes from the rating breakdown Google shows publicly.") }}</p>
+            </div>
+        @endif
+
+        @if ($reviewsActivity['observed'])
+            <div class="mt-5 rounded-xl border border-slate-200 p-4">
+                <h3 class="text-lg font-semibold text-slate-950">{{ $t("Recent review activity") }}</h3>
+                <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                    <div><dt class="font-semibold text-slate-600">{{ $t("Sampled recent reviews") }}</dt><dd class="mt-1 text-base font-semibold text-slate-900">{{ $reviewsActivity['sampled_count'] }}</dd></div>
+                    <div><dt class="font-semibold text-slate-600">{{ $t("Latest observed review") }}</dt><dd class="mt-1 text-base font-semibold text-slate-900">{{ $reviewsActivity['latest_review_age_days'] === null ? '—' : $reviewsActivity['latest_review_age_days'].' days ago' }}</dd></div>
+                    <div><dt class="font-semibold text-slate-600">{{ $t("Observed owner replies") }}</dt><dd class="mt-1 text-base font-semibold text-slate-900">{{ $reviewsActivity['observed_owner_replies'] }} {{ $t("of") }} {{ $reviewsActivity['sampled_count'] }}</dd></div>
+                </dl>
+                @if ($reviewsActivity['recent'] !== [])
+                    <div class="mt-4 space-y-3">
+                        @foreach ($reviewsActivity['recent'] as $recentReview)
+                            <div class="rounded-lg border border-slate-100 bg-slate-50 p-3">
+                                <p class="text-sm text-slate-800">
+                                    <span class="font-semibold">{{ $recentReview['rating'] !== null ? $recentReview['rating'].'★' : 'Review' }}</span>
+                                    @if ($recentReview['date']) · {{ $recentReview['date'] }} @endif
+                                </p>
+                                <p class="mt-1 text-base leading-6 text-slate-800">“{{ $recentReview['text'] }}”</p>
+                                @if (filled($recentReview['owner_reply']))
+                                    <p class="mt-2 text-sm leading-5 text-slate-700"><strong>{{ $t("Owner reply:") }}</strong> “{{ $recentReview['owner_reply'] }}”</p>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        @else
+            <p class="mt-4 rounded-lg bg-slate-100 px-4 py-3 text-base text-slate-700">{{ $t("I could not retrieve individual review text or dates for this listing, so I am not describing review themes, recency or reply speed. The rating breakdown above is the evidence I can rely on.") }}</p>
+        @endif
+
+        @if ($reputation['review_growth_plan'] !== [])
+            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("A neutral way to grow reviews") }}</h3>
+            <p class="mt-1 text-base leading-6 text-slate-700">{{ $t("Google requires review requests to be neutral and never to select customers by expected sentiment. Greplio follows that rule.") }}</p>
+            <ol class="mt-3 list-decimal space-y-2 pl-5 text-base leading-6 text-slate-800">
+                @foreach ($reputation['review_growth_plan'] as $step)
+                    <li>{{ $step }}</li>
+                @endforeach
+            </ol>
+        @endif
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="posts-heading">
+        <h2 id="posts-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($doc) !!}{{ $t("Posts and photos") }}</h2>
+        @if ($postActivity['observed'])
+            <p class="mt-3 text-base text-slate-800">{{ $t("I observed") }} <strong>{{ $postActivity['sampled_count'] }}</strong> {{ $postActivity['sampled_count'] === 1 ? $t("recent public post") : $t("recent public posts") }}{{ $postActivity['latest_post_age_days'] === null ? '' : ($presentation['market']['code'] === 'RO' ? ', cea mai recentă fiind de acum aproximativ '.$postActivity['latest_post_age_days'].($postActivity['latest_post_age_days'] === 1 ? ' zi' : ' zile') : ', the most recent about '.$postActivity['latest_post_age_days'].' day'.($postActivity['latest_post_age_days'] === 1 ? '' : 's').' ago') }}.</p>
+            @if ($postActivity['recent'] !== [])
+                <div class="mt-4 space-y-3">
+                    @foreach ($postActivity['recent'] as $post)
+                        <div class="rounded-lg border border-slate-100 bg-slate-50 p-3">
+                            @if (filled($post['date'])) <p class="text-sm font-semibold text-slate-600">{{ $post['date'] }}</p> @endif
+                            @if (filled($post['text'])) <p class="mt-1 text-base leading-6 text-slate-800">{{ $post['text'] }}</p> @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        @else
+            <p class="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-base text-slate-700">{{ $postActivity['limitations'][0] ?? 'No recent public posts were observed.' }}</p>
+        @endif
+        @if ($postActivity['total_photos'] !== null)
+            <p class="mt-4 text-base text-slate-800">{{ $t("This profile shows") }} <strong>{{ $postActivity['total_photos'] }}</strong> {{ $postActivity['total_photos'] === 1 ? $t("public photo") : $t("public photos") }}{{ $t(", and the prepared photography shot list below shows which real photos would help most.") }}</p>
+        @endif
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="ai-visibility-heading">
+        <h2 id="ai-visibility-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("AI search visibility") }}</h2>
+        <p class="mt-3 text-base leading-7 text-slate-800">{{ $aiVisibility['statement'] }}</p>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="report-summary-heading">
+        <h2 id="report-summary-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("What I found") }}</h2>
+        <p class="mt-4 text-base leading-7 text-slate-800">{{ $presentation['executive_summary']['lead'] }}</p>
+
+        @if ($presentation['executive_summary']['strengths'] !== [])
+            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("What's already working well") }}</h3>
+            <ul class="mt-2 space-y-2 text-base leading-6 text-slate-800">
+                @foreach ($presentation['executive_summary']['strengths'] as $strength)
+                    <li class="flex gap-2"><span aria-hidden="true" class="font-semibold text-emerald-700">✓</span><span>{{ $t($strength) }}</span></li>
+                @endforeach
+            </ul>
+        @endif
+
+        @if ($presentation['executive_summary']['opportunities'] !== [])
+            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("The most important opportunities") }}</h3>
+            <ol class="mt-2 space-y-3 text-base leading-6 text-slate-800">
+                @foreach ($presentation['executive_summary']['opportunities'] as $opportunity)
+                    <li>
+                        <p class="font-semibold text-slate-900">{{ $t($opportunity['title']) }}</p>
+                        <p class="text-slate-700">{{ $t($opportunity['detail']) }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+
+        @if ($presentation['executive_summary']['uncertainties'] !== [])
+            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("What's still uncertain") }}</h3>
+            <ul class="mt-2 list-disc space-y-1 pl-5 text-base leading-6 text-slate-700">
+                @foreach ($presentation['executive_summary']['uncertainties'] as $uncertainty)
+                    <li>{{ $t($uncertainty) }}</li>
+                @endforeach
+            </ul>
+        @endif
+
+        <p class="mt-5 border-t border-slate-100 pt-4 text-base font-medium leading-7 text-slate-900">{{ $presentation['executive_summary']['next'] }}</p>
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="opportunities-heading">
@@ -704,6 +899,17 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     </div>
                 @endif
 
+                @if (filled(data_get($preparedWork, 'review_invitation.text')))
+                    <div class="rounded-xl border border-slate-200 p-4">
+                        <h3 class="font-semibold text-slate-950">{{ $t("Neutral review invitation") }} <span class="text-sm font-normal text-slate-600">({{ data_get($preparedWork, 'review_invitation.language') }})</span></h3>
+                        <p class="mt-2 rounded-lg bg-slate-50 p-3 text-base leading-6 text-slate-800">{{ data_get($preparedWork, 'review_invitation.text') }}</p>
+                        @if (data_get($preparedWork, 'review_invitation.language') !== 'English')
+                            <p class="mt-2 text-sm text-slate-600">{{ $t("English meaning") }}: {{ data_get($preparedWork, 'review_invitation.english') }}</p>
+                        @endif
+                        <p class="mt-2 text-sm text-slate-600">{{ data_get($preparedWork, 'review_invitation.note') }}</p>
+                    </div>
+                @endif
+
                 @if (filled(data_get($preparedWork, 'photo_shot_list')))
                     <div class="rounded-xl border border-slate-200 p-4">
                         <h3 class="font-semibold text-slate-950">{{ $t("Photography shot list") }}</h3>
@@ -743,97 +949,21 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         </section>
     @endif
 
-    @if ($confirmationRequests->isNotEmpty())
+    @if ($presentation['owner_questions'] !== [])
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="questions-heading">
-            <h2 id="questions-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($question) !!}{{ $t("Questions to finish your setup") }}</h2>
+            <h2 id="questions-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($question) !!}{{ $t("What I need from you") }}</h2>
             <p class="mt-2 text-base leading-6 text-slate-700">{{ $t("These answers help Greplio prepare the next improvements accurately.") }}</p>
             <ul class="mt-4 space-y-3">
-                @foreach ($confirmationRequests as $request)
+                @foreach ($presentation['owner_questions'] as $request)
                     <li class="rounded-xl border border-slate-200 p-4 text-base">
                         <p class="font-semibold text-slate-950">{{ $request['topic'] }}</p>
                         <p class="mt-1 leading-6 text-slate-800">{{ $request['question'] }}</p>
+                        <p class="mt-1 text-sm text-slate-600">{{ $request['unlocks'] }}</p>
                     </li>
                 @endforeach
             </ul>
         </section>
     @endif
-
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="reputation-heading">
-        <h2 id="reputation-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($star) !!}{{ $t("Reviews and reputation") }}</h2>
-        <p class="mt-3 text-base text-slate-800">
-            @if ($reputation['rating'] !== null && $reputation['review_count'] !== null)
-                This business shows a Google rating of <strong>{{ $reputation['rating'] }} / 5</strong> {{ $t("across") }} <strong>{{ $reputation['review_count'] }}</strong> {{ $t("reviews.") }}
-            @else
-                {{ $t("Public rating and review information was not available for this audit.") }}
-            @endif
-        </p>
-
-        @if ($reviewsActivity['observed'])
-            <div class="mt-5 rounded-xl border border-slate-200 p-4">
-                <h3 class="text-lg font-semibold text-slate-950">{{ $t("Recent review activity") }}</h3>
-                <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
-                    <div><dt class="font-semibold text-slate-600">{{ $t("Sampled recent reviews") }}</dt><dd class="mt-1 text-base font-semibold text-slate-900">{{ $reviewsActivity['sampled_count'] }}</dd></div>
-                    <div><dt class="font-semibold text-slate-600">{{ $t("Latest observed review") }}</dt><dd class="mt-1 text-base font-semibold text-slate-900">{{ $reviewsActivity['latest_review_age_days'] === null ? '—' : $reviewsActivity['latest_review_age_days'].' days ago' }}</dd></div>
-                    <div><dt class="font-semibold text-slate-600">{{ $t("Observed owner replies") }}</dt><dd class="mt-1 text-base font-semibold text-slate-900">{{ $reviewsActivity['observed_owner_replies'] }} {{ $t("of") }} {{ $reviewsActivity['sampled_count'] }}</dd></div>
-                </dl>
-                @if ($reviewsActivity['recent'] !== [])
-                    <div class="mt-4 space-y-3">
-                        @foreach ($reviewsActivity['recent'] as $recentReview)
-                            <div class="rounded-lg border border-slate-100 bg-slate-50 p-3">
-                                <p class="text-sm text-slate-800">
-                                    <span class="font-semibold">{{ $recentReview['rating'] !== null ? $recentReview['rating'].'★' : 'Review' }}</span>
-                                    @if ($recentReview['date']) · {{ $recentReview['date'] }} @endif
-                                </p>
-                                <p class="mt-1 text-base leading-6 text-slate-800">“{{ $recentReview['text'] }}”</p>
-                                @if (filled($recentReview['owner_reply']))
-                                    <p class="mt-2 text-sm leading-5 text-slate-700"><strong>{{ $t("Owner reply:") }}</strong> “{{ $recentReview['owner_reply'] }}”</p>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-        @else
-            <p class="mt-4 rounded-lg bg-slate-100 px-4 py-3 text-base text-slate-700">{{ $reviewsActivity['limitations'][0] ?? 'Recent review activity was not observed in this public data source.' }}</p>
-        @endif
-
-        @if ($reputation['review_growth_plan'] !== [])
-            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("A neutral way to grow reviews") }}</h3>
-            <p class="mt-1 text-base leading-6 text-slate-700">{{ $t("Google requires review requests to be neutral and never to select customers by expected sentiment. Greplio follows that rule.") }}</p>
-            <ol class="mt-3 list-decimal space-y-2 pl-5 text-base leading-6 text-slate-800">
-                @foreach ($reputation['review_growth_plan'] as $step)
-                    <li>{{ $step }}</li>
-                @endforeach
-            </ol>
-        @endif
-    </section>
-
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="posts-heading">
-        <h2 id="posts-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($doc) !!}{{ $t("Posts and photos") }}</h2>
-        @if ($postActivity['observed'])
-            <p class="mt-3 text-base text-slate-800">{{ $t("I observed") }} <strong>{{ $postActivity['sampled_count'] }}</strong> {{ $postActivity['sampled_count'] === 1 ? $t("recent public post") : $t("recent public posts") }}{{ $postActivity['latest_post_age_days'] === null ? '' : ($presentation['market']['code'] === 'RO' ? ', cea mai recentă fiind de acum aproximativ '.$postActivity['latest_post_age_days'].($postActivity['latest_post_age_days'] === 1 ? ' zi' : ' zile') : ', the most recent about '.$postActivity['latest_post_age_days'].' day'.($postActivity['latest_post_age_days'] === 1 ? '' : 's').' ago') }}.</p>
-            @if ($postActivity['recent'] !== [])
-                <div class="mt-4 space-y-3">
-                    @foreach ($postActivity['recent'] as $post)
-                        <div class="rounded-lg border border-slate-100 bg-slate-50 p-3">
-                            @if (filled($post['date'])) <p class="text-sm font-semibold text-slate-600">{{ $post['date'] }}</p> @endif
-                            @if (filled($post['text'])) <p class="mt-1 text-base leading-6 text-slate-800">{{ $post['text'] }}</p> @endif
-                        </div>
-                    @endforeach
-                </div>
-            @endif
-        @else
-            <p class="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-base text-slate-700">{{ $postActivity['limitations'][0] ?? 'No recent public posts were observed.' }}</p>
-        @endif
-        @if ($postActivity['total_photos'] !== null)
-            <p class="mt-4 text-base text-slate-800">{{ $t("This profile shows") }} <strong>{{ $postActivity['total_photos'] }}</strong> {{ $postActivity['total_photos'] === 1 ? $t("public photo") : $t("public photos") }}{{ $t(", and the prepared photography shot list below shows which real photos would help most.") }}</p>
-        @endif
-    </section>
-
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="ai-visibility-heading">
-        <h2 id="ai-visibility-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("AI search visibility") }}</h2>
-        <p class="mt-3 text-base leading-7 text-slate-800">{{ $aiVisibility['statement'] }}</p>
-    </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="methodology-heading">
         <h2 id="methodology-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($info) !!}{{ $t("Audit methodology") }}</h2>
@@ -865,10 +995,14 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         </details>
     </section>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="calculator-heading" data-pdf-base="{{ $pdfUrl }}" data-locale="{{ $presentation['market']['locale'] }}" data-currency="{{ $presentation['market']['currency'] }}"
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="calculator-heading" data-pdf-base="{{ $pdfUrl }}" data-locale="{{ $presentation['market']['locale'] }}" data-currency="{{ $presentation['market']['currency'] }}" data-default-value="{{ $presentation['calculator']['customer_value'] }}" data-default-customers="{{ $presentation['calculator']['customers'] }}"
         x-data='{
-            customerValue: 1000,
-            customersPerMonth: 5,
+            customerValue: 0,
+            customersPerMonth: 0,
+            init() {
+                this.customerValue = Number(this.$root.dataset.defaultValue);
+                this.customersPerMonth = Number(this.$root.dataset.defaultCustomers);
+            },
             fmt(value) {
                 return new Intl.NumberFormat(this.$root.dataset.locale, { style: "currency", currency: this.$root.dataset.currency, maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
             },
@@ -890,7 +1024,8 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
 
         <div class="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-                <label for="customer-value" class="block text-base font-semibold text-slate-900">{{ $t("Average revenue per new customer") }}</label>
+                <label for="customer-value" class="block text-base font-semibold text-slate-900">{{ $t($presentation['calculator']['basis']) }}</label>
+                <p class="text-sm text-slate-600">{{ $presentation['calculator']['basis_help'] }} {{ $t("Illustrative starting value; change it to your own figure.") }}</p>
                 <div class="mt-2 flex items-center gap-2">
                     <span class="text-base font-semibold text-slate-600">{{ $presentation['market']['currency'] }}</span>
                     <input id="customer-value" type="number" inputmode="decimal" min="0" max="100000000" step="0.01" x-model.number="customerValue" class="min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
@@ -990,4 +1125,5 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             @endif
         </section>
     @endif
+
 </article>

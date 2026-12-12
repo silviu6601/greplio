@@ -52,6 +52,7 @@
         $lvHex = $lvScore === null ? '#64748b' : ($lvScore < 60 ? '#b91c1c' : ($lvScore <= 90 ? '#92400e' : '#15803d'));
         $confirmationRequests = collect(data_get($preparedWork, 'confirmation_requests', []))->filter();
         $preparedCount = collect([
+            filled(data_get($preparedWork, 'review_invitation.text')),
             filled(data_get($preparedWork, 'description.text')),
             filled(data_get($preparedWork, 'services')),
             filled(data_get($preparedWork, 'google_posts')),
@@ -65,7 +66,7 @@
         $postActivity = $presentation['post_activity'];
         $aiVisibility = $presentation['ai_search_visibility'];
         $growthPlan = $presentation['growth_plan'];
-        $calculator = $calculator ?? ['customer_value' => 1000.0, 'customers' => 5.0];
+        $calculator = $calculator ?? ['customer_value' => $presentation['calculator']['customer_value'], 'customers' => $presentation['calculator']['customers']];
         $thirtySecond = $presentation['thirty_second_summary'];
         $aiFeatures = $presentation['ai_manager_features'];
         $aiPrice = $presentation['ai_manager_price'];
@@ -100,6 +101,48 @@
     <h1>{{ $report->business_name }}</h1>
     <p class="header-meta">{{ $t("Prepared") }} {{ $report->observed_at?->format('j F Y') }} · {{ $report->audit_mode === 'connected' ? 'Connected audit (authorized Google data)' : 'Public audit (public data only)' }}</p>
 
+    @php
+        $pdfBand = match ($readiness['band'] ?? 'unknown') {
+            'good' => ['#15803d', 'Looking good'],
+            'opportunity' => ['#b45309', 'Improvement opportunity'],
+            'critical' => ['#b91c1c', 'Issues needing attention'],
+            default => ['#475569', 'Not enough evidence'],
+        };
+        $pdfCoverage = (int) round(($readiness['evidence_coverage'] ?? 0) * 100);
+        $pdfRating = data_get($report->business_snapshot, 'rating');
+        $pdfReviews = data_get($report->business_snapshot, 'review_count');
+        $pdfPhotos = data_get($report->business_snapshot, 'total_photos');
+    @endphp
+    <div class="section keep-together">
+        <h2>{{ $t("Your Google Business health") }}</h2>
+        @if ($score !== null)
+            <p style="font-size: 26px; font-weight: 700; color: {{ $pdfBand[0] }}; margin: 4px 0;">{{ $score }}<span style="font-size: 12px; color: #475569;"> / 100</span> <span style="font-size: 13px;">{{ $readiness['label'] }} · {{ $pdfBand[1] }}</span></p>
+            <p>{{ $t("This is Greplio’s profile health score. It combines how complete and useful your Google profile is with your reputation. It is not an official Google score and it does not predict rankings.") }} {{ $readiness['explanation'] }} {{ $t("Evidence coverage") }}: {{ $pdfCoverage }}%.</p>
+        @else
+            <p>{{ $t("I do not have enough verified information for a reliable health score yet, so I am not showing a number.") }} {{ $t("Evidence coverage") }}: {{ $pdfCoverage }}%.</p>
+        @endif
+        <table>
+            <tr>
+                <th>{{ $t("Google rating") }}</th><th>{{ $t("Reviews") }}</th><th>{{ $t("Photos") }}</th><th>{{ $t("Maps visibility") }}</th>
+            </tr>
+            <tr>
+                <td>{{ is_numeric($pdfRating) ? number_format((float) $pdfRating, 1).' / 5' : 'Not available' }}</td>
+                <td>{{ is_numeric($pdfReviews) ? number_format((int) $pdfReviews) : 'Not available' }}</td>
+                <td>{{ is_numeric($pdfPhotos) ? number_format((int) $pdfPhotos) : 'Not available' }}</td>
+                <td>{{ ($localVisibility['valid_observations'] ?? 0) > 0 ? $localVisibility['top_three_observations'].' of '.$localVisibility['valid_observations'].' sampled spots in the top three' : 'Not measured' }}</td>
+            </tr>
+        </table>
+        @if ($sortedOpportunities->isNotEmpty())
+            <h3>{{ $t("Your top priorities") }}</h3>
+            @foreach ($sortedOpportunities->take(5) as $priority)
+                <p style="margin: 2px 0;">{{ $loop->iteration }}. {{ $priority['title'] ?? '' }}</p>
+            @endforeach
+        @endif
+        @if (! empty($report->limitations))
+            <p class="muted"><strong>{{ $t("Measurement limits") }}:</strong> {{ collect((array) $report->limitations)->take(2)->implode(' ') }}</p>
+        @endif
+    </div>
+
     <div class="section keep-together">
         <h2>{{ $t("Your audit in 30 seconds") }}</h2>
         <p>{{ $thirtySecond }}</p>
@@ -132,82 +175,41 @@
         </table>
     </div>
 
-    <div class="section keep-together">
-        <h2>{{ $t("Local visibility") }}</h2>
-        @if ($localVisibility['sufficient_evidence'])
-            <div class="vis-box" style="border-left-color: {{ $lvHex }};">
-                <strong style="color: {{ $lvHex }};">{{ $t("Local visibility:") }} <span class="vis-score">{{ $lvScore }}%</span></strong>
-                <p>{{ $localVisibility['top_three_observations'] }} {{ $t("of") }} {{ $localVisibility['valid_observations'] }} {{ $t("valid sampled searches showed this business in positions 1–3.") }}</p>
-                <p class="muted">{{ $t("Average rank:") }} {{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }} {{ $t("· Best rank:") }} {{ $localVisibility['best_position'] ?? '—' }} {{ $t("· Top 10:") }} {{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</p>
-            </div>
-        @else
-            <div class="vis-box" style="border-left-color: #64748b;">
-                <strong>{{ $t("Local visibility: not enough evidence") }}</strong>
-            </div>
-        @endif
-        <p class="muted">{{ $localVisibility['disclaimer'] }}</p>
-    </div>
-
-    <div class="section">
-        <h2>{{ $t("What I found") }}</h2>
-        <p>{{ $presentation['executive_summary']['lead'] }}</p>
-
-        @if ($presentation['executive_summary']['strengths'] !== [])
-            <h3>{{ $t("What's already working well") }}</h3>
-            <ul>
-                @foreach ($presentation['executive_summary']['strengths'] as $strength)
-                    <li>{{ $t($strength) }}</li>
-                @endforeach
-            </ul>
-        @endif
-
-        @if ($presentation['executive_summary']['opportunities'] !== [])
-            <h3>{{ $t("The most important opportunities") }}</h3>
-            <ol>
-                @foreach ($presentation['executive_summary']['opportunities'] as $opportunity)
-                    <li><strong>{{ $t($opportunity['title']) }}</strong> — {{ $t($opportunity['detail']) }}</li>
-                @endforeach
-            </ol>
-        @endif
-
-        @if ($presentation['executive_summary']['uncertainties'] !== [])
-            <h3>{{ $t("What's still uncertain") }}</h3>
-            <ul>
-                @foreach ($presentation['executive_summary']['uncertainties'] as $uncertainty)
-                    <li>{{ $t($uncertainty) }}</li>
-                @endforeach
-            </ul>
-        @endif
-
-        <p>{{ $presentation['executive_summary']['next'] }}</p>
-    </div>
-
     @php
         $acquisitionKeywords = collect(data_get($report->search_demand, 'acquisition_keywords', data_get($report->search_demand, 'keywords', [])));
         $informationalTopics = collect(data_get($report->search_demand, 'informational_topics', []));
         $candidateServices = collect(data_get($report->search_demand, 'candidate_services', []));
     @endphp
-    @if ($acquisitionKeywords->isNotEmpty())
+
+    @if ($presentation['keyword_inventory']['rows'] !== [])
         <div class="section">
-            <h2>{{ $t("What potential customers search for") }}</h2>
-            <p class="muted">{{ $t("Relevant searches for") }} {{ data_get($report->search_demand, 'country') ?? 'this market' }}{{ $t(", with demand shown separately for city and country where measured. Estimates are not Google Business Profile impressions or guaranteed customers.") }}</p>
-            @foreach ($acquisitionKeywords as $keyword)
-                @if (is_numeric($keyword['search_volume_local'] ?? null))
-                    <p><strong>{{ $keyword['keyword'] }}</strong> — {{ number_format((int) $keyword['search_volume_local']).' monthly searches (city estimate)' }}</p>
-                @elseif (is_numeric($keyword['search_volume_national'] ?? null))
-                    <p><strong>{{ $keyword['keyword'] }}</strong> — {{ number_format((int) $keyword['search_volume_national']).' monthly searches (country estimate)' }}</p>
-                @else
-                    <p><strong>{{ $keyword['keyword'] }}</strong> {{ $t("— No volume estimate") }}</p>
-                @endif
-                @if (filled($keyword['why_it_matters'] ?? null))
-                    <p class="muted">{{ $t($keyword['why_it_matters']) }}</p>
-                @endif
-                @if (($keyword['requires_confirmation'] ?? false) === true)
-                    <p class="muted">{{ $t("Needs owner confirmation before use.") }}</p>
-                @endif
-            @endforeach
-            @if (data_get($report->search_demand, 'limitations'))
-                <p class="muted">{{ implode(' ', array_map($t, data_get($report->search_demand, 'limitations'))) }}</p>
+            <h2>{{ $t("How customers find your business") }}</h2>
+            <p class="muted">{{ $t("These are the searches I researched for your category and area. Search terms stay in the language customers use; I explain each one in English. Demand is shown only where a provider measured it. “Search demand not available” means unknown, not zero.") }}</p>
+            <table>
+                <thead><tr><th>{{ $t("Search") }}</th><th>{{ $t("What the customer wants") }}</th><th>{{ $t("Monthly demand") }}</th><th>{{ $t("Status") }}</th></tr></thead>
+                <tbody>
+                    @foreach ($presentation['keyword_inventory']['rows'] as $row)
+                        <tr>
+                            <td><strong>{{ $row['keyword'] }}</strong><br><span class="muted">{{ $t($row['group']) }}</span></td>
+                            <td>{{ $row['meaning'] !== '' ? $row['meaning'] : $t('Relevant to your category and area.') }}</td>
+                            <td>
+                                @if ($row['local_volume'] !== null){{ number_format($row['local_volume']) }} {{ $t("in your city") }}<br>@endif
+                                @if ($row['national_volume'] !== null){{ number_format($row['national_volume']) }} {{ $t("nationally") }}<br>@endif
+                                @if ($row['demand_note']){{ $t($row['demand_note']) }}@endif
+                            </td>
+                            <td>{{ $t($row['status']) }}@if ($row['measured'])<br><span class="muted">{{ $t("found at") }} {{ $row['measured']['found'] }}/{{ $row['measured']['valid'] }} · {{ $t("best position") }} {{ $row['measured']['best'] ?? '—' }}</span>@endif</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            @if ($presentation['keyword_inventory']['note'])
+                <p class="muted">{{ $presentation['keyword_inventory']['note'] }}</p>
+            @endif
+            @if ($presentation['keyword_inventory']['scanned'] !== [])
+                <p class="muted">{{ $t("Exact searches measured on Google Maps") }}: {{ collect($presentation['keyword_inventory']['scanned'])->pluck('keyword')->implode(' · ') }}.</p>
+            @endif
+            @if ($presentation['keyword_inventory']['rejected'] !== [])
+                <p class="muted"><strong>{{ $t("Searches I set aside") }} ({{ count($presentation['keyword_inventory']['rejected']) }}):</strong> {{ collect($presentation['keyword_inventory']['rejected'])->map(fn ($r) => $r['keyword'].' ('.$r['reason'].')')->implode('; ') }}</p>
             @endif
         </div>
     @endif
@@ -215,7 +217,7 @@
     @if ($trackingKeywords !== [])
         <div class="section">
             <h2>{{ $t("Tracking keywords") }}</h2>
-            <p class="muted">{{ $t("Three semantically distinct terms chosen for ongoing visibility tracking.") }}</p>
+            <p class="muted">{{ count($trackingKeywords) === 1 ? $t("The one distinct customer need I could verify for ongoing visibility tracking. I only track as many terms as are genuinely different.") : $t("Distinct customer-need terms chosen for ongoing visibility tracking.") }}</p>
             @foreach ($trackingKeywords as $trackingKeyword)
                 <p><strong>{{ $trackingKeyword['keyword'] }}</strong>@if (filled($trackingKeyword['intent'])) — {{ $trackingKeyword['intent'] }}@endif</p>
                 @if (filled($trackingKeyword['why']))
@@ -249,6 +251,22 @@
             @endforeach
         </div>
     @endif
+
+    <div class="section keep-together">
+        <h2>{{ $t("Your local Google visibility") }}</h2>
+        @if ($localVisibility['sufficient_evidence'])
+            <div class="vis-box" style="border-left-color: {{ $lvHex }};">
+                <strong style="color: {{ $lvHex }};">{{ $t("Local visibility:") }} <span class="vis-score">{{ $lvScore }}%</span></strong>
+                <p>{{ $localVisibility['top_three_observations'] }} {{ $t("of") }} {{ $localVisibility['valid_observations'] }} {{ $t("valid sampled searches showed this business in positions 1–3.") }}</p>
+                <p class="muted">{{ $t("Average rank:") }} {{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }} {{ $t("· Best rank:") }} {{ $localVisibility['best_position'] ?? '—' }} {{ $t("· Top 10:") }} {{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</p>
+            </div>
+        @else
+            <div class="vis-box" style="border-left-color: #64748b;">
+                <strong>{{ $t("Local visibility: not enough evidence") }}</strong>
+            </div>
+        @endif
+        <p class="muted">{{ $localVisibility['disclaimer'] }}</p>
+    </div>
 
     <div class="section">
         <h2>{{ $t("Geographic rankings") }}</h2>
@@ -297,11 +315,12 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     <p>
                         {{ $t("Valid measurements:") }} {{ $matrix['valid'] }}/{{ $matrix['total'] }}
                         @if ($matrix['valid'] > 0)
-                            · Top 3: {{ $matrix['top_three'] }}/{{ $matrix['valid'] }} {{ $t("· Top 10:") }} {{ $matrix['top_ten'] }}/{{ $matrix['valid'] }}@if ($matrix['average_found'] !== null) · Average position where found: {{ $matrix['average_found'] }}@endif
+                            · Top 3: {{ $matrix['top_three'] }}/{{ $matrix['valid'] }} {{ $t("· Top 10:") }} {{ $matrix['top_ten'] }}/{{ $matrix['valid'] }}· Found at: {{ $matrix['found'] }}/{{ $matrix['valid'] }} · Best position: {{ $matrix['best_position'] ?? '—' }}@if ($matrix['average_found'] !== null) · Average position where found: {{ $matrix['average_found'] }}@endif
                         @endif
                         @if ($matrix['unavailable'] > 0) · Not measured: {{ $matrix['unavailable'] }}@endif
                         @if ($matrix['extent']) · Area about {{ $matrix['extent'] }}@endif.
                     </p>
+                    <p>{{ $matrix['interpretation'] }}</p>
                 @else
                 <p>
                     {{ $gridLabel }} {{ $t("grid.") }}
@@ -314,7 +333,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 @endif
             </div>
         @endforeach
-        <p class="muted">{{ $t("North is at the top; the outlined cell is your business location. Green = positions 1–3 · Amber = 4–10 · Dark grey = 11 or lower · Light grey = not found in the sampled results · White “–” = not measured. This is a sampled snapshot, not a guarantee of future visibility.") }}</p>
+        <p class="muted">{{ $t("North is at the top; the outlined cell is your business location. Green = positions 1–3 · Amber = 4–10 · Dark grey = 11 or lower · Light grey = not found within the sampled top results (not a measured exact position) · White “–” = not measured. This is a sampled snapshot, not a guarantee of future visibility.") }}</p>
         @if ($presentation['area_leaders'] !== [])
             <h3>{{ $t("Who leads in your area") }}</h3>
             <p class="muted">{{ $t("Share of measured areas where each business appears in the Google Maps results across the tracked searches.") }}</p>
@@ -345,6 +364,13 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     @endforeach
                 </tbody>
             </table>
+            @if ($presentation['competitor_stats'])
+                <h3>{{ $t("What this means for you") }}</h3>
+                @foreach ($presentation['competitor_stats']['notes'] as $note)
+                    <p>{{ $note }}</p>
+                @endforeach
+            @endif
+            <p class="muted">{{ $t("Nearby competitors are relevant businesses close to you. The “Who leads in your area” table above shows the businesses that appeared most often in the measured search results, which can be different businesses.") }}</p>
         </div>
     @endif
 
@@ -385,7 +411,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     </div>
 
     <div class="section">
-        <h2>{{ $t("Profile optimization") }}</h2>
+        <h2>{{ $t("How your health score is built") }}</h2>
         @if ($readiness['score'] !== null)
             <p><span class="score" style="color: {{ $scoreHex }}">{{ $score }}</span>/100 — <strong style="color: {{ $scoreHex }};">{{ $readiness['label'] }}</strong></p>
         @else
@@ -407,79 +433,20 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     </div>
 
     <div class="section">
-        <h2>{{ $t("Key recommendations") }}</h2>
-        @forelse ($sortedOpportunities as $index => $opportunity)
-            <div class="recommendation">
-                <h3>{{ $index + 1 }}. {{ $t($opportunity['title']) }} <span class="badge {{ ($opportunity['requires_confirmation'] ?? false) ? 'needs' : 'ready' }}">{{ ($opportunity['requires_confirmation'] ?? false) ? 'Needs your input' : 'Prepared by Greplio' }}</span></h3>
-                <p><strong>{{ $t("What I found:") }}</strong> {{ $t($opportunity['observed']) }}</p>
-                <p><strong>{{ $t("Why it matters:") }}</strong> {{ $t($opportunity['why_it_matters']) }}</p>
-                @if (filled($opportunity['improvement'] ?? null) && ($opportunity['improvement'] ?? null) !== 'Confirmation needed before any change is prepared.')
-                    <p><strong>{{ $t("What I prepared:") }}</strong> {{ $t($opportunity['improvement']) }}</p>
-                @endif
-                <p><strong>{{ $t("How Greplio helps:") }}</strong> {{ $t($opportunity['greplio_can_help'] ?? 'Greplio prepares and manages this with your approval.') }}</p>
-            </div>
-        @empty
-            <p>{{ $t("No substantial immediate weakness was verified.") }}</p>
-        @endforelse
-    </div>
-
-    @if ($preparedCount > 0)
-        <div class="section">
-            <h2>{{ $t("Prepared improvements") }}</h2>
-            <p class="muted">{{ $t("Draft material prepared from this audit. Nothing is published until approved.") }}</p>
-            @if (filled(data_get($preparedWork, 'description.text')))
-                <h3>{{ $t("Business description") }} <span class="badge {{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'ready' : 'needs' }}">{{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'Ready for approval' : 'Needs confirmation' }}</span></h3>
-                <p>{{ data_get($preparedWork, 'description.text') }}</p>
-            @endif
-            @if (filled(data_get($preparedWork, 'services')))
-                <h3>{{ $t("Relevant services") }}</h3>
-                @foreach (data_get($preparedWork, 'services') as $service)
-                    <p><strong>{{ $service['name'] }}</strong> — {{ $service['description'] ?? 'Needs confirmation' }}</p>
-                @endforeach
-            @endif
-            @if (filled(data_get($preparedWork, 'google_posts')))
-                <h3>{{ $t("Proposed Google posts") }}</h3>
-                @foreach (data_get($preparedWork, 'google_posts') as $post)
-                    <p><strong>{{ $post['title'] }}</strong> — {{ $post['body'] }}</p>
-                @endforeach
-            @endif
-            @if (filled(data_get($preparedWork, 'photo_shot_list')))
-                <h3>{{ $t("Photography shot list") }}</h3>
-                <ul>@foreach (data_get($preparedWork, 'photo_shot_list') as $shot)<li>{{ $shot }}</li>@endforeach</ul>
-            @endif
-        </div>
-    @endif
-
-    @if ($growthPlan !== [])
-        <div class="section">
-            <h2>{{ $t("Prioritized 30-day growth plan") }}</h2>
-            <p class="muted">{{ $t("A practical first-month sequence based on this audit. Nothing is published until approved.") }}</p>
-            @foreach ($growthPlan as $week)
-                <div class="recommendation">
-                    <h3>{{ $t("Week") }} {{ $week['week'] }} — {{ $week['title'] }}</h3>
-                    <p>{{ $week['detail'] }}</p>
-                    <p><strong>{{ $t("Who does it:") }}</strong> {{ $week['owner'] }} · <strong>{{ $t("Why it matters:") }}</strong> {{ $week['benefit'] }}</p>
-                    <p class="muted">{{ $t("Needs:") }} {{ $week['requires'] }}</p>
-                </div>
-            @endforeach
-        </div>
-    @endif
-
-    @if ($confirmationRequests->isNotEmpty())
-        <div class="section">
-            <h2>{{ $t("Questions to finish your setup") }}</h2>
-            @foreach ($confirmationRequests as $request)
-                <p><strong>{{ $request['topic'] }}</strong> — {{ $request['question'] }}</p>
-            @endforeach
-        </div>
-    @endif
-
-    <div class="section">
         <h2>{{ $t("Reviews and reputation") }}</h2>
         @if ($reputation['rating'] !== null && $reputation['review_count'] !== null)
             <p>{{ $t("This business shows a Google rating of") }} <strong>{{ $reputation['rating'] }} / 5</strong> {{ $t("across") }} <strong>{{ $reputation['review_count'] }}</strong> {{ $t("reviews.") }}</p>
         @else
             <p>{{ $t("Public rating and review information was not available.") }}</p>
+        @endif
+        @if ($reputation['distribution'] !== [])
+            <h3>{{ $t("Rating distribution") }}</h3>
+            <table>
+                @foreach ($reputation['distribution'] as $row)
+                    <tr><td style="width: 12%;">{{ $row['stars'] }} ★</td><td style="width: 18%;">{{ $row['count'] }} ({{ $row['percent'] }}%)</td><td><div style="height: 8px; width: {{ max(1, $row['percent']) }}%; background: {{ $row['stars'] >= 4 ? '#15803d' : ($row['stars'] === 3 ? '#b45309' : '#b91c1c') }};"></div></td></tr>
+                @endforeach
+            </table>
+            <p>{{ $reputation['positive_percent'] }}% {{ $t("of the") }} {{ $reputation['distribution_total'] }} {{ $t("ratings are 4 or 5 stars and") }} {{ $reputation['critical_percent'] }}% {{ $t("are 1 or 2 stars. This comes from the rating breakdown Google shows publicly.") }}</p>
         @endif
         @if ($reviewsActivity['observed'])
             <h3>{{ $t("Recent review activity") }}</h3>
@@ -522,6 +489,116 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     </div>
 
     <div class="section">
+        <h2>{{ $t("What I found") }}</h2>
+        <p>{{ $presentation['executive_summary']['lead'] }}</p>
+
+        @if ($presentation['executive_summary']['strengths'] !== [])
+            <h3>{{ $t("What's already working well") }}</h3>
+            <ul>
+                @foreach ($presentation['executive_summary']['strengths'] as $strength)
+                    <li>{{ $t($strength) }}</li>
+                @endforeach
+            </ul>
+        @endif
+
+        @if ($presentation['executive_summary']['opportunities'] !== [])
+            <h3>{{ $t("The most important opportunities") }}</h3>
+            <ol>
+                @foreach ($presentation['executive_summary']['opportunities'] as $opportunity)
+                    <li><strong>{{ $t($opportunity['title']) }}</strong> — {{ $t($opportunity['detail']) }}</li>
+                @endforeach
+            </ol>
+        @endif
+
+        @if ($presentation['executive_summary']['uncertainties'] !== [])
+            <h3>{{ $t("What's still uncertain") }}</h3>
+            <ul>
+                @foreach ($presentation['executive_summary']['uncertainties'] as $uncertainty)
+                    <li>{{ $t($uncertainty) }}</li>
+                @endforeach
+            </ul>
+        @endif
+
+        <p>{{ $presentation['executive_summary']['next'] }}</p>
+    </div>
+
+    <div class="section">
+        <h2>{{ $t("Key recommendations") }}</h2>
+        @forelse ($sortedOpportunities as $index => $opportunity)
+            <div class="recommendation">
+                <h3>{{ $index + 1 }}. {{ $t($opportunity['title']) }} <span class="badge {{ ($opportunity['requires_confirmation'] ?? false) ? 'needs' : 'ready' }}">{{ ($opportunity['requires_confirmation'] ?? false) ? 'Needs your input' : 'Prepared by Greplio' }}</span></h3>
+                <p><strong>{{ $t("What I found:") }}</strong> {{ $t($opportunity['observed']) }}</p>
+                <p><strong>{{ $t("Why it matters:") }}</strong> {{ $t($opportunity['why_it_matters']) }}</p>
+                @if (filled($opportunity['improvement'] ?? null) && ($opportunity['improvement'] ?? null) !== 'Confirmation needed before any change is prepared.')
+                    <p><strong>{{ $t("What I prepared:") }}</strong> {{ $t($opportunity['improvement']) }}</p>
+                @endif
+                <p><strong>{{ $t("How Greplio helps:") }}</strong> {{ $t($opportunity['greplio_can_help'] ?? 'Greplio prepares and manages this with your approval.') }}</p>
+            </div>
+        @empty
+            <p>{{ $t("No substantial immediate weakness was verified.") }}</p>
+        @endforelse
+    </div>
+
+    @if ($preparedCount > 0)
+        <div class="section">
+            <h2>{{ $t("Prepared improvements") }}</h2>
+            <p class="muted">{{ $t("Draft material prepared from this audit. Nothing is published until approved.") }}</p>
+            @if (filled(data_get($preparedWork, 'description.text')))
+                <h3>{{ $t("Business description") }} <span class="badge {{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'ready' : 'needs' }}">{{ data_get($preparedWork, 'description.status') === 'ready_for_approval' ? 'Ready for approval' : 'Needs confirmation' }}</span></h3>
+                <p>{{ data_get($preparedWork, 'description.text') }}</p>
+            @endif
+            @if (filled(data_get($preparedWork, 'services')))
+                <h3>{{ $t("Relevant services") }}</h3>
+                @foreach (data_get($preparedWork, 'services') as $service)
+                    <p><strong>{{ $service['name'] }}</strong> — {{ $service['description'] ?? 'Needs confirmation' }}</p>
+                @endforeach
+            @endif
+            @if (filled(data_get($preparedWork, 'google_posts')))
+                <h3>{{ $t("Proposed Google posts") }}</h3>
+                @foreach (data_get($preparedWork, 'google_posts') as $post)
+                    <p><strong>{{ $post['title'] }}</strong> — {{ $post['body'] }}</p>
+                @endforeach
+            @endif
+            @if (filled(data_get($preparedWork, 'review_invitation.text')))
+                <h3>{{ $t("Neutral review invitation") }} ({{ data_get($preparedWork, 'review_invitation.language') }})</h3>
+                <p class="recommendation">{{ data_get($preparedWork, 'review_invitation.text') }}</p>
+                @if (data_get($preparedWork, 'review_invitation.language') !== 'English')
+                    <p class="muted">{{ $t("English meaning") }}: {{ data_get($preparedWork, 'review_invitation.english') }}</p>
+                @endif
+                <p class="muted">{{ data_get($preparedWork, 'review_invitation.note') }}</p>
+            @endif
+            @if (filled(data_get($preparedWork, 'photo_shot_list')))
+                <h3>{{ $t("Photography shot list") }}</h3>
+                <ul>@foreach (data_get($preparedWork, 'photo_shot_list') as $shot)<li>{{ $shot }}</li>@endforeach</ul>
+            @endif
+        </div>
+    @endif
+
+    @if ($growthPlan !== [])
+        <div class="section">
+            <h2>{{ $t("Prioritized 30-day growth plan") }}</h2>
+            <p class="muted">{{ $t("A practical first-month sequence based on this audit. Nothing is published until approved.") }}</p>
+            @foreach ($growthPlan as $week)
+                <div class="recommendation">
+                    <h3>{{ $t("Week") }} {{ $week['week'] }} — {{ $week['title'] }}</h3>
+                    <p>{{ $week['detail'] }}</p>
+                    <p><strong>{{ $t("Who does it:") }}</strong> {{ $week['owner'] }} · <strong>{{ $t("Why it matters:") }}</strong> {{ $week['benefit'] }}</p>
+                    <p class="muted">{{ $t("Needs:") }} {{ $week['requires'] }}</p>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
+    @if ($presentation['owner_questions'] !== [])
+        <div class="section">
+            <h2>{{ $t("What I need from you") }}</h2>
+            @foreach ($presentation['owner_questions'] as $request)
+                <p><strong>{{ $request['topic'] }}</strong> — {{ $request['question'] }} <span class="muted">{{ $request['unlocks'] }}</span></p>
+            @endforeach
+        </div>
+    @endif
+
+    <div class="section">
         <h2>{{ $t("Audit methodology") }}</h2>
         @if ($report->limitations)
             <ul>@foreach ($report->limitations as $limitation)<li>{{ $t($limitation) }}</li>@endforeach</ul>
@@ -543,7 +620,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         <h2>{{ $t("What could more customers mean for your business?") }}</h2>
         <p>{{ $t("See how much additional revenue a few new customers could bring.") }}</p>
         <table class="info-table">
-            <tr><td>{{ $t("Average revenue per new customer") }}</td><td>{{ number_format((float) $calculator['customer_value'], 2) }} {{ $presentation['market']['currency'] }}</td></tr>
+            <tr><td>{{ $t($presentation['calculator']['basis']) }}</td><td>{{ number_format((float) $calculator['customer_value'], 2) }} {{ $presentation['market']['currency'] }}</td></tr>
             <tr><td>{{ $t("Additional customers per month (illustrative assumption)") }}</td><td>{{ number_format((float) $calculator['customers'], 2) }}</td></tr>
             <tr><td>{{ $t("Estimated additional monthly revenue") }}</td><td>{{ number_format($calculatorMonthly, 2) }} {{ $presentation['market']['currency'] }}</td></tr>
             <tr><td>{{ $t("Estimated additional annual revenue") }}</td><td>{{ number_format($calculatorAnnual, 2) }} {{ $presentation['market']['currency'] }}</td></tr>
@@ -570,5 +647,6 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         <p>{{ $trustStatement }}</p>
         <p><strong>{{ $t("Get started with Greplio.") }}</strong> {{ $t("The $") }}{{ number_format($aiPrice) }}{{ $t("/month AI Manager plan is not available to purchase yet. Getting started takes you to create your free Greplio account.") }}</p>
     </div>
+
 </body>
 </html>

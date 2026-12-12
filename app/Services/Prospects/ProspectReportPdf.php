@@ -19,10 +19,10 @@ class ProspectReportPdf
      *
      * @return array{customer_value: float, customers: float}
      */
-    public function calculatorAssumptions(?string $customerValue, ?string $customers): array
+    public function calculatorAssumptions(?string $customerValue, ?string $customers, float $defaultValue = 1000.0, float $defaultCustomers = 5.0): array
     {
-        $value = $this->assumptionNumber($customerValue, 1000.0);
-        $count = $this->assumptionNumber($customers, 5.0);
+        $value = $this->assumptionNumber($customerValue, $defaultValue);
+        $count = $this->assumptionNumber($customers, $defaultCustomers);
 
         return [
             'customer_value' => $value,

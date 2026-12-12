@@ -40,7 +40,7 @@ class ProspectEvidenceValidatorTest extends TestCase
         ];
 
         $this->assertFalse($validator->validPriorityOutput($output, ['public_observation.services' => []]));
-        $this->assertSame('summary, count or unsafe claim check failed', $validator->lastValidationError);
+        $this->assertSame('summary, count, unsafe claim or review policy check failed', $validator->lastValidationError);
     }
 
     public function test_structural_counts_do_not_require_dedicated_numeric_evidence(): void

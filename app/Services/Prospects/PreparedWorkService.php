@@ -560,11 +560,7 @@ class PreparedWorkService
 
     private function reviewSolicitationPolicyViolation(string $text): bool
     {
-        $lower = mb_strtolower($text);
-        $requestVerb = preg_match('/\b(ask|request|invite|encourage|solicit|target|ruga|cere|invit|încuraj|solicit)\w*/u', $lower) === 1;
-        $sentimentSelect = preg_match('/(satisfied|happy|positive|only|best|customer who|clients who|people who|mulțum|satisfăcu|ferici|pozitiv|doar|cel mai bun|cei mai buni|experiență bună|experiență pozitivă)/u', $lower) === 1;
-
-        return $requestVerb && $sentimentSelect;
+        return ReviewPolicyGuard::violates($text);
     }
 
     private function internalMarker(string $text): bool

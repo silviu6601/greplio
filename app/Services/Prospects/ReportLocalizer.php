@@ -32,7 +32,7 @@ class ReportLocalizer
 
     public function translate(string $text, string $market): string
     {
-        if ($market !== 'RO') {
+        if ($market !== 'RO' || config('services.prospect_intelligence.report_language', 'en') === 'en') {
             return $text;
         }
 
@@ -47,7 +47,7 @@ class ReportLocalizer
      */
     public function translateMany(array $texts, string $market): array
     {
-        if ($market !== 'RO') {
+        if ($market !== 'RO' || config('services.prospect_intelligence.report_language', 'en') === 'en') {
             return [];
         }
 

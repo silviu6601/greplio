@@ -14,7 +14,7 @@ use App\Services\ProfileOptimization\DescriptionPreparationService;
  */
 class ProfileReadinessScore
 {
-    public const METHODOLOGY_VERSION = 4;
+    public const METHODOLOGY_VERSION = 5;
 
     /**
      * @return array<string, mixed>
@@ -27,10 +27,10 @@ class ProfileReadinessScore
         $nullMeansEmpty = $report->audit_mode === 'connected';
         $components = [
             $this->component('identity', 'Business identity', $this->identityScore($source), 12, 'A complete, accurate identity helps customers recognise and contact the business.'),
-            $this->component('offerings', 'Offerings', $this->offeringsScore($source), 20, 'A clear category and relevant services help customers understand what the business offers.'),
+            $this->component('offerings', 'Services and offerings', $this->offeringsScore($source, $nullMeansEmpty), 20, 'Specific services or products help customers understand what the business offers. Not scored when the listing does not expose them.'),
             $this->component('description', 'Description', $this->descriptionScore($source), 12, 'A useful description explains the business and its value to prospective customers.'),
-            $this->component('contact', 'Contact readiness', $this->contactScore($source, $nullMeansEmpty), 12, 'Visible phone, website and accurate hours make it easy to get in touch.'),
-            $this->component('visuals', 'Photos and content', $this->visualScore($source), 12, 'Photos help customers know what to expect; their authenticity and quality are not assumed from a count alone.'),
+            $this->component('contact', 'Contact readiness', $this->contactScore($source, $nullMeansEmpty || filled(data_get($source, 'address'))), 12, 'Visible phone, website and accurate hours make it easy to get in touch.'),
+            $this->component('visuals', 'Photos', $this->visualScore($source), 12, 'Photos help customers know what to expect. Only the presence of photos is scored; their authenticity and quality are not assumed from a count, and posting activity is reported separately.'),
             $this->component('reputation', 'Reviews and reputation', $this->reputationScore($report), 16, 'A healthy review presence builds trust with nearby customers.'),
         ];
 
@@ -41,6 +41,7 @@ class ProfileReadinessScore
         return [
             'methodology_version' => self::METHODOLOGY_VERSION,
             'score' => $score,
+            'band' => $this->band($score),
             'evidence_coverage' => $this->sumAssessed($components) / max(1, count($components)),
             'label' => $this->label($score),
             'insufficient_evidence' => $insufficientEvidence,
@@ -140,7 +141,7 @@ class ProfileReadinessScore
         return [
             'key' => $key,
             'label' => $label,
-            'score' => $score,
+            'score' => $score === null ? null : round($score),
             'weight' => $weight,
             'explanation' => $explanation,
         ];
@@ -163,25 +164,28 @@ class ProfileReadinessScore
         return $checked === 0 ? null : ($points / $checked) * 100;
     }
 
-    private function offeringsScore(array $source): ?float
+    private function offeringsScore(array $source, bool $authorized = false): ?float
     {
-        $category = data_get($source, 'primary_category.displayName', data_get($source, 'primary_category.name', data_get($source, 'category')));
         $services = data_get($source, 'service_items', data_get($source, 'services'));
-        $eligibleServices = collect(is_array($services) ? $services : [])
+
+        if (! is_array($services)) {
+            return null;
+        }
+
+        $eligibleServices = collect($services)
             ->map(fn ($item): string => is_array($item)
                 ? (string) ($item['name'] ?? $item['title'] ?? $item['description'] ?? '')
                 : (string) $item)
             ->filter(fn (string $service): bool => $this->isEligibleService($service))
             ->count();
 
-        if ($category === null && $services === null) {
-            return null;
+        if ($eligibleServices > 0) {
+            return 100.0;
         }
 
-        $points = filled($category) ? 0.6 : 0.0;
-        $points += $eligibleServices > 0 ? 0.4 : 0.0;
-
-        return $points * 100;
+        // A public listing rarely exposes services, so an empty public list is
+        // unobserved rather than a confirmed absence in the authorized profile.
+        return $authorized ? 0.0 : null;
     }
 
     private function descriptionScore(array $source): ?float
@@ -356,10 +360,25 @@ class ProfileReadinessScore
         }
 
         return match (true) {
-            $score >= 80 => 'Strong',
-            $score >= 55 => 'Developing',
-            $score >= 30 => 'Needs attention',
-            default => 'Getting started',
+            $score >= 90 => 'Excellent profile health',
+            $score >= 80 => 'Well optimized',
+            $score >= 60 => 'Good foundation',
+            $score >= 40 => 'Needs improvement',
+            default => 'Critical improvements needed',
+        };
+    }
+
+    /**
+     * Colour band: green well optimized or better, amber improvement
+     * opportunity, red confirmed issues needing attention, grey unknown.
+     */
+    private function band(?int $score): string
+    {
+        return match (true) {
+            $score === null => 'unknown',
+            $score >= 80 => 'good',
+            $score >= 40 => 'opportunity',
+            default => 'critical',
         };
     }
 

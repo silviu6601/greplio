@@ -215,6 +215,8 @@ return [
     ],
 
     'prospect_intelligence' => [
+        // Growth Audit reports are always presented in English; market intelligence stays local-language.
+        'report_language' => 'en',
         'public_enabled' => (bool) env('PROSPECT_PUBLIC_ENABLED', false),
         'rights_confirmed' => (bool) env('PROSPECT_PROVIDER_RIGHTS_CONFIRMED', false),
         'public_path' => env('PROSPECT_PUBLIC_PATH', '/free-business-analysis'),

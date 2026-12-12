@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Prospects\ProspectReportAccessService;
 use App\Services\Prospects\ProspectReportPdf;
+use App\Services\Prospects\ProspectReportPresentation;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,9 +31,12 @@ class ProspectReportController extends Controller
     ): SymfonyResponse {
         $report = $access->resolve($token);
         $access->recordView($report, $request, 'report_pdf_downloaded');
+        $defaults = app(ProspectReportPresentation::class)->calculatorProfile($report);
         $calculator = $pdfRenderer->calculatorAssumptions(
             $request->query('cv'),
             $request->query('cp'),
+            $defaults['customer_value'],
+            $defaults['customers'],
         );
         $pdf = $pdfRenderer->configure(
             Pdf::loadView('prospects.report-pdf', ['report' => $report, 'calculator' => $calculator]),

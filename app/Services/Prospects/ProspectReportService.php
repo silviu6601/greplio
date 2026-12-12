@@ -354,6 +354,82 @@ class ProspectReportService
         }
     }
 
+    /**
+     * Re-run only the deterministic and AI stages for a stored report using its
+     * retained provider evidence. No provider call is made. The source report is
+     * never modified; the result is a new, clearly labelled report row.
+     */
+    public function replayIntelligence(ProspectReport $source): ProspectReport
+    {
+        $this->internalValidation = true;
+
+        try {
+            $report = $source->replicate([
+                'uuid', 'public_token_hash', 'public_token_encrypted', 'analysis_status', 'status',
+                'readiness_score', 'readiness_score_methodology', 'ai_execution_id',
+            ]);
+            $report->uuid = (string) Str::uuid();
+            $report->public_token_hash = hash('sha256', Str::random(64));
+            $report->listing_key = hash('sha256', $source->listing_key.'|replay|'.$report->uuid);
+            $report->status = 'running';
+            $report->analysis_status = 'running';
+            $report->save();
+
+            $business = (array) $source->business_snapshot;
+            $searchDemand = (array) $source->search_demand;
+            $visibility = (array) $source->search_visibility;
+            $language = (string) ($searchDemand['language'] ?? data_get($source->source_metadata, 'language', 'en'));
+            $country = (string) ($searchDemand['country'] ?? 'United States');
+            $competitors = array_map(fn ($competitor): array => [...(array) $competitor, 'best_position' => $competitor['sampled_best_position'] ?? null], (array) data_get($source->competitor_comparison, 'competitors', []));
+            $comprehensive = $this->comprehensiveAudit->public($business);
+            $deterministic = $this->opportunities($business, $competitors, $comprehensive);
+            $comparison = $this->comparison($business, $competitors);
+            $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive, $language);
+            $managementPlan = $this->managementPlans->buildIntelligent($business, $comparison, $visibility, (array) ($analysis['opportunities'] ?? []), ['language' => $language]);
+            $businessUnderstanding = $this->businessUnderstanding($report, $business, $comprehensive);
+            $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive, [
+                'country' => $country,
+                'language' => $language,
+                'keywords' => collect((array) ($searchDemand['acquisition_keywords'] ?? []))->pluck('keyword')->filter()->values()->all(),
+                'understanding' => (array) data_get($businessUnderstanding, 'dimensions', []),
+            ]);
+            [$coverageSummary, $sectionAnalysis] = $this->markQualityEvaluated((array) $comprehensive['coverage_summary'], (array) $comprehensive['section_analysis'], (array) $analysis['opportunities']);
+
+            $report->forceFill([
+                'status' => $source->status,
+                'coverage_summary' => $coverageSummary,
+                'section_analysis' => $sectionAnalysis,
+                'evidence_graph' => $comprehensive['evidence_graph'],
+                'competitor_comparison' => $comparison,
+                'local_visibility' => app(LocalVisibilityService::class)->compute($visibility),
+                'management_plan' => $managementPlan,
+                'prepared_work' => $preparedWork,
+                'strengths' => $analysis['strengths'],
+                'opportunities' => $analysis['opportunities'],
+                'summary' => $this->summary($business, $competitors, $analysis['summary']),
+                'limitations' => $analysis['limitations'],
+                'analysis_status' => $analysis['mode'],
+                'business_understanding' => $businessUnderstanding,
+                'ai_brain_prompt_id' => $analysis['prompt_id'],
+                'prompt_version' => $analysis['prompt_version'],
+                'ai_execution_id' => $analysis['execution_id'],
+                'input_tokens' => $analysis['input_tokens'],
+                'output_tokens' => $analysis['output_tokens'],
+                'estimated_ai_cost_usd' => $analysis['ai_cost'],
+                'actual_provider_cost_usd' => 0,
+                'cost_basis' => 'replay_of_retained_evidence',
+                'source_metadata' => [...(array) $source->source_metadata, 'replay_of_report_uuid' => $source->uuid, 'effective_prompt' => $analysis['effective_prompt'] ?? null],
+                'observed_at' => now(),
+            ])->save();
+            $readiness = app(ProfileReadinessScore::class)->compute($report);
+            $report->forceFill(['readiness_score' => $readiness['score'], 'readiness_score_methodology' => $readiness['methodology_version']])->save();
+
+            return $report->refresh();
+        } finally {
+            $this->internalValidation = false;
+        }
+    }
+
     public function buildInternalValidation(ProspectReport $report): ProspectReport
     {
         $this->internalValidation = true;
@@ -489,7 +565,7 @@ class ProspectReportService
             $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate);
             $providerCost += (float) ($response['cost_usd'] ?? $estimate);
 
-            return $this->publicActivity->reviews($this->flattenProviderItems((array) ($response['items'] ?? [])));
+            return $this->publicActivity->reviews($this->flattenActivityItems((array) ($response['items'] ?? [])));
         } catch (Throwable $exception) {
             $this->settleQuietly($reference);
 
@@ -521,7 +597,7 @@ class ProspectReportService
             $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate);
             $providerCost += (float) ($response['cost_usd'] ?? $estimate);
 
-            return $this->publicActivity->posts($this->flattenProviderItems((array) ($response['items'] ?? [])));
+            return $this->publicActivity->posts($this->flattenActivityItems((array) ($response['items'] ?? [])));
         } catch (Throwable $exception) {
             $this->settleQuietly($reference);
 
@@ -1128,8 +1204,8 @@ class ProspectReportService
 
     /**
      * The distinct customer-need terms selected by keyword intelligence are the
-     * terms that get a geographic scan; the generic category templates are only
-     * the fallback when no verified tracking term exists.
+     * terms that get a geographic scan; a single category discovery query is the
+     * only fallback when no verified tracking term exists.
      *
      * @param  array<string, mixed>  $searchDemand
      * @param  array<string, mixed>  $intelligence
@@ -1152,7 +1228,13 @@ class ProspectReportService
             ->values()
             ->all();
 
-        return $keywords !== [] ? $keywords : array_slice($templateQueries, 0, 3);
+        if ($keywords !== []) {
+            return $keywords;
+        }
+
+        // No verified tracking term: measure one explicitly labelled category
+        // discovery query instead of three generic templates.
+        return array_slice($templateQueries, 0, 1);
     }
 
     /**
@@ -1739,7 +1821,7 @@ class ProspectReportService
             ),
             'section_analysis' => $comprehensive['section_analysis'] ?? [],
             'website_evidence' => $promptAudit['website_evidence'] ?? [],
-            'report_language' => $this->preparedWork->languageLabel($language),
+            'report_language' => 'English',
         ]);
         $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
         $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
@@ -2612,6 +2694,42 @@ class ProspectReportService
                     : (array_is_list($item) ? $item : []);
                 $flattened = [...$flattened, ...$this->flattenProviderItems($nested, $depth + 1)];
             }
+        }
+
+        return $flattened;
+    }
+
+    /**
+     * Review and post observations: wrapper results are unwrapped and their
+     * nested elements returned as the observations.
+     *
+     * @param  array<int|string, mixed>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function flattenActivityItems(array $items, int $depth = 0): array
+    {
+        $flattened = [];
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            // A provider result wrapper carries the listing title and a nested
+            // items list; the nested elements are the observations, never the wrapper.
+            $nested = is_array($item['items'] ?? null) && $item['items'] !== []
+                ? (array) $item['items']
+                : (array_is_list($item) ? $item : null);
+
+            if ($nested !== null) {
+                if ($depth < 3) {
+                    $flattened = [...$flattened, ...$this->flattenActivityItems($nested, $depth + 1)];
+                }
+
+                continue;
+            }
+
+            $flattened[] = $item;
         }
 
         return $flattened;

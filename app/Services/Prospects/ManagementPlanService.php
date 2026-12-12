@@ -81,7 +81,7 @@ class ManagementPlanService
             'has_website' => filled($business['website'] ?? null),
             'competitors_compared' => count((array) data_get($comparison, 'competitors', [])),
             'maps_queries_observed' => collect((array) data_get($visibility, 'queries', []))->where('status', 'observed')->count(),
-            'output_language' => $this->languageName((string) ($market['language'] ?? 'en')),
+            'output_language' => 'English',
         ];
         $parts = $this->prompts->composeParts($prompt, [
             'business_name' => (string) ($business['business_name'] ?? ''),
@@ -150,6 +150,7 @@ class ManagementPlanService
                 $owner = (string) ($action['owner'] ?? '');
 
                 if (! isset($refs[$ref]) || $text === '' || mb_strlen($text) > 260 || ! isset(self::OWNER_LABELS[$owner])
+                    || ReviewPolicyGuard::violates($text)
                     || preg_match('/guarantee|garant|rank(?:ing)?\s*#?1|number one|will (?:increase|boost|double)|vei (?:crește|dubla)/iu', $text) === 1) {
                     return null;
                 }

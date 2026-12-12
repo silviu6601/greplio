@@ -78,8 +78,9 @@ class ProspectEvidenceValidator
 
         if (trim((string) ($output['summary'] ?? '')) === ''
             || count($opportunities) > 12
-            || $this->containsUnsafeClaim($text)) {
-            $this->lastValidationError = 'summary, count or unsafe claim check failed';
+            || $this->containsUnsafeClaim($text)
+            || ReviewPolicyGuard::anyViolation($output)) {
+            $this->lastValidationError = 'summary, count, unsafe claim or review policy check failed';
 
             return false;
         }
