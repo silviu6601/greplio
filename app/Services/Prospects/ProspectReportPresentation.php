@@ -522,6 +522,27 @@ class ProspectReportPresentation
     }
 
     /**
+     * @param  array<string, mixed>  $executive  Already localized executive summary.
+     */
+    private function romanianThirtySecondSummary(ProspectReport $report, array $executive): string
+    {
+        $name = trim((string) $report->business_name) !== '' ? trim((string) $report->business_name) : 'afacerea ta';
+        $category = trim((string) $report->category);
+        $identity = $category !== '' ? "Aceasta este o analiză rapidă a {$name}, {$category}." : "Aceasta este o analiză rapidă a {$name}.";
+        $strengths = array_values((array) ($executive['strengths'] ?? []));
+        $topics = array_values(array_map(fn ($opportunity): string => (string) ($opportunity['title'] ?? ''), (array) ($executive['opportunities'] ?? [])));
+        $works = $strengths !== []
+            ? 'Fișa ta acoperă deja câteva elemente de bază importante, inclusiv: '.rtrim(mb_strtolower(mb_substr((string) $strengths[0], 0, 1)).mb_substr((string) $strengths[0], 1), '.').'.'
+            : 'Fișei tale îi lipsesc câteva elemente de bază importante pe care le caută clienții.';
+        $topics = array_slice(array_filter($topics), 0, 3);
+        $improve = $topics !== []
+            ? 'Cele mai clare zone de îmbunătățit sunt: '.implode('; ', $topics).'.'
+            : 'Dovezile analizate nu susțin nicio lacună urgentă.';
+
+        return trim("{$identity} {$works} {$improve} Greplio poate pregăti aceste îmbunătățiri, îți explică clar pașii și le aplică doar după ce aprobi. Acest audit este o imagine a ceea ce este vizibil astăzi, nu o promisiune de clasamente sau venituri viitoare.");
+    }
+
+    /**
      * Translates deterministic English sentences for non-English markets. User
      * content (reviews, posts, competitor and business names) is never touched.
      *
@@ -583,6 +604,7 @@ class ProspectReportPresentation
             $presentation['opening_hours'] = strtr($presentation['opening_hours'], ['Monday' => 'Luni', 'Tuesday' => 'Marți', 'Wednesday' => 'Miercuri', 'Thursday' => 'Joi', 'Friday' => 'Vineri', 'Saturday' => 'Sâmbătă', 'Sunday' => 'Duminică', 'closed' => 'închis', 'Closed' => 'Închis']);
         }
 
+        $presentation['thirty_second_summary'] = $this->romanianThirtySecondSummary($report, (array) $presentation['executive_summary']);
         $presentation['l10n'] = $map;
 
         return $presentation;

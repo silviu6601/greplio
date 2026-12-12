@@ -20,6 +20,8 @@ use Throwable;
  */
 class PreparedWorkService
 {
+    private ?string $rejection = null;
+
     public function __construct(
         private readonly AiProviderRouter $router,
         private readonly PromptRegistryService $prompts,
@@ -96,7 +98,7 @@ class PreparedWorkService
             $prepared = $this->validateAdaptive((array) $result->structured, $grounding);
 
             if ($prepared === null) {
-                return ['mode' => 'deterministic', 'reason' => 'invalid_adaptive_output', ...$fallback];
+                return ['mode' => 'deterministic', 'reason' => 'invalid_adaptive_output', 'detail' => $this->rejection, ...$fallback];
             }
 
             return [
@@ -326,6 +328,8 @@ class PreparedWorkService
         ])));
 
         if ($descriptionText !== '' && (mb_strlen($descriptionText) > 750 || $this->bannedClaims($descriptionText, $evidence) || $this->internalMarker($descriptionText))) {
+            $this->rejection = 'description: '.mb_substr($descriptionText, 0, 220);
+
             return null;
         }
 
@@ -505,6 +509,12 @@ class PreparedWorkService
         }
 
         $evidenceLower = mb_strtolower($evidence);
+
+        $lower = (string) preg_replace_callback(
+            '/\b(?:since|established|est\.)\s+((?:19|20)\d{2})\b/u',
+            fn (array $match): string => str_contains($evidence, $match[1]) ? '' : $match[0],
+            $lower,
+        );
 
         if (preg_match_all('/\b(certified|licensed|insured|award|winner|expert|specialist|qualified|established|since|est\.|24\/7|always open|free)(?=\W|$)/u', $lower, $terms) > 0) {
             foreach ($terms[1] as $term) {

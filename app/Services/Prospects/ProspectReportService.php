@@ -174,13 +174,6 @@ class ProspectReportService
                 $providerCost,
                 $this->internalValidation,
             );
-            $business = $this->addPublicActivity(
-                $business,
-                'report-activity:'.$report->uuid,
-                $providerCost,
-                $this->internalValidation,
-            );
-            $comprehensive = $this->comprehensiveAudit->public($business);
             $locationName = $this->locationName($business, $report);
             $context = $this->searchIntelligence->resolveContext(
                 null,
@@ -188,6 +181,15 @@ class ProspectReportService
                 $locationName,
                 (string) ($business['address'] ?? ''),
             );
+            $business = $this->addPublicActivity(
+                $business,
+                'report-activity:'.$report->uuid,
+                $providerCost,
+                $this->internalValidation,
+                $locationName,
+                (string) $context['language'],
+            );
+            $comprehensive = $this->comprehensiveAudit->public($business);
             $discovery = $this->searchIntelligence->discoverQueries(
                 $business,
                 $locationName,
@@ -432,11 +434,12 @@ class ProspectReportService
         string $reference,
         float &$providerCost,
         bool $internalValidation,
+        ?string $resolvedLocationName = null,
+        string $language = 'en',
     ): array {
         $placeId = filled($business['place_id'] ?? null) ? (string) $business['place_id'] : null;
         $cid = filled($business['cid'] ?? null) ? (string) $business['cid'] : null;
-        $locationName = $this->locationNameFromAddress((string) ($business['address'] ?? ''));
-        $language = 'en';
+        $locationName = $resolvedLocationName ?: $this->locationNameFromAddress((string) ($business['address'] ?? ''));
 
         $business['reviews_activity'] = $this->fetchReviews(
             $locationName,
@@ -1742,10 +1745,10 @@ class ProspectReportService
         }
 
         try {
-            $result = $this->router->run(
+            $runPrioritization = fn (string $userPrompt) => $this->router->run(
                 $provider,
                 is_string($model) ? $model : null,
-                ['instructions' => $parts['system'], 'prompt' => $parts['user']],
+                ['instructions' => $parts['system'], 'prompt' => $userPrompt],
                 [
                     'schema' => ProspectIntelligenceSchemas::prioritization(),
                     'schema_name' => 'prospect_opportunity_prioritization',
@@ -1754,10 +1757,47 @@ class ProspectReportService
                     'timeout' => 90,
                 ],
             );
+            $result = $runPrioritization($parts['user']);
             $this->aiBudgets->settleSuccess($reservation, $result);
             $this->budgets->settle($prospectAiReference, $result->estimatedCost);
             $output = (array) $result->structured;
             $valid = $this->evidence->validPriorityOutput($output, $evidenceRegistry);
+
+            if (! $valid) {
+                $rejection = (string) $this->evidence->lastValidationError;
+                AiExecution::query()->create([
+                    'ai_brain_feature_id' => $feature->getKey(),
+                    'ai_brain_prompt_id' => $prompt->getKey(),
+                    'ai_knowledge_version_id' => $feature->activeKnowledgeVersion()?->getKey(),
+                    'ai_cost_reservation_id' => $reservation->getKey(),
+                    'operation' => 'prospect_opportunity_prioritization',
+                    'provider' => $result->provider,
+                    'model' => $result->model,
+                    'status' => 'invalid',
+                    'input_summary' => ['report_business' => $business['business_name'], 'attempt' => 1],
+                    'output_summary' => ['fallback' => false, 'reason' => $rejection, 'candidate' => $output],
+                    'input_tokens' => $result->inputTokens,
+                    'output_tokens' => $result->outputTokens,
+                    'estimated_cost' => $result->estimatedCost,
+                    'cost_basis' => $reservation->cost_basis,
+                    'retention_expires_at' => now()->addDay(),
+                ]);
+                $reservation = $this->aiBudgets->reserve(
+                    $feature,
+                    'prospect_opportunity_prioritization',
+                    $provider,
+                    is_string($model) ? $model : null,
+                    9000,
+                    projectedInputTokens: 14000,
+                    operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
+                );
+                $result = $runPrioritization($parts['user']."\n\nYour previous answer was rejected by validation: {$rejection}. Return the corrected JSON. Keep every sentence qualitative unless each number in it appears in that opportunity's own evidence keys.");
+                $this->aiBudgets->settleSuccess($reservation, $result);
+                $this->budgets->settle($prospectAiReference, $result->estimatedCost);
+                $output = (array) $result->structured;
+                $valid = $this->evidence->validPriorityOutput($output, $evidenceRegistry);
+            }
+
             $execution = AiExecution::query()->create([
                 'ai_brain_feature_id' => $feature->getKey(),
                 'ai_brain_prompt_id' => $prompt->getKey(),

@@ -437,4 +437,17 @@ class PreparedWorkServiceTest extends TestCase
         $this->assertSame('', $placeholder['description']['text']);
         $this->assertSame('needs_confirmation', $placeholder['description']['status']);
     }
+
+    public function test_since_a_year_is_allowed_when_the_year_is_grounded_even_if_the_word_since_is_not(): void
+    {
+        $text = 'Example Salon is a hair salon in Chicago. Since 1973 the salon has focused on precision cuts and color.';
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->twice()->andReturn($this->resultWithDescription($text)));
+
+        $grounded = app(PreparedWorkService::class)->build($this->profile(), ['description' => 'Founded in 1973, Example Salon is a Chicago leader in hair artistry.'], []);
+        $ungrounded = app(PreparedWorkService::class)->build($this->profile(), ['description' => 'Example Salon is a Chicago hair salon.'], []);
+
+        $this->assertSame('adaptive', $grounded['mode']);
+        $this->assertSame('deterministic', $ungrounded['mode']);
+    }
 }

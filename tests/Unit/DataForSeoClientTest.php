@@ -53,4 +53,18 @@ class DataForSeoClientTest extends TestCase
                 && str_contains((string) $request->header('Authorization')[0], 'Basic');
         });
     }
+
+    public function test_a_no_search_results_task_is_an_empty_observation_not_a_provider_failure(): void
+    {
+        Http::fake([
+            '*/v3/serp/google/locations' => Http::response(['status_code' => 20000, 'tasks' => [['result' => [['location_code' => 1, 'location_name' => 'Iasi,Iasi County,Romania', 'location_type' => 'City']]]]]),
+            '*/task_post' => Http::response(['status_code' => 20000, 'tasks' => [['id' => 'task-1', 'cost' => 0.0015, 'status_code' => 20100]]]),
+            '*/task_get/*' => Http::response(['status_code' => 20000, 'tasks' => [['status_code' => 40102, 'status_message' => 'No Search Results.', 'result' => null]]]),
+        ]);
+
+        $response = app(DataForSeoClient::class)->googleMyBusinessUpdatesLive('Iasi,Iasi County,Romania', 'place-1', null, 'ro');
+
+        $this->assertSame([], $response['items']);
+        $this->assertSame(0.0015, $response['cost_usd']);
+    }
 }

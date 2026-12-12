@@ -574,6 +574,12 @@ class DataForSeoClient
                 break;
             }
 
+            if ($statusCode === 40102) {
+                $items = [];
+
+                break;
+            }
+
             $transient = in_array($statusCode, [20100, 20101, 20200, 40201, 40601, 40602], true);
 
             if ($statusCode >= 40000 && ! $transient) {
