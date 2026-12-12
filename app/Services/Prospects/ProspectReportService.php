@@ -219,6 +219,7 @@ class ProspectReportService
                 $context['language'],
                 'geo-scan:'.$report->uuid,
                 $this->internalValidation,
+                $providerCost,
             );
             $searchDemand = $this->enabledSearchDemand()
                 ? $this->searchDemandResearch(
@@ -634,6 +635,7 @@ class ProspectReportService
             $context['language'],
             'geo-scan:'.$reference,
             $internalValidation,
+            $providerCost,
         );
         $searchDemand = $this->enabledSearchDemand()
             ? $this->searchDemandResearch(
@@ -1123,6 +1125,7 @@ class ProspectReportService
         string $language,
         string $reference,
         bool $internalValidation,
+        float &$providerCost,
     ): array {
         $coordinates = $this->coordinates($business);
 
@@ -1151,6 +1154,7 @@ class ProspectReportService
         }
 
         $visibility['geographic'] = $scans;
+        $providerCost += (float) collect($scans)->sum(fn (array $scan): float => (float) ($scan['cost_usd'] ?? 0));
 
         return $visibility;
     }

@@ -956,7 +956,7 @@ class KeywordIntelligenceService
     private function offeringKey(string $keyword): string
     {
         $normalized = mb_strtolower(trim(Str::ascii($keyword)));
-        $normalized = (string) preg_replace('/\b(best|top|near me|near|local|the|in|and|for|a|an|of|with)\b/', ' ', $normalized);
+        $normalized = (string) preg_replace('/\b(best|top|near me|near|local|the|in|and|for|a|an|of|with|service|services|company|companies|agency|agencies|firm|firms|provider|providers|serviciu|servicii|companie|companii|agentie|agentii|firma|firme|cel mai bun|cea mai buna|aproape de mine)\b/', ' ', $normalized);
         $tokens = preg_split('/\s+/', $normalized) ?: [];
         $tokens = array_values(array_filter(array_map('trim', $tokens), fn (string $token): bool => mb_strlen($token) >= 2));
         sort($tokens);

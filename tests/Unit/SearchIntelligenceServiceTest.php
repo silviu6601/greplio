@@ -86,4 +86,39 @@ class SearchIntelligenceServiceTest extends TestCase
             'Dentist near Chicago',
         ], $result['queries']);
     }
+
+    public function test_market_is_resolved_from_the_locality_when_the_address_has_no_country(): void
+    {
+        $context = app(SearchIntelligenceService::class)
+            ->resolveContext(null, null, 'Iasi,Iasi County,Romania', 'Strada Neculau, 700522 Iași');
+
+        $this->assertSame('Romania', $context['country']);
+        $this->assertSame('ro', $context['language']);
+    }
+
+    public function test_a_road_name_is_not_mistaken_for_romania(): void
+    {
+        $context = app(SearchIntelligenceService::class)
+            ->resolveContext(null, null, 'Chicago', '100 Main Road, Chicago, IL 60601');
+
+        $this->assertSame('United States', $context['country']);
+        $this->assertSame('en', $context['language']);
+    }
+
+    public function test_queries_use_the_city_not_the_provider_location_path(): void
+    {
+        $queries = app(SearchIntelligenceService::class)->localizedQueries(
+            ['category' => 'Dentist', 'services' => []],
+            'Iasi,Iasi County,Romania',
+            'Romania',
+            'ro',
+        );
+
+        $this->assertNotEmpty($queries);
+
+        foreach ($queries as $query) {
+            $this->assertStringNotContainsString('County', $query);
+            $this->assertStringNotContainsString(',', $query);
+        }
+    }
 }

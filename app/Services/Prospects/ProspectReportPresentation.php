@@ -14,11 +14,33 @@ use App\Models\ProspectReport;
 class ProspectReportPresentation
 {
     /**
+     * Commercial market for illustrative calculations. The Greplio subscription
+     * price stays in USD; only the customer's own revenue scenario follows the
+     * business's country.
+     *
+     * @return array{code: string, currency: string, locale: string}
+     */
+    public function market(ProspectReport $report): array
+    {
+        $country = strtoupper((string) (data_get($report->business_snapshot, 'country_code')
+            ?? data_get($report->business_data, 'public_profile.country_code')
+            ?? ''));
+        $romanian = $country === 'RO'
+            || data_get($report->search_demand, 'country') === 'Romania'
+            || (bool) preg_match('/\brom[aâ]nia\b|\b(strada|str\.|bulevardul|bd\.)\s|[ăâîșțĂÂÎȘȚ]/u', (string) $report->address);
+
+        return $romanian
+            ? ['code' => 'RO', 'currency' => 'RON', 'locale' => 'ro-RO']
+            : ['code' => 'US', 'currency' => 'USD', 'locale' => 'en-US'];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function forReport(ProspectReport $report): array
     {
         return [
+            'market' => $this->market($report),
             'summary' => $this->customerSummary($report),
             'executive_summary' => $this->executiveSummary($report),
             'thirty_second_summary' => $this->thirtySecondSummary($report),
@@ -407,6 +429,78 @@ class ProspectReportPresentation
         $minute = (int) ($time['minute'] ?? 0);
 
         return sprintf('%02d:%02d', $hour, $minute);
+    }
+
+    /**
+     * One canonical heatmap matrix shared by the HTML and PDF reports. Rows run
+     * north to south and columns west to east. Only valid observations carry a
+     * rank; unavailable observations stay neutral and never count as ranks.
+     *
+     * @param  array<string, mixed>  $scan
+     * @return array{rows: array<int, array<int, array{label: string, bg: string, fg: string, title: string}>>, total: int, valid: int, unavailable: int, top_three: int, top_ten: int, average_found: float|null, depth: int, columns: int, extent: string|null}|null
+     */
+    public function heatmapMatrix(array $scan, bool $metric = false): ?array
+    {
+        $points = array_values((array) ($scan['points'] ?? []));
+        $columns = (int) data_get($scan, 'grid.columns', 0);
+        $rowsCount = (int) data_get($scan, 'grid.rows', 0);
+
+        if ($columns < 2 || $rowsCount < 2 || count($points) !== $columns * $rowsCount) {
+            return null;
+        }
+
+        $depth = max(10, (int) config('services.prospect_intelligence.geo_scan_max_depth', 20));
+        $cells = [];
+        $valid = $unavailable = $topThree = $topTen = 0;
+        $found = [];
+
+        foreach ($points as $point) {
+            $point = (array) $point;
+            $position = $point['position'] ?? null;
+
+            if (($point['status'] ?? null) === 'provider_failure') {
+                $unavailable++;
+                $cells[] = ['label' => '–', 'bg' => '#ffffff', 'fg' => '#475569', 'title' => 'Not measured'];
+
+                continue;
+            }
+
+            $valid++;
+
+            if (is_numeric($position)) {
+                $rank = (int) $position;
+                $found[] = $rank;
+                $topThree += $rank <= 3 ? 1 : 0;
+                $topTen += $rank <= 10 ? 1 : 0;
+                [$bg, $fg] = match (true) {
+                    $rank <= 3 => ['#15803d', '#ffffff'],
+                    $rank <= 10 => ['#b45309', '#ffffff'],
+                    default => ['#475569', '#ffffff'],
+                };
+                $cells[] = ['label' => (string) $rank, 'bg' => $bg, 'fg' => $fg, 'title' => 'Position '.$rank];
+
+                continue;
+            }
+
+            $cells[] = ['label' => $depth.'+', 'bg' => '#e2e8f0', 'fg' => '#334155', 'title' => 'Not found in the top '.$depth];
+        }
+
+        return [
+            'rows' => array_chunk($cells, $columns),
+            'total' => count($points),
+            'valid' => $valid,
+            'unavailable' => $unavailable,
+            'top_three' => $topThree,
+            'top_ten' => $topTen,
+            'average_found' => $found === [] ? null : round(array_sum($found) / count($found), 1),
+            'depth' => $depth,
+            'columns' => $columns,
+            'extent' => is_numeric($scan['radius_meters'] ?? null)
+                ? ($metric
+                    ? number_format(((float) $scan['radius_meters']) * 2 / 1000, 1).' km wide'
+                    : number_format(((float) $scan['radius_meters']) * 2 / 1609.344, 1).' miles wide')
+                : null,
+        ];
     }
 
     /**

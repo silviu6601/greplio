@@ -268,6 +268,27 @@ class KeywordIntelligenceServiceTest extends TestCase
         $this->assertSame(['coffee near me', 'coffee shops'], collect($result['geo_tracking_candidates'])->pluck('keyword')->all());
     }
 
+    public function test_romanian_generic_provider_nouns_do_not_create_distinct_tracking_keywords(): void
+    {
+        $provider = [
+            ['keyword' => 'servicii internet marketing Iași', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 90]],
+            ['keyword' => 'agenție internet marketing Iași', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 80]],
+            ['keyword' => 'firmă internet marketing Iași', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 70]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['category']),
+            $this->record('k2', 'acquisition', 'relevant', ['category']),
+            $this->record('k3', 'acquisition', 'relevant', ['category']),
+        ], [
+            'business_name' => 'NeoQRcode',
+            'category' => 'Servicii de marketing pe Internet',
+            'services' => [],
+        ]);
+
+        $this->assertCount(1, $result['geo_tracking_candidates']);
+    }
+
     public function test_hvac_synonyms_accepted_but_supplier_training_and_community_rejected(): void
     {
         $provider = [

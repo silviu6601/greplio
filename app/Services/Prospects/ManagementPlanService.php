@@ -30,8 +30,8 @@ class ManagementPlanService
         $topTitle = $this->topOpportunityTitle($opportunities);
 
         return [
-            $this->weekOne($business, $category, $confirmations),
-            $this->weekTwo($business, $prepared, $confirmations),
+            $this->weekOne($business, $category, $confirmations, $this->titles($opportunities, true)),
+            $this->weekTwo($business, $prepared, $confirmations, $this->titles($opportunities, false)),
             $this->weekThree($observedQueries, $competitorCount, $reviewBelowMedian),
             $this->weekFour($prepared, $confirmations, $topTitle),
         ];
@@ -40,7 +40,7 @@ class ManagementPlanService
     /**
      * @param  array<string, mixed>  $business
      */
-    private function weekOne(array $business, string $category, int $confirmations): array
+    private function weekOne(array $business, string $category, int $confirmations, array $confirmationTitles = []): array
     {
         $gaps = [];
 
@@ -63,7 +63,8 @@ class ManagementPlanService
         return [
             'week' => 1,
             'title' => 'Set the '.$category.' profile foundation',
-            'detail' => 'I '.$action.', then ask you to confirm only what the available evidence cannot establish.',
+            'detail' => 'I '.$action.', then ask you to confirm only what the available evidence cannot establish'
+                .($confirmationTitles !== [] ? ': '.implode('; ', $confirmationTitles) : '').'.',
             'owner' => 'Greplio prepares, you approve',
             'benefit' => 'A complete, accurate profile makes it easier for customers to recognise the business and get in touch.',
             'requires' => $confirmations > 0
@@ -75,10 +76,11 @@ class ManagementPlanService
     /**
      * @param  array<string, mixed>  $business
      */
-    private function weekTwo(array $business, int $prepared, int $confirmations): array
+    private function weekTwo(array $business, int $prepared, int $confirmations, array $preparedTitles = []): array
     {
         if ($prepared > 0) {
-            $detail = 'I apply the prepared description, service and category improvements only after your approval, keeping the voice of the business rather than a generic template.';
+            $detail = 'I apply the prepared description, service and category improvements only after your approval, keeping the voice of the business rather than a generic template'
+                .($preparedTitles !== [] ? ' (prepared: '.implode('; ', $preparedTitles).')' : '').'.';
         } else {
             $services = collect((array) ($business['services'] ?? $business['service_items'] ?? []))->count();
             $detail = $services === 0
@@ -142,6 +144,27 @@ class ManagementPlanService
                 ? 'Your decision on the remaining prepared improvements.'
                 : 'A quick review of the summary before the next cycle.',
         ];
+    }
+
+    /**
+     * Titles of the highest-priority findings, either those that need an owner
+     * confirmation or those Greplio has already prepared.
+     *
+     * @param  array<int, array<string, mixed>>  $opportunities
+     * @return array<int, string>
+     */
+    private function titles(array $opportunities, bool $needsConfirmation): array
+    {
+        return collect($opportunities)
+            ->filter(fn (array $opportunity): bool => (bool) ($opportunity['requires_confirmation'] ?? false) === $needsConfirmation
+                && filled($opportunity['title'] ?? null)
+                && ($needsConfirmation || (filled($opportunity['improvement'] ?? null)
+                    && $opportunity['improvement'] !== 'Confirmation needed before any change is prepared.')))
+            ->map(fn (array $opportunity): string => mb_substr(trim((string) $opportunity['title']), 0, 80))
+            ->unique()
+            ->take(3)
+            ->values()
+            ->all();
     }
 
     /**

@@ -408,6 +408,38 @@
                                 @endif
                             </span>
                         </div>
+                        @php
+$matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatmapMatrix((array) $heatmap, $presentation['market']['code'] === 'RO');
+@endphp
+                        @if ($matrix)
+                            <div class="mt-3 grid gap-4 sm:grid-cols-2 sm:items-start">
+                                <table class="mx-auto border-separate border-spacing-1" role="img" aria-label="Geographic visibility grid for {{ data_get($heatmap, 'keyword') }}">
+                                    <tbody>
+                                        @foreach ($matrix['rows'] as $matrixRow)
+                                            <tr>
+                                                @foreach ($matrixRow as $cell)
+                                                    <td title="{{ $cell['title'] }}" class="h-10 w-10 rounded-md border border-slate-200 text-center text-sm font-semibold sm:h-11 sm:w-11" style="background: {{ $cell['bg'] }}; color: {{ $cell['fg'] }};">{{ $cell['label'] }}</td>
+                                                @endforeach
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                                <dl class="space-y-1 text-base text-slate-800">
+                                    <div class="flex justify-between gap-3"><dt>Valid measurements</dt><dd class="font-semibold">{{ $matrix['valid'] }}/{{ $matrix['total'] }}</dd></div>
+                                    @if ($matrix['valid'] > 0)
+                                        <div class="flex justify-between gap-3"><dt>In the top 3</dt><dd class="font-semibold">{{ $matrix['top_three'] }}/{{ $matrix['valid'] }}</dd></div>
+                                        <div class="flex justify-between gap-3"><dt>In the top 10</dt><dd class="font-semibold">{{ $matrix['top_ten'] }}/{{ $matrix['valid'] }}</dd></div>
+                                        @if ($matrix['average_found'] !== null)
+                                            <div class="flex justify-between gap-3"><dt>Average position where found</dt><dd class="font-semibold">{{ $matrix['average_found'] }}</dd></div>
+                                        @endif
+                                    @endif
+                                    @if ($matrix['unavailable'] > 0)
+                                        <div class="flex justify-between gap-3"><dt>Not measured</dt><dd class="font-semibold">{{ $matrix['unavailable'] }}</dd></div>
+                                    @endif
+                                    <p class="pt-1 text-sm text-slate-600">North is at the top. Measured {{ \Illuminate\Support\Carbon::parse((string) data_get($heatmap, 'observed_at', now()))->format('M j, Y') }}{{ $matrix['extent'] ? ' · area about '.$matrix['extent'] : '' }}.</p>
+                                </dl>
+                            </div>
+                        @else
                         <div class="mt-3 overflow-x-auto">
                             <svg viewBox="0 0 340 200" class="w-full rounded-xl border border-slate-200" role="img" aria-label="Sampled geographic visibility map for {{ data_get($heatmap, 'keyword') }}">
                                 <rect width="340" height="200" fill="#f8fafc"></rect>
@@ -424,10 +456,11 @@
                                 @endforeach
                             </svg>
                         </div>
+                        @endif
                     </div>
                 @endforeach
             </div>
-            <p class="mt-3 text-sm leading-6 text-slate-600">Green = top 3 · Amber = top 10 · Grey = not observed in sampled depth · Red = unavailable. Each dot is a real sampled Google Maps position, not a forecast.</p>
+            <p class="mt-3 text-sm leading-6 text-slate-600">Green = positions 1–3 · Amber = 4–10 · Dark grey = 11 or lower · Light grey = not found in the sampled results · White “–” = not measured. Each cell is a real sampled Google Maps position, not a forecast.</p>
         @endif
     </section>
 
@@ -822,7 +855,7 @@
             customerValue: 1000,
             customersPerMonth: 5,
             fmt(value) {
-                return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
+                return new Intl.NumberFormat(@js($presentation["market"]["locale"]), { style: "currency", currency: @js($presentation["market"]["currency"]), maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
             },
             get valid() {
                 return Number.isFinite(this.customerValue) && this.customerValue >= 0 && this.customerValue <= 100000000
@@ -844,7 +877,7 @@
             <div>
                 <label for="customer-value" class="block text-base font-semibold text-slate-900">Average revenue per new customer</label>
                 <div class="mt-2 flex items-center gap-2">
-                    <span class="text-base font-semibold text-slate-600">$</span>
+                    <span class="text-base font-semibold text-slate-600">{{ $presentation['market']['currency'] }}</span>
                     <input id="customer-value" type="number" inputmode="decimal" min="0" max="100000000" step="0.01" x-model.number="customerValue" class="min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
                 </div>
             </div>

@@ -450,7 +450,7 @@ class ProspectIntelligenceTest extends FeatureTest
             );
         });
         $this->mock(GeographicRankingScanService::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('scan')->andReturn(['points' => []]);
+            $mock->shouldReceive('scan')->andReturn(['points' => [], 'cost_usd' => 0.05]);
         });
 
         $search = app(PublicProspectDiscoveryService::class)->search('Northside Dental Care', 'Chicago');
@@ -483,7 +483,7 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertNotEmpty($report->coverage_summary);
         $this->assertNotEmpty($report->evidence_graph);
         $this->assertSame('2026.12.02.1', $report->registry_version);
-        $this->assertEqualsWithDelta(0.0134, (float) $report->actual_provider_cost_usd, 0.00001);
+        $this->assertEqualsWithDelta(0.0134 + 3 * 0.05, (float) $report->actual_provider_cost_usd, 0.00001);
         $this->assertSame(4, $report->providerCalls()->where('status', 'succeeded')->count());
         $this->assertGreaterThan(0, ProviderCostEvent::query()->sum('amount_usd'));
     }

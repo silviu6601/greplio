@@ -172,7 +172,7 @@ class SearchIntelligenceService
         $locale = self::REGION_TO_LOCALE[$countryCode] ?? null;
 
         if ($locale === null) {
-            $locale = $this->localeFromAddress($address);
+            $locale = $this->localeFromAddress($address.' '.(string) $locality);
         }
 
         $language = $this->normalizeLanguage($languageCode, $locale['language'] ?? 'en');
@@ -202,7 +202,7 @@ class SearchIntelligenceService
             ?? $business['primary_category']['name']
             ?? ''
         ));
-        $locality = trim($locality);
+        $locality = $this->cityName($locality);
 
         if ($category === null || $locality === '') {
             return [];
@@ -237,6 +237,15 @@ class SearchIntelligenceService
     }
 
     /**
+     * Customers search for a city, not for a provider location path such as
+     * "Iasi,Iasi County,Romania".
+     */
+    private function cityName(string $locality): string
+    {
+        return trim((string) Str::before(trim($locality), ','));
+    }
+
+    /**
      * Adaptive commercial keyword discovery with the deterministic category
      * dictionary retained as a safe fallback. The Admin AI Brain local_search
      * module supplies the generation prompt; the result is validated in code
@@ -268,7 +277,7 @@ class SearchIntelligenceService
 
         $parts = $this->prompts->composeParts($prompt, [
             'business' => json_encode($this->businessSummary($business), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'locality' => trim($locality),
+            'locality' => $this->cityName($locality),
             'country' => $country,
             'language' => $language,
             'fallback_queries' => implode("\n", $fallback),
@@ -596,18 +605,18 @@ class SearchIntelligenceService
      */
     private function localeFromAddress(string $address): array
     {
-        $address = mb_strtolower(trim($address));
+        $address = mb_strtolower(Str::ascii(trim($address)));
         $country = match (true) {
-            str_contains($address, 'romania'), str_contains($address, ' ro') !== false => 'Romania',
-            str_contains($address, 'united states'), str_contains($address, ' usa'), str_contains($address, ', il'), str_contains($address, ', ca'), str_contains($address, ', ny') => 'United States',
-            str_contains($address, 'united kingdom'), str_contains($address, ' uk') !== false => 'United Kingdom',
-            str_contains($address, 'spain'), str_contains($address, ' españa') !== false => 'Spain',
-            str_contains($address, 'germany'), str_contains($address, ' deutschland') !== false => 'Germany',
-            str_contains($address, 'france') => 'France',
-            str_contains($address, 'italy'), str_contains($address, ' italia') !== false => 'Italy',
-            str_contains($address, 'portugal') => 'Portugal',
-            str_contains($address, 'netherlands') => 'Netherlands',
-            str_contains($address, 'poland') => 'Poland',
+            (bool) preg_match('/\bromania\b|,\s*ro\s*$/', $address) => 'Romania',
+            (bool) preg_match('/\bunited states\b|\busa\b|,\s*[a-z]{2}\s+\d{5}\b|,\s*(il|ca|ny)\b/', $address) => 'United States',
+            (bool) preg_match('/\bunited kingdom\b|\buk\b/', $address) => 'United Kingdom',
+            (bool) preg_match('/\bspain\b|\bespana\b/', $address) => 'Spain',
+            (bool) preg_match('/\bgermany\b|\bdeutschland\b/', $address) => 'Germany',
+            (bool) preg_match('/\bfrance\b/', $address) => 'France',
+            (bool) preg_match('/\bitaly\b|\bitalia\b/', $address) => 'Italy',
+            (bool) preg_match('/\bportugal\b/', $address) => 'Portugal',
+            (bool) preg_match('/\bnetherlands\b/', $address) => 'Netherlands',
+            (bool) preg_match('/\bpoland\b/', $address) => 'Poland',
             default => null,
         };
 

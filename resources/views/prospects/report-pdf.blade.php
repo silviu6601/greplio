@@ -278,8 +278,30 @@
                     ? data_get($grid, 'columns').'×'.data_get($grid, 'rows')
                     : $pdfPoints->count().' points';
             @endphp
-            <div class="vis-box">
+            @php
+$matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatmapMatrix((array) $pdfHeatmap, $presentation['market']['code'] === 'RO');
+@endphp
+            <div class="vis-box keep-together">
                 <strong>{{ data_get($pdfHeatmap, 'keyword') ?: 'Sampled search' }}</strong>
+                @if ($matrix)
+                    <table style="margin: 6px 0; border-collapse: separate; border-spacing: 2px; width: auto;">
+                        @foreach ($matrix['rows'] as $matrixRow)
+                            <tr>
+                                @foreach ($matrixRow as $cell)
+                                    <td style="width: 30px; height: 22px; padding: 0; text-align: center; font-size: 8pt; font-weight: 600; border: 1px solid #cbd5e1; background: {{ $cell['bg'] }}; color: {{ $cell['fg'] }};">{{ $cell['label'] }}</td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </table>
+                    <p>
+                        Valid measurements: {{ $matrix['valid'] }}/{{ $matrix['total'] }}
+                        @if ($matrix['valid'] > 0)
+                            · Top 3: {{ $matrix['top_three'] }}/{{ $matrix['valid'] }} · Top 10: {{ $matrix['top_ten'] }}/{{ $matrix['valid'] }}@if ($matrix['average_found'] !== null) · Average position where found: {{ $matrix['average_found'] }}@endif
+                        @endif
+                        @if ($matrix['unavailable'] > 0) · Not measured: {{ $matrix['unavailable'] }}@endif
+                        @if ($matrix['extent']) · Area about {{ $matrix['extent'] }}@endif.
+                    </p>
+                @else
                 <p>
                     {{ $gridLabel }} grid.
                     @if ($pdfUnavailable === $pdfPoints->count())
@@ -288,9 +310,10 @@
                         Top 3: {{ $pdfTopThree }}/{{ $pdfPoints->count() }} · Top 10: {{ $pdfTopTen }}/{{ $pdfPoints->count() }} · Unavailable: {{ $pdfUnavailable }}.
                     @endif
                 </p>
+                @endif
             </div>
         @endforeach
-        <p class="muted">This is a sampled snapshot, not a guarantee of future visibility.</p>
+        <p class="muted">North is at the top. Green = positions 1–3 · Amber = 4–10 · Dark grey = 11 or lower · Light grey = not found in the sampled results · White “–” = not measured. This is a sampled snapshot, not a guarantee of future visibility.</p>
     </div>
 
     @if ($competitorRows)
@@ -507,10 +530,10 @@
         <h2>What could more customers mean for your business?</h2>
         <p>See how much additional revenue a few new customers could bring.</p>
         <table class="info-table">
-            <tr><td>Average revenue per new customer</td><td>${{ number_format((float) $calculator['customer_value'], 2) }}</td></tr>
+            <tr><td>Average revenue per new customer</td><td>{{ number_format((float) $calculator['customer_value'], 2) }} {{ $presentation['market']['currency'] }}</td></tr>
             <tr><td>Additional customers per month (illustrative assumption)</td><td>{{ number_format((float) $calculator['customers'], 2) }}</td></tr>
-            <tr><td>Estimated additional monthly revenue</td><td>${{ number_format($calculatorMonthly, 2) }}</td></tr>
-            <tr><td>Estimated additional annual revenue</td><td>${{ number_format($calculatorAnnual, 2) }}</td></tr>
+            <tr><td>Estimated additional monthly revenue</td><td>{{ number_format($calculatorMonthly, 2) }} {{ $presentation['market']['currency'] }}</td></tr>
+            <tr><td>Estimated additional annual revenue</td><td>{{ number_format($calculatorAnnual, 2) }} {{ $presentation['market']['currency'] }}</td></tr>
             <tr><td>Greplio subscription price</td><td>${{ number_format($aiPrice) }}/month per location</td></tr>
         </table>
         <p class="muted">This calculator uses your assumptions. It is an illustration of possible additional revenue, not a forecast or guarantee of customers, profit or ranking improvements.</p>

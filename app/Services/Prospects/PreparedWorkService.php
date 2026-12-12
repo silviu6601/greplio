@@ -247,6 +247,8 @@ class PreparedWorkService
             ->filter()
             ->values();
 
+        $hasOfferingEvidence = $configured->isNotEmpty() || $candidates->isNotEmpty() || trim($websiteText) !== '';
+
         $services = collect((array) data_get($output, 'services', []))
             ->map(function (array $service) use ($configured, $candidates, $category, $websiteText): ?array {
                 $name = $this->clean((string) ($service['name'] ?? ''));
@@ -358,8 +360,10 @@ class PreparedWorkService
         return [
             'no_material_content' => $noMaterialContent,
             'description' => [
-                'text' => $descriptionText,
-                'status' => $this->clean((string) data_get($output, 'description.status', 'needs_confirmation')),
+                'text' => $hasOfferingEvidence ? $descriptionText : '',
+                'status' => $hasOfferingEvidence
+                    ? $this->clean((string) data_get($output, 'description.status', 'needs_confirmation'))
+                    : 'needs_confirmation',
                 'evidence' => $this->clean((string) data_get($output, 'description.evidence', '')),
             ],
             'services' => $services,

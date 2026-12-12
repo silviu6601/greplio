@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ProspectReport;
 use App\Services\Prospects\ProspectReportPdf;
+use App\Services\Prospects\ProspectReportPresentation;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
@@ -97,6 +98,25 @@ class ProspectReportRenderingTest extends TestCase
         $this->assertStringContainsString('Average revenue per new customer', $html);
     }
 
+    public function test_revenue_calculator_uses_the_business_market_currency(): void
+    {
+        $presentation = app(ProspectReportPresentation::class);
+        $romanian = $this->reportWithSelectiveReviewStep();
+        $romanian->address = 'Strada Exemplu 1, Iași, Romania';
+
+        $html = Blade::render('<x-prospects.report-content :report="$report" :token="null" :inline="false" :pdf-url="null" />', ['report' => $romanian]);
+
+        $this->assertSame('RON', $presentation->market($romanian)['currency']);
+        $this->assertMatchesRegularExpression('/currency:\s*[^,]*RON/', $html);
+        $this->assertDoesNotMatchRegularExpression('/currency:\s*[^,]*USD/', $html);
+        $this->assertSame('USD', $presentation->market($this->reportWithSelectiveReviewStep())['currency']);
+
+        $noCountryInAddress = $this->reportWithSelectiveReviewStep();
+        $noCountryInAddress->address = 'Strada Neculau, 700522 Iași';
+        $this->assertSame('RON', $presentation->market($noCountryInAddress)['currency']);
+        $this->assertStringContainsString('$99/month per location', $html);
+    }
+
     public function test_ai_manager_activation_does_not_misrepresent_paid_subscription(): void
     {
         $report = $this->reportWithSelectiveReviewStep();
@@ -123,5 +143,35 @@ class ProspectReportRenderingTest extends TestCase
         $this->assertStringContainsString('Get started with Greplio', $text);
         $this->assertStringContainsString('not available to purchase yet', $text);
         $this->assertStringNotContainsString('Activate My AI Manager', $text);
+    }
+
+    public function test_heatmap_matrix_labels_ranks_and_keeps_unavailable_cells_neutral(): void
+    {
+        $points = [];
+
+        for ($i = 0; $i < 49; $i++) {
+            $points[] = match (true) {
+                $i === 0 => ['lat' => 1, 'lng' => 1, 'position' => 2, 'status' => 'observed'],
+                $i === 1 => ['lat' => 1, 'lng' => 1, 'position' => null, 'status' => 'provider_failure'],
+                $i === 2 => ['lat' => 1, 'lng' => 1, 'position' => 14, 'status' => 'observed'],
+                default => ['lat' => 1, 'lng' => 1, 'position' => null, 'status' => 'observed'],
+            };
+        }
+
+        $matrix = app(ProspectReportPresentation::class)->heatmapMatrix([
+            'points' => $points,
+            'grid' => ['columns' => 7, 'rows' => 7],
+            'radius_meters' => 1000,
+        ], true);
+
+        $this->assertCount(7, $matrix['rows']);
+        $this->assertSame('2', $matrix['rows'][0][0]['label']);
+        $this->assertSame('–', $matrix['rows'][0][1]['label']);
+        $this->assertSame('14', $matrix['rows'][0][2]['label']);
+        $this->assertSame(48, $matrix['valid']);
+        $this->assertSame(1, $matrix['unavailable']);
+        $this->assertSame(1, $matrix['top_three']);
+        $this->assertSame(8.0, $matrix['average_found']);
+        $this->assertSame('2.0 km wide', $matrix['extent']);
     }
 }

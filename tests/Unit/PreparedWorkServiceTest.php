@@ -338,4 +338,20 @@ class PreparedWorkServiceTest extends TestCase
         $this->assertNotEmpty($prepared['confirmation_requests']);
         $this->assertStringNotContainsString('We offer manufacturer', $prepared['description']['text']);
     }
+
+    public function test_description_without_verified_offering_evidence_is_never_ready_for_approval(): void
+    {
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->once()->andReturn($this->adaptiveResult()));
+
+        $prepared = app(PreparedWorkService::class)->build([
+            'business_name' => 'NeoQRcode',
+            'primary_category' => ['displayName' => 'Internet marketing service'],
+            'service_items' => [],
+            'address' => ['locality' => 'Iasi'],
+        ], null, []);
+
+        $this->assertSame('', $prepared['description']['text']);
+        $this->assertSame('needs_confirmation', $prepared['description']['status']);
+    }
 }
