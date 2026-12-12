@@ -234,7 +234,7 @@ class ProspectReportService
                 : $this->unavailableSearchDemand('Keyword demand research is not enabled for public reports.');
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
-            $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive);
+            $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive, (string) $context['language']);
             $managementPlan = $this->managementPlans->buildIntelligent(
                 $business,
                 $comparison,
@@ -1279,7 +1279,7 @@ class ProspectReportService
                 'prospect_business_understanding',
                 $provider,
                 is_string($model) ? $model : null,
-                4000,
+                6000,
                 projectedInputTokens: 10000,
                 operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
             );
@@ -1297,7 +1297,7 @@ class ProspectReportService
                 [
                     'schema' => ProspectIntelligenceSchemas::businessUnderstanding(),
                     'schema_name' => 'prospect_business_understanding',
-                    'max_output_tokens' => 4000,
+                    'max_output_tokens' => 6000,
                     'reasoning_effort' => 'low',
                     'timeout' => 90,
                 ],
@@ -1613,6 +1613,7 @@ class ProspectReportService
         array $visibility,
         array $deterministic,
         array $comprehensive,
+        string $language = 'en',
     ): array {
         $fallback = [
             'mode' => 'deterministic_fallback',
@@ -1696,6 +1697,7 @@ class ProspectReportService
             ),
             'section_analysis' => $comprehensive['section_analysis'] ?? [],
             'website_evidence' => $promptAudit['website_evidence'] ?? [],
+            'report_language' => $this->preparedWork->languageLabel($language),
         ]);
         $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
         $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
@@ -1724,7 +1726,7 @@ class ProspectReportService
                 'prospect_opportunity_prioritization',
                 $provider,
                 is_string($model) ? $model : null,
-                3000,
+                9000,
                 projectedInputTokens: 12000,
                 operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
             );
@@ -1747,7 +1749,7 @@ class ProspectReportService
                 [
                     'schema' => ProspectIntelligenceSchemas::prioritization(),
                     'schema_name' => 'prospect_opportunity_prioritization',
-                    'max_output_tokens' => 3000,
+                    'max_output_tokens' => 9000,
                     'reasoning_effort' => 'low',
                     'timeout' => 90,
                 ],
@@ -1783,16 +1785,18 @@ class ProspectReportService
                     'mode' => 'completed_with_ai',
                     'summary' => (string) $output['summary'],
                     'strengths' => array_slice(array_values(array_map('strval', (array) $output['strengths'])), 0, 5),
-                    'opportunities' => collect((array) $output['opportunities'])
-                        ->map(fn (array $opportunity): ?array => $this->finalizePublicOpportunity(
-                            $opportunity,
-                            (array) ($promptAudit['website_evidence'] ?? []),
-                            $business,
-                        ))
-                        ->filter()
-                        ->take(12)
-                        ->values()
-                        ->all(),
+                    'opportunities' => $this->backfillDeterministicOpportunities(
+                        collect((array) $output['opportunities'])
+                            ->map(fn (array $opportunity): ?array => $this->finalizePublicOpportunity(
+                                $opportunity,
+                                (array) ($promptAudit['website_evidence'] ?? []),
+                                $business,
+                            ))
+                            ->filter()
+                            ->values()
+                            ->all(),
+                        (array) ($deterministic['opportunities'] ?? []),
+                    ),
                     'limitations' => array_slice(array_values(array_map('strval', (array) $output['limitations'])), 0, 8),
                     'prompt_id' => $prompt->getKey(),
                     'prompt_version' => $prompt->version,
@@ -1828,6 +1832,33 @@ class ProspectReportService
 
             return $fallback;
         }
+    }
+
+    /**
+     * The model prioritizes and rewrites, but must not silently drop a
+     * measured finding: any deterministic opportunity whose target field the
+     * model did not cover is appended unchanged.
+     *
+     * @param  array<int, array<string, mixed>>  $aiOpportunities
+     * @param  array<int, array<string, mixed>>  $deterministicOpportunities
+     * @return array<int, array<string, mixed>>
+     */
+    private function backfillDeterministicOpportunities(array $aiOpportunities, array $deterministicOpportunities): array
+    {
+        $key = fn (array $opportunity): string => $this->canonicalOpportunityField(
+            (string) ($opportunity['field'] ?? ''),
+            mb_strtolower(($opportunity['title'] ?? '').' '.($opportunity['observed'] ?? '')),
+        );
+        $covered = array_map($key, $aiOpportunities);
+
+        foreach ($deterministicOpportunities as $opportunity) {
+            if (! in_array($key($opportunity), $covered, true)) {
+                $aiOpportunities[] = $opportunity;
+                $covered[] = $key($opportunity);
+            }
+        }
+
+        return array_slice($aiOpportunities, 0, 12);
     }
 
     /**

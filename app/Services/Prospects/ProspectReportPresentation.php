@@ -3,6 +3,7 @@
 namespace App\Services\Prospects;
 
 use App\Models\ProspectReport;
+use Illuminate\Support\Arr;
 
 /**
  * Normalised, customer-facing presentation for the Growth Audit report.
@@ -38,6 +39,16 @@ class ProspectReportPresentation
      * @return array<string, mixed>
      */
     public function forReport(ProspectReport $report): array
+    {
+        $presentation = $this->buildPresentation($report);
+
+        return $this->localize($report, $presentation);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPresentation(ProspectReport $report): array
     {
         return [
             'market' => $this->market($report),
@@ -508,6 +519,73 @@ class ProspectReportPresentation
                     : number_format(((float) $scan['radius_meters']) * 2 / 1609.344, 1).' miles wide')
                 : null,
         ];
+    }
+
+    /**
+     * Translates deterministic English sentences for non-English markets. User
+     * content (reviews, posts, competitor and business names) is never touched.
+     *
+     * @param  array<string, mixed>  $presentation
+     * @return array<string, mixed>
+     */
+    private function localize(ProspectReport $report, array $presentation): array
+    {
+        $presentation['l10n'] = [];
+
+        if ($presentation['market']['code'] !== 'RO') {
+            return $presentation;
+        }
+
+        $keys = ['summary', 'executive_summary', 'thirty_second_summary', 'ai_manager_features', 'ai_manager_trust_statement', 'local_visibility', 'profile_readiness', 'tracking_keywords', 'ai_search_visibility', 'growth_plan'];
+        $texts = [];
+        $collect = function (mixed $value) use (&$collect, &$texts): void {
+            if (is_string($value)) {
+                $texts[] = $value;
+            } elseif (is_array($value)) {
+                array_walk($value, fn ($item) => $collect($item));
+            }
+        };
+
+        foreach ($keys as $key) {
+            $collect($presentation[$key] ?? null);
+        }
+
+        $collect((array) $report->strengths);
+        $collect((array) $report->limitations);
+
+        foreach ((array) $report->opportunities as $opportunity) {
+            $collect(Arr::only((array) $opportunity, ['title', 'observed', 'comparison', 'why_it_matters', 'improvement', 'greplio_can_help']));
+        }
+
+        foreach (['acquisition_keywords', 'informational_topics', 'candidate_services'] as $group) {
+            foreach ((array) data_get($report->search_demand, $group, []) as $item) {
+                $collect($item['why_it_matters'] ?? null);
+            }
+        }
+
+        $collect((array) data_get($report->search_demand, 'limitations', []));
+        $map = app(ReportLocalizer::class)->translateMany($texts, 'RO');
+        $replace = function (mixed $value) use (&$replace, $map): mixed {
+            if (is_string($value)) {
+                return $map[$value] ?? $value;
+            }
+
+            return is_array($value) ? array_map(fn ($item) => $replace($item), $value) : $value;
+        };
+
+        foreach ($keys as $key) {
+            if (array_key_exists($key, $presentation)) {
+                $presentation[$key] = $replace($presentation[$key]);
+            }
+        }
+
+        if (is_string($presentation['opening_hours'] ?? null)) {
+            $presentation['opening_hours'] = strtr($presentation['opening_hours'], ['Monday' => 'Luni', 'Tuesday' => 'Marți', 'Wednesday' => 'Miercuri', 'Thursday' => 'Joi', 'Friday' => 'Vineri', 'Saturday' => 'Sâmbătă', 'Sunday' => 'Duminică', 'closed' => 'închis', 'Closed' => 'Închis']);
+        }
+
+        $presentation['l10n'] = $map;
+
+        return $presentation;
     }
 
     /**

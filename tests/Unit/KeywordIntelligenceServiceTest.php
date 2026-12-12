@@ -313,6 +313,23 @@ class KeywordIntelligenceServiceTest extends TestCase
         );
     }
 
+    public function test_online_digital_and_internet_variants_share_one_tracking_slot_even_with_different_labels(): void
+    {
+        $provider = [
+            ['keyword' => 'marketing online Iași', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 90]],
+            ['keyword' => 'marketing digital Iași', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 80]],
+            ['keyword' => 'internet marketing Iași', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 70]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['category'], false, 'marketing online'),
+            $this->record('k2', 'acquisition', 'relevant', ['category'], false, 'marketing digital'),
+            $this->record('k3', 'acquisition', 'relevant', ['category'], false, 'internet marketing'),
+        ], ['business_name' => 'Exemplu Marketing', 'category' => 'Servicii de marketing pe Internet', 'services' => []]);
+
+        $this->assertCount(1, $result['geo_tracking_candidates']);
+    }
+
     public function test_hvac_synonyms_accepted_but_supplier_training_and_community_rejected(): void
     {
         $provider = [

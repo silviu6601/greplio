@@ -271,6 +271,11 @@ class PreparedWorkService
             ->contains(fn (string $token): bool => str_contains($description, $token));
     }
 
+    public function languageLabel(string $code): string
+    {
+        return $this->languageName($code);
+    }
+
     private function languageName(string $code): string
     {
         return match (strtolower($code)) {

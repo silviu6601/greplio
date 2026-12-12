@@ -77,7 +77,6 @@ class ProspectIntelligenceSchemas
             'required' => ['summary', 'strengths', 'opportunities', 'limitations', 'no_material_weakness'],
             'properties' => [
                 'summary' => ['type' => 'string'],
-                'prepared_description' => ['type' => ['string', 'null']],
                 'strengths' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'opportunities' => [
                     'type' => 'array',

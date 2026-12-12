@@ -114,7 +114,13 @@ class ProspectReportRenderingTest extends TestCase
         $noCountryInAddress = $this->reportWithSelectiveReviewStep();
         $noCountryInAddress->address = 'Strada Neculau, 700522 Iași';
         $this->assertSame('RON', $presentation->market($noCountryInAddress)['currency']);
-        $this->assertStringContainsString('$99/month per location', $html);
+        $this->assertStringContainsString('$99/lună pe locație', $html);
+        $this->assertStringContainsString('Audit de creștere Greplio', $html);
+
+        $english = Blade::render('<x-prospects.report-content :report="$report" :token="null" :inline="false" :pdf-url="null" />', ['report' => $this->reportWithSelectiveReviewStep()]);
+        $this->assertStringContainsString('$99/month per location', $english);
+        $this->assertStringContainsString('Greplio growth audit', $english);
+        $this->assertStringNotContainsString('Audit de creștere', $english);
     }
 
     public function test_ai_manager_activation_does_not_misrepresent_paid_subscription(): void
