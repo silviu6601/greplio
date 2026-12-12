@@ -70,4 +70,23 @@ class OpportunityBackfillTest extends TestCase
         $this->assertSame([1000, 1700], $tokensSeen);
         $this->assertSame($second, $reservation);
     }
+
+    public function test_geo_scan_uses_distinct_tracking_terms_and_falls_back_to_templates(): void
+    {
+        $method = new ReflectionMethod(ProspectReportService::class, 'geoScanQueries');
+        $service = app(ProspectReportService::class);
+        $templates = ['Dentist in Chicago', 'best Dentist in Chicago', 'Dentist near Chicago', 'ignored fourth'];
+
+        $measured = $method->invoke($service, ['geo_tracking_candidates' => [
+            ['keyword' => 'dentist near me'],
+            ['keyword' => 'Dentist near me'],
+            ['keyword' => 'dental implants'],
+        ]], [], $templates);
+        $this->assertSame(['dentist near me', 'dental implants'], $measured);
+
+        $fromIntelligence = $method->invoke($service, [], ['geo_tracking_candidates' => [['keyword' => 'baruri in Iasi']]], $templates);
+        $this->assertSame(['baruri in Iasi'], $fromIntelligence);
+
+        $this->assertSame(array_slice($templates, 0, 3), $method->invoke($service, ['geo_tracking_candidates' => []], [], $templates));
+    }
 }

@@ -216,15 +216,6 @@ class ProspectReportService
 
             $competitors = $this->competitors($business, $sightings);
             $visibility = $this->visibility($queries, $sightings, $business, $context['language']);
-            $visibility = $this->addGeographicVisibility(
-                $business,
-                $visibility,
-                array_slice($queries, 0, 3),
-                $context['language'],
-                'geo-scan:'.$report->uuid,
-                $this->internalValidation,
-                $providerCost,
-            );
             $searchDemand = $this->enabledSearchDemand()
                 ? $this->searchDemandResearch(
                     $business,
@@ -236,6 +227,15 @@ class ProspectReportService
                     $discovery['intelligence']['candidates'] ?? [],
                 )
                 : $this->unavailableSearchDemand('Keyword demand research is not enabled for public reports.');
+            $visibility = $this->addGeographicVisibility(
+                $business,
+                $visibility,
+                $this->geoScanQueries($searchDemand, (array) ($discovery['intelligence'] ?? []), $queries),
+                $context['language'],
+                'geo-scan:'.$report->uuid,
+                $this->internalValidation,
+                $providerCost,
+            );
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
             $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive, (string) $context['language']);
@@ -1124,6 +1124,35 @@ class ProspectReportService
             'scope' => 'Sampled Google Maps search positions; not a universal ranking.',
             'queries' => $results,
         ];
+    }
+
+    /**
+     * The distinct customer-need terms selected by keyword intelligence are the
+     * terms that get a geographic scan; the generic category templates are only
+     * the fallback when no verified tracking term exists.
+     *
+     * @param  array<string, mixed>  $searchDemand
+     * @param  array<string, mixed>  $intelligence
+     * @param  array<int, string>  $templateQueries
+     * @return array<int, string>
+     */
+    private function geoScanQueries(array $searchDemand, array $intelligence, array $templateQueries): array
+    {
+        $candidates = (array) ($searchDemand['geo_tracking_candidates'] ?? []);
+
+        if ($candidates === []) {
+            $candidates = (array) ($intelligence['geo_tracking_candidates'] ?? []);
+        }
+
+        $keywords = collect($candidates)
+            ->map(fn ($candidate): string => trim((string) (is_array($candidate) ? ($candidate['keyword'] ?? '') : '')))
+            ->filter()
+            ->unique(fn (string $keyword): string => mb_strtolower($keyword))
+            ->take(3)
+            ->values()
+            ->all();
+
+        return $keywords !== [] ? $keywords : array_slice($templateQueries, 0, 3);
     }
 
     /**
