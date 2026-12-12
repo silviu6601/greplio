@@ -64,6 +64,7 @@ class ProspectReportPresentation
             'executive_summary' => $this->executiveSummary($report),
             'thirty_second_summary' => $this->thirtySecondSummary($report),
             'ai_manager_features' => $this->aiManagerFeatures(),
+            'ai_manager_groups' => $this->aiManagerGroups(),
             'ai_manager_price' => $this->aiManagerPricePerLocation(),
             'ai_manager_trust_statement' => $this->aiManagerTrustStatement(),
             'prepared_work' => $this->sanitizedPreparedWork((array) $report->prepared_work),
@@ -194,6 +195,30 @@ class ProspectReportPresentation
     public function aiManagerFeatures(): array
     {
         return (array) config('greplio-ai-manager.features', []);
+    }
+
+    /**
+     * The full approved catalogue grouped by the outcome it delivers. Every
+     * feature keeps its own honest availability label.
+     *
+     * @return array<int, array{title: string, outcome: string, features: array<int, array<string, mixed>>}>
+     */
+    public function aiManagerGroups(): array
+    {
+        $groups = [
+            ['Get your profile right', 'Your Google profile is complete, accurate and protected.', ['easy_onboarding', 'google_profile_optimization', 'category_optimization', 'service_optimization', 'profile_guard']],
+            ['Be found for the right searches', 'Customers searching near you can find and choose you.', ['keyword_research', 'google_maps_rankings', 'competitor_monitoring', 'service_suggestions']],
+            ['Stay active on Google', 'Your profile keeps showing fresh, authentic content.', ['google_posts', 'authentic_photo_requests', 'ai_marketing_visuals', 'offers_and_events', 'ai_growth_social_manager']],
+            ['Grow your reputation', 'More honest reviews and professional replies.', ['review_collection_page', 'qr_code_print_kit', 'sms_email_review_requests', 'staff_reminders', 'automatic_review_replies', 'negative_review_handling']],
+            ['Know what is working', 'You see the results without logging in.', ['monthly_report', 'crm_integrations']],
+        ];
+        $byId = collect($this->aiManagerFeatures())->keyBy('id');
+
+        return array_values(array_filter(array_map(fn (array $group): array => [
+            'title' => $group[0],
+            'outcome' => $group[1],
+            'features' => array_values(array_filter(array_map(fn (string $id): ?array => $byId[$id] ?? null, $group[2]))),
+        ], $groups), fn (array $group): bool => $group['features'] !== []));
     }
 
     public function aiManagerPricePerLocation(): int
@@ -726,6 +751,13 @@ class ProspectReportPresentation
         }
 
         if (isset($preparedWork['description']['text'])
+            && ($preparedWork['description']['status'] ?? '') === 'needs_confirmation'
+            && mb_strlen(trim((string) $preparedWork['description']['text'])) < 250) {
+            // A one-line draft built from name and address alone is not useful work.
+            $preparedWork['description']['text'] = null;
+        }
+
+        if (isset($preparedWork['description']['text'])
             && $this->isLimitationText((string) ($preparedWork['description']['text'] ?? ''))) {
             $preparedWork['description']['text'] = null;
             $preparedWork['description']['status'] = 'needs_confirmation';
@@ -745,13 +777,12 @@ class ProspectReportPresentation
      */
     private function withDeterministicPreparedWork(ProspectReport $report, array $preparedWork, array $market): array
     {
-        if (blank($preparedWork['photo_shot_list'] ?? null)) {
-            $shots = $this->photoShotList((string) $report->category);
-
-            if ($shots !== []) {
-                $preparedWork['photo_shot_list'] = $shots;
-                $preparedWork['no_material_content'] = false;
-            }
+        $shots = $this->photoShotList((string) $report->category);
+        // A business-type specific list (four items) replaces a generic AI list;
+        // the generic fallback only fills a missing one.
+        if ($shots !== [] && (count($shots) > 3 || blank($preparedWork['photo_shot_list'] ?? null))) {
+            $preparedWork['photo_shot_list'] = $shots;
+            $preparedWork['no_material_content'] = false;
         }
 
         $name = trim((string) $report->business_name);
@@ -1184,7 +1215,19 @@ class ProspectReportPresentation
             $questions[] = ['topic' => 'What you offer', 'question' => 'Which products or services do you offer today, and which matter most to customers?', 'unlocks' => 'I can write an accurate description and service list instead of guessing.'];
         }
 
-        $covered = collect($questions)->map(fn (array $q): string => mb_strtolower($q['topic']))->all();
+        $bucket = function (string $text): ?string {
+            $lower = mb_strtolower($text);
+
+            return match (true) {
+                (bool) preg_match('/hours|schedule|orar|program/u', $lower) => 'hours',
+                (bool) preg_match('/phone|telefon|call/u', $lower) => 'phone',
+                (bool) preg_match('/website|site\b|social|online|facebook|instagram|link|pagin/u', $lower) => 'web',
+                (bool) preg_match('/service|offer|product|menu|ofert|servic|treatment|what you sell|sell/u', $lower) => 'offer',
+                (bool) preg_match('/descri/u', $lower) => 'offer',
+                default => null,
+            };
+        };
+        $covered = collect($questions)->map(fn (array $q): ?string => $bucket($q['topic'].' '.$q['question']))->filter()->all();
 
         foreach ((array) data_get($report->prepared_work, 'confirmation_requests', []) as $request) {
             $topic = trim((string) ($request['topic'] ?? ''));
@@ -1194,10 +1237,14 @@ class ProspectReportPresentation
                 continue;
             }
 
-            $lower = mb_strtolower($topic.' '.$question);
+            $kind = $bucket($topic.' '.$question);
 
-            if (collect(['opening hours', 'program', 'orar', 'phone', 'telefon', 'website', 'what you offer'])->contains(fn (string $needle): bool => in_array($needle, $covered, true) && str_contains($lower, $needle))) {
+            if ($kind !== null && in_array($kind, $covered, true)) {
                 continue;
+            }
+
+            if ($kind !== null) {
+                $covered[] = $kind;
             }
 
             $questions[] = ['topic' => $topic, 'question' => $question, 'unlocks' => 'I can prepare the related improvement for your approval.'];

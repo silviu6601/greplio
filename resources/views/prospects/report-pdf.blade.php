@@ -633,7 +633,9 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         <h2>{{ $t("Greplio AI Manager") }}</h2>
         <p>{{ $t("Greplio is a done-for-you Google Business Profile manager, planned at") }} <strong>${{ number_format($aiPrice) }}{{ $t("/month per location") }}</strong>{{ $t(". It prepares improvements, keeps watch on your profile and reviews, and only changes your profile after you approve.") }}</p>
 
-        @foreach ($aiFeatures as $feature)
+        @foreach ($presentation['ai_manager_groups'] as $group)
+        <h3 style="font-size: 12.5px; margin-top: 14px;">{{ $t($group['title']) }} <span class="muted" style="font-weight: 400;">— {{ $t($group['outcome']) }}</span></h3>
+        @foreach ($group['features'] as $feature)
             <div class="recommendation">
                 <h3>{{ $feature['title'] }} — <span class="badge {{ ($feature['status'] ?? 'coming_soon') === 'live' ? 'ready' : (($feature['status'] ?? 'coming_soon') === 'partial' ? 'needs' : 'neutral') }}">{{ $featureStatus($feature['status'] ?? 'coming_soon') }}</span></h3>
                 <p><strong>{{ $t("What:") }}</strong> {{ $feature['what'] }}</p>
@@ -642,6 +644,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     <p class="muted">{{ $t($feature['limitation']) }}</p>
                 @endif
             </div>
+        @endforeach
         @endforeach
 
         <p>{{ $trustStatement }}</p>

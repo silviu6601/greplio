@@ -492,7 +492,6 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                         <div class="flex justify-between gap-3"><dt>{{ $t("Not measured") }}</dt><dd class="font-semibold">{{ $matrix['unavailable'] }}</dd></div>
                                     @endif
                                     <p class="pt-1 text-base text-slate-800">{{ $matrix['interpretation'] }}</p>
-                                    <p class="pt-1 text-sm text-slate-600">{{ $t("Green 1–3 · Amber 4–10 · Dark grey 11–") }}{{ $matrix['depth'] }} · {{ $t("Light grey “") }}{{ $matrix['depth'] }}+{{ $t("” = not found in the sampled top") }} {{ $matrix['depth'] }} ({{ $t("not a measured exact position") }}) · {{ $t("White “–” = not measured.") }}</p>
                                     <p class="pt-1 text-sm text-slate-600">{{ $t("North is at the top; the outlined cell is your business location. Measured") }} {{ \Illuminate\Support\Carbon::parse((string) data_get($heatmap, 'observed_at', now()))->format('M j, Y') }}{{ $matrix['extent'] ? ' · area about '.$matrix['extent'] : '' }}.</p>
                                 </dl>
                             </div>
@@ -517,7 +516,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     </div>
                 @endforeach
             </div>
-            <p class="mt-3 text-sm leading-6 text-slate-600">{{ $t("Green = positions 1–3 · Amber = 4–10 · Dark grey = 11 or lower · Light grey = not found in the sampled results · White “–” = not measured. Each cell is a real sampled Google Maps position, not a forecast.") }}</p>
+            <p class="mt-3 text-sm leading-6 text-slate-600"><span class="font-semibold">{{ $t("How to read the maps") }}:</span> {{ $t("Green = positions 1–3 (excellent visibility). Amber = positions 4–10 (good visibility). Dark grey = positions 11–") }}{{ $localVisibility['search_depth'] }} {{ $t("(limited visibility). Light grey") }} “{{ $localVisibility['search_depth'] }}+” {{ $t("= not found within the sampled top") }} {{ $localVisibility['search_depth'] }}, {{ $t("which is not a measured exact position. White “–” = not measured. Each cell is a real sampled Google Maps position, not a forecast.") }}</p>
             @if ($presentation['area_leaders'] !== [])
                 <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Who leads in your area") }}</h3>
                 <p class="mt-1 text-sm text-slate-600">{{ $t("Share of measured areas where each business appears in the Google Maps results across the tracked searches.") }}</p>
@@ -1070,8 +1069,13 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         <h2 id="service-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("Greplio AI Manager") }}</h2>
         <p class="mt-3 text-base leading-7 text-slate-800">{{ $t("Greplio is a done-for-you Google Business Profile manager, planned at") }} <strong>${{ number_format($aiPrice) }}{{ $t("/month per location") }}</strong>{{ $t(". It prepares improvements, keeps watch on your profile and reviews, and only changes your profile after you approve.") }}</p>
 
-        <div class="mt-6 space-y-3">
-            @foreach ($aiFeatures as $feature)
+        <div class="mt-6 space-y-6">
+            @foreach ($presentation['ai_manager_groups'] as $group)
+            <div>
+            <h3 class="text-lg font-semibold text-slate-950">{{ $t($group['title']) }}</h3>
+            <p class="text-base text-slate-700">{{ $t($group['outcome']) }}</p>
+            <div class="mt-3 space-y-3">
+            @foreach ($group['features'] as $feature)
                 @php($status = $featureStatus($feature['status'] ?? 'coming_soon'))
                 <div class="rounded-xl border border-slate-200 p-4">
                     <div class="flex flex-wrap items-center gap-2">
@@ -1087,6 +1091,9 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                         @endif
                     </div>
                 </div>
+            @endforeach
+            </div>
+            </div>
             @endforeach
         </div>
 
