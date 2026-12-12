@@ -295,6 +295,11 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - `backup/pre-ai-manager-2026-11-29`, `backup/pre-ai-manager-main-2026-11-29`,
   `backup/pre-ai-manager-latest-2026-11-29` — pre-existing GitHub snapshots.
 
+## Growth audit acceptance (2026-12-12)
+
+- `greplio-growth-audit-acceptance.zip` (SHA-256 `82bdf2f313f00896f0f093d1ab82c6c6673eca9554ebdc89558e461bdb9baef2`) in
+  `silviu6601/dentalpostify-evidence`; app commit `087ef405`. Start with `START-HERE.html` and `KNOWN-LIMITATIONS.md`.
+
 ## Notes
 
 - Obsolete Greplio product/operations documents were removed from the active
