@@ -97,6 +97,8 @@ class ProfileOpportunityService
         $proposed = $action === null ? [] : $this->formatter->lines($key, $action->proposed_value, $names);
         $editable = $this->editable($key, $snapshot);
         $state = $this->state($action, $area['action'], $editable, $current);
+        $pending = in_array($state, ['ready_for_approval', 'approved'], true);
+        $splitShifts = $key === 'regular_hours' && ! $editable;
         $writes = (bool) config('services.profile_optimization.public_write_enabled', false);
 
         return [
@@ -111,6 +113,9 @@ class ProfileOpportunityService
             },
             'current' => $current,
             'proposed' => $proposed,
+            'periods' => $key === 'regular_hours'
+                ? (array) data_get($pending ? $action?->proposed_value : $this->currentValue($key, $snapshot), 'periods', [])
+                : [],
             'action_id' => $action?->getKey(),
             'fingerprint' => $action === null ? null : $this->validator->reviewFingerprint($action),
             'state' => $state,
@@ -132,6 +137,7 @@ class ProfileOpportunityService
             'confirmation' => $state === 'needs_you' ? 'I need the facts from you; I will not guess them.' : null,
             'execution' => match (true) {
                 $area['action'] === null => $this->guidance($key),
+                $splitShifts => 'Your hours include a break during the day. Please change them in Google for now, so that I do not remove it.',
                 ! $editable => 'I cannot change this through Google for your business.',
                 $writes => 'After you approve, I send exactly this to Google and read it back to check it.',
                 default => 'Publishing to Google is switched off at the moment. Approving records your decision and changes nothing on Google.',
@@ -140,8 +146,9 @@ class ProfileOpportunityService
                 'verified' => 'Read back from Google on '.$action?->verified_at?->isoFormat('LL').'.',
                 'simulated' => 'Checked against a simulated read-back. Google was not changed.',
                 'submitted' => 'Sent, but Google does not show it yet.',
-                'failed' => $action?->failure_message,
-                default => $action?->failure_message,
+                default => $action?->failure_code === 'reconciliation_required'
+                    ? 'I could not confirm the result. Please check your Google profile before trying again.'
+                    : $action?->failure_message,
             },
         ];
     }
@@ -189,7 +196,11 @@ class ProfileOpportunityService
             'phone' => $profile['primary_phone'] ?? null,
             'website' => $profile['website'] ?? null,
             'links' => $profile['place_actions'] ?? null,
-            'photos' => ($profile['media_count'] ?? 0) > 0 ? $profile['media_count'].' photos on your profile' : null,
+            'photos' => match ($count = (int) ($profile['media_count'] ?? 0)) {
+                0 => null,
+                1 => '1 photo on your profile',
+                default => $count.' photos on your profile',
+            },
             'service_area' => collect((array) data_get($profile, 'service_area.places.placeInfos', []))->pluck('placeName')->implode(', '),
             default => null,
         };
@@ -206,6 +217,8 @@ class ProfileOpportunityService
             'links' => ($capabilities['place_actions'] ?? null) === 'available',
             'photos' => ($capabilities['media'] ?? null) === 'available',
             'products', 'service_area' => false,
+            // The hours form holds one opening period per day.
+            'regular_hours' => collect((array) data_get($snapshot->normalized, 'regular_hours.periods', []))->duplicates('openDay')->isEmpty(),
             default => true,
         };
     }

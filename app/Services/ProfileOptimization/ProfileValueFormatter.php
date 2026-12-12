@@ -78,7 +78,7 @@ class ProfileValueFormatter
         return $description === '' ? $name : $name.' — '.$description;
     }
 
-    private function time(mixed $value): string
+    public function time(mixed $value): string
     {
         return is_array($value)
             ? sprintf('%02d:%02d', $value['hours'] ?? 0, $value['minutes'] ?? 0)

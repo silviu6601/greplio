@@ -180,7 +180,7 @@ class ProfileChangeValidator
         $phone = is_array($value) ? (string) ($value['primaryPhone'] ?? '') : '';
 
         if (preg_match('/^\+[1-9]\d{7,14}$/', $phone) !== 1) {
-            throw new InvalidArgumentException('The primary phone must use E.164 format.');
+            throw new InvalidArgumentException('Use the international format with the country code, for example +1 512 555 0100.');
         }
     }
 

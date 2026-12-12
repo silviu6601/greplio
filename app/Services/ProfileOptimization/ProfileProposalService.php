@@ -50,6 +50,7 @@ class ProfileProposalService
         private readonly BusinessActionRegistry $registry,
         private readonly BusinessContextService $context,
         private readonly BundleSocialClient $client,
+        private readonly ProfileValueFormatter $formatter,
     ) {}
 
     /**
@@ -69,6 +70,7 @@ class ProfileProposalService
         $value = $this->value($location, $area, $snapshot, $input, $photo);
         $current = $this->payloads->fieldValue($snapshot, $this->payloads->fieldFor($actionKey));
         $definition = $this->registry->get($actionKey);
+        $this->rejectUnchanged($snapshot, $area, $value, $current);
         $action = $location->businessActions()
             ->where('business_growth_plan_id', $plan->getKey())
             ->where('registry_key', $actionKey)
@@ -128,6 +130,26 @@ class ProfileProposalService
         $action->save();
 
         return $action;
+    }
+
+    /**
+     * Nothing is offered for approval when the profile already says it.
+     */
+    private function rejectUnchanged(ProfileSnapshot $snapshot, string $area, mixed $value, mixed $current): void
+    {
+        if ($area === 'photos') {
+            return;
+        }
+
+        $names = [...$this->opportunities->attributeOptions($snapshot, false), ...$this->opportunities->attributeOptions($snapshot, true)];
+        $proposed = $this->formatter->lines($area, $value, $names);
+        $existing = $this->formatter->lines($area, $current, $names);
+        // These areas change one entry; the others replace the whole value.
+        $addsOne = in_array($area, ['attributes', 'accessibility', 'links'], true);
+
+        if (array_diff($proposed, $existing) === [] && ($addsOne || count($proposed) === count($existing))) {
+            $this->fail('That is already what your profile shows, so there is nothing to change.');
+        }
     }
 
     /**

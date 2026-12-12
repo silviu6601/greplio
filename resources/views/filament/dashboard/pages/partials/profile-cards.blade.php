@@ -62,7 +62,7 @@
                             @break
                         @case('services')
                         @case('additional_categories')
-                            <label class="block text-sm font-semibold">{{ $card['key'] === 'services' ? __('One service per line, optionally “Name - short description”') : __('One Google category per line') }}
+                            <label class="block text-sm font-semibold">{{ $card['key'] === 'services' ? __('New services, one per line, optionally “Name - short description”. Your current services stay.') : __('Every additional category you want, one Google category per line') }}
                                 <textarea wire:model="input.text" rows="5" class="{{ $field }} mt-1"></textarea>
                             </label>
                             @break

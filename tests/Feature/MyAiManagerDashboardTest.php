@@ -107,7 +107,7 @@ class MyAiManagerDashboardTest extends FeatureTest
         ]);
 
         Livewire::test(ProfileOptimization::class, ['location' => $location->id])
-            ->assertSee('What I have discovered')
+            ->assertDontSee('google_location_id')
             ->assertSee('Your profile, area by area')
             ->assertSee('Approve this exact change')
             ->assertSee('What I have completed')

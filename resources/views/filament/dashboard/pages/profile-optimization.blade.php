@@ -3,7 +3,6 @@
         $location = $this->selectedLocation();
         $audit = $this->latestAudit();
         $plan = $this->activePlan();
-        $discovered = $this->discoveredFacts();
         $cards = $this->cards();
         $completed = $this->completedActions();
         $monitoring = $this->monitoringScan();
@@ -38,23 +37,6 @@
                 <h2 id="manager-overview" class="greplio-section-title">{{ __('Your profile at a glance') }}</h2>
                 <p class="text-gray-700 dark:text-gray-300">{{ $audit->summary }}</p>
             </section>
-
-            @if ($discovered->isNotEmpty())
-                <section class="space-y-3" aria-labelledby="manager-discovered">
-                    <h2 id="manager-discovered" class="greplio-section-title">{{ __('What I have discovered') }}</h2>
-                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
-                        @foreach ($discovered as $fact)
-                            <li class="flex items-start gap-3 py-3">
-                                <x-filament::icon icon="heroicon-o-magnifying-glass" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                                <div class="min-w-0">
-                                    <p class="font-semibold text-gray-950 dark:text-white">{{ $fact->key }}</p>
-                                    <p class="text-sm text-gray-700 dark:text-gray-300">{{ $this->displayProposed($fact->value) ?: __('Observed, still verifying details.') }}</p>
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
-                </section>
-            @endif
 
             @include('filament.dashboard.pages.partials.profile-cards')
 

@@ -255,6 +255,27 @@ class ProfileWorkspaceTest extends FeatureTest
         $this->proposals()->approve($elsewhere, $this->owner, $action->id, 'x');
     }
 
+    public function test_the_hours_form_keeps_current_days_and_unchanged_values_are_not_offered(): void
+    {
+        $this->google['regular_hours'] = ['periods' => [['openDay' => 'MONDAY', 'openTime' => ['hours' => 8], 'closeDay' => 'MONDAY', 'closeTime' => ['hours' => 17]]]];
+        $this->snapshot();
+
+        Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
+            ->call('edit', 'regular_hours')
+            ->assertSet('input.hours.MONDAY', ['open' => '08:00', 'close' => '17:00'])
+            ->call('saveProposal')
+            ->assertHasErrors('proposal')
+            ->set('input.hours.SATURDAY', ['open' => '09:00', 'close' => '13:00'])
+            ->call('saveProposal')
+            ->assertHasNoErrors();
+
+        $this->assertSame(['MONDAY', 'SATURDAY'], array_column($this->action('update_regular_hours')->proposed_value['periods'], 'openDay'));
+
+        $this->google['regular_hours'] = ['periods' => [['openDay' => 'MONDAY', 'openTime' => '08:00'], ['openDay' => 'MONDAY', 'openTime' => '14:00']]];
+        $this->snapshot();
+        $this->assertFalse($this->card('regular_hours')['can_edit']);
+    }
+
     public function test_a_drafted_description_only_fills_the_box(): void
     {
         $this->seed(AiBrainSeeder::class);
@@ -265,6 +286,10 @@ class ProfileWorkspaceTest extends FeatureTest
         Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
             ->call('edit', 'description')
             ->call('draftDescription')
+            ->assertHasErrors('proposal')
+            ->set('input.text', 'Family dentist, check-ups and cleanings, evening visits.')
+            ->call('draftDescription')
+            ->assertHasNoErrors()
             ->assertSet('input.text', 'We are a dentist in Austin.');
 
         $this->assertSame(0, BusinessAction::query()->whereBelongsTo($this->location)->count());

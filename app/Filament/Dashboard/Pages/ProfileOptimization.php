@@ -12,6 +12,7 @@ use App\Services\ProfileOptimization\ProfileDescriptionDrafter;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileOptimizationService;
 use App\Services\ProfileOptimization\ProfileProposalService;
+use App\Services\ProfileOptimization\ProfileValueFormatter;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -67,11 +68,6 @@ class ProfileOptimization extends Page
         return $this->location()->businessGrowthPlans()->where('status', 'active')->latest('version')->first();
     }
 
-    public function discoveredFacts(): Collection
-    {
-        return $this->location()->businessFacts()->current()->latest('observed_at')->limit(6)->get();
-    }
-
     /**
      * History spans every plan, so a new review never hides what happened before.
      */
@@ -120,32 +116,6 @@ class ProfileOptimization extends Page
         return $this->location()->profileGuardScans()->latest('finished_at')->first();
     }
 
-    public function displayProposed(mixed $value): string
-    {
-        if (is_array($value)) {
-            if (array_is_list($value)) {
-                return collect($value)
-                    ->map(fn (mixed $item): string => $this->displayProposed($item))
-                    ->filter()
-                    ->implode("\n");
-            }
-
-            $lines = [];
-
-            foreach ($value as $key => $item) {
-                if ($item === null || $item === '') {
-                    continue;
-                }
-
-                $lines[] = ucfirst((string) str_replace(['_', '-'], ' ', (string) $key)).': '.$this->displayProposed($item);
-            }
-
-            return implode("\n", $lines);
-        }
-
-        return filled($value) ? trim((string) $value) : '';
-    }
-
     public function executionLabel(?string $status): string
     {
         return match ($status) {
@@ -179,10 +149,20 @@ class ProfileOptimization extends Page
         $this->editing = $area;
         $this->photo = null;
         $card = $this->cards()->firstWhere('key', $area);
-        // Start from the full proposed or current text so nothing is retyped.
-        $this->input = in_array($area, ['description', 'phone', 'website'], true)
+        // Start from the full proposed or current value: nothing is retyped, and
+        // a form that replaces the whole value cannot drop what was left out.
+        $this->input = in_array($area, ['description', 'primary_category', 'additional_categories', 'phone', 'website'], true)
             ? ['text' => implode("\n", $card['proposed'] ?: $card['current'])]
             : ['text' => ''];
+
+        foreach ($card['periods'] as $period) {
+            $formatter = app(ProfileValueFormatter::class);
+            $close = $formatter->time($period['closeTime'] ?? null);
+            $this->input['hours'][$period['openDay']] = [
+                'open' => $formatter->time($period['openTime'] ?? null),
+                'close' => $close === '24:00' ? '00:00' : $close,
+            ];
+        }
     }
 
     public function cancelEdit(): void
@@ -195,7 +175,17 @@ class ProfileOptimization extends Page
     {
         abort_unless($this->canManageLocation($this->location()), 403);
         $snapshot = app(ProfileOpportunityService::class)->snapshot($this->location());
-        $text = $snapshot === null ? null : app(ProfileDescriptionDrafter::class)->draft($snapshot);
+        $drafter = app(ProfileDescriptionDrafter::class);
+        $notes = (string) ($this->input['text'] ?? '');
+
+        if ($snapshot !== null && ! $drafter->hasEnoughFacts($snapshot, $notes)) {
+            $this->addError('proposal', __('Write a few words in the box about what you offer and what makes you different, then press “Draft it for me” again.'));
+
+            return;
+        }
+
+        $this->resetValidation();
+        $text = $snapshot === null ? null : $drafter->draft($snapshot, $notes);
 
         if ($text === null) {
             $this->addError('proposal', __("I couldn't write a reliable draft just now. You can type your own."));
