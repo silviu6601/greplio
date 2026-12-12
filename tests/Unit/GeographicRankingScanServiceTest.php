@@ -128,4 +128,48 @@ class GeographicRankingScanServiceTest extends TestCase
         $this->assertGreaterThan(23.560, $lngs->min());
         $this->assertLessThan(23.600, $lngs->max());
     }
+
+    public function test_scan_aggregates_competitor_area_coverage_without_extra_provider_calls(): void
+    {
+        $client = Mockery::mock(DataForSeoClient::class);
+        $client->shouldReceive('googleMapsLiveAdvancedBatch')
+            ->once()
+            ->andReturnUsing(fn (array $searches): array => array_map(fn (): array => [
+                'items' => [[
+                    'items' => [
+                        ['title' => 'Rival One', 'place_id' => 'rival-1', 'rank_group' => 1, 'rating' => ['value' => 4.8, 'votes_count' => 120]],
+                        ['title' => 'Demo Dental', 'place_id' => 'demo-place', 'rank_group' => 2],
+                        ['title' => 'Rival Two', 'place_id' => 'rival-2', 'rank_group' => 7],
+                        ['title' => 'Far Away', 'place_id' => 'far', 'rank_group' => 15],
+                    ],
+                ]],
+                'cost_usd' => 0.002,
+                'raw_status' => 200,
+                'error' => null,
+            ], $searches));
+
+        $budgets = Mockery::mock(ProspectBudgetService::class);
+        $budgets->shouldReceive('reserve')->once()->andReturn(0.01);
+        $budgets->shouldReceive('settle')->once();
+
+        $result = (new GeographicRankingScanService($client, $budgets))->scan(
+            'cabinet stomatologic Iasi',
+            'Iasi',
+            [46.77, 23.58],
+            ['business_name' => 'Demo Dental', 'place_id' => 'demo-place', 'address' => ''],
+            'ro',
+            1500,
+            4,
+            1,
+        );
+
+        $names = collect($result['competitors'])->pluck('name')->all();
+        $this->assertSame(['Rival One', 'Rival Two'], $names);
+        $this->assertSame(5, $result['competitors'][0]['top_three_cells']);
+        $this->assertSame(0, $result['competitors'][1]['top_three_cells']);
+        $this->assertSame(5, $result['competitors'][1]['top_ten_cells']);
+        $this->assertSame(4.8, $result['competitors'][0]['rating']);
+        $this->assertNotContains('Demo Dental', $names);
+        $this->assertNotContains('Far Away', $names);
+    }
 }

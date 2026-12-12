@@ -222,7 +222,7 @@ class ProspectIntelligenceSchemas
                     'maxItems' => 40,
                     'items' => [
                         'type' => 'object',
-                        'required' => ['id', 'classification', 'relevance', 'why_it_matters', 'supported_by', 'requires_confirmation'],
+                        'required' => ['id', 'classification', 'relevance', 'why_it_matters', 'supported_by', 'requires_confirmation', 'customer_need'],
                         'properties' => [
                             'id' => ['type' => 'string'],
                             'classification' => [
@@ -243,12 +243,57 @@ class ProspectIntelligenceSchemas
                             'why_it_matters' => ['type' => 'string'],
                             'supported_by' => ['type' => 'array', 'items' => ['type' => 'string']],
                             'requires_confirmation' => ['type' => 'boolean'],
+                            'customer_need' => ['type' => 'string'],
                         ],
                         'additionalProperties' => false,
                     ],
                 ],
             ],
             'additionalProperties' => false,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function growthPlan(): array
+    {
+        return [
+            'type' => 'object',
+            'required' => ['weeks'],
+            'additionalProperties' => false,
+            'properties' => [
+                'weeks' => [
+                    'type' => 'array',
+                    'minItems' => 4,
+                    'maxItems' => 4,
+                    'items' => [
+                        'type' => 'object',
+                        'required' => ['week', 'title', 'actions'],
+                        'additionalProperties' => false,
+                        'properties' => [
+                            'week' => ['type' => 'integer'],
+                            'title' => ['type' => 'string'],
+                            'actions' => [
+                                'type' => 'array',
+                                'minItems' => 1,
+                                'maxItems' => 3,
+                                'items' => [
+                                    'type' => 'object',
+                                    'required' => ['opportunity_ref', 'action', 'owner', 'why'],
+                                    'additionalProperties' => false,
+                                    'properties' => [
+                                        'opportunity_ref' => ['type' => 'string'],
+                                        'action' => ['type' => 'string'],
+                                        'owner' => ['type' => 'string', 'enum' => ['greplio_prepares', 'owner_confirms', 'owner_provides', 'greplio_monitors']],
+                                        'why' => ['type' => 'string'],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 }

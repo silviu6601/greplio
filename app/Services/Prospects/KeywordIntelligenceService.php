@@ -481,6 +481,7 @@ class KeywordIntelligenceService
         $candidate['why_it_matters'] = (string) ($classification['why_it_matters'] ?? '');
         $candidate['supported_by'] = array_values(array_map('strval', (array) ($classification['supported_by'] ?? [])));
         $candidate['requires_confirmation'] = (bool) ($classification['requires_confirmation'] ?? false);
+        $candidate['customer_need'] = mb_strtolower(trim((string) ($classification['customer_need'] ?? '')));
         $candidate['classification_provenance'] = $provenance;
         $candidate['assessment_complete'] = $complete;
         $candidate['incomplete_reason'] = $complete ? null : $incompleteReason;
@@ -825,6 +826,7 @@ class KeywordIntelligenceService
             'why_it_matters' => (string) ($candidate['why_it_matters'] ?? ''),
             'supported_by' => array_values(array_map('strval', (array) ($candidate['supported_by'] ?? []))),
             'requires_confirmation' => (bool) ($candidate['requires_confirmation'] ?? false),
+            'customer_need' => (string) ($candidate['customer_need'] ?? ''),
             'search_volume_national' => $candidate['search_volume_national'] ?? null,
             'search_volume_local' => null,
             'demand_scope' => 'unavailable',
@@ -937,12 +939,19 @@ class KeywordIntelligenceService
 
         foreach ($acquisition as $candidate) {
             $offering = $this->offeringKey((string) ($candidate['keyword'] ?? ''));
+            $need = (string) ($candidate['customer_need'] ?? '');
+            $needKey = $need !== '' ? 'need:'.$need : null;
 
-            if ($offering === '' || isset($seen[$offering])) {
+            if ($offering === '' || isset($seen[$offering]) || ($needKey !== null && isset($seen[$needKey]))) {
                 continue;
             }
 
             $seen[$offering] = true;
+
+            if ($needKey !== null) {
+                $seen[$needKey] = true;
+            }
+
             $selected[] = $candidate;
 
             if (count($selected) >= self::GEO_TRACKING_LIMIT) {

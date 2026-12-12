@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\AiBrainFeature;
+use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\Prospects\PreparedWorkSchemas;
@@ -353,5 +354,87 @@ class PreparedWorkServiceTest extends TestCase
 
         $this->assertSame('', $prepared['description']['text']);
         $this->assertSame('needs_confirmation', $prepared['description']['status']);
+    }
+
+    private function resultWithDescription(string $text): AiProviderResult
+    {
+        $base = $this->adaptiveResult();
+
+        return new AiProviderResult(
+            provider: $base->provider,
+            model: $base->model,
+            protocol: $base->protocol,
+            content: '{}',
+            structured: [...(array) $base->structured, 'description' => ['text' => $text, 'status' => 'ready_for_approval', 'evidence' => 'Grounded.']],
+            inputTokens: 50,
+            outputTokens: 60,
+            durationMs: 1,
+            estimatedCost: 0.000001,
+        );
+    }
+
+    public function test_a_founding_year_is_allowed_only_when_the_evidence_states_it(): void
+    {
+        $text = 'NeoQRcode is a marketing agency in Chicago that has helped local businesses with QR code marketing since 1973.';
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->twice()->andReturn($this->resultWithDescription($text)));
+
+        $grounded = app(PreparedWorkService::class)->build($this->profile(), ['description' => 'Founded in 1973, we help local businesses since day one.'], []);
+        $ungrounded = app(PreparedWorkService::class)->build($this->profile(), ['description' => 'We help local businesses.'], []);
+
+        $this->assertSame('adaptive', $grounded['mode']);
+        $this->assertSame($text, $grounded['description']['text']);
+        $this->assertSame('deterministic', $ungrounded['mode']);
+    }
+
+    public function test_a_truncated_first_response_is_retried_once(): void
+    {
+        $calls = 0;
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock) use (&$calls): void {
+            $mock->shouldReceive('run')->twice()->andReturnUsing(function () use (&$calls): AiProviderResult {
+                if (++$calls === 1) {
+                    throw new AiBrainException('empty_response', 'truncated');
+                }
+
+                return $this->adaptiveResult();
+            });
+        });
+
+        $prepared = app(PreparedWorkService::class)->build($this->profile(), null, []);
+
+        $this->assertSame('adaptive', $prepared['mode']);
+        $this->assertSame(2, $calls);
+    }
+
+    public function test_public_listing_services_are_sent_to_the_model_as_the_business_services(): void
+    {
+        config()->set('services.prospect_intelligence.ai_enabled', true);
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')
+            ->once()
+            ->withArgs(fn (string $provider, ?string $model, array $payload): bool => str_contains((string) $payload['prompt'], 'Sewer Repair')
+                && str_contains((string) $payload['prompt'], 'Romanian'))
+            ->andReturn($this->adaptiveResult()));
+
+        app(PreparedWorkService::class)->buildPublic([
+            'business_name' => 'Exemplu Instalatii',
+            'category' => 'Plumber',
+            'address' => 'Strada Exemplu 1, Iasi',
+            'services' => [['title' => 'Sewer Repair', 'snippet' => 'Repairs sewer lines.', 'category' => 'Service']],
+        ], [], ['country' => 'Romania', 'language' => 'ro', 'keywords' => []]);
+    }
+
+    public function test_an_owner_description_about_the_business_is_offering_evidence_but_placeholder_text_is_not(): void
+    {
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->twice()->andReturn($this->adaptiveResult()));
+        $profile = ['business_name' => 'Village West Veterinary', 'primary_category' => ['displayName' => 'Animal hospital'], 'service_items' => [], 'address' => ['locality' => 'Chicago']];
+
+        $own = app(PreparedWorkService::class)->build($profile, ['description' => 'Village West Veterinary provides primary and urgent care for dogs and cats in Ukrainian Village.'], []);
+        $placeholder = app(PreparedWorkService::class)->build($profile, ['description' => 'ACMESoftwareGroup is a leading technology firm specializing in innovative software solutions for businesses.'], []);
+
+        $this->assertNotSame('', $own['description']['text']);
+        $this->assertSame('', $placeholder['description']['text']);
+        $this->assertSame('needs_confirmation', $placeholder['description']['status']);
     }
 }

@@ -418,7 +418,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                         @foreach ($matrix['rows'] as $matrixRow)
                                             <tr>
                                                 @foreach ($matrixRow as $cell)
-                                                    <td title="{{ $cell['title'] }}" class="h-10 w-10 rounded-md border border-slate-200 text-center text-sm font-semibold sm:h-11 sm:w-11" style="background: {{ $cell['bg'] }}; color: {{ $cell['fg'] }};">{{ $cell['label'] }}</td>
+                                                    <td title="{{ $cell['title'] }}" class="h-10 w-10 rounded-md border text-center text-sm font-semibold sm:h-11 sm:w-11 {{ $cell['center'] ? 'border-2 border-slate-900' : 'border-slate-200' }}" style="background: {{ $cell['bg'] }}; color: {{ $cell['fg'] }};">{{ $cell['label'] }}</td>
                                                 @endforeach
                                             </tr>
                                         @endforeach
@@ -436,7 +436,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                     @if ($matrix['unavailable'] > 0)
                                         <div class="flex justify-between gap-3"><dt>Not measured</dt><dd class="font-semibold">{{ $matrix['unavailable'] }}</dd></div>
                                     @endif
-                                    <p class="pt-1 text-sm text-slate-600">North is at the top. Measured {{ \Illuminate\Support\Carbon::parse((string) data_get($heatmap, 'observed_at', now()))->format('M j, Y') }}{{ $matrix['extent'] ? ' · area about '.$matrix['extent'] : '' }}.</p>
+                                    <p class="pt-1 text-sm text-slate-600">North is at the top; the outlined cell is your business location. Measured {{ \Illuminate\Support\Carbon::parse((string) data_get($heatmap, 'observed_at', now()))->format('M j, Y') }}{{ $matrix['extent'] ? ' · area about '.$matrix['extent'] : '' }}.</p>
                                 </dl>
                             </div>
                         @else
@@ -461,6 +461,20 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 @endforeach
             </div>
             <p class="mt-3 text-sm leading-6 text-slate-600">Green = positions 1–3 · Amber = 4–10 · Dark grey = 11 or lower · Light grey = not found in the sampled results · White “–” = not measured. Each cell is a real sampled Google Maps position, not a forecast.</p>
+            @if ($presentation['area_leaders'] !== [])
+                <h3 class="mt-6 text-lg font-semibold text-slate-950">Who leads in your area</h3>
+                <p class="mt-1 text-sm text-slate-600">Share of measured areas where each business appears in the Google Maps results across the tracked searches.</p>
+                <div class="mt-3 overflow-x-auto">
+                    <table class="min-w-full text-left text-base">
+                        <thead><tr class="border-b border-slate-200 text-sm text-slate-600"><th class="p-3 font-semibold">Business</th><th class="p-3 font-semibold">Rating</th><th class="p-3 font-semibold">Reviews</th><th class="p-3 font-semibold">Top 3</th><th class="p-3 font-semibold">Top 10</th></tr></thead>
+                        <tbody>
+                            @foreach ($presentation['area_leaders'] as $leader)
+                                <tr class="border-b border-slate-100"><td class="p-3 font-medium">{{ $leader['name'] }}</td><td class="p-3">{{ $leader['rating'] ?? '—' }}</td><td class="p-3">{{ $leader['review_count'] ?? '—' }}</td><td class="p-3">{{ $leader['top_three_share'] }}%</td><td class="p-3">{{ $leader['top_ten_share'] }}%</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         @endif
     </section>
 

@@ -289,6 +289,30 @@ class KeywordIntelligenceServiceTest extends TestCase
         $this->assertCount(1, $result['geo_tracking_candidates']);
     }
 
+    public function test_customer_need_groups_synonyms_with_no_shared_words_and_keeps_distinct_needs(): void
+    {
+        $provider = [
+            ['keyword' => 'optimizare seo Iași', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 90]],
+            ['keyword' => 'pozitionare site pe google Iași', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 80]],
+            ['keyword' => 'reclame facebook Iași', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 70]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['category'], false, 'optimizare seo'),
+            $this->record('k2', 'acquisition', 'relevant', ['category'], false, 'optimizare seo'),
+            $this->record('k3', 'acquisition', 'relevant', ['category'], false, 'publicitate social media'),
+        ], [
+            'business_name' => 'Exemplu Marketing',
+            'category' => 'Servicii de marketing pe Internet',
+            'services' => [],
+        ]);
+
+        $this->assertSame(
+            ['optimizare seo Iași', 'reclame facebook Iași'],
+            collect($result['geo_tracking_candidates'])->pluck('keyword')->all(),
+        );
+    }
+
     public function test_hvac_synonyms_accepted_but_supplier_training_and_community_rejected(): void
     {
         $provider = [
@@ -559,7 +583,7 @@ class KeywordIntelligenceServiceTest extends TestCase
      * @param  array<int, string>  $supportedBy
      * @return array<string, mixed>
      */
-    private function record(string $id, string $classification, string $relevance, array $supportedBy = [], bool $requiresConfirmation = false): array
+    private function record(string $id, string $classification, string $relevance, array $supportedBy = [], bool $requiresConfirmation = false, string $need = ''): array
     {
         return [
             'id' => $id,
@@ -568,6 +592,7 @@ class KeywordIntelligenceServiceTest extends TestCase
             'why_it_matters' => 'Test relevance explanation.',
             'supported_by' => $supportedBy,
             'requires_confirmation' => $requiresConfirmation,
+            'customer_need' => $need,
         ];
     }
 }

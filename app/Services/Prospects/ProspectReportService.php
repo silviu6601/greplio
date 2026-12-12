@@ -234,11 +234,22 @@ class ProspectReportService
                 : $this->unavailableSearchDemand('Keyword demand research is not enabled for public reports.');
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
-            $managementPlan = $this->managementPlan($business, $comparison, $visibility, $deterministic);
             $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive);
+            $managementPlan = $this->managementPlans->buildIntelligent(
+                $business,
+                $comparison,
+                $visibility,
+                (array) ($analysis['opportunities'] ?? []),
+                ['language' => $context['language']],
+            );
             $businessUnderstanding = $this->businessUnderstanding($report, $business, $comprehensive);
             $summary = $this->summary($business, $competitors, $analysis['summary']);
-            $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive);
+            $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive, [
+                'country' => $context['country'],
+                'language' => $context['language'],
+                'keywords' => collect((array) ($searchDemand['acquisition_keywords'] ?? []))->pluck('keyword')->filter()->values()->all(),
+                'understanding' => (array) data_get($businessUnderstanding, 'dimensions', []),
+            ]);
             $hasProviderFailure = collect(data_get($visibility, 'queries', []))
                 ->contains(fn (array $query): bool => ($query['status'] ?? null) === 'provider_failure');
             $providerCheckpoints = $report->providerCalls()->get();

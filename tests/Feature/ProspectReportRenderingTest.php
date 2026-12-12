@@ -173,5 +173,25 @@ class ProspectReportRenderingTest extends TestCase
         $this->assertSame(1, $matrix['top_three']);
         $this->assertSame(8.0, $matrix['average_found']);
         $this->assertSame('2.0 km wide', $matrix['extent']);
+        $this->assertTrue($matrix['rows'][3][3]['center']);
+        $this->assertFalse($matrix['rows'][0][0]['center']);
+    }
+
+    public function test_area_leaders_use_valid_observations_only_and_merge_scans(): void
+    {
+        $report = $this->reportWithSelectiveReviewStep();
+        $points = [['status' => 'observed', 'position' => 3], ['status' => 'observed', 'position' => null], ['status' => 'provider_failure', 'position' => null], ['status' => 'observed', 'position' => 1]];
+        $report->search_visibility = ['geographic' => [
+            ['points' => $points, 'competitors' => [['name' => 'Rival One', 'place_id' => 'r1', 'rating' => 4.8, 'review_count' => 120, 'top_three_cells' => 2, 'top_ten_cells' => 3]]],
+            ['points' => $points, 'competitors' => [['name' => 'Rival One', 'place_id' => 'r1', 'rating' => 4.8, 'review_count' => 120, 'top_three_cells' => 1, 'top_ten_cells' => 3], ['name' => 'Rival Two', 'place_id' => 'r2', 'rating' => null, 'review_count' => null, 'top_three_cells' => 0, 'top_ten_cells' => 1]]],
+        ]];
+
+        $leaders = app(ProspectReportPresentation::class)->areaLeaders($report);
+
+        $this->assertSame(['Rival One', 'Rival Two'], array_column($leaders, 'name'));
+        $this->assertSame(50, $leaders[0]['top_three_share']);
+        $this->assertSame(100, $leaders[0]['top_ten_share']);
+        $this->assertSame(17, $leaders[1]['top_ten_share']);
+        $this->assertSame([], app(ProspectReportPresentation::class)->areaLeaders($this->reportWithSelectiveReviewStep()));
     }
 }

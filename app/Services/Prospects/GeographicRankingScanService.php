@@ -60,6 +60,7 @@ class GeographicRankingScanService
         $this->budgets->reserve($estimate * count($points), $reservation, 'geo_scan', $internalValidation);
         $actualCost = 0.0;
         $observations = [];
+        $competitorCells = [];
 
         try {
             $searches = array_map(
@@ -95,8 +96,30 @@ class GeographicRankingScanService
 
                 $position = null;
                 $cost = is_numeric($response['cost_usd'] ?? null) ? (float) $response['cost_usd'] : 0.0;
+                $flattened = $this->flattenProviderItems((array) ($response['items'] ?? []));
 
-                foreach ($this->flattenProviderItems((array) ($response['items'] ?? [])) as $item) {
+                foreach ($flattened as $item) {
+                    $rank = $item['rank_group'] ?? $item['rank_absolute'] ?? null;
+
+                    if (! is_numeric($rank) || (int) $rank > 10 || $this->matches($business, $item)) {
+                        continue;
+                    }
+
+                    $key = filled($item['place_id'] ?? null) ? 'p:'.$item['place_id'] : 'n:'.$this->normalize((string) ($item['title'] ?? ''));
+                    $competitorCells[$key] ??= [
+                        'name' => (string) ($item['title'] ?? ''),
+                        'place_id' => $item['place_id'] ?? null,
+                        'category' => (string) ($item['category'] ?? ''),
+                        'rating' => is_numeric(data_get($item, 'rating.value')) ? (float) data_get($item, 'rating.value') : null,
+                        'review_count' => is_numeric(data_get($item, 'rating.votes_count')) ? (int) data_get($item, 'rating.votes_count') : null,
+                        'top_three_cells' => 0,
+                        'top_ten_cells' => 0,
+                    ];
+                    $competitorCells[$key]['top_ten_cells']++;
+                    $competitorCells[$key]['top_three_cells'] += (int) $rank <= 3 ? 1 : 0;
+                }
+
+                foreach ($flattened as $item) {
                     if ($this->matches($business, $item)) {
                         $position = is_numeric($item['rank_group'] ?? null)
                             ? (int) $item['rank_group']
@@ -136,6 +159,11 @@ class GeographicRankingScanService
             ],
             'scope' => 'Bounded DataForSEO Maps coordinate scan; sampled observations, not a universal ranking.',
             'points' => $observations,
+            'competitors' => collect($competitorCells)
+                ->sortByDesc(fn (array $competitor): int => $competitor['top_three_cells'] * 100 + $competitor['top_ten_cells'])
+                ->take(8)
+                ->values()
+                ->all(),
             'cost_usd' => round($actualCost, 6),
         ];
     }

@@ -2,6 +2,13 @@
 
 namespace App\Services\Prospects;
 
+use App\Models\AiBrainFeature;
+use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\BudgetGuard;
+use App\Services\AiBrain\PromptRegistryService;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
 /**
  * Builds a business-specific 30-day management plan from the actual audit
  * findings. It never advertises future roadmap features as available and
@@ -9,6 +16,177 @@ namespace App\Services\Prospects;
  */
 class ManagementPlanService
 {
+    private const OWNER_LABELS = [
+        'greplio_prepares' => 'Greplio prepares, you approve',
+        'owner_confirms' => 'You confirm a fact',
+        'owner_provides' => 'You provide photos or documents',
+        'greplio_monitors' => 'Greplio monitors and reports',
+    ];
+
+    public function __construct(
+        private readonly AiProviderRouter $router,
+        private readonly PromptRegistryService $prompts,
+        private readonly BudgetGuard $aiBudgets,
+    ) {}
+
+    /**
+     * Intelligent prioritisation of the already-ranked, evidence-backed
+     * opportunities into a four-week plan. The model only orders and phrases
+     * supplied opportunities; code validates every reference and falls back to
+     * the deterministic plan when the output is unusable.
+     *
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $comparison
+     * @param  array<string, mixed>  $visibility
+     * @param  array<int, array<string, mixed>>  $opportunities
+     * @param  array{country?: string, language?: string}  $market
+     * @return array<int, array{week: int, title: string, detail: string, owner: string, benefit: string, requires: string}>
+     */
+    public function buildIntelligent(array $business, array $comparison, array $visibility, array $opportunities, array $market = []): array
+    {
+        $fallback = $this->build($business, $comparison, $visibility, ['opportunities' => $opportunities]);
+        $opportunities = array_values(array_filter($opportunities, fn ($o): bool => is_array($o) && filled($o['title'] ?? null)));
+
+        if ($opportunities === [] || ! config('services.ai_brain.enabled', true) || ! config('services.prospect_intelligence.ai_enabled', false)) {
+            return $fallback;
+        }
+
+        $feature = AiBrainFeature::query()->where('key', 'prospect_intelligence')->first();
+        $prompt = $feature === null ? null : $this->prompts->activeFor($feature, 'audit_growth_plan');
+
+        if ($feature === null || $prompt === null) {
+            return $fallback;
+        }
+
+        $refs = [];
+        $supplied = [];
+
+        foreach (array_slice($opportunities, 0, 12) as $index => $opportunity) {
+            $ref = 'O'.($index + 1);
+            $refs[$ref] = true;
+            $supplied[] = [
+                'ref' => $ref,
+                'title' => mb_substr((string) $opportunity['title'], 0, 120),
+                'why_it_matters' => mb_substr((string) ($opportunity['why_it_matters'] ?? ''), 0, 240),
+                'needs_owner_confirmation' => (bool) ($opportunity['requires_confirmation'] ?? false),
+                'greplio_has_prepared_work' => filled($opportunity['improvement'] ?? null)
+                    && $opportunity['improvement'] !== 'Confirmation needed before any change is prepared.',
+            ];
+        }
+
+        $facts = [
+            'category' => (string) ($business['category'] ?? ''),
+            'rating' => $business['rating'] ?? null,
+            'review_count' => $business['review_count'] ?? null,
+            'has_website' => filled($business['website'] ?? null),
+            'competitors_compared' => count((array) data_get($comparison, 'competitors', [])),
+            'maps_queries_observed' => collect((array) data_get($visibility, 'queries', []))->where('status', 'observed')->count(),
+            'output_language' => $this->languageName((string) ($market['language'] ?? 'en')),
+        ];
+        $parts = $this->prompts->composeParts($prompt, [
+            'business_name' => (string) ($business['business_name'] ?? ''),
+            'business_facts' => json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'opportunities' => json_encode($supplied, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        ]);
+        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
+        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $reservation = null;
+
+        try {
+            $reservation = $this->aiBudgets->reserve($feature, 'audit_growth_plan', $provider, is_string($model) ? $model : null, 2500, projectedInputTokens: 3000, operationCap: 0.05);
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                ['instructions' => $parts['system'], 'prompt' => $parts['user']],
+                ['schema' => ProspectIntelligenceSchemas::growthPlan(), 'schema_name' => 'audit_growth_plan', 'max_output_tokens' => 2500, 'reasoning_effort' => 'low', 'timeout' => 90],
+            );
+            $this->aiBudgets->settleSuccess($reservation, $result);
+            $plan = $this->validatedPlan((array) $result->structured, $supplied, $refs);
+
+            return $plan ?? $fallback;
+        } catch (Throwable $exception) {
+            if ($reservation !== null) {
+                $this->aiBudgets->settleFailure($reservation, $exception);
+            }
+
+            Log::info('Growth plan AI unavailable; deterministic plan used.', ['category' => $exception::class]);
+
+            return $fallback;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     * @param  array<int, array<string, mixed>>  $supplied
+     * @param  array<string, bool>  $refs
+     * @return array<int, array{week: int, title: string, detail: string, owner: string, benefit: string, requires: string}>|null
+     */
+    private function validatedPlan(array $output, array $supplied, array $refs): ?array
+    {
+        $weeks = array_values((array) ($output['weeks'] ?? []));
+
+        if (count($weeks) !== 4) {
+            return null;
+        }
+
+        $byRef = collect($supplied)->keyBy('ref');
+        $plan = [];
+
+        foreach ($weeks as $index => $week) {
+            $title = trim((string) ($week['title'] ?? ''));
+            $actions = array_values((array) ($week['actions'] ?? []));
+
+            if ($title === '' || mb_strlen($title) > 90 || $actions === [] || count($actions) > 3 || (int) ($week['week'] ?? 0) !== $index + 1) {
+                return null;
+            }
+
+            $lines = [];
+            $owners = [];
+            $benefit = '';
+
+            foreach ($actions as $action) {
+                $ref = (string) ($action['opportunity_ref'] ?? '');
+                $text = trim((string) ($action['action'] ?? ''));
+                $owner = (string) ($action['owner'] ?? '');
+
+                if (! isset($refs[$ref]) || $text === '' || mb_strlen($text) > 260 || ! isset(self::OWNER_LABELS[$owner])
+                    || preg_match('/guarantee|garant|rank(?:ing)?\s*#?1|number one|will (?:increase|boost|double)|vei (?:crește|dubla)/iu', $text) === 1) {
+                    return null;
+                }
+
+                $lines[] = $text;
+                $owners[$owner] = true;
+                $benefit = $benefit !== '' ? $benefit : trim((string) ($action['why'] ?? $byRef[$ref]['why_it_matters'] ?? ''));
+            }
+
+            $ownerKeys = array_keys($owners);
+            $plan[] = [
+                'week' => $index + 1,
+                'title' => $title,
+                'detail' => implode(' ', $lines),
+                'owner' => count($ownerKeys) === 1 ? self::OWNER_LABELS[$ownerKeys[0]] : 'Greplio prepares, you approve',
+                'benefit' => mb_substr($benefit, 0, 260),
+                'requires' => isset($owners['owner_confirms']) || isset($owners['owner_provides'])
+                    ? 'Your answers or materials for the items above.'
+                    : 'Your approval before anything is published.',
+            ];
+        }
+
+        return $plan;
+    }
+
+    private function languageName(string $code): string
+    {
+        return match (strtolower($code)) {
+            'ro' => 'Romanian',
+            'es' => 'Spanish',
+            'de' => 'German',
+            'fr' => 'French',
+            'it' => 'Italian',
+            default => 'American English',
+        };
+    }
+
     /**
      * @param  array<string, mixed>  $business
      * @param  array<string, mixed>  $comparison

@@ -288,7 +288,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                         @foreach ($matrix['rows'] as $matrixRow)
                             <tr>
                                 @foreach ($matrixRow as $cell)
-                                    <td style="width: 30px; height: 22px; padding: 0; text-align: center; font-size: 8pt; font-weight: 600; border: 1px solid #cbd5e1; background: {{ $cell['bg'] }}; color: {{ $cell['fg'] }};">{{ $cell['label'] }}</td>
+                                    <td style="width: 30px; height: 22px; padding: 0; text-align: center; font-size: 8pt; font-weight: 600; border: {{ $cell['center'] ? '2px solid #0f172a' : '1px solid #cbd5e1' }}; background: {{ $cell['bg'] }}; color: {{ $cell['fg'] }};">{{ $cell['label'] }}</td>
                                 @endforeach
                             </tr>
                         @endforeach
@@ -313,7 +313,19 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 @endif
             </div>
         @endforeach
-        <p class="muted">North is at the top. Green = positions 1–3 · Amber = 4–10 · Dark grey = 11 or lower · Light grey = not found in the sampled results · White “–” = not measured. This is a sampled snapshot, not a guarantee of future visibility.</p>
+        <p class="muted">North is at the top; the outlined cell is your business location. Green = positions 1–3 · Amber = 4–10 · Dark grey = 11 or lower · Light grey = not found in the sampled results · White “–” = not measured. This is a sampled snapshot, not a guarantee of future visibility.</p>
+        @if ($presentation['area_leaders'] !== [])
+            <h3>Who leads in your area</h3>
+            <p class="muted">Share of measured areas where each business appears in the Google Maps results across the tracked searches.</p>
+            <table>
+                <thead><tr><th>Business</th><th>Rating</th><th>Reviews</th><th>Top 3</th><th>Top 10</th></tr></thead>
+                <tbody>
+                    @foreach ($presentation['area_leaders'] as $leader)
+                        <tr><th style="font-weight: 400;">{{ $leader['name'] }}</th><td>{{ $leader['rating'] ?? '—' }}</td><td>{{ $leader['review_count'] ?? '—' }}</td><td>{{ $leader['top_three_share'] }}%</td><td>{{ $leader['top_ten_share'] }}%</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
     </div>
 
     @if ($competitorRows)

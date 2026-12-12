@@ -32,7 +32,7 @@ class PreparedWorkService
      * @param  array<string, mixed>  $comprehensive
      * @return array<string, mixed>
      */
-    public function build(array $authorizedProfile, ?array $publicObservation, array $comprehensive): array
+    public function build(array $authorizedProfile, ?array $publicObservation, array $comprehensive, array $market = []): array
     {
         $fallback = $this->deterministicBuild($authorizedProfile);
         $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->first();
@@ -42,39 +42,57 @@ class PreparedWorkService
             return ['mode' => 'deterministic', 'reason' => 'prompt_unavailable', ...$fallback];
         }
 
-        $grounding = $this->grounding($authorizedProfile, $publicObservation, $comprehensive);
+        $grounding = $this->grounding($authorizedProfile, $publicObservation, $comprehensive, $market);
         $parts = $this->prompts->composeParts($prompt, [
             'business_name' => (string) ($grounding['name'] ?? ''),
             'business_facts' => json_encode($grounding, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
         $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
         $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
-        $maxOutputTokens = (int) config('services.ai_brain.generation_max_output_tokens', 3000);
+        $maxOutputTokens = max(3000, (int) config('services.ai_brain.generation_max_output_tokens', 3000));
         $reservation = null;
 
         try {
-            $reservation = $this->aiBudgets->reserve(
-                $feature,
-                'prepared_work_generation',
-                $provider,
-                is_string($model) ? $model : null,
-                $maxOutputTokens,
-                projectedInputTokens: 5000,
-                operationCap: (float) config('services.prospect_intelligence.prepared_work_ai_cost_limit_usd', 0.15),
-            );
-            $result = $this->router->run(
-                $provider,
-                is_string($model) ? $model : null,
-                ['instructions' => $parts['system'], 'prompt' => $parts['user']],
-                [
-                    'schema' => PreparedWorkSchemas::generation(),
-                    'schema_name' => 'prepared_work_generation',
-                    'max_output_tokens' => $maxOutputTokens,
-                    'reasoning_effort' => 'low',
-                    'timeout' => 90,
-                ],
-            );
-            $this->aiBudgets->settleSuccess($reservation, $result);
+            $result = null;
+
+            for ($attempt = 1; $attempt <= 2; $attempt++) {
+                $tokens = $attempt === 1 ? $maxOutputTokens : (int) round($maxOutputTokens * 1.6);
+                $reservation = $this->aiBudgets->reserve(
+                    $feature,
+                    'prepared_work_generation',
+                    $provider,
+                    is_string($model) ? $model : null,
+                    $tokens,
+                    projectedInputTokens: 5000,
+                    operationCap: (float) config('services.prospect_intelligence.prepared_work_ai_cost_limit_usd', 0.15),
+                );
+
+                try {
+                    $result = $this->router->run(
+                        $provider,
+                        is_string($model) ? $model : null,
+                        ['instructions' => $parts['system'], 'prompt' => $parts['user']],
+                        [
+                            'schema' => PreparedWorkSchemas::generation(),
+                            'schema_name' => 'prepared_work_generation',
+                            'max_output_tokens' => $tokens,
+                            'reasoning_effort' => 'low',
+                            'timeout' => 90,
+                        ],
+                    );
+                    $this->aiBudgets->settleSuccess($reservation, $result);
+
+                    break;
+                } catch (AiBrainException $exception) {
+                    $this->aiBudgets->settleFailure($reservation, $exception);
+                    $reservation = null;
+
+                    if ($attempt === 2 || ! in_array($exception->category, ['empty_response', 'invalid_response'], true)) {
+                        throw $exception;
+                    }
+                }
+            }
+
             $prepared = $this->validateAdaptive((array) $result->structured, $grounding);
 
             if ($prepared === null) {
@@ -116,7 +134,7 @@ class PreparedWorkService
      * @param  array<string, mixed>  $comprehensive
      * @return array<string, mixed>
      */
-    public function buildPublic(array $business, array $comprehensive): array
+    public function buildPublic(array $business, array $comprehensive, array $market = []): array
     {
         $syntheticProfile = [
             'business_name' => (string) ($business['business_name'] ?? ''),
@@ -124,14 +142,20 @@ class PreparedWorkService
             'address' => (string) ($business['address'] ?? ''),
             'phone' => (string) ($business['phone'] ?? ''),
             'website' => (string) ($business['website'] ?? ''),
-            'service_items' => [],
+            'service_items' => collect((array) ($business['services'] ?? []))
+                ->filter(fn ($item): bool => is_array($item) && filled($item['title'] ?? null))
+                ->map(fn (array $item): array => ['name' => mb_substr((string) $item['title'], 0, 80)])
+                ->unique('name')
+                ->take(20)
+                ->values()
+                ->all(),
         ];
 
         if (! config('services.prospect_intelligence.ai_enabled', false)) {
             return ['mode' => 'deterministic', 'reason' => 'public_ai_disabled', ...$this->deterministicBuild($syntheticProfile)];
         }
 
-        return $this->build($syntheticProfile, $business, $comprehensive);
+        return $this->build($syntheticProfile, $business, $comprehensive, $market);
     }
 
     /**
@@ -164,7 +188,10 @@ class PreparedWorkService
      * @param  array<string, mixed>  $comprehensive
      * @return array<string, mixed>
      */
-    private function grounding(array $authorizedProfile, ?array $publicObservation, array $comprehensive): array
+    /**
+     * @param  array{country?: string, language?: string, keywords?: array<int, string>, understanding?: array<string, mixed>}  $market
+     */
+    private function grounding(array $authorizedProfile, ?array $publicObservation, array $comprehensive, array $market = []): array
     {
         $category = (string) data_get($authorizedProfile, 'primary_category.displayName', data_get($authorizedProfile, 'primary_category.name', ''));
         $websiteText = collect((array) data_get($comprehensive, 'website_evidence.pages', []))
@@ -188,7 +215,75 @@ class PreparedWorkService
                 'category' => $this->scalarText(data_get($publicObservation, 'category', '')),
             ],
             'website_text' => mb_substr($websiteText, 0, 4000),
+            'market' => [
+                'country' => (string) ($market['country'] ?? 'United States'),
+                'output_language' => $this->languageName((string) ($market['language'] ?? 'en')),
+            ],
+            'validated_search_focus' => array_values(array_slice((array) ($market['keywords'] ?? []), 0, 5)),
+            'business_understanding' => $this->understandingFacts((array) ($market['understanding'] ?? [])),
+            'additional_categories' => array_values(array_slice(array_map('strval', (array) data_get($publicObservation, 'additional_categories', [])), 0, 6)),
+            'google_rating' => data_get($publicObservation, 'rating'),
+            'google_review_count' => data_get($publicObservation, 'review_count'),
         ];
+    }
+
+    /**
+     * Evidence-backed business understanding for the copywriter. Unknown
+     * dimensions are omitted; hypotheses stay labelled as such.
+     *
+     * @param  array<string, mixed>  $dimensions
+     * @return array<string, array{status: string, value: mixed}>
+     */
+    private function understandingFacts(array $dimensions): array
+    {
+        $facts = [];
+
+        foreach (['services_products', 'business_model', 'differentiators', 'target_customers'] as $key) {
+            $dimension = (array) ($dimensions[$key] ?? []);
+            $status = (string) ($dimension['status'] ?? 'unknown');
+            $value = $dimension['value'] ?? null;
+
+            if (! in_array($status, ['confirmed_fact', 'observed_evidence', 'hypothesis'], true) || blank($value)) {
+                continue;
+            }
+
+            $facts[$key] = ['status' => $status, 'value' => is_string($value) ? mb_substr($value, 0, 400) : array_slice((array) $value, 0, 12)];
+        }
+
+        return $facts;
+    }
+
+    /**
+     * An existing Google description counts as offering evidence only when it
+     * actually refers to this business; placeholder text about another company
+     * does not.
+     */
+    private function descriptionIsAboutBusiness(string $name, string $description): bool
+    {
+        $description = mb_strtolower(Str::ascii($description));
+
+        if (mb_strlen(trim($description)) < 60) {
+            return false;
+        }
+
+        return collect(preg_split('/[^a-z0-9]+/', mb_strtolower(Str::ascii($name))) ?: [])
+            ->filter(fn (string $token): bool => mb_strlen($token) >= 4)
+            ->contains(fn (string $token): bool => str_contains($description, $token));
+    }
+
+    private function languageName(string $code): string
+    {
+        return match (strtolower($code)) {
+            'ro' => 'Romanian',
+            'es' => 'Spanish',
+            'de' => 'German',
+            'fr' => 'French',
+            'it' => 'Italian',
+            'pt' => 'Portuguese',
+            'nl' => 'Dutch',
+            'pl' => 'Polish',
+            default => 'American English',
+        };
     }
 
     private function scalarText(mixed $value): string
@@ -219,12 +314,17 @@ class PreparedWorkService
     {
         $descriptionText = $this->clean((string) data_get($output, 'description.text', ''));
         $noMaterialContent = (bool) data_get($output, 'no_material_content', false);
+        $evidence = trim(implode(' ', array_filter([
+            (string) ($grounding['website_text'] ?? ''),
+            (string) data_get($grounding, 'public_observation.description', ''),
+            implode(' ', (array) ($grounding['configured_services'] ?? [])),
+        ])));
 
-        if ($descriptionText !== '' && (mb_strlen($descriptionText) > 750 || $this->bannedClaims($descriptionText) || $this->internalMarker($descriptionText))) {
+        if ($descriptionText !== '' && (mb_strlen($descriptionText) > 750 || $this->bannedClaims($descriptionText, $evidence) || $this->internalMarker($descriptionText))) {
             return null;
         }
 
-        if ($descriptionText === '' && ! $noMaterialContent) {
+        if ($descriptionText === '' && ! $noMaterialContent && (array) data_get($output, 'confirmation_requests', []) === []) {
             return null;
         }
 
@@ -247,10 +347,11 @@ class PreparedWorkService
             ->filter()
             ->values();
 
-        $hasOfferingEvidence = $configured->isNotEmpty() || $candidates->isNotEmpty() || trim($websiteText) !== '';
+        $hasOfferingEvidence = $configured->isNotEmpty() || $candidates->isNotEmpty() || trim($websiteText) !== ''
+            || $this->descriptionIsAboutBusiness((string) ($grounding['name'] ?? ''), (string) data_get($grounding, 'public_observation.description', ''));
 
         $services = collect((array) data_get($output, 'services', []))
-            ->map(function (array $service) use ($configured, $candidates, $category, $websiteText): ?array {
+            ->map(function (array $service) use ($configured, $candidates, $category, $websiteText, $evidence): ?array {
                 $name = $this->clean((string) ($service['name'] ?? ''));
 
                 if ($name === '') {
@@ -271,7 +372,7 @@ class PreparedWorkService
 
                 $description = $this->clean((string) ($service['description'] ?? ''));
 
-                if ($this->bannedClaims($description) || $this->internalMarker($description)) {
+                if ($this->bannedClaims($description, $evidence) || $this->internalMarker($description)) {
                     $description = '';
                 }
 
@@ -306,11 +407,11 @@ class PreparedWorkService
             ->all();
 
         $posts = collect((array) data_get($output, 'google_posts', []))
-            ->map(function (array $post): ?array {
+            ->map(function (array $post) use ($evidence): ?array {
                 $title = $this->clean((string) ($post['title'] ?? ''));
                 $body = $this->clean((string) ($post['body'] ?? ''));
 
-                if ($title === '' || $body === '' || $this->bannedClaims($title.' '.$body) || $this->internalMarker($title.' '.$body)) {
+                if ($title === '' || $body === '' || $this->bannedClaims($title.' '.$body, $evidence) || $this->internalMarker($title.' '.$body)) {
                     return null;
                 }
 
@@ -383,16 +484,48 @@ class PreparedWorkService
         ];
     }
 
-    private function bannedClaims(string $text): bool
+    /**
+     * Superlatives, guarantees, prices and promotions are never allowed. Factual
+     * attribute claims (licences, founding years, 24/7, free offers) are allowed
+     * only when the exact term or year appears in the verified evidence.
+     */
+    private function bannedClaims(string $text, string $evidence = ''): bool
     {
         $lower = mb_strtolower($text);
 
-        return preg_match('/\b(guaranteed?|best|#1|number one|top rated|award-winning|certified|licensed|insured)\b/u', $lower) === 1
-            || preg_match('/\b(award|winner|expert|specialist|qualified|established|since|est\.)\b/u', $lower) === 1
-            || preg_match('/\b(24\/7|always open|free|discount|limited time|special offer|promo)\b/u', $lower) === 1
-            || preg_match('/\b(19|20)\d{2}\b/u', $text) === 1
+        if (preg_match('/\b(guaranteed?|best|#1|number one|top rated|award-winning|discount|limited time|special offer|promo)\b/u', $lower) === 1
             || preg_match('/[$€£]\s?\d/u', $text) === 1
-            || preg_match('/\b\d+\s*(years? of experience|% off)\b/u', $lower) === 1;
+            || preg_match('/\b\d+\s*% off\b/u', $lower) === 1) {
+            return true;
+        }
+
+        $evidenceLower = mb_strtolower($evidence);
+
+        if (preg_match_all('/\b(certified|licensed|insured|award|winner|expert|specialist|qualified|established|since|est\.|24\/7|always open|free)(?=\W|$)/u', $lower, $terms) > 0) {
+            foreach ($terms[1] as $term) {
+                if (! preg_match('/(?<!\w)'.preg_quote($term, '/').'(?!\w)/u', $evidenceLower)) {
+                    return true;
+                }
+            }
+        }
+
+        if (preg_match_all('/\b(?:19|20)\d{2}\b/u', $text, $years) > 0) {
+            foreach ($years[0] as $year) {
+                if (! str_contains($evidence, $year)) {
+                    return true;
+                }
+            }
+        }
+
+        if (preg_match_all('/\b\d+\s*years? of experience\b/u', $lower, $experience) > 0) {
+            foreach ($experience[0] as $phrase) {
+                if (! str_contains($evidenceLower, $phrase)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function reviewSolicitationPolicyViolation(string $text): bool

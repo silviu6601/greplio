@@ -41,6 +41,7 @@ class ProspectReportPresentation
     {
         return [
             'market' => $this->market($report),
+            'area_leaders' => $this->areaLeaders($report),
             'summary' => $this->customerSummary($report),
             'executive_summary' => $this->executiveSummary($report),
             'thirty_second_summary' => $this->thirtySecondSummary($report),
@@ -437,7 +438,7 @@ class ProspectReportPresentation
      * rank; unavailable observations stay neutral and never count as ranks.
      *
      * @param  array<string, mixed>  $scan
-     * @return array{rows: array<int, array<int, array{label: string, bg: string, fg: string, title: string}>>, total: int, valid: int, unavailable: int, top_three: int, top_ten: int, average_found: float|null, depth: int, columns: int, extent: string|null}|null
+     * @return array{rows: array<int, array<int, array{label: string, bg: string, fg: string, title: string, center: bool}>>, total: int, valid: int, unavailable: int, top_three: int, top_ten: int, average_found: float|null, depth: int, columns: int, extent: string|null}|null
      */
     public function heatmapMatrix(array $scan, bool $metric = false): ?array
     {
@@ -460,7 +461,7 @@ class ProspectReportPresentation
 
             if (($point['status'] ?? null) === 'provider_failure') {
                 $unavailable++;
-                $cells[] = ['label' => '–', 'bg' => '#ffffff', 'fg' => '#475569', 'title' => 'Not measured'];
+                $cells[] = ['label' => '–', 'bg' => '#ffffff', 'fg' => '#475569', 'title' => 'Not measured', 'center' => false];
 
                 continue;
             }
@@ -477,12 +478,18 @@ class ProspectReportPresentation
                     $rank <= 10 => ['#b45309', '#ffffff'],
                     default => ['#475569', '#ffffff'],
                 };
-                $cells[] = ['label' => (string) $rank, 'bg' => $bg, 'fg' => $fg, 'title' => 'Position '.$rank];
+                $cells[] = ['label' => (string) $rank, 'bg' => $bg, 'fg' => $fg, 'title' => 'Position '.$rank, 'center' => false];
 
                 continue;
             }
 
-            $cells[] = ['label' => $depth.'+', 'bg' => '#e2e8f0', 'fg' => '#334155', 'title' => 'Not found in the top '.$depth];
+            $cells[] = ['label' => $depth.'+', 'bg' => '#e2e8f0', 'fg' => '#334155', 'title' => 'Not found in the top '.$depth, 'center' => false];
+        }
+
+        if ($columns % 2 === 1 && $rowsCount % 2 === 1) {
+            $centre = intdiv($rowsCount, 2) * $columns + intdiv($columns, 2);
+            $cells[$centre]['center'] = true;
+            $cells[$centre]['title'] .= ' (your business location)';
         }
 
         return [
@@ -501,6 +508,49 @@ class ProspectReportPresentation
                     : number_format(((float) $scan['radius_meters']) * 2 / 1609.344, 1).' miles wide')
                 : null,
         ];
+    }
+
+    /**
+     * Businesses that lead the measured area, merged across every tracked
+     * search. Shares are calculated from valid observations only.
+     *
+     * @return array<int, array{name: string, rating: float|null, review_count: int|null, top_three_share: int, top_ten_share: int}>
+     */
+    public function areaLeaders(ProspectReport $report, int $limit = 5): array
+    {
+        $scans = collect((array) data_get($report->search_visibility, 'geographic', []));
+        $validCells = $scans->sum(fn ($scan): int => collect((array) data_get($scan, 'points', []))
+            ->filter(fn ($point): bool => ($point['status'] ?? null) !== 'provider_failure')
+            ->count());
+
+        if ($validCells === 0) {
+            return [];
+        }
+
+        $merged = [];
+
+        foreach ($scans as $scan) {
+            foreach ((array) data_get($scan, 'competitors', []) as $competitor) {
+                $key = filled($competitor['place_id'] ?? null) ? 'p:'.$competitor['place_id'] : 'n:'.mb_strtolower((string) ($competitor['name'] ?? ''));
+                $merged[$key] ??= ['name' => (string) ($competitor['name'] ?? ''), 'rating' => $competitor['rating'] ?? null, 'review_count' => $competitor['review_count'] ?? null, 'top_three_cells' => 0, 'top_ten_cells' => 0];
+                $merged[$key]['top_three_cells'] += (int) ($competitor['top_three_cells'] ?? 0);
+                $merged[$key]['top_ten_cells'] += (int) ($competitor['top_ten_cells'] ?? 0);
+            }
+        }
+
+        return collect($merged)
+            ->filter(fn (array $competitor): bool => $competitor['name'] !== '' && $competitor['top_ten_cells'] > 0)
+            ->sortByDesc(fn (array $competitor): int => $competitor['top_three_cells'] * 1000 + $competitor['top_ten_cells'])
+            ->take($limit)
+            ->map(fn (array $competitor): array => [
+                'name' => $competitor['name'],
+                'rating' => $competitor['rating'],
+                'review_count' => $competitor['review_count'],
+                'top_three_share' => (int) round(100 * $competitor['top_three_cells'] / $validCells),
+                'top_ten_share' => (int) round(100 * $competitor['top_ten_cells'] / $validCells),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
