@@ -259,7 +259,7 @@ class ProfileWorkspaceTest extends FeatureTest
     {
         $this->seed(AiBrainSeeder::class);
         $this->mock(AiProviderRouter::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult('deepseek', 'deepseek-flash', 'chat_completions', '{}', ['description' => 'We are a dentist in Austin.'], 10, 10, 1, 0.0001));
+            $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult('deepseek', 'deepseek-flash', 'chat_completions', '{}', ['description' => 'We are a dentist in Austin.'], inputTokens: 10, outputTokens: 10));
         });
 
         Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
