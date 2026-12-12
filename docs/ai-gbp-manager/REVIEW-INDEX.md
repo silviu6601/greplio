@@ -317,3 +317,10 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not a fresh full audit. Final report `1f707d22-19c9-4595-a30e-973afe959f96`
 (native PDF, 20 pages). Evidence is in `silviu6601/dentalpostify-evidence` under `final-audit-validation-2026-12-12/`; start with `README.md`
 (it records the `en` scan-language defect and the repeated keyword research spend). Visual acceptance awaits independent review.
+
+## Feature 2: My AI Manager (2026-12-13)
+
+- `greplio-feature-02-ai-manager.zip` (SHA-256 `0d5b9af1b3b3950aadc87f1c69ab15ce2a8e785e250751335c7f5582b69bdcd5`); app commits `a73104e2` to `cf4f41dc`; evidence commit `d2b84c5` in
+  `silviu6601/dentalpostify-evidence` under `feature-02-ai-manager-2026-12-13/`. Start with `START-HERE.html`,
+  `KNOWN-LIMITATIONS.md` and `COSTS-AND-AI-ROUTING.md` (AI spend went over the authorization).
+- Full suite: 851 passed, 1 known MetricService baseline failure. No live Google write. Visual acceptance awaits independent review.
