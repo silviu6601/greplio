@@ -327,8 +327,16 @@ class PreparedWorkService
             implode(' ', (array) ($grounding['configured_services'] ?? [])),
         ])));
 
-        if ($descriptionText !== '' && (mb_strlen($descriptionText) > 750 || $this->bannedClaims($descriptionText, $evidence) || $this->internalMarker($descriptionText))) {
-            $this->rejection = 'description: '.mb_substr($descriptionText, 0, 220);
+        $descriptionCheck = match (true) {
+            $descriptionText === '' => null,
+            mb_strlen($descriptionText) > 750 => 'too_long',
+            $this->bannedClaims($descriptionText, $evidence) => 'ungrounded_claim',
+            $this->internalMarker($descriptionText) => 'internal_wording',
+            default => null,
+        };
+
+        if ($descriptionCheck !== null) {
+            $this->rejection = "description[{$descriptionCheck}]: ".mb_substr($descriptionText, 0, 220);
 
             return null;
         }
@@ -520,6 +528,8 @@ class PreparedWorkService
             fn (array $match): string => str_contains($evidence, $match[1]) ? '' : $match[0],
             $lower,
         );
+
+        $lower = (string) preg_replace('/\b\p{L}+-free\b/u', ' ', $lower);
 
         if (preg_match_all('/\b(certified|licensed|insured|award|winner|expert|specialist|qualified|established|since|est\.|24\/7|always open|free)(?=\W|$)/u', $lower, $terms) > 0) {
             foreach ($terms[1] as $term) {

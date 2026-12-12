@@ -477,4 +477,14 @@ class PreparedWorkServiceTest extends TestCase
 
         $this->assertSame([], $prepared['services']);
     }
+
+    public function test_hyphenated_free_dietary_descriptors_are_not_treated_as_free_offers(): void
+    {
+        $method = new \ReflectionMethod(PreparedWorkService::class, 'bannedClaims');
+        $service = app(PreparedWorkService::class);
+
+        $this->assertFalse($method->invoke($service, 'Chicago-style deep-dish pizza with a gluten-free option.', ''));
+        $this->assertTrue($method->invoke($service, 'Get a free estimate today.', ''));
+        $this->assertFalse($method->invoke($service, 'Get a free estimate today.', 'Free estimates on every job'));
+    }
 }

@@ -1723,10 +1723,11 @@ class ProspectReportService
                 'ai',
                 internalValidation: $this->internalValidation,
             );
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
             $aiCheckpoint->forceFill([
                 'status' => 'failed',
                 'error_code' => 'ai_budget_rejected',
+                'error_message' => mb_substr($exception->getMessage(), 0, 240),
                 'finished_at' => now(),
             ])->save();
 
