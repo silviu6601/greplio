@@ -865,12 +865,12 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         </details>
     </section>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="calculator-heading" data-pdf-base="{{ $pdfUrl }}"
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="calculator-heading" data-pdf-base="{{ $pdfUrl }}" data-locale="{{ $presentation['market']['locale'] }}" data-currency="{{ $presentation['market']['currency'] }}"
         x-data='{
             customerValue: 1000,
             customersPerMonth: 5,
             fmt(value) {
-                return new Intl.NumberFormat(@js($presentation["market"]["locale"]), { style: "currency", currency: @js($presentation["market"]["currency"]), maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
+                return new Intl.NumberFormat(this.$root.dataset.locale, { style: "currency", currency: this.$root.dataset.currency, maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
             },
             get valid() {
                 return Number.isFinite(this.customerValue) && this.customerValue >= 0 && this.customerValue <= 100000000

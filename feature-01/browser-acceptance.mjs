@@ -72,7 +72,7 @@ if (pdfLink) {
   ok('native PDF downloads', header === '%PDF-' && fs.statSync(pdfPath).size > 20000, `${fs.statSync(pdfPath).size} bytes`);
 } else { ok('native PDF downloads', false, 'no PDF link'); }
 
-const shareUrl = result.reportUrl;
+const shareUrl = new URL((pdfLink || '').replace(/\/pdf(\?.*)?$/, ''), BASE).toString();
 const page2 = await context.newPage();
 await page2.goto(shareUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
 ok('return to existing report by its link', /Your audit in 30 seconds|Auditul tău/.test(await page2.locator('body').innerText()), shareUrl.replace(/[A-Za-z0-9]{20,}/, '<token>'));

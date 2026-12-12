@@ -107,8 +107,10 @@ class ProspectReportRenderingTest extends TestCase
         $html = Blade::render('<x-prospects.report-content :report="$report" :token="null" :inline="false" :pdf-url="null" />', ['report' => $romanian]);
 
         $this->assertSame('RON', $presentation->market($romanian)['currency']);
-        $this->assertMatchesRegularExpression('/currency:\s*[^,]*RON/', $html);
-        $this->assertDoesNotMatchRegularExpression('/currency:\s*[^,]*USD/', $html);
+        $this->assertStringContainsString('data-currency="RON"', $html);
+        $this->assertStringContainsString('data-locale="ro-RO"', $html);
+        $this->assertStringNotContainsString('data-currency="USD"', $html);
+        $this->assertDoesNotMatchRegularExpression("/x-data='[^']*'[^>]*'/", preg_replace('/\s+/', ' ', (string) preg_match('/<section[^>]*calculator-heading[^>]*>/s', $html, $m) ? $m[0] : ''));
         $this->assertSame('USD', $presentation->market($this->reportWithSelectiveReviewStep())['currency']);
 
         $noCountryInAddress = $this->reportWithSelectiveReviewStep();

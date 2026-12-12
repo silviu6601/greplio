@@ -116,6 +116,8 @@ class ProspectEvidenceValidator
                 $claim,
             );
             $claim = (string) preg_replace('/(?<=\d),(?=\d{3}\b)/', '', $claim);
+            $claim = (string) preg_replace('/(?<=\b\d)\.(?=\d{3}\b)|(?<=\b\d\d)\.(?=\d{3}\b)|(?<=\b\d\d\d)\.(?=\d{3}\b)/', '', $claim);
+            $claim = (string) preg_replace('/(?<=\d),(?=\d{1,2}\b)/', '.', $claim);
             preg_match_all('/\b\d+(?:\.\d+)?\b/', $claim, $matches);
 
             foreach ($matches[0] as $number) {

@@ -71,6 +71,7 @@ class ProspectReportService
         $reusable = $reuseExisting
             ? ProspectReport::query()
                 ->whereIn('status', ['completed', 'completed_partial'])
+                ->where('analysis_status', 'completed_with_ai')
                 ->whereNull('revoked_at')
                 ->where('expires_at', '>', now())
                 ->when(

@@ -63,4 +63,27 @@ class ProspectEvidenceValidatorTest extends TestCase
 
         $this->assertTrue($validator->validPriorityOutput($output, $registry));
     }
+
+    public function test_romanian_decimal_comma_and_thousands_dot_match_the_evidence_numbers(): void
+    {
+        $validator = app(ProspectEvidenceValidator::class);
+        $registry = [
+            'public_observation.rating' => 3.8,
+            'public_observation.review_count' => 1073,
+        ];
+        $output = [
+            'summary' => 'Nota publică este 3,8.',
+            'opportunities' => [[
+                'title' => 'Recenzii',
+                'observed' => 'Nota publică este 3,8.',
+                'comparison' => 'Media comparatorilor este 1.073 de recenzii.',
+                'evidence_keys' => ['public_observation.rating', 'public_observation.review_count'],
+            ]],
+        ];
+
+        $this->assertTrue($validator->validPriorityOutput($output, $registry));
+
+        $output['opportunities'][0]['observed'] = 'Nota publică este 4,9.';
+        $this->assertFalse($validator->validPriorityOutput($output, $registry));
+    }
 }
