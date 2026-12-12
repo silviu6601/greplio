@@ -4,11 +4,13 @@ namespace App\Services\ProfileOptimization;
 
 use App\Models\BusinessAction;
 use App\Models\BusinessManagerEvent;
+use App\Models\ProfileSnapshot;
 use App\Services\BusinessManager\BusinessActionValidator;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\GoogleBusiness\BundleSocialException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 class ProfileChangeExecutionService
@@ -50,7 +52,7 @@ class ProfileChangeExecutionService
                 return $locked;
             });
             $current = $this->profiles->refresh($action->location);
-            $field = $this->fieldFor($action->registry_key);
+            $field = $this->payloads->fieldFor($action->registry_key);
             $currentValue = $this->payloads->fieldValue($current, $field);
 
             if (! hash_equals(
@@ -68,13 +70,15 @@ class ProfileChangeExecutionService
             ])->save();
             $request = $this->payloads->build($action);
 
+            $sent = [];
+
             try {
-                $this->send($action, $request);
+                $sent = $this->send($action, $request);
             } catch (Throwable $exception) {
                 $reconciled = $this->profiles->refresh($action->location);
                 $readBack = $this->payloads->fieldValue($reconciled, $field);
 
-                if ($this->matches($action->registry_key, $action->proposed_value, $readBack)) {
+                if ($this->confirmed($action, $reconciled, $field, $sent)) {
                     return $this->verified($action);
                 }
 
@@ -88,9 +92,7 @@ class ProfileChangeExecutionService
             }
 
             $readBackSnapshot = $this->profiles->refresh($action->location);
-            $readBack = $this->payloads->fieldValue($readBackSnapshot, $field);
-
-            if ($this->matches($action->registry_key, $action->proposed_value, $readBack)) {
+            if ($this->confirmed($action, $readBackSnapshot, $field, $sent)) {
                 return $this->verified($action);
             }
 
@@ -151,13 +153,37 @@ class ProfileChangeExecutionService
     }
 
     /**
-     * @param  array{endpoint: string, payload: array<string, mixed>}  $request
+     * A published photo is recognised by the name the provider returned for it.
+     *
+     * @param  array<string, mixed>  $sent
      */
-    private function send(BusinessAction $action, array $request): void
+    private function confirmed(BusinessAction $action, ProfileSnapshot $snapshot, string $field, array $sent): bool
+    {
+        if ($action->registry_key === 'publish_business_photo') {
+            $name = (string) ($sent['name'] ?? '');
+
+            return $name !== '' && in_array($name, array_column((array) data_get($snapshot->normalized, 'media_items', []), 'name'), true);
+        }
+
+        return $this->matches($action->registry_key, $action->proposed_value, $this->payloads->fieldValue($snapshot, $field));
+    }
+
+    /**
+     * @param  array{endpoint: string, payload: array<string, mixed>}  $request
+     * @return array<string, mixed>
+     */
+    private function send(BusinessAction $action, array $request): array
     {
         $teamId = (string) $action->location->bundle_team_id;
 
-        match ($request['endpoint']) {
+        // Category names are checked by Google before anything is changed.
+        if (isset($request['payload']['categories'])) {
+            $this->client->updateGoogleBusinessLocation($teamId, $request['payload'], validateOnly: true);
+        }
+
+        return match ($request['endpoint']) {
+            'place_action' => $this->client->createGoogleBusinessPlaceActionLink($teamId, $request['payload']['uri'], $request['payload']['placeActionType']),
+            'media' => $this->publishPhoto($teamId, $request['payload']),
             'location' => $this->client->updateGoogleBusinessLocation($teamId, $request['payload']),
             'hours' => $this->client->updateGoogleBusinessHours(
                 $teamId,
@@ -177,6 +203,23 @@ class ProfileChangeExecutionService
                 'The profile execution endpoint is not supported.',
             ),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $photo
+     * @return array<string, mixed>
+     */
+    private function publishPhoto(string $teamId, array $photo): array
+    {
+        $contents = Storage::disk('local')->get($photo['path']);
+
+        if ($contents === null) {
+            throw new ProfileOptimizationException('photo_missing', 'The approved photo is no longer available. Please upload it again.');
+        }
+
+        $upload = $this->client->uploadFile($teamId, $contents, basename($photo['path']));
+
+        return $this->client->createGoogleBusinessMedia($teamId, (string) ($upload['id'] ?? ''), $photo['category'], $photo['description']);
     }
 
     private function verified(BusinessAction $action): BusinessAction
@@ -221,20 +264,6 @@ class ProfileChangeExecutionService
         ]);
     }
 
-    private function fieldFor(string $actionKey): string
-    {
-        return match ($actionKey) {
-            'update_profile_description' => 'description',
-            'update_primary_category' => 'primary_category',
-            'update_service_list' => 'service_items',
-            'update_regular_hours' => 'regular_hours',
-            'update_primary_phone' => 'primary_phone',
-            'update_website' => 'website',
-            'update_verified_attribute' => 'attributes',
-            default => throw new ProfileOptimizationException('unsupported_action', 'Unsupported profile action.'),
-        };
-    }
-
     private function matches(string $actionKey, mixed $proposed, mixed $actual): bool
     {
         return match ($actionKey) {
@@ -242,9 +271,39 @@ class ProfileChangeExecutionService
             'update_primary_phone' => preg_replace('/\D+/', '', (string) data_get($proposed, 'primaryPhone'))
                 === preg_replace('/\D+/', '', (string) $actual),
             'update_primary_category' => data_get($proposed, 'name') === data_get($actual, 'name'),
+            'update_service_list' => $this->changeValidator->currentValueHash(data_get($proposed, 'serviceItems'))
+                === $this->changeValidator->currentValueHash($actual),
+            'update_verified_attribute' => collect((array) $actual)->contains(fn (mixed $attribute): bool => data_get($attribute, 'name') === data_get($proposed, 'name')
+                && data_get($attribute, 'values') === data_get($proposed, 'values')),
+            'update_additional_categories' => collect((array) $actual)->pluck('name')->sort()->values()->all()
+                === collect((array) data_get($proposed, 'additionalCategories'))->pluck('name')->sort()->values()->all(),
+            'update_place_action_link' => collect((array) $actual)->contains(fn (mixed $link): bool => data_get($link, 'uri') === data_get($proposed, 'uri')
+                && data_get($link, 'placeActionType') === data_get($proposed, 'placeActionType')),
+            'update_special_hours' => $this->specialDates((array) data_get($proposed, 'specialHourPeriods'))
+                === $this->specialDates((array) data_get($actual, 'specialHourPeriods')),
             default => $this->changeValidator->currentValueHash($proposed)
                 === $this->changeValidator->currentValueHash($actual),
         };
+    }
+
+    /**
+     * Google may return times as text or as hour and minute objects.
+     *
+     * @param  array<int, mixed>  $periods
+     * @return array<int, string>
+     */
+    private function specialDates(array $periods): array
+    {
+        $time = fn (mixed $value): string => is_array($value)
+            ? sprintf('%02d:%02d', $value['hours'] ?? 0, $value['minutes'] ?? 0)
+            : substr((string) $value, 0, 5);
+
+        return collect($periods)
+            ->map(fn (mixed $period): string => sprintf('%04d-%02d-%02d', data_get($period, 'startDate.year'), data_get($period, 'startDate.month'), data_get($period, 'startDate.day'))
+                .(data_get($period, 'closed') ? ' closed' : ' '.$time(data_get($period, 'openTime')).'-'.$time(data_get($period, 'closeTime'))))
+            ->sort()
+            ->values()
+            ->all();
     }
 
     private function normalizeText(mixed $proposed, mixed $actual): bool

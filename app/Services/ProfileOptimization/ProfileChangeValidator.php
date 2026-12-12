@@ -27,6 +27,10 @@ class ProfileChangeValidator
             'phoneNumbers.primaryPhone' => $this->validatePhone($value),
             'websiteUri' => $this->validateWebsite($value),
             'attributes' => $this->validateAttribute($value),
+            'categories.additionalCategories' => $this->validateAdditionalCategories($value),
+            'specialHours' => $this->validateSpecialHours($value),
+            'placeActionLink' => $this->validatePlaceAction($value),
+            'media' => $this->validatePhoto($value),
             default => throw new InvalidArgumentException('The profile field is not executable.'),
         };
     }
@@ -86,6 +90,54 @@ class ProfileChangeValidator
             if (! is_array($service) || $service === []) {
                 throw new InvalidArgumentException('Each service must use the provider-supported object structure.');
             }
+        }
+    }
+
+    private function validateAdditionalCategories(mixed $value): void
+    {
+        $categories = (array) data_get($value, 'additionalCategories', []);
+        $this->validateCategory(['name' => data_get($value, 'primaryCategory')]);
+
+        if ($categories === [] || count($categories) > 9) {
+            throw new InvalidArgumentException('Between one and nine additional categories are allowed.');
+        }
+
+        foreach ($categories as $category) {
+            $this->validateCategory($category);
+        }
+    }
+
+    private function validateSpecialHours(mixed $value): void
+    {
+        $periods = (array) data_get($value, 'specialHourPeriods', []);
+
+        if ($periods === []) {
+            throw new InvalidArgumentException('At least one special date is required.');
+        }
+
+        foreach ($periods as $period) {
+            $date = (array) data_get($period, 'startDate', []);
+
+            if (! checkdate((int) ($date['month'] ?? 0), (int) ($date['day'] ?? 0), (int) ($date['year'] ?? 0))
+                || (! data_get($period, 'closed') && (! $this->validTime($period['openTime'] ?? null) || ! $this->validTime($period['closeTime'] ?? null)))) {
+                throw new InvalidArgumentException('A special date or its times are invalid.');
+            }
+        }
+    }
+
+    private function validatePlaceAction(mixed $value): void
+    {
+        $this->validateWebsite(['uri' => data_get($value, 'uri')]);
+
+        if (! in_array(data_get($value, 'placeActionType'), ['APPOINTMENT', 'ONLINE_APPOINTMENT', 'DINING_RESERVATION', 'FOOD_ORDERING', 'FOOD_DELIVERY', 'FOOD_TAKEOUT', 'SHOP_ONLINE'], true)) {
+            throw new InvalidArgumentException('Google does not support this link type.');
+        }
+    }
+
+    private function validatePhoto(mixed $value): void
+    {
+        if (blank(data_get($value, 'path')) || blank(data_get($value, 'category')) || blank(data_get($value, 'sha256'))) {
+            throw new InvalidArgumentException('An uploaded photo and its category are required.');
         }
     }
 

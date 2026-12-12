@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Services\Prospects;
+
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
+
+/**
+ * Deterministic reading of what a search phrase adds to the business category.
+ * Shared by the audit and Profile Optimization so that a place name or "near me"
+ * is never proposed as a service the business offers.
+ */
+class QueryTaxonomy
+{
+    public const CATEGORY = 'category';
+
+    public const OFFERING = 'offering';
+
+    public const FACILITY = 'facility';
+
+    public const GEOGRAPHIC = 'geographic';
+
+    public const PROXIMITY = 'proximity';
+
+    private const PROXIMITY_PATTERN = '/\b(near me|nearby|near|close to me|aproape de mine|aproape de|aproape|langa mine|langa|in zona|cerca de mi|cerca)\b/u';
+
+    private const FACILITY_PATTERN = '/\b(terasa|terrace|patio|parcare|parking|wifi|wi fi|wheelchair|accessible|accesibil|outdoor seating|seating|toilet|restroom|pet friendly|delivery|livrare|takeaway|takeout)\b/u';
+
+    private const FILLER_PATTERN = '/\b(in|din|la|de|the|a|an|cu|si|and|of|for|from|pe|best|top|cel mai bun|cea mai buna|bun|buna|cheap|ieftin|ieftine|open|now|deschis|non stop)\b/u';
+
+    private const STREET_WORDS = '/\b(bulevardul|bd|blvd|strada|str|calea|soseaua|aleea|piata|street|st|avenue|ave|road|rd|boulevard|drive|bloc|sector|suite|unit)\b/u';
+
+    /**
+     * Generic words for the business category, in the search language and the
+     * category's own words.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    public function categoryWords(array $business): array
+    {
+        $category = $this->normalize((string) ($business['category'] ?? data_get($business, 'primary_category.displayName', '')));
+        $words = preg_split('/\s+/', $category, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $synonyms = [
+            'bar' => ['bar', 'bars', 'baruri', 'barul', 'barurile'],
+            'restaurant' => ['restaurant', 'restaurants', 'restaurante', 'restaurantul'],
+            'coffee shop' => ['coffee', 'cafe', 'cafenea', 'cafenele'],
+        ][$category] ?? [];
+
+        return array_values(array_unique([...$words, ...$synonyms]));
+    }
+
+    /**
+     * Words that only say where: the city, the street area and structured
+     * locality fields.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    public function placeWords(array $business, string $locality = ''): array
+    {
+        $address = implode(', ', array_filter(Arr::flatten(Arr::wrap($business['address'] ?? '')), is_string(...)));
+        $text = $this->normalize($locality.' '.$address.' '.(string) ($business['locality'] ?? ''));
+        $text = (string) preg_replace([self::STREET_WORDS, '/\b\w*\d\w*\b/u'], ' ', $text);
+
+        return array_values(array_filter(
+            preg_split('/\s+/', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [],
+            fn (string $word): bool => mb_strlen($word) >= 3,
+        ));
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     */
+    public function type(string $query, array $business, string $locality = ''): string
+    {
+        $text = $this->normalize($query);
+        $proximity = preg_match(self::PROXIMITY_PATTERN, $text) === 1;
+        $rest = (string) preg_replace([self::PROXIMITY_PATTERN, self::FILLER_PATTERN], ' ', $text);
+        $residual = array_diff(
+            preg_split('/\s+/', $rest, -1, PREG_SPLIT_NO_EMPTY) ?: [],
+            $this->categoryWords($business),
+        );
+        $places = $this->placeWords($business, $locality);
+        $placeUsed = array_intersect($residual, $places) !== [];
+        $residual = array_diff($residual, $places);
+
+        if ($residual === []) {
+            return match (true) {
+                $proximity => self::PROXIMITY,
+                $placeUsed => self::GEOGRAPHIC,
+                default => self::CATEGORY,
+            };
+        }
+
+        return preg_match(self::FACILITY_PATTERN, implode(' ', $residual)) === 1 ? self::FACILITY : self::OFFERING;
+    }
+
+    /**
+     * Only a phrase naming something beyond category and place can be a service
+     * worth asking the owner about.
+     *
+     * @param  array<string, mixed>  $business
+     */
+    public function namesAnOffering(string $query, array $business, string $locality = ''): bool
+    {
+        return $this->type($query, $business, $locality) === self::OFFERING;
+    }
+
+    /**
+     * A provider suggestion that never mentions the category or a listed
+     * offering is city noise, not demand for this business.
+     *
+     * @param  array<string, mixed>  $business
+     */
+    public function mentionsBusiness(string $query, array $business): bool
+    {
+        $words = preg_split('/\s+/', $this->normalize($query), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $offerings = collect((array) ($business['services'] ?? []))
+            ->map(fn (mixed $service): string => (string) (is_array($service) ? ($service['name'] ?? $service['title'] ?? '') : $service))
+            ->merge((array) ($business['additional_categories'] ?? []))
+            ->flatMap(fn (mixed $name): array => preg_split('/\s+/', $this->normalize(is_string($name) ? $name : ''), -1, PREG_SPLIT_NO_EMPTY) ?: [])
+            ->filter(fn (string $word): bool => mb_strlen($word) >= 4)
+            ->all();
+
+        return array_intersect($words, [...$this->categoryWords($business), ...$offerings]) !== [];
+    }
+
+    /**
+     * Label every search by what it adds to the category, and never ask the
+     * owner to confirm a place name or "near me" as if it were a service. Safe to
+     * run on retained research.
+     *
+     * @param  array<string, mixed>  $demand
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    public function reassess(array $demand, array $business, string $locality = ''): array
+    {
+        $label = fn (array $row): array => [...$row, 'query_type' => $this->type((string) ($row['keyword'] ?? ''), $business, $locality)];
+
+        foreach (['acquisition_keywords', 'keywords', 'informational_topics', 'geo_tracking_candidates'] as $group) {
+            if (isset($demand[$group])) {
+                $demand[$group] = array_map($label, (array) $demand[$group]);
+            }
+        }
+
+        $services = [];
+
+        foreach (array_map($label, (array) ($demand['candidate_services'] ?? [])) as $row) {
+            if (in_array($row['query_type'], [self::OFFERING, self::FACILITY], true)) {
+                $services[] = $row;
+
+                continue;
+            }
+
+            $demand['rejected_candidates'][] = [
+                'keyword' => (string) ($row['keyword'] ?? ''),
+                'classification' => 'location_variant',
+                'relevance' => 'irrelevant',
+                'intent' => (string) ($row['intent'] ?? 'unknown'),
+                'reason' => 'location_wording_not_a_service',
+            ];
+        }
+
+        $demand['candidate_services'] = $services;
+
+        return $demand;
+    }
+
+    private function normalize(string $value): string
+    {
+        return trim((string) preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii($value))));
+    }
+}

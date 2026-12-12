@@ -45,8 +45,9 @@ class ScanGeoRankings extends Command
             $keyword = (string) data_get($report->search_visibility, 'queries.0.query', '');
         }
 
+        $context = $search->resolveContext($business['country_code'] ?? null, null, (string) ($business['address'] ?? ''), (string) ($business['address'] ?? ''), (float) $latitude, (float) $longitude);
+
         if ($keyword === '') {
-            $context = $search->resolveContext(null, null, (string) ($business['address'] ?? ''), (string) ($business['address'] ?? ''));
             $keyword = trim((string) ($business['category'] ?? '').' '.($context['locality'] ?? ''));
         }
 
@@ -61,13 +62,14 @@ class ScanGeoRankings extends Command
             (string) ($business['address'] ?? $keyword),
             [(float) $latitude, (float) $longitude],
             $business,
-            (string) config('services.prospect_intelligence.language', 'en'),
+            $context['language'],
             (int) $this->option('radius'),
             (int) $this->option('per-ring'),
             (int) $this->option('rings'),
             depth: (int) config('services.prospect_intelligence.geo_scan_max_depth', 20),
             internalValidation: true,
             reference: 'geo-scan:report-'.$report->getKey().':'.now()->timestamp,
+            country: $context['country'],
         );
         $visibility = is_array($report->search_visibility) ? $report->search_visibility : [];
         $visibility['heatmap'] = $heatmap;

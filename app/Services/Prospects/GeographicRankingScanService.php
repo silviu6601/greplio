@@ -3,6 +3,7 @@
 namespace App\Services\Prospects;
 
 use App\Services\DataForSeo\DataForSeoClient;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -19,6 +20,7 @@ class GeographicRankingScanService
     public function __construct(
         private readonly DataForSeoClient $client,
         private readonly ProspectBudgetService $budgets,
+        private readonly MeasurementPreflight $preflight,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ class GeographicRankingScanService
         ?string $reference = null,
         int $gridColumns = 0,
         int $gridRows = 0,
+        ?string $country = null,
     ): array {
         $radiusMeters = max(250, min((int) config('services.prospect_intelligence.geo_scan_max_radius_meters', 5000), $radiusMeters));
         $perRing = max(1, min((int) config('services.prospect_intelligence.geo_scan_max_per_ring', 8), $perRing));
@@ -55,6 +58,55 @@ class GeographicRankingScanService
             throw new ProspectIntelligenceException('geo_scan_too_large', 'The requested geographic scan exceeds the maximum point budget.');
         }
 
+        // Nothing is reserved or bought unless the whole configuration agrees.
+        $configuration = $this->preflight->assert($business, $country, $language, $keyword, $center, $radiusMeters, count($points), $depth);
+        $cacheKey = 'prospect:geo-scan:'.$configuration['fingerprint'];
+        $ttl = (int) config('services.prospect_intelligence.geo_scan_cache_ttl_seconds', 86400);
+        $lock = Cache::lock($cacheKey.':lock', 600);
+
+        if (! $lock->get()) {
+            throw new ProspectIntelligenceException('geo_scan_in_progress', 'This exact scan is already running.');
+        }
+
+        try {
+            if ($ttl > 0 && is_array($cached = Cache::get($cacheKey))) {
+                return [...$cached, 'cost_usd' => 0.0, 'reused_from_cache' => true];
+            }
+
+            $result = $this->purchase($keyword, $locationName, $business, $language, $points, $radiusMeters, $perRing, $rings, $depth, $gridColumns, $gridRows, $internalValidation, $reference);
+            $result['configuration'] = $configuration;
+
+            // A scan with failed points may be bought again; a complete one may not.
+            if ($ttl > 0 && ! collect($result['points'])->contains('status', 'provider_failure')) {
+                Cache::put($cacheKey, $result, $ttl);
+            }
+
+            return $result;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<int, array{lat: float, lng: float}>  $points
+     * @return array<string, mixed>
+     */
+    private function purchase(
+        string $keyword,
+        string $locationName,
+        array $business,
+        string $language,
+        array $points,
+        int $radiusMeters,
+        int $perRing,
+        int $rings,
+        int $depth,
+        int $gridColumns,
+        int $gridRows,
+        bool $internalValidation,
+        ?string $reference,
+    ): array {
         $estimate = (float) config('services.prospect_intelligence.estimated_geo_scan_cost_usd', 0.0134);
         $reservation = (string) ($reference ?? 'geo-scan:'.hash('sha256', $keyword.'|'.$locationName.'|'.count($points)));
         $this->budgets->reserve($estimate * count($points), $reservation, 'geo_scan', $internalValidation);

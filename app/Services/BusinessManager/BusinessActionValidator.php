@@ -95,6 +95,8 @@ class BusinessActionValidator
             $stateValue = data_get($snapshot?->capability_matrix, $capability);
             $allowed = match ($capability) {
                 'description', 'website', 'primary_phone', 'primary_category', 'regular_hours' => in_array($stateValue, ['available', 'not_set'], true),
+                // Google omits empty lists from a successful location read.
+                'secondary_categories', 'special_hours' => in_array($stateValue, ['available', 'not_set', 'unknown'], true),
                 default => $stateValue === 'available',
             };
 

@@ -41,13 +41,16 @@ class ProspectReportService
         private readonly SearchIntelligenceService $searchIntelligence,
         private readonly KeywordIntelligenceService $keywordIntelligence,
         private readonly GeographicRankingScanService $geographicScan,
+        private readonly TrackingPortfolio $portfolio,
         private readonly ManagementPlanService $managementPlans,
+        private readonly GrowthActionPlanner $actionPlanner,
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $aiBudgets,
         private readonly PreparedWorkService $preparedWork,
         private readonly PublicActivityService $publicActivity,
         private readonly ReviewThemeService $reviewThemes,
+        private readonly ReviewReplyDraftService $replyDrafts,
     ) {}
 
     public function queue(
@@ -178,12 +181,7 @@ class ProspectReportService
                 $this->internalValidation,
             );
             $locationName = $this->locationName($business, $report);
-            $context = $this->searchIntelligence->resolveContext(
-                null,
-                null,
-                $locationName,
-                (string) ($business['address'] ?? ''),
-            );
+            $context = $this->marketContext($business, $locationName);
             $business = $this->addPublicActivity(
                 $business,
                 'report-activity:'.$report->uuid,
@@ -192,6 +190,7 @@ class ProspectReportService
                 $locationName,
                 (string) $context['language'],
             );
+            $business = $this->analyzeReviews($business);
             $comprehensive = $this->comprehensiveAudit->public($business);
             $discovery = $this->searchIntelligence->discoverQueries(
                 $business,
@@ -236,17 +235,12 @@ class ProspectReportService
                 'geo-scan:'.$report->uuid,
                 $this->internalValidation,
                 $providerCost,
+                $context['country'],
             );
+            $searchDemand = $this->portfolio->freeze($searchDemand, $visibility);
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
             $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive, (string) $context['language']);
-            $managementPlan = $this->managementPlans->buildIntelligent(
-                $business,
-                $comparison,
-                $visibility,
-                (array) ($analysis['opportunities'] ?? []),
-                ['language' => $context['language']],
-            );
             $businessUnderstanding = $this->businessUnderstanding($report, $business, $comprehensive);
             $summary = $this->summary($business, $competitors, $analysis['summary']);
             $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive, [
@@ -255,6 +249,7 @@ class ProspectReportService
                 'keywords' => collect((array) ($searchDemand['acquisition_keywords'] ?? []))->pluck('keyword')->filter()->values()->all(),
                 'understanding' => (array) data_get($businessUnderstanding, 'dimensions', []),
             ]);
+            $managementPlan = $this->actionPlanner->plan($business, $preparedWork, app(LocalVisibilityService::class)->currentMeasurement($visibility));
             $hasProviderFailure = collect(data_get($visibility, 'queries', []))
                 ->contains(fn (array $query): bool => ($query['status'] ?? null) === 'provider_failure');
             $providerCheckpoints = $report->providerCalls()->get();
@@ -377,15 +372,14 @@ class ProspectReportService
             $report->save();
 
             $business = (array) $source->business_snapshot;
-            $sample = (array) data_get($business, 'reviews_activity.sample', []);
+            $business = $this->analyzeReviews($business);
+            $report->business_snapshot = $business;
 
-            if ($sample !== [] && data_get($business, 'reviews_activity.themes.status') !== 'available') {
-                $business['reviews_activity']['themes'] = $this->reviewThemes->analyze($sample, (string) ($business['category'] ?? ''));
-                $report->business_snapshot = $business;
-            }
-
-            $searchDemand = (array) $source->search_demand;
             $visibility = (array) $source->search_visibility;
+            $searchDemand = $this->portfolio->freeze(
+                app(QueryTaxonomy::class)->reassess((array) $source->search_demand, $business, $this->locationName($business, $source)),
+                $visibility,
+            );
             $language = (string) ($searchDemand['language'] ?? data_get($source->source_metadata, 'language', 'en'));
             $country = (string) ($searchDemand['country'] ?? 'United States');
             $competitors = array_map(fn ($competitor): array => [...(array) $competitor, 'best_position' => $competitor['sampled_best_position'] ?? null], (array) data_get($source->competitor_comparison, 'competitors', []));
@@ -393,7 +387,6 @@ class ProspectReportService
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
             $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive, $language);
-            $managementPlan = $this->managementPlans->buildIntelligent($business, $comparison, $visibility, (array) ($analysis['opportunities'] ?? []), ['language' => $language]);
             $businessUnderstanding = $this->businessUnderstanding($report, $business, $comprehensive);
             $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive, [
                 'country' => $country,
@@ -401,10 +394,12 @@ class ProspectReportService
                 'keywords' => collect((array) ($searchDemand['acquisition_keywords'] ?? []))->pluck('keyword')->filter()->values()->all(),
                 'understanding' => (array) data_get($businessUnderstanding, 'dimensions', []),
             ]);
+            $managementPlan = $this->actionPlanner->plan($business, $preparedWork, app(LocalVisibilityService::class)->currentMeasurement($visibility));
             [$coverageSummary, $sectionAnalysis] = $this->markQualityEvaluated((array) $comprehensive['coverage_summary'], (array) $comprehensive['section_analysis'], (array) $analysis['opportunities']);
 
             $report->forceFill([
                 'status' => $source->status,
+                'search_demand' => $searchDemand,
                 'coverage_summary' => $coverageSummary,
                 'section_analysis' => $sectionAnalysis,
                 'evidence_graph' => $comprehensive['evidence_graph'],
@@ -453,7 +448,7 @@ class ProspectReportService
         $demand = (array) $source->search_demand;
         $visibility = (array) $source->search_visibility;
         $locationName = $this->locationName($business, $source);
-        $context = $this->searchIntelligence->resolveContext(null, null, $locationName, (string) ($business['address'] ?? ''));
+        $context = $this->marketContext($business, $locationName);
         // The report's own market wins over re-guessing it from the address.
         $context['country'] = (string) ($demand['country'] ?? $context['country']);
         $context['language'] = (string) ($demand['language'] ?? $context['language']);
@@ -478,8 +473,8 @@ class ProspectReportService
             throw new ProspectIntelligenceException('review_retrieval_empty', 'No review rows were returned: '.implode(' ', (array) ($reviews['limitations'] ?? [])).' Task: '.data_get($reviews, 'retrieval.task_id', 'none'));
         }
 
-        $reviews['themes'] = $this->reviewThemes->analyze((array) ($reviews['sample'] ?? []), (string) ($business['category'] ?? ''));
         $business['reviews_activity'] = $reviews;
+        $business = $this->analyzeReviews($business);
 
         $mark = microtime(true);
         $research = $this->searchDemandResearch(
@@ -510,7 +505,7 @@ class ProspectReportService
 
         $scanned = $paidScan !== null
             ? ['geographic' => [$paidScan]]
-            : $this->addGeographicVisibility($business, [], [$keyword], (string) $context['language'], $reference.':geo', true, $cost['geo_scan']);
+            : $this->addGeographicVisibility($business, [], [$keyword], (string) $context['language'], $reference.':geo', true, $cost['geo_scan'], (string) $context['country']);
         $durations['geo_scan'] = round(microtime(true) - $mark, 1);
 
         $visibility['historical_geographic'] = (array) ($visibility['geographic'] ?? []);
@@ -537,6 +532,50 @@ class ProspectReportService
         ])->save();
 
         return $report->refresh();
+    }
+
+    /**
+     * Themes and reply drafts from retrieved review text, produced once and
+     * then reused by every later rebuild.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function analyzeReviews(array $business): array
+    {
+        $sample = (array) data_get($business, 'reviews_activity.sample', []);
+
+        if (! collect($sample)->contains(fn (mixed $row): bool => filled(data_get($row, 'text')))) {
+            return $business;
+        }
+
+        if (data_get($business, 'reviews_activity.themes.status') !== 'available') {
+            $business['reviews_activity']['themes'] = $this->reviewThemes->analyze($sample, (string) ($business['category'] ?? ''));
+        }
+
+        if (data_get($business, 'reviews_activity.reply_drafts.status') !== 'available') {
+            $business['reviews_activity']['reply_drafts'] = $this->replyDrafts->draft($sample, (string) ($business['business_name'] ?? ''), (string) ($business['category'] ?? ''));
+        }
+
+        return $business;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array{country: string, language: string, locality: string}
+     */
+    private function marketContext(array $business, string $locationName): array
+    {
+        $coordinates = $this->coordinates($business);
+
+        return $this->searchIntelligence->resolveContext(
+            $business['country_code'] ?? null,
+            null,
+            $locationName,
+            (string) ($business['address'] ?? ''),
+            $coordinates[0] ?? null,
+            $coordinates[1] ?? null,
+        );
     }
 
     public function buildInternalValidation(ProspectReport $report): ProspectReport
@@ -854,15 +893,7 @@ class ProspectReportService
 
         $competitors = $this->competitors($business, $sightings);
         $visibility = $this->visibility($queries, $sightings, $business, $context['language']);
-        $visibility = $this->addGeographicVisibility(
-            $business,
-            $visibility,
-            array_slice($queries, 0, 3),
-            $context['language'],
-            'geo-scan:'.$reference,
-            $internalValidation,
-            $providerCost,
-        );
+        // Research and choose the tracked searches before anything is measured.
         $searchDemand = $this->enabledSearchDemand()
             ? $this->searchDemandResearch(
                 $business,
@@ -874,6 +905,17 @@ class ProspectReportService
                 $discovery['intelligence']['candidates'] ?? [],
             )
             : $this->unavailableSearchDemand('Keyword demand research is not enabled for connected audits.');
+        $visibility = $this->addGeographicVisibility(
+            $business,
+            $visibility,
+            $this->geoScanQueries($searchDemand, (array) ($discovery['intelligence'] ?? []), $queries),
+            $context['language'],
+            'geo-scan:'.$reference,
+            $internalValidation,
+            $providerCost,
+            $context['country'],
+        );
+        $searchDemand = $this->portfolio->freeze($searchDemand, $visibility);
 
         return [
             'business' => $business,
@@ -1113,6 +1155,7 @@ class ProspectReportService
             'price_level' => $item['price_level'] ?? null,
             'hotel_rating' => $item['hotel_rating'] ?? null,
             'location' => $candidate['location'] ?? ($item['location'] ?? null),
+            'country_code' => data_get($item, 'address_info.country_code'),
             'is_claimed' => $item['is_claimed'] ?? null,
             'observed_at' => now()->toIso8601String(),
             'source' => 'public_observation',
@@ -1387,6 +1430,7 @@ class ProspectReportService
         string $reference,
         bool $internalValidation,
         float &$providerCost,
+        ?string $country = null,
     ): array {
         $coordinates = $this->coordinates($business);
 
@@ -1411,6 +1455,7 @@ class ProspectReportService
                 reference: $reference.':'.hash('sha256', $query),
                 gridColumns: $gridSize,
                 gridRows: $gridSize,
+                country: $country,
             );
         }
 
@@ -1876,6 +1921,8 @@ class ProspectReportService
         array $comprehensive,
         string $language = 'en',
     ): array {
+        // Derived text must describe the current measurement only.
+        $visibility = app(LocalVisibilityService::class)->currentMeasurement($visibility);
         $fallback = [
             'mode' => 'deterministic_fallback',
             'summary' => count($deterministic['opportunities']) > 0

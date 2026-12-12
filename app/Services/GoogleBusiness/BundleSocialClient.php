@@ -244,6 +244,60 @@ class BundleSocialClient
     }
 
     /**
+     * Standard multipart upload; the returned id is then published to Google.
+     *
+     * @return array<string, mixed>
+     */
+    public function uploadFile(string $teamId, string $contents, string $fileName): array
+    {
+        if (! $this->isConfigured()) {
+            throw new BundleSocialException(null, 'Google connection is not configured.');
+        }
+
+        try {
+            $response = Http::baseUrl(rtrim((string) config('services.bundle_social.base_url', 'https://api.bundle.social'), '/').'/api/v1/')
+                ->withHeaders(['x-api-key' => (string) config('services.bundle_social.api_key')])
+                ->acceptJson()
+                ->timeout(60)
+                ->connectTimeout(5)
+                ->attach('file', $contents, $fileName)
+                ->post('upload/', ['teamId' => $teamId]);
+        } catch (Throwable) {
+            throw new BundleSocialException(null, 'Google connection is unavailable right now.');
+        }
+
+        if ($response->failed()) {
+            throw new BundleSocialException($response->status(), 'The photo could not be uploaded.');
+        }
+
+        return (array) $response->json();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function createGoogleBusinessMedia(string $teamId, string $uploadId, string $category, ?string $description = null): array
+    {
+        return $this->request('post', 'misc/google-business/media', array_filter([
+            'teamId' => $teamId,
+            'uploadId' => $uploadId,
+            'category' => $category,
+            'description' => $description,
+        ], filled(...)));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function createGoogleBusinessPlaceActionLink(string $teamId, string $uri, string $type): array
+    {
+        return $this->request('post', 'misc/google-business/location/place-action-links', [
+            'teamId' => $teamId,
+            'placeActionLink' => ['uri' => $uri, 'placeActionType' => $type],
+        ]);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function connectGoogleBusinessAccount(string $teamId, string $redirectUrl): array

@@ -285,14 +285,104 @@ class BusinessActionRegistry
             'completion_criteria' => ['Attribute exists in available attributes', 'Customer approves', 'Provider read-back matches'],
             'failure_handling' => ['Never infer accessibility or ownership attributes'],
         ],
+        'update_additional_categories' => [
+            'title' => 'Set additional categories',
+            'purpose' => 'Describe the other things the business genuinely is.',
+            'intelligence' => 'profile_optimisation',
+            'required_facts' => ['additional_categories'],
+            'required_permission' => 'manage_location',
+            'allowed_operation' => 'profile_update',
+            // Proposed only from what the owner enters, never by an assessment.
+            'owner_initiated' => true,
+            'accepted_sources' => ['customer_confirmed', 'verified_provider'],
+            'required_capability' => 'secondary_categories',
+            'risk_level' => 'high',
+            'approval_requirement' => 'specific_customer_authorization',
+            'execution_contract' => [
+                'endpoint' => 'PATCH /api/v1/misc/google-business/location',
+                'field' => 'categories.additionalCategories',
+                'verification' => 'Read the categories after the update and compare resource names.',
+            ],
+            'expected_result' => 'Set additional categories, exactly as the customer approved it.',
+            'completion_criteria' => ['Customer approves the exact value', 'Provider read-back matches'],
+            'failure_handling' => ['Never invent a value', 'Do not retry an unknown outcome without reconciliation'],
+        ],
+        'update_special_hours' => [
+            'title' => 'Set holiday and special hours',
+            'purpose' => 'Stop customers arriving when the business is closed.',
+            'intelligence' => 'profile_optimisation',
+            'required_facts' => ['special_hours'],
+            'required_permission' => 'manage_location',
+            'allowed_operation' => 'profile_update',
+            // Proposed only from what the owner enters, never by an assessment.
+            'owner_initiated' => true,
+            'accepted_sources' => ['customer_confirmed', 'verified_provider'],
+            'required_capability' => 'special_hours',
+            'risk_level' => 'medium',
+            'approval_requirement' => 'specific_customer_authorization',
+            'execution_contract' => [
+                'endpoint' => 'PATCH /api/v1/misc/google-business/location/hours',
+                'field' => 'specialHours',
+                'verification' => 'Read special hours after the update and compare dates and times.',
+            ],
+            'expected_result' => 'Set holiday and special hours, exactly as the customer approved it.',
+            'completion_criteria' => ['Customer approves the exact value', 'Provider read-back matches'],
+            'failure_handling' => ['Never invent a value', 'Do not retry an unknown outcome without reconciliation'],
+        ],
+        'update_place_action_link' => [
+            'title' => 'Add a booking or ordering link',
+            'purpose' => 'Let customers book or order directly from the profile.',
+            'intelligence' => 'profile_optimisation',
+            'required_facts' => ['action_link'],
+            'required_permission' => 'manage_location',
+            'allowed_operation' => 'profile_update',
+            // Proposed only from what the owner enters, never by an assessment.
+            'owner_initiated' => true,
+            'accepted_sources' => ['customer_confirmed', 'verified_provider'],
+            'required_capability' => 'place_actions',
+            'risk_level' => 'medium',
+            'approval_requirement' => 'specific_customer_authorization',
+            'execution_contract' => [
+                'endpoint' => 'POST /api/v1/misc/google-business/location/place-action-links',
+                'field' => 'placeActionLink',
+                'verification' => 'Read the action links and find the exact address and type.',
+            ],
+            'expected_result' => 'Add a booking or ordering link, exactly as the customer approved it.',
+            'completion_criteria' => ['Customer approves the exact value', 'Provider read-back matches'],
+            'failure_handling' => ['Never invent a value', 'Do not retry an unknown outcome without reconciliation'],
+        ],
+        'publish_business_photo' => [
+            'title' => 'Publish a real photo',
+            'purpose' => 'Show customers what the business actually looks like.',
+            'intelligence' => 'profile_optimisation',
+            'required_facts' => ['business_photo'],
+            'required_permission' => 'manage_location',
+            'allowed_operation' => 'profile_update',
+            // Proposed only from what the owner enters, never by an assessment.
+            'owner_initiated' => true,
+            'accepted_sources' => ['customer_confirmed', 'verified_provider'],
+            'required_capability' => 'media',
+            'risk_level' => 'medium',
+            'approval_requirement' => 'specific_customer_authorization',
+            'execution_contract' => [
+                'endpoint' => 'POST /api/v1/misc/google-business/media',
+                'field' => 'media',
+                'verification' => 'Read the media list and find the published photo.',
+            ],
+            'expected_result' => 'Publish a real photo, exactly as the customer approved it.',
+            'completion_criteria' => ['Customer approves the exact value', 'Provider read-back matches'],
+            'failure_handling' => ['Never invent a value', 'Do not retry an unknown outcome without reconciliation'],
+        ],
     ];
 
     /**
+     * Actions an assessment may propose.
+     *
      * @return array<string, array<string, mixed>>
      */
     public function all(): array
     {
-        return self::ACTIONS;
+        return array_filter(self::ACTIONS, fn (array $definition): bool => ! ($definition['owner_initiated'] ?? false));
     }
 
     /**
@@ -300,7 +390,7 @@ class BusinessActionRegistry
      */
     public function keys(): array
     {
-        return array_keys(self::ACTIONS);
+        return array_keys($this->all());
     }
 
     /**

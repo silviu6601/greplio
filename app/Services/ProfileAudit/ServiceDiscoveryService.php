@@ -2,6 +2,8 @@
 
 namespace App\Services\ProfileAudit;
 
+use App\Services\Prospects\QueryTaxonomy;
+
 class ServiceDiscoveryService
 {
     /**
@@ -147,6 +149,13 @@ class ServiceDiscoveryService
         $existing = $this->existingServices($profile);
         $confirmed = $this->confirmedServices($facts);
         $websiteServices = $this->websiteServices($website, (string) data_get($profile, 'business_name'));
+        // A search that only adds a place or "near me" to the category is not a service.
+        $keywordEvidence = array_values(array_filter($keywordEvidence, fn (mixed $item): bool => is_array($item)
+            && ! (filled($profile['business_name'] ?? null) && str_contains(mb_strtolower((string) ($item['keyword'] ?? '')), mb_strtolower((string) $profile['business_name'])))
+            && app(QueryTaxonomy::class)->namesAnOffering(
+                (string) ($item['keyword'] ?? $item['service'] ?? ''),
+                [...$profile, 'category' => data_get($profile, 'primary_category.displayName') ?? data_get($profile, 'category')],
+            )));
         $candidates = $this->candidates($confirmed, $websiteServices, $keywordEvidence, $competitorEvidence);
         $services = [];
 

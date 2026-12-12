@@ -336,13 +336,19 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 @endif
             </div>
         @endforeach
+        @if ($presentation['keyword_inventory']['language_note'] ?? null)
+            <p><strong>{{ $presentation['keyword_inventory']['language_note'] }}</strong></p>
+        @endif
         <p class="muted">{{ $t("North is at the top; the outlined cell is your business location. Colours are explained next to each map. This is a sampled snapshot, not a guarantee of future visibility.") }}</p>
         @if ($presentation['area_leaders'] !== [])
-            <h3>{{ $t("Who leads in your area") }}</h3>
-            <p class="muted">{{ $t("Share of measured areas where each business appears in the Google Maps results across the tracked searches.") }}</p>
+            <h3>{{ $t("Who appears most in these Maps searches") }}</h3>
+            <p class="muted">{{ $t("Share of sampled points where each business appears in the Google Maps results. These are search-result competitors, which can differ from the same-category businesses compared below.") }}</p>
             <table>
                 <thead><tr><th>{{ $t("Business") }}</th><th>{{ $t("Rating") }}</th><th>{{ $t("Reviews") }}</th><th>{{ $t("Top 3") }}</th><th>{{ $t("Top 10") }}</th></tr></thead>
                 <tbody>
+                    @if ($presentation['area_target'])
+                        <tr><th style="font-weight: 700;">{{ $presentation['area_target']['name'] }} ({{ $t("you") }})</th><td>{{ $presentation['area_target']['rating'] ?? '—' }}</td><td>{{ $presentation['area_target']['review_count'] ?? '—' }}</td><td>{{ $presentation['area_target']['top_three_share'] }}%</td><td>{{ $presentation['area_target']['top_ten_share'] }}%</td></tr>
+                    @endif
                     @foreach ($presentation['area_leaders'] as $leader)
                         <tr><th style="font-weight: 400;">{{ $leader['name'] }}</th><td>{{ $leader['rating'] ?? '—' }}</td><td>{{ $leader['review_count'] ?? '—' }}</td><td>{{ $leader['top_three_share'] }}%</td><td>{{ $leader['top_ten_share'] }}%</td></tr>
                     @endforeach
@@ -445,13 +451,23 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     <h3>{{ $t($title) }}</h3>
                     @foreach ($reviewsActivity['insights'][$key] as $theme)
                         <p style="page-break-inside: avoid;"><strong>{{ $theme['theme'] }}</strong> — {{ $theme['mentions'] === 1 ? $t('1 review (single mention)') : $theme['mentions'].' '.$t('reviews') }}@if ($theme['last_mentioned']), {{ $t("last mentioned") }} {{ $theme['last_mentioned'] }}@endif
-                            @if ($theme['excerpt'])<br><span class="muted">“{{ $theme['excerpt'] }}” ({{ $theme['excerpt_english'] }})</span>@endif</p>
+                            @if ($theme['excerpt'])<br><span class="muted">“{{ $theme['excerpt'] }}” ({{ $theme['excerpt_english'] }})</span>@endif@if ($theme['note'] ?? null)<br><span class="muted"><strong>{{ $theme['note'] }}</strong></span>@endif</p>
                     @endforeach
                 @endif
             @endforeach
             @if ($reviewsActivity['insights']['recommendations'] !== [])
                 <h3>{{ $t("What I recommend") }}</h3>
                 <ul>@foreach ($reviewsActivity['insights']['recommendations'] as $recommendation)<li>{{ $recommendation['action'] }}</li>@endforeach</ul>
+            @endif
+            @if ($reviewsActivity['insights']['reply_drafts'] !== [])
+                <h3>{{ $t("Replies I prepared for you to review") }}</h3>
+                <p class="muted">{{ $t("Illustrative drafts for real reviews that had no owner reply. Nothing has been published; edit anything before you use it.") }}</p>
+                @foreach ($reviewsActivity['insights']['reply_drafts'] as $draft)
+                    <div style="page-break-inside: avoid;">
+                        <p class="muted">{{ $draft['rating'] !== null ? $draft['rating'].'★ ' : '' }}{{ $t("review") }}@if ($draft['written_on']) · {{ $draft['written_on'] }}@endif: “{{ $draft['review_excerpt'] }}”</p>
+                        <p>{{ $draft['reply'] }}@if ($draft['reply_english'] !== '' && $draft['reply_english'] !== $draft['reply'])<br><span class="muted">{{ $t("In English:") }} {{ $draft['reply_english'] }}</span>@endif</p>
+                    </div>
+                @endforeach
             @endif
         @elseif ($reviewsActivity['observed'])
             <h3>{{ $t("Recent review activity") }}</h3>

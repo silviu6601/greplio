@@ -166,16 +166,27 @@ class SearchIntelligenceService
     /**
      * @return array{country: string, language: string, locality: string}
      */
-    public function resolveContext(?string $countryCode, ?string $languageCode, ?string $locality, string $address = ''): array
+    public function resolveContext(?string $countryCode, ?string $languageCode, ?string $locality, string $address = '', ?float $latitude = null, ?float $longitude = null): array
     {
+        $preflight = app(MeasurementPreflight::class);
         $countryCode = Str::upper(trim((string) $countryCode));
         $locale = self::REGION_TO_LOCALE[$countryCode] ?? null;
 
+        // Structured country evidence first, then explicit address wording, then
+        // the coordinates. A free-text address alone never implies a country.
         if ($locale === null) {
-            $locale = $this->localeFromAddress($address.' '.(string) $locality);
+            $locale = $this->localeFromAddress($address.' '.(string) $locality)
+                ?? self::REGION_TO_LOCALE[$preflight->countryFromCoordinates($latitude, $longitude) ?? 'US'];
         }
 
-        $language = $this->normalizeLanguage($languageCode, $locale['language'] ?? 'en');
+        // Measurements use the language customers search in, not the interface
+        // language a profile happens to be stored in.
+        $code = $preflight->countryCode($locale['country']);
+        $language = $this->normalizeLanguage($languageCode, $locale['language']);
+
+        if ($code !== null && ! $preflight->supportsLanguage($code, $language)) {
+            $language = $locale['language'];
+        }
         $locality = trim((string) $locality);
 
         if ($locality === '') {
@@ -601,9 +612,9 @@ class SearchIntelligenceService
     }
 
     /**
-     * @return array{country: string, language: string}
+     * @return array{country: string, language: string}|null
      */
-    private function localeFromAddress(string $address): array
+    private function localeFromAddress(string $address): ?array
     {
         $address = mb_strtolower(Str::ascii(trim($address)));
         $country = match (true) {
@@ -622,7 +633,7 @@ class SearchIntelligenceService
         };
 
         if ($country === null) {
-            return ['country' => 'United States', 'language' => 'en'];
+            return null;
         }
 
         foreach (self::REGION_TO_LOCALE as $locale) {

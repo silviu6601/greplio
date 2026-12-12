@@ -17,7 +17,7 @@ class ProfileChecklist
         'observed' => ['Seen', 'The evidence shows this value.'],
         'not_found' => ['Not found publicly', 'Public data returned nothing. The field may still be filled in on Google.'],
         'confirmed_empty' => ['Empty on Google', 'Your connected profile confirms the field is empty.'],
-        'not_visible' => ['Not visible publicly', 'Public data never shows this. It needs a connected profile.'],
+        'not_visible' => ['Not available through this public audit', 'This audit cannot read it. A connected profile can.'],
         'not_checked' => ['Not checked', 'This audit did not collect it.'],
     ];
 

@@ -1,0 +1,299 @@
+<?php
+
+namespace App\Services\Prospects;
+
+use App\Models\AiBrainFeature;
+use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\BudgetGuard;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * The 30-day plan of a public audit. Code decides which actions exist, who does
+ * them and what they depend on; AI decides the business-specific order and
+ * explains why; code validates that before anything is shown.
+ */
+class GrowthActionPlanner
+{
+    public const SOURCE = 'action_plan';
+
+    public const PROMPT_VERSION = 1;
+
+    private const PROMPT = <<<'TXT'
+You are planning the next 30 days for one local business's Google Business Profile.
+You receive facts and a closed list of eligible actions. Order them for THIS business.
+
+- Use every action ref exactly once, spread over weeks 1-4, at most 3 per week and at least 1 per week when there are 4 or more actions.
+- Never place an action in an earlier week than an action it depends on.
+- Prioritise what helps a customer decide and contact this business: missing facts, reputation, unanswered reviews, verified offerings. Map monitoring is not automatically the most important.
+- For each action write "why": one or two plain sentences in English explaining why it has this place for this business, using only the supplied facts.
+- Do not invent actions, numbers, offerings or results. Do not say anything is done. Never promise rankings, reviews or revenue.
+TXT;
+
+    public function __construct(
+        private readonly AiProviderRouter $router,
+        private readonly BudgetGuard $aiBudgets,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $preparedWork
+     * @param  array<string, mixed>  $measurement  current measurement summary
+     * @return array<int, array<string, mixed>>
+     */
+    public function plan(array $business, array $preparedWork, array $measurement): array
+    {
+        $actions = $this->inventory($business, $preparedWork, $measurement);
+        $feature = AiBrainFeature::query()->where('key', 'prospect_intelligence')->first();
+
+        if ($feature === null || ! config('services.ai_brain.enabled', true) || ! config('services.prospect_intelligence.ai_enabled', false)) {
+            return $this->weeks($actions, $this->fallbackSchedule($actions), 'deterministic');
+        }
+
+        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
+        $model = config('services.ai_brain.generation_model');
+        $reservation = null;
+
+        try {
+            $reservation = $this->aiBudgets->reserveOperation($feature, 'audit_action_plan', $provider, is_string($model) ? $model : null, 2500, projectedInputTokens: 2500, operationCap: 0.03);
+            $result = $this->router->run(
+                $provider,
+                is_string($model) ? $model : null,
+                [
+                    'instructions' => self::PROMPT,
+                    'prompt' => json_encode([
+                        'business' => [
+                            'name' => $business['business_name'] ?? null,
+                            'category' => $business['category'] ?? null,
+                            'rating' => $business['rating'] ?? null,
+                            'review_count' => $business['review_count'] ?? null,
+                        ],
+                        'map_measurement' => $measurement['measured'] ?? [],
+                        'eligible_actions' => array_values(array_map(fn (array $action): array => [
+                            'ref' => $action['ref'], 'title' => $action['title'], 'detail' => $action['detail'], 'depends_on' => $action['depends_on'],
+                        ], $actions)),
+                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                ],
+                ['schema' => $this->schema(), 'schema_name' => 'audit_action_plan', 'max_output_tokens' => 2500, 'reasoning_effort' => 'low', 'timeout' => 90],
+            );
+            $this->aiBudgets->settleSuccess($reservation, $result);
+            $schedule = $this->validated((array) $result->structured, $actions);
+
+            return $schedule === null
+                ? $this->weeks($actions, $this->fallbackSchedule($actions), 'deterministic')
+                : $this->weeks($actions, $schedule, 'ai');
+        } catch (Throwable $exception) {
+            if ($reservation !== null) {
+                $this->aiBudgets->settleFailure($reservation, $exception, recordResearch: false);
+            }
+
+            Log::info('Action plan AI unavailable; deterministic order used.', ['category' => $exception::class]);
+
+            return $this->weeks($actions, $this->fallbackSchedule($actions), 'deterministic');
+        }
+    }
+
+    /**
+     * Eligible actions in default priority order.
+     *
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $preparedWork
+     * @param  array<string, mixed>  $measurement
+     * @return array<string, array<string, mixed>>
+     */
+    public function inventory(array $business, array $preparedWork, array $measurement): array
+    {
+        $states = app(PreparedWorkReadiness::class)->artifactStates($preparedWork);
+        $actions = [];
+        $add = function (string $ref, string $title, string $detail, string $owner, string $requires, string $benefit, array $dependsOn = []) use (&$actions): void {
+            $actions[$ref] = [
+                'ref' => $ref, 'title' => $title, 'detail' => $detail, 'owner' => $owner, 'requires' => $requires, 'benefit' => $benefit,
+                'depends_on' => array_values(array_filter($dependsOn, fn (string $dependency): bool => isset($actions[$dependency]))),
+            ];
+        };
+        $missing = array_keys(array_filter([
+            'opening hours' => blank($business['work_hours'] ?? null),
+            'phone number' => blank($business['phone'] ?? null),
+            'website' => blank($business['website'] ?? null),
+        ]));
+
+        if ($missing !== []) {
+            $add('contact_facts', 'Confirm your '.implode(' and ', $missing), 'This public audit did not find your '.implode(', ', $missing).'. Tell me the correct details; you then add them to your Google profile.', 'You', 'Your answers.', 'Customers need these to visit or contact you.');
+        }
+
+        if (blank($business['services'] ?? null)) {
+            $add('offerings', 'Confirm what you offer', 'Tell me what you actually serve or sell, so that nothing is described or listed from guesswork.', 'You', 'Your answers.', 'Accurate offerings help customers choose you.');
+        }
+
+        if ($states['description']['state'] === 'ready_for_approval') {
+            $add('description', 'Approve your description', 'Review the description draft I prepared and publish the approved wording on Google yourself.', 'You approve and publish', 'Your approval of the wording.', 'A clear description explains why to visit.');
+        } elseif (blank($business['description'] ?? null)) {
+            $add('description', 'Approve a business description', 'Once you confirm the facts, I prepare a description draft for your approval; you publish it on Google.', 'Greplio prepares, you approve and publish', 'Your confirmed facts.', 'A clear description explains why to visit.', ['offerings']);
+        }
+
+        $drafts = count((array) data_get($business, 'reviews_activity.reply_drafts.items', []));
+        $sample = collect((array) data_get($business, 'reviews_activity.sample', []));
+
+        if ($sample->contains(fn (mixed $row): bool => filled(data_get($row, 'text')) && blank(data_get($row, 'owner_answer') ?? data_get($row, 'owner_reply')))) {
+            $add('replies', 'Reply to reviews', $drafts > 0
+                ? 'Edit and publish the '.$drafts.' reply drafts in this report, then answer newer reviews as they arrive.'
+                : 'Answer written reviews that have no owner reply, newest first.', 'You', 'Your edits and publishing on Google.', 'Visitors read how a business responds.');
+        }
+
+        $asOf = Carbon::now();
+        $complaints = collect(app(ReviewThemeService::class)->judge((array) data_get($business, 'reviews_activity.themes', []), $asOf)['themes'])
+            ->filter(fn (array $theme): bool => ($theme['sentiment'] ?? '') === 'complaint' && ! $theme['safeguard'])
+            ->sortByDesc('latest_date')
+            ->take(2);
+
+        if ($complaints->isNotEmpty()) {
+            $add('complaints', 'Check past complaints', 'Check whether these still happen before changing anything: '.$complaints->map(fn (array $theme): string => mb_strtolower((string) $theme['theme']).' (last mentioned '.Carbon::parse($theme['latest_date'])->format('M Y').')')->implode('; ').'.', 'You', 'A look at current service.', 'You fix real problems and ignore outdated ones.');
+        }
+
+        if ($states['photo_shot_list']['state'] === 'ready_for_owner') {
+            $add('photos', 'Add current photos', 'Take the photos on the prepared shot list that apply to you and add them to your Google profile yourself.', 'You', 'Your own authentic photos.', 'Recent photos show customers what to expect.');
+        }
+
+        if ($states['review_invitation']['state'] === 'awaiting_review_link') {
+            $add('invitation', 'Invite honest reviews', 'Add your Google review link to the prepared invitation and send it to every eligible customer, whatever their visit was like.', 'You', 'Your review link.', 'Recent reviews reflect the business as it is now.');
+        }
+
+        if (($measurement['measured'] ?? []) !== []) {
+            $add('measure_again', 'Measure again after your changes', 'Run a new audit once the changes above are published, to compare map positions. Ongoing monitoring is not running yet.', 'You, with Greplio', 'Published changes and a new audit.', 'You see what changed without assuming why.', array_keys($actions));
+        }
+
+        $add('connect', 'Connect your Google profile', 'With a connected profile I can read the private fields this audit cannot and check published details against what you approved.', 'You', 'Your Google authorization.', 'Advice then rests on your actual profile.');
+
+        return $actions;
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $actions
+     * @return array<string, array{week: int, why: string}>
+     */
+    private function fallbackSchedule(array $actions): array
+    {
+        $perWeek = max(1, (int) ceil(count($actions) / 4));
+        $schedule = [];
+
+        foreach (array_keys($actions) as $index => $ref) {
+            $week = min(4, intdiv($index, $perWeek) + 1);
+
+            if ($ref === 'measure_again') {
+                $week = 4;
+            }
+
+            foreach ($actions[$ref]['depends_on'] as $dependency) {
+                $week = max($week, $schedule[$dependency]['week'] ?? 1);
+            }
+
+            $schedule[$ref] = ['week' => $week, 'why' => $actions[$ref]['benefit']];
+        }
+
+        if (isset($schedule['connect'])) {
+            $schedule['connect']['week'] = 4;
+        }
+
+        return $schedule;
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     * @param  array<string, array<string, mixed>>  $actions
+     * @return array<string, array{week: int, why: string}>|null
+     */
+    public function validated(array $output, array $actions): ?array
+    {
+        $rows = (array) ($output['actions'] ?? []);
+        $supplied = implode(' ', array_column($actions, 'detail'));
+        $schedule = [];
+
+        foreach ($rows as $row) {
+            $ref = (string) ($row['ref'] ?? '');
+            $week = (int) ($row['week'] ?? 0);
+            $why = trim((string) ($row['why'] ?? ''));
+            preg_match_all('/\d+/', $why, $numbers);
+
+            if (! isset($actions[$ref]) || isset($schedule[$ref]) || $week < 1 || $week > 4
+                || $why === '' || mb_strlen($why) > 320
+                || array_filter($numbers[0], fn (string $number): bool => ! str_contains($supplied, $number)) !== []
+                || preg_match('/guarantee|\brank(?:ing)?s? (?:higher|first|#)|will (?:increase|boost|double)|\b(?:i|we) (?:have )?(?:published|updated|fixed|replied)\b|has been (?:published|updated|fixed)/iu', $why) === 1
+                || ReviewPolicyGuard::violates($why)) {
+                return null;
+            }
+
+            $schedule[$ref] = ['week' => $week, 'why' => $why];
+        }
+
+        if (count($schedule) !== count($actions)) {
+            return null;
+        }
+
+        foreach ($actions as $ref => $action) {
+            foreach ($action['depends_on'] as $dependency) {
+                if ($schedule[$dependency]['week'] > $schedule[$ref]['week']) {
+                    return null;
+                }
+            }
+        }
+
+        foreach (array_count_values(array_column($schedule, 'week')) as $count) {
+            if ($count > 3) {
+                return null;
+            }
+        }
+
+        return $schedule;
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $actions
+     * @param  array<string, array{week: int, why: string}>  $schedule
+     * @return array<int, array<string, mixed>>
+     */
+    private function weeks(array $actions, array $schedule, string $ordering): array
+    {
+        return collect($schedule)
+            ->groupBy('week', preserveKeys: true)
+            ->sortKeys()
+            ->map(function ($rows, int $week) use ($actions, $ordering): array {
+                $chosen = $rows->keys()->map(fn (string $ref): array => $actions[$ref]);
+
+                return [
+                    'week' => $week,
+                    'title' => $chosen->pluck('title')->implode(' · '),
+                    'detail' => $chosen->pluck('detail')->implode(' '),
+                    'owner' => $chosen->pluck('owner')->unique()->implode('; '),
+                    'benefit' => $rows->pluck('why')->unique()->implode(' '),
+                    'requires' => $chosen->pluck('requires')->unique()->implode(' '),
+                    'source' => self::SOURCE,
+                    'ordering' => $ordering,
+                    'action_refs' => $rows->keys()->all(),
+                    'prompt_version' => self::PROMPT_VERSION,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function schema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['actions'],
+            'properties' => [
+                'actions' => ['type' => 'array', 'items' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['ref', 'week', 'why'],
+                    'properties' => ['ref' => ['type' => 'string'], 'week' => ['type' => 'integer'], 'why' => ['type' => 'string']],
+                ]],
+            ],
+        ];
+    }
+}

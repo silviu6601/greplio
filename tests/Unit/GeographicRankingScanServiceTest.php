@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\Prospects\GeographicRankingScanService;
+use App\Services\Prospects\MeasurementPreflight;
 use App\Services\Prospects\ProspectBudgetService;
 use Mockery;
 use Tests\TestCase;
@@ -35,7 +36,7 @@ class GeographicRankingScanServiceTest extends TestCase
         $budgets->shouldReceive('reserve')->once()->andReturn(0.01);
         $budgets->shouldReceive('settle')->once();
 
-        $service = new GeographicRankingScanService($client, $budgets);
+        $service = new GeographicRankingScanService($client, $budgets, new MeasurementPreflight);
         $result = $service->scan(
             'cabinet stomatologic Iasi',
             'Iasi',
@@ -71,12 +72,12 @@ class GeographicRankingScanServiceTest extends TestCase
         $budgets->shouldReceive('reserve')->once()->andReturn(0.01);
         $budgets->shouldReceive('settle')->once();
 
-        $service = new GeographicRankingScanService($client, $budgets);
+        $service = new GeographicRankingScanService($client, $budgets, new MeasurementPreflight);
         $result = $service->scan(
             'dentist Chicago',
             'Chicago',
             [41.88, -87.62],
-            ['business_name' => 'Downtown Dental'],
+            ['business_name' => 'Downtown Dental', 'address' => 'Chicago, IL'],
             'en',
             1000,
             4,
@@ -108,7 +109,7 @@ class GeographicRankingScanServiceTest extends TestCase
         $budgets->shouldReceive('reserve')->once()->andReturn(0.01);
         $budgets->shouldReceive('settle')->once();
 
-        $service = new GeographicRankingScanService($client, $budgets);
+        $service = new GeographicRankingScanService($client, $budgets, new MeasurementPreflight);
         $result = $service->scan(
             'dentist Iasi',
             'Iasi',
@@ -152,7 +153,7 @@ class GeographicRankingScanServiceTest extends TestCase
         $budgets->shouldReceive('reserve')->once()->andReturn(0.01);
         $budgets->shouldReceive('settle')->once();
 
-        $result = (new GeographicRankingScanService($client, $budgets))->scan(
+        $result = (new GeographicRankingScanService($client, $budgets, new MeasurementPreflight))->scan(
             'cabinet stomatologic Iasi',
             'Iasi',
             [46.77, 23.58],

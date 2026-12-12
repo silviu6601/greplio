@@ -245,6 +245,7 @@ return [
         'review_poll_attempts' => (int) env('PROSPECT_REVIEW_POLL_ATTEMPTS', 90),
         'review_theme_ai_cost_limit_usd' => (float) env('PROSPECT_REVIEW_THEME_AI_COST_LIMIT_USD', 0.05),
         'keyword_cache_enabled' => (bool) env('PROSPECT_KEYWORD_CACHE_ENABLED', true),
+        'geo_scan_cache_ttl_seconds' => (int) env('PROSPECT_GEO_SCAN_CACHE_TTL_SECONDS', 86400),
         'keyword_cache_ttl_seconds' => (int) env('PROSPECT_KEYWORD_CACHE_TTL_SECONDS', 86400),
         'keyword_classification_max_output_tokens' => (int) env('PROSPECT_KEYWORD_CLASSIFICATION_MAX_OUTPUT_TOKENS', 6000),
         'geo_scan_max_points' => (int) env('PROSPECT_GEO_SCAN_MAX_POINTS', 49),

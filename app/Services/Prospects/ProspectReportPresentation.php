@@ -5,6 +5,7 @@ namespace App\Services\Prospects;
 use App\Models\ProspectReport;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -49,13 +50,17 @@ class ProspectReportPresentation
         $readiness = app(PreparedWorkReadiness::class);
         $presentation['prepared_states'] = $readiness->artifactStates((array) $presentation['prepared_work']);
         $presentation['opportunities'] = $this->sortedOpportunities($readiness->opportunities(array_values((array) ($report->opportunities ?? [])), (array) $presentation['prepared_work']));
-        $presentation['growth_plan'] = $report->audit_mode === 'connected' || $presentation['growth_plan'] === []
-            ? $readiness->growthPlan((array) $presentation['growth_plan'], (array) $presentation['prepared_work'])
-            : $readiness->publicPlan(
+        // An action plan is already composed from eligible actions in code.
+        $isActionPlan = data_get($report->management_plan, '0.source') === GrowthActionPlanner::SOURCE;
+        $presentation['growth_plan'] = match (true) {
+            $isActionPlan => $presentation['growth_plan'],
+            $report->audit_mode === 'connected' || $presentation['growth_plan'] === [] => $readiness->growthPlan((array) $presentation['growth_plan'], (array) $presentation['prepared_work']),
+            default => $readiness->publicPlan(
                 (array) $presentation['prepared_work'],
                 array_column((array) $presentation['owner_questions'], 'topic'),
                 (int) data_get($report->business_snapshot, 'reviews_activity.unanswered_count', 0),
-            );
+            ),
+        };
         $presentation['capability_note'] = PreparedWorkReadiness::APPLY_NOTE;
         $presentation['heatmap_legend'] = $this->heatmapLegend((int) data_get($presentation, 'local_visibility.search_depth', 20));
 
@@ -91,6 +96,7 @@ class ProspectReportPresentation
         return [
             'market' => $this->market($report),
             'area_leaders' => $this->areaLeaders($report),
+            'area_target' => $this->areaTarget($report),
             'summary' => $this->customerSummary($report),
             'executive_summary' => $this->executiveSummary($report),
             'thirty_second_summary' => $this->thirtySecondSummary($report),
@@ -757,6 +763,9 @@ class ProspectReportPresentation
      * Businesses that lead the measured area, merged across every tracked
      * search. Shares are calculated from valid observations only.
      *
+     * Every business named in an interpretation is listed: the top rows plus
+     * every tied top-three and top-ten leader.
+     *
      * @return array<int, array{name: string, rating: float|null, review_count: int|null, top_three_share: int, top_ten_share: int}>
      */
     public function areaLeaders(ProspectReport $report, int $limit = 5): array
@@ -784,7 +793,15 @@ class ProspectReportPresentation
         return collect($merged)
             ->filter(fn (array $competitor): bool => $competitor['name'] !== '' && $competitor['top_ten_cells'] > 0)
             ->sortByDesc(fn (array $competitor): int => $competitor['top_three_cells'] * 1000 + $competitor['top_ten_cells'])
-            ->take($limit)
+            ->values()
+            ->pipe(function (Collection $ranked) use ($limit): Collection {
+                $bestThree = $ranked->max('top_three_cells');
+                $bestTen = $ranked->max('top_ten_cells');
+
+                return $ranked->filter(fn (array $competitor, int $index): bool => $index < $limit
+                    || ($bestThree > 0 && $competitor['top_three_cells'] === $bestThree)
+                    || $competitor['top_ten_cells'] === $bestTen);
+            })
             ->map(fn (array $competitor): array => [
                 'name' => $competitor['name'],
                 'rating' => $competitor['rating'],
@@ -794,6 +811,33 @@ class ProspectReportPresentation
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * The audited business measured over the same points as the businesses it
+     * is compared with.
+     *
+     * @return array{name: string, rating: mixed, review_count: mixed, top_three_share: int, top_ten_share: int}|null
+     */
+    public function areaTarget(ProspectReport $report): ?array
+    {
+        $points = collect((array) data_get($report->search_visibility, 'geographic', []))
+            ->flatMap(fn (array $scan): array => (array) ($scan['points'] ?? []))
+            ->filter(fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure');
+
+        if ($points->isEmpty()) {
+            return null;
+        }
+
+        $within = fn (int $limit): int => (int) round(100 * $points->filter(fn (array $point): bool => is_numeric($point['position'] ?? null) && (int) $point['position'] <= $limit)->count() / $points->count());
+
+        return [
+            'name' => (string) ($report->business_name ?: data_get($report->business_snapshot, 'business_name', 'Your business')),
+            'rating' => data_get($report->business_snapshot, 'rating'),
+            'review_count' => data_get($report->business_snapshot, 'review_count'),
+            'top_three_share' => $within(3),
+            'top_ten_share' => $within(10),
+        ];
     }
 
     /**
@@ -1006,6 +1050,11 @@ class ProspectReportPresentation
             ->filter()
             ->all();
         $measured = [];
+        $future = collect((array) ($demand['future_tracking_candidates'] ?? []))
+            ->map(fn ($c): string => trim((string) ($c['keyword'] ?? '')))
+            ->filter()
+            ->values();
+        $futureIds = $future->map(fn (string $term): string => mb_strtolower($term))->all();
 
         foreach ((array) data_get($report->search_visibility, 'geographic', []) as $scan) {
             $points = collect((array) ($scan['points'] ?? []));
@@ -1053,7 +1102,7 @@ class ProspectReportPresentation
                     'local_volume' => $local,
                     'national_volume' => $national,
                     'demand_note' => $local === null && $national === null ? 'Search demand not available' : null,
-                    'status' => isset($measured[$id]) ? 'Measured on Google Maps' : (in_array($id, $tracked, true) ? 'Selected for tracking' : ($key === 'candidate_services' ? 'Needs your confirmation' : 'Researched')),
+                    'status' => isset($measured[$id]) ? 'Measured on Google Maps' : (in_array($id, $tracked, true) ? 'Selected for tracking' : ($key === 'candidate_services' ? 'Needs your confirmation' : (in_array($id, $futureIds, true) ? 'Candidate for the next measurement' : 'Researched'))),
                     'measured' => $measured[$id] ?? null,
                     'evidence' => $local !== null || $national !== null ? 'Provider-observed demand estimate' : 'Relevant to your category and area; no demand data',
                 ];
@@ -1066,32 +1115,44 @@ class ProspectReportPresentation
             ->values()
             ->all();
 
-        $unmeasured = array_values(array_filter($tracked, fn (string $term): bool => ! isset($measured[$term])));
-        $volumes = collect($rows)->mapWithKeys(fn (array $row): array => [mb_strtolower($row['keyword']) => $row['local_volume'] ?? $row['national_volume']]);
         $note = null;
 
-        if ($unmeasured !== [] && $measured !== []) {
-            $first = $unmeasured[0];
+        if ($future->isNotEmpty() && $measured !== []) {
             $scan = array_values($measured)[0];
-            $mine = $volumes[mb_strtolower($scan['keyword'])] ?? null;
-            // The same words without diacritics are the same search.
+            $first = $future->first();
+            // A different spelling is listed separately, never merged.
             $same = collect($this->earlierScans($report))->first(fn (array $earlier): bool => Str::lower(Str::ascii($earlier['keyword'])) === Str::lower(Str::ascii($first)));
-            $theirs = $volumes[$first] ?? null;
-            $note = 'The map measurement in this report used “'.$scan['keyword'].'”.'
-                .($theirs !== null && $mine !== null && $theirs > $mine
-                    ? ' Fresh research then showed more country-level demand for “'.$first.'” ('.number_format($theirs).' against '.number_format($mine).' searches a month), so I selected it for tracking.'
-                    : ' Research then selected “'.$first.'” for tracking.')
+            $note = 'This report measured and tracks “'.$scan['keyword'].'”. Research also suggests “'.$first.'” as a candidate for the next measurement; its map position is not reported for this audit.'
                 .($same !== null
-                    ? ' The same words were measured earlier as “'.$same['keyword'].'” on '.$same['measured_on'].': found at '.$same['found'].' of '.$same['valid'].' points, top three at '.$same['top_three'].'.'
-                    : ' “'.$first.'” has not been measured on the map yet, so I show no ranking for it.');
+                    ? ' A similar wording, “'.$same['keyword'].'”, was measured separately on '.$same['measured_on'].' (found at '.$same['found'].' of '.$same['valid'].' points) and is not combined with the current result.'
+                    : '');
         }
 
         return [
+            'language_note' => $this->measurementLanguageNote($report),
             'rows' => $rows,
             'rejected' => $rejected,
             'scanned' => array_values($measured),
             'note' => $note,
         ];
+    }
+
+    /**
+     * A scan made with another interface language than the market's is
+     * disclosed rather than presented as a local-language baseline.
+     */
+    public function measurementLanguageNote(ProspectReport $report): ?string
+    {
+        $expected = $this->market($report)['code'] === 'RO' ? 'ro' : null;
+        $used = collect((array) data_get($report->search_visibility, 'geographic', []))->pluck('language_code')->filter()->unique();
+
+        if ($expected === null || $used->isEmpty() || $used->contains($expected)) {
+            return null;
+        }
+
+        $name = fn (string $code): string => ['en' => 'English', 'ro' => 'Romanian'][$code] ?? strtoupper($code);
+
+        return 'Measurement setting to know about: this map scan ran with Google’s '.$name((string) $used->first()).' interface language, not '.$name($expected).'. The search words were in '.$name($expected).', but treat the positions as indicative rather than as a correctly configured '.$name($expected).' baseline. The next audit uses '.$name($expected).'.';
     }
 
     /**
@@ -1528,6 +1589,7 @@ class ProspectReportPresentation
             return null;
         }
 
+        $themes = app(ReviewThemeService::class)->judge($themes, $report->observed_at ?? now());
         $retrieved = (int) ($activity['sampled_count'] ?? 0);
         $rows = collect((array) ($themes['themes'] ?? []))->map(fn (array $theme): array => [
             ...$theme,
@@ -1540,6 +1602,10 @@ class ProspectReportPresentation
             'positive' => $rows->where('sentiment', 'positive')->values()->all(),
             'complaints' => $rows->where('sentiment', 'complaint')->values()->all(),
             'recommendations' => (array) ($themes['recommendations'] ?? []),
+            'reply_drafts' => collect((array) data_get($activity, 'reply_drafts.items', []))->map(fn (array $draft): array => [
+                ...$draft,
+                'written_on' => filled($draft['date'] ?? null) ? Carbon::parse($draft['date'])->format('M Y') : null,
+            ])->all(),
             'basis' => 'I retrieved '.$retrieved.' of '.$total.' Google reviews; '.(int) ($themes['reviews_with_text'] ?? 0).' of them include written text, and the themes come only from those. Several are years old, so check each date before acting.',
             'recent' => (int) ($activity['reviews_last_90_days'] ?? 0).' of the retrieved reviews arrived in the last 90 days.',
             'replies' => $replied === 0
@@ -1602,7 +1668,7 @@ class ProspectReportPresentation
             'observations' => $enabled ? (array) data_get($report->business_snapshot, 'ai_search_visibility', []) : [],
             'statement' => $enabled
                 ? 'AI search visibility observations are available for this report.'
-                : 'Greplio currently measures visibility on Google Maps and Google Search. AI assistants (such as ChatGPT or Gemini) are not part of the current Google-first scope, so AI search visibility is not yet measured or claimed.',
+                : 'This audit measures visibility on Google Maps only. Google Search results and AI assistants (such as ChatGPT or Gemini) are not part of the current Google-first scope, so AI search visibility is not yet measured or claimed.',
         ];
     }
 

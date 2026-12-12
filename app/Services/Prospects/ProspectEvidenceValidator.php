@@ -51,6 +51,12 @@ class ProspectEvidenceValidator
             }
         }
 
+        foreach ((array) data_get($visibility, 'measured', []) as $index => $scan) {
+            foreach (['query', 'sampled_points', 'found', 'top_three', 'top_ten', 'best_position'] as $field) {
+                $evidence['search_visibility.measured.'.$index.'.'.$field] = $scan[$field] ?? null;
+            }
+        }
+
         foreach ((array) ($comprehensive['evidence_graph'] ?? []) as $key => $item) {
             $evidence[$key] = is_array($item) && array_key_exists('value', $item)
                 ? $item['value']

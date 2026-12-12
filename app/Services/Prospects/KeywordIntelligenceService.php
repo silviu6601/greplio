@@ -59,6 +59,7 @@ class KeywordIntelligenceService
         private readonly AiProviderRouter $router,
         private readonly PromptRegistryService $prompts,
         private readonly BudgetGuard $aiBudgets,
+        private readonly QueryTaxonomy $taxonomy,
     ) {}
 
     /**
@@ -129,7 +130,7 @@ class KeywordIntelligenceService
         }
 
         $assessed = $this->classify($candidates, $business, $locality, $country, $language);
-        $portfolios = $this->portfolios($assessed['candidates']);
+        $portfolios = $this->taxonomy->reassess($this->portfolios($assessed['candidates']), $business, $locality);
         // One volume request covers acquisition and brand terms alike.
         $measured = collect($this->attachLocalDemand(
             [...$portfolios['acquisition_keywords'], ...$portfolios['own_brand_keywords']],
@@ -172,21 +173,23 @@ class KeywordIntelligenceService
     {
         $seeds = $this->seeds($business, $locality, $aiGeneratedQueries, $language);
 
-        if ($seeds === []) {
+        // Outside English, category ideas seeded with a city return that city's
+        // unrelated searches. Phrase suggestions stay on the business category.
+        if ($seeds === [] || ($language !== 'en' && $this->cityName($locality) !== '' && $this->localTerms($business, $language) !== [])) {
             return [];
         }
 
         $this->research['seeds'] = array_slice($seeds, 0, 10);
 
         try {
-            $ideas = $this->client->keywordIdeasLive(
+            $ideas = $this->once('keyword_ideas', [array_slice($seeds, 0, 10), $country, $language, 40], fn (): array => $this->client->keywordIdeasLive(
                 array_slice($seeds, 0, 10),
                 $country,
                 $language,
                 40,
                 null,
                 ['relevance,desc', 'keyword_info.search_volume,desc'],
-            );
+            ));
         } catch (Throwable $exception) {
             return [['provider_failure' => mb_substr($exception->getMessage(), 0, 180)]];
         }
@@ -194,7 +197,65 @@ class KeywordIntelligenceService
         $items = $this->flattenProviderItems($ideas['items'] ?? []);
         $this->recordRequest('dataforseo_labs/google/keyword_ideas', ['keywords' => array_slice($seeds, 0, 10), 'country' => $country, 'language' => $language, 'limit' => 40], count($items), $ideas['cost_usd'] ?? null);
 
-        return $this->normalizeProviderItems($items);
+        return $this->withoutCityNoise($this->normalizeProviderItems($items), $business, $locality, $seeds);
+    }
+
+    /**
+     * A successful paid response is bought once per identical request, whether
+     * the next caller is a retry, a concurrent job or a later rebuild.
+     *
+     * @param  array<int, mixed>  $parameters
+     * @param  \Closure(): array<string, mixed>  $purchase
+     * @return array<string, mixed>
+     */
+    private function once(string $endpoint, array $parameters, \Closure $purchase): array
+    {
+        if (! (bool) config('services.prospect_intelligence.keyword_cache_enabled', true)) {
+            return $purchase();
+        }
+
+        $key = 'prospect:keyword-request:'.hash('sha256', (string) json_encode([$endpoint, $parameters], JSON_UNESCAPED_UNICODE));
+
+        return Cache::lock($key.':lock', 120)->block(90, function () use ($key, $purchase): array {
+            if (is_array($cached = Cache::get($key))) {
+                return [...$cached, 'cost_usd' => 0.0, 'reused' => true];
+            }
+
+            // A thrown failure is not stored, so it can be retried.
+            $response = $purchase();
+            Cache::put($key, $response, (int) config('services.prospect_intelligence.keyword_cache_ttl_seconds', 86400));
+
+            return $response;
+        });
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @param  array<string, mixed>  $business
+     * @param  array<int, string>  $seeds
+     * @return array<int, array<string, mixed>>
+     */
+    private function withoutCityNoise(array $candidates, array $business, string $locality, array $seeds): array
+    {
+        $city = mb_strtolower(Str::ascii($this->cityName($locality)));
+
+        if ($city === '') {
+            return $candidates;
+        }
+
+        $seedWords = collect($seeds)
+            ->flatMap(fn (string $seed): array => preg_split('/\s+/', mb_strtolower(Str::ascii($seed))) ?: [])
+            ->filter(fn (string $word): bool => mb_strlen($word) >= 4 && ! str_contains($city, $word))
+            ->unique()
+            ->all();
+
+        return array_values(array_filter($candidates, function (array $candidate) use ($business, $city, $seedWords): bool {
+            $keyword = mb_strtolower(Str::ascii((string) ($candidate['keyword'] ?? '')));
+
+            return ! str_contains($keyword, $city)
+                || $this->taxonomy->mentionsBusiness($keyword, $business)
+                || array_intersect(preg_split('/\s+/', $keyword) ?: [], $seedWords) !== [];
+        }));
     }
 
     /**
@@ -219,7 +280,7 @@ class KeywordIntelligenceService
             $seed = mb_strtolower($term.' '.Str::ascii($city));
 
             try {
-                $response = $this->client->keywordSuggestionsLive($seed, $country, $language, 30);
+                $response = $this->once('keyword_suggestions', [$seed, $country, $language, 30], fn (): array => $this->client->keywordSuggestionsLive($seed, $country, $language, 30));
             } catch (Throwable $exception) {
                 $this->recordRequest('dataforseo_labs/google/keyword_suggestions', ['keyword' => $seed, 'error' => mb_substr($exception->getMessage(), 0, 160)], 0, null);
 
@@ -991,12 +1052,13 @@ class KeywordIntelligenceService
 
         if (trim($locality) !== '') {
             try {
-                $response = $this->client->keywordSearchVolumeLive(
-                    collect($accepted)->pluck('keyword')->all(),
+                $keywords = collect($accepted)->pluck('keyword')->all();
+                $response = $this->once('search_volume', [$keywords, $locality, $country, $language], fn (): array => $this->client->keywordSearchVolumeLive(
+                    $keywords,
                     $locality,
                     $country,
                     $language,
-                );
+                ));
                 $localVolumes = collect((array) data_get($response, 'items', []))
                     ->mapWithKeys(fn (array $item): array => [
                         $this->canonicalKeyword((string) ($item['keyword'] ?? '')) => is_numeric(data_get($item, 'search_volume'))
@@ -1392,7 +1454,7 @@ class KeywordIntelligenceService
         }
 
         return 'prospect:keyword-portfolio:'.hash('sha256', json_encode([
-            'version' => 5,
+            'version' => 6,
             // Sampled activity changes between retrievals and never shapes research.
             'business' => array_diff_key($business, ['reviews_activity' => 1, 'post_activity' => 1]),
             'locality' => $locality,

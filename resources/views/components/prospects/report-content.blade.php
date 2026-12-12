@@ -520,13 +520,19 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 @endforeach
             </div>
             <p class="mt-3 text-sm leading-6 text-slate-600"><span class="font-semibold">{{ $t("How to read the maps") }}:</span> {{ $t("Green = positions 1–3 (excellent visibility). Amber = positions 4–10 (good visibility). Dark grey = positions 11–") }}{{ $localVisibility['search_depth'] }} {{ $t("(limited visibility). Light grey") }} “{{ $localVisibility['search_depth'] }}+” {{ $t("= not found within the sampled top") }} {{ $localVisibility['search_depth'] }}, {{ $t("which is not a measured exact position. White “–” = not measured. Each cell is a real sampled Google Maps position, not a forecast.") }}</p>
+            @if ($presentation['keyword_inventory']['language_note'] ?? null)
+                <p class="mt-3 text-sm leading-6 font-semibold text-slate-800">{{ $presentation['keyword_inventory']['language_note'] }}</p>
+            @endif
             @if ($presentation['area_leaders'] !== [])
-                <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Who leads in your area") }}</h3>
-                <p class="mt-1 text-sm text-slate-600">{{ $t("Share of measured areas where each business appears in the Google Maps results across the tracked searches.") }}</p>
+                <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Who appears most in these Maps searches") }}</h3>
+                <p class="mt-1 text-sm text-slate-600">{{ $t("Share of sampled points where each business appears in the Google Maps results. These are search-result competitors, which can differ from the same-category businesses compared below.") }}</p>
                 <div class="mt-3 overflow-x-auto">
                     <table class="min-w-full text-left text-base">
                         <thead><tr class="border-b border-slate-200 text-sm text-slate-600"><th class="p-3 font-semibold">{{ $t("Business") }}</th><th class="p-3 font-semibold">{{ $t("Rating") }}</th><th class="p-3 font-semibold">{{ $t("Reviews") }}</th><th class="p-3 font-semibold">{{ $t("Top 3") }}</th><th class="p-3 font-semibold">{{ $t("Top 10") }}</th></tr></thead>
                         <tbody>
+                            @if ($presentation['area_target'])
+                                <tr class="border-b border-slate-100 bg-primary-50/60"><td class="p-3 font-semibold">{{ $presentation['area_target']['name'] }} ({{ $t("you") }})</td><td class="p-3">{{ $presentation['area_target']['rating'] ?? '—' }}</td><td class="p-3">{{ $presentation['area_target']['review_count'] ?? '—' }}</td><td class="p-3">{{ $presentation['area_target']['top_three_share'] }}%</td><td class="p-3">{{ $presentation['area_target']['top_ten_share'] }}%</td></tr>
+                            @endif
                             @foreach ($presentation['area_leaders'] as $leader)
                                 <tr class="border-b border-slate-100"><td class="p-3 font-medium">{{ $leader['name'] }}</td><td class="p-3">{{ $leader['rating'] ?? '—' }}</td><td class="p-3">{{ $leader['review_count'] ?? '—' }}</td><td class="p-3">{{ $leader['top_three_share'] }}%</td><td class="p-3">{{ $leader['top_ten_share'] }}%</td></tr>
                             @endforeach
@@ -703,6 +709,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                     <span class="font-semibold">{{ $theme['theme'] }}</span>
                                     <span class="text-sm text-slate-600">— {{ $theme['mentions'] === 1 ? $t('1 review (single mention)') : $theme['mentions'].' '.$t('reviews') }}@if ($theme['last_mentioned']), {{ $t("last mentioned") }} {{ $theme['last_mentioned'] }}@endif</span>
                                     @if ($theme['excerpt'])<span class="block text-sm text-slate-600">“{{ $theme['excerpt'] }}” ({{ $theme['excerpt_english'] }})</span>@endif
+                                    @if ($theme['note'] ?? null)<span class="block text-sm font-semibold text-slate-700">{{ $theme['note'] }}</span>@endif
                                 </li>
                             @endforeach
                         </ul>
@@ -713,6 +720,19 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     <ul class="mt-2 list-disc space-y-1 pl-5 text-base leading-6 text-slate-800">
                         @foreach ($reviewsActivity['insights']['recommendations'] as $recommendation)
                             <li>{{ $recommendation['action'] }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+                @if ($reviewsActivity['insights']['reply_drafts'] !== [])
+                    <h4 class="mt-4 font-semibold text-slate-950">{{ $t("Replies I prepared for you to review") }}</h4>
+                    <p class="mt-1 text-sm text-slate-600">{{ $t("Illustrative drafts for real reviews that had no owner reply. Nothing has been published; edit anything before you use it.") }}</p>
+                    <ul class="mt-2 space-y-4">
+                        @foreach ($reviewsActivity['insights']['reply_drafts'] as $draft)
+                            <li class="rounded-xl border border-slate-200 p-3 text-base leading-6 text-slate-800">
+                                <span class="block text-sm text-slate-600">{{ $draft['rating'] !== null ? $draft['rating'].'★ ' : '' }}{{ $t("review") }}@if ($draft['written_on']) · {{ $draft['written_on'] }}@endif: “{{ $draft['review_excerpt'] }}”</span>
+                                <span class="mt-1 block">{{ $draft['reply'] }}</span>
+                                @if ($draft['reply_english'] !== '' && $draft['reply_english'] !== $draft['reply'])<span class="mt-1 block text-sm text-slate-600">{{ $t("In English:") }} {{ $draft['reply_english'] }}</span>@endif
+                            </li>
                         @endforeach
                     </ul>
                 @endif

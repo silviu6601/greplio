@@ -97,7 +97,7 @@ class ProfileAuthorizationService
 
             try {
                 $fresh = $this->profiles->refresh($action->location);
-                $field = $this->fieldFor($action->registry_key);
+                $field = $this->payloads->fieldFor($action->registry_key);
                 $currentValue = $this->payloads->fieldValue($fresh, $field);
             } catch (ProfileOptimizationException $exception) {
                 $action->forceFill([
@@ -138,19 +138,5 @@ class ProfileAuthorizationService
         if ($action->status === 'approved' && config('services.profile_optimization.public_write_enabled', false)) {
             ExecuteApprovedProfileChange::dispatch($action->getKey())->afterCommit();
         }
-    }
-
-    private function fieldFor(string $actionKey): string
-    {
-        return match ($actionKey) {
-            'update_profile_description' => 'description',
-            'update_primary_category' => 'primary_category',
-            'update_service_list' => 'service_items',
-            'update_regular_hours' => 'regular_hours',
-            'update_primary_phone' => 'primary_phone',
-            'update_website' => 'website',
-            'update_verified_attribute' => 'attributes',
-            default => throw new ProfileOptimizationException('unsupported_action', 'Unsupported profile action.'),
-        };
     }
 }

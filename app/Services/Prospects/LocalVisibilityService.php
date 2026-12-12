@@ -114,6 +114,42 @@ class LocalVisibilityService
         ];
     }
 
+    /**
+     * The evidence derived wording may describe. Once a coordinate scan exists,
+     * earlier single-point sightings and historical scans are context only, so
+     * they are removed before anything is summarised or prioritised.
+     *
+     * @param  array<string, mixed>  $searchVisibility
+     * @return array<string, mixed>
+     */
+    public function currentMeasurement(array $searchVisibility): array
+    {
+        $scans = (array) ($searchVisibility['geographic'] ?? []);
+
+        if ($scans === []) {
+            return array_diff_key($searchVisibility, ['historical_geographic' => true]);
+        }
+
+        return [
+            'scope' => 'Google Maps coordinate scan; sampled observations, not a universal ranking.',
+            'queries' => [],
+            'measured' => array_map(function (array $scan): array {
+                $valid = collect((array) ($scan['points'] ?? []))->where('status', '!=', 'provider_failure');
+                $positions = $valid->pluck('position')->filter(fn (mixed $position): bool => is_numeric($position));
+
+                return [
+                    'query' => (string) ($scan['keyword'] ?? ''),
+                    'observed_at' => $scan['observed_at'] ?? null,
+                    'sampled_points' => $valid->count(),
+                    'found' => $positions->count(),
+                    'top_three' => $positions->filter(fn (mixed $position): bool => (int) $position <= 3)->count(),
+                    'top_ten' => $positions->filter(fn (mixed $position): bool => (int) $position <= 10)->count(),
+                    'best_position' => $positions->isEmpty() ? null : (int) $positions->min(),
+                ];
+            }, array_values($scans)),
+        ];
+    }
+
     public function computeForReport(ProspectReport $report): array
     {
         return $this->compute((array) $report->search_visibility);
