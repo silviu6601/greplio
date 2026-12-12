@@ -300,6 +300,12 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - `greplio-growth-audit-acceptance.zip` (SHA-256 `82bdf2f313f00896f0f093d1ab82c6c6673eca9554ebdc89558e461bdb9baef2`) in
   `silviu6601/dentalpostify-evidence`; app commit `087ef405`. Start with `START-HERE.html` and `KNOWN-LIMITATIONS.md`.
 
+## Final premium audit corrections (2026-12-12)
+
+- `greplio-final-audit-corrections.zip` (SHA-256 `fb0a64220118243316e03e3bdebcb52ae9a5b8db2c5f4c4c73f66735c7c471ae`); app commits
+  `43bb5fac`, `d01df71f` (baseline `ca920b00`); evidence commit `708372d` in `silviu6601/dentalpostify-evidence`
+  under `final-audit-corrections-2026-12-12/`. Start with `CORRECTIONS-MAP.md` and `KNOWN-LIMITATIONS.md`.
+
 ## Notes
 
 - Obsolete Greplio product/operations documents were removed from the active
