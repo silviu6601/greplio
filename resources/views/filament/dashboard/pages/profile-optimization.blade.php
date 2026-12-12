@@ -9,6 +9,8 @@
         $completed = $this->completedActions();
         $monitoring = $this->monitoringScan();
         $customerInput = $this->customerInputActions();
+        $openHistory = $this->openHistory();
+        $checklist = $this->profileChecklist();
     @endphp
 
     <div class="greplio-focused-flow">
@@ -84,8 +86,18 @@
                                     <x-filament::icon icon="heroicon-o-check-circle" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0 text-primary-600" aria-hidden="true" />
                                     <div class="min-w-0 flex-1">
                                         <h3 class="font-bold text-gray-950 dark:text-white">{{ $action->title }}</h3>
-                                        @if (($proposed = $this->displayProposed($action->proposed_value)) !== '')
-                                            <p class="mt-1 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ $proposed }}</p>
+                                        @php $change = $this->change($action); @endphp
+                                        @if ($change['proposed'] !== '')
+                                            <dl class="mt-2 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                                                <div class="min-w-0">
+                                                    <dt class="font-semibold text-gray-500">{{ __('Current') }}</dt>
+                                                    <dd class="mt-1 whitespace-pre-line break-words text-gray-700 dark:text-gray-300">{{ $change['current'] ?: __('Not set') }}</dd>
+                                                </div>
+                                                <div class="min-w-0">
+                                                    <dt class="font-semibold text-gray-500">{{ __('Proposed') }}</dt>
+                                                    <dd class="mt-1 whitespace-pre-line break-words text-gray-950 dark:text-white">{{ $change['proposed'] }}</dd>
+                                                </div>
+                                            </dl>
                                         @endif
                                         @if ($url = $this->approvalUrl($action))
                                             <x-filament::button tag="a" :href="$url" icon="heroicon-o-check-circle" class="mt-3 min-h-11 w-full sm:w-auto">
@@ -94,6 +106,21 @@
                                         @endif
                                     </div>
                                 </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            @if ($openHistory->isNotEmpty())
+                <section class="space-y-3" aria-labelledby="manager-history">
+                    <h2 id="manager-history" class="greplio-section-title">{{ __('Your decisions so far') }}</h2>
+                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                        @foreach ($openHistory as $action)
+                            <li wire:key="history-{{ $action->id }}" class="py-3">
+                                <p class="font-semibold text-gray-950 dark:text-white">{{ $action->title }}</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">{{ $this->historyNote($action) }}</p>
+                                <p class="text-xs text-gray-500">{{ $action->updated_at->isoFormat('LL') }}</p>
                             </li>
                         @endforeach
                     </ul>
@@ -138,6 +165,27 @@
                             <li wire:key="input-{{ $action->id }}" class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
                                 <p class="font-semibold text-gray-950 dark:text-white">{{ $action->title }}</p>
                                 <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $action->purpose }}</p>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            @if ($checklist !== [])
+                <section class="space-y-3" aria-labelledby="manager-checklist">
+                    <h2 id="manager-checklist" class="greplio-section-title">{{ __('Your profile checklist') }}</h2>
+                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                        @foreach ($checklist as $row)
+                            <li class="flex flex-wrap items-start justify-between gap-2 py-3">
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-semibold text-gray-950 dark:text-white">{{ __($row['field']) }}</p>
+                                    @if ($row['value'])
+                                        <p class="break-words text-sm text-gray-700 dark:text-gray-300">{{ $row['value'] }}</p>
+                                    @elseif ($row['owner_action'])
+                                        <p class="text-sm text-gray-700 dark:text-gray-300">{{ __('Your part') }}: {{ __($row['owner_action']) }}</p>
+                                    @endif
+                                </div>
+                                <x-filament::badge color="{{ $row['state'] === 'observed' ? 'success' : 'warning' }}">{{ __($row['label']) }}</x-filament::badge>
                             </li>
                         @endforeach
                     </ul>

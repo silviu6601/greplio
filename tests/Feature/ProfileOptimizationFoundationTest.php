@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\ExecuteApprovedProfileChange;
 use App\Jobs\SendBusinessRequestEmail;
 use App\Models\AiBrainFeature;
 use App\Models\AiCostReservation;
@@ -1016,6 +1017,34 @@ class ProfileOptimizationFoundationTest extends FeatureTest
         $applied = app(ProfileChangeExecutionService::class)->execute($success);
         $this->assertSame('applied_verified', $applied->status);
         $this->assertNotNull($applied->verified_at);
+    }
+
+    public function test_approval_queues_the_google_write_only_when_writes_are_enabled(): void
+    {
+        [, $location, $manager] = $this->connectedLocation();
+        $plan = BusinessGrowthPlan::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'status' => 'active',
+        ]);
+        $this->mock(GoogleProfileReadService::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('refresh')->andReturn($this->snapshot($location, ['description' => null])));
+        Queue::fake();
+
+        config()->set('services.profile_optimization.public_write_enabled', false);
+        $held = $this->profileAction($plan, $location, null);
+        app(ProfileAuthorizationService::class)->authorizeAction($held, $manager, 'approve');
+        $this->assertSame('approved', $held->refresh()->status);
+        Queue::assertNotPushed(ExecuteApprovedProfileChange::class);
+
+        config()->set('services.profile_optimization.public_write_enabled', true);
+        $sent = $this->profileAction($plan, $location, null);
+        app(ProfileAuthorizationService::class)->authorizeAction($sent, $manager, 'approve');
+        Queue::assertPushed(ExecuteApprovedProfileChange::class, fn ($job): bool => $job->actionId === $sent->id);
+
+        $returned = $this->profileAction($plan, $location, null);
+        app(ProfileAuthorizationService::class)->authorizeAction($returned, $manager, 'request_changes', 'Shorter, please.');
+        Queue::assertPushed(ExecuteApprovedProfileChange::class, 1);
     }
 
     public function test_email_delivery_and_opt_out_are_tracked(): void

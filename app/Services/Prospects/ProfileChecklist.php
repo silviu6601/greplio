@@ -80,6 +80,31 @@ class ProfileChecklist
     }
 
     /**
+     * The same checklist for a connected profile, limited to the fields that
+     * the location read itself returns, so an empty field is a confirmed fact.
+     *
+     * @param  array<string, mixed>  $profile  normalized authorized snapshot
+     * @return array<int, array{field: string, state: string, label: string, value: string|null, owner_action: string|null}>
+     */
+    public function connectedRows(array $profile): array
+    {
+        $snapshot = [
+            'category' => data_get($profile, 'primary_category.displayName'),
+            'additional_categories' => array_filter(array_column((array) ($profile['secondary_categories'] ?? []), 'displayName')),
+            'description' => $profile['description'] ?? null,
+            'work_hours' => null,
+            'phone' => $profile['primary_phone'] ?? null,
+            'website' => $profile['website'] ?? null,
+        ];
+        $hours = data_get($profile, 'regular_hours.periods') ? 'Listed on Google' : null;
+
+        return array_values(array_filter(
+            $this->rows($snapshot, ['opening_hours' => $hours], connected: true),
+            fn (array $row): bool => in_array($row['field'], ['Primary category', 'Additional categories', 'Business description', 'Opening hours', 'Phone number', 'Website'], true),
+        ));
+    }
+
+    /**
      * @param  array<int, array{state: string}>  $rows
      * @return array<int, array{label: string, meaning: string}>
      */

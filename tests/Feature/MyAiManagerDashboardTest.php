@@ -14,7 +14,9 @@ use App\Models\ProfileAudit;
 use App\Models\ProfileGuardScan;
 use App\Models\ProfileSnapshot;
 use App\Services\LocationAccessService;
+use App\Services\Prospects\ProfileChecklist;
 use Filament\Facades\Filament;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 class MyAiManagerDashboardTest extends FeatureTest
@@ -92,7 +94,7 @@ class MyAiManagerDashboardTest extends FeatureTest
         ]);
 
         ProfileGuardScan::query()->create([
-            'uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'snapshot_id' => $snapshot->id,
@@ -110,6 +112,22 @@ class MyAiManagerDashboardTest extends FeatureTest
             ->assertSee('What needs your approval')
             ->assertSee('What I have completed')
             ->assertSee('What I am monitoring')
+            ->assertSee('Current')
+            ->assertSee('Proposed')
             ->assertSee('Harbor & Bean is a friendly neighborhood coffee shop.');
+    }
+
+    public function test_connected_checklist_reports_confirmed_empty_fields(): void
+    {
+        $rows = collect(app(ProfileChecklist::class)->connectedRows([
+            'primary_category' => ['displayName' => 'Coffee shop'],
+            'description' => null,
+            'primary_phone' => '+1 555 0100',
+        ]))->keyBy('field');
+
+        $this->assertSame('observed', $rows['Primary category']['state']);
+        $this->assertSame('confirmed_empty', $rows['Business description']['state']);
+        $this->assertSame('observed', $rows['Phone number']['state']);
+        $this->assertFalse($rows->has('Photos'));
     }
 }
